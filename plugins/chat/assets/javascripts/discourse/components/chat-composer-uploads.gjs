@@ -95,6 +95,9 @@ export default class ChatComposerUploads extends Component {
     super.didInsertElement(...arguments);
 
     this.composerInputEl?.addEventListener("paste", this._pasteEventListener);
+    this.onRegisterApi?.({
+      addFiles: this.uppyUpload.addFiles,
+    });
   }
 
   willDestroyElement() {
@@ -104,6 +107,7 @@ export default class ChatComposerUploads extends Component {
       "paste",
       this._pasteEventListener
     );
+    this.onRegisterApi?.(null);
   }
 
   @action

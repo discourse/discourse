@@ -9,6 +9,8 @@ import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+import ChatAudioPlayer from "discourse/plugins/chat/discourse/components/chat-audio-player";
+import { isSupportedAudioWaveform } from "discourse/plugins/chat/discourse/lib/audio-waveform";
 
 export default class ChatComposerUpload extends Component {
   @service capabilities;
@@ -47,6 +49,18 @@ export default class ChatComposerUpload extends Component {
       : this.args.upload.fileName;
   }
 
+  get isRecordedAudio() {
+    const upload = this.args.upload;
+    return (
+      this.args.isDone &&
+      isAudio(this.fileName) &&
+      isSupportedAudioWaveform(
+        upload.audio_waveform,
+        upload.audio_waveform_version
+      )
+    );
+  }
+
   get isImage() {
     return isImage(this.fileName);
   }
@@ -59,7 +73,7 @@ export default class ChatComposerUpload extends Component {
     return this.isImage || this.isVideo;
   }
 
-  get previewImageSrc() {
+  get previewSrc() {
     return this.#localPreviewUrl ?? getURLWithCDN(this.args.upload?.url);
   }
 
@@ -96,6 +110,7 @@ export default class ChatComposerUpload extends Component {
         class={{dConcatClass
           "chat-composer-upload"
           (if this.isImage "chat-composer-upload--image")
+          (if (isAudio this.fileName) "--audio")
           (if this.isVideo "chat-composer-upload--video")
           (if this.hasPreview "chat-composer-upload--with-preview")
           (unless @isDone "chat-composer-upload--in-progress")
@@ -114,7 +129,7 @@ export default class ChatComposerUpload extends Component {
               <img
                 alt=""
                 class="preview-img"
-                src={{this.previewImageSrc}}
+                src={{this.previewSrc}}
                 {{on "error" this.handlePreviewError}}
                 {{this.registerPreview}}
               />
@@ -140,43 +155,55 @@ export default class ChatComposerUpload extends Component {
             {{else if this.isVideo}}
               {{dIcon "file-video"}}
             {{else if (isAudio this.fileName)}}
-              {{dIcon "file-audio"}}
+              {{#if @isDone}}
+                <ChatAudioPlayer
+                  @durationMs={{@upload.audio_duration_ms}}
+                  @shortPath={{@upload.short_path}}
+                  @src={{this.previewSrc}}
+                  @waveform={{@upload.audio_waveform}}
+                  @waveformVersion={{@upload.audio_waveform_version}}
+                />
+              {{else}}
+                {{dIcon "file-audio"}}
+              {{/if}}
             {{else}}
               {{dIcon "file-lines"}}
             {{/if}}
           </div>
         {{/if}}
 
-        <span class="data">
-          {{#unless this.hasPreview}}
-            <div class="top-data">
-              <span class="file-name">{{this.fileName}}</span>
+        {{#unless this.isRecordedAudio}}
+          <span class="data">
+            {{#unless this.hasPreview}}
+              <div class="top-data">
+                <span class="file-name">{{this.fileName}}</span>
+              </div>
+            {{/unless}}
+
+            <div class="bottom-data">
+              {{#if @isDone}}
+                {{#unless this.isMedia}}
+                  <span class="extension-pill">{{@upload.extension}}</span>
+                {{/unless}}
+              {{else}}
+                {{#unless this.hasPreview}}
+                  {{#if @upload.processing}}
+                    <span class="processing">{{i18n "processing"}}</span>
+                  {{else}}
+                    <span class="uploading">{{i18n "uploading"}}</span>
+                  {{/if}}
+                {{/unless}}
+
+                <progress
+                  class="upload-progress"
+                  id="file"
+                  max="100"
+                  value={{@upload.progress}}
+                ></progress>
+              {{/if}}
             </div>
-          {{/unless}}
-
-          <div class="bottom-data">
-            {{#if @isDone}}
-              {{#unless this.isMedia}}
-                <span class="extension-pill">{{@upload.extension}}</span>
-              {{/unless}}
-            {{else}}
-              {{#unless this.hasPreview}}
-                {{#if @upload.processing}}
-                  <span class="processing">{{i18n "processing"}}</span>
-                {{else}}
-                  <span class="uploading">{{i18n "uploading"}}</span>
-                {{/if}}
-              {{/unless}}
-
-              <progress
-                class="upload-progress"
-                id="file"
-                max="100"
-                value={{@upload.progress}}
-              ></progress>
-            {{/if}}
-          </div>
-        </span>
+          </span>
+        {{/unless}}
 
         <DButton
           class="btn-flat chat-composer-upload__remove-btn"

@@ -48,6 +48,7 @@ import ChatComposerDropdown from "discourse/plugins/chat/discourse/components/ch
 import ChatComposerMessageDetails from "discourse/plugins/chat/discourse/components/chat-composer-message-details";
 import ChatComposerUploads from "discourse/plugins/chat/discourse/components/chat-composer-uploads";
 import ChatReplyingIndicator from "discourse/plugins/chat/discourse/components/chat-replying-indicator";
+import ChatVoiceRecorder from "discourse/plugins/chat/discourse/components/chat-voice-recorder";
 import { chatComposerButtons } from "discourse/plugins/chat/discourse/lib/chat-composer-buttons";
 import ChatMessageInteractor from "discourse/plugins/chat/discourse/lib/chat-message-interactor";
 import TextareaInteractor from "discourse/plugins/chat/discourse/lib/textarea-interactor";
@@ -78,6 +79,7 @@ export default class ChatComposer extends Component {
   #autocompletes = [];
   #registeredScroller = null;
   #textareaInteractor = null;
+  #uploadsApi;
 
   get shouldRenderMessageDetails() {
     return (
@@ -277,8 +279,28 @@ export default class ChatComposer extends Component {
   }
 
   @action
+  registerUploadsApi(api) {
+    this.#uploadsApi = api;
+  }
+
+  @action
   uploadClicked() {
     document.querySelector(`#${this.fileUploadElementId}`).click();
+  }
+
+  @action
+  async uploadRecording(file, metadata) {
+    if (!this.#uploadsApi) {
+      throw new Error("Chat uploads are not ready");
+    }
+
+    const addedFileIds = await this.#uploadsApi.addFiles([file], {
+      meta: metadata,
+    });
+
+    if (addedFileIds.length !== 1) {
+      throw new Error("The voice recording could not be added");
+    }
   }
 
   @action
@@ -896,6 +918,35 @@ export default class ChatComposer extends Component {
             />
 
             {{#if this.site.desktopView}}
+              <ChatVoiceRecorder
+                @canAttachUploads={{this.canAttachUploads}}
+                @disabled={{this.disabled}}
+                @draft={{this.draft}}
+                @onRecordingReady={{this.uploadRecording}}
+                @sendEnabled={{this.sendEnabled}}
+              >
+                <DButton
+                  class="-send"
+                  disabled={{or this.disabled (not this.sendEnabled)}}
+                  tabindex={{if this.sendEnabled 0 -1}}
+                  title={{i18n "chat.composer.send"}}
+                  @icon="paper-plane"
+                  {{on "click" this.onSend}}
+                  {{on "mousedown" this.trapMouseDown}}
+                  {{on "focus" (fn this.computeIsFocused true)}}
+                  {{on "blur" (fn this.computeIsFocused false)}}
+                />
+              </ChatVoiceRecorder>
+            {{/if}}
+          </div>
+          {{#if this.site.mobileView}}
+            <ChatVoiceRecorder
+              @canAttachUploads={{this.canAttachUploads}}
+              @disabled={{this.disabled}}
+              @draft={{this.draft}}
+              @onRecordingReady={{this.uploadRecording}}
+              @sendEnabled={{this.sendEnabled}}
+            >
               <DButton
                 class="-send"
                 disabled={{or this.disabled (not this.sendEnabled)}}
@@ -907,20 +958,7 @@ export default class ChatComposer extends Component {
                 {{on "focus" (fn this.computeIsFocused true)}}
                 {{on "blur" (fn this.computeIsFocused false)}}
               />
-            {{/if}}
-          </div>
-          {{#if this.site.mobileView}}
-            <DButton
-              class="-send"
-              disabled={{or this.disabled (not this.sendEnabled)}}
-              tabindex={{if this.sendEnabled 0 -1}}
-              title={{i18n "chat.composer.send"}}
-              @icon="paper-plane"
-              {{on "click" this.onSend}}
-              {{on "mousedown" this.trapMouseDown}}
-              {{on "focus" (fn this.computeIsFocused true)}}
-              {{on "blur" (fn this.computeIsFocused false)}}
-            />
+            </ChatVoiceRecorder>
           {{/if}}
         </div>
 
@@ -941,6 +979,7 @@ export default class ChatComposer extends Component {
           @composerInputEl={{this.composer.textarea.element}}
           @existingUploads={{this.draft.uploads}}
           @fileUploadElementId={{this.fileUploadElementId}}
+          @onRegisterApi={{this.registerUploadsApi}}
           @onUploadChanged={{this.onUploadChanged}}
           @uploadDropZone={{@uploadDropZone}}
         />

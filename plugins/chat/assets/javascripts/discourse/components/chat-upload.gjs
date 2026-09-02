@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { getURLWithCDN } from "discourse/lib/get-url";
 import { isAudio, isImage, isVideo } from "discourse/lib/uploads";
+import ChatAudioPlayer from "discourse/plugins/chat/discourse/components/chat-audio-player";
 
 export default class ChatUpload extends Component {
   @service siteSettings;
@@ -115,9 +116,13 @@ export default class ChatUpload extends Component {
         <source src={{this.videoSourceUrl}} />
       </video>
     {{else if (eq this.type this.AUDIO_TYPE)}}
-      <audio class="chat-audio-upload" controls preload="metadata">
-        <source src={{this.audioSourceUrl}} />
-      </audio>
+      <ChatAudioPlayer
+        @durationMs={{@upload.audio_duration_ms}}
+        @shortPath={{@upload.short_path}}
+        @src={{this.audioSourceUrl}}
+        @waveform={{@upload.audio_waveform}}
+        @waveformVersion={{@upload.audio_waveform_version}}
+      />
     {{else}}
       <a
         class="chat-other-upload"

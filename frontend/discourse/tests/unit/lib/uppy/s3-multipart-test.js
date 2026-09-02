@@ -110,4 +110,33 @@ module("Unit | Lib | uppy/s3-multipart", function (hooks) {
       "the retry waits out the window the server advertised"
     );
   });
+
+  test("includes audio metadata when completing an upload", async function (assert) {
+    let requestBody;
+    pretender.post("/uploads/complete-multipart.json", (request) => {
+      requestBody = JSON.parse(request.requestBody);
+      return [200, { "Content-Type": "application/json" }, {}];
+    });
+
+    const { completeMultipartUpload } = awsS3Options(this, sinon.spy());
+    await completeMultipartUpload(
+      {
+        id: "voice-file",
+        meta: {
+          audio_duration_ms: 2_000,
+          audio_waveform: "encoded-waveform",
+          audio_waveform_version: 1,
+          unique_identifier: "voice-upload",
+        },
+      },
+      { parts: [{ ETag: "etag", PartNumber: 1 }] }
+    );
+
+    assert.propContains(requestBody, {
+      audio_duration_ms: 2_000,
+      audio_waveform: "encoded-waveform",
+      audio_waveform_version: 1,
+      unique_identifier: "voice-upload",
+    });
+  });
 });
