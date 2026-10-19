@@ -176,7 +176,7 @@ module Email
       DiscoursePluginRegistry.apply_modifier(:message_builder_subject, subject, @opts, @to)
     end
 
-    def html_part
+    def html_part(theme_renderer: nil)
       locals =
         if html_override = @opts[:html_override]
           { html_body: interpolate_html_override(html_override).html_safe }
@@ -188,6 +188,14 @@ module Email
         else
           return
         end
+
+      locals[:email_theme_renderer] = theme_renderer ||
+        Email::ThemeRenderer.new(
+          unsubscribe_url: @template_args[:unsubscribe_url],
+          locale: @template_args[:locale] || I18n.locale,
+          theme_id: @template_args[:theme_id],
+          preview_theme: @template_args[:preview_theme],
+        )
 
       html =
         UserNotificationRenderer.render(template: "layouts/email_template", format: :html, locals:)
