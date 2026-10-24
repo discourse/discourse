@@ -1032,6 +1032,7 @@ en:
       category_prompt: "Choose a category"
       save: "Save classification"
     review:
+      form_managed_notice: "This post was created using a form. Its content can be edited through the form after approval."
       continue_to_editor: "Continue to editor"
       moderation_steps:
         label: "Moderation steps"
