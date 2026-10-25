@@ -955,9 +955,13 @@ class PostsController < ApplicationController
   end
 
   def markdown_for_revision
-    post_revision = find_post_revision_from_topic_id
-    add_topic_noindex_header(post_revision.post.topic)
-    post_revision.modifications[:raw].last
+    revision = find_post_revision_from_topic_id
+    add_topic_noindex_header(revision.post.topic)
+    if (form_data = revision.form_data_changes&.last)
+      FormTemplate::Submission.new(form_data).normalized_raw
+    else
+      revision.modifications[:raw].last
+    end
   end
 
   def markdown_for_post
