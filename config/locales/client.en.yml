@@ -6817,6 +6817,7 @@ en:
         type_and_extension_required: "Choose a file matching %{types} with one of these extensions: %{extensions}."
         upload: "Upload"
         uploading: "Uploading"
+        remove: "Remove"
       errors:
         value_missing:
           default: "Please fill out this field."
