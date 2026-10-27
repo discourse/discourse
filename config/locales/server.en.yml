@@ -6836,6 +6836,7 @@ en:
   form_templates:
     invalid_answer: "The answer for %{field} is invalid."
     output_unavailable: "This form's output template could not be rendered. Please contact a staff member."
+    submission_too_large: "This form submission is too large. Please shorten your answers."
     errors:
       invalid_output_template: "is not a valid template: %{error}"
       invalid_field: "has a field that is not a set of options"
