@@ -23415,6 +23415,13 @@ CREATE INDEX index_directory_items_on_period_type_and_posts_read_and_id ON publi
 
 
 --
+-- Name: index_directory_items_on_period_type_and_solutions_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_directory_items_on_period_type_and_solutions_and_id ON public.directory_items USING btree (period_type, solutions, id);
+
+
+--
 -- Name: index_directory_items_on_period_type_and_topic_count_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27917,6 +27924,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261029021723'),
 ('20261028093149'),
 ('20261028093146'),
+('20261027013355'),
 ('20261026231322'),
 ('20261026231200'),
 ('20261026214816'),
