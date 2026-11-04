@@ -352,7 +352,6 @@ const workflows = [
   // To keep warnings meaningful and prevent overflowing users with them,
   // we should only add values here after fixing core and official plugins
   ...[
-    "discourse.bound-date",
     "discourse.component-template-resolving",
     "discourse.deprecated-resolver-normalization",
     "discourse.ember-computed-decorators",
