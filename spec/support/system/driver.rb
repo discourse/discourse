@@ -99,6 +99,33 @@ module SystemDrivers
     chromium_headless_shell?(example) && allow_network_hosts(example).empty?
   end
 
+  def self.register_chrome(name, mobile:, **options)
+    mobile_options =
+      if mobile
+        {
+          deviceScaleFactor: 3,
+          isMobile: true,
+          hasTouch: true,
+          userAgent: MOBILE_USER_AGENT,
+          defaultBrowserType: "webkit",
+          viewport: ENV["PLAYWRIGHT_NO_VIEWPORT"] == "1" ? nil : { width: 390, height: 664 },
+        }
+      else
+        viewport = ENV["PLAYWRIGHT_NO_VIEWPORT"] == "1" ? nil : { width: 1400, height: 1400 }
+        { viewport: viewport, **hidpi_options(viewport) }
+      end
+
+    if defined?(TestImpact::Recorder)
+      options[:args] = [*options[:args], *TestImpact::Recorder.chrome_args(name)]
+    end
+
+    Capybara.register_driver(name) do |app|
+      Capybara::Playwright::Driver.new(app, **options, **mobile_options)
+    end
+  end
+
+  # Set CHROME_DEVICE_SCALE_FACTOR=2 to capture screenshots and video at twice
+  # the viewport's resolution, for a screenshot someone will look at closely.
   def self.device_scale_factor
     [ENV["CHROME_DEVICE_SCALE_FACTOR"].to_i, 1].max
   end
