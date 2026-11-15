@@ -23,7 +23,10 @@ import { emailValid, escapeExpression } from "discourse/lib/utilities";
 import type Archetype from "discourse/models/archetype";
 import Category from "discourse/models/category";
 import Draft from "discourse/models/draft";
-import type Post from "discourse/models/post";
+import type {
+  default as Post,
+  PostFormSubmission,
+} from "discourse/models/post";
 import RestModel, {
   type RestModelAttrs,
   type RestModelClass,
@@ -69,6 +72,11 @@ export interface ComposerSaveOptions {
   editReason?: string | null;
 }
 
+export interface ComposerFormTemplateDraft {
+  id?: number;
+  answers: Record<string, unknown>;
+}
+
 /** Runtime-assigned data; plugins augment this interface with their own fields. */
 export interface ComposerFields {
   action?: string;
@@ -97,7 +105,11 @@ export interface ComposerFields {
   hasTargetGroups?: boolean;
   warningsDisabled?: boolean;
   formTemplateId?: number;
-  /** JSON of the form template id and answers, sent when creating the post. */
+  formTemplateDraft?: ComposerFormTemplateDraft | null;
+  originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
+  hasSavedFormTemplateDraft?: boolean;
+  formSubmission?: PostFormSubmission | null;
+  /** The JSON-encoded answers sent as form_template_data. */
   formTemplateData?: string | null;
   composerHeight?: string | number;
   _hasTopicTemplates?: boolean;
@@ -138,6 +150,9 @@ export interface ComposerOpenOptions {
   original_text?: string | null;
   original_title?: string | null;
   original_tags?: ComposerTags | null;
+  formTemplateId?: number;
+  formTemplateDraft?: ComposerFormTemplateDraft | null;
+  originalFormTemplateDraft?: ComposerFormTemplateDraft | null;
   reply_to_post_number?: number | null;
   reply_to_user?: ComposerReplyToUser | null;
   [key: string]: unknown;
@@ -566,16 +581,25 @@ export default class Composer extends RestModel {
     "category"
   )
   get replyDirty() {
-    if (
-      this.formTemplateDraft &&
-      (this.formSubmission ||
-        this.category?.form_template_ids?.some(
-          (id) => String(id) === String(this.formTemplateDraft.id)
-        ))
-    ) {
-      return !deepEqual(this.formTemplateDraft, this.originalFormTemplateDraft);
+    const formDraft = this.activeFormTemplateDraft;
+    if (formDraft) {
+      return !deepEqual(formDraft, this.originalFormTemplateDraft);
     }
     return (this.reply || "").trim() !== (this.originalText || "").trim();
+  }
+
+  /** The form draft, unless it belongs to a form the current category no longer offers. */
+  get activeFormTemplateDraft() {
+    const formDraft = this.formTemplateDraft;
+    if (
+      formDraft &&
+      (this.formSubmission ||
+        this.category?.form_template_ids?.some(
+          (id) => String(id) === String(formDraft.id)
+        ))
+    ) {
+      return formDraft;
+    }
   }
 
   get currentFormTemplateDraft() {
@@ -1049,7 +1073,9 @@ export default class Composer extends RestModel {
     "titleLengthValid",
     "replyLength",
     "minimumPostLength",
-    "formTemplateDraft"
+    "formTemplateDraft",
+    "formSubmission",
+    "category"
   )
   get canSaveDraft() {
     if (this.action === Composer.ADD_TRANSLATION) {
@@ -1064,7 +1090,7 @@ export default class Composer extends RestModel {
       return false;
     }
 
-    if (this.formTemplateDraft) {
+    if (this.activeFormTemplateDraft) {
       return true;
     }
 
@@ -1795,6 +1821,9 @@ export default class Composer extends RestModel {
 
       promise = promise.then(async () => {
         // Legacy postId loading does not populate opts.post; preserve that edit-path assumption.
+        // A post that left form mode comes back without form_submission, and the store
+        // only merges keys it receives, so a cached copy would keep the stale form.
+        opts.post!.set("form_submission", undefined);
         const post = await this.store.find("post", opts.post!.id);
         // When a draft is being restored, `opts` already carries the
         // composer's saved `reply_to_*` state (see `_draft_serializer`).
