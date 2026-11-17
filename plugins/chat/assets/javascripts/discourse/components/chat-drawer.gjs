@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel, next, schedule, throttle } from "@ember/runloop";
@@ -97,6 +97,17 @@ export default class ChatDrawer extends Component {
     if (this.rafTimer) {
       window.cancelAnimationFrame(this.rafTimer);
     }
+  }
+
+  // A retained route keeps the model and params it loaded with until the next route is ready.
+  @cached
+  get routeView() {
+    const { component, model, params } = this.chatDrawerRouter;
+    return component?.().then((RouteComponent) => ({
+      RouteComponent,
+      model,
+      params,
+    }));
   }
 
   get drawerActions() {
@@ -317,7 +328,7 @@ export default class ChatDrawer extends Component {
 
           {{#if this.chatDrawerRouter.component}}
             <DAsyncContent
-              @asyncData={{this.chatDrawerRouter.component}}
+              @asyncData={{this.routeView}}
               @retainWhileReloading={{true}}
             >
               <:loading>
@@ -343,14 +354,14 @@ export default class ChatDrawer extends Component {
                   {{/if}}
                 </div>
               </:loading>
-              <:content as |RouteComponent|>
-                <RouteComponent
+              <:content as |view|>
+                <view.RouteComponent
                   @close={{this.close}}
                   @drawerActions={{this.drawerActions}}
-                  @model={{this.chatDrawerRouter.model}}
+                  @model={{view.model}}
                   @openInFullPage={{this.openInFullPage}}
                   @openURL={{this.openURL}}
-                  @params={{this.chatDrawerRouter.params}}
+                  @params={{view.params}}
                   @toggleExpand={{this.toggleExpand}}
                 />
               </:content>
