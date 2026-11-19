@@ -92,11 +92,13 @@ class Admin::EmailController < Admin::AdminController
              status: :unprocessable_entity
       return
     end
-    message = preview.message
-    message.to = recipient
     begin
-      I18n.with_locale(preview.locale) { Email::Sender.new(message, :email_preview).send }
-      render json: success_json
+      delivery = preview.deliver_to(recipient)
+      if delivery.is_a?(EmailLog)
+        render json: success_json
+      else
+        render_json_error(delivery&.reason || I18n.t("email_settings.preview_sends_disabled"))
+      end
     rescue => error
       render json: { errors: [error.message] }, status: :unprocessable_entity
     end
