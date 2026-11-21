@@ -58,6 +58,19 @@ RSpec.describe "Private livestream event chat authorization" do
     expect(response.parsed_body["channels"].map { |c| c["id"] }).not_to include(channel.id)
   end
 
+  it "does not show the channel's chat notifications to an uninvited member" do
+    _, channel = livestream_with_invitee_message
+    Fabricate(
+      :notification,
+      user: mallory,
+      topic: nil,
+      notification_type: Notification.types[:chat_mention],
+      data: { chat_channel_id: channel.id }.to_json,
+    )
+
+    expect(Notification::Feed.new(mallory).notifications).to be_empty
+  end
+
   it "does not serve the channel's messages to an uninvited member" do
     _, channel = livestream_with_invitee_message
 
