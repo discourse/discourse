@@ -18,7 +18,7 @@ class-less ones in `templateOnly()` (February 2023, read per snapshot).
 Not counted: route templates, legacy connector objects (`setupComponent` hooks), re-exports, and
 the runtime machinery in INFRA.
 
-Usage: .skills/discourse-glimmer-conversion/scripts/component-history.py [--period half|quarter] [--years 4] [--out PATH] [--json PATH]
+Usage: .skills/discourse-glimmer-conversion/scripts/component-history.py [--period half|quarter] [--years 4] [--out PATH] [--json PATH] [--recount]
 Run from the core checkout. `git fetch origin main` first.
 """
 
@@ -39,6 +39,19 @@ PERIODS = {"half": (6, "H"), "quarter": (3, "Q")}
 PROGRESS = os.path.join(os.path.dirname(__file__), "..", "PROGRESS.md")
 PR_ENTRY = re.compile(r"^- \[[^\]]*#\d+\]\(https://github\.com/([^/]+)/([^/]+)/pull/\d+\)", re.M)
 PR_GROUPS = [("core", "Core"), ("org", "Plugins, themes and tools outside core"), ("third", "Third-party repos")]
+# (classic, glimmer, skipped) for core and bundled at past snapshots, which never move. Keyed by sha so
+# other ranges still get counted; refresh with --recount after changing the classifier.
+KNOWN = {
+    "199d58461b425bef1369f10675bcb51d626b4c45": ((492, 7, 2), (13, 0, 0)),  # 2022 H2
+    "702f27e6ee10ac257f5fee3f331d05f5fa5d7a45": ((486, 77, 2), (70, 17, 0)),  # 2023 H1
+    "5584fb1e3b7a29d7ee5d7e43520191081dd10a16": ((478, 129, 1), (35, 147, 0)),  # 2023 H2
+    "baa7c4cec742f2275e5c8712c692076df0bfbac2": ((443, 301, 3), (21, 209, 3)),  # 2024 H1
+    "0b3b101c97b6a027ee11bcd166d1ab49a63a0c00": ((422, 435, 3), (22, 260, 3)),  # 2024 H2
+    "2ff3f44b957268718e03554fb25d485e1d449ed5": ((360, 619, 5), (17, 286, 3)),  # 2025 H1
+    "b93b3b4a8e95738d9600659f4e1a1f5592c22a43": ((329, 746, 4), (15, 302, 3)),  # 2025 H2
+    "a9008966f0b339b5a00c1629bc61eb2ff8ad812a": ((310, 823, 3), (81, 642, 4)),  # 2026 H1
+    "d2aa6131fb89d661b4d754da215068af534bf8c0": ((284, 967, 3), (78, 798, 16)),  # 2026 H2
+}
 
 
 def snapshots(years, period):
@@ -300,11 +313,15 @@ def main():
     ap.add_argument("--years", type=int, default=4)
     ap.add_argument("--out", default="tmp/component-history.html")
     ap.add_argument("--json", help="also write the raw counts here")
+    ap.add_argument("--recount", action="store_true", help="ignore KNOWN and classify every snapshot")
     args = ap.parse_args()
 
     rows = []
     for label, date, sha in snapshots(args.years, args.period):
-        counts = classify(sha)
+        if sha in KNOWN and not args.recount:
+            counts = {g: dict(zip(("classic", "glimmer", "skipped"), c)) for (g, _), c in zip(GROUPS, KNOWN[sha])}
+        else:
+            counts = classify(sha)
         rows.append({"label": label, "date": date, "sha": sha, "counts": counts})
         summary = "  ".join(f"{g}: {c['classic']}c/{c['glimmer']}g/{c['skipped']}s" for g, c in counts.items())
         print(f"{label:8} {sha[:10]}  {summary}")
