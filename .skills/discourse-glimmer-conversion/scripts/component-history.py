@@ -18,8 +18,9 @@ class-less ones in `templateOnly()` (February 2023, read per snapshot).
 Not counted: route templates, legacy connector objects (`setupComponent` hooks), re-exports, and
 the runtime machinery in INFRA.
 
-Usage: .skills/discourse-glimmer-conversion/scripts/component-history.py [--period half|quarter] [--years 4] [--out PATH] [--json PATH] [--recount]
-Run from the core checkout. `git fetch origin main` first.
+Usage: .skills/discourse-glimmer-conversion/scripts/component-history.py [--period half|quarter] [--years 4] [--out PATH] [--json PATH] [--recount] [--now PATH]
+Run from the core checkout. `git fetch origin main` first. `--now` counts a checkout's working tree
+(e.g. an unmerged batch) for the "Now" column; it must be a worktree of this repo.
 """
 
 import argparse
@@ -28,6 +29,7 @@ import html
 import json
 import os
 import re
+import tempfile
 
 from common import EXPORT_CLASS_RE, Modules, in_component_dir, reexports, run, superclass
 
@@ -54,7 +56,7 @@ KNOWN = {
 }
 
 
-def snapshots(years, period):
+def snapshots(years, period, now=None):
     months, prefix = PERIODS[period]
     today = datetime.date.today()
     current = datetime.date(today.year, (today.month - 1) // months * months + 1, 1)
@@ -71,6 +73,9 @@ def snapshots(years, period):
         sha = run(["git", "rev-list", "-1", "--first-parent", f"--before={d.isoformat()}T00:00:00Z", REF]).strip()
         if sha:
             out.append((f"{d.year} {prefix}{(d.month - 1) // months + 1}", d.isoformat(), sha))
+    if now:
+        out.append(("Now", today.isoformat(), now))
+        return out
     head = run(["git", "log", "-1", "--format=%H %cs", REF]).split()
     if not out or out[-1][1] != head[1]:
         out.append(("Now", head[1], head[0]))
@@ -86,6 +91,22 @@ def pr_counts():
             group = "org" if owner in ("discourse", "discourse-org") else "third"
         counts[group] += 1
     return counts
+
+
+def snapshot_worktree(path):
+    """(dangling commit of `path`'s working tree with untracked files, its HEAD), leaving its index alone."""
+    with tempfile.TemporaryDirectory() as d:
+        # `env` because run() only adds color.ui=never to a bare `git`
+        git = ["env", f"GIT_INDEX_FILE={d}/index", "git", "-c", "color.ui=never", "-C", path]
+        run([*git, "read-tree", "HEAD"])
+        run([*git, "add", "-A"])
+        tree = run([*git, "write-tree"]).strip()
+    base = run(["git", "-C", path, "rev-parse", "HEAD"]).strip()
+    sha = run(["git", "-C", path, "commit-tree", tree, "-p", base], stdin="working tree snapshot\n").strip()
+    # Modules reads this repo's objects; a separate clone's commit isn't in them
+    if run(["git", "cat-file", "-t", sha], ok=(0, 128)).strip() != "commit":
+        raise SystemExit(f"--now {path} isn't a worktree of this repo")
+    return sha, base
 
 
 def group_of(path):
@@ -292,7 +313,7 @@ def stats(prs):
     return f'<section class="chart"><h2>Campaign PRs opened</h2><div class="stats">{tiles}</div></section>'
 
 
-def render(rows, period, prs):
+def render(rows, period, prs, note=""):
     charts = "".join(
         f'<section class="chart"><h2>{title}</h2>{svg_chart(rows, g)}{table(rows, g)}</section>'
         for g, title in GROUPS
@@ -301,7 +322,7 @@ def render(rows, period, prs):
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>Classic vs Glimmer components</title>
 <style>{CSS}</style></head><body><div class="viz-root">
 <h1>Classic vs Glimmer components</h1>
-<p class="sub">Discourse {REF}, first-parent commit before each {"half-year" if period == "half" else "quarter"} start (UTC). Bundled counts grow as plugin and theme repos get merged into core.</p>
+<p class="sub">Discourse {REF}, first-parent commit before each {"half-year" if period == "half" else "quarter"} start (UTC). Bundled counts grow as plugin and theme repos get merged into core.{note}</p>
 {stats(prs)}
 <div class="legend"><span style="--c:var(--series-2)">Classic</span><span style="--c:var(--series-1)">Glimmer</span></div>
 {charts}<div class="tip"></div></div><script>{JS}</script></body></html>"""
@@ -314,10 +335,18 @@ def main():
     ap.add_argument("--out", default="tmp/component-history.html")
     ap.add_argument("--json", help="also write the raw counts here")
     ap.add_argument("--recount", action="store_true", help="ignore KNOWN and classify every snapshot")
+    ap.add_argument("--now", metavar="PATH", help="count this checkout's working tree for the Now column")
     args = ap.parse_args()
 
+    now, note = None, ""
+    if args.now:
+        path = os.path.abspath(os.path.expanduser(args.now))
+        now, base = snapshot_worktree(path)
+        note = f" Now is the working tree of {html.escape(os.path.basename(path))} on {base[:10]}."
+        print(f"Now: {path} on {base[:10]} as {now[:10]}")
+
     rows = []
-    for label, date, sha in snapshots(args.years, args.period):
+    for label, date, sha in snapshots(args.years, args.period, now):
         if sha in KNOWN and not args.recount:
             counts = {g: dict(zip(("classic", "glimmer", "skipped"), c)) for (g, _), c in zip(GROUPS, KNOWN[sha])}
         else:
@@ -328,7 +357,7 @@ def main():
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w") as f:
-        f.write(render(rows, args.period, pr_counts()))
+        f.write(render(rows, args.period, pr_counts(), note))
     if args.json:
         with open(args.json, "w") as f:
             json.dump(rows, f, indent=2)
