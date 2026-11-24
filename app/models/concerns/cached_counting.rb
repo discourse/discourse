@@ -17,10 +17,19 @@ module CachedCounting
 
   def self.disable
     @enabled = false
-    if @thread && @thread.alive?
-      @thread.wakeup
+    if @thread&.alive?
+      begin
+        @thread.wakeup
+      rescue ThreadError
+        nil
+      end
       @thread.join
     end
+  end
+
+  def self.stop_and_flush
+    disable
+    flush_in_memory
   end
 
   def self.enabled?
@@ -39,6 +48,8 @@ module CachedCounting
 
   def self.after_fork
     QUEUE.clear
+    @thread = nil
+    @flush = false
     @last_ensure_thread = nil
   end
 
@@ -69,17 +80,19 @@ module CachedCounting
       break if !enabled?
 
       sleep SLEEP_SECONDS
-      flush_in_memory
-      if (iterations >= FLUSH_DB_ITERATIONS) || @flush
-        iterations = 0
-        begin
-          flush_to_db
-        ensure
-          # callers of .flush wait on this flag, don't leave them spinning if the flush raises
-          @flush = false
+      Scheduler::PendingWork.run do
+        flush_in_memory
+        if (iterations >= FLUSH_DB_ITERATIONS) || @flush
+          iterations = 0
+          begin
+            flush_to_db
+          ensure
+            # callers of .flush wait on this flag, don't leave them spinning if the flush raises
+            @flush = false
+          end
         end
+        iterations += 1
       end
-      iterations += 1
     end
   rescue => ex
     if Redis::ReadOnlyError === ex

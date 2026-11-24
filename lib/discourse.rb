@@ -1062,8 +1062,6 @@ module Discourse
   # before forking, otherwise the forked process might
   # be in a bad state
   def self.before_fork
-    disconnect_message_bus_clients
-
     DiscourseVips.before_fork
 
     if GlobalSetting.mini_racer_single_threaded
@@ -1074,23 +1072,33 @@ module Discourse
     end
   end
 
-  def self.disconnect_message_bus_clients
+  def self.detach_message_bus_clients
     connection_managers = ObjectSpace.each_object(MessageBus::ConnectionManager).to_a
     ObjectSpace.each_object(MessageBus::Client) do |client|
       connection_managers.each do |manager|
-        manager.synchronize do
-          manager.remove_client(client) if manager.lookup_client(client.client_id).equal?(client)
-        end
+        manager.remove_client(client) if manager.lookup_client(client.client_id).equal?(client)
       end
-      client.synchronize { client.close }
+      yield client
     end
   end
-  private_class_method :disconnect_message_bus_clients
+  private_class_method :detach_message_bus_clients
 
-  def self.fork_when_idle(timeout:)
-    Scheduler::PendingWork.when_idle(timeout:) do
+  def self.discard_inherited_message_bus_clients
+    detach_message_bus_clients do |client|
+      if (io = client.io) && !io.closed?
+        io.reopen(File::NULL)
+        io.close
+      end
+      client.io = nil
+    end
+  end
+  private_class_method :discard_inherited_message_bus_clients
+
+  def self.fork_when_idle
+    Scheduler::PendingWork.when_idle(timeout: 0) do
       before_fork
       yield
+      true
     end
   end
 
@@ -1101,6 +1109,8 @@ module Discourse
 
     Scheduler::Defer.reset_after_fork
     if warmed
+      discard_inherited_message_bus_clients
+      disconnect_redis_clients
       message_bus_backend = MessageBus.backend_instance
       message_bus_backend.after_fork
       message_bus_backend.request_reconnect
@@ -1109,9 +1119,39 @@ module Discourse
     end
   end
 
-  def self.wait_for_pending_work(timeout:)
-    Scheduler::PendingWork.when_idle(timeout:) {}
+  def self.before_worker_exit
+    if !Scheduler::PendingWork.when_idle(timeout: 10) { true }
+      Rails.logger.warn("Worker exited before background work finished")
+    end
+
+    flush_buffered_counters
+    close_message_bus_clients
   end
+
+  def self.flush_buffered_counters
+    Timeout.timeout(1) { CachedCounting.stop_and_flush }
+  rescue StandardError => error
+    Rails.logger.warn("Could not flush buffered counters before worker exit: #{error}")
+  end
+  private_class_method :flush_buffered_counters
+
+  def self.close_message_bus_clients
+    Timeout.timeout(1) do
+      detach_message_bus_clients { |client| client.synchronize { client.close } if !client.closed? }
+    end
+  rescue Timeout::Error
+    Rails.logger.warn("Worker exited before all MessageBus streams closed")
+  end
+  private_class_method :close_message_bus_clients
+
+  def self.disconnect_redis_clients
+    Discourse.redis.reconnect
+    Rails.cache.reconnect
+    Discourse.cache.reconnect
+    Logster.store.redis.reconnect
+    Sidekiq.redis_pool.reload(&:close)
+  end
+  private_class_method :disconnect_redis_clients
 
   def self.before_service_exit
     Demon::DiscourseVips.stop_accepting if defined?(Demon::DiscourseVips)
@@ -1159,11 +1199,7 @@ module Discourse
     # note: some of this reconnecting may no longer be needed per https://github.com/redis/redis-rb/pull/414
     MessageBus.after_fork
     SiteSetting.after_fork
-    Discourse.redis.reconnect
-    Rails.cache.reconnect
-    Discourse.cache.reconnect
-    Logster.store.redis.reconnect
-    Sidekiq.redis_pool.reload(&:close)
+    disconnect_redis_clients
 
     if !GlobalSetting.mini_racer_single_threaded
       PrettyText.reset_context

@@ -23,9 +23,10 @@ module PitchforkReforkPatch
           mold_pid = spawn_mold_child(worker)
         end
       @around_refork ? @around_refork.call(self, worker, proceed) : proceed.call
-    rescue StandardError
+    rescue StandardError => error
       @promotion_lock.at_fork
-      raise
+      Pitchfork.log_error(logger, "#{worker.to_log} promotion failed", error)
+      false
     else
       if mold_pid
         @promotion_lock.at_fork

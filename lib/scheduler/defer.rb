@@ -27,21 +27,25 @@ module Scheduler
     end
 
     def length
+      reset_after_fork if @pid != Process.pid
       @queue.size
     end
 
     def stats
+      reset_after_fork if @pid != Process.pid
       @stats_mutex.synchronize { @stats.to_a }
     end
 
     def pause
-      stop!
+      reset_after_fork if @pid != Process.pid
       @paused = true
+      stop!
     end
 
     def resume
       reset_after_fork if @pid != Process.pid
       @paused = false
+      PendingWork.run { start_thread } if @async && !@queue.empty?
     end
 
     # for test and sidekiq
@@ -63,8 +67,8 @@ module Scheduler
       end
 
       if @async
-        start_thread if !@thread&.alive? && !@paused
         PendingWork.enqueue do
+          start_thread if !@thread&.alive? && !@paused
           @queue.push({ site: db, user: current_user, db: db, job: blk, desc: desc }, force: force)
         end
       else
@@ -73,15 +77,19 @@ module Scheduler
     end
 
     def stop!(finish_work: false)
+      reset_after_fork if @pid != Process.pid
       if finish_work
         @finish = true
         @queue.push({ finish: true }, force: true)
         @thread&.join
+        do_all_work
       end
-      @thread.kill if @thread&.alive?
+      @thread.kill.join if @thread&.alive?
       @thread = nil
       @reactor&.stop
       @reactor = nil
+    ensure
+      @finish = false
     end
 
     # test only
@@ -90,6 +98,7 @@ module Scheduler
     end
 
     def do_all_work
+      reset_after_fork if @pid != Process.pid
       do_work(non_block = true) while !@queue.empty?
     end
 

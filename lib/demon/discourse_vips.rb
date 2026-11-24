@@ -25,6 +25,15 @@ class Demon::DiscourseVips < Demon::Base
     demons&.each_value(&:stop_accepting)
   end
 
+  def initialize(...)
+    super
+    @lifecycle_mutex = Mutex.new
+  end
+
+  def ensure_running
+    @lifecycle_mutex.synchronize { super }
+  end
+
   def run
     @worker_process&.discard
     @worker_process =
@@ -57,9 +66,11 @@ class Demon::DiscourseVips < Demon::Base
   end
 
   def stop_accepting
-    @started = false
-    @worker_process&.stop_accepting
-    delete_pid_file(@pid)
+    @lifecycle_mutex.synchronize do
+      @started = false
+      @worker_process&.stop_accepting
+      delete_pid_file(@pid)
+    end
   end
 
   private

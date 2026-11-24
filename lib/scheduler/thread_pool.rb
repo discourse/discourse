@@ -35,7 +35,10 @@ module Scheduler
       @idle_time = idle_time
       @shutdown = false
       @mutex = Mutex.new
-      @mutex.synchronize { reset_execution_state }
+      @mutex.synchronize do
+        reset_execution_state
+        @min_threads.times { spawn_thread }
+      end
     end
 
     def post(&block)
@@ -48,7 +51,7 @@ module Scheduler
       PendingWork.enqueue do
         @mutex.synchronize do
           raise ShutdownError, "Cannot post work to a shutdown ThreadPool" if @shutdown
-          spawn_thread if @threads.length == 0
+          [@min_threads, 1].max.times { spawn_thread } if @threads.empty?
           @queue << wrapped_block
 
           @new_work.signal
@@ -57,6 +60,7 @@ module Scheduler
     end
 
     def wait_for_termination(timeout: nil)
+      reset_after_fork if @pid != Process.pid
       threads_to_join = nil
       @mutex.synchronize { threads_to_join = @threads.to_a }
 
@@ -75,20 +79,23 @@ module Scheduler
         end
 
         if failed_to_shutdown
-          discarded_tasks = 0
-          @mutex.synchronize do
-            @threads.each(&:kill)
-            while (task = @queue.pop(timeout: 0))
-              discarded_tasks += 1 if task != :shutdown
+          Thread.handle_interrupt(Object => :never) do
+            discarded_tasks = 0
+            @mutex.synchronize do
+              @threads.each(&:kill)
+              while (task = @queue.pop(timeout: 0))
+                discarded_tasks += 1 if task != :shutdown
+              end
             end
+            discarded_tasks.times { PendingWork.finish }
           end
-          discarded_tasks.times { PendingWork.finish }
           raise ShutdownError, "Failed to shutdown ThreadPool within timeout"
         end
       end
     end
 
     def shutdown
+      reset_after_fork if @pid != Process.pid
       @mutex.synchronize do
         return if @shutdown
         @shutdown = true
@@ -98,10 +105,12 @@ module Scheduler
     end
 
     def shutdown?
+      reset_after_fork if @pid != Process.pid
       @mutex.synchronize { @shutdown }
     end
 
     def stats
+      reset_after_fork if @pid != Process.pid
       @mutex.synchronize do
         {
           thread_count: @threads.size,
@@ -125,7 +134,6 @@ module Scheduler
       @busy_threads = Set.new
       @queue = Queue.new
       @new_work = ConditionVariable.new
-      @min_threads.times { spawn_thread } if !@shutdown
       @pid = Process.pid
     end
 
@@ -187,7 +195,12 @@ module Scheduler
     # Outside of constructor usage this is called from a synchronized block
     # we are already synchronized
     def spawn_thread
-      thread = Thread.new { Thread.handle_interrupt(Object => :never) { thread_loop } }
+      thread =
+        Thread.new do
+          Thread.handle_interrupt(Object => :never) { thread_loop }
+        ensure
+          @mutex.synchronize { @threads.delete(Thread.current) }
+        end
       thread.abort_on_exception = true
       @threads << thread
     end

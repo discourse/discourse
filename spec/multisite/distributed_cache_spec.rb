@@ -5,6 +5,17 @@ RSpec.describe "Multisite SiteSettings", type: :multisite do
     DistributedCache.new(name, namespace: namespace)
   end
 
+  it "starts with an empty local cache after the process changes" do
+    distributed_cache = cache("process_cache")
+    distributed_cache["default"] = "old value"
+    test_multisite_connection("second") { distributed_cache["second"] = "old value" }
+
+    allow(Process).to receive(:pid).and_return(Process.pid + 1)
+
+    expect(distributed_cache["default"]).to be_nil
+    test_multisite_connection("second") { expect(distributed_cache["second"]).to be_nil }
+  end
+
   context "without namespace" do
     let(:cache1) { cache("test", namespace: false) }
 

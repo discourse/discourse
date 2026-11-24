@@ -3,6 +3,7 @@
 module Scheduler
   module PendingWork
     @mutex = Mutex.new
+    @reset_mutex = Mutex.new
     @idle = ConditionVariable.new
     @count = 0
     @pid = Process.pid
@@ -60,13 +61,19 @@ module Scheduler
       end
 
       def synchronize
-        @mutex.synchronize do
-          if @pid != Process.pid
+        pid = Process.pid
+        reset_after_fork(pid) if @pid != pid
+        @mutex.synchronize { yield }
+      end
+
+      def reset_after_fork(pid)
+        @reset_mutex.synchronize do
+          if @pid != pid
+            @mutex = Mutex.new
             @idle = ConditionVariable.new
             @count = 0
-            @pid = Process.pid
+            @pid = pid
           end
-          yield
         end
       end
     end

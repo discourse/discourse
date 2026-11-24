@@ -12,16 +12,20 @@ if refork_after_setting
 
   require_relative "../lib/pitchfork_refork_patch"
 
+  refork_limits = refork_after_setting.split(",", -1).map(&:strip)
+  if refork_limits.empty? ||
+       refork_limits.any? { |limit| limit != "false" && !limit.match?(/\A[1-9][0-9]*\z/) }
+    raise "APP_SERVER_REFORK_AFTER must contain positive request counts or false"
+  end
+  refork_after(refork_limits.map { |limit| limit == "false" ? false : Integer(limit, 10) })
+
   around_refork do |server, worker, promote|
-    if !Discourse.fork_when_idle(timeout: 5, &promote)
-      server.logger.info("#{worker.to_log} skipped promotion: background work did not finish")
+    if !Discourse.fork_when_idle(&promote)
+      server.logger.info("#{worker.to_log} skipped promotion: background work is still running")
     end
   end
 
-  refork_after(
-    refork_after_setting.split(",").map { |limit| limit.strip == "false" ? false : Integer(limit) },
-  )
-  before_worker_exit { |_server, _worker| Discourse.wait_for_pending_work(timeout: 10) }
+  before_worker_exit { |_server, _worker| Discourse.before_worker_exit }
   before_service_worker_exit { |_server, _service| Discourse.before_service_exit }
 end
 
@@ -114,14 +118,14 @@ after_worker_fork do |server, worker|
 end
 
 before_service_worker_ready do |server, service_worker|
+  require "demon/discourse_vips"
+  Demon::DiscourseVips.start(logger: server.logger) if GlobalSetting.enable_vips_image_processing
+
   if refork_after_setting && service_worker.generation > 0
     Discourse.reset_worker_db_variables_overrides
   end
 
   sidekiqs = ENV["UNICORN_SIDEKIQS"].to_i
-
-  require "demon/discourse_vips"
-  Demon::DiscourseVips.start(logger: server.logger) if GlobalSetting.enable_vips_image_processing
 
   if sidekiqs > 0
     server.logger.info "starting #{sidekiqs} supervised sidekiqs"

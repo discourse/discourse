@@ -4,7 +4,22 @@ require "message_bus/distributed_cache"
 
 class DistributedCache < MessageBus::DistributedCache
   def initialize(key, manager: nil, namespace: true)
+    @cache_pid = Process.pid
+    @cache_mutex = Mutex.new
     super(key, manager: manager, namespace: namespace, app_version: Discourse.git_version)
+  end
+
+  def hash(site_id = nil)
+    if @cache_pid != Process.pid
+      @cache_mutex.synchronize do
+        if @cache_pid != Process.pid
+          @data = {}
+          @cache_pid = Process.pid
+        end
+      end
+    end
+
+    super
   end
 
   # Defer setting of the key in the cache for performance critical path to avoid
