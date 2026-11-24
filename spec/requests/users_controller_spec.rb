@@ -8960,7 +8960,10 @@ RSpec.describe UsersController do
 
             post "/users/create_second_factor_totp.json"
 
-            expect(response.status).to eq(404)
+            expect(response.status).to eq(403)
+            expect(response.parsed_body["error_type"]).to eq(
+              "second_factor_external_login_required",
+            )
           end
         end
 
@@ -9269,7 +9272,10 @@ RSpec.describe UsersController do
 
             put "/users/second_factors_backup.json"
 
-            expect(response.status).to eq(404)
+            expect(response.status).to eq(403)
+            expect(response.parsed_body["error_type"]).to eq(
+              "second_factor_external_login_required",
+            )
           end
         end
 
@@ -9623,6 +9629,38 @@ RSpec.describe UsersController do
           expect(response.status).to eq(200)
           expect(response.parsed_body["message"]).to eq(I18n.t("user.cannot_remove_all_auth"))
           expect(user1.passkey_credential_ids.length).to eq(1)
+        end
+
+        it "blocks deleting the last passkey when user only has a stale SSO record and DiscourseConnect is disabled" do
+          user1.user_password = nil
+          allow(user1).to receive(:associated_accounts).and_return([])
+          Fabricate(:single_sign_on_record, user: user1, external_id: "stale-sso-id")
+          SiteSetting.enable_discourse_connect = false
+
+          sign_in(user1)
+          delete "/u/delete_passkey/#{passkey.id}.json"
+          expect(response.status).to eq(200)
+          delete "/u/delete_passkey/#{second_passkey.id}.json"
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["message"]).to eq(I18n.t("user.cannot_remove_all_auth"))
+          expect(user1.passkey_credential_ids.length).to eq(1)
+        end
+
+        it "allows deleting the last passkey when user has an SSO record and DiscourseConnect is enabled" do
+          user1.user_password = nil
+          allow(user1).to receive(:associated_accounts).and_return([])
+          Fabricate(:single_sign_on_record, user: user1, external_id: "active-sso-id")
+          SiteSetting.discourse_connect_url = "https://example.com/sso"
+          SiteSetting.discourse_connect_secret = "x" * 10
+          SiteSetting.enable_discourse_connect = true
+
+          sign_in(user1)
+          delete "/u/delete_passkey/#{passkey.id}.json"
+          expect(response.status).to eq(200)
+          delete "/u/delete_passkey/#{second_passkey.id}.json"
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq("OK")
+          expect(user1.passkey_credential_ids).to be_empty
         end
       end
     end
@@ -9979,26 +10017,20 @@ RSpec.describe UsersController do
         SiteSetting.enable_discourse_connect = true
       end
 
-      it "does not allow access" do
+      it "requires a recent external login" do
         post "/u/second_factors.json"
-        expect(response.status).to eq(404)
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["external_login_required"]).to eq(true)
       end
     end
 
     context "when local logins are not enabled" do
       before { SiteSetting.enable_local_logins = false }
 
-      it "requires a recent external login when external auth 2FA is enabled" do
+      it "requires a recent external login" do
         post "/u/second_factors.json"
         expect(response.status).to eq(200)
         expect(response.parsed_body["external_login_required"]).to eq(true)
-      end
-
-      it "does not allow access when enforce_second_factor_on_external_auth is false" do
-        SiteSetting.enforce_second_factor_on_external_auth = false
-
-        post "/u/second_factors.json"
-        expect(response.status).to eq(404)
       end
     end
 
@@ -10443,7 +10475,6 @@ RSpec.describe UsersController do
               :google_oauth2
             ]
 
-            SiteSetting.enforce_second_factor_on_external_auth = true
             post "/auth/google_oauth2", params: { confirm_session: true }
             get "/auth/google_oauth2/callback"
             oauth_nonce = Rack::Utils.parse_query(URI(response.location).query).fetch("nonce")

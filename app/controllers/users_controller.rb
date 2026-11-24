@@ -1800,8 +1800,6 @@ class UsersController < ApplicationController
   end
 
   def list_second_factors
-    raise Discourse::NotFound unless second_factor_management_enabled?
-
     webauthn_supported =
       params.key?(:webauthn_supported) ? params[:webauthn_supported].to_s == "true" : true
 
@@ -1937,7 +1935,8 @@ class UsersController < ApplicationController
       )
 
     if security_key && current_user.passkey_credential_ids.length == 1
-      if !current_user.has_password? && current_user.associated_accounts.blank?
+      if !current_user.has_password? && current_user.associated_accounts.blank? &&
+           !(SiteSetting.enable_discourse_connect && current_user.single_sign_on_record.present?)
         return render json: { success: false, message: I18n.t("user.cannot_remove_all_auth") }
       end
     end
@@ -2545,17 +2544,18 @@ class UsersController < ApplicationController
   end
 
   def server_session_confirmed?
+    return false if SiteSetting.enable_discourse_connect
+
     Auth::SessionConfirmation.confirmed?(
       request,
       current_user,
-      local_logins_available:
-        SiteSetting.enable_local_logins && !SiteSetting.enable_discourse_connect,
+      local_logins_available: SiteSetting.enable_local_logins,
     )
   end
 
   def session_is_trusted?
     if !current_user || current_user.anonymous? || current_user.is_impersonating || is_api? ||
-         is_user_api? || SiteSetting.enable_discourse_connect
+         is_user_api?
       return false
     end
 
@@ -2592,7 +2592,7 @@ class UsersController < ApplicationController
 
   def second_factor_management_access(webauthn_supported: true)
     if !current_user || current_user.anonymous? || current_user.is_impersonating || is_api? ||
-         is_user_api? || SiteSetting.enable_discourse_connect
+         is_user_api?
       return :denied
     end
 
@@ -2606,8 +2606,6 @@ class UsersController < ApplicationController
   end
 
   def check_second_factor_management_session
-    raise Discourse::NotFound unless second_factor_management_enabled?
-
     case second_factor_management_access
     when :allowed
       nil
@@ -2621,11 +2619,6 @@ class UsersController < ApplicationController
     else
       raise Discourse::InvalidAccess
     end
-  end
-
-  def second_factor_management_enabled?
-    !SiteSetting.enable_discourse_connect &&
-      (SiteSetting.enable_local_logins || SiteSetting.enforce_second_factor_on_external_auth)
   end
 
   def summary_cache_key(user)
