@@ -3,6 +3,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { getAbsoluteURL } from "discourse/lib/get-url";
 import { clipboardCopy } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
+import workflowChatPath from "../../../lib/workflows/workflow-chat-path.js";
 
 async function createFormTestSession(workflowId, triggerNodeId) {
   return await ajax(
@@ -22,6 +23,15 @@ export async function runManualTrigger({
   router,
   session,
 }) {
+  if (node?.type === "trigger:workflow_chat") {
+    window.open(
+      getAbsoluteURL(workflowChatPath(workflowId, clientId, { draft: true })),
+      "_blank",
+      "noopener"
+    );
+    return;
+  }
+
   if (node?.type === "trigger:form") {
     const result = await createFormTestSession(workflowId, clientId);
     window.open(getAbsoluteURL(result.test_url), "_blank");

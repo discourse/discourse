@@ -33,6 +33,10 @@ module DiscourseWorkflows
              class_name: "DiscourseWorkflows::AiAuthoringSession",
              foreign_key: "workflow_id",
              dependent: :delete_all
+    has_many :chat_conversations,
+             class_name: "DiscourseWorkflows::ChatConversation",
+             foreign_key: "workflow_id",
+             dependent: :delete_all
     has_many :workflow_call_runs,
              class_name: "DiscourseWorkflows::WorkflowCallRun",
              foreign_key: "target_workflow_id",

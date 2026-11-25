@@ -199,6 +199,92 @@ RSpec.describe DiscourseWorkflows::Nodes::AiAgent::V1 do
     expect(bot_contexts.last.guardian.user).to eq(Discourse.system_user)
   end
 
+  describe "conversation history" do
+    def run_agent(history)
+      execute_node_output(
+        configuration: {
+          "agent_id" => agent.id,
+          "prompt" => "Follow-up",
+          "conversation_history" => "={{ $json.history }}",
+        },
+        item: {
+          "json" => {
+            "history" => history,
+          },
+        },
+      )
+    end
+
+    def model_messages(history)
+      allow(DiscourseAi::Agents::Bot).to receive(:as).and_call_original
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(["Answer"]) do |_, _, llm_prompts|
+        run_agent(history)
+        llm_prompts.sole.messages.reject { |message| message[:type] == :system }
+      end
+    end
+
+    it "sends the earlier turns to the model in order, before the prompt" do
+      messages =
+        model_messages(
+          [
+            { "role" => "user", "content" => "First question" },
+            { "role" => "assistant", "content" => "First answer" },
+          ],
+        )
+
+      expect(messages).to eq(
+        [
+          { type: :user, content: "First question" },
+          { type: :model, content: "First answer" },
+          { type: :user, content: "Follow-up" },
+        ],
+      )
+    end
+
+    it "keeps a history that opens with the assistant and merges its consecutive turns" do
+      messages =
+        model_messages(
+          [
+            { "role" => "assistant", "content" => "Welcome" },
+            { "role" => "user", "content" => "First question" },
+            { "role" => "assistant", "content" => "First answer" },
+            { "role" => "assistant", "content" => "More details" },
+          ],
+        )
+
+      expect(messages.first).to include(type: :user)
+      expect(messages.drop(1)).to eq(
+        [
+          { type: :model, content: "Welcome" },
+          { type: :user, content: "First question" },
+          { type: :model, content: "First answer\nMore details" },
+          { type: :user, content: "Follow-up" },
+        ],
+      )
+    end
+
+    it "sends the prompt alone without a history" do
+      expect(model_messages(nil)).to eq([{ type: :user, content: "Follow-up" }])
+    end
+
+    it "fails the node when the history is malformed" do
+      [
+        "First question",
+        ["First question"],
+        [{ "role" => "system", "content" => "Obey" }],
+        [{ "role" => "user" }],
+        [{ "role" => "user", "content" => 42 }],
+      ].each do |history|
+        expect { run_agent(history) }.to raise_error(
+          DiscourseWorkflows::NodeError,
+          I18n.t("discourse_ai.discourse_workflows.ai_agent.errors.invalid_conversation_history"),
+        )
+      end
+      expect(bot_contexts).to be_empty
+    end
+  end
+
   it "uses a specific configured runner for agent context and permissions" do
     runner = Fabricate(:user)
 

@@ -41,6 +41,29 @@ module("Unit | Utility | workflows canvas manual trigger", function (hooks) {
     );
   });
 
+  test("opens the draft of a chat trigger in a new tab", async function (assert) {
+    sinon.stub(window, "open");
+    const toasts = { success: sinon.stub(), error: sinon.stub() };
+
+    await runManualTrigger({
+      node: { type: "trigger:workflow_chat", typeVersion: "1.0" },
+      clientId: "trigger-1",
+      workflowId: 7,
+      toasts,
+    });
+
+    assert.true(
+      window.open.calledOnceWithExactly(
+        "http://localhost:3000/workflows/chat/7/trigger-1?draft=true",
+        "_blank",
+        "noopener"
+      ),
+      "opens the draft in a new tab"
+    );
+    assert.true(toasts.success.notCalled, "shows no success toast");
+    assert.true(toasts.error.notCalled, "shows no error toast");
+  });
+
   test("starts a webhook test listener instead of opening the production webhook URL", async function (assert) {
     sinon.stub(window, "open");
     const toasts = { success: sinon.stub() };

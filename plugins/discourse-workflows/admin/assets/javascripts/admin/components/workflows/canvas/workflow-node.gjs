@@ -70,6 +70,12 @@ export function shouldEnableManualTrigger(node, nodeType, session) {
     return false;
   }
 
+  if (node.type === "trigger:workflow_chat") {
+    return Boolean(
+      session?.workflowId && nodeType && nodeType.available !== false
+    );
+  }
+
   return Boolean(
     nodeTypeIsManuallyTriggerable(nodeType, node.typeVersion) ||
     session?.isNodePinned(node.name)
@@ -188,6 +194,10 @@ export default class WorkflowNode extends Component {
   }
 
   get manualTriggerLabel() {
+    if (this.data.type === "trigger:workflow_chat") {
+      return i18n("discourse_workflows.manual_trigger.test_in_new_tab");
+    }
+
     return this.isManuallyTriggerable
       ? i18n("discourse_workflows.manual_trigger.run")
       : i18n("discourse_workflows.manual_trigger.needs_pin_data");

@@ -8,6 +8,7 @@ if defined?(DiscourseWorkflows)
           RUN_ONCE_FOR_ALL_ITEMS = "runOnceForAllItems"
           RUN_ONCE_FOR_EACH_ITEM = "runOnceForEachItem"
           RESULT_PROPERTY = { "result" => { "type" => "string" } }.freeze
+          HISTORY_ROLES = { "user" => :user, "assistant" => :model }.freeze
 
           description(
             name: "action:ai_agent",
@@ -135,6 +136,14 @@ if defined?(DiscourseWorkflows)
                 type: :string,
                 ui: {
                   control: :textarea,
+                },
+              },
+              conversation_history: {
+                type: :array,
+                required: false,
+                ui: {
+                  control: :multi_input,
+                  expression: true,
                 },
               },
               upload_ids: {
@@ -265,6 +274,8 @@ if defined?(DiscourseWorkflows)
           def item_config(exec_ctx, item_index)
             {
               "prompt" => exec_ctx.get_node_parameter("prompt", item_index),
+              "conversation_history" =>
+                exec_ctx.get_node_parameter("conversation_history", item_index),
               "upload_ids" => exec_ctx.get_node_parameter("upload_ids", item_index),
             }
           end
@@ -379,6 +390,25 @@ if defined?(DiscourseWorkflows)
             I18n.t("discourse_ai.discourse_workflows.uploads.#{key}", **args)
           end
 
+          def conversation_messages(history, content)
+            history = [] if history.nil?
+            valid =
+              history.is_a?(Array) &&
+                history.all? do |message|
+                  message.is_a?(Hash) && HISTORY_ROLES.key?(message["role"]) &&
+                    message["content"].is_a?(String)
+                end
+            raise_node_error!(error_text("invalid_conversation_history")) if !valid
+
+            builder = DiscourseAi::Completions::PromptMessagesBuilder.new
+            builder.preserve_history = true
+            history.each do |message|
+              builder.push(type: HISTORY_ROLES[message["role"]], content: message["content"])
+            end
+            builder.push(type: :user, content:)
+            builder.to_a
+          end
+
           def run_agent(agent, exec_ctx, item_index, cancel_manager)
             config = item_config(exec_ctx, item_index)
             runner = runner(exec_ctx, item_index)
@@ -394,13 +424,14 @@ if defined?(DiscourseWorkflows)
 
             content =
               prompt_content(prompt, config["upload_ids"], agent_record, llm_model, runner, log)
+            messages = conversation_messages(config["conversation_history"], content)
 
             execution_context = DiscourseAi::Completions::ExecutionContext.new
             bot_context =
               DiscourseAi::Agents::BotContext.new(
                 user: runner,
                 guardian: runner.guardian,
-                messages: [{ type: :user, content: content }],
+                messages:,
                 feature_name: "workflow",
                 feature_context: {
                   workflow_id: exec_ctx.get_workflow.id,
