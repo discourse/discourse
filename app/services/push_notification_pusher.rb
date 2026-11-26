@@ -10,18 +10,23 @@ class PushNotificationPusher
   MAX_UNTRUSTED_ERRORS = 2
   SUBSCRIBE_RATE_LIMIT_PER_HOUR = 10
 
+  def self.push_icon_exists?(notification_icon_name)
+    @push_icon_exists ||= {}
+    @push_icon_exists.fetch(notification_icon_name) do
+      @push_icon_exists[notification_icon_name] = File.exist?(
+        File.expand_path(
+          "../../app/assets/images/push-notifications/#{notification_icon_name}.png",
+          __dir__,
+        ),
+      )
+    end
+  end
+
   def self.push(user, payload)
     message = nil
     I18n.with_locale(user.effective_locale) do
       notification_icon_name = Notification.types[payload[:notification_type]]
-      if !File.exist?(
-           File.expand_path(
-             "../../app/assets/images/push-notifications/#{notification_icon_name}.png",
-             __dir__,
-           ),
-         )
-        notification_icon_name = "discourse"
-      end
+      notification_icon_name = "discourse" unless push_icon_exists?(notification_icon_name)
       notification_icon =
         ActionController::Base.helpers.image_url("push-notifications/#{notification_icon_name}.png")
 
@@ -32,7 +37,7 @@ class PushNotificationPusher
         icon: notification_icon,
         tag: payload[:tag] || "#{Discourse.current_hostname}-#{payload[:topic_id]}",
         base_url: Discourse.base_url,
-        url: payload[:post_url]&.sub(/\A#{Discourse.base_path}/, ""),
+        url: payload[:post_url]&.delete_prefix(Discourse.base_path),
       }
 
       message[:actions] = payload[:actions] if payload[:actions].present?
@@ -112,14 +117,14 @@ class PushNotificationPusher
   end
 
   def self.subscriptions(user)
-    user.push_subscriptions.order(id: :desc).limit(MAX_SUBSCRIPTIONS_PER_USER)
+    user.push_subscriptions.with_unexpired_login.order(id: :desc).limit(MAX_SUBSCRIPTIONS_PER_USER)
   end
 
   def self.clear_subscriptions(user)
     user.push_subscriptions.clear
   end
 
-  def self.subscribe(user, push_params, send_confirmation)
+  def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:)
     endpoint = push_params[:endpoint]
     PushSubscription.validate_endpoint!(endpoint)
     return if revoked_endpoint?(endpoint)
@@ -127,61 +132,74 @@ class PushNotificationPusher
     data = push_params.to_json
     raise Discourse::InvalidParameters.new(:subscription) if data.include?("\\u0000")
     by_endpoint = PushSubscription.with_endpoint(endpoint)
-    rate_limiter = RateLimiter.new(user, "push-subscribe", SUBSCRIBE_RATE_LIMIT_PER_HOUR, 1.hour)
 
-    # overlapping registrations from an account switch must not both keep a row
-    subscription =
-      DistributedMutex.synchronize("push_subscription_#{Digest::SHA1.hexdigest(endpoint)}") do
-        PushSubscription.transaction do
-          # a browser endpoint delivers to whoever is signed in there now
-          by_endpoint.where.not(user_id: user.id).delete_all
-
-          existing = by_endpoint.where(user_id: user.id).order(id: :desc).first
-          if existing
-            rate_limiter.performed! if send_confirmation == "true"
-            by_endpoint.where(user_id: user.id).where.not(id: existing.id).delete_all
-            existing.update!(data: data) if existing.data != data
-            existing
-          else
-            rate_limiter.performed!
-            created = PushSubscription.create!(user: user, data: data)
-            prune_subscriptions(user)
-            created
-          end
-        end
-      end
-
-    if send_confirmation == "true"
-      message = {
-        title:
-          I18n.t("discourse_push_notifications.popup.confirm_title", site_title: SiteSetting.title),
-        body: I18n.t("discourse_push_notifications.popup.confirm_body"),
-        icon: ActionController::Base.helpers.image_url("push-notifications/check.png"),
-        badge: get_badge,
-        tag: "#{Discourse.current_hostname}-subscription",
-      }
-
-      if trusted?(subscription)
-        send_notification(user, subscription, message)
-      else
-        Jobs::DeliverUntrustedPushNotifications.add(
-          user_id: user.id,
-          message: message,
-          subscription_id: subscription.id,
+    new_subscription =
+      PushSubscription.transaction do
+        # Held until the caller's transaction commits, so overlapping registrations
+        # from an account switch can't both keep a row.
+        DB.exec(
+          "SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))",
+          key: "push_subscription_endpoint:#{endpoint}",
         )
+
+        # a browser endpoint delivers to whoever is signed in there now
+        by_endpoint.where.not(user_id: user.id).delete_all
+
+        if existing = by_endpoint.where(user_id: user.id).order(id: :desc).first
+          by_endpoint.where(user_id: user.id).where.not(id: existing.id).delete_all
+          existing.update!(data:, user_auth_token_id:)
+          next
+        end
+
+        RateLimiter.new(user, "push-subscribe", SUBSCRIBE_RATE_LIMIT_PER_HOUR, 1.hour).performed!
+        user
+          .push_subscriptions
+          .create!(data:, user_auth_token_id:)
+          .tap { prune_subscriptions(user) }
       end
+
+    if new_subscription && send_confirmation == "true"
+      DB.after_commit { confirm_subscription(user, new_subscription.id) }
+    end
+  end
+
+  def self.confirm_subscription(user, subscription_id)
+    subscription = user.push_subscriptions.with_unexpired_login.find_by(id: subscription_id)
+    return unless subscription
+
+    message = {
+      title:
+        I18n.t("discourse_push_notifications.popup.confirm_title", site_title: SiteSetting.title),
+      body: I18n.t("discourse_push_notifications.popup.confirm_body"),
+      icon: ActionController::Base.helpers.image_url("push-notifications/check.png"),
+      badge: get_badge,
+      tag: "#{Discourse.current_hostname}-subscription",
+    }
+
+    if trusted?(subscription)
+      send_notification(user, subscription, message)
+    else
+      Jobs::DeliverUntrustedPushNotifications.add(
+        user_id: user.id,
+        message: message,
+        subscription_id: subscription.id,
+      )
     end
   end
 
   # Keeps the newest subscriptions so the most recently registered browsers still
   # receive pushes, since users have no UI to manage older ones.
   def self.prune_subscriptions(user)
+    subscriptions = user.push_subscriptions
+    live_login =
+      UserAuthToken.unexpired.where("user_auth_tokens.id = push_subscriptions.user_auth_token_id")
+    subscriptions.where.not(user_auth_token_id: nil).where.not(live_login.arel.exists).delete_all
+
     untrusted_kept = 0
     total_kept = 0
 
     stale_ids =
-      user
-        .push_subscriptions
+      subscriptions
         .order(id: :desc)
         .filter_map do |subscription|
           if !trusted?(subscription)
@@ -307,6 +325,7 @@ class PushNotificationPusher
     end
   end
 
+  private_class_method :confirm_subscription
   private_class_method :send_notification
   private_class_method :handle_generic_error
   private_class_method :record_error

@@ -13,3 +13,7 @@ Fabricator(:push_subscription) do
     }.to_json
   end
 end
+
+Fabricator(:bound_push_subscription, from: :push_subscription) do
+  user_auth_token { |attrs| UserAuthToken.generate!(user_id: attrs[:user].id) }
+end

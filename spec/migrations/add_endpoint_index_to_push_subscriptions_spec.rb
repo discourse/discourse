@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require Rails.root.join("db/migrate/20261106224349_add_endpoint_index_to_push_subscriptions.rb")
+require Rails.root.join("db/migrate/20261125220000_add_endpoint_index_to_push_subscriptions.rb")
 
 RSpec.describe AddEndpointIndexToPushSubscriptions do
   self.use_transactional_tests = false

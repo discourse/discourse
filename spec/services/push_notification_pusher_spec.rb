@@ -16,6 +16,7 @@ RSpec.describe PushNotificationPusher do
 
   context "with user" do
     fab!(:user)
+    let(:user_auth_token_id) { UserAuthToken.generate!(user_id: user.id).id }
     let(:topic_title) { "Topic" }
     let(:base_url) { Discourse.base_url }
     let(:post_url) { "/base/t/1/2" }
@@ -33,7 +34,7 @@ RSpec.describe PushNotificationPusher do
         }
       }
       JSON
-      PushSubscription.create!(user_id: user.id, data: data)
+      PushSubscription.create!(user: user, data: data, user_auth_token_id:)
     end
 
     def execute_push(notification_type: 1, post_number: 1)
@@ -185,13 +186,15 @@ RSpec.describe PushNotificationPusher do
 
       missing_endpoint =
         PushSubscription.create!(
-          user_id: user.id,
+          user: user,
+          user_auth_token_id:,
           data: { p256dh: "public ECDH key", keys: { auth: "private ECDH key" } }.to_json,
         )
 
       missing_p256dh =
         PushSubscription.create!(
-          user_id: user.id,
+          user: user,
+          user_auth_token_id:,
           data: {
             endpoint: "https://fcm.googleapis.com/fcm/send/1",
             keys: {
@@ -202,7 +205,8 @@ RSpec.describe PushNotificationPusher do
 
       missing_auth =
         PushSubscription.create!(
-          user_id: user.id,
+          user: user,
+          user_auth_token_id:,
           data: {
             endpoint: "https://fcm.googleapis.com/fcm/send/2",
             keys: {
@@ -213,7 +217,8 @@ RSpec.describe PushNotificationPusher do
 
       valid_subscription =
         PushSubscription.create!(
-          user_id: user.id,
+          user: user,
+          user_auth_token_id:,
           data: {
             endpoint: "https://fcm.googleapis.com/fcm/send/3",
             keys: {
@@ -282,8 +287,55 @@ RSpec.describe PushNotificationPusher do
     def create_untrusted_subscription(endpoint = "https://push.attacker.test/1")
       PushSubscription.create!(
         user: user,
+        user_auth_token_id:,
         data: { endpoint: endpoint, keys: { p256dh: "p256dh", auth: "auth" } }.to_json,
       )
+    end
+
+    it "ignores unbound subscriptions when sending trusted pushes or scheduling untrusted pushes" do
+      Fabricate(:push_subscription, user: user)
+      Fabricate(
+        :push_subscription,
+        user: user,
+        data: {
+          endpoint: "https://push.example.org/legacy",
+          keys: {
+            p256dh: "p256dh",
+            auth: "auth",
+          },
+        }.to_json,
+      )
+      WebPush.expects(:payload_send).never
+
+      expect_not_enqueued_with(job: :deliver_untrusted_push_notifications) { execute_push }
+    end
+
+    it "delivers only to subscriptions whose token still exists and is unexpired" do
+      orphan = create_subscription
+      expired = Fabricate(:bound_push_subscription, user: user)
+      expired.user_auth_token.update!(
+        rotated_at: (SiteSetting.maximum_session_age.hours + 1.second).ago,
+      )
+      live =
+        Fabricate(
+          :bound_push_subscription,
+          user: user,
+          data: {
+            endpoint: "https://fcm.googleapis.com/fcm/send/live",
+            keys: {
+              p256dh: "p256dh",
+              auth: "auth",
+            },
+          }.to_json,
+        )
+      UserAuthToken.where(id: orphan.user_auth_token_id).delete_all
+      expect(orphan.reload.user_auth_token_id).to eq(user_auth_token_id)
+      delivered = []
+      WebPush.stubs(:payload_send).with { |args| delivered << args[:endpoint] }
+
+      execute_push
+
+      expect(delivered).to contain_exactly(live.parsed_data["endpoint"])
     end
 
     it "delivers to trusted push services inline and defers other hosts to a background job" do
@@ -302,6 +354,7 @@ RSpec.describe PushNotificationPusher do
         Array.new(PushNotificationPusher::MAX_SUBSCRIPTIONS_PER_USER + 1) do |index|
           PushSubscription.create!(
             user: user,
+            user_auth_token_id:,
             data: {
               endpoint: "https://fcm.googleapis.com/fcm/send/#{index}",
               keys: {
@@ -375,6 +428,7 @@ RSpec.describe PushNotificationPusher do
           user,
           { endpoint: endpoint, keys: { p256dh: "p256dh", auth: "auth" } },
           send_confirmation,
+          user_auth_token_id:,
         )
       end
 
@@ -387,6 +441,78 @@ RSpec.describe PushNotificationPusher do
           user.push_subscriptions.map { |subscription| subscription.parsed_data["endpoint"] }
 
         expect(endpoints).to match_array(untrusted.last(2) + trusted.last(8))
+      end
+
+      it "prunes inactive logins before they can displace a live device under the untrusted cap" do
+        live =
+          Fabricate(
+            :bound_push_subscription,
+            user: user,
+            data: {
+              endpoint: "https://push.example.org/live",
+              keys: {
+                p256dh: "p256dh",
+                auth: "auth",
+              },
+            }.to_json,
+          )
+        orphan =
+          Fabricate(
+            :bound_push_subscription,
+            user: user,
+            data: live.parsed_data.merge("endpoint" => "https://push.example.org/orphan").to_json,
+          )
+        expired =
+          Fabricate(
+            :bound_push_subscription,
+            user: user,
+            data: live.parsed_data.merge("endpoint" => "https://push.example.org/expired").to_json,
+          )
+        expired.user_auth_token.update!(
+          rotated_at: (SiteSetting.maximum_session_age.hours + 1.second).ago,
+        )
+        UserAuthToken.where(id: orphan.user_auth_token_id).delete_all
+        legacy = Fabricate(:push_subscription, user: user)
+        unrelated_orphan =
+          Fabricate(:push_subscription, user_auth_token_id: orphan.user_auth_token_id)
+        new_endpoint = "https://push.example.org/new"
+
+        subscribe(new_endpoint)
+
+        expect(
+          user.push_subscriptions.map { |subscription| subscription.parsed_data["endpoint"] },
+        ).to contain_exactly(
+          live.parsed_data["endpoint"],
+          legacy.parsed_data["endpoint"],
+          new_endpoint,
+        )
+        expect(PushSubscription.exists?(unrelated_orphan.id)).to eq(true)
+      end
+
+      it "confirms a new trusted subscription only after commit and only once" do
+        endpoint = "https://fcm.googleapis.com/fcm/send/new"
+        delivered = []
+        WebPush.stubs(:payload_send).with { |args| delivered << args[:endpoint] }
+
+        PushSubscription.transaction(requires_new: true) do
+          subscribe(endpoint, send_confirmation: "true")
+          expect(delivered).to be_empty
+        end
+        expect(delivered).to contain_exactly(endpoint)
+
+        subscribe(endpoint, send_confirmation: "true")
+        expect(delivered).to contain_exactly(endpoint)
+      end
+
+      it "does not confirm a subscription after its login was bulk-deleted" do
+        WebPush.expects(:payload_send).never
+
+        PushSubscription.transaction(requires_new: true) do
+          subscribe("https://fcm.googleapis.com/fcm/send/new", send_confirmation: "true")
+          UserAuthToken.where(id: user_auth_token_id).delete_all
+        end
+
+        expect(user.push_subscriptions.sole.user_auth_token_id).to eq(user_auth_token_id)
       end
 
       it "ignores revoked endpoints on the .invalid TLD" do
@@ -432,18 +558,6 @@ RSpec.describe PushNotificationPusher do
         expect(user.push_subscriptions.count).to eq(1)
       end
 
-      it "rate limits confirmations for an endpoint the user already has" do
-        RateLimiter.enable
-        Jobs::DeliverUntrustedPushNotifications.stubs(:add)
-        subscribe("https://push.attacker.test/1")
-
-        expect do
-          (PushNotificationPusher::SUBSCRIBE_RATE_LIMIT_PER_HOUR + 1).times do
-            subscribe("https://push.attacker.test/1", send_confirmation: "true")
-          end
-        end.to raise_error(RateLimiter::LimitExceeded)
-      end
-
       it "keeps the current owner when a takeover is rate limited" do
         RateLimiter.enable
         endpoint = "https://fcm.googleapis.com/fcm/send/shared"
@@ -452,6 +566,7 @@ RSpec.describe PushNotificationPusher do
           owner,
           { endpoint: endpoint, keys: { p256dh: "p256dh", auth: "auth" } },
           "false",
+          user_auth_token_id: UserAuthToken.generate!(user_id: owner.id).id,
         )
         PushNotificationPusher::SUBSCRIBE_RATE_LIMIT_PER_HOUR.times do |index|
           subscribe("https://fcm.googleapis.com/fcm/send/#{index}")
@@ -459,6 +574,21 @@ RSpec.describe PushNotificationPusher do
 
         expect { subscribe(endpoint) }.to raise_error(RateLimiter::LimitExceeded)
         expect(owner.push_subscriptions.count).to eq(1)
+      end
+
+      it "binds a re-registered endpoint to the login that registered it" do
+        endpoint = "https://fcm.googleapis.com/fcm/send/token"
+        legacy =
+          PushSubscription.create!(
+            user:,
+            data: { endpoint:, keys: { p256dh: "p256dh", auth: "auth" } }.to_json,
+          )
+        expect(PushNotificationPusher.subscriptions(user)).to be_empty
+
+        subscribe(endpoint)
+
+        expect(legacy.reload.user_auth_token_id).to eq(user_auth_token_id)
+        expect(PushNotificationPusher.subscriptions(user)).to contain_exactly(legacy)
       end
 
       it "keeps error tracking when the owner re-registers the same endpoint" do
@@ -483,7 +613,12 @@ RSpec.describe PushNotificationPusher do
 
         expect(
           PushSubscription.where("data::jsonb ->> 'endpoint' = ?", endpoint).sole,
-        ).to have_attributes(user_id: user.id, error_count: 0, first_error_at: nil)
+        ).to have_attributes(
+          user_id: user.id,
+          user_auth_token_id:,
+          error_count: 0,
+          first_error_at: nil,
+        )
       end
     end
 
@@ -560,7 +695,7 @@ RSpec.describe PushNotificationPusher, ".subscribe" do
   # each thread needs its own connection to hold a transaction open
   self.use_transactional_tests = false
 
-  let(:endpoint) { "https://fcm.googleapis.com/fcm/send/#{SecureRandom.hex}" }
+  let!(:endpoint) { "https://fcm.googleapis.com/fcm/send/#{SecureRandom.hex}" }
   let!(:first_user) { Fabricate(:user) }
   let!(:second_user) { Fabricate(:user) }
 
@@ -571,47 +706,48 @@ RSpec.describe PushNotificationPusher, ".subscribe" do
   end
 
   def subscribe(user)
-    ActiveRecord::Base.connection_pool.with_connection do
-      PushNotificationPusher.subscribe(
-        user,
-        { endpoint: endpoint, keys: { p256dh: "p256dh", auth: "auth" } },
-        "false",
-      )
-    end
+    PushNotificationPusher.subscribe(
+      user,
+      { endpoint: endpoint, keys: { p256dh: "p256dh", auth: "auth" } },
+      "false",
+      user_auth_token_id: UserAuthToken.generate!(user_id: user.id).id,
+    )
   end
 
   it "leaves the endpoint with a single account when two register it concurrently" do
-    first_user_id = first_user.id
-    first_inserting = Queue.new
-    release_first = Queue.new
+    first_subscribed = Queue.new
+    commit_first = Queue.new
     second_done = Queue.new
-    pause_first =
-      lambda do |subscription|
-        if subscription.new_record? && subscription.user_id == first_user_id
-          first_inserting << true
-          release_first.pop(timeout: 5)
-        end
-      end
-    PushSubscription.set_callback(:initialize, :after, pause_first)
     ActiveRecord::Base.connection_pool.release_connection
     threads = []
 
     begin
-      threads << Thread.new { subscribe(first_user) }
-      expect(first_inserting.pop(timeout: 5)).to eq(true)
+      # the controller registers inside the user's credential lock transaction
       threads << Thread.new do
-        subscribe(second_user)
+        ActiveRecord::Base.connection_pool.with_connection do
+          first_user.with_credential_lock do
+            subscribe(first_user)
+            first_subscribed << true
+            commit_first.pop(timeout: 5)
+          end
+        end
+      end
+      expect(first_subscribed.pop(timeout: 5)).to eq(true)
+
+      threads << Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          second_user.with_credential_lock { subscribe(second_user) }
+        end
       ensure
         second_done << true
       end
       second_done.pop(timeout: 1)
     ensure
-      release_first << true
+      commit_first << true
       threads.each do |thread|
         thread.kill unless thread.join(5)
         thread.join
       end
-      PushSubscription.skip_callback(:initialize, :after, pause_first)
     end
 
     expect(PushSubscription.with_endpoint(endpoint).pluck(:user_id)).to eq([second_user.id])
