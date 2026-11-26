@@ -24,6 +24,15 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
   const router = { transitionTo() {} };
   const appEvents = { trigger() {} };
 
+  function revokedSubscription() {
+    const endpoint = "https://permanently-removed.invalid/fcm/send/abc";
+    return {
+      endpoint,
+      toJSON: () => ({ endpoint, keys: { p256dh: "p256dh", auth: "auth" } }),
+      unsubscribe: sinon.stub().resolves(true),
+    };
+  }
+
   hooks.beforeEach(function () {
     this.subscribeRequests = [];
     pretender.post("/push_notifications/subscribe", (request) => {
@@ -206,6 +215,47 @@ module("Unit | Lib | push-notifications | register", function (hooks) {
       this.subscribeRequests[0]?.subscription.endpoint,
       "restored"
     );
+  });
+
+  test("replaces a revoked subscription the browser still holds", async function (assert) {
+    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
+    const revoked = revokedSubscription();
+    this.pushManager.subscription = revoked;
+
+    const registered = await register(user, router, appEvents, "1|2|3");
+
+    assert.true(registered);
+    assert.true(revoked.unsubscribe.calledOnce);
+    assert.true(this.pushManager.subscribe.calledOnce);
+    assert.deepEqual(
+      this.subscribeRequests.map((data) => data.subscription.endpoint),
+      ["restored"]
+    );
+  });
+
+  test("reports a restore that only yields a revoked endpoint", async function (assert) {
+    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
+    const revoked = revokedSubscription();
+    this.pushManager.subscribe = sinon.stub().resolves(revoked);
+
+    const registered = await register(user, router, appEvents, "1|2|3");
+
+    assert.false(registered);
+    assert.true(revoked.unsubscribe.calledOnce);
+    assert.strictEqual(this.subscribeRequests.length, 0);
+  });
+
+  test("enabling push reports a revoked endpoint as a failure", async function (assert) {
+    const revoked = revokedSubscription();
+    this.pushManager.subscribe = sinon.stub().resolves(revoked);
+    const callback = sinon.spy();
+
+    const subscribed = await subscribe(callback, "1|2|3");
+
+    assert.false(subscribed);
+    assert.true(callback.notCalled);
+    assert.true(revoked.unsubscribe.calledOnce);
+    assert.strictEqual(this.subscribeRequests.length, 0);
   });
 
   test("does not fall back when the subscription cannot be read", async function (assert) {

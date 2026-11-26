@@ -48,6 +48,17 @@ export function isPushNotificationsEnabled(user) {
   );
 }
 
+// Some browsers issue endpoints on the reserved .invalid TLD, which can never
+// receive a push and which the server ignores.
+function isRevoked(subscription) {
+  try {
+    const { hostname } = new URL(subscription.endpoint);
+    return hostname === "invalid" || hostname.endsWith(".invalid");
+  } catch {
+    return false;
+  }
+}
+
 function pushSubscriptionOptions(applicationServerKey) {
   return {
     userVisibleOnly: true,
@@ -84,7 +95,7 @@ export function register(user, router, appEvents, applicationServerKey) {
         return true;
       }
 
-      if (subscription) {
+      if (subscription && !isRevoked(subscription)) {
         try {
           await sendSubscriptionToServer(subscription, false);
           return true;
@@ -99,8 +110,11 @@ export function register(user, router, appEvents, applicationServerKey) {
         return true;
       }
 
-      // Browsers can drop a subscription while keeping the permission
+      // Browsers can drop or revoke a subscription while keeping the permission
       try {
+        // the browser hands back the same revoked endpoint until it's removed
+        await subscription?.unsubscribe();
+
         subscription = await pushManager.subscribe(
           pushSubscriptionOptions(applicationServerKey)
         );
@@ -109,6 +123,11 @@ export function register(user, router, appEvents, applicationServerKey) {
         if (keyValueStore.getItem(userSubscriptionKey(user)) !== "subscribed") {
           await subscription.unsubscribe();
           return true;
+        }
+
+        if (isRevoked(subscription)) {
+          await subscription.unsubscribe();
+          return false;
         }
 
         // the new endpoint delivers nothing until the server knows it
@@ -132,6 +151,11 @@ export function subscribe(callback, applicationServerKey) {
     return serviceWorkerRegistration.pushManager
       .subscribe(pushSubscriptionOptions(applicationServerKey))
       .then(async (subscription) => {
+        if (isRevoked(subscription)) {
+          await subscription.unsubscribe();
+          return false;
+        }
+
         await sendSubscriptionToServer(subscription, true);
         if (callback) {
           callback();
