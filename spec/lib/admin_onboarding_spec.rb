@@ -31,6 +31,14 @@ RSpec.describe AdminOnboarding do
       setup_guide.update!(enabled: true, emergency_blocked: true)
       expect(described_class.agent_setup_available?).to eq(false)
     end
+
+    it "is true on a new site, which enables the setup guide by default" do
+      McpPrimitive.delete_all
+
+      McpPrimitiveUpdater.enable_defaults!
+
+      expect(described_class.agent_setup_available?).to eq(true)
+    end
   end
 
   describe ".complete_step" do
