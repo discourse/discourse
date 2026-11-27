@@ -189,6 +189,10 @@ after_initialize do
     Chat::InlineOneboxHandler.handle(url, route)
   end
 
+  register_modifier(:cooked_onebox_placeholder) do |placeholder, url, element|
+    placeholder || Chat::MessageOneboxes.placeholder(url, element)
+  end
+
   register_upload_in_use do |upload|
     Chat::Message.where(
       "message LIKE ? OR message LIKE ?",

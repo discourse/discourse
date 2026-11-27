@@ -906,7 +906,7 @@ export default class ChatChannel extends Component {
         @onScrollEnd={{this.onScrollEnd}}
       >
         <ChatMessagesContainer @didResizePane={{this.didResizePane}}>
-          {{#each this.messagesManager.messages key="id" as |message|}}
+          {{#each this.messagesManager.messages as |message|}}
             <Message
               @context="channel"
               @disableMouseEvents={{this.isScrolling}}

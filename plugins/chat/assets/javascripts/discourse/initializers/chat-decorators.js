@@ -14,6 +14,11 @@ export default {
   initializeWithPluginApi(api, container) {
     const siteSettings = container.lookup("service:site-settings");
     const site = container.lookup("service:site");
+    const messageOneboxes = container.lookup("service:chat-message-oneboxes");
+
+    api.decorateChatMessage((element, _helper, message) =>
+      messageOneboxes.decorate(element, message)
+    );
 
     api.decorateChatMessage((element) => decorateGithubOneboxBody(element), {
       id: "onebox-github-body",
@@ -144,8 +149,13 @@ export default {
   },
 
   initialize(container) {
-    if (container.lookup("service:chat").userCanChat) {
-      withPluginApi((api) => this.initializeWithPluginApi(api, container));
-    }
+    withPluginApi((api) => {
+      const messageOneboxes = container.lookup("service:chat-message-oneboxes");
+      api.decorateCookedElement((element) => messageOneboxes.decorate(element));
+
+      if (container.lookup("service:chat").userCanChat) {
+        this.initializeWithPluginApi(api, container);
+      }
+    });
   },
 };

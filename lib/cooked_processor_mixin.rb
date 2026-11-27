@@ -11,6 +11,10 @@ module CookedProcessorMixin
       extra_paths: [".#{Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS}"],
       limit: SiteSetting.max_oneboxes_per_post - @doc.css("aside.onebox, a.inline-onebox").size,
     ) do |url, element|
+      placeholder =
+        DiscoursePluginRegistry.apply_modifier(:cooked_onebox_placeholder, nil, url, element)
+      next placeholder if placeholder
+
       if element["class"] == Oneboxer::ONEBOX_CSS_CLASS
         onebox =
           Oneboxer.onebox(

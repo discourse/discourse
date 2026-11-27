@@ -235,7 +235,8 @@ en:
     personal_chat: "personal chat"
 
     onebox:
-      inline_to_message: "Message #%{message_id} by %{username} – #%{chat_channel}"
+      inline_to_message: "%{username} in #%{chat_channel}"
+      inline_to_direct_message: "%{username} in a direct message"
       inline_to_channel: "Chat #%{chat_channel}"
       inline_to_topic_channel: "Chat for Topic %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"

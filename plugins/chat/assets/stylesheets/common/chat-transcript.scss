@@ -84,7 +84,8 @@
   }
 
   .chat-transcript-user-avatar .avatar {
-    aspect-ratio: 20 / 20;
+    block-size: 20px;
+    inline-size: 20px;
   }
 
   .chat-transcript-user {
