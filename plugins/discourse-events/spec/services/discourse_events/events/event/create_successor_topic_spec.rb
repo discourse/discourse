@@ -220,6 +220,24 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
       expect(rendered_post.cooked).not_to include(profile_user.user_profile.website)
     end
 
+    # A later rebake starts from a freshly loaded Post, so the rendering
+    # principal must be persisted rather than surviving only on the rollover
+    # instance or in the ProcessPost arguments.
+    aggregate_failures "rebaked rollover posts retain the editor's rendering permissions" do
+      [archived_post, successor_post].each do |rendered_post|
+        Oneboxer.invalidate(profile_url)
+
+        reloaded_post = Post.find(rendered_post.id)
+        reloaded_post.rebake!(invalidate_oneboxes: true)
+        rebaked_post = Post.find(rendered_post.id)
+
+        expect(rebaked_post.cooked).not_to include(profile_user.user_profile.bio_raw)
+        expect(rebaked_post.cooked).not_to include(profile_user.user_profile.location)
+        expect(rebaked_post.cooked).not_to include(profile_user.user_profile.website)
+        expect(rebaked_post.rendering_user_id).to eq(editor.id)
+      end
+    end
+
     # The rendering principal must survive into the successor so a later
     # rollover does not fall back to the more privileged displayed author.
     second_event_date = successor_post.event.event_dates.pending.first
