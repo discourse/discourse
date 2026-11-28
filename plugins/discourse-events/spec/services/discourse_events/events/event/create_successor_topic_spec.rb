@@ -48,6 +48,91 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(event_date.reload.finished_at).to be_nil
   end
 
+  it "refuses rollover when the original author can no longer see the source topic" do
+    event_author = Fabricate(:user, refresh_auto_groups: true)
+    event_creators = Fabricate(:group, users: [event_author])
+    SiteSetting.discourse_post_event_allowed_on_groups = event_creators.id.to_s
+
+    starts_at = 7.days.after.change(sec: 0)
+    ends_at = starts_at + 1.hour
+    title = "Read-restricted author rollover"
+
+    post = PostCreator.create!(event_author, title:, category: category.id, raw: <<~RAW)
+          [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+          Meeting notes.
+          [/event]
+        RAW
+
+    event_date = post.reload.event.event_dates.pending.first
+
+    restricted_category = Fabricate(:private_category, group: Fabricate(:group))
+    post.topic.update!(category: restricted_category)
+
+    expect(event_author.guardian.can_see?(post.topic.reload)).to eq(false)
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to fail_a_policy(:rollover_allowed)
+    end.not_to change(Topic, :count)
+
+    expect(event_date.reload.finished_at).to be_nil
+  end
+
+  it "does not carry recurring invitees who cannot see the successor topic" do
+    event_author = Fabricate(:user, refresh_auto_groups: true)
+    attendee = Fabricate(:user, refresh_auto_groups: true)
+    event_creators = Fabricate(:group, users: [event_author])
+    SiteSetting.discourse_post_event_allowed_on_groups = event_creators.id.to_s
+
+    starts_at = 7.days.after.change(sec: 0)
+    ends_at = starts_at + 1.hour
+    title = "Read-restricted attendee rollover"
+
+    post = PostCreator.create!(event_author, title:, category: category.id, raw: <<~RAW)
+          [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+          Meeting notes.
+          [/event]
+        RAW
+
+    source_event = post.reload.event
+    source_event.create_invitees(
+      [
+        {
+          user_id: attendee.id,
+          status: DiscourseEvents::Events::Invitee.statuses[:going],
+          recurring: true,
+          notified: true,
+        },
+      ],
+    )
+    event_date = source_event.event_dates.pending.first
+
+    allowed_group = Fabricate(:group, users: [event_author])
+    restricted_category = Fabricate(:private_category, group: allowed_group)
+    post.topic.update!(category: restricted_category)
+
+    source_topic = post.topic.reload
+    expect(event_author.guardian.can_see?(source_topic)).to eq(true)
+    expect(attendee.guardian.can_see?(source_topic)).to eq(false)
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    successor = Topic.where(title:).where.not(id: source_topic.id).sole
+    successor_event = successor.first_post.reload.event
+
+    expect(
+      DiscourseEvents::Events::Invitee.unscoped.exists?(
+        post_id: successor_event.id,
+        user_id: attendee.id,
+      ),
+    ).to eq(false)
+
+    expect(TopicUser.exists?(topic_id: successor.id, user_id: attendee.id)).to eq(false)
+  end
+
   it "archives initial-capital Event recurrence aliases as a one-off" do
     starts_at = 7.days.after.change(sec: 0)
     ends_at = starts_at + 1.hour

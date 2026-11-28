@@ -40,6 +40,7 @@ module DiscourseEvents
         return false if source_topic.archetype != Archetype.default
         return false if source_post.hidden? || source_post.deleted_at.present?
         return false if !source_topic.visible? || source_topic.deleted_at.present?
+        return false if !author.guardian.can_see?(source_topic)
 
         if author && (author.suspended? || SpamRule::AutoSilence.prevent_posting?(author))
           return false
@@ -296,22 +297,29 @@ module DiscourseEvents
 
       def copy_recurring_invitees(invitees, successor_post)
         successor_event = successor_post.event
+        successor_topic = successor_post.topic
         going = Invitee.statuses[:going]
+        recurring_invitees =
+          invitees.select { |invitee| invitee[:status] == going && invitee[:recurring] }
 
-        invitees
-          .select { |invitee| invitee[:status] == going && invitee[:recurring] }
-          .each do |invitee|
-            successor_invitee =
-              Invitee.create!(
-                post_id: successor_event.id,
-                user_id: invitee[:user_id],
-                status: going,
-                recurring: true,
-                notified: invitee[:notified],
-              )
+        users_by_id =
+          User.where(id: recurring_invitees.map { |invitee| invitee[:user_id] }).index_by(&:id)
 
-            successor_invitee.update_topic_tracking!
-          end
+        recurring_invitees.each do |invitee|
+          user = users_by_id[invitee[:user_id]]
+          next if user.nil? || !user.guardian.can_see?(successor_topic)
+
+          successor_invitee =
+            Invitee.create!(
+              post_id: successor_event.id,
+              user_id: invitee[:user_id],
+              status: going,
+              recurring: true,
+              notified: invitee[:notified],
+            )
+
+          successor_invitee.update_topic_tracking!
+        end
       end
 
       def archived_title_suffix(event_date)
