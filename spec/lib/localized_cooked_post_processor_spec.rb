@@ -81,6 +81,41 @@ RSpec.describe LocalizedCookedPostProcessor do
       end
     end
 
+    it "uses the persisted rendering user for localized oneboxes" do
+      author = Fabricate(:admin, refresh_auto_groups: true)
+      rendering_user = Fabricate(:user)
+      onebox_url = "https://example.com/localized-rendering-principal"
+
+      localized_post = Fabricate(:post, user: author, raw: onebox_url)
+      localized_post.rendering_user_id = rendering_user.id
+      localized_post.save!
+
+      onebox_localization =
+        Fabricate(
+          :post_localization,
+          post: localized_post,
+          locale: "ja",
+          raw: onebox_url,
+          cooked: PrettyText.cook(onebox_url),
+        )
+
+      expect(localized_post.reload.last_editor_id).to eq(author.id)
+      expect(localized_post.rendering_user_id).to eq(rendering_user.id)
+
+      Oneboxer
+        .expects(:onebox)
+        .with(
+          onebox_url,
+          invalidate_oneboxes: false,
+          user_id: rendering_user.id,
+          category_id: localized_post.topic.category_id,
+          locale: "ja",
+        )
+        .returns(nil)
+
+      described_class.new(onebox_localization, localized_post).post_process_oneboxes
+    end
+
     context "with an internal topic onebox" do
       fab!(:linked_topic) { Fabricate(:topic, title: "Sun Tzu's strategies", locale: "en") }
       fab!(:linked_post) do
