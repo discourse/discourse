@@ -48,54 +48,38 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(event_date.reload.finished_at).to be_nil
   end
 
-  it "allows an authorised wiki editor to establish recurrence without topic creation permission" do
-    event_author = Fabricate(:user, refresh_auto_groups: true)
-    editor = Fabricate(:user, refresh_auto_groups: true)
-
-    author_group = Fabricate(:group, users: [event_author])
-    editor_group = Fabricate(:group, users: [editor])
-
+  it "treats an established recurrence as authorization for successors after topic-create permission is lost" do
+    restricted_author = Fabricate(:user, refresh_auto_groups: true)
     restricted_category = Fabricate(:category)
-    restricted_category.set_permissions(
-      author_group.name => :full,
-      editor_group.name => :create_post,
-    )
-    restricted_category.save!
 
-    SiteSetting.edit_wiki_post_allowed_groups = editor_group.id.to_s
-    SiteSetting.discourse_post_event_allowed_on_groups = editor_group.id.to_s
-
-    expect(event_author.guardian.can_create_topic_on_category?(restricted_category)).to eq(true)
-    expect(editor.guardian.can_create_topic_on_category?(restricted_category)).to eq(false)
+    SiteSetting.discourse_post_event_allowed_on_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
 
     starts_at = 7.days.after.change(sec: 0)
     ends_at = starts_at + 1.hour
-    title = "Delegated recurrence in reply-only category"
+    title = "Established recurrence after permission change"
 
     post =
-      PostCreator.create!(
-        event_author,
-        title:,
-        category: restricted_category.id,
-        raw: "Original wiki meeting notes.",
-      )
+      PostCreator.create!(restricted_author, title:, category: restricted_category.id, raw: <<~RAW)
+          [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+          Meeting notes.
+          [/event]
+        RAW
 
-    expect(PostRevisor.new(post).revise!(event_author, { wiki: true }, bypass_bump: true)).to eq(
-      true,
+    event_date = post.reload.event.event_dates.pending.first
+
+    # The recurrence was validly established before this later category ACL
+    # change. The author can still access the source but cannot create a new
+    # topic manually.
+    restricted_category.set_permissions(everyone: :readonly, staff: :full)
+    restricted_category.save!
+
+    expect(restricted_author.guardian.can_see?(post.topic.reload)).to eq(true)
+    expect(restricted_author.guardian.can_create_topic_on_category?(restricted_category)).to eq(
+      false,
     )
+    expect(described_class.rollover_allowed?(post.reload.event)).to eq(true)
 
-    recurring_raw = <<~RAW
-      [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
-      Recurrence added by the authorised wiki editor.
-      [/event]
-    RAW
-
-    expect(PostRevisor.new(post).revise!(editor, { raw: recurring_raw }, bypass_bump: true)).to eq(
-      true,
-    )
-
-    post.reload
-    event_date = post.event.event_dates.pending.first
+    freeze_time(ends_at + 1.hour)
 
     expect do
       result = described_class.call(params: { event_date_id: event_date.id })
@@ -104,146 +88,9 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
 
     successor = Topic.where(title:).where.not(id: post.topic_id).sole
 
-    expect(successor.user_id).to eq(event_author.id)
-    expect(successor.first_post.reload.event.recurrence).to eq("every_week")
-  end
-
-  it "allows rollover when the author loses topic creation permission but the editor retains it" do
-    event_author = Fabricate(:user, refresh_auto_groups: true)
-    editor = Fabricate(:user, refresh_auto_groups: true)
-
-    author_group = Fabricate(:group, users: [event_author])
-    editor_group = Fabricate(:group, users: [editor])
-
-    restricted_category = Fabricate(:category)
-    restricted_category.set_permissions(author_group.name => :full, editor_group.name => :full)
-    restricted_category.save!
-
-    SiteSetting.edit_wiki_post_allowed_groups = editor_group.id.to_s
-    SiteSetting.discourse_post_event_allowed_on_groups = editor_group.id.to_s
-
-    starts_at = 7.days.after.change(sec: 0)
-    ends_at = starts_at + 1.hour
-    title = "Delegated recurrence after author permission loss"
-
-    post =
-      PostCreator.create!(
-        event_author,
-        title:,
-        category: restricted_category.id,
-        raw: "Original wiki meeting notes.",
-      )
-
-    expect(PostRevisor.new(post).revise!(event_author, { wiki: true }, bypass_bump: true)).to eq(
-      true,
-    )
-
-    recurring_raw = <<~RAW
-      [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
-      Recurrence added by an editor who may create topics.
-      [/event]
-    RAW
-
-    expect(PostRevisor.new(post).revise!(editor, { raw: recurring_raw }, bypass_bump: true)).to eq(
-      true,
-    )
-
-    post.reload
-    event_date = post.event.event_dates.pending.first
-
-    expect(post.rendering_user_id).to eq(editor.id)
-    expect(editor.guardian.can_create_topic_on_category?(restricted_category)).to eq(true)
-
-    # The author later loses topic-create permission but retains access and
-    # reply permission. The editor responsible for the recurring raw still
-    # has permission to create topics in this category.
-    restricted_category.set_permissions(
-      author_group.name => :create_post,
-      editor_group.name => :full,
-    )
-    restricted_category.save!
-
-    expect(event_author.guardian.can_see?(post.topic.reload)).to eq(true)
-    expect(event_author.guardian.can_create_topic_on_category?(restricted_category)).to eq(false)
-    expect(editor.guardian.can_create_topic_on_category?(restricted_category)).to eq(true)
-
-    expect do
-      result = described_class.call(params: { event_date_id: event_date.id })
-      expect(result).to run_successfully
-    end.to change(Topic, :count).by(1)
-
-    successor = Topic.where(title:).where.not(id: post.topic_id).sole
-    successor_post = successor.first_post.reload
-
-    expect(successor_post.user_id).to eq(event_author.id)
-    expect(successor_post.event.recurrence).to eq("every_week")
-    expect(successor_post.rendering_user_id).to eq(editor.id)
-  end
-
-  it "refuses rollover when the original author can no longer create topics in the category" do
-    event_author = Fabricate(:user, refresh_auto_groups: true)
-    editor = Fabricate(:user, refresh_auto_groups: true)
-
-    author_group = Fabricate(:group, users: [event_author])
-    editor_group = Fabricate(:group, users: [editor])
-
-    restricted_category = Fabricate(:category)
-    restricted_category.set_permissions(
-      author_group.name => :full,
-      editor_group.name => :create_post,
-    )
-    restricted_category.save!
-
-    SiteSetting.edit_wiki_post_allowed_groups = editor_group.id.to_s
-    SiteSetting.discourse_post_event_allowed_on_groups = editor_group.id.to_s
-
-    starts_at = 7.days.after.change(sec: 0)
-    ends_at = starts_at + 1.hour
-
-    post =
-      PostCreator.create!(
-        event_author,
-        title: "Author topic-create permission lost",
-        category: restricted_category.id,
-        raw: "Original wiki meeting notes.",
-      )
-
-    expect(PostRevisor.new(post).revise!(event_author, { wiki: true }, bypass_bump: true)).to eq(
-      true,
-    )
-
-    recurring_raw = <<~RAW
-      [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
-      Recurrence added by the authorised wiki editor.
-      [/event]
-    RAW
-
-    expect(PostRevisor.new(post).revise!(editor, { raw: recurring_raw }, bypass_bump: true)).to eq(
-      true,
-    )
-
-    post.reload
-    event_date = post.event.event_dates.pending.first
-
-    # The editor never had topic-create permission. That did not invalidate
-    # the authorised recurrence edit. Now remove topic-create permission from
-    # the displayed author as well while retaining category visibility/replying.
-    restricted_category.set_permissions(
-      author_group.name => :create_post,
-      editor_group.name => :create_post,
-    )
-    restricted_category.save!
-
-    expect(event_author.guardian.can_see?(post.topic.reload)).to eq(true)
-    expect(event_author.guardian.can_create_topic_on_category?(restricted_category)).to eq(false)
-    expect(editor.guardian.can_create_topic_on_category?(restricted_category)).to eq(false)
-
-    expect do
-      result = described_class.call(params: { event_date_id: event_date.id })
-      expect(result).to fail_a_policy(:rollover_allowed)
-    end.not_to change(Topic, :count)
-
-    expect(event_date.reload.finished_at).to be_nil
+    expect(successor.user_id).to eq(restricted_author.id)
+    expect(successor.first_post.user_id).to eq(restricted_author.id)
+    expect(successor.category_id).to eq(restricted_category.id)
   end
 
   it "refuses rollover when the original author can no longer see the source topic" do

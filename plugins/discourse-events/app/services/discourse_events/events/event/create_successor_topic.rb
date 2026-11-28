@@ -46,17 +46,9 @@ module DiscourseEvents
         return false if !source_topic.visible? || source_topic.deleted_at.present?
         return false if !author.guardian.can_see?(source_topic)
 
-        rendering_user_id = current_human_rendering_user_id(source_post, source_topic)
-        rendering_user = User.find_by(id: rendering_user_id)
-
-        author_can_create = author.guardian.can_create_topic_on_category?(source_topic.category)
-
-        rendering_user_can_create =
-          rendering_user.present? && rendering_user.id != Discourse::SYSTEM_USER_ID &&
-            rendering_user.guardian.can_create_topic_on_category?(source_topic.category)
-
-        return false if !author_can_create && !rendering_user_can_create
-
+        # Establishing recurrence authorizes its scheduled successors. A later
+        # category ACL change may prevent new manual topics without cancelling
+        # the existing series, so do not re-check topic-create permission here.
         if author && (author.suspended? || SpamRule::AutoSilence.prevent_posting?(author))
           return false
         end

@@ -2385,7 +2385,7 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
         expect(original_event.reload.recurrence).to be_nil
       end
 
-      it "creates a successor when the original author can no longer create topics in the category" do
+      it "continues an established recurrence after the original author loses topic-create permission" do
         restricted_author = Fabricate(:user, refresh_auto_groups: true)
         SiteSetting.discourse_post_event_allowed_on_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
 
