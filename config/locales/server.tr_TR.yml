@@ -373,9 +373,7 @@ tr_TR:
       s3_bucket_reused: "\"s3_upload_bucket\" ve \"s3_backup_bucket\" için aynı kovayı kullanamazsınız. Farklı bir kova seçin veya her kova için farklı bir yol kullanın."
       secure_uploads_requirements: "Güvenli yüklemeler etkinleştirilmeden önce S3 yüklemeleri etkinleştirilmeli."
       share_quote_facebook_requirements: "Facebook için alıntı paylaşımını etkinleştirmek üzere bir Facebook uygulama kimliği belirlemeniz gerekiyor."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Yerel girişler devre dışı bırakılmışsa 2 adımlı kimlik doğrulamayı zorlayamazsınız."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "DiscourseConnect etkinleştirilmişse 2 adımlı kimlik doğrulamayı zorlayamazsınız."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "2 adımlı kimlik doğrulama zorlanmışsa yerel girişi devre dışı bırakamazsınız. Yerel girişleri devre dışı bırakmadan önce zorunlu 2 adımlı kimlik doğrulamayı devre dışı bırakın."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "S3 yüklemelerini etkinleştiremezsiniz çünkü S3 yüklemeleri zaten genel olarak etkindir ve bu site seviyesini etkinleştirmek yüklemelerle ilgili kritik sorunlara neden olabilir"
       cors_origins_should_not_have_trailing_slash: "CORS kaynaklarına sondaki eğik çizgiyi (/) eklememelisiniz."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Kullanıcı aracıları, geçerli kullanıcıların yanlışlıkla sınırlandırılmasını önlemek için en az 3 karakter uzunluğunda olmalıdır."
@@ -522,11 +520,6 @@ tr_TR:
   too_many_mentions_newuser:
     one: "Üzgünüz, yeni kullanıcılar bir gönderide sadece %{count} kullanıcıdan bahsedebilirler."
     other: "Üzgünüz, yeni kullanıcılar bir gönderide sadece %{count} kullanıcıdan bahsedebilirler."
-  no_embedded_media_allowed_group: "Maalesef bir gönderiye medya ögesi ekleyemezsiniz."
-  no_embedded_media_allowed: "Üzgünüz, yeni kullanıcılar medya ögelerini gönderilere gömemez."
-  too_many_embedded_media:
-    one: "Üzgünüz, yeni kullanıcılar bir gönderiye sadece 1 görüntü gömebilirler."
-    other: "Üzgünüz, yeni kullanıcılar bir gönderiye sadece %{count} görüntü gömebilirler."
   no_attachments_allowed: "Üzgünüz, yeni kullanıcılar gönderilere ek koyamaz."
   too_many_attachments:
     one: "Üzgünüz, yeni kullanıcılar bir gönderiye yalnızca bir ek koyabilir."
@@ -2448,8 +2441,6 @@ tr_TR:
     automatically_clean_unused_tags: "Herhangi bir konuda veya kişisel mesajda kullanılmayan etiketleri günlük olarak otomatik olarak silin."
     default_watched_precedence_over_muted: "Kullanıcılara, izledikleri kategoriler veya etiketlerdeki, sessize aldıkları kategorilere de ait olan konular hakkında bildirimde bulunun."
     company_name: "Şirketinizin veya kuruluşunuzun adı."
-    governing_law: "Hizmet Koşulları ve Gizlilik Politikası da dâhil olmak üzere sitenin hukuki yönlerini düzenleyen yargı bölgesini belirtin. Bu genellikle siteyi işleten şirketin kayıtlı olduğu veya faaliyet gösterdiği ülke veya eyalettir."
-    city_for_disputes: "Bu forumun kullanımıyla ilgili herhangi bir anlaşmazlığın çözümünde yargı yetkisi olarak kullanılacak şehri belirtin. Bu bilgi genellikle forumun Hizmet Koşulları gibi yasal belgelerde yer alır."
     shared_drafts_category: "Konu taslakları için bir kategori belirleyerek Paylaşılan Taslaklar özelliğini etkinleştirin. Bu kategorideki konular, personel kullanıcılar için konu listelerinden bastırılır."
     shared_drafts_allowed_groups: "Bu gruplardaki kullanıcıların Paylaşılan Taslakları görmesine ve düzenlemesine izin verin."
     push_notifications_prompt: "Anında bildirimler için kullanıcı izni banner'ını gösterin. Bu ayar, kullanıcılardan kendilerine anlık bildirim gönderme izni isteyen bir istemi tetikler. Yalnızca anlık bildirimler henüz etkinleştirilmediğinde, kullanıcının cihazı tarafından desteklendiğinde ve kullanıcı bir gönderi yayınladığında veya Progresif Web Uygulaması (PWA) kullandığında görünür. Kullanıcı zaten reddetmişse veya izin vermişse/reddetmişse istem bir daha gösterilmez."
@@ -3133,20 +3124,6 @@ tr_TR:
       title: "Gönderi Gizlendi"
       preview: "Topluluk üyeleri tarafından bildirildiği için gizlenmiş gönderi."
       subject_template: "Gönderi topluluk bayrakları tarafından gizlendi"
-      text_body_template: |
-        Merhaba,
-
-        Bu, gönderinizin gizlendiğini bildirmek için %{site_name} tarafından gönderilen otomatik bir mesajdır.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Bu gönderi topluluktan gelen bayraklar nedeniyle gizlendi, bu nedenle lütfen gönderinizi geri bildirimlerini yansıtacak şekilde nasıl revize edebileceğinizi düşünün. **Gönderinizi %{edit_delay} dakika sonra düzenleyebilirsiniz ve otomatik olarak gizlenmesi kaldırılacaktır.**
-
-        Ancak, gönderi topluluk tarafından ikinci kez gizlenirse personel tarafından ele alınana kadar gizli kalır.
-
-        Daha fazla bilgi için lütfen [topluluk kılavuzumuzu](%{base_url}/guidelines) inceleyin.
     reviewable_queued_post_revise_and_reject_edit_post: "Önerilen değişiklikleri yapmak için aşağıdaki orijinal gönderinizi düzenleyip yeniden gönderebilir veya sorularınız varsa bu mesaja yanıt verebilirsiniz."
     reviewable_queued_post_revise_and_reject_edit_post_no_reply: "Aşağıda ilk gönderinizi düzenleyebilir ve önerilen değişiklikleri yaparak yeniden gönderebilirsiniz."
     reviewable_queued_post_revise_and_reject_edit_topic: "Aşağıda konunuzun ilk mesajını düzenleyip önerilen değişiklikleri yaparak yeniden gönderebilir veya sorularınız varsa bu mesaja yanıt verebilirsiniz."
@@ -3199,31 +3176,9 @@ tr_TR:
       title: "Gönderi Tekrar Gizlendi"
       preview: "Topluluk üyeleri tarafından tekrar gizlendi."
       subject_template: "Gönderi topluluk bayrakları tarafından gizlendi, personel bilgilendirildi"
-      text_body_template: |
-        Merhaba,
-
-        Bu, gönderinizin tekrar gizlendiğini bildirmek için %{site_name} tarafından gönderilen otomatik bir mesajdır.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Topluluk bu gönderiye bayrak ekledi ve gönderi artık gizli. **Bu gönderi birden fazla kez gizlendiğinden, gönderiniz bir personel tarafından incelenene kadar gizli kalacak.**
-
-        Daha fazla bilgi için lütfen [topluluk kılavuzumuzu](%{base_url}/guidelines) inceleyin.
     queued_by_staff:
       title: "Gönderi Onay Gerektiriyor"
       subject_template: "Gönderi personel tarafından gizlendi, onay bekleniyor"
-      text_body_template: |
-        Merhaba,
-
-        Bu, %{site_name}'tan gönderinizin gizlendiğini bildirmek için gönderilen otomatik bir mesajdır.
-
-        <%{base_url}%{url}>
-
-        Gönderiniz bir personel tarafından incelenene kadar gizli kalacak.
-
-        Daha fazla bilgi için lütfen [topluluk kılavuzumuzu](%{base_url}/guidelines) inceleyin.
     flags_disagreed:
       title: "Bayrak eklenen gönderi personel tarafından geri yüklendi"
       subject_template: "Bayrak eklenen gönderi personel tarafından geri yüklendi"
@@ -3730,6 +3685,8 @@ tr_TR:
         Önlem olarak, bir personel hesabınızı inceleyene kadar yeni hesabınızın yeni yanıt veya konu oluşturması engellendi. Yaşadığınız sıkıntı için üzgünüz.
 
         Daha fazla bilgi için lütfen [topluluk kılavuzumuzu](%{base_url}/guidelines) inceleyin.
+    moderator_silence:
+      subject_template: "Hesabınız susturuldu"
     silenced_by_staff:
       title: "Personel Tarafından Susturuldu"
       preview: "Hesap geçici olarak askıya alındı."
@@ -3756,16 +3713,6 @@ tr_TR:
     user_automatically_silenced_with_reason:
       title: "Kullanıcı Otomatik Olarak Susturuldu"
       subject_template: "Yeni kullanıcı %{username} topluluk bayraklarıyla susturuldu"
-      text_body_template: |
-        Bu otomatik bir mesajdır.
-
-        Yeni kullanıcı [%{username}](%{user_url}) otomatik olarak susturuldu.
-
-        Nedeni - %{reason}
-
-        Lütfen [bayrakları inceleyin](%{base_url}/review). %{username} yanlışlıkla sessizleştirilmişse, [bu kullanıcının yönetici sayfasında](%{user_url}) sessizleştirmeyi kaldır düğmesine tıklayın.
-
-        Bu eşik, `silence_new_user` site ayarları üzerinden değiştirilebilir.
     spam_post_blocked:
       title: "İstenmeyen Gönderi Engellendi"
       subject_template: "%{username} adlı yeni kullanıcının gönderileri tekrarlanan bağlantılar nedeniyle engellendi"
@@ -4114,14 +4061,6 @@ tr_TR:
       title: "Hesap Askıya Alındı"
       subject_template: "[%{email_prefix}] Hesabınız askıya alındı"
       subject_template_improved: "Hesabınız askıya alınmıştır"
-    account_silenced:
-      title: "Hesap Susturuldu"
-      subject_template: "[%{email_prefix}] Hesabınız susturuldu"
-      subject_template_improved: "Hesabınız susturuldu"
-    account_silenced_forever:
-      title: "Hesap Susturuldu"
-      subject_template: "[%{email_prefix}] Hesabınız susturuldu"
-      subject_template_improved: "Hesabınız susturuldu"
     account_deleted:
       title: "Hesap Silindi"
       subject_template: "[%{email_prefix}] Hesabınız silindi"
@@ -4298,10 +4237,6 @@ tr_TR:
     signup_after_reject:
       title: "Reddedildikten Sonra Kayıt"
       subject_template: "%{site_name}'ta reddedildiniz"
-      text_body_template: |
-        Bir personel üyesi, %{site_name}'taki hesabınızı reddetti.
-
-        %{reject_reason}
     signup:
       title: "Kaydol"
       preview: "Hesabınızı onaylayın."
@@ -4347,6 +4282,7 @@ tr_TR:
 
         Bu, [gönderinizin](%{base_url}%{post_url}) onaylandığını bildirmek için %{site_name} tarafından gelen otomatik bir mesajdır.
   page_forbidden:
+    page_title: "Erişim Reddedildi"
     title: "Hay aksi! O sayfa özel."
   site_setting_missing: "\"%{name}\" site ayarı yapılmalıdır."
   page_not_found:
@@ -4905,7 +4841,6 @@ tr_TR:
       dracula: "Drakula"
       grey_amber: "Gri Kehribar"
       latte: "Latte"
-      dark_rose: "Kara Gül"
   wizard:
     title: "Discourse Kurulumu"
     step:
@@ -5120,6 +5055,7 @@ tr_TR:
       delete_and_ignore_replies:
         title: "Gönderiyi ve yanıtları sil, bayrağı yok say"
         description: "Gönderiyi ve tüm yanıtlarını silin, ardından kuyruktan kaldırarak bildirimi yok sayın; ilk gönderi ise konuyu da silin."
+        confirm_title: "Gönderiyi ve yanıtları sil, bayrağı yok say?"
         confirm: "Gönderiye verilen yanıtları da silmek istediğinizden emin misiniz?"
         complete: "Gönderi ve yanıtlar silindi."
       delete_and_agree:
@@ -5129,6 +5065,7 @@ tr_TR:
       delete_and_agree_replies:
         title: "Gönderiyi ve yanıtları sil"
         description: "Bayrağı kabul edin ve bu gönderiyi ve tüm yanıtlarını silin; ilk gönderiyse konuyu da silin."
+        confirm_title: "Gönderiyi ve yanıtları sil?"
         confirm: "Gönderiye verilen yanıtları da silmek istediğinizden emin misiniz?"
         complete: "Gönderi ve yanıtlar silindi."
       disagree_and_restore:
@@ -5163,6 +5100,8 @@ tr_TR:
       approve_post:
         title: "Evet"
         complete: "Gönderi onaylandı."
+      deny_and_delete_post:
+        complete: "Gönderi silindi."
       approve_post_closed:
         title: "Evet"
         confirm: "Bu konu kapalı. Yine de gönderiyi oluşturmak istiyor musunuz?"

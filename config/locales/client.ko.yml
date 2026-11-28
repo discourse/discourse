@@ -1373,9 +1373,6 @@ ko:
           지원되는 앱(<a href="https://www.google.com/search?q=authenticator+apps+for+android" target="_blank">Android</a> – <a href="https://www.google.com/search?q=authenticator+apps+for+ios" target="_blank">iOS</a>)에서 이 QR 코드를 스캔하고 인증 코드를 입력하세요.
         disable_description: "앱의 인증 코드를 입력하세요"
         show_key_description: "수동으로 입력"
-        extended_description: |
-          2단계 인증은 암호 외에 일회성 토큰을 요구하여 계정에 보안을 강화합니다. 토큰은 <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> 및 <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> 디바이스에서 생성될 수 있습니다.
-        oauth_enabled_warning: "계정에서 2단계 인증이 활성화되면 소셜 로그인이 비활성화됩니다."
         use: "인증 앱 사용"
         enforced_notice: "이 사이트에 액세스하려면 2단계 인증을 활성화해야 합니다."
         disable: "비활성화"
@@ -1985,7 +1982,6 @@ ko:
       not_allowed_from_ip_address: "이 IP 주소로는 로그인할 수 없습니다."
       admin_not_allowed_from_ip_address: "이 IP 주소로는 관리자로 로그인할 수 없습니다."
       resend_activation_email: "활성화 이메일을 다시 보내려면 여기를 클릭하세요."
-      omniauth_disallow_totp: "계정에 2단계 인증이 활성화되어 있습니다. 비밀번호로 로그인하세요."
       activate_account: "계정 활성화"
       resend_title: "활성화 이메일 재전송"
       change_email: "이메일 주소 변경"
@@ -2085,6 +2081,8 @@ ko:
       to: 끝
     emoji_picker:
       filter_placeholder: 이모티콘 검색
+      search_placeholder: "이모티콘 이름과 별칭으로 검색..."
+      no_results: "결과 없음"
       smileys_&_emotion: 웃는 얼굴과 감정
       people_&_body: 사람 및 몸
       animals_&_nature: 동물 및 자연
@@ -2115,6 +2113,10 @@ ko:
     composer:
       emoji: "이모티콘 :)"
       options: "옵션"
+      ai_content:
+        code: "코드"
+        quote: "인용하기"
+        details: "세부 정보"
       whisper: "귓속말"
       unlist: "목록에서 제외됨"
       add_warning: "공식 경고입니다."
@@ -2688,7 +2690,7 @@ ko:
         back_description: "읽지 않은 마지막 게시물로 이동합니다"
         replies_short: "%{current} / %{total}"
       progress:
-        title: 진행 중인 주제
+        title: "진행 중인 주제"
         jump_prompt_of:
           other: "/ %{count}개의 게시물"
         jump_prompt_to_date: "현재까지"
@@ -2913,10 +2915,8 @@ ko:
           label: "선택됨"
           title: "클릭하여 선택에서 게시물 제거"
         select_replies:
-          label: "선택 + 댓글"
           title: "게시물과 모든 댓글을 선택에 추가"
         select_below:
-          label: "선택 + 이후 게시물"
           title: "게시물 및 이후 게시물 선택에 추가"
         delete: 선택 삭제됨
         cancel: 선택을 취소
@@ -3169,19 +3169,14 @@ ko:
       save_error: 카테고리 저장 중에 오류가 발생했습니다.
       validations:
         icon_required: "아이콘 선택."
+      icon_search_placeholder: "검색…"
       description: "설명"
-      icon: "아이콘"
-      emoji: "이모티콘"
       background_color: "색상"
       color_validations:
         cant_be_empty: "필수 작성"
       styles:
         icon: "아이콘"
         emoji: "이모티콘"
-        options:
-          icon: "아이콘"
-          emoji: "이모티콘"
-      color_placeholder: "모든 웹 색상"
       delete_confirm: "이 카테고리를 삭제할까요?"
       delete_error: "카테고리를 삭제하는 중에 오류가 발생했습니다."
       no_description: "이 카테고리에 대한 설명을 추가하세요."
@@ -3679,6 +3674,14 @@ ko:
       forward: "앞으로 가기"
       share: "공유"
       dismiss: "읽음으로 표시"
+    mobile_tab_bar:
+      new_topic: "새 글"
+      create: "만들기"
+      more: "더 보기"
+      back: "뒤로"
+      topics: "글"
+      drafts:
+        other: "임시 보관함 (%{count})"
     safe_mode:
       enabled: "안전 모드가 활성화되었습니다. 안전 모드를 종료하려면 이 브라우저 창을 닫으세요."
     image_removed: "(이미지 제거됨)"
@@ -5211,7 +5214,6 @@ ko:
         silence_modal_title: "사용자 차단"
         silence_duration: "이 사용자를 언제까지 차단할까요?"
         silence_reason_placeholder: "차단 이유"
-        silence_message: "메시지 이메일 전송"
         suspended_until: "(%{until}까지)"
         cant_suspend: "이 사용자는 정지할 수 없습니다."
         delete_posts_failed: "게시물을 삭제하는 중에 문제가 발생했습니다."
@@ -5441,6 +5443,8 @@ ko:
           multiselect: "다중 선택"
       site_text:
         search_label: "검색"
+        preview:
+          default: "기본"
         theme_disabled: "비활성"
         filters: "필터"
         edit: "편집"
@@ -5535,7 +5539,7 @@ ko:
           modal_title: 배지 그룹화
         granted_by: 배지 부여자
         granted_at: 배지 부여일
-        reason_help: (글 또는 게시물 링크)
+        reason_help: 글 또는 게시물 링크
         save: 저장
         delete: 삭제
         delete_confirm: 이 배지를 삭제할까요?

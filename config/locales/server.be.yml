@@ -1870,11 +1870,6 @@ be:
     account_suspended_forever:
       title: "Аккаунт прыпынены"
       subject_template: "[%{email_prefix}] Ваш рахунак быў заблякаваны"
-    account_silenced:
-      title: "Аккаунт прыпынены"
-      subject_template: "[% {Email_prefix}] Ваш уліковы запіс была адключаная"
-    account_silenced_forever:
-      title: "Аккаунт прыпынены"
     account_exists:
       title: "Лік ужо існуе"
       subject_template: "[% {Email_prefix}] Лік ужо існуе"
@@ -1975,6 +1970,8 @@ be:
         Сардэчна запрашаем у% {site_name}!Гэта сяброўскае напамін, каб актываваць свой рахунак.Націсніце на спасылку, каб пацвердзіць і актываваць новы рахунак:% {Base_url}
     suspicious_login:
       title: "Новы Лагін абвесткі"
+  page_forbidden:
+    page_title: "Доступ забаронены"
   page_not_found:
     title: "На жаль! Гэтая старонка не існуе або з'яўляецца прыватнай уласнасцю."
     see_more: "Больш"
@@ -2313,7 +2310,6 @@ be:
       summer: "лета"
       grey_amber: "шэры Amber"
       latte: "Latte"
-      dark_rose: "Dark Rose"
   wizard:
     title: "дыскурс Setup"
     step:

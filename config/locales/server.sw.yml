@@ -1650,12 +1650,6 @@ sw:
     account_suspended_forever:
       title: "Akaunti Imesimamishwa"
       subject_template: "[%{email_prefix}] Akaunti yako imesimamishwa"
-    account_silenced:
-      title: "Akaunti imenyamazishwa"
-      subject_template: "[%{email_prefix}] Akaunti yako imenyamazishwa"
-    account_silenced_forever:
-      title: "Akaunti imenyamazishwa"
-      subject_template: "[%{email_prefix}] Akaunti yako imenyamazishwa"
     account_exists:
       title: "Akaunti tayari ipo"
       subject_template: "[%{email_prefix}] Akaunti tayari ipo"
@@ -1775,6 +1769,8 @@ sw:
         %{base_url}/u/activate-akaunti/%{email_token}
 
         Kama kiungo cha juu hakibonyezeki, jaribu kunakili na kubandika kwenye sehemu ya kuandika anwani ya mtandao kwenye kivinjari.
+  page_forbidden:
+    page_title: "Ufikivu Umekataliwa"
   page_not_found:
     page_title: "Ukurasa Haujapatikana"
     title: "Samahani! Ukurasa huu haupo au ni wa siri."

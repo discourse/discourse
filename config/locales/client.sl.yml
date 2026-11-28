@@ -1330,7 +1330,6 @@ sl:
         show_key_description: "Vnesite ročno"
         short_description: |
           Zaščitite svoj račun z varnostnimi kodami za enkratno uporabo ali fizičnimi varnostnimi ključi.
-        oauth_enabled_warning: "Preverjanje v dveh korakih bo onemogočilo prijavo z družabnimi omrežji."
         use: "Uporabite aplikacijo Authenticator"
         enforced_notice: "Obvezno morate vklopiti preverjanje v dveh korakih za dostop to tega spletnega mesta."
         disable: "Onemogoči"
@@ -1932,7 +1931,6 @@ sl:
       not_allowed_from_ip_address: "Ne morete se prijaviti s tega IP naslova."
       admin_not_allowed_from_ip_address: "Ne morete se prijaviti kot administrator iz tega IP naslova."
       resend_activation_email: "Kliknite tukaj za ponovno pošiljanje aktivacijskega e-sporočila."
-      omniauth_disallow_totp: "Vaš račun ima vklopljeno preverjanje v dveh korakih. Prijavite se z vašim geslom."
       activate_account: "Aktiviraj račun"
       resend_title: "Ponovno pošlji aktivacijsko e-sporočilo"
       change_email: "Spremeni e-naslov"
@@ -2057,6 +2055,10 @@ sl:
     composer:
       emoji: "Emoji :)"
       options: "Možnosti"
+      ai_content:
+        code: "Koda"
+        quote: "Citiraj"
+        details: "Podrobnosti"
       whisper: "šepet"
       unlist: "izločeno"
       add_warning: "To je uradno opozorilo."
@@ -2596,7 +2598,7 @@ sl:
         back_description: "Pojdi nazaj na zadnji neprebrani prispevek"
         replies_short: "%{current} / %{total}"
       progress:
-        title: napredek teme
+        title: "napredek teme"
         jump_prompt_of:
           one: "od %{count} prispevka"
           two: "od %{count} prispevkov"
@@ -2834,10 +2836,8 @@ sl:
           label: "izbran"
           title: "Kliknite za odstranitev prispevka iz izbranih"
         select_replies:
-          label: "izberi +odgovore"
           title: "Dodaj prispevek in vse njegove odgovore med izbrane"
         select_below:
-          label: "izberi +nadaljnje"
           title: "Dodaj prispevek in vse nadaljnje med izbrane"
         delete: izbriši izbrano
         cancel: prekliči izbiro
@@ -3090,16 +3090,10 @@ sl:
       validations:
         icon_required: "Izberite ikono."
       description: "Opis"
-      icon: "Ikona"
-      emoji: "Emoji"
       background_color: "Barva"
       styles:
         icon: "Ikona"
         emoji: "Emoji"
-        options:
-          icon: "Ikona"
-          emoji: "Emoji"
-      color_placeholder: "Katerakoli spletna barva"
       delete_confirm: "Ste prepričani da želite izbrisati kategorijo?"
       delete_error: "Prišlo je do napake pri brisanju kategorije."
       no_description: "Dodajte opis kategorije."
@@ -3614,6 +3608,17 @@ sl:
       forward: "Naprej"
       share: "Deli"
       dismiss: "Opusti"
+    mobile_tab_bar:
+      new_topic: "Nova tema"
+      create: "Ustvari"
+      more: "Več"
+      back: "Nazaj"
+      topics: "Tem"
+      drafts:
+        one: "Osnutki (%{count})"
+        two: "Osnutki (%{count})"
+        few: "Osnutki (%{count})"
+        other: "Osnutki (%{count})"
     safe_mode:
       enabled: "Varni način je vklopljen, za izklop varnega načina zaprite okno brskalnika."
     image_removed: "(slika odstranjena)"
@@ -4705,7 +4710,6 @@ sl:
         silence_modal_title: "Utišaj uporabnika/co"
         silence_duration: "Za kako dolgo bo uporabnik utišan?"
         silence_reason_placeholder: "Razlog za utišanje"
-        silence_message: "E-sporočilo za uporabnika"
         suspended_until: "(do %{until})"
         cant_suspend: "Ta uporabnik ne more biti suspendiran."
         penalty_post_actions: "Kaj bi rad naredil/a z asociiranim prispevkom?"
@@ -4871,6 +4875,8 @@ sl:
           dropdown: "Spustni meni"
       site_text:
         search_label: "Išči"
+        preview:
+          default: "Privzeto"
         theme_disabled: "Onemogočeno"
         filters: "Filtri"
         edit: "Uredi"
@@ -4947,7 +4953,7 @@ sl:
           modal_title: Skupine značk
         granted_by: Podeljeno od
         granted_at: Podeljeno
-        reason_help: (povezava na prispevek ali temo)
+        reason_help: povezava na prispevek ali temo
         save: Shrani
         delete: Izbriši
         delete_confirm: Si prepričan, da želiš odstraniti to značko?

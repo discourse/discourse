@@ -554,6 +554,8 @@ lv:
       title: "Iestatīt paroli"
     admin_login:
       subject_template_improved: "Ielogoties"
+  page_forbidden:
+    page_title: "Piekļuve liegta"
   page_not_found:
     page_title: "Lapa nav atrasta"
     see_more: "Vairāk"
@@ -663,6 +665,8 @@ lv:
         title: "Jā"
       approve_post:
         title: "Jā"
+      deny_and_delete_post:
+        complete: "Ieraksts dzēsts."
       approve_post_closed:
         title: "Jā"
       reject_post_bundle:
