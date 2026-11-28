@@ -744,6 +744,76 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(next_successor.event.recurrence).to eq("every_week")
   end
 
+  it "allows a same-length edit to a successor with generated length overhead" do
+    freeze_time Time.utc(2027, 1, 1, 12)
+
+    SiteSetting.max_post_length = 600
+
+    starts_at = Time.utc(2027, 1, 2, 12)
+    ends_at = starts_at + 1.hour
+    title = "Editable near-limit recurring event"
+
+    opening =
+      '[event start="2027-01-02 12:00" end="2027-01-02 13:00" status="public" timezone="UTC" recurrence="every_week"]'
+    closing = "[/event]"
+
+    notes_length = SiteSetting.max_post_length - opening.length - closing.length - 2
+    notes = "N" * notes_length
+    raw = "#{opening}\n#{notes}\n#{closing}"
+
+    expect(raw.length).to eq(SiteSetting.max_post_length)
+
+    post = PostCreator.create!(author, title:, category: category.id, raw:)
+    event_date = post.reload.event.event_dates.pending.first
+
+    freeze_time(ends_at + 1.hour)
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    successor_post = Topic.where(title:).where.not(id: post.topic_id).sole.first_post.reload
+
+    prefix =
+      successor_post.topic.custom_fields[described_class::CONTINUATION_PREFIX_TOPIC_CUSTOM_FIELD]
+    generated_overhead =
+      successor_post.topic.custom_fields[
+        described_class::GENERATED_LENGTH_OVERHEAD_TOPIC_CUSTOM_FIELD
+      ].to_i
+
+    expect(prefix).to be_present
+    expect(generated_overhead).to be_positive
+    expect(successor_post.raw).to start_with(prefix)
+    expect(successor_post.raw.length).to be > SiteSetting.max_post_length
+
+    edited_raw = successor_post.raw.sub("N", "M")
+
+    expect(edited_raw.length).to eq(successor_post.raw.length)
+
+    expect(
+      PostRevisor.new(successor_post).revise!(author, { raw: edited_raw }, bypass_bump: true),
+    ).to eq(true)
+
+    expect(successor_post.reload.raw).to eq(edited_raw)
+
+    # The persisted allowance is not a general larger post-length limit.
+    # If the exact system-generated prefix is changed, the ordinary limit
+    # applies again.
+    successor_post.reload
+    tampered_raw = successor_post.raw.sub(prefix, "X" * prefix.length)
+
+    expect(tampered_raw.length).to eq(successor_post.raw.length)
+    expect(tampered_raw).not_to start_with(prefix)
+
+    expect(
+      PostRevisor.new(successor_post).revise!(author, { raw: tampered_raw }, bypass_bump: true),
+    ).to eq(false)
+
+    expect(successor_post.errors[:raw]).to be_present
+    expect(successor_post.reload.raw).to eq(edited_raw)
+  end
+
   it "links consecutive successor topics without accumulating continuation links" do
     freeze_time Time.utc(2027, 1, 1, 12)
 

@@ -377,6 +377,12 @@ class Post < ActiveRecord::Base
     custom_fields[RENDERING_USER_ID_CUSTOM_FIELD] = user_id.nil? ? nil : user_id.to_i
   end
 
+  def system_generated_post_length_overhead_for_validation
+    return 0 unless system_generated_post_length_overhead_actor&.is_system_user?
+
+    system_generated_post_length_overhead.to_i
+  end
+
   def markdown_options(opts = {})
     options = opts.dup
     options[:cook_method] = cook_method
