@@ -220,7 +220,7 @@ RSpec.describe "Styleguide Smoke Test" do
         title: "Categories List",
         body: ".category-list a.category-title-link",
       },
-      { href: "/organisms/chat", title: "Chat", body: ".chat-message-content" },
+      { href: "/organisms/chat", title: "Chat", body: "textarea.chat-composer__input" },
       {
         href: "/organisms/docked-composer",
         title: "Docked Composer",
@@ -427,38 +427,16 @@ RSpec.describe "Styleguide Smoke Test" do
         .logs
         .drop(log_offset)
         .filter_map do |log|
-          next if log[:level] != "error" || known_demo_error?(log, section:)
+          next if log[:level] != "error" || failed_demo_resource?(log)
 
           log[:stack] || log[:message]
         end
     expect(errors).to be_empty, "#{section}: #{errors.join("\n")}"
   end
 
-  def known_demo_error?(log, section:)
-    if log[:source] == "console-api"
-      # Network failures from demo media aren't render exceptions.
-      return log[:message].start_with?("Failed to load resource:")
-    end
-    return false if log[:source] != "pageerror-api"
-
-    case section
-    when "/organisms/chat"
-      # This demo subscribes to its mock channel, which does not exist on the server.
-      log[:message] == "PresenceChannel '/chat-reply/-999' not found" &&
-        log[:stack]&.include?("PresenceService._makeInitialDataRequest")
-    when "/atoms/date-time-inputs"
-      # The calendar's update modifiers can run before its lazy picker resolves.
-      # The body marker still requires the calendar table to mount.
-      {
-        "setDate" => "DCalendarDateTimeInput.changeDate",
-        "setMinDate" => "DCalendarDateTimeInput.changeMinDate",
-      }.any? do |method, frame|
-        log[:message] == "Cannot read properties of null (reading '#{method}')" &&
-          log[:stack]&.include?(frame)
-      end
-    else
-      false
-    end
+  def failed_demo_resource?(log)
+    # Network failures from demo media aren't render exceptions.
+    log[:source] == "console-api" && log[:message].start_with?("Failed to load resource:")
   end
 
   # Sample direct section URLs and exercise the same section renderer through the sidebar
