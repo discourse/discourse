@@ -84,13 +84,13 @@ class Post < ActiveRecord::Base
                 :no_bump,
                 :invalidate_oneboxes,
                 :cooking_options,
-                :rendering_user_id,
                 :skip_unique_check,
                 :skip_validation
 
   MISSING_UPLOADS = "missing uploads"
   MISSING_UPLOADS_IGNORED = "missing uploads ignored"
   NOTICE = "notice"
+  RENDERING_USER_ID_CUSTOM_FIELD = "rendering_user_id"
 
   SHORT_POST_CHARS = 1200
 
@@ -98,6 +98,7 @@ class Post < ActiveRecord::Base
   register_custom_field_type(MISSING_UPLOADS_IGNORED, :boolean)
 
   register_custom_field_type(NOTICE, :json)
+  register_custom_field_type(RENDERING_USER_ID_CUSTOM_FIELD, :integer)
 
   scope :private_posts_for_user,
         ->(user) do
@@ -364,6 +365,14 @@ class Post < ActiveRecord::Base
 
   def omit_nofollow?
     !add_nofollow?
+  end
+
+  def rendering_user_id
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD]
+  end
+
+  def rendering_user_id=(user_id)
+    custom_fields[RENDERING_USER_ID_CUSTOM_FIELD] = user_id.nil? ? nil : user_id.to_i
   end
 
   def markdown_options(opts = {})

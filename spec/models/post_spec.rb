@@ -1416,6 +1416,23 @@ RSpec.describe Post do
       expect(rendered_post.cook("#rendering-secret")).not_to include(category.name)
     end
 
+    it "retains an explicit rendering user across reloads and rebakes" do
+      category = Fabricate(:private_category, group: Fabricate(:group), slug: "rebake-secret")
+      author = Fabricate(:admin)
+      rendering_user = Fabricate(:user)
+      rendered_post =
+        Fabricate(:post, user: author, last_editor_id: author.id, raw: "#rebake-secret")
+
+      rendered_post.rendering_user_id = rendering_user.id
+      rendered_post.save!
+
+      reloaded_post = Post.find(rendered_post.id)
+      reloaded_post.rebake!
+
+      expect(reloaded_post.reload.cooked).not_to include(category.name)
+      expect(reloaded_post.rendering_user_id).to eq(rendering_user.id)
+    end
+
     it "does not resolve a hashtag that one of the post's writers cannot see" do
       category = Fabricate(:private_category, group: Fabricate(:group), slug: "secret-plans")
       admin = Fabricate(:admin)
