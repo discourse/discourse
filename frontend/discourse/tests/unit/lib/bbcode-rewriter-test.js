@@ -110,11 +110,63 @@ module("Unit | Utility | BBCode rewriter", function () {
     );
   });
 
+  test("preserves brackets inside unquoted attribute values", function (assert) {
+    const opening = "[event name=a[b other=ok]";
+    const candidates = scanBBCodeTags(opening, "event");
+
+    assert.strictEqual(candidates.length, 1);
+    assert.strictEqual(candidates[0]?.opening, opening);
+  });
+
   test("recognizes long valid opening tags", function (assert) {
     const opening = `[event name="${"x".repeat(9000)}"]`;
     const candidates = scanBBCodeTags(opening, "event");
 
     assert.strictEqual(candidates.length, 1);
     assert.strictEqual(candidates[0]?.opening, opening);
+  });
+
+  test("bounds work for malformed unquoted BBCode candidates", function (assert) {
+    const opening = '[event start="2027-03-29 12:00:00" timezone="UTC"]';
+
+    // Each candidate looks plausible enough to enter the BBCode parser.
+    // The trailing ] makes this stronger than merely testing a line with
+    // no possible closing bracket.
+    const decoys = `${"[a=x ".repeat(512)}]`;
+
+    const raw = [
+      "```",
+      decoys,
+      "```",
+      opening,
+      "Meeting notes.",
+      "[/event]",
+    ].join("\n");
+
+    let stringCoercions = 0;
+
+    const measuredRaw = new Proxy(Object(raw), {
+      get(target, property) {
+        if (property === Symbol.toPrimitive) {
+          return () => {
+            stringCoercions += 1;
+            return raw;
+          };
+        }
+
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+    const candidates = scanBBCodeTags(measuredRaw, "event");
+
+    assert.strictEqual(candidates.length, 1);
+    assert.strictEqual(candidates[0]?.opening, opening);
+
+    assert.true(
+      stringCoercions < 64,
+      `Scanner coerced the complete input ${stringCoercions} times`
+    );
   });
 });

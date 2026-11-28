@@ -2,6 +2,7 @@ import { camelCaseToDash } from "discourse/lib/case-converter";
 import {
   bbCodeAttributeTokens,
   parseBBCodeTag,
+  QUOTATION_MARKS,
   serializeBBCodeAttr,
 } from "./features/bbcode-block.js";
 
@@ -12,46 +13,235 @@ function renderedAttributeName(name) {
   return camelCaseToDash(name.replace(/[^a-z0-9-]/gi, ""));
 }
 
+const BBCODE_WHITESPACE_PATTERN = /\s/;
+
+const QUOTATION_CLOSE_BY_OPEN = new Map(
+  QUOTATION_MARKS.map(([open, close]) => [open, close])
+);
+const QUOTATION_CHARACTERS = new Set(
+  QUOTATION_MARKS.flatMap((pair) => [...pair])
+);
+const QUOTATION_CLOSERS = new Set(QUOTATION_CLOSE_BY_OPEN.values());
+
+function isBBCodeNameChar(char) {
+  if (!char) {
+    return false;
+  }
+
+  const code = char.charCodeAt(0);
+
+  return (
+    code === 45 || // -
+    code === 95 || // _
+    (code >= 48 && code <= 57) || // 0-9
+    (code >= 65 && code <= 90) || // A-Z
+    (code >= 97 && code <= 122) // a-z
+  );
+}
+
+function isBBCodeWhitespace(char) {
+  return BBCODE_WHITESPACE_PATTERN.test(char);
+}
+
+/**
+ * Lex one possible opening without reparsing overlapping suffixes.
+ *
+ * Failed candidates return the first position that can affect subsequent
+ * parsing. Brackets already consumed as part of an attribute value are not
+ * reconsidered, which keeps the scan strictly forward-moving.
+ */
+function scanOpeningTag(
+  raw,
+  start,
+  lineEnd,
+  lastQuotationClose,
+  lastClosingBracket
+) {
+  let cursor = start + 1;
+
+  if (!isBBCodeNameChar(raw[cursor])) {
+    return { resume: cursor };
+  }
+
+  const nameStart = cursor;
+  while (cursor < lineEnd && isBBCodeNameChar(raw[cursor])) {
+    cursor++;
+  }
+
+  const tag = raw.slice(nameStart, cursor).toLowerCase();
+
+  // Preserve the legacy unquoted [quote=...] / [details=...] grammar.
+  if ((tag === "quote" || tag === "details") && raw[cursor] === "=") {
+    const valueStart = cursor + 1;
+
+    if (
+      valueStart < lineEnd &&
+      !QUOTATION_CHARACTERS.has(raw[valueStart]) &&
+      lastClosingBracket >= valueStart + 2
+    ) {
+      cursor = valueStart + 2;
+
+      while (raw[cursor] !== "]") {
+        cursor++;
+      }
+
+      return { end: cursor + 1, tag };
+    }
+  }
+
+  while (true) {
+    if (raw[cursor] === "=") {
+      cursor++;
+
+      const valueStart = cursor;
+      if (valueStart >= lineEnd) {
+        return { resume: lineEnd };
+      }
+
+      const quotationClose = QUOTATION_CLOSE_BY_OPEN.get(raw[cursor]);
+      const lastClose = quotationClose
+        ? (lastQuotationClose.get(quotationClose) ?? -1)
+        : -1;
+
+      // The regexp requires at least one character inside a quoted value.
+      // If no matching close exists on this line, the Markdown grammar falls
+      // back to treating the quotation mark as part of an unquoted value.
+      if (
+        quotationClose &&
+        cursor + 1 < lineEnd &&
+        raw[cursor + 1] !== quotationClose &&
+        lastClose > cursor + 1
+      ) {
+        cursor++;
+
+        while (raw[cursor] !== quotationClose) {
+          cursor++;
+        }
+
+        cursor++;
+      } else {
+        while (
+          cursor < lineEnd &&
+          raw[cursor] !== "]" &&
+          !isBBCodeWhitespace(raw[cursor])
+        ) {
+          cursor++;
+        }
+
+        if (cursor === valueStart) {
+          return { resume: cursor };
+        }
+      }
+    }
+
+    if (cursor >= lineEnd) {
+      return { resume: lineEnd };
+    }
+
+    if (raw[cursor] === "]") {
+      return { end: cursor + 1, tag };
+    }
+
+    if (isBBCodeWhitespace(raw[cursor])) {
+      while (cursor < lineEnd && isBBCodeWhitespace(raw[cursor])) {
+        cursor++;
+      }
+
+      if (cursor >= lineEnd) {
+        return { resume: lineEnd };
+      }
+
+      if (raw[cursor] === "]") {
+        return { end: cursor + 1, tag };
+      }
+    }
+
+    if (!isBBCodeNameChar(raw[cursor])) {
+      return { resume: cursor };
+    }
+
+    while (cursor < lineEnd && isBBCodeNameChar(raw[cursor])) {
+      cursor++;
+    }
+  }
+}
+
 /** Find opening tags using the same grammar as the Markdown engine. */
 export function scanBBCodeTags(raw, tag) {
   const candidates = [];
-  let position = raw.indexOf("[");
+  let lineStart = 0;
 
-  // Markdown's block BBCode parser cannot open a tag across lines.
-  // Walk line boundaries once, rather than repeatedly slicing suffixes.
-  const lineBreaks = /\r\n?|\n/g;
-  let nextLineBreak = lineBreaks.exec(raw);
+  while (lineStart < raw.length) {
+    let lineEnd = lineStart;
+    let lastClosingBracket = -1;
+    const lastQuotationClose = new Map();
 
-  while (position !== -1) {
-    // Skip impossible tag starts without copying the remaining post.
-    // A valid opening begins with a BBCode name character.
-    const parsed = /[-\w]/.test(raw[position + 1] || "")
-      ? parseBBCodeTag(raw, position, raw.length)
-      : null;
+    // First pass over the line records delimiters needed to resolve quoted
+    // values without repeatedly searching the remaining suffix.
+    while (lineEnd < raw.length) {
+      const char = raw[lineEnd];
 
-    // An apparent tag spanning multiple lines is not a valid
-    // opening and must not hide tags on the following lines.
-    while (nextLineBreak && nextLineBreak.index < position) {
-      nextLineBreak = lineBreaks.exec(raw);
+      if (char === "\r" || char === "\n") {
+        break;
+      }
+
+      if (char === "]") {
+        lastClosingBracket = lineEnd;
+      }
+
+      if (QUOTATION_CLOSERS.has(char)) {
+        lastQuotationClose.set(char, lineEnd);
+      }
+
+      lineEnd++;
     }
 
-    const validOpening =
-      parsed &&
-      (!nextLineBreak || position + parsed.length <= nextLineBreak.index);
+    let position = lineStart;
 
-    if (validOpening && !parsed.closing && parsed.tag === tag) {
-      candidates.push({
-        index: candidates.length,
-        start: position,
-        length: parsed.length,
-        opening: raw.slice(position, position + parsed.length),
-      });
+    while (position < lineEnd) {
+      if (raw[position] !== "[") {
+        position++;
+        continue;
+      }
+
+      const scanned = scanOpeningTag(
+        raw,
+        position,
+        lineEnd,
+        lastQuotationClose,
+        lastClosingBracket
+      );
+
+      if (!scanned.end) {
+        position = Math.max(position + 1, scanned.resume);
+        continue;
+      }
+
+      // Only valid, non-overlapping openings are handed to the full parser.
+      // Their total length is bounded by the input length.
+      const opening = raw.slice(position, scanned.end);
+      const parsed = parseBBCodeTag(opening, 0, opening.length);
+
+      if (parsed && !parsed.closing && parsed.tag === tag) {
+        candidates.push({
+          index: candidates.length,
+          start: position,
+          length: opening.length,
+          opening,
+        });
+      }
+
+      position = scanned.end;
     }
 
-    // A tag-looking value inside a valid opening tag is part of that tag.
-    // Only skip an entire opening when it is confined to one line.
-    const advance = validOpening ? parsed.length : 1;
-    position = raw.indexOf("[", position + advance);
+    if (lineEnd >= raw.length) {
+      break;
+    }
+
+    lineStart =
+      raw[lineEnd] === "\r" && raw[lineEnd + 1] === "\n"
+        ? lineEnd + 2
+        : lineEnd + 1;
   }
 
   return candidates;
