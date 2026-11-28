@@ -171,6 +171,101 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(TopicUser.exists?(topic_id: successor.id, user_id: attendee.id)).to eq(false)
   end
 
+  it "uses a grace-period editor as the rendering principal for the next rollover" do
+    freeze_time Time.utc(2027, 1, 1, 12)
+
+    event_author = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
+    staff_editor = Fabricate(:admin, refresh_auto_groups: true)
+    event_creators = Fabricate(:group, users: [event_author])
+
+    SiteSetting.discourse_post_event_allowed_on_groups = event_creators.id.to_s
+
+    starts_at = Time.utc(2027, 1, 2, 12)
+    ends_at = starts_at + 1.hour
+    title = "Grace-period rendering principal"
+
+    post = PostCreator.create!(event_author, title:, category: category.id, raw: <<~RAW)
+          [event start="2027-01-02 12:00" end="2027-01-02 13:00" status="public" timezone="UTC" recurrence="every_week"]
+          Original meeting notes.
+          [/event]
+        RAW
+
+    staff_raw = post.raw.sub("Original meeting notes.", "Staff-corrected meeting notes.")
+
+    expect(
+      PostRevisor.new(post).revise!(staff_editor, { raw: staff_raw }, bypass_bump: true),
+    ).to eq(true)
+
+    post.reload
+    expect(post.rendering_user_id).to eq(staff_editor.id)
+
+    first_date = post.event.event_dates.pending.first
+    freeze_time(ends_at + 1.hour)
+
+    expect do
+      expect(described_class.call(params: { event_date_id: first_date.id })).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    successor = Topic.where(title:).where.not(id: post.topic_id).sole.first_post.reload
+
+    expect(successor.rendering_user_id).to eq(staff_editor.id)
+    expect(
+      successor.topic.custom_fields[described_class::RENDERING_USER_ID_TOPIC_CUSTOM_FIELD].to_i,
+    ).to eq(staff_editor.id)
+
+    revision_count = successor.post_revisions.count
+
+    author_raw =
+      successor.raw.sub("Staff-corrected meeting notes.", "Author-corrected meeting notes.")
+
+    expect(
+      PostRevisor.new(successor).revise!(
+        event_author,
+        { raw: author_raw },
+        revised_at: successor.last_version_at + 1.second,
+        bypass_bump: true,
+      ),
+    ).to eq(true)
+
+    successor.reload
+
+    # This edit is deliberately inside the grace period, so it updates the
+    # persisted rendering principal without creating a PostRevision.
+    expect(successor.post_revisions.count).to eq(revision_count)
+    expect(successor.rendering_user_id).to eq(event_author.id)
+
+    # The inherited topic field is deliberately stale at this point.
+    expect(
+      successor.topic.reload.custom_fields[
+        described_class::RENDERING_USER_ID_TOPIC_CUSTOM_FIELD
+      ].to_i,
+    ).to eq(staff_editor.id)
+
+    second_date = successor.event.event_dates.pending.first
+    freeze_time(second_date.ends_at + 1.hour)
+
+    first_successor_topic_id = successor.topic_id
+
+    expect do
+      expect(described_class.call(params: { event_date_id: second_date.id })).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    next_successor =
+      Topic
+        .where(title:)
+        .where.not(id: [post.topic_id, first_successor_topic_id])
+        .sole
+        .first_post
+        .reload
+
+    expect(next_successor.rendering_user_id).to eq(event_author.id)
+    expect(
+      next_successor.topic.custom_fields[
+        described_class::RENDERING_USER_ID_TOPIC_CUSTOM_FIELD
+      ].to_i,
+    ).to eq(event_author.id)
+  end
+
   it "does not render rollover content with broader privileges than the current raw editor" do
     editor = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
     profile_user = Fabricate(:user, trust_level: TrustLevel[1])
@@ -514,6 +609,25 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
 
     expect(successor_post.raw).to include(notes)
     expect(successor_post.event.recurrence).to eq("every_week")
+
+    second_date = successor_post.event.event_dates.pending.first
+    freeze_time(second_date.ends_at + 1.hour)
+
+    expect do
+      result = described_class.call(params: { event_date_id: second_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    archived_successor = successor_post.reload
+
+    expect(archived_successor.raw).to include(notes)
+    expect(archived_successor.event.recurrence).to be_nil
+
+    next_successor =
+      Topic.where(title:).where.not(id: [post.topic_id, successor.id]).sole.first_post.reload
+
+    expect(next_successor.raw).to include(notes)
+    expect(next_successor.event.recurrence).to eq("every_week")
   end
 
   it "links consecutive successor topics without accumulating continuation links" do

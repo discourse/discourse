@@ -95,7 +95,7 @@ RSpec.describe PostValidator do
     it "allows only explicitly declared system-generated length overhead" do
       SiteSetting.max_post_length = 20
 
-      post.acting_user = Discourse.system_user
+      post.system_generated_post_length_overhead_actor = Discourse.system_user
       post.raw = "x" * 25
       post.system_generated_post_length_overhead = 5
       validator.stripped_length(post)
@@ -109,7 +109,7 @@ RSpec.describe PostValidator do
       expect(post.errors[:raw]).to be_present
 
       post.errors.clear
-      post.acting_user = post.user
+      post.system_generated_post_length_overhead_actor = post.user
       post.raw = "x" * 25
       validator.stripped_length(post)
 

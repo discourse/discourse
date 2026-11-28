@@ -7,6 +7,8 @@ module DiscourseEvents
 
       CONTINUATION_PREFIX_TOPIC_CUSTOM_FIELD = "discourse_post_event_recurring_continuation_prefix"
       RENDERING_USER_ID_TOPIC_CUSTOM_FIELD = "discourse_post_event_recurring_rendering_user_id"
+      GENERATED_LENGTH_OVERHEAD_TOPIC_CUSTOM_FIELD =
+        "discourse_post_event_recurring_generated_length_overhead"
 
       params do
         attribute :event_date_id, :integer
@@ -107,7 +109,8 @@ module DiscourseEvents
         stored_rendering_user_id =
           topic.custom_fields[RENDERING_USER_ID_TOPIC_CUSTOM_FIELD].presence
 
-        raw_revision&.user_id || stored_rendering_user_id&.to_i || post.user_id
+        post.rendering_user_id || raw_revision&.user_id || stored_rendering_user_id&.to_i ||
+          post.user_id
       end
 
       def archive_occurrence(
@@ -157,6 +160,8 @@ module DiscourseEvents
         )
 
         post.association(:event).reset
+        generated_length_overhead =
+          topic.custom_fields[GENERATED_LENGTH_OVERHEAD_TOPIC_CUSTOM_FIELD].to_i
         base_suffix = archived_title_suffix(event_date)
         max_title_attempts = 5
 
@@ -172,6 +177,8 @@ module DiscourseEvents
             topic.title_with_disambiguating_suffix(original_title, base_suffix, attempt:)
           revisor = PostRevisor.new(post)
           post.event_rollover_validation_actor = Discourse.system_user
+          post.system_generated_post_length_overhead = generated_length_overhead
+          post.system_generated_post_length_overhead_actor = Discourse.system_user
 
           begin
             # A failed title revision must not leave a partial post edit
@@ -194,6 +201,8 @@ module DiscourseEvents
             end
           ensure
             post.event_rollover_validation_actor = nil
+            post.system_generated_post_length_overhead = nil
+            post.system_generated_post_length_overhead_actor = nil
           end
 
           break if revised
@@ -236,23 +245,36 @@ module DiscourseEvents
         # Replace only the previous rollover's generated introduction.
         # Leave any user-authored content untouched.
         previous_prefix = topic.custom_fields[CONTINUATION_PREFIX_TOPIC_CUSTOM_FIELD]
+        previous_generated_length_overhead =
+          topic.custom_fields[GENERATED_LENGTH_OVERHEAD_TOPIC_CUSTOM_FIELD].to_i
         source_raw = original_raw
+        removed_source_prefix_length = 0
 
         if previous_prefix.present?
           if successor_raw.start_with?(previous_prefix)
             successor_raw = successor_raw.delete_prefix(previous_prefix)
           end
-          source_raw = source_raw.delete_prefix(previous_prefix) if source_raw.start_with?(
-            previous_prefix,
-          )
+
+          if source_raw.start_with?(previous_prefix)
+            source_raw = source_raw.delete_prefix(previous_prefix)
+            removed_source_prefix_length = previous_prefix.length
+          end
         end
+
+        previous_generated_length_overhead = [
+          previous_generated_length_overhead - removed_source_prefix_length,
+          0,
+        ].max
 
         previous_link = "[#{topic.markdown_link_title}](#{post.full_url})"
         continuation_prefix =
           "#{I18n.t("js.post.continue_discussion", postLink: previous_link)}\n\n"
 
         successor_raw = "#{continuation_prefix}#{successor_raw}"
-        generated_length_overhead = [successor_raw.length - source_raw.length, 0].max
+        generated_length_overhead = [
+          successor_raw.length - source_raw.length + previous_generated_length_overhead,
+          0,
+        ].max
 
         context[:successor_post] = create_successor_post(
           successor_raw,
@@ -311,6 +333,7 @@ module DiscourseEvents
               Event::RECURRENCE_ANCHOR_INITIALIZING_TOPIC_CUSTOM_FIELD => true,
               CONTINUATION_PREFIX_TOPIC_CUSTOM_FIELD => continuation_prefix,
               RENDERING_USER_ID_TOPIC_CUSTOM_FIELD => rendering_user_id,
+              GENERATED_LENGTH_OVERHEAD_TOPIC_CUSTOM_FIELD => generated_length_overhead,
             },
           },
         ).reload

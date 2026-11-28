@@ -592,6 +592,10 @@ class PostCreator
       locale
     ].each { |a| post.public_send("#{a}=", @opts[a]) if @opts[a].present? }
 
+    if post.system_generated_post_length_overhead.to_i.positive?
+      post.system_generated_post_length_overhead_actor = @opts[:acting_user] || @user
+    end
+
     post.extract_quoted_post_numbers
 
     post.created_at =
