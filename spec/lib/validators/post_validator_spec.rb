@@ -92,6 +92,30 @@ RSpec.describe PostValidator do
       expect(post.errors.count).to eq(1)
     end
 
+    it "allows only explicitly declared system-generated length overhead" do
+      SiteSetting.max_post_length = 20
+
+      post.acting_user = Discourse.system_user
+      post.raw = "x" * 25
+      post.system_generated_post_length_overhead = 5
+      validator.stripped_length(post)
+
+      expect(post.errors).to be_empty
+
+      post.errors.clear
+      post.raw = "x" * 26
+      validator.stripped_length(post)
+
+      expect(post.errors[:raw]).to be_present
+
+      post.errors.clear
+      post.acting_user = post.user
+      post.raw = "x" * 25
+      validator.stripped_length(post)
+
+      expect(post.errors[:raw]).to be_present
+    end
+
     it "adds no error for long raw" do
       post.raw = "this is a long topic body testing 123"
       validator.stripped_length(post)

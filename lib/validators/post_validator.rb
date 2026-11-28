@@ -54,6 +54,11 @@ class PostValidator < ActiveModel::Validator
         SiteSetting.post_length
       end
 
+    if post.acting_user&.is_system_user? &&
+         post.system_generated_post_length_overhead.to_i.positive?
+      range = range.begin..(range.end + post.system_generated_post_length_overhead.to_i)
+    end
+
     StrippedLengthValidator.validate(
       post,
       :raw,

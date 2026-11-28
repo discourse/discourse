@@ -78,6 +78,44 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(event_date.reload.finished_at).to be_nil
   end
 
+  it "refuses to publish a shared draft as an ordinary successor topic" do
+    shared_drafts_category = Fabricate(:category)
+    destination_category = Fabricate(:category)
+
+    SiteSetting.shared_drafts_category = shared_drafts_category.id
+    SiteSetting.shared_drafts_allowed_groups = Group::AUTO_GROUPS[:admins].to_s
+
+    starts_at = 7.days.after.change(sec: 0)
+    ends_at = starts_at + 1.hour
+
+    post =
+      PostCreator.create!(
+        author,
+        title: "Shared draft recurring event",
+        category: shared_drafts_category.id,
+        raw: <<~RAW,
+          [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+          Draft meeting notes that must not be published automatically.
+          [/event]
+        RAW
+      )
+
+    Fabricate(:shared_draft, topic: post.topic, category: destination_category)
+
+    source_topic = post.topic.reload
+    event_date = post.reload.event.event_dates.pending.first
+
+    expect(source_topic).to be_shared_draft
+    expect(author.guardian.can_see?(source_topic)).to eq(true)
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to fail_a_policy(:rollover_allowed)
+    end.not_to change(Topic, :count)
+
+    expect(event_date.reload.finished_at).to be_nil
+  end
+
   it "does not carry recurring invitees who cannot see the successor topic" do
     event_author = Fabricate(:user, refresh_auto_groups: true)
     attendee = Fabricate(:user, refresh_auto_groups: true)
@@ -438,6 +476,44 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(successor.first_post.reload.event.recurrence).to eq("every_week")
     expect(post.reload.raw).not_to include('recurrence="every_week"')
     expect(post.last_editor_id).to eq(author.id)
+  end
+
+  it "preserves a valid near-limit post when creating its successor" do
+    freeze_time Time.utc(2027, 1, 1, 12)
+
+    SiteSetting.max_post_length = 600
+
+    starts_at = Time.utc(2027, 1, 2, 12)
+    ends_at = starts_at + 1.hour
+    title = "Near-limit recurring event"
+
+    opening =
+      '[event start="2027-01-02 12:00" end="2027-01-02 13:00" status="public" timezone="UTC" recurrence="every_week"]'
+    closing = "[/event]"
+
+    notes_length = SiteSetting.max_post_length - opening.length - closing.length - 2
+    expect(notes_length).to be_positive
+
+    notes = "N" * notes_length
+    raw = "#{opening}\n#{notes}\n#{closing}"
+
+    expect(raw.length).to eq(SiteSetting.max_post_length)
+
+    post = PostCreator.create!(author, title:, category: category.id, raw:)
+    event_date = post.reload.event.event_dates.pending.first
+
+    freeze_time(ends_at + 1.hour)
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    successor = Topic.where(title:).where.not(id: post.topic_id).sole
+    successor_post = successor.first_post.reload
+
+    expect(successor_post.raw).to include(notes)
+    expect(successor_post.event.recurrence).to eq("every_week")
   end
 
   it "links consecutive successor topics without accumulating continuation links" do

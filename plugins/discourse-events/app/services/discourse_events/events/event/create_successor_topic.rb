@@ -39,6 +39,7 @@ module DiscourseEvents
         return false if !author.active? || author.staged?
 
         return false if source_topic.archetype != Archetype.default
+        return false if source_topic.shared_draft?
         return false if source_post.hidden? || source_post.deleted_at.present?
         return false if !source_topic.visible? || source_topic.deleted_at.present?
         return false if !author.guardian.can_see?(source_topic)
@@ -217,6 +218,7 @@ module DiscourseEvents
         rewriter:,
         next_occurrence:,
         original_title:,
+        original_raw:,
         recurrence_anchor:,
         successor_hostnames:,
         rendering_user_id:
@@ -234,20 +236,31 @@ module DiscourseEvents
         # Replace only the previous rollover's generated introduction.
         # Leave any user-authored content untouched.
         previous_prefix = topic.custom_fields[CONTINUATION_PREFIX_TOPIC_CUSTOM_FIELD]
-        if previous_prefix.present? && successor_raw.start_with?(previous_prefix)
-          successor_raw = successor_raw.delete_prefix(previous_prefix)
+        source_raw = original_raw
+
+        if previous_prefix.present?
+          if successor_raw.start_with?(previous_prefix)
+            successor_raw = successor_raw.delete_prefix(previous_prefix)
+          end
+          source_raw = source_raw.delete_prefix(previous_prefix) if source_raw.start_with?(
+            previous_prefix,
+          )
         end
 
         previous_link = "[#{topic.markdown_link_title}](#{post.full_url})"
         continuation_prefix =
           "#{I18n.t("js.post.continue_discussion", postLink: previous_link)}\n\n"
 
+        successor_raw = "#{continuation_prefix}#{successor_raw}"
+        generated_length_overhead = [successor_raw.length - source_raw.length, 0].max
+
         context[:successor_post] = create_successor_post(
-          "#{continuation_prefix}#{successor_raw}",
+          successor_raw,
           original_title,
           recurrence_anchor:,
           continuation_prefix:,
           rendering_user_id:,
+          generated_length_overhead:,
         )
         context[:successor_topic] = context[:successor_post].topic
       end
@@ -279,13 +292,15 @@ module DiscourseEvents
         title,
         recurrence_anchor:,
         continuation_prefix:,
-        rendering_user_id:
+        rendering_user_id:,
+        generated_length_overhead:
       )
         PostCreator.create!(
           post.user,
           acting_user: Discourse.system_user,
           guardian: Discourse.system_user.guardian,
           rendering_user_id:,
+          system_generated_post_length_overhead: generated_length_overhead,
           title:,
           raw:,
           category: topic.category_id,

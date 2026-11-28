@@ -84,6 +84,7 @@ class Post < ActiveRecord::Base
                 :no_bump,
                 :invalidate_oneboxes,
                 :cooking_options,
+                :system_generated_post_length_overhead,
                 :skip_unique_check,
                 :skip_validation
 

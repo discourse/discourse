@@ -23,6 +23,7 @@ class PostCreator
   #   no_bump                 - Do not cause this post to bump the topic.
   #   cooking_options         - Options for rendering the text
   #   rendering_user_id       - User whose permissions bound rendering without changing authorship
+  #   system_generated_post_length_overhead - Extra raw length added by trusted automation
   #   cook_method             - Method of cooking the post.
   #                               :regular - Pass through Markdown parser and strip bad HTML
   #                               :raw_html - Perform no processing
@@ -580,6 +581,7 @@ class PostCreator
       no_bump
       cooking_options
       rendering_user_id
+      system_generated_post_length_overhead
       image_sizes
       acting_user
       invalidate_oneboxes
