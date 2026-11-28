@@ -170,8 +170,6 @@ module DiscourseEvents
           archive_title =
             topic.title_with_disambiguating_suffix(original_title, base_suffix, attempt:)
           revisor = PostRevisor.new(post)
-          previous_rendering_user_id = post.rendering_user_id
-          post.rendering_user_id = rendering_user_id
           post.event_rollover_validation_actor = Discourse.system_user
 
           begin
@@ -189,11 +187,11 @@ module DiscourseEvents
                   bypass_slow_mode: true,
                   silent: true,
                   skip_post_alert: true,
+                  rendering_user_id: rendering_user_id,
                 )
               raise ActiveRecord::Rollback unless revised
             end
           ensure
-            post.rendering_user_id = previous_rendering_user_id
             post.event_rollover_validation_actor = nil
           end
 

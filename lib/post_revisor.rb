@@ -287,6 +287,7 @@ class PostRevisor
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
   # @option opts [String] :preserve_cooked_token Identifies a client that already rendered the change
+  # @option opts [Integer] :rendering_user_id User whose permissions should bound rendering of changed raw
   # @return [Boolean] Returns true if the revision was successful, false otherwise
   def revise!(editor, fields, opts = {})
     @editor = editor
@@ -616,6 +617,11 @@ class PostRevisor
           .where(action_type: UserAction::NEW_TOPIC)
           .update_all(user_id: new_owner.id)
       end
+    end
+
+    if @fields.has_key?("raw") && @fields["raw"] != @post.raw
+      @post.rendering_user_id =
+        @opts.has_key?(:rendering_user_id) ? @opts[:rendering_user_id] : @editor.id
     end
 
     POST_TRACKED_FIELDS.each do |field|

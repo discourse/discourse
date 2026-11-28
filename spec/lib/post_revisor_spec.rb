@@ -39,6 +39,47 @@ describe PostRevisor do
     end
   end
 
+  describe "rendering user" do
+    it "updates the persisted rendering user when a human changes the raw" do
+      previous_rendering_user = Fabricate(:user)
+      editor = Fabricate(:user, refresh_auto_groups: true)
+      post = Fabricate(:post, user: admin, wiki: true)
+
+      post.rendering_user_id = previous_rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          editor,
+          { raw: "#{post.raw}\n\nEdited by another human." },
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      expect(post.reload.rendering_user_id).to eq(editor.id)
+    end
+
+    it "uses an explicit rendering user for an automated raw rewrite" do
+      previous_rendering_user = Fabricate(:user)
+      rendering_user = Fabricate(:user)
+      post = Fabricate(:post, user: admin)
+
+      post.rendering_user_id = previous_rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          admin,
+          { raw: "#{post.raw}\n\nAutomatically rewritten content." },
+          rendering_user_id: rendering_user.id,
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      expect(post.reload.rendering_user_id).to eq(rendering_user.id)
+    end
+  end
+
   describe "editing category" do
     it "triggers the :post_edited event with topic_changed?" do
       category = Fabricate(:category)
