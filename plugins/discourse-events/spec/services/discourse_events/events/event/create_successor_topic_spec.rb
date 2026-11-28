@@ -48,6 +48,204 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(event_date.reload.finished_at).to be_nil
   end
 
+  it "allows an authorised wiki editor to establish recurrence without topic creation permission" do
+    event_author = Fabricate(:user, refresh_auto_groups: true)
+    editor = Fabricate(:user, refresh_auto_groups: true)
+
+    author_group = Fabricate(:group, users: [event_author])
+    editor_group = Fabricate(:group, users: [editor])
+
+    restricted_category = Fabricate(:category)
+    restricted_category.set_permissions(
+      author_group.name => :full,
+      editor_group.name => :create_post,
+    )
+    restricted_category.save!
+
+    SiteSetting.edit_wiki_post_allowed_groups = editor_group.id.to_s
+    SiteSetting.discourse_post_event_allowed_on_groups = editor_group.id.to_s
+
+    expect(event_author.guardian.can_create_topic_on_category?(restricted_category)).to eq(true)
+    expect(editor.guardian.can_create_topic_on_category?(restricted_category)).to eq(false)
+
+    starts_at = 7.days.after.change(sec: 0)
+    ends_at = starts_at + 1.hour
+    title = "Delegated recurrence in reply-only category"
+
+    post =
+      PostCreator.create!(
+        event_author,
+        title:,
+        category: restricted_category.id,
+        raw: "Original wiki meeting notes.",
+      )
+
+    expect(PostRevisor.new(post).revise!(event_author, { wiki: true }, bypass_bump: true)).to eq(
+      true,
+    )
+
+    recurring_raw = <<~RAW
+      [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+      Recurrence added by the authorised wiki editor.
+      [/event]
+    RAW
+
+    expect(PostRevisor.new(post).revise!(editor, { raw: recurring_raw }, bypass_bump: true)).to eq(
+      true,
+    )
+
+    post.reload
+    event_date = post.event.event_dates.pending.first
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    successor = Topic.where(title:).where.not(id: post.topic_id).sole
+
+    expect(successor.user_id).to eq(event_author.id)
+    expect(successor.first_post.reload.event.recurrence).to eq("every_week")
+  end
+
+  it "allows rollover when the author loses topic creation permission but the editor retains it" do
+    event_author = Fabricate(:user, refresh_auto_groups: true)
+    editor = Fabricate(:user, refresh_auto_groups: true)
+
+    author_group = Fabricate(:group, users: [event_author])
+    editor_group = Fabricate(:group, users: [editor])
+
+    restricted_category = Fabricate(:category)
+    restricted_category.set_permissions(author_group.name => :full, editor_group.name => :full)
+    restricted_category.save!
+
+    SiteSetting.edit_wiki_post_allowed_groups = editor_group.id.to_s
+    SiteSetting.discourse_post_event_allowed_on_groups = editor_group.id.to_s
+
+    starts_at = 7.days.after.change(sec: 0)
+    ends_at = starts_at + 1.hour
+    title = "Delegated recurrence after author permission loss"
+
+    post =
+      PostCreator.create!(
+        event_author,
+        title:,
+        category: restricted_category.id,
+        raw: "Original wiki meeting notes.",
+      )
+
+    expect(PostRevisor.new(post).revise!(event_author, { wiki: true }, bypass_bump: true)).to eq(
+      true,
+    )
+
+    recurring_raw = <<~RAW
+      [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+      Recurrence added by an editor who may create topics.
+      [/event]
+    RAW
+
+    expect(PostRevisor.new(post).revise!(editor, { raw: recurring_raw }, bypass_bump: true)).to eq(
+      true,
+    )
+
+    post.reload
+    event_date = post.event.event_dates.pending.first
+
+    expect(post.rendering_user_id).to eq(editor.id)
+    expect(editor.guardian.can_create_topic_on_category?(restricted_category)).to eq(true)
+
+    # The author later loses topic-create permission but retains access and
+    # reply permission. The editor responsible for the recurring raw still
+    # has permission to create topics in this category.
+    restricted_category.set_permissions(
+      author_group.name => :create_post,
+      editor_group.name => :full,
+    )
+    restricted_category.save!
+
+    expect(event_author.guardian.can_see?(post.topic.reload)).to eq(true)
+    expect(event_author.guardian.can_create_topic_on_category?(restricted_category)).to eq(false)
+    expect(editor.guardian.can_create_topic_on_category?(restricted_category)).to eq(true)
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    successor = Topic.where(title:).where.not(id: post.topic_id).sole
+    successor_post = successor.first_post.reload
+
+    expect(successor_post.user_id).to eq(event_author.id)
+    expect(successor_post.event.recurrence).to eq("every_week")
+    expect(successor_post.rendering_user_id).to eq(editor.id)
+  end
+
+  it "refuses rollover when the original author can no longer create topics in the category" do
+    event_author = Fabricate(:user, refresh_auto_groups: true)
+    editor = Fabricate(:user, refresh_auto_groups: true)
+
+    author_group = Fabricate(:group, users: [event_author])
+    editor_group = Fabricate(:group, users: [editor])
+
+    restricted_category = Fabricate(:category)
+    restricted_category.set_permissions(
+      author_group.name => :full,
+      editor_group.name => :create_post,
+    )
+    restricted_category.save!
+
+    SiteSetting.edit_wiki_post_allowed_groups = editor_group.id.to_s
+    SiteSetting.discourse_post_event_allowed_on_groups = editor_group.id.to_s
+
+    starts_at = 7.days.after.change(sec: 0)
+    ends_at = starts_at + 1.hour
+
+    post =
+      PostCreator.create!(
+        event_author,
+        title: "Author topic-create permission lost",
+        category: restricted_category.id,
+        raw: "Original wiki meeting notes.",
+      )
+
+    expect(PostRevisor.new(post).revise!(event_author, { wiki: true }, bypass_bump: true)).to eq(
+      true,
+    )
+
+    recurring_raw = <<~RAW
+      [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+      Recurrence added by the authorised wiki editor.
+      [/event]
+    RAW
+
+    expect(PostRevisor.new(post).revise!(editor, { raw: recurring_raw }, bypass_bump: true)).to eq(
+      true,
+    )
+
+    post.reload
+    event_date = post.event.event_dates.pending.first
+
+    # The editor never had topic-create permission. That did not invalidate
+    # the authorised recurrence edit. Now remove topic-create permission from
+    # the displayed author as well while retaining category visibility/replying.
+    restricted_category.set_permissions(
+      author_group.name => :create_post,
+      editor_group.name => :create_post,
+    )
+    restricted_category.save!
+
+    expect(event_author.guardian.can_see?(post.topic.reload)).to eq(true)
+    expect(event_author.guardian.can_create_topic_on_category?(restricted_category)).to eq(false)
+    expect(editor.guardian.can_create_topic_on_category?(restricted_category)).to eq(false)
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to fail_a_policy(:rollover_allowed)
+    end.not_to change(Topic, :count)
+
+    expect(event_date.reload.finished_at).to be_nil
+  end
+
   it "refuses rollover when the original author can no longer see the source topic" do
     event_author = Fabricate(:user, refresh_auto_groups: true)
     event_creators = Fabricate(:group, users: [event_author])
@@ -323,6 +521,21 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(post.user_id).to eq(author.id)
     expect(post.last_editor_id).to eq(editor.id)
     expect(post.cooked).not_to include(profile_user.user_profile.bio_raw)
+
+    mechanical_raw = "#{post.raw}\n\nMechanical system rewrite."
+
+    expect(
+      PostRevisor.new(post).revise!(
+        Discourse.system_user,
+        { raw: mechanical_raw },
+        bypass_bump: true,
+      ),
+    ).to eq(true)
+
+    post.reload
+
+    expect(post.last_editor_id).to eq(Discourse::SYSTEM_USER_ID)
+    expect(post.rendering_user_id).to eq(editor.id)
     expect(post.cooked).not_to include(profile_user.user_profile.location)
     expect(post.cooked).not_to include(profile_user.user_profile.website)
 
@@ -571,6 +784,60 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(successor.first_post.reload.event.recurrence).to eq("every_week")
     expect(post.reload.raw).not_to include('recurrence="every_week"')
     expect(post.last_editor_id).to eq(author.id)
+  end
+
+  it "allows a near-limit first occurrence to archive when the archival rewrite grows" do
+    freeze_time Time.utc(2027, 1, 1, 12)
+
+    SiteSetting.max_post_length = 600
+
+    host = Fabricate(:user, username: "oldhost")
+
+    starts_at = Time.utc(2027, 1, 2, 12)
+    ends_at = starts_at + 1.hour
+    title = "Near-limit growing archive"
+
+    opening =
+      %([event start="2027-01-02 12:00" end="2027-01-02 13:00" status="public" timezone="UTC" recurrence="every_week" hosts="#{host.username}"])
+    closing = "[/event]"
+
+    notes_length = SiteSetting.max_post_length - opening.length - closing.length - 2
+    expect(notes_length).to be_positive
+
+    notes = "N" * notes_length
+    raw = "#{opening}\n#{notes}\n#{closing}"
+
+    expect(raw.length).to eq(SiteSetting.max_post_length)
+
+    post = PostCreator.create!(author, title:, category: category.id, raw:)
+    event_date = post.reload.event.event_dates.pending.first
+
+    # Archival resolves persisted host identities to their current usernames.
+    # Together with offset-bearing timestamp serialization, this makes the
+    # automated archived raw longer than the valid source raw.
+    host.update!(username: "abcdefghijklmnopqrst")
+
+    post.reload
+    expect(post.event.hosts.map(&:username)).to contain_exactly(host.username)
+
+    freeze_time(ends_at + 1.hour)
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    archived = post.reload
+
+    expect(archived.raw.length).to be > SiteSetting.max_post_length
+    expect(archived.raw).to include(notes)
+    expect(archived.raw).to match(/hosts="?#{Regexp.escape(host.username)}"?/)
+    expect(archived.event.recurrence).to be_nil
+
+    successor = Topic.where(title:).where.not(id: post.topic_id).sole.first_post.reload
+
+    expect(successor.raw).to include(notes)
+    expect(successor.event.recurrence).to eq("every_week")
   end
 
   it "preserves a valid near-limit post when creating its successor" do

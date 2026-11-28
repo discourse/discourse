@@ -46,11 +46,47 @@ module DiscourseEvents
         return false if !source_topic.visible? || source_topic.deleted_at.present?
         return false if !author.guardian.can_see?(source_topic)
 
+        rendering_user_id = current_human_rendering_user_id(source_post, source_topic)
+        rendering_user = User.find_by(id: rendering_user_id)
+
+        author_can_create = author.guardian.can_create_topic_on_category?(source_topic.category)
+
+        rendering_user_can_create =
+          rendering_user.present? && rendering_user.id != Discourse::SYSTEM_USER_ID &&
+            rendering_user.guardian.can_create_topic_on_category?(source_topic.category)
+
+        return false if !author_can_create && !rendering_user_can_create
+
         if author && (author.suspended? || SpamRule::AutoSilence.prevent_posting?(author))
           return false
         end
 
         true
+      end
+
+      def self.current_human_rendering_user_id(source_post, source_topic)
+        persisted_rendering_user_id = source_post.rendering_user_id
+
+        if persisted_rendering_user_id.present? &&
+             persisted_rendering_user_id != Discourse::SYSTEM_USER_ID
+          return persisted_rendering_user_id
+        end
+
+        raw_revision_user_id =
+          source_post
+            .post_revisions
+            .order(number: :desc)
+            .detect do |revision|
+              revision.user_id != Discourse::SYSTEM_USER_ID && revision.modifications.key?("raw")
+            end
+            &.user_id
+
+        stored_rendering_user_id =
+          source_topic.custom_fields[RENDERING_USER_ID_TOPIC_CUSTOM_FIELD].presence&.to_i
+
+        [raw_revision_user_id, stored_rendering_user_id, source_post.user_id].find do |user_id|
+          user_id.present? && user_id != Discourse::SYSTEM_USER_ID
+        end
       end
 
       # Use the actual Event parser so examples inside code fences do not
@@ -98,19 +134,7 @@ module DiscourseEvents
       end
 
       def current_raw_editor_id
-        raw_revision =
-          post
-            .post_revisions
-            .order(number: :desc)
-            .detect do |revision|
-              revision.user_id != Discourse::SYSTEM_USER_ID && revision.modifications.key?("raw")
-            end
-
-        stored_rendering_user_id =
-          topic.custom_fields[RENDERING_USER_ID_TOPIC_CUSTOM_FIELD].presence
-
-        post.rendering_user_id || raw_revision&.user_id || stored_rendering_user_id&.to_i ||
-          post.user_id
+        self.class.current_human_rendering_user_id(post, topic) || post.user_id
       end
 
       def archive_occurrence(
@@ -162,6 +186,10 @@ module DiscourseEvents
         post.association(:event).reset
         generated_length_overhead =
           topic.custom_fields[GENERATED_LENGTH_OVERHEAD_TOPIC_CUSTOM_FIELD].to_i
+        archival_generated_length_overhead = [
+          generated_length_overhead + archived_raw.length - original_raw.length,
+          0,
+        ].max
         base_suffix = archived_title_suffix(event_date)
         max_title_attempts = 5
 
@@ -177,7 +205,7 @@ module DiscourseEvents
             topic.title_with_disambiguating_suffix(original_title, base_suffix, attempt:)
           revisor = PostRevisor.new(post)
           post.event_rollover_validation_actor = Discourse.system_user
-          post.system_generated_post_length_overhead = generated_length_overhead
+          post.system_generated_post_length_overhead = archival_generated_length_overhead
           post.system_generated_post_length_overhead_actor = Discourse.system_user
 
           begin

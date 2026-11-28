@@ -621,7 +621,13 @@ class PostRevisor
 
     if @fields.has_key?("raw") && @fields["raw"] != @post.raw
       @post.rendering_user_id =
-        @opts.has_key?(:rendering_user_id) ? @opts[:rendering_user_id] : @editor.id
+        if @opts.has_key?(:rendering_user_id)
+          @opts[:rendering_user_id]
+        elsif @editor.id == Discourse::SYSTEM_USER_ID
+          @post.rendering_user_id || @post.last_editor_id || @post.user_id
+        else
+          @editor.id
+        end
     end
 
     POST_TRACKED_FIELDS.each do |field|

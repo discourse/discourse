@@ -59,6 +59,27 @@ describe PostRevisor do
       expect(post.reload.rendering_user_id).to eq(editor.id)
     end
 
+    it "preserves the existing rendering user for a mechanical system raw rewrite" do
+      rendering_user = Fabricate(:user)
+      post = Fabricate(:post, user: admin)
+
+      post.rendering_user_id = rendering_user.id
+      post.save!
+
+      expect(
+        described_class.new(post).revise!(
+          Discourse.system_user,
+          { raw: "#{post.raw}\n\nMechanically rewritten content." },
+          bypass_bump: true,
+        ),
+      ).to eq(true)
+
+      post.reload
+
+      expect(post.last_editor_id).to eq(Discourse::SYSTEM_USER_ID)
+      expect(post.rendering_user_id).to eq(rendering_user.id)
+    end
+
     it "uses an explicit rendering user for an automated raw rewrite" do
       previous_rendering_user = Fabricate(:user)
       rendering_user = Fabricate(:user)
