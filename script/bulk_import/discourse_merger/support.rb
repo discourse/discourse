@@ -236,7 +236,7 @@ module BulkImport::DiscourseMerge
       @preserved_post_urls =
         preserved_broken_post_uploads
           .group_by { |entry| entry.fetch("source_post_id") }
-          .transform_values { |entries| ReviewedPostUploads.pattern(entries.pluck("url")) }
+          .transform_values { |entries| ReviewedRevisionUploads.pattern(entries.pluck("url")) }
       @preserved_revision_urls =
         preserved_broken_revision_uploads.to_h do |entry|
           [entry.fetch("source_revision_id"), ReviewedRevisionUploads.pattern(entry.fetch("urls"))]
@@ -253,33 +253,44 @@ module BulkImport::DiscourseMerge
       return text unless text.is_a?(String)
       preserved = @preserved_post_urls[source_post_id]
       revision_urls = @preserved_revision_urls[source_revision_id]
-      # Do not turn examples inside Markdown code spans/fences into links or mentions.
-      if cooked
-        return(
-          text
-            .split(%r{(<pre\b[^>]*>.*?</pre>|<code\b[^>]*>.*?</code>)}im)
-            .map
-            .with_index do |part, i|
-              if i.odd?
-                part
-              else
-                rewrite_emoji(rewrite_content(part, true, preserved, revision_urls))
-              end
-            end
-            .join
-        )
-      end
-      text
-        .split(/(```[^\n]*\n.*?```|~~~[^\n]*\n.*?~~~|`+[^`\n]*`+)/m)
+      self
+        .class
+        .content_segments(text, cooked)
         .map
         .with_index do |part, index|
-          if index.odd?
-            part
-          else
-            rewrite_content(part, false, preserved, revision_urls)
+          next part if index.odd?
+          rewritten = rewrite_content(part, cooked, preserved, revision_urls)
+          if rewritten.include?("#unavailable-source-upload-") && rewritten != part
+            marker = /#unavailable-source-upload-\d+/
+            rewritten = rewritten.gsub(/\s+(?:data-thumbnail-src|poster)=["']#{marker}["']/i, "")
+            rewritten =
+              rewritten.gsub(
+                /<img\b[^>]*\s(?:src|data-orig-src)=["']#{marker}["'][^>]*>/i,
+                "[Attachment unavailable]",
+              )
+            rewritten =
+              rewritten.gsub(
+                %r{<a\b[^>]*\shref=["']#{marker}["'][^>]*>.*?</a>}im,
+                "[Attachment unavailable]",
+              )
+            unless cooked
+              rewritten =
+                rewritten.gsub(/!?\[([^\]\n]*)\]\((?:#{marker})\)/) do
+                  "[Attachment unavailable: #{Regexp.last_match(1)}]"
+                end
+            end
           end
+          cooked ? rewrite_emoji(rewritten) : rewritten
         end
         .join
+    end
+
+    def self.content_segments(text, cooked)
+      if cooked
+        text.split(%r{(<pre\b[^>]*>.*?</pre>|<code\b[^>]*>.*?</code>)}im)
+      else
+        text.split(/(```[^\n]*\n.*?```|~~~[^\n]*\n.*?~~~|`+[^`\n]*`+)/m)
+      end
     end
 
     def rewrite_content(text, cooked, preserved, revision_urls)
@@ -355,19 +366,18 @@ module BulkImport::DiscourseMerge
     end
 
     def rewrite_segment(text, preserved = nil, revision_urls = nil)
-      if revision_urls
+      if (reviewed = revision_urls || preserved)
         return(
           text
-            .split(revision_urls)
+            .split(reviewed)
             .map
-            .with_index { |part, i| i.odd? ? part : rewrite_segment(part, preserved) }
+            .with_index { |part, i| i.odd? ? part : rewrite_segment(part) }
             .join
         )
       end
       text = rewrite_known_media(text) unless @media_urls.empty?
       if @verify_media
         text.scan(@native_short_urls) do |(encoded)|
-          next if preserved && text.match?(preserved, Regexp.last_match.begin(0))
           @upload_hashes ||= Upload.unscoped.where.not(sha1: nil).pluck(:sha1).to_set
           if @upload_hashes.exclude?(Upload.sha1_from_base62_encoded(encoded))
             raise Error, "Unresolved native upload short URL: #{encoded}"

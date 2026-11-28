@@ -229,6 +229,7 @@ module BulkImport::DiscourseMerge
             "- Local upload originals were checked byte for byte."
           end
         ),
+        *media_findings,
         "",
         *(
           if summary["content"]
@@ -249,6 +250,30 @@ module BulkImport::DiscourseMerge
         "- Merger’s check — Passed.",
         "- Backup restore test — Recorded separately.",
       ]
+    end
+
+    def media_findings
+      posts = @plan.data.fetch("preserved_broken_post_uploads", [])
+      revisions = @plan.data.fetch("preserved_broken_revision_uploads", [])
+      lines =
+        Array(@plan.data.dig("upload_policy", "omitted_source_uploads")).map do |r|
+          "- Unavailable source attachment #{r.fetch("id")} omitted by review — #{r.fetch("uses").join(", ")}"
+        end
+      if (summary = @plan.data.dig("upload_policy", "review_summary"))
+        lines << "- Originals recovered by size and digest — #{summary.fetch("recovered_originals", 0)}"
+        lines << "- Originals accepted after exact-byte review — #{summary.fetch("approved_originals", 0)}"
+        lines << "- Regenerated thumbnails — #{summary.fetch("regenerated_thumbnails", 0)}"
+      end
+      posts
+        .uniq { |post| post.fetch("source_post_id") }
+        .each do |post|
+          lines << "- Existing unavailable media preserved in source post #{post.fetch("source_post_id")} (topic #{post.fetch("source_topic_id")})."
+        end
+      if revisions.any?
+        urls = revisions.flat_map { |revision| revision.fetch("urls") }.uniq
+        lines << "- Edit history includes #{urls.size} distinct unresolved URLs in #{revisions.size} reviewed revisions. Media in those older edits may be unavailable."
+      end
+      lines
     end
 
     def routes(summary)

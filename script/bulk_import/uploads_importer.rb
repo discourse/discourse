@@ -37,6 +37,7 @@ module BulkImport
     def self.prepare_native(configuration, settings_path, progress)
       require_relative "native_upload_store"
       require_relative "discourse_merger/prepared_uploads"
+      require_relative "discourse_merger/media_review"
       settings = YAML.safe_load_file(settings_path, symbolize_names: true)
       store = NativeUploadStore.for_preparation(configuration, settings, progress)
       workers = Integer(settings.fetch(:preupload_workers, 20)).clamp(1, 64)
@@ -54,7 +55,10 @@ module BulkImport
         DiscourseMerge::PreparedUploads.open(
           DiscourseMerge::PreparedUploads.path_for(configuration),
           readonly: false,
-        ) { |state| state.prepare!(configuration, store, progress, workers: workers) }
+        ) do |state|
+          review = DiscourseMerge::MediaReview.new(configuration)
+          state.prepare!(configuration, store, progress, workers: workers, review: review)
+        end
       end
     end
 

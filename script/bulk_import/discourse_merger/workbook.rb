@@ -550,19 +550,37 @@ module BulkImport::DiscourseMerge
       Artifacts.write(path, @book.stream.string, replace: false)
     end
 
-    def self.validate!(configuration, progress)
-      progress.start("workbook validation")
-      path = configuration.directory.join("mappings.xlsx")
-      raise Error, "Missing workbook #{path}" unless path.file?
-      inventory = Inventory.new(configuration, progress: progress).capture
-      Planner.new(configuration, inventory).build(mappings_only: true)
+    def self.install!(configuration, progress, input)
+      directory = configuration.directory
+      File.open(directory.join("workflow.lock"), "a", 0o600) do |lock|
+        unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+          raise Error, "Another workflow command is active"
+        end
+        raise Error, "Use a fresh project after apply" if directory.join("active-run.json").exist?
+        Tempfile.create(%w[.returned- .xlsx], directory) do |file|
+          limit = 64 * 1024 * 1024
+          size = IO.copy_stream(input, file, limit + 1)
+          raise Error, "Workbook exceeds 64 MiB" if size > limit
+          file.flush
+          file.fsync
+          validate!(configuration, progress, Pathname(file.path))
+          File.rename(file.path, directory.join("mappings.xlsx"))
+        end
+      end
     end
 
-    def read(path)
-      library!
-      @path = path
-      raise Error, "Workbook is too large; use CSV" if File.size(path) > 64 * 1024 * 1024
-      bytes = File.binread(path)
+    def self.validate!(
+      configuration,
+      progress,
+      path = configuration.directory.join("mappings.xlsx")
+    )
+      progress.start("workbook validation")
+      raise Error, "Missing workbook #{path}" unless path.file?
+      inventory = Inventory.new(configuration, progress: progress).capture
+      Planner.new(configuration, inventory, workbook: path).build(mappings_only: true)
+    end
+
+    def self.parse(bytes)
       Zip::File.open_buffer(bytes) do |zip|
         reader =
           Compression::SafeZipReader.new(
@@ -585,11 +603,23 @@ module BulkImport::DiscourseMerge
           end
         end
       end
-      @book = RubyXL::Parser.parse_buffer(bytes)
+      RubyXL::Parser.parse_buffer(bytes)
+    end
+
+    def read(path)
+      library!
+      @path = path
+      raise Error, "Workbook is too large; use CSV" if File.size(path) > 64 * 1024 * 1024
+      bytes = File.binread(path)
+      @book = self.class.parse(bytes)
       metadata = @book["Metadata"]
       raise Error, "Missing workbook metadata" unless metadata && metadata[1] && metadata[1][0]
       actual = JSON.parse(cell_text(metadata[1][0]))
       raise Error, "Invalid workbook binding" unless actual.is_a?(Hash)
+      %w[source_url destination_url].each do |key|
+        actual[key] = actual[key].delete_suffix("/") if actual[key].is_a?(String) &&
+          actual[key].match?(%r{\Ahttps?://[^/?#]+/\z})
+      end
       expected = binding.merge("version" => actual["version"])
       unless [1, 2, 3].include?(actual["version"]) && actual == expected
         fields =

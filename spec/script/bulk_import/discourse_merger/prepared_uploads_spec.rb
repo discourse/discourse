@@ -3,6 +3,7 @@
 require "tmpdir"
 require "pg"
 require "sqlite3"
+require_relative "../../../../script/bulk_import/discourse_merger/media_review"
 require_relative "../../../../script/bulk_import/native_upload_store"
 require_relative "../../../../script/bulk_import/discourse_merger/verifier"
 require_relative "../../../../script/bulk_import/discourse_merger/preuploaded_media"
@@ -110,6 +111,59 @@ RSpec.describe BulkImport::DiscourseMerge::PreparedUploads do
 
   def read(&block)
     described_class.open(state_path, &block)
+  end
+
+  it "saves verified transfers while other originals await review, and resumes with exact replacements" do
+    good = original("source", 1, "okay")
+    bad = original("source", 2, "real")
+    @directory.join("source", bad).write("oops")
+    allow(Rails).to receive(:root).and_return(@directory)
+    review_class = BulkImport::DiscourseMerge::MediaReview
+    first = review_class.new(configuration, inventory)
+    allow(first).to receive(:export)
+    described_class.open(state_path, readonly: false) do |state|
+      expect {
+        state.prepare!(
+          configuration,
+          store,
+          progress,
+          workers: 2,
+          inventory: inventory,
+          review: first,
+        )
+      }.to raise_error(/1 originals need review/)
+      expect(state.receipt("source", "uploads", 1)).to include("relative" => good)
+      expect(state.receipt("source", "uploads", 2)).to be_nil
+      expect {
+        state.validate!(
+          rows,
+          origins: configuration.data.values_at("source_url", "destination_url"),
+        )
+      }.to raise_error(/Incomplete/)
+    end
+    expect(first.rows.keys).to eq([["source", 2]])
+    expect(bytes).to eq(good => "okay")
+    path = @directory.join("media-replacements/source/new.png")
+    path.dirname.mkpath
+    path.write("real")
+    described_class.open(state_path, readonly: false) do |state|
+      state.prepare!(
+        configuration,
+        store,
+        progress,
+        workers: 2,
+        inventory: inventory,
+        review: review_class.new(configuration, inventory),
+      )
+      expect(
+        state.validate!(
+          rows,
+          origins:
+            configuration.data.values_at("source_url", "destination_url").map { |url| url + "/" },
+        ),
+      ).to eq(target)
+    end
+    expect(bytes).to eq(good => "okay", bad => "real")
   end
 
   context "when destination uploads are retained" do

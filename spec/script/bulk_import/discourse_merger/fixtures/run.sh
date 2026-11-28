@@ -6,7 +6,7 @@ export RAILS_ENV=production DISCOURSE_HOSTNAME=merge.example.test DISCOURSE_DB_H
 export DISCOURSE_DISABLE_EMAILS=yes MERGE_FIXTURE=1
 pg_bin=$(pg_config --bindir)
 install -d -o postgres -g postgres /tmp/member-review-db /shared/postgres_run
-install -d -o discourse -g discourse /shared/uploads /shared/log/rails
+install -d -o discourse -g discourse /shared/uploads /shared/log/rails /shared/backups/default /shared/tmp/backups /shared/tmp/restores
 sudo -u postgres "$pg_bin/initdb" -D /tmp/member-review-db --auth-local=trust >/dev/null
 sudo -u postgres "$pg_bin/pg_ctl" -D /tmp/member-review-db -l /tmp/member-review-db/log -w start >/dev/null
 redis-server --daemonize yes
@@ -63,3 +63,44 @@ while IFS= read -r image; do
   if cmp -s /tmp/fixture-avatar.png public/images/avatar.png; then echo "Unexpected blank avatar" >&2; exit 1; fi
   identify -quiet /tmp/fixture-avatar.png
 done < /tmp/fixture-image-paths
+
+sudo -HEu discourse env DISCOURSE_DB_NAME=fixture_source bundle exec rails runner /fixture/media_review.rb
+
+# SQL-only handoff: the dump retains URLs, and the two object prefixes supply the bytes.
+hosted=/tmp/fixture-hosted
+mkdir -p "$hosted"/{incoming,retained}
+magick -size 4x3 xc:green "$hosted/incoming/photo.png"
+magick -size 4x3 xc:blue "$hosted/retained/photo.png"
+python3 -m http.server 8392 --bind 127.0.0.1 --directory "$hosted" >/tmp/fixture-hosted.log 2>&1 &
+object_pid=$!
+trap 'kill "$web_pid" "$object_pid" 2>/dev/null || true' EXIT
+for site in incoming retained; do
+  media="$hosted/$site/photo.png"
+  sha=$(sha1sum "$media" | cut -d" " -f1)
+  sudo -u discourse psql -Xq -v ON_ERROR_STOP=1 -v site="$site" -v sha="$sha" -v size="$(stat -c %s "$media")" fixture_restored <<'SQL'
+WITH attachment AS (
+  INSERT INTO uploads (user_id, original_filename, filesize, sha1, extension, url, created_at, updated_at)
+  VALUES (-1, 'fixture-' || :'site', :'size', :'sha', 'png', 'http://127.0.0.1:8392/' || :'site' || '/photo.png', now(), now())
+  RETURNING id
+)
+INSERT INTO upload_references (upload_id,target_id,target_type,created_at,updated_at)
+SELECT attachment.id,p.id,'Post',now(),now() FROM attachment,posts p
+JOIN topics t ON t.id=p.topic_id WHERE t.title='Member review fixture' AND p.post_number=1;
+SQL
+done
+sudo -HEu discourse env DISCOURSE_DB_NAME=fixture_restored DISCOURSE_BACKUP_LOCATION=local \
+  bundle exec ruby script/discourse backup --sql-only > /tmp/fixture-backup.log
+backup=$(sed -n 's/^Output file is in: //p' /tmp/fixture-backup.log)
+test -f "$backup" && [[ "$backup" == *.sql.gz ]]
+sudo -u postgres createdb -T discourse -O discourse fixture_handoff
+restore_cli=(sudo -HEu discourse env DISCOURSE_DB_NAME=fixture_handoff DISCOURSE_BACKUP_LOCATION=local bundle exec ruby script/discourse)
+"${restore_cli[@]}" enable_restore
+if ! "${restore_cli[@]}" restore --location local "$(basename "$backup")" >/tmp/fixture-restore.log 2>&1; then
+  tail -40 /tmp/fixture-restore.log >&2
+  exit 1
+fi
+for site in incoming retained; do
+  url=$(sudo -u discourse psql -XAt fixture_handoff -c "SELECT u.url FROM uploads u JOIN upload_references r ON r.upload_id=u.id AND r.target_type='Post' JOIN posts p ON p.id=r.target_id WHERE u.original_filename='fixture-$site'")
+  curl --silent --show-error --fail "$url" | cmp - "$hosted/$site/photo.png"
+done
+echo "SQL-only restore verified both hosted media prefixes."

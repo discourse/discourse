@@ -39,6 +39,17 @@ RSpec.describe BulkImport::DiscourseMerge::Media do
 end
 
 RSpec.describe BulkImport::DiscourseMerge::References do
+  it "removes a reviewed unavailable poster while preserving its video and attachment label" do
+    url = "upload://missing.jpg"
+    refs = references("preuploaded", media_urls: { url => "#unavailable-source-upload-12" })
+    html = %(<video poster="#{url}" src="https://cdn.example/working.mp4"></video>)
+    expect(refs.rewrite(html, cooked: true)).to eq(
+      %(<video src="https://cdn.example/working.mp4"></video>),
+    )
+    expect(refs.rewrite("[Design](#{url})")).to eq("[Attachment unavailable: Design]")
+    expect(refs.rewrite("`[Design](#{url})`")).to eq("`[Design](#{url})`")
+  end
+
   def references(mode = "preserve_remote", **options)
     described_class.new(
       source_host: "pynq.example",

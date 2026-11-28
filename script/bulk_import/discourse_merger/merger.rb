@@ -157,6 +157,10 @@ module BulkImport::DiscourseMerge
       @source_raw_connection = source_connection
       @encoder = PG::TextEncoder::CopyRow.new
       @source_base_url = @configuration.data.fetch("source_url").delete_suffix("/")
+      @omitted_uploads =
+        Array(plan.data.dig("upload_policy", "omitted_source_uploads")).index_by do |r|
+          r.fetch("id")
+        end
       @uploads_path = plan.data.dig("upload_policy", "source_upload_root")
       @auto_group_ids = Group::AUTO_GROUPS.values
       @merged_user_ids, @sequences = Set.new, {}
@@ -546,6 +550,18 @@ module BulkImport::DiscourseMerge
                 raise Error, "Reviewed destination upload is missing for #{original}"
               end
             end
+          if @omitted_uploads&.key?(original)
+            remember_omitted_url(source_url, original, original_path: true)
+            token = Upload.base62_sha1(row.fetch("sha1"))
+            extension = row.fetch("extension")
+            [
+              "upload://#{token}",
+              "/uploads/short-url/#{token}",
+              "upload://#{token}.#{extension}",
+              "/uploads/short-url/#{token}.#{extension}",
+            ].each { |url| remember_omitted_url(url, original) }
+            next
+          end
           prepared =
             @prepared_media&.source_result("uploads", original, reused&.id) if original.positive?
           if reused
@@ -591,6 +607,17 @@ module BulkImport::DiscourseMerge
       checkpoint("uploads")
     end
 
+    def remember_omitted_url(url, id, original_path: false)
+      @media_urls ||= {}
+      marker = "#unavailable-source-upload-#{id}"
+      if original_path
+        @prepared_media.map_urls(@media_urls, "source", url, nil, marker)
+        return
+      end
+      @media_urls[url] = marker
+      @media_urls[Media.remote_url(url, @source_base_url)] = marker if url.start_with?("/")
+    end
+
     def copy_remote_optimized_images
       keys = %w[upload_id width height extension]
       existing =
@@ -606,6 +633,10 @@ module BulkImport::DiscourseMerge
         ) do |row|
           original = row.fetch("id").to_i
           source_url = row.fetch("url")
+          if @omitted_uploads&.key?(row.fetch("upload_id").to_i)
+            remember_omitted_url(source_url, row.fetch("upload_id").to_i, original_path: true)
+            next
+          end
           row["upload_id"] = @uploads.fetch(row.fetch("upload_id").to_i)
           key = keys.map { |column| row[column].to_s }
           reused = existing[key]
@@ -2250,6 +2281,7 @@ module BulkImport::DiscourseMerge
               end
             end
 
+            link_source_post = row["post_id"]&.to_i if klass == TopicLink
             foreign_keys.each { |column, ids| row[column] = ids[row[column].to_i] if row[column] }
             if !row["category_id"] && [CategoryCustomField, CategoryFeaturedTopic].include?(klass)
               next
@@ -2283,7 +2315,9 @@ module BulkImport::DiscourseMerge
               row["raw"] = process_raw(row["raw"], row["topic_id"])
             end
             if klass == TopicLink && @configuration.preuploaded? &&
-                 (url = references.rewrite(row["url"])) != row["url"]
+                 (url = references.rewrite(row["url"], source_post_id: link_source_post)) !=
+                   row["url"]
+              next if url.match?(/\A#unavailable-source-upload-\d+\z/)
               row["url"] = url
               row["domain"] = URI.parse(url).host || row["domain"]
             end

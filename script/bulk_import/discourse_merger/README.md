@@ -41,6 +41,6 @@ flowchart TD
 
 The **workbook** records your choices. The **preview** shows what those choices will do before you approve a plan. After a verified apply, the **reports** summarize the merge and account outcomes. Restoring the **exported backup** lets you check what members will see before deciding on production cutover.
 
-Start with [automated Docker setup](MERGE-DOCKER.md#automated-docker-setup) or [bring your own environment](MERGE-DOCKER.md#bring-your-own-environment). Both paths use the same workbook and merger CLI.
+Start with [automated Docker setup](MERGE-DOCKER.md#1-set-up-the-merge-environment) or [bring your own environment](MERGE-DOCKER.md#bring-your-own-environment). Both paths use the same workbook and merger CLI.
 
 **Developer testing.** From the checkout root, `script/bulk_import/discourse_merger/review-fixture IMAGE` runs a synthetic merge, report and restore test in a disposable container using the pinned local all-in-one image.

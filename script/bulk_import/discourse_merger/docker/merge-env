@@ -11,6 +11,7 @@ import secrets
 import shlex
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import tarfile
@@ -118,6 +119,14 @@ def allocate_port(root, requested):
         if port not in reserved:
             return port
     raise ValueError("Could not allocate a loopback port")
+
+
+def file_hash(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def inspect_backup(value):
@@ -440,15 +449,88 @@ class Run:
     def review(self):
         workbook = self.project / "mappings.xlsx"
         require(workbook.is_file(), "Review workbook missing from project")
-        cmd = ["docker", "exec", "-it", "-u", "discourse", "-w", "/var/www/discourse",
-               self.name, "bundle", "exec", "ruby", CLI]
+        active = self.project / "active-run.json"
+        if active.is_file():
+            state = json.loads(active.read_text())
+            if state["status"] == "verified":
+                record = self.data.get("export", {})
+                if record.get("plan") == state["plan_sha256"]:
+                    print(f"Export recorded: {self.path / 'exports' / record['name']}\nSHA-256: {record['sha256']}")
+                elif (self.project / "customer-report.md").exists():
+                    self.show_command("Export the verified backup", "export")
+                else:
+                    self.show_command("Generate the customer report", "report")
+            else:
+                self.show_recover(state)
+            return
+        plan = self.project / "plan.json"
+        if plan.is_file():
+            inputs = json.loads(plan.read_text()).get("inputs_sha256", {})
+            if "mappings.xlsx" in inputs and file_hash(workbook) != inputs["mappings.xlsx"]:
+                self.show_command("Continue with the changed workbook", self.after_workbook)
+                return
+            digest = file_hash(plan)
+            snapshot = self.path / ("snapshot-" + digest) / "project/plan.json"
+            if snapshot.is_file() and file_hash(snapshot) == digest:
+                self.show_apply(digest)
+            else:
+                self.show_snapshot(digest)
+            return
         if self.data["mode"] == "preuploaded":
-            if not self.data.get("settings_path"):
-                print("Stage the private uploader settings at " + SETTINGS + " (see Prepare hosted uploads).")
-            cmd.extend(["prepare-uploads", "--settings", SETTINGS])
-        else:
-            cmd.append("plan")
-        print(f"Open Start Here in {workbook}\nNext after review: {shlex.join(cmd + ['--directory', PROJECT])}")
+            receipts = "prepared-incoming-uploads.sqlite3" if self.data.get("decisions", {}).get(
+                "preserve_destination_uploads") else "prepared-uploads.sqlite3"
+            receipt_path = self.project / receipts
+            if receipt_path.is_file():
+                with sqlite3.connect(receipt_path.as_uri() + "?mode=ro", uri=True) as db:
+                    if db.execute("SELECT value FROM metadata WHERE name='complete'").fetchone():
+                        self.show_command("Generate the merge plan", "plan")
+                        return
+            if (self.project / "media-review.json").is_file():
+                self.show_media_review()
+                self.show_command("If you already imported decisions or supplied replacement files",
+                                  "prepare-uploads")
+                return
+        print(f"Open Start Here in {workbook}")
+        self.show_command("If the customer returned a workbook, substitute its path here",
+                          "import-workbook", ["/path/to/returned.xlsx"])
+        if self.data["mode"] == "preuploaded" and not self.data.get("settings_path"):
+            print(f"Stage the private uploader settings at {SETTINGS} (see Prepare hosted uploads).")
+        self.show_command("Continue with the reviewed workbook", self.after_workbook)
+
+    def show_apply(self, digest):
+        plan = json.loads((self.project / "plan.json").read_text())
+        access = plan.get("group_access", {}).get("expansions")
+        options = [["--plan-sha256", digest]]
+        if access:
+            options.append(["--approve-access-changes"])
+        label = "Apply after approving the access changes" if access else "Apply the reviewed plan"
+        self.show_command(label, "apply", *options)
+
+    def show_media_review(self):
+        workbook = self.project / "media-review.xlsx"
+        print(f"Review {workbook}")
+        self.show_command("Import the reviewed workbook (adjust the path for a returned copy)",
+                          "import-media-review", [str(workbook)])
+
+    def show_snapshot(self, digest):
+        print(f"Review {self.project / 'preview.md'}")
+        self.show_command("After reviewing the plan, take the recovery snapshot",
+                          "snapshot", ["--plan-sha256", digest])
+
+    def show_recover(self, state):
+        print(f"Inspect run evidence in {self.project / 'runs' / Path(state['run_dir']).name}")
+        self.show_command("Restore the reviewed baseline", "recover",
+                          ["--plan-sha256", state["plan_sha256"]], ["--yes"])
+
+    def show_command(self, label, action, *argument_lines):
+        lines = [[str(Path(sys.argv[0]).resolve())], ["--root", str(self.path.parent)],
+                 [action, self.name], *argument_lines]
+        command = " \\\n  ".join(shlex.join(line) for line in lines)
+        print(f"\n{label}\n\n{command}\n", flush=True)
+
+    @property
+    def after_workbook(self):
+        return "prepare-uploads" if self.data["mode"] == "preuploaded" else "plan"
 
     @staticmethod
     def identify(cid, db):
@@ -488,7 +570,7 @@ class Run:
             origin(url)
             namespace = input(f"Imported ID namespace [{saved.get('namespace', 'incoming')}]: ").strip()
             namespace = namespace or saved.get("namespace")
-            decisions = dict(destination_url=url)
+            decisions = dict(destination_url=url.removesuffix("/"))
             if namespace:
                 require(re.fullmatch("[a-z][a-z0-9_]*", namespace), "Use a lowercase namespace starting with a letter")
                 decisions["namespace"] = namespace
@@ -663,9 +745,88 @@ test -d /shared/tmp/backups || install -d -m 0700 -o discourse /shared/tmp/backu
         self.save()
         print(f"Recovered reviewed baseline. Previous storage and logs: {work}")
 
+    def destination_cli(self):
+        self.verify_runtime()
+        require(not self.data.get("retiring") and not self.data.get("cleaned"), "Run is retired")
+        rows = [row for row in containers() if row[1] == self.name]
+        require(len(rows) == 1, "Destination container is missing")
+        return ["docker", "exec", "-i", "-u", "discourse", "-w", "/var/www/discourse",
+                self.check_role("destination", rows[0])]
+
+    def export(self):
+        cli = self.destination_cli()
+        state = json.loads((self.project / "active-run.json").read_text())
+        require(state["status"] == "verified", "Verify apply before exporting")
+        evidence = self.project / "runs" / Path(state["run_dir"]).name
+        plan = (evidence / "plan.json").read_bytes()
+        digest = hashlib.sha256(plan).hexdigest()
+        require(digest == state["plan_sha256"], "Verified plan changed")
+        verification = json.loads((evidence / "verification.json").read_text())
+        require(verification.get("status") == "passed" and
+                verification.get("evidence_sha256", {}).get("plan.json") == digest,
+                "Verification evidence does not match the frozen plan")
+        policy = json.loads(plan)["upload_policy"]
+        sql = policy["mode"] == "preuploaded" or (
+            policy["mode"] == "preserve_remote" and not policy["destination_has_local_uploads"])
+        exports = self.path / "exports"
+        require(exports.resolve() == exports, "Unexpected exports path")
+        exports.mkdir(mode=0o700, exist_ok=True)
+        backups = self.runtime / "destination/backups/default"
+        require(backups.resolve() == backups, "Unexpected destination backup path")
+        record = self.data.get("export", {})
+        if record.get("run") != evidence.name or record.get("plan") != digest:
+            before = {path.name for path in backups.iterdir()}
+            cmd = cli + ["env", "RAILS_ENV=production", "DISCOURSE_BACKUP_LOCATION=local",
+                         "bundle", "exec", "ruby", "script/discourse", "backup"]
+            with tempfile.NamedTemporaryFile(mode="w+", dir=self.path, prefix="backup-", suffix=".log",
+                                             delete=False) as log:
+                print(f"Creating {'SQL-only' if sql else 'full'} Discourse backup. Log: {log.name}", flush=True)
+                call(*cmd, *(["--sql-only"] if sql else []), stdout=log, stderr=subprocess.STDOUT)
+                log.seek(0)
+                names = [line.removeprefix("Output file is in: ").strip() for line in log
+                         if line.startswith("Output file is in: ")]
+            require(len(names) == 1, "Expected one completed local backup")
+            reported = Path(names[0])
+            require(reported.parent in (Path("/var/www/discourse/public/backups/default"),
+                                        Path("/shared/backups/default")), "Unexpected native backup directory")
+            name = reported.name
+            require(name not in before and name.endswith(".sql.gz" if sql else ".tar.gz"),
+                    "Expected a new native backup of the verified type")
+            source = backups / name
+            require(source.resolve() == source, "Unexpected backup path")
+            inspect_backup(source)
+            record = dict(run=evidence.name, plan=digest, name=name, sha256=file_hash(source))
+            self.data["export"] = record
+            self.save()
+        source = backups / record["name"]
+        target = exports / record["name"]
+        require(source.resolve() == source and target.resolve() == target, "Unexpected backup path")
+        if not target.exists():
+            require(source.is_file(), "Completed backup is missing")
+            # Publish only complete, checked bytes, including across filesystem boundaries.
+            with tempfile.NamedTemporaryFile(dir=exports) as tmp:
+                with source.open("rb") as reader:
+                    shutil.copyfileobj(reader, tmp, 1024 * 1024)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+                require(file_hash(Path(tmp.name)) == record["sha256"], "Export checksum mismatch")
+                os.link(tmp.name, target)
+        require(file_hash(target) == record["sha256"], "Existing export checksum mismatch")
+        if source.exists():
+            require(file_hash(source) == record["sha256"], "Source backup changed")
+            source.unlink()
+        print(f"Verified handoff backup: {target}\nSHA-256: {record['sha256']}", flush=True)
+
+    def show_retained(self):
+        print(f"Project: {self.project}")
+        if (self.path / "exports").is_dir():
+            print(f"Exports: {self.path / 'exports'}")
+        print(f"Private state and logs: {self.path}")
+
     def cleanup(self, yes):
         if self.data.get("cleaned"):
-            print(f"Already cleaned. Retained project: {self.project}")
+            print(f"Already cleaned {self.name}")
+            self.show_retained()
             return
         self.verify_runtime()
         rows = containers()
@@ -698,22 +859,24 @@ test -d /shared/tmp/backups || install -d -m 0700 -o discourse /shared/tmp/backu
             print(f"Remove image tag {self.tag}")
         if self.runtime.exists():
             print(f"Remove directory {self.runtime}")
-        print(f"Keep {self.project} and private state/logs in {self.path}")
         if not yes:
-            print("Preview only. Repeat cleanup with --yes to retire this run.")
+            self.show_retained()
+            self.show_command("Confirm cleanup of the resources above", "cleanup", ["--yes"])
             return
         self.data["retiring"] = True
         self.save()
         for cid in owned:
-            call("docker", "rm", "-f", cid)
+            call("docker", "rm", "-f", cid, stdout=subprocess.DEVNULL)
         if remove_tag:
             require(image_owner(self.tag) == image, "Image tag changed during cleanup")
-            call("docker", "image", "rm", self.tag)
+            call("docker", "image", "rm", self.tag, stdout=subprocess.DEVNULL)
         safe_tree(self.runtime, containers())
         if self.runtime.exists():
             shutil.rmtree(self.runtime)
         self.data["cleaned"] = True
         self.save()
+        print(f"Cleaned {self.name}")
+        self.show_retained()
 
 
 def new_run(args, root):
@@ -779,7 +942,7 @@ def new_run(args, root):
                          revision=args.revision, plugins=plugins, port=port, mode=args.mode, media=media,
                          guided_setup=True, settings_path=str(settings.resolve()) if settings else None,
                          pms=not args.exclude_pms, tags=not args.exclude_tags, done=[],
-                         urls=dict(source=args.source_url, destination=f"http://{args.review_host}:{port}")))
+                         urls=dict(source=args.source_url.removesuffix("/"), destination=f"http://{args.review_host}:{port}")))
     run.runtime.mkdir()
     for role in archives:
         media[role] = str(run.runtime / f"{role}-input/uploads")
@@ -812,10 +975,27 @@ def main():
     setup.add_argument("--exclude-tags", action="store_true")
     subs.add_parser("list", help="List run IDs and stages")
     subs.add_parser("resume").add_argument("run")
-    for action in ("snapshot", "recover"):
-        baseline = subs.add_parser(action, help="Save or recover a reviewed destination baseline")
+    actions = {
+        "import-workbook": "Validate and install a returned mappings workbook",
+        "import-media-review": "Record decisions from a returned media review workbook",
+        "prepare-uploads": "Prepare hosted uploads using the staged settings",
+        "plan": "Generate the preview and reviewed snapshot command",
+        "report": "Generate the verified customer report and account outcomes",
+        "export": "Create and verify the host handoff backup",
+    }
+    for action, help_text in actions.items():
+        action_parser = subs.add_parser(action, help=help_text)
+        action_parser.add_argument("run")
+        if action.startswith("import-"):
+            action_parser.add_argument("file", type=Path)
+    for action in ("snapshot", "recover", "apply"):
+        help_text = {"snapshot": "Save the reviewed destination baseline", "recover": "Restore the reviewed baseline",
+                     "apply": "Apply the reviewed plan and verify the result"}
+        baseline = subs.add_parser(action, help=help_text[action])
         baseline.add_argument("run")
         baseline.add_argument("--plan-sha256", required=True)
+        if action == "apply":
+            baseline.add_argument("--approve-access-changes", action="store_true")
         if action == "recover":
             baseline.add_argument("--yes", action="store_true", required=True, help="Restore the reviewed snapshot")
     cleanup = subs.add_parser("cleanup", help="Preview owned resources, then confirm with --yes")
@@ -855,12 +1035,60 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         run.lock_fd = lock.fileno()
         run.data = json.loads((run.path / "state.json").read_text())
-        cmd = shlex.join([sys.argv[0], "--root", str(root)])
-        print(f"Run {run.name}. Resume: {cmd} resume {run.name}\nCleanup preview: {cmd} cleanup {run.name}", flush=True)
+        print(f"Run {run.name}", flush=True)
+        if args.command == "setup":
+            run.show_command("To resume if setup is interrupted", "resume")
         if run.data.get("recovery_work"):
             require(args.command == "recover", "Complete the interrupted recovery first")
         if args.command in ("snapshot", "recover"):
             run.baseline(args.plan_sha256, recover=args.command == "recover")
+            if args.command == "snapshot":
+                run.show_apply(args.plan_sha256)
+            else:
+                run.show_command("After correcting the issue, generate a new plan", "plan")
+        elif args.command == "export":
+            run.export()
+            run.show_command("After securing the handoff, preview cleanup", "cleanup")
+        elif args.command in ("import-workbook", "import-media-review", "prepare-uploads", "plan", "report", "apply"):
+            cli = run.destination_cli() + ["env", "DISCOURSE_MERGE_HOST_WORKFLOW=1", "bundle", "exec", "ruby", CLI, args.command, "--directory", PROJECT]
+            if args.command.startswith("import-"):
+                with args.file.open("rb") as workbook:
+                    call(*cli, stdin=workbook)
+            elif args.command == "prepare-uploads":
+                try:
+                    call(*cli, "--settings", SETTINGS)
+                except subprocess.CalledProcessError:
+                    if (run.project / "media-review.json").is_file() and (run.project / "media-review.xlsx").is_file():
+                        run.show_media_review()
+                    raise
+            elif args.command == "apply":
+                require(re.fullmatch(r"[0-9a-f]{64}", args.plan_sha256), "Supply the reviewed plan SHA-256")
+                snapshot = run.path / ("snapshot-" + args.plan_sha256) / "project/plan.json"
+                require(snapshot.is_file() and file_hash(snapshot) == args.plan_sha256,
+                        "Take the reviewed snapshot before apply")
+                try:
+                    call(*cli, "--plan-sha256", args.plan_sha256,
+                         *(["--approve-access-changes"] if args.approve_access_changes else []))
+                except subprocess.CalledProcessError:
+                    active = run.project / "active-run.json"
+                    if active.exists():
+                        state = json.loads(active.read_text())
+                        if state["status"] != "verified":
+                            run.show_recover(state)
+                    raise
+                run.show_command("Generate the customer report", "report")
+            else:
+                call(*cli)
+            if args.command == "plan":
+                digest = file_hash(run.project / "plan.json")
+                run.show_snapshot(digest)
+            elif args.command == "prepare-uploads":
+                run.show_command("Generate the merge plan", "plan")
+            elif args.command.startswith("import-"):
+                run.show_command("Continue with the reviewed workbook", run.after_workbook)
+            elif args.command == "report":
+                print(f"Report: {run.project / 'customer-report.md'}")
+                run.show_command("Export the verified backup", "export")
         elif args.command == "cleanup":
             run.cleanup(args.yes)
         else:

@@ -12,6 +12,8 @@ module BulkImport::DiscourseMerge
       init
       export
       export-workbook
+      import-workbook
+      import-media-review
       validate-workbook
       inspect-uploads
       approve-original
@@ -146,6 +148,15 @@ module BulkImport::DiscourseMerge
           diagnostics.approve(side, id, options[:sha256])
           progress.say("Original approval saved; rerun prepare-uploads")
         end
+      when "import-media-review"
+        require_relative "../../../config/environment"
+        require_relative "media_review"
+        approved = MediaReview.new(configuration).import($stdin)
+        progress.say("Recorded #{approved} reviewed media decisions. Rerun prepare-uploads.")
+      when "import-workbook"
+        require_relative "../../../config/environment"
+        Workbook.install!(configuration, progress, $stdin)
+        progress.say("Installed reviewed workbook at #{directory.join("mappings.xlsx")}")
       when "validate-workbook"
         require_relative "../../../config/environment"
         Workbook.validate!(configuration, progress)
@@ -158,7 +169,9 @@ module BulkImport::DiscourseMerge
           options.fetch(:settings),
           progress,
         )
-        progress.say("Uploads prepared. Next: #{invocation("plan", directory)}")
+        unless ENV["DISCOURSE_MERGE_HOST_WORKFLOW"] == "1"
+          progress.say("Uploads prepared. Next: #{invocation("plan", directory)}")
+        end
       when "export"
         TemplateExporter.new(
           configuration,
@@ -190,6 +203,7 @@ module BulkImport::DiscourseMerge
         case command
         when "plan"
           plan = runner.preflight(write_plan: true)
+          return 0 if ENV["DISCOURSE_MERGE_HOST_WORKFLOW"] == "1"
           hash = Digest::SHA256.file(directory.join("plan.json")).hexdigest
           command = "#{invocation("apply", directory)} --plan-sha256 #{hash}"
           command += " --approve-access-changes" if Audience.expands?(plan)
@@ -252,7 +266,7 @@ module BulkImport::DiscourseMerge
           "The SQL-only backup keeps media references. Keep the existing media origins available.",
         )
       end
-      progress.say("Next: #{command}")
+      progress.say("Next: #{command}") unless ENV["DISCOURSE_MERGE_HOST_WORKFLOW"] == "1"
     end
   end
 end

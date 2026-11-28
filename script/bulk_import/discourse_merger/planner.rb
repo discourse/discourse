@@ -20,12 +20,17 @@ module BulkImport::DiscourseMerge
       last_posted_at
     ].freeze
 
-    def initialize(configuration, inventory)
+    def initialize(
+      configuration,
+      inventory,
+      workbook: configuration.directory.join("mappings.xlsx")
+    )
+      @workbook = workbook
       @configuration, @inventory = configuration, inventory
     end
 
     def rows(name, required)
-      workbook = @configuration.directory.join("mappings.xlsx")
+      workbook = @workbook
       if workbook.exist?
         @workbook_rows ||= Workbook.new(@configuration, @inventory).read(workbook)
         return @workbook_rows.fetch(name)
@@ -51,7 +56,7 @@ module BulkImport::DiscourseMerge
     end
 
     def mapping_input
-      workbook = @configuration.directory.join("mappings.xlsx")
+      workbook = @workbook
       workbook.exist? ? workbook : @configuration.directory.join("mappings")
     end
 
@@ -77,7 +82,7 @@ module BulkImport::DiscourseMerge
 
     def mapping_location(file, sheet)
       if @workbook_rows
-        "#{@configuration.directory.join("mappings.xlsx")}, #{sheet}"
+        "#{@workbook}, #{sheet}"
       else
         @configuration.directory.join("mappings", file).to_s
       end
@@ -421,6 +426,8 @@ module BulkImport::DiscourseMerge
       if @configuration.preuploaded?
         receipt_path = PreparedUploads.path_for(@configuration)
         retained = nil
+        omissions = {}
+        review_summary = nil
         prepared_target =
           PreparedUploads.open(receipt_path) do |state|
             target =
@@ -429,6 +436,8 @@ module BulkImport::DiscourseMerge
                 origins: @configuration.data.values_at("source_url", "destination_url"),
                 configuration: @configuration,
               )
+            omissions = state.omissions || {}
+            review_summary = state.review_summary
             retained = state.retained
             target
           end
@@ -465,6 +474,10 @@ module BulkImport::DiscourseMerge
             next if row.fetch("id").to_i < 0
             target_upload = existing_uploads[row["sha1"]]
             next unless target_upload
+            if omissions&.key?(row.fetch("id").to_i)
+              raise Error,
+                    "Omitted upload #{row.fetch("id")} now matches a destination upload; review it again"
+            end
             if @configuration.preuploaded? &&
                  [row, target_upload].any? { |upload|
                    upload["secure"] == "t" || upload["access_control_post_id"]
@@ -625,6 +638,8 @@ module BulkImport::DiscourseMerge
               {}
             end
           ),
+          **(review_summary.present? ? { "review_summary" => review_summary } : {}),
+          **(omissions.present? ? { "omitted_source_uploads" => omissions.values } : {}),
           "reuse" => reuse,
           "source_upload_root" => @configuration.data["source_upload_root"],
           "destination_upload_root" => @configuration.data["destination_upload_root"],
@@ -778,6 +793,9 @@ module BulkImport::DiscourseMerge
       if (revisions = plan["preserved_broken_revision_uploads"])
         lines << "Edit history preserves reviewed media references in #{revisions.size} revisions. The frozen plan lists each source revision, content hash and URL."
       end
+      Array(plan.dig("upload_policy", "omitted_source_uploads")).each do |entry|
+        lines << "Approved unavailable attachment: source #{entry.fetch("id")} — #{entry.fetch("uses").join(", ")}"
+      end
       lines += group_access_preview(plan)
       lines += [
         "",
@@ -893,7 +911,16 @@ module BulkImport::DiscourseMerge
               uri = "s3://#{target["bucket"]}/#{target["prefix"]}"
               if summary = plan.dig("upload_policy", "retained_media")
                 dest = summary.fetch("destination")
-                staged = summary.fetch("staged")
+                staged = summary.fetch("staged").dup
+                omitted =
+                  Array(plan.dig("upload_policy", "omitted_source_uploads")).pluck("id").to_set
+                staged["uploads"] -= omitted.size
+                if omitted.any?
+                  staged["optimized_images"] -= @inventory
+                    .fetch("source")
+                    .fetch("optimized_images")
+                    .count { |r| omitted.include?(r.fetch("upload_id").to_i) }
+                end
                 "Retained #{dest["uploads"]} destination originals and #{dest["optimized_images"]} thumbnails at #{target.dig("read_prefixes", "destination")} (verified from SQL). " \
                   "Reused #{summary["reused_originals"]} incoming originals, #{summary["reused_thumbnails"]} matching thumbnails and #{summary["builtin_thumbnails"]} built-in thumbnails. " \
                   "Verified #{staged["uploads"]} incoming originals and #{staged["optimized_images"]} thumbnails at #{uri}, including #{summary["additional_thumbnails"]} variants of retained originals."

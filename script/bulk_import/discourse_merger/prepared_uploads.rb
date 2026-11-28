@@ -19,7 +19,7 @@ module BulkImport::DiscourseMerge
       configuration.directory.join(name)
     end
 
-    attr_reader :retained
+    attr_reader :retained, :omissions, :review_summary
 
     ORIGINAL = %w[
       id
@@ -38,9 +38,10 @@ module BulkImport::DiscourseMerge
 
     class ApprovedOriginals
       FILE = "approved-originals.json"
-      attr_reader :checksum
+      attr_reader :checksum, :omissions
 
       def initialize(directory, target)
+        @omissions = {}
         @entries = {}
         path = directory.join(FILE)
         return unless path.exist?
@@ -53,6 +54,10 @@ module BulkImport::DiscourseMerge
                  manifest["destination_read_prefix"] == target.dig("read_prefixes", "destination")
           raise Error, "Approved originals do not match the configured S3 target and read prefix"
         end
+        if manifest.key?("reviewed_storage_target") &&
+             manifest.fetch("reviewed_storage_target") != target
+          raise Error, "Approval storage configuration changed; review the target again"
+        end
         manifest
           .fetch("entries")
           .each do |entry|
@@ -64,6 +69,14 @@ module BulkImport::DiscourseMerge
             end
             @entries[identity] = entry
           end
+        Array(manifest["omissions"]).each do |entry|
+          id = entry.fetch("id")
+          unless entry["side"] == "source" && id.is_a?(Integer) && id.positive? &&
+                   !@omissions.key?(id) && !@entries.key?(["source", id])
+            raise Error, "Invalid or conflicting omission for #{id}"
+          end
+          @omissions[id] = entry
+        end
         @checksum = Digest::SHA256.hexdigest(contents)
       end
 
@@ -108,7 +121,8 @@ module BulkImport::DiscourseMerge
       progress,
       workers:,
       inventory: Inventory.new(configuration),
-      check_only: false
+      check_only: false,
+      review: nil
     )
       @db.execute_batch(<<~SQL)
         CREATE TABLE IF NOT EXISTS metadata (name TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -128,8 +142,9 @@ module BulkImport::DiscourseMerge
           ),
         )
       approvals = ApprovedOriginals.new(configuration.directory, store.target)
+      @omissions = approvals.omissions
       previous = @db.get_first_value("SELECT value FROM metadata WHERE name='target'")
-      if previous && previous != identity
+      if previous && normalized_identity(previous) != normalized_identity(identity)
         raise Error, "Prepared upload target or forum origins changed; use a fresh project"
       end
       @db.execute("INSERT OR REPLACE INTO metadata VALUES ('target',?)", [identity])
@@ -138,15 +153,42 @@ module BulkImport::DiscourseMerge
       if preserve
         @retained = RetainedMedia.scan(inventory, store.target)
         progress.start("local upload verification") if progress.respond_to?(:start)
-        verify_retained_inputs!(configuration, approvals)
+        verify_retained_inputs!(configuration, approvals, review: review)
         progress.say(
           "Destination records retained from SQL: #{@retained.summary.fetch("destination")}",
         )
+      end
+      @batch_review = review
+      if review
+        FileUtils.rm_f(configuration.directory.join("media-review.json"))
+        sides = preserve ? %w[source] : %w[source destination]
+        sides.each do |side|
+          next unless configuration.data["#{side}_upload_root"]
+          inventory.connect(side) do |connection|
+            records =
+              connection.exec("SELECT #{ORIGINAL.join(",")} FROM uploads WHERE id>0 ORDER BY id")
+            review.inspect_local(side, records, approvals, @retained)
+          end
+        end
+        @omissions.each do |id, approved|
+          live = review.rows[["source", id]]
+          unless live && live["can_omit"] && live.except("uses") == approved.except("uses")
+            raise Error, "Omitted source upload #{id} changed; review it again"
+          end
+          contexts = review.context("source", [id])
+          unless contexts.map { |r| r[3] }.uniq.sort == approved.fetch("uses")
+            raise Error, "Uses changed for omitted upload #{id}"
+          end
+          review.rows.delete(["source", id])
+        end
+        @recovered_files = review.files
+        @untrusted_files = review.rows.values.to_set { |r| r.values_at("side", "relative_key") }
       end
       progress.start("hosted upload verification and transfer") if progress.respond_to?(:start)
       store.check!
       failures = 0
       counts = Hash.new(0)
+      reviewed_counts = Hash.new(0)
       each_input_batch(
         configuration,
         inventory,
@@ -156,6 +198,13 @@ module BulkImport::DiscourseMerge
           # Linux terminates the image worker when its spawning thread exits.
           # Start it on the coordinator before the short-lived batch threads run.
           DiscourseVips.version
+        end
+        if side == "source" && @omissions.any?
+          id_field = table == "uploads" ? "id" : "upload_id"
+          rows = rows.reject { |row| @omissions.key?(Integer(row.fetch(id_field))) }
+        end
+        if review && table == "optimized_images"
+          rows = rows.reject { |row| review.rows.key?([side, Integer(row.fetch("upload_id"))]) }
         end
         items =
           rows.map do |row|
@@ -210,6 +259,7 @@ module BulkImport::DiscourseMerge
         @db.transaction do
           results.each do |row, result, status|
             if result
+              review&.rows&.delete([side, Integer(row["id"])]) if table == "uploads"
               @db.execute(
                 "INSERT OR REPLACE INTO receipts VALUES (?,?,?,?,?,?)",
                 [
@@ -221,6 +271,12 @@ module BulkImport::DiscourseMerge
                   generation,
                 ],
               )
+              if table == "uploads" && approvals.approved?(side, row["id"])
+                reviewed_counts["approved_originals"] += 1
+              end
+              if table == "optimized_images" && result["generated"]
+                reviewed_counts["regenerated_thumbnails"] += 1
+              end
               counts[status] += 1
               if check_only && table == "uploads" && status == "missing"
                 progress.say(
@@ -229,12 +285,18 @@ module BulkImport::DiscourseMerge
               end
             else
               failures += 1
+              next if table == "uploads" && review&.rows&.key?([side, Integer(row["id"])])
               progress.say("Missing or unverified #{side} #{table} #{row.fetch("id")}: #{status}")
             end
           end
         end
         progress.say("#{side} #{table}: #{counts}, #{failures} unverified")
         failures
+      end
+      if review && review.rows.any?
+        review.export
+        raise Error,
+              "#{review.rows.size} originals need review. Open #{configuration.directory.join("media-review.xlsx")}; verified transfers are saved."
       end
       if failures.positive?
         raise Error,
@@ -255,6 +317,11 @@ module BulkImport::DiscourseMerge
             [approvals.checksum],
           )
         end
+        reviewed_counts["recovered_originals"] = review.files.size if review && review.files.any?
+        @db.execute(
+          "INSERT OR REPLACE INTO metadata VALUES ('review_summary',?)",
+          [JSON.generate(reviewed_counts)],
+        )
         @db.execute("DELETE FROM receipts WHERE generation <> ?", [generation])
         progress.say("Removed #{@db.changes} surplus preparation records")
         @db.execute("INSERT INTO metadata VALUES ('complete',?)", [generation])
@@ -271,17 +338,21 @@ module BulkImport::DiscourseMerge
     end
 
     def validate!(inventory, origins:, configuration: nil)
-      unless identity.first == origins
+      unless identity.first == origins.map { |url| url.delete_suffix("/") }
         raise Error, "Site URLs changed since upload preparation; use the matching project"
       end
       unless @db.get_first_value("SELECT value FROM metadata WHERE name='complete'")
         raise Error, "Incomplete upload preparation; rerun prepare-uploads"
       end
+      summary = @db.get_first_value("SELECT value FROM metadata WHERE name='review_summary'")
+      @review_summary = JSON.parse(summary) if summary
+      @omissions = {}
       if configuration
         if configuration.data.key?("preupload_locations")
           configuration.check_preupload_locations!(target)
         end
         approved = ApprovedOriginals.new(configuration.directory, target)
+        @omissions = approved.omissions
         unless approved.checksum ==
                  @db.get_first_value(
                    "SELECT value FROM metadata WHERE name='approved_originals_sha256'",
@@ -306,6 +377,10 @@ module BulkImport::DiscourseMerge
       (@retained ? %w[source] : %w[source destination]).each do |side|
         TABLES.each do |table, columns|
           rows = inventory.fetch(side).fetch(table).select { |r| r.fetch("id").to_i.positive? }
+          if side == "source" && @omissions.any?
+            field = table == "uploads" ? "id" : "upload_id"
+            rows.reject! { |r| @omissions.key?(Integer(r.fetch(field))) }
+          end
           rows.reject! { |r| @retained.reused?(table, r["id"]) } if @retained
           unless rows.size ==
                    @db.get_first_value(
@@ -347,7 +422,13 @@ module BulkImport::DiscourseMerge
     end
 
     def identity
-      JSON.parse(@db.get_first_value("SELECT value FROM metadata WHERE name='target'"))
+      normalized_identity(@db.get_first_value("SELECT value FROM metadata WHERE name='target'"))
+    end
+
+    def normalized_identity(json)
+      data = JSON.parse(json)
+      data[0] = data.first.map { |url| url.delete_suffix("/") }
+      data
     end
 
     def each_receipt(side)
@@ -400,14 +481,14 @@ module BulkImport::DiscourseMerge
               end
             end
           end
-          if failures.positive?
+          if failures.positive? && !@batch_review
             raise Error, "#{failures} unverified #{side} uploads; rerun prepare-uploads"
           end
         end
       end
     end
 
-    def verify_retained_inputs!(configuration, approvals)
+    def verify_retained_inputs!(configuration, approvals, review: nil)
       source_ids = @retained.source.fetch("uploads").map { |row| Integer(row.fetch("id")) }
       unless (approvals.source_ids - source_ids).empty?
         raise Error, "Approved source IDs missing from this snapshot"
@@ -431,6 +512,7 @@ module BulkImport::DiscourseMerge
                 raise Error, "Approved hash discrepancy collides with retained upload #{id}"
               end
             end
+            next if review && table == "uploads"
             file = Artifacts.upload_path(root, relative, existing: false) if root
             next unless file&.file?
             digest = approved ? Digest::SHA256 : Digest::SHA1
@@ -508,7 +590,16 @@ module BulkImport::DiscourseMerge
       verified = info && (generated || recorded.call(sha1, sha256, info.content_length))
       checked_size = nil
       unless verified
-        with_file(store, root, read_prefix, secure, relative, parent, row) do |file, regenerated|
+        with_file(
+          store,
+          root,
+          read_prefix,
+          secure,
+          relative,
+          parent,
+          row,
+          side,
+        ) do |file, regenerated|
           file_sha1, file_sha256 = file_digests(file)
           if !regenerated && !recorded.call(file_sha1, file_sha256, file.size)
             raise Error,
@@ -563,9 +654,10 @@ module BulkImport::DiscourseMerge
       ]
     end
 
-    def with_file(store, root, read_prefix, secure, relative, parent, row)
+    def with_file(store, root, read_prefix, secure, relative, parent, row, side)
       file = Artifacts.upload_path(root, relative, existing: false) if root
-      return yield(file, false) if file&.file?
+      file = @recovered_files&.fetch([side, relative], file) || file
+      return yield(file, false) if file&.file? && !@untrusted_files&.include?([side, relative])
       if read_prefix
         staged = Tempfile.new(["merge-backup", File.extname(relative)], binmode: true)
         if store.read_backup(read_prefix, relative, secure) { |chunk| staged.write(chunk) }
@@ -576,7 +668,8 @@ module BulkImport::DiscourseMerge
       raise Error, "Supply #{relative} under this site's upload root" unless parent
 
       original = Artifacts.upload_path(root, parent.fetch("relative"), existing: false) if root
-      unless original&.file?
+      original = @recovered_files&.fetch([side, parent.fetch("relative")], original) || original
+      if !original&.file? || @untrusted_files&.include?([side, parent.fetch("relative")])
         if parent["retained"]
           raise Error,
                 "Supply the source original #{parent.fetch("relative")} to regenerate #{relative}"

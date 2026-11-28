@@ -2,6 +2,7 @@
 import argparse
 import contextlib
 import gzip
+import hashlib
 import importlib.machinery
 import importlib.util
 import io
@@ -75,6 +76,53 @@ class HostEnvironmentTest(unittest.TestCase):
 
     def start(self):
         return env.new_run(self.args, self.root)
+
+    def test_printed_command_can_be_pasted_into_a_shell(self):
+        run = env.Run(self.tmp / "private run's root" / "merge-0123456789abcdef", {"owner": "test"})
+        executable = self.tmp / "merger tool"
+        executable.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+        executable.chmod(0o700)
+        options = ["--plan-sha256", "a"*64, "--approve-access-changes"]
+        with patch.object(env.sys, "argv", [str(executable)]), contextlib.redirect_stdout(io.StringIO()) as out:
+            run.show_command("Apply reviewed plan", "apply", ["--plan-sha256", "a"*64], ["--approve-access-changes"])
+        label, command = out.getvalue().strip().split("\n\n")
+        self.assertEqual(label, "Apply reviewed plan")
+        self.assertEqual(len(command.splitlines()), 5)
+        args = subprocess.check_output(["sh", "-ec", command], text=True).splitlines()
+        self.assertEqual(args, ["--root", str(run.path.parent), "apply", run.name, *options])
+
+    def test_export_checks_exact_native_backup_and_can_be_repeated(self):
+        run = self.start()
+        evidence = run.project / "runs/fixture"
+        evidence.mkdir(parents=True)
+        plan = evidence / "plan.json"
+        plan.write_text(json.dumps({"upload_policy": {"mode": "preuploaded"}}))
+        (evidence / "verification.json").write_text(json.dumps({
+            "status": "passed", "evidence_sha256": {"plan.json": env.file_hash(plan)}}))
+        (run.project / "active-run.json").write_text(json.dumps({
+            "status": "verified", "run_dir": "/shared/merge-project/runs/fixture",
+            "plan_sha256": env.file_hash(plan)}))
+        backups = run.runtime / "destination/backups/default"
+        backups.mkdir(parents=True)
+        (backups / "unrelated.sql.gz").write_bytes(b"preserve")
+        native = backups / "fixture-v20261101000000.sql.gz"
+        payload = gzip.compress(b"fixture handoff")
+        def backup(*args, stdout, stderr):
+            self.assertEqual(args[-2:], ("backup", "--sql-only"))
+            native.write_bytes(payload)
+            stdout.write("Output file is in: /shared/backups/default/" + native.name + "\n")
+        with patch.object(run, "destination_cli", return_value=["docker"]), patch.object(env, "call", side_effect=backup) as perform:
+            run.export()
+            run.export()
+            self.assertEqual(perform.call_count, 1)
+            target = run.path / "exports" / native.name
+            self.assertEqual(run.data["export"]["sha256"], hashlib.sha256(payload).hexdigest())
+            self.assertEqual(target.read_bytes(), payload)
+            self.assertFalse(native.exists())
+            self.assertEqual((backups / "unrelated.sql.gz").read_bytes(), b"preserve")
+            target.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                run.export()
 
     def backup_archive(self, role, entries):
         archive = self.tmp / f"{role}-v20260101000000.tar.gz"
@@ -351,10 +399,23 @@ class HostEnvironmentTest(unittest.TestCase):
         self.tag = ("sha256:pinned", a.owner)
         workbook = a.project / "mappings.xlsx"
         workbook.write_bytes(b"reviewed")
-        a.cleanup(False)
+        with contextlib.redirect_stdout(io.StringIO()) as preview:
+            a.cleanup(False)
+        self.assertIn("cleanup " + a.name, preview.getvalue())
+        self.assertIn("--yes", preview.getvalue())
+        self.assertNotIn("Cleaned " + a.name, preview.getvalue())
         self.assertTrue(a.runtime.exists())
         self.assertFalse(self.commands)
-        a.cleanup(True)
+        with contextlib.redirect_stdout(io.StringIO()) as failed:
+            with patch.object(env, "call", side_effect=subprocess.CalledProcessError(1, "docker")), self.assertRaises(subprocess.CalledProcessError):
+                a.cleanup(True)
+        self.assertNotIn("Cleaned " + a.name, failed.getvalue())
+        self.assertFalse(json.loads((a.path / "state.json").read_text()).get("cleaned", False))
+        with contextlib.redirect_stdout(io.StringIO()) as success:
+            a.cleanup(True)
+        self.assertIn("Cleaned " + a.name, success.getvalue())
+        self.assertIn(str(a.project), success.getvalue())
+        self.assertTrue(json.loads((a.path / "state.json").read_text())["cleaned"])
         first = self.commands.copy()
         a.cleanup(True)
         self.assertEqual(self.commands, first)

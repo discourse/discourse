@@ -83,60 +83,88 @@ module BulkImport::DiscourseMerge
           raise Error, "Another workflow command is active"
         end
         raise Error, "Use a fresh project after apply" if directory.join("active-run.json").exist?
-        entry = nil
-        each(side, id) { |row| entry = row if row[:table] == "uploads" }
-        unless entry && entry[:recorded_size] && entry[:issues] == ["digest"] &&
-                 entry[:sha256] == reviewed_sha256
-          raise Error,
-                "Approval requires a reviewed original of the recorded size and matching actual SHA-256"
-        end
-        if @configuration.preserve_destination_uploads? && side == "destination"
-          raise Error, "Retained destination files are outside the transfer"
-        end
-        other = side == "source" ? "destination" : "source"
-        @inventory.connect(side) do |pg|
-          sha1 = pg.exec_params("SELECT sha1 FROM uploads WHERE id=$1", [id]).first.fetch("sha1")
-          @inventory.connect(other) do |db|
-            if db
-                 .exec_params("SELECT 1 FROM uploads WHERE id > 0 AND sha1=$1 LIMIT 1", [sha1])
-                 .ntuples
-                 .positive?
-              raise Error,
-                    "Upload shares its recorded identity with the other forum; resolve the collision first"
-            end
-          end
-        end
-        locations = @configuration.data.fetch("preupload_locations")
-        target = locations.fetch("write").delete_suffix("/")
-        reads =
-          locations.fetch("read_prefixes", {}).transform_values { |value| value.delete_suffix("/") }
-        bucket, folder = target.delete_prefix("s3://").split("/", 2)
-        approved_target = { "bucket" => bucket, "prefix" => folder.to_s, "read_prefixes" => reads }
-        approved_target = @configuration.data.fetch("reviewed_upload_target", approved_target)
-        @configuration.check_preupload_locations!(approved_target)
-        path = directory.join(PreparedUploads::ApprovedOriginals::FILE)
-        manifest = {
-          "status" => "approved",
-          "review_target" => "s3://#{bucket}/#{folder}",
-          "destination_read_prefix" => reads["destination"],
-          "entries" => [],
-        }
-        if path.exist?
-          PreparedUploads::ApprovedOriginals.new(directory, approved_target)
-          manifest = JSON.parse(path.read)
-        end
+        entry = checked_entry(side, id, reviewed_sha256)
+        path, manifest = approval_manifest
         output.puts JSON.pretty_generate(entry),
-                    "Write target #{target}; retained prefix #{reads["destination"] || "(none)"}"
+                    "Write target #{manifest.fetch("review_target")}; retained prefix #{manifest["destination_read_prefix"] || "(none)"}"
         output.print "Approve these exact bytes? [y/N] "
         output.flush
         raise Error, "Approval cancelled" unless input.gets.to_s.strip.downcase == "y"
-        entries = manifest.fetch("entries")
-        entries.reject! { |old| old["side"] == side && old["id"] == id }
-        entries << entry.slice(:side, :id, :relative_key, :recorded_sha1, :sha256).merge(
-          size: entry.fetch(:actual_size),
-        )
-        Configuration.write(path, manifest)
+        save_entries(path, manifest, [entry])
       end
+    end
+
+    def checked_entry(side, id, reviewed_sha256)
+      entry = nil
+      each(side, id) { |row| entry = row if row[:table] == "uploads" }
+      unless entry && entry[:recorded_size] && entry[:issues] == ["digest"] &&
+               entry[:sha256] == reviewed_sha256
+        raise Error,
+              "Approval requires a reviewed original of the recorded size and matching actual SHA-256"
+      end
+      if @configuration.preserve_destination_uploads? && side == "destination"
+        raise Error, "Retained destination files are outside the transfer"
+      end
+      other = side == "source" ? "destination" : "source"
+      @inventory.connect(side) do |pg|
+        sha1 = pg.exec_params("SELECT sha1 FROM uploads WHERE id=$1", [id]).first.fetch("sha1")
+        @inventory.connect(other) do |db|
+          if db
+               .exec_params("SELECT 1 FROM uploads WHERE id > 0 AND sha1=$1 LIMIT 1", [sha1])
+               .ntuples
+               .positive?
+            raise Error,
+                  "Upload shares its recorded identity with the other forum; resolve the collision first"
+          end
+        end
+      end
+      entry
+    end
+
+    def approval_manifest
+      directory = @configuration.directory
+      locations = @configuration.data.fetch("preupload_locations")
+      target = locations.fetch("write").delete_suffix("/")
+      reads =
+        locations.fetch("read_prefixes", {}).transform_values { |value| value.delete_suffix("/") }
+      bucket, folder = target.delete_prefix("s3://").split("/", 2)
+      approved_target = { "bucket" => bucket, "prefix" => folder.to_s, "read_prefixes" => reads }
+      approved_target = @configuration.data.fetch("reviewed_upload_target", approved_target)
+      @configuration.check_preupload_locations!(approved_target)
+      path = directory.join(PreparedUploads::ApprovedOriginals::FILE)
+      manifest = {
+        "status" => "approved",
+        "review_target" => "s3://#{bucket}/#{folder}",
+        "destination_read_prefix" => reads["destination"],
+        "entries" => [],
+      }
+      if @configuration.data.key?("reviewed_upload_target")
+        manifest["reviewed_storage_target"] = approved_target
+      end
+      if path.exist?
+        PreparedUploads::ApprovedOriginals.new(directory, approved_target)
+        manifest = JSON.parse(path.read)
+      end
+      [path, manifest]
+    end
+
+    def save_entries(path, manifest, reviewed)
+      entries = manifest.fetch("entries").index_by { |row| row.values_at("side", "id") }
+      omitted = Array(manifest["omissions"]).pluck("id").to_set
+      reviewed.each do |entry|
+        if entry.fetch(:side) == "source" && omitted.include?(entry.fetch(:id))
+          raise Error, "Original #{entry.fetch(:id)} already has an omission decision"
+        end
+        entries[[entry.fetch(:side), entry.fetch(:id)]] = entry.slice(
+          :side,
+          :id,
+          :relative_key,
+          :recorded_sha1,
+          :sha256,
+        ).merge(size: entry.fetch(:actual_size))
+      end
+      manifest["entries"] = entries.values
+      Configuration.write(path, manifest)
     end
   end
 end

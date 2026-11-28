@@ -871,6 +871,31 @@ RSpec.describe BulkImport::DiscourseMerge::Planner do
     book.write(path.to_s)
   end
 
+  it "validates a returned workbook before replacing the active file", workbook: true do
+    path = export_workbook
+    book = RubyXL::Parser.parse(path.to_s)
+    binding = JSON.parse(book["Metadata"][1][0].value)
+    binding["source_url"] += "/"
+    put(book, "Metadata", "A2", JSON.generate(binding))
+    inventory = instance_double(BulkImport::DiscourseMerge::Inventory, capture: @inventory)
+    allow(BulkImport::DiscourseMerge::Inventory).to receive(:new).and_return(inventory)
+    progress = instance_double(BulkImport::DiscourseMerge::Progress, start: nil)
+    returned = book.stream.string
+    BulkImport::DiscourseMerge::Workbook.install!(@configuration, progress, StringIO.new(returned))
+    expect(path.binread).to eq(returned)
+    expect(path.stat.mode & 0o777).to eq(0o600)
+    binding["destination_url"] = "https://different.example"
+    put(book, "Metadata", "A2", JSON.generate(binding))
+    expect {
+      BulkImport::DiscourseMerge::Workbook.install!(
+        @configuration,
+        progress,
+        StringIO.new(book.stream.string),
+      )
+    }.to raise_error(/destination_url/)
+    expect(path.binread).to eq(returned)
+  end
+
   it "round trips workbook decisions through the same planner as CSV", workbook: true do
     rewrite { |table| table[0]["add_tags"] = "platform|second-tag" }
     csv_plan = described_class.new(@configuration, @inventory).build

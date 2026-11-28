@@ -613,6 +613,7 @@ module BulkImport::DiscourseMerge
           .fetch("reuse")
           .to_h { |pair| pair.values_at("source_upload_id", "destination_upload_id") }
       preserve = policy["preserve_destination_uploads"]
+      omitted = Array(policy["omitted_source_uploads"]).to_set { |entry| entry.fetch("id") }
       if preserve
         check("retained_media_ids") do
           policy
@@ -674,9 +675,14 @@ module BulkImport::DiscourseMerge
         optimized_images: "complete_optimized_image_map",
       }.each do |table, name|
         check(name) do
+          filter =
+            if omitted.any?
+              field = table == :uploads ? "id" : "upload_id"
+              " WHERE #{field} NOT IN (#{@plan.sql_ids(omitted)})"
+            end
           @importer
             .source_raw_connection
-            .exec("SELECT id FROM #{table}")
+            .exec("SELECT id FROM #{table}#{filter}")
             .column_values(0)
             .map(&:to_i)
             .to_set == @maps.fetch(table).keys.to_set
@@ -688,7 +694,9 @@ module BulkImport::DiscourseMerge
           expected =
             rows.filter_map do |row|
               post = @maps[:posts][row.fetch("target_id").to_i]
-              [post, @maps[:uploads].fetch(row.fetch("upload_id").to_i)] if post
+              if post && !omitted.include?(row.fetch("upload_id").to_i)
+                [post, @maps[:uploads].fetch(row.fetch("upload_id").to_i)]
+              end
             end
           found =
             UploadReference

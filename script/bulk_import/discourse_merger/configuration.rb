@@ -74,6 +74,7 @@ module BulkImport
                    ["", "/"].include?(uri.path) && !uri.query && !uri.fragment
             raise Error, "#{side}_url must be an HTTP origin"
           end
+          data["#{side}_url"] = data.fetch("#{side}_url").delete_suffix("/")
         end
         raise Error, "Source and destination must differ" if data["source"] == data["destination"]
         unless namespace.is_a?(String) && namespace.match?(/\A[a-z][a-z0-9_]*\z/)

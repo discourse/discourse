@@ -58,6 +58,7 @@ module BulkImport::DiscourseMerge
       planner = Planner.new(@configuration, inventory)
       begin
         current = planner.build
+        review_references(current, inventory, source_connection)
       rescue Error, Errno::ENOENT
         ensure_reviewed_inputs!(plan)
         raise
@@ -218,6 +219,7 @@ module BulkImport::DiscourseMerge
         planner = Planner.new(@configuration, inventory)
         @progress.say("Using mapping decisions from #{planner.mapping_input}")
         plan = planner.build
+        review_references(plan, inventory, source)
         report["coverage"] = plan.fetch("coverage", {})
         report["content"] = ContentPolicy.summary(plan.fetch("content", {}))
         validate_preflight!(plan, inventory, planner)
@@ -247,6 +249,18 @@ module BulkImport::DiscourseMerge
       source&.close
       destination&.close
       lock&.close
+    end
+
+    def review_references(plan, inventory, connection)
+      return unless plan.dig("upload_policy", "mode") == "preuploaded"
+      require_relative "reference_review"
+      @progress.start("source post and revision media review")
+      omissions = Array(plan.dig("upload_policy", "omitted_source_uploads"))
+      if omissions.any?
+        require_relative "media_review"
+        MediaReview.validate_omissions!(connection, omissions, @configuration)
+      end
+      ReferenceReview.new(plan, inventory).scan(connection)
     end
 
     def capture_inventory(source)

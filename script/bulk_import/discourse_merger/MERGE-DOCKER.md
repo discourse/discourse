@@ -2,7 +2,7 @@
 
 Choose one setup path below. Both produce a private project with `merge.yml` and an editable `mappings.xlsx`. Keep backups, credentials and project files outside the checkout. [Merge outcomes and upload modes](README.md)
 
-## Automated Docker setup
+## 1. Set up the merge environment
 
 **Prerequisites.** Run as root on a Linux host with Python 3.9+, Git, GNU coreutils, a local Docker daemon and the standard all-in-one launcher (default `/var/discourse`). Have both native backups on the host and space for the image, restored databases, prepared source, media, recovery snapshot and export. Check out a pushed Discourse core commit that the launcher can fetch, contains the merger and its workbook dependencies, and supports both backups’ migrations and plugins. [Discourse installation](../../../docs/INSTALL.md)
 
@@ -42,17 +42,10 @@ For preuploads, give setup the **host** path to your private uploader YAML using
 
 Answer the site confirmation after reviewing the choices. Setup saves the complete configuration and exports a fresh workbook with all categories available for review. A resumed run preserves confirmed decisions. If you explicitly provide your own `project/merge.yml` before confirmation, setup uses that file; follow the manual settings instructions below.
 
-Define this helper in the **host shell**, substituting your run ID, then continue to [workbook review](#review-the-workbook).
+Copy the command block under the action you want to take. Each block includes the executable, run root and run ID, so it also works in a new shell. Setup prints a **resume** command. If you lose it, run `script/bulk_import/discourse_merger/docker/merge-env list` from the checkout and use the listed ID with `resume RUN_ID`. For a custom run root, include `--root PATH` before each action.
 
-```bash
-RUN_ID=merge-0123456789abcdef
-merge_cli() {
-  docker exec -it -u discourse -w /var/www/discourse "$RUN_ID" \
-    bundle exec ruby script/bulk_import/discourse_merger/cli.rb "$@" --directory /shared/merge-project
-}
-```
-
-## Bring your own environment
+<details>
+<summary id="bring-your-own-environment">Bring your own environment</summary>
 
 Restore and migrate both backups on the same build and plugins. Make the prepared source database readable from the destination application. Point Rails at the restored destination database and isolated Redis. Stage the media for your chosen mode and install the `generic_import` bundle group.
 
@@ -72,133 +65,96 @@ merge_cli export-workbook
 
 Choose `docker` for the all-in-one socket defaults or `custom` for your own database connections. During `init`, enter the original source URL, the destination URL for rewritten links, and the short label for imported IDs (the namespace). When reusing a reviewed workbook, match its source and destination origins (including scheme and port), database names, and namespace. Match an omitted namespace by accepting the automated setup default without typing a label. Confirm the site identities. Open `$PROJECT/mappings.xlsx`.
 
-## Review the workbook
+Continue with step 2. In the steps below, custom environments use the `merge_cli` function defined above.
 
-From here, use the shell where you defined `merge_cli`. Share `mappings.xlsx` privately because it contains topic titles and group names. Open **Start Here**, edit the yellow cells and keep the generated IDs. For example, to route **Questions** to **Product Support**, select **Use existing category** on **Category Mapping** and pick **Product Support** under **Discussions go to**. Use **Topic Exceptions** for individual discussions. Review group memberships and staff roles, then save the workbook at the same path.
+</details>
 
-If you already have a reviewed workbook for the same forums and matching project settings, copy it over the generated `mappings.xlsx` and make sure the application user can read it. You can skip editing it again.
+## 2. Review and import the workbook
 
-To edit from a workstation with authorized SSH access, substitute the Docker host and printed project path, then run these commands **on the workstation** (use a private working directory):
+Share the generated `mappings.xlsx` privately. It contains topic titles and group names. Ask the reviewer to open **Start Here**, edit the yellow cells and keep the generated IDs. To route **Questions** to **Product Support**, for example, select **Use existing category** on **Category Mapping** and pick **Product Support** under **Discussions go to**. Use **Topic Exceptions** for individual discussions. Review group memberships and staff roles as well.
 
-```bash
-HOST=root@your-migration-host
-PROJECT=/var/discourse/merge-runs/YOUR_RUN_ID/project
-scp "$HOST:$PROJECT/mappings.xlsx" ./mappings.xlsx
-# Edit and save mappings.xlsx, then return it.
-scp ./mappings.xlsx "$HOST:$PROJECT/mappings.next.xlsx"
-```
+Download and return the workbook through your usual private transfer channel. Save the customer's reply to a separate file on the host. Run the printed **import-workbook** command with that file's path. The command checks forum identity, inventory and decisions before installing the workbook under the application account. A failed import leaves the current workbook available. A root trailing slash on either forum URL is accepted. A returned workbook supplies decisions for this run. Each new project creates its own media receipts and approvals.
 
-On the Docker host, publish the returned workbook and check it:
+For example, from the checkout on the Docker host, use the run ID printed by setup and the actual returned filename.
 
 ```bash
-docker exec "$RUN_ID" sh -ec 'cd /shared/merge-project; chown discourse:discourse mappings.next.xlsx; chmod 600 mappings.next.xlsx; mv mappings.next.xlsx mappings.xlsx'
-merge_cli validate-workbook
+script/bulk_import/discourse_merger/docker/merge-env import-workbook merge-0123456789abcdef /private/returned.xlsx
 ```
 
-The check reads the workbook against the current forum settings and restored inventory. Matching project settings do not establish backup-file identity. A reused workbook supplies mapping decisions only. Preparation repeats validation before hosted writes. Start each fresh rehearsal with fresh receipts and approvals.
+For a custom environment run `merge_cli import-workbook < /private/returned.xlsx` as the application user. If you edited the generated workbook directly, use `merge_cli validate-workbook` in a custom environment. Docker users can continue with the next printed command, which validates the workbook.
 
-For `copy` and `preserve_remote`, continue to [plan and apply](#plan-and-apply). For `preuploaded`, prepare media first.
+## 3. Prepare hosted uploads
 
-## Prepare hosted uploads
+For **preuploaded** mode, run the printed host **prepare-uploads** command. It uses the private settings staged during setup. For **copy** or **preserve_remote**, continue to step 4.
 
-With guided setup, use the printed command:
+Preparation compares the storage settings with the reviewed target before hosted writes. It checks existing objects and access policy, transfers verified originals, and prepares missing thumbnails where possible. An absent optimized image is a separate finding from a missing original. Verified transfers have receipts that preparation checks on a retry.
+
+If originals need a decision, open the private `media-review.xlsx` at the printed host path. Each row names an upload, its recorded use, the issue and the digest of available bytes. Available previews and video checks help the reviewer identify a poster independently of the video.
+
+- **Recover a file.** Place a verified replacement in the project's `media-replacements/source/` or `media-replacements/destination/` directory, readable by the application account. Rerun preparation. The tool checks the recorded size and digest when matching replacements.
+- **Confirm reviewed bytes.** Mark eligible same-size originals **Confirmed** after checking their previews and post links. Give every row for an upload the same decision. Upload collisions across forums require investigation.
+- **Report a missing attachment.** Choose **Omit** for a reviewed public source attachment with supported post uses. The merge records the affected uses and removes the unavailable poster or marks the attachment unavailable. Keep other unresolved cases **Pending**.
+
+Import the saved workbook with the printed **import-media-review** command and rerun preparation. Both commands use the current run. For an individual discrepancy, the diagnostic `inspect-uploads --side source --id ID` reports the table, file path, size and hashes. The single-original command `approve-original --side source --id ID --sha256 HASH` confirms the exact reviewed bytes and storage target.
+
+For individual inspection in a Docker run, substitute the run and upload IDs in this example. The container's source files are under `/mnt/source-uploads/` at the reported relative key.
 
 ```bash
-merge_cli prepare-uploads --settings /shared/private/hosted-review-uploads.yml
+docker exec -it -u discourse -w /var/www/discourse merge-0123456789abcdef \
+  bundle exec ruby script/bulk_import/discourse_merger/cli.rb inspect-uploads \
+  --directory /shared/merge-project --side source --id 3594
 ```
 
-The settings file supplies the hosted storage configuration. The project records the reviewed target. If they disagree, preparation stops before contacting S3. With `multisite: false`, the write location is `s3://` followed by `site_settings.s3_upload_bucket` (bucket and optional folder). With multisite enabled, the resolver appends `uploads/<multisite_db_name>`. Top-level `preupload_read_prefixes` supplies separate read locations by site.
+<details>
+<summary>Hosted uploads in a custom environment</summary>
 
-**Manual configuration or an existing container.** In a manually authored project set `preupload_locations.write` to the confirmed write location and `preupload_locations.read_prefixes` to the configured side-specific read prefixes. Set `preserve_destination_uploads: true` only to retain public destination files in place. Set each local media root to its container mount (`source_upload_root: /mnt/source-uploads` or `destination_upload_root: /mnt/destination-uploads`). Stage the private file from the **host**:
+Set `preupload_locations.write`, side-specific `preupload_locations.read_prefixes` and the corresponding local upload roots in `merge.yml`. Set `preserve_destination_uploads: true` when retaining existing public destination files. With multisite enabled the resolver appends `uploads/<multisite_db_name>` to the bucket and folder. Grant the application user read access to the private settings path inside its environment.
+
+Run `merge_cli prepare-uploads --settings /private/uploads_importer.yml`. For returned media decisions use `merge_cli import-media-review < /private/returned-media.xlsx`, then repeat preparation. Run the individual diagnostic commands above through `merge_cli`.
+
+</details>
+
+## 4. Review the plan and take a recovery snapshot
+
+Run **plan** and open the printed `preview.md`. Review routing, account and group access changes, prepared and retained media, unavailable attachments, and existing broken references in posts and edit history. The frozen plan identifies the affected records. If you change an input, generate and review a new plan.
+
+Freeze the source and run the **snapshot** command printed with that plan's SHA-256. The host temporarily stops PostgreSQL and Redis, copies the destination database, Redis, local storage and project, checks the snapshot and restarts the database services. Web and workers stay stopped.
+
+For custom environments, run `merge_cli plan`, review the preview, and take a cold recovery snapshot of the same four components before applying.
+
+## 5. Apply and verify
+
+Run the **apply** command printed after snapshot. If the preview shows access expansions, explicitly approve those changes before using the printed approval flag. Apply checks the frozen plan and source again before changing the restored destination. Wait for **Apply verified** and the verification check count.
+
+If apply fails after mutation begins, keep the run evidence. Inspect the failure, then use the printed **recover** command for the reviewed snapshot. Recovery keeps the failed storage and logs at the reported path and restores the pre-apply project. If interrupted, repeat that recovery command. After a correction, return to step 4.
+
+For custom environments, use the apply command printed by planning. Restore all four baseline components after a failed mutation.
+
+## 6. Export and hand off the backup
+
+Run the printed **report** command, then **export** on the host. Export runs the native Discourse backup for the verified plan, publishes the file in the run's private `exports/` directory and prints its absolute host path and SHA-256. Repeating export checks the published file. The customer report and account outcomes CSV are in the project directory.
+
+From a new host shell, the equivalent export command from the checkout uses the run ID printed by setup.
 
 ```bash
-SETTINGS=/absolute/path/to/private/uploads_importer.yml
-docker exec "$RUN_ID" install -d -m 0700 -o discourse /shared/private
-docker cp "$SETTINGS" "$RUN_ID":/shared/private/settings.next.yml
-docker exec "$RUN_ID" sh -ec 'cd /shared/private; chmod 600 settings.next.yml; chown discourse:discourse settings.next.yml; mv settings.next.yml hosted-review-uploads.yml'
-docker exec -u discourse "$RUN_ID" test -r /shared/private/hosted-review-uploads.yml
+script/bulk_import/discourse_merger/docker/merge-env export merge-0123456789abcdef
 ```
 
-A successful readability check exits silently. Use the preparation command above. Snapshots of this storage contain the settings file and require private storage.
+Preuploaded mode produces a SQL-only backup. Copy mode produces a full backup. Preserve-remote mode uses SQL-only when the destination has no local uploads. Restore-test the backup on an isolated site. For retained destination media, open a sample attachment from each of the incoming and retained prefixes. Record the results in the verified run's `restore-review.md` before cutover.
 
-### Investigate a local media mismatch
+<details>
+<summary>Export from a custom environment</summary>
 
-Use the side and ID printed in the error. For example:
+Run `merge_cli report` and use the exact native backup command printed by apply or verify. For a preuploaded project, run the following from the destination checkout as the application user.
 
 ```bash
-merge_cli inspect-uploads --side source --id 3594
+RAILS_ENV=production DISCOURSE_BACKUP_LOCATION=local bundle exec ruby script/discourse backup --sql-only
 ```
 
-Omit `--id` to list discrepancies for the entire local tree represented in that site's database. The diagnostic reports missing local files, paths, recorded and actual sizes, SHA-1 values, and the SHA-256 of the actual bytes. IDs are per table; check the table name. Missing local thumbnails may be regenerated during preparation. This check reads the database and local files without contacting S3 or creating upload receipts.
+Use the exact path in **Output file is in** to copy the backup to your private handoff directory. Run `sha256sum` on both files and check that the checksums match.
 
-Compare the file with an authoritative original. If the bytes are wrong, preserve the original backup and supply a corrected media tree. For a running Docker project, copy the mounted tree to a fresh directory under `/shared` and replace only the affected file. For a source correction, substitute the reported relative key and the path to the verified file:
+</details>
 
-```bash
-KEY=original/REPORTED_RELATIVE_PATH
-CORRECT=/absolute/path/to/verified/file
-docker exec -u discourse "$RUN_ID" sh -ec 'umask 077; mkdir /shared/merge-project/corrected-source; cp -R /mnt/source-uploads/. /shared/merge-project/corrected-source/'
-docker cp "$CORRECT" "$RUN_ID":/shared/merge-project/correction.next
-docker exec "$RUN_ID" sh -ec 'chown discourse:discourse /shared/merge-project/correction.next; chmod 600 /shared/merge-project/correction.next; mv /shared/merge-project/correction.next "/shared/merge-project/corrected-source/$1"' sh "$KEY"
-```
+## 7. Retire a Docker run
 
-Set `source_upload_root` to `/shared/merge-project/corrected-source` in this run's configuration and inspect the ID again. For destination files use the destination mount, key and root. Reuse the private corrected tree for subsequent corrections.
-
-If the original's size matches and independent review establishes that the actual bytes are intended, record a **fresh** approval for that original only:
-
-```bash
-merge_cli approve-original --side source --id 3594 --sha256 REVIEWED_ACTUAL_SHA256
-```
-
-Review the path, evidence and storage target printed by the command before answering yes. Size mismatches, thumbnail exceptions and collisions with the other site's recorded original require correction or investigation. After resolving the discrepancy, rerun preparation with the same settings.
-
-## Plan and apply
-
-1. Run `merge_cli plan`. Read `preview.md` in the project directory. Check routes, omissions, new staff roles, group access expansions and media locations. After edits, rerun planning and review the new checksum.
-2. Freeze the source. The automated Docker workflow can snapshot the destination database, Redis, local storage, and project together. Substitute the SHA-256 you reviewed. The tool saves Redis, takes PostgreSQL and Redis down during the copy, checks the copied plan, brings both services back and waits for readiness. Web and workers stay stopped.
-
-   ```bash
-   REVIEWED_HASH=SHA256_FROM_PLAN
-   "$MERGE_ENV" snapshot "$RUN_ID" --plan-sha256 "$REVIEWED_HASH"
-   ```
-
-3. Run `merge_cli apply --plan-sha256 "$REVIEWED_HASH"`. Include `--approve-access-changes` only after approving the reported expansions. Apply changes the restored destination and runs verification.
-
-If apply fails after mutation begins, keep the logs. On the Docker host restore the complete reviewed snapshot:
-
-```bash
-"$MERGE_ENV" recover "$RUN_ID" --plan-sha256 "$REVIEWED_HASH" --yes
-```
-
-Recovery preserves the failed storage and project at the printed private path, restores a clean pre-apply project and restarts the isolated destination. After an interruption repeat the same recovery command. Review the failure before retrying. In a custom environment use an equivalent cold snapshot and recovery procedure for all four components.
-
-## Export the Discourse backup
-
-After **Apply verified**, run `merge_cli report` for the private report and account outcomes CSV. Open the destination shell from the host:
-
-```bash
-docker exec -it -u discourse -w /var/www/discourse "$RUN_ID" bash
-```
-
-Run the **exact backup command printed by apply or verify**. Copy mode produces a full backup; preuploaded mode produces SQL-only; preserve-remote uses SQL-only when destination local uploads are absent. A SQL-only backup depends on the configured media locations.
-
-Record the new filename under `/shared/backups/default/`. For automated setup, in the **host shell** substitute the exact new filename printed by the backup command:
-
-```bash
-EXPORT=EXACT_NEW_BACKUP_FILENAME
-RUN_DIR=/var/discourse/merge-runs/$RUN_ID
-install -d -m 0700 "$RUN_DIR/exports"
-sha256sum "$RUN_DIR/runtime/destination/backups/default/$EXPORT"
-mv -n -- "$RUN_DIR/runtime/destination/backups/default/$EXPORT" "$RUN_DIR/exports/$EXPORT"
-sha256sum "$RUN_DIR/exports/$EXPORT"
-```
-
-Use a new export filename. Verify that the two checksums match and hand off the backup from the printed `exports/` location. Both original backup files remain in their input directories.
-
-## Resume or clean up an automated run
-
-On the host, use `"$MERGE_ENV" list` to find a run and `"$MERGE_ENV" resume "$RUN_ID"` after an interrupted setup. Build and restore logs are in the private run directory. Before retiring it, move exports and recovery snapshots outside `runtime/`. The project, workbook, reports and run logs survive cleanup.
-
-```bash
-"$MERGE_ENV" cleanup "$RUN_ID"        # Preview removal and retained paths
-"$MERGE_ENV" cleanup "$RUN_ID" --yes  # Retire the listed resources
-```
+After securing the handoff, run the **cleanup** command printed by export. To retire an unfinished rehearsal, use `script/bulk_import/discourse_merger/docker/merge-env cleanup RUN_ID` from the checkout. Check the resources and paths in the preview, then copy the confirmation command. Successful cleanup prints **Cleaned**, the run ID and the retained paths. Keep exports and recovery snapshots outside `runtime/`. The workbook, project, reports and run logs survive cleanup.
