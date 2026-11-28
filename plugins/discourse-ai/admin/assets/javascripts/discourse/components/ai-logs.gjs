@@ -12,7 +12,7 @@ import UserAutocompleteResults from "discourse/components/user-autocomplete-resu
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
-import { INPUT_DELAY } from "discourse/lib/environment";
+import { INPUT_DELAY, isRailsTesting } from "discourse/lib/environment";
 import KeyValueStore from "discourse/lib/key-value-store";
 import { TextareaAutocompleteHandler } from "discourse/lib/textarea-text-manipulation";
 import DiscourseURL from "discourse/lib/url";
@@ -561,7 +561,12 @@ export default class AiLogs extends Component {
     // keep the live-search state in sync with the server's 200-char cap so a
     // long paste surfaces as a truncation instead of a 400 error
     this.searchText = (event.target.value || "").slice(0, MAX_SEARCH_LENGTH);
-    discourseDebounce(this, this.performLiveSearch, {}, INPUT_DELAY);
+    discourseDebounce(
+      this,
+      this.performLiveSearch,
+      {},
+      isRailsTesting() ? 25 : INPUT_DELAY
+    );
   }
 
   async performLiveSearch() {

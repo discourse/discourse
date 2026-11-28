@@ -35,14 +35,7 @@ RSpec.describe "AI Bot - Anonymous conversations preview" do
     expect(ai_pm_homepage).to have_input_value("How do I install a theme component?")
   end
 
-  it "opens login from the sidebar card" do
-    visit "/"
-    ai_pm_homepage.click_anonymous_card
-
-    expect(login_form).to be_open
-  end
-
-  it "moves the card into the page while the sidebar is closed" do
+  it "moves the login card into the page when the sidebar closes and back when reopened" do
     visit "/"
     expect(page).to have_css(".sidebar-wrapper .ai-bot-anonymous-card")
     expect(page).to have_no_css(".ai-bot-conversations .ai-bot-anonymous-card")
@@ -51,6 +44,10 @@ RSpec.describe "AI Bot - Anonymous conversations preview" do
 
     expect(page).to have_no_css(".sidebar-wrapper .ai-bot-anonymous-card")
     expect(page).to have_css(".ai-bot-conversations .ai-bot-anonymous-card")
+
+    find(".header-sidebar-toggle button").click
+    within(".sidebar-wrapper") { ai_pm_homepage.click_anonymous_card }
+    expect(login_form).to be_open
   end
 
   it "prompts anonymous visitors to log in when the preview is off" do

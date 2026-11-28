@@ -13,9 +13,6 @@ describe "Live rooms without a microphone", allow_network: ["*.local"] do
   let(:toasts) { PageObjects::Components::Toasts.new }
 
   before do
-    first_user.activate
-    second_user.activate
-    Group.refresh_automatic_groups!
     SiteSetting.live_enabled = true
     SiteSetting.live_mesh_privacy_warning_enabled = false
     SiteSetting.live_stun_servers = ""
