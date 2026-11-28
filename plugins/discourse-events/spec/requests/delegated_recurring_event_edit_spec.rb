@@ -93,6 +93,73 @@ RSpec.describe "Delegated recurring Event editing" do
     expect(source_post.reload.event.recurrence).to eq("every_week")
   end
 
+  it "keeps an established recurrence after the authorised editor is offboarded" do
+    admin = Fabricate(:admin, refresh_auto_groups: true)
+    event_editors = Fabricate(:group)
+    event_editors.add(editor)
+
+    SiteSetting.edit_wiki_post_allowed_groups = event_editors.id.to_s
+    SiteSetting.discourse_post_event_allowed_on_groups = event_editors.id.to_s
+
+    Jobs.run_immediately!
+    PostActionNotifier.enable
+
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(true)
+    expect(editor.guardian.can_create_discourse_post_event?).to eq(true)
+
+    edited_type = Notification.types[:edited]
+
+    expect { submit_edit(editor, event_raw) }.to change {
+      author.notifications.where(notification_type: edited_type).count
+    }.by(1)
+
+    expect(response).to have_http_status(:ok)
+
+    source_post.reload
+    original_topic_id = source_post.topic_id
+    original_title = source_post.topic.title
+    event_date = source_post.event.event_dates.pending.first
+
+    revision = source_post.post_revisions.where(user_id: editor.id).order(:number).last
+    expect(revision).to be_present
+    expect(revision.modifications.fetch("raw").last).to include('recurrence="every_week"')
+
+    notification = author.notifications.where(notification_type: edited_type).order(:id).last
+    expect(notification.topic_id).to eq(source_post.topic_id)
+    expect(JSON.parse(notification.data).fetch("revision_number")).to eq(revision.number)
+
+    # Offboarding removes the editor's ability to make future changes, but
+    # does not retroactively revoke an Event they were authorised to add.
+    event_editors.remove(editor)
+    UserDeactivator.deactivate(admin.guardian, editor)
+
+    expect(editor.reload.active?).to eq(false)
+    expect(event_editors.users.where(id: editor.id)).not_to exist
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(false)
+    expect(editor.guardian.can_create_discourse_post_event?).to eq(false)
+
+    freeze_time(event_date.ends_at + 1.hour)
+
+    expect do Jobs::DiscourseCalendar::MonitorEventDates.new.execute({}) end.to change(
+      Topic,
+      :count,
+    ).by(1)
+
+    successor = Topic.where(title: original_title).where.not(id: original_topic_id).sole
+
+    successor_post = successor.first_post.reload
+
+    expect(successor_post.user_id).to eq(author.id)
+    expect(successor_post.raw).to include("Shared meeting notes.")
+    expect(successor_post.event.recurrence).to eq("every_week")
+
+    expect(event_date.reload.finished_at).to be_present
+    expect(source_post.reload.event.recurrence).to be_nil
+
+    # The historical revision remains attributable to the offboarded editor.
+    expect(source_post.post_revisions.where(id: revision.id, user_id: editor.id)).to exist
+  end
+
   it "notifies the original author of the editor and exact Event revision" do
     Jobs.run_immediately!
     PostActionNotifier.enable
