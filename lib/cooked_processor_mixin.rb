@@ -16,7 +16,7 @@ module CookedProcessorMixin
           Oneboxer.onebox(
             url,
             invalidate_oneboxes: !!@opts[:invalidate_oneboxes],
-            user_id: @model&.last_editor_id,
+            user_id: @opts[:rendering_user_id] || @model&.last_editor_id,
             category_id: @category_id,
             locale: @opts[:locale],
           )
@@ -328,7 +328,7 @@ module CookedProcessorMixin
       InlineOneboxer.lookup(
         element.attributes["href"].value,
         invalidate: !!@opts[:invalidate_oneboxes],
-        user_id: @model&.user_id,
+        user_id: @opts[:rendering_user_id] || @model&.user_id,
         category_id: @category_id,
       )
 

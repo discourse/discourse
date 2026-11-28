@@ -1188,6 +1188,31 @@ RSpec.describe Post do
       post.cook(post.raw)
     end
 
+    it "uses an explicit rendering user without changing edit attribution" do
+      post.save
+      post.reload
+
+      rendering_user = Fabricate(:user)
+      original_last_editor_id = post.last_editor_id
+      post.rendering_user_id = rendering_user.id
+
+      PostAnalyzer
+        .any_instance
+        .expects(:cook)
+        .with(
+          post.raw,
+          {
+            cook_method: Post.cook_methods[:regular],
+            user_id: rendering_user.id,
+            post_id: post.id,
+          },
+        )
+
+      post.cook(post.raw)
+
+      expect(post.last_editor_id).to eq(original_last_editor_id)
+    end
+
     describe "mentions" do
       fab!(:group) do
         Fabricate(

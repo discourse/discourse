@@ -6,6 +6,7 @@ module DiscourseEvents
       include Service::Base
 
       CONTINUATION_PREFIX_TOPIC_CUSTOM_FIELD = "discourse_post_event_recurring_continuation_prefix"
+      RENDERING_USER_ID_TOPIC_CUSTOM_FIELD = "discourse_post_event_recurring_rendering_user_id"
 
       params do
         attribute :event_date_id, :integer
@@ -69,13 +70,14 @@ module DiscourseEvents
       def prepare_rollover(event_date:, event:)
         context[:original_title] = topic.title
         context[:original_raw] = post.raw
+        context[:rendering_user_id] = current_raw_editor_id
         context[:rewriter] = BbcodeRewriter.new(
           context[:original_raw],
           tag: "event",
           selector: "div.discourse-post-event",
           cook_options: {
             topic_id: post.topic_id,
-            user_id: post.user_id,
+            user_id: context[:rendering_user_id],
           },
         )
         # Archived host references must resolve against their persisted
@@ -92,13 +94,29 @@ module DiscourseEvents
         context[:next_occurrence] = event.calculate_next_occurrence_from(next_from)
       end
 
+      def current_raw_editor_id
+        raw_revision =
+          post
+            .post_revisions
+            .order(number: :desc)
+            .detect do |revision|
+              revision.user_id != Discourse::SYSTEM_USER_ID && revision.modifications.key?("raw")
+            end
+
+        stored_rendering_user_id =
+          topic.custom_fields[RENDERING_USER_ID_TOPIC_CUSTOM_FIELD].presence
+
+        raw_revision&.user_id || stored_rendering_user_id&.to_i || post.user_id
+      end
+
       def archive_occurrence(
         event_date:,
         event:,
         rewriter:,
         original_title:,
         archived_hostnames:,
-        original_raw:
+        original_raw:,
+        rendering_user_id:
       )
         topic.acting_user = Discourse.system_user
 
@@ -152,6 +170,8 @@ module DiscourseEvents
           archive_title =
             topic.title_with_disambiguating_suffix(original_title, base_suffix, attempt:)
           revisor = PostRevisor.new(post)
+          previous_rendering_user_id = post.rendering_user_id
+          post.rendering_user_id = rendering_user_id
           post.event_rollover_validation_actor = Discourse.system_user
 
           begin
@@ -173,6 +193,7 @@ module DiscourseEvents
               raise ActiveRecord::Rollback unless revised
             end
           ensure
+            post.rendering_user_id = previous_rendering_user_id
             post.event_rollover_validation_actor = nil
           end
 
@@ -199,7 +220,8 @@ module DiscourseEvents
         next_occurrence:,
         original_title:,
         recurrence_anchor:,
-        successor_hostnames:
+        successor_hostnames:,
+        rendering_user_id:
       )
         return if next_occurrence.nil?
 
@@ -227,6 +249,7 @@ module DiscourseEvents
           original_title,
           recurrence_anchor:,
           continuation_prefix:,
+          rendering_user_id:,
         )
         context[:successor_topic] = context[:successor_post].topic
       end
@@ -253,11 +276,18 @@ module DiscourseEvents
         post.topic
       end
 
-      def create_successor_post(raw, title, recurrence_anchor:, continuation_prefix:)
+      def create_successor_post(
+        raw,
+        title,
+        recurrence_anchor:,
+        continuation_prefix:,
+        rendering_user_id:
+      )
         PostCreator.create!(
           post.user,
           acting_user: Discourse.system_user,
           guardian: Discourse.system_user.guardian,
+          rendering_user_id:,
           title:,
           raw:,
           category: topic.category_id,
@@ -267,6 +297,7 @@ module DiscourseEvents
               Event::RECURRENCE_ANCHOR_TOPIC_CUSTOM_FIELD => recurrence_anchor.iso8601,
               Event::RECURRENCE_ANCHOR_INITIALIZING_TOPIC_CUSTOM_FIELD => true,
               CONTINUATION_PREFIX_TOPIC_CUSTOM_FIELD => continuation_prefix,
+              RENDERING_USER_ID_TOPIC_CUSTOM_FIELD => rendering_user_id,
             },
           },
         ).reload

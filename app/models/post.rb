@@ -84,6 +84,7 @@ class Post < ActiveRecord::Base
                 :no_bump,
                 :invalidate_oneboxes,
                 :cooking_options,
+                :rendering_user_id,
                 :skip_unique_check,
                 :skip_validation
 
@@ -361,12 +362,11 @@ class Post < ActiveRecord::Base
     options[:cook_method] = cook_method
 
     # A rule in our Markdown pipeline may have Guardian checks that require a
-    # user to be present. The last editing user of the post will be more
-    # generally up to date than the creating user. For example, we use
-    # this when cooking #hashtags to determine whether we should render
-    # the found hashtag based on whether the user can access the category it
-    # is referencing.
-    options[:user_id] = last_editor_id
+    # user to be present. By default, use the last editing user because they
+    # are more generally up to date than the creating user. Automated copies
+    # may provide a rendering user whose permissions bound the copied raw
+    # without changing its displayed authorship or edit attribution.
+    options[:user_id] = rendering_user_id || last_editor_id
     options[:omit_nofollow] = true if omit_nofollow?
     options[:post_id] = id
     options
@@ -1031,6 +1031,7 @@ class Post < ActiveRecord::Base
     args = {
       bypass_bump: bypass_bump,
       cooking_options: cooking_options,
+      rendering_user_id: rendering_user_id,
       new_post: new_post,
       post_id: id,
       skip_pull_hotlinked_images: skip_pull_hotlinked_images,

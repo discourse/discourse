@@ -133,6 +133,130 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     expect(TopicUser.exists?(topic_id: successor.id, user_id: attendee.id)).to eq(false)
   end
 
+  it "does not render rollover content with broader privileges than the current raw editor" do
+    editor = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
+    profile_user = Fabricate(:user, trust_level: TrustLevel[1])
+
+    profile_user.user_stat.update!(post_count: 0)
+    profile_user.user_profile.update!(
+      bio_raw: "private delegated rollover biography",
+      location: "private delegated rollover location",
+      website: "https://private-delegated-rollover.example.com",
+    )
+
+    SiteSetting.hide_new_user_profiles = true
+    SiteSetting.edit_wiki_post_allowed_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
+    SiteSetting.discourse_post_event_allowed_on_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    expect(author.admin?).to eq(true)
+    expect(author.guardian.can_see_profile?(profile_user)).to eq(true)
+    expect(editor.guardian.can_see_profile?(profile_user)).to eq(false)
+
+    starts_at = 7.days.after.change(sec: 0)
+    ends_at = starts_at + 1.hour
+    title = "Delegated rendering principal"
+    profile_url = "#{Discourse.base_url}/u/#{profile_user.username}"
+
+    Jobs.run_immediately!
+
+    # Profile oneboxes contain an avatar. Avoid an unrelated HTTP image-size
+    # lookup while retaining the real onebox rendering and permission checks.
+    allow(RemoteImage).to receive(:size_and_animated).and_return([[288, 288], false])
+
+    post =
+      PostCreator.create!(
+        author,
+        title:,
+        category: category.id,
+        raw: "Original administrator-authored wiki notes.",
+      )
+
+    expect(PostRevisor.new(post).revise!(author, { wiki: true }, bypass_bump: true)).to eq(true)
+
+    edited_raw = <<~RAW
+      [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week"]
+      Event added by the wiki editor.
+      [/event]
+
+      #{profile_url}
+    RAW
+
+    expect(PostRevisor.new(post).revise!(editor, { raw: edited_raw }, bypass_bump: true)).to eq(
+      true,
+    )
+
+    post.reload
+
+    expect(post.user_id).to eq(author.id)
+    expect(post.last_editor_id).to eq(editor.id)
+    expect(post.cooked).not_to include(profile_user.user_profile.bio_raw)
+    expect(post.cooked).not_to include(profile_user.user_profile.location)
+    expect(post.cooked).not_to include(profile_user.user_profile.website)
+
+    event_date = post.event.event_dates.pending.first
+    original_topic_id = post.topic_id
+
+    Oneboxer.invalidate(profile_url)
+    allow(Oneboxer).to receive(:onebox).and_call_original
+
+    expect do
+      result = described_class.call(params: { event_date_id: event_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    archived_post = post.reload
+    successor_post = Topic.where(title:).where.not(id: original_topic_id).sole.first_post.reload
+
+    expect(
+      successor_post.topic.custom_fields[
+        described_class::RENDERING_USER_ID_TOPIC_CUSTOM_FIELD
+      ].to_i,
+    ).to eq(editor.id)
+
+    [archived_post, successor_post].each do |rendered_post|
+      expect(rendered_post.raw).to include(profile_url)
+      expect(rendered_post.cooked).not_to include(profile_user.user_profile.bio_raw)
+      expect(rendered_post.cooked).not_to include(profile_user.user_profile.location)
+      expect(rendered_post.cooked).not_to include(profile_user.user_profile.website)
+    end
+
+    # The rendering principal must survive into the successor so a later
+    # rollover does not fall back to the more privileged displayed author.
+    second_event_date = successor_post.event.event_dates.pending.first
+    first_successor_topic_id = successor_post.topic_id
+
+    Oneboxer.invalidate(profile_url)
+
+    expect do
+      result = described_class.call(params: { event_date_id: second_event_date.id })
+      expect(result).to run_successfully
+    end.to change(Topic, :count).by(1)
+
+    second_successor_post =
+      Topic
+        .where(title:)
+        .where.not(id: [original_topic_id, first_successor_topic_id])
+        .sole
+        .first_post
+        .reload
+
+    expect(
+      second_successor_post.topic.custom_fields[
+        described_class::RENDERING_USER_ID_TOPIC_CUSTOM_FIELD
+      ].to_i,
+    ).to eq(editor.id)
+
+    expect(second_successor_post.raw).to include(profile_url)
+    expect(second_successor_post.cooked).not_to include(profile_user.user_profile.bio_raw)
+    expect(second_successor_post.cooked).not_to include(profile_user.user_profile.location)
+    expect(second_successor_post.cooked).not_to include(profile_user.user_profile.website)
+
+    expect(Oneboxer).not_to have_received(:onebox).with(
+      profile_url,
+      hash_including(user_id: author.id),
+    )
+  end
+
   it "archives initial-capital Event recurrence aliases as a one-off" do
     starts_at = 7.days.after.change(sec: 0)
     ends_at = starts_at + 1.hour
