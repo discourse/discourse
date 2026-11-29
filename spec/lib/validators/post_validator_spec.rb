@@ -436,7 +436,7 @@ RSpec.describe PostValidator do
       expect(edit(raw, to: edited)).to be_empty
     end
 
-    it "accepts new posts, and edits from users who skip media review, staff, and in personal messages" do
+    it "accepts new posts, and edits from users who skip media review, staff, bots, and in personal messages" do
       raw = "hello world"
       edited = "hello world #{image}"
       new_post = Fabricate.build(:post, topic:, user:, raw: edited)
@@ -445,6 +445,7 @@ RSpec.describe PostValidator do
       expect(new_post.errors).to be_empty
       expect(edit(raw, to: edited, by: Fabricate(:trust_level_4))).to be_empty
       expect(edit(raw, to: edited, by: Fabricate(:moderator))).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:bot))).to be_empty
       expect(edit(raw, to: edited, topic: Fabricate(:private_message_topic))).to be_empty
     end
   end

@@ -130,7 +130,7 @@ class PostValidator < ActiveModel::Validator
   def media_review_edit_validator(post)
     return if post.errors.present?
     return if post.new_record? || !post.will_save_change_to_raw?
-    return if post.acting_user.nil? || post.acting_user.staff?
+    return if post.acting_user.nil? || post.acting_user.staff? || post.acting_user.bot?
     return if private_message?(post)
     return if post.acting_user.in_any_groups?(SiteSetting.skip_review_media_groups_map)
 
