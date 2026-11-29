@@ -7,7 +7,7 @@ module TurboTests
   # and, after the run, how it went.
   #
   # All `*_at` values are CLOCK_MONOTONIC seconds, comparable across the
-  # processes of one run.
+  # processes of one run
   class Telemetry
     DIR = "tmp/test-telemetry"
     PREFIX = "[telemetry]"
