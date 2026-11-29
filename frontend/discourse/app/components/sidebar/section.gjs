@@ -438,6 +438,7 @@ export default class SidebarSection extends Component {
           <ul
             class="sidebar-section-content"
             id={{this.sidebarSectionContentId}}
+            role="group"
           >
             {{yield (hash linkDropIndex=this.linkDropIndex)}}
           </ul>

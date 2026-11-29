@@ -123,6 +123,22 @@ export default class SectionLink extends Component {
     return [];
   }
 
+  get isCurrentPage() {
+    if (this.args.href) {
+      return (
+        this.args.href === this.args.exactUrlMatch?.value ||
+        this.args.currentWhen === true
+      );
+    }
+
+    const currentWhen = this.resolvedCurrentWhen;
+    if (typeof currentWhen === "boolean") {
+      return currentWhen;
+    }
+
+    return this.router.isActive(this.args.route, ...this.models);
+  }
+
   get resolvedCurrentWhen() {
     if (this.args.exactUrlMatch) {
       return false;
@@ -245,6 +261,7 @@ export default class SectionLink extends Component {
       <li
         class={{this.wrapperClass}}
         data-list-item-name={{@linkName}}
+        role="none"
         ...attributes
         {{didInsert this.maybeScrollIntoView}}
         {{didUpdate
@@ -257,11 +274,13 @@ export default class SectionLink extends Component {
       >
         {{#if @href}}
           <a
+            aria-current={{if this.isCurrentPage "page"}}
             class={{this.linkClass}}
             data-link-name={{@linkName}}
             draggable={{if @suppressNativeDrag false}}
             href={{@href}}
             rel="noopener noreferrer"
+            role={{or @role "treeitem"}}
             target={{this.target}}
             title={{@title}}
           >
@@ -307,7 +326,6 @@ export default class SectionLink extends Component {
               </span>
             {{/if}}
 
-            {{! eslint-disable ember/template-no-nested-interactive }}
             {{#if this.shouldRenderHoverAction}}
               <span class="sidebar-section-link-hover">
                 <button
@@ -326,9 +344,11 @@ export default class SectionLink extends Component {
           </a>
         {{else}}
           <LinkTo
+            aria-current={{if this.isCurrentPage "page"}}
             class={{this.linkClass}}
             data-link-name={{@linkName}}
             draggable={{if @suppressNativeDrag false}}
+            role={{or @role "treeitem"}}
             title={{@title}}
             @current-when={{this.resolvedCurrentWhen}}
             @models={{this.models}}

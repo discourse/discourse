@@ -7,6 +7,7 @@ const SidebarSectionHeader = <template>
       aria-expanded={{if @isExpanded "true" "false"}}
       class="sidebar-section-header sidebar-section-header-collapsable btn-transparent"
       data-sidebar-keep-open
+      role="treeitem"
       @action={{@toggleSectionDisplay}}
       @forwardEvent={{true}}
       @title="sidebar.toggle_section"
@@ -14,7 +15,7 @@ const SidebarSectionHeader = <template>
       {{yield}}
     </DButton>
   {{else}}
-    <span class="sidebar-section-header">
+    <span class="sidebar-section-header" role="treeitem">
       {{yield}}
     </span>
   {{/if}}
