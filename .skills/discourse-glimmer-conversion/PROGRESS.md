@@ -182,13 +182,18 @@
   - plugins/discourse-gamification/gamification-leaderboard
 - [#46763](https://github.com/discourse/discourse/pull/46763)
   - category-list-item
+  - discovery-topics-list
   - modal/share-topic
   - parent-category-row
   - reviewable/user
   - sub-category-item
   - sub-category-row
+  - ui-kit/d-pick-files-button
+  - ui-kit/d-popup-input-tip
   - ui-kit/d-time-input
+  - ui-kit/d-user-info
   - wizard/fields/text
+  - plugins/chat/chat-drawer
   - plugins/poll/poll-breakdown-chart
 - [#46801](https://github.com/discourse/discourse/pull/46801)
   - ui-kit/d-future-date-input
