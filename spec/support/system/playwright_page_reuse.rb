@@ -15,8 +15,8 @@ module PlaywrightPageReuse
   end
 
   def self.after_example(example)
-    unless enabled? && SystemDrivers.use_headless_shell?(example) &&
-             example.metadata[:allow_network].blank? && !example.exception
+    if (reason = ineligible_reason(example))
+      TestTelemetry.value(:reuse_ineligible, reason)
       return yield
     end
 
@@ -32,6 +32,19 @@ module PlaywrightPageReuse
   def self.resetting_example?
     Thread.current[:system_spec_reuse_page]
   end
+
+  def self.ineligible_reason(example)
+    if !enabled?
+      "disabled"
+    elsif !SystemDrivers.use_headless_shell?(example)
+      "not_headless_shell"
+    elsif example.metadata[:allow_network].present?
+      "allow_network"
+    elsif example.exception
+      "failed_example"
+    end
+  end
+  private_class_method :ineligible_reason
 
   # Both objects can install callbacks for future documents, change request
   # handling, or change Playwright defaults without touching the document.
@@ -68,7 +81,7 @@ module PlaywrightPageReuse
           # Navigating the landing only clears this origin's sessionStorage.
           unless url.empty? || %w[about:blank about:srcdoc].include?(url) ||
                    url.start_with?("#{origin}/")
-            system_spec_dirty_page!
+            system_spec_dirty_page!(:origin_escape)
           end
         end,
       )
@@ -76,21 +89,40 @@ module PlaywrightPageReuse
     end
 
     def system_spec_reusable?
-      @system_spec_landing_url && !@system_spec_dirty_page && !@system_spec_dialog_open &&
-        !closed? && !opener
+      system_spec_unreusable_reason.nil?
+    end
+
+    def system_spec_unreusable_reason
+      if !@system_spec_landing_url
+        "untracked_page"
+      elsif @system_spec_dirty_page
+        "dirty_page:#{@system_spec_dirty_page}"
+      elsif @system_spec_dialog_open
+        "dialog_open"
+      elsif closed?
+        "page_closed"
+      elsif opener
+        "has_opener"
+      end
     end
 
     def system_spec_heap_exhausted?
-      session = system_spec_reset_session
-      session.send_message("Performance.enable") unless @system_spec_metrics_enabled
-      @system_spec_metrics_enabled = true
-      metrics = session.send_message("Performance.getMetrics")["metrics"]
-      used = metrics.find { |metric| metric["name"] == "JSHeapUsedSize" }&.dig("value")
-      used.to_i > PlaywrightPageReuse.max_heap_bytes
+      used =
+        TestTelemetry.time(:reuse_heap_query) do
+          session = system_spec_reset_session
+          session.send_message("Performance.enable") unless @system_spec_metrics_enabled
+          @system_spec_metrics_enabled = true
+          metrics = session.send_message("Performance.getMetrics")["metrics"]
+          heap = metrics.find { |metric| metric["name"] == "JSHeapUsedSize" }
+          heap.to_h["value"].to_i
+        end
+      TestTelemetry.value(:js_heap_used_bytes, used)
+      used > PlaywrightPageReuse.max_heap_bytes
     end
 
-    def system_spec_dirty_page!
-      @system_spec_dirty_page = true if @system_spec_landing_url
+    # Keeps the first API that made the page unsafe to reuse.
+    def system_spec_dirty_page!(reason)
+      @system_spec_dirty_page ||= reason if @system_spec_landing_url
     end
 
     # These affect the target rather than the current document: the viewport,
@@ -110,19 +142,19 @@ module PlaywrightPageReuse
         ]
     ).each do |name|
       define_method(name) do |*args, **kwargs, &block|
-        system_spec_dirty_page!
+        system_spec_dirty_page!(name)
         super(*args, **kwargs, &block)
       end
     end
 
     def on(event, callback, system_spec_internal: false)
-      system_spec_dirty_page! unless system_spec_internal
+      system_spec_dirty_page!(:on) unless system_spec_internal
       super(event, callback)
     end
 
     def clock
       # Playwright's page clock is an alias for the context clock.
-      context.system_spec_dirty_context!
+      context.system_spec_dirty_context!(:clock)
       super
     end
 
@@ -148,14 +180,15 @@ module PlaywrightPageReuse
       @system_spec_tracking_context = true
     end
 
-    def system_spec_dirty_context!
-      @system_spec_dirty_context = true if @system_spec_tracking_context
+    # Keeps the first API that made the context unsafe to keep.
+    def system_spec_dirty_context!(reason)
+      @system_spec_dirty_context ||= reason if @system_spec_tracking_context
     end
 
     # These are context emulation settings, not document state.
     (PERSISTENT_API + %i[set_geolocation geolocation= set_offline offline= clock]).each do |name|
       define_method(name) do |*args, **kwargs, &block|
-        system_spec_dirty_context!
+        system_spec_dirty_context!(name)
         super(*args, **kwargs, &block)
       end
     end
@@ -177,9 +210,9 @@ module PlaywrightPageReuse
     def new_cdp_session(target, system_spec_reset: false)
       unless system_spec_reset
         if target.is_a?(Playwright::Page)
-          target.system_spec_dirty_page!
+          target.system_spec_dirty_page!(:new_cdp_session)
         else
-          system_spec_dirty_context!
+          system_spec_dirty_context!(:new_cdp_session)
         end
       end
       super(target)

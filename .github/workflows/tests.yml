@@ -73,6 +73,7 @@ jobs:
       DISCOURSE_SYSTEM_TEST_NODE_READ_FAST: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_SYSTEM_TEST_REUSE_PAGE: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES: ${{ matrix.build_type == 'system' && '1' || '' }}
+      DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat' || (matrix.target == 'themes' && matrix.build_type == 'system')) && '1' || '0' }}
       QUNIT_REUSE_BUILD: 1
       PLAYWRIGHT_BROWSERS_PATH: /home/discourse/.cache/ms-playwright
