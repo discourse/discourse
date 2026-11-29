@@ -101,6 +101,7 @@ export default class SidebarCustomSection extends Component {
           @prefixType="icon"
           @prefixValue={{link.prefixValue}}
           @query={{link.query}}
+          @role="treeitem"
           @route={{link.route}}
           @scrollIntoView={{and
             @scrollActiveLinkIntoView
@@ -141,6 +142,7 @@ export default class SidebarCustomSection extends Component {
             <SectionLinkButton
               @action={{this.section.moreSectionButtonAction}}
               @icon={{this.section.moreSectionButtonIcon}}
+              @role="treeitem"
               @text={{this.section.moreSectionButtonText}}
             />
           {{/if}}
@@ -157,6 +159,7 @@ export default class SidebarCustomSection extends Component {
         <SectionLinkButton
           @action={{this.section.moreSectionButtonAction}}
           @icon={{this.section.moreSectionButtonIcon}}
+          @role="treeitem"
           @text={{this.section.moreSectionButtonText}}
         />
       {{/if}}

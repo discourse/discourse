@@ -130,6 +130,7 @@ export default class SidebarUserCategoriesSection extends CommonCategoriesSectio
           @prefixType={{sectionLink.prefixType}}
           @prefixValue={{sectionLink.prefixValue}}
           @query={{sectionLink.query}}
+          @role="treeitem"
           @route={{sectionLink.route}}
           @scrollIntoView={{and
             @scrollActiveLinkIntoView
@@ -154,6 +155,7 @@ export default class SidebarUserCategoriesSection extends CommonCategoriesSectio
           @prefixType="icon"
           @prefixValue="wrench"
           @query={{hash filter="default_navigation_menu_categories"}}
+          @role="treeitem"
           @route="adminSiteSettingsCategory"
         />
       {{/if}}

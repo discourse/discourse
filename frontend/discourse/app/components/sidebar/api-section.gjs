@@ -110,6 +110,7 @@ export default class SidebarApiSection extends Component {
                 @prefixType={{link.prefixType}}
                 @prefixValue={{link.prefixValue}}
                 @query={{link.query}}
+                @role="treeitem"
                 @route={{link.route}}
                 @scrollIntoView={{and
                   @scrollActiveLinkIntoView

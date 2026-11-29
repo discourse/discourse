@@ -261,7 +261,7 @@ export default class SectionLink extends Component {
       <li
         class={{this.wrapperClass}}
         data-list-item-name={{@linkName}}
-        role="none"
+        role={{if @role "none"}}
         ...attributes
         {{didInsert this.maybeScrollIntoView}}
         {{didUpdate
@@ -280,7 +280,7 @@ export default class SectionLink extends Component {
             draggable={{if @suppressNativeDrag false}}
             href={{@href}}
             rel="noopener noreferrer"
-            role={{or @role "treeitem"}}
+            role={{@role}}
             target={{this.target}}
             title={{@title}}
           >
@@ -348,7 +348,7 @@ export default class SectionLink extends Component {
             class={{this.linkClass}}
             data-link-name={{@linkName}}
             draggable={{if @suppressNativeDrag false}}
-            role={{or @role "treeitem"}}
+            role={{@role}}
             title={{@title}}
             @current-when={{this.resolvedCurrentWhen}}
             @models={{this.models}}
