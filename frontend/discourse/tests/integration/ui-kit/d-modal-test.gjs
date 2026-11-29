@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import {
   click,
   find,
@@ -885,6 +886,76 @@ module("Integration | ui-kit | DModal", function (hooks) {
     assert.false(
       event.defaultPrevented,
       "the underlying modal does not preventDefault keystrokes aimed at the modal stacked above it"
+    );
+  });
+
+  test("a modal opened over others covers them with its backdrop", async function (assert) {
+    const modal = this.owner.lookup("service:modal");
+    const second = tracked(false);
+    const third = tracked(false);
+    // Names what a tap at the top of `selector` lands on: a modal, or the backdrop rendered
+    // after one.
+    const layerAt = (selector) => {
+      const { left, top, width } = find(selector).getBoundingClientRect();
+      const hit = document.elementFromPoint(left + width / 2, top + 4);
+      const isBackdrop = hit?.classList.contains("d-modal__backdrop");
+      const owner = isBackdrop
+        ? hit.previousElementSibling
+        : hit?.closest(".d-modal");
+      const name = ["first", "second", "third"].find((n) =>
+        owner?.classList.contains(`${n}-modal`)
+      );
+      return isBackdrop ? `${name} backdrop` : name;
+    };
+
+    await render(
+      <template>
+        <div {{didInsert modal.setContainerElement}}></div>
+        <DModal class="first-modal" @closeModal={{noop}} @title="First">
+          <:body><div style="height: 240px"></div></:body>
+        </DModal>
+        {{#if second.value}}
+          <DModal class="second-modal" @closeModal={{noop}} @title="Second">
+            <:body><div style="height: 120px"></div></:body>
+          </DModal>
+        {{/if}}
+        {{#if third.value}}
+          <DModal class="third-modal" @closeModal={{noop}} @title="Third" />
+        {{/if}}
+      </template>
+    );
+
+    second.value = true;
+    await settled();
+
+    assert.strictEqual(
+      layerAt(".first-modal .d-modal__header"),
+      "second backdrop",
+      "a tap on the first modal lands on the second one's backdrop"
+    );
+    assert.strictEqual(
+      layerAt(".second-modal .d-modal__header"),
+      "second",
+      "the second modal takes its own taps"
+    );
+
+    third.value = true;
+    await settled();
+
+    assert.strictEqual(
+      layerAt(".first-modal .d-modal__header"),
+      "third backdrop",
+      "a tap on the first modal lands on the third one's backdrop"
+    );
+    assert.strictEqual(
+      layerAt(".second-modal .d-modal__header"),
+      "third backdrop",
+      "so does a tap on the second modal"
+    );
+    assert.strictEqual(
+      layerAt(".third-modal .d-modal__header"),
+      "third",
+      "the third modal takes its own taps"
     );
   });
 });
