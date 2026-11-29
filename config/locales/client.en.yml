@@ -6586,6 +6586,8 @@ en:
         other: "%{count} new"
       toggle_section: "Toggle section"
       more: "More"
+      more_links: "More links"
+      more_links_for_section: "%{section} links"
       all_categories: "All categories"
       all_tags: "All tags"
       categories_form_modal:
@@ -6610,6 +6612,9 @@ en:
           unselected: "Unselected"
 
       sections:
+        more_options:
+          title: "%{section} options"
+          title_without_section: "Section options"
         custom:
           add: "Add custom section"
           edit: "Edit custom section"

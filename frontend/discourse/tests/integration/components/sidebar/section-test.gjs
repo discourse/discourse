@@ -134,6 +134,34 @@ module("Integration | Component | Sidebar | Section", function (hooks) {
       .doesNotExist("inline buttons are opt-in");
   });
 
+  test("the header dropdown is a menu of menu items", async function (assert) {
+    this.headerActions = [{ title: "First" }, { title: "Second" }];
+    await render(
+      <template>
+        <Section
+          @headerActions={{this.headerActions}}
+          @headerLinkText="Categories"
+          @sectionName="test"
+        />
+      </template>
+    );
+    await click(".sidebar-section-header-dropdown");
+
+    assert
+      .dom(".fk-d-menu")
+      .doesNotHaveAttribute(
+        "role",
+        "the float does not announce itself as a dialog around the menu"
+      );
+    assert
+      .dom(".fk-d-menu ul.dropdown-menu")
+      .hasAttribute("role", "menu")
+      .hasAttribute("aria-label", "Categories options");
+    assert
+      .dom(".sidebar-section-header-dropdown__item")
+      .hasAttribute("role", "menuitem");
+  });
+
   test("default displaySection value for section", async function (assert) {
     const template = <template>
       <Section

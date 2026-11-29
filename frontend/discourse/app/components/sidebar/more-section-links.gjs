@@ -9,6 +9,8 @@ import curryComponent from "ember-curry-component";
 import DMenu from "discourse/float-kit/components/d-menu";
 import { findActiveLink } from "discourse/lib/sidebar/active-link";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import dRovingFocus from "discourse/ui-kit/modifiers/d-roving-focus";
+import { i18n } from "discourse-i18n";
 import MoreSectionLink from "./more-section-link.gjs";
 import MoreSectionTrigger from "./more-section-trigger.gjs";
 import SectionLinkButton from "./section-link-button.gjs";
@@ -47,6 +49,17 @@ export default class SidebarMoreSectionLinks extends Component {
     } else {
       return this.args.secondarySectionLinks;
     }
+  }
+
+  /**
+   * The menu is named after the section whose links it holds, because the
+   * control that opens it says only "More".
+   */
+  get menuLabel() {
+    const section = this.args.sectionText;
+    return section
+      ? i18n("sidebar.more_links_for_section", { section })
+      : i18n("sidebar.more_links");
   }
 
   @cached
@@ -97,6 +110,7 @@ export default class SidebarMoreSectionLinks extends Component {
     <li class="sidebar-section-link-wrapper">
       <DMenu
         @autofocus={{true}}
+        @contentRole="none"
         @identifier={{if @identifier @identifier "sidebar-more-section"}}
         @modalForMobile={{true}}
         @placement="bottom"
@@ -105,10 +119,20 @@ export default class SidebarMoreSectionLinks extends Component {
       >
 
         <:content as |menu|>
-          <DDropdownMenu as |dropdown|>
+          <DDropdownMenu
+            aria-label={{this.menuLabel}}
+            role="menu"
+            {{dRovingFocus
+              entryFocus="first"
+              itemSelector='[role="menuitem"]'
+              orientation="vertical"
+            }}
+            as |dropdown|
+          >
             {{#each this.sectionLinks as |sectionLink|}}
               <MoreSectionLink
                 class="dropdown-menu__item"
+                @role="menuitem"
                 @sectionLink={{sectionLink}}
                 {{on "click" (fn this.closeMenu menu)}}
               />
@@ -117,11 +141,12 @@ export default class SidebarMoreSectionLinks extends Component {
             {{#if @moreButtonAction}}
               <dropdown.divider />
 
-              <dropdown.item>
+              <dropdown.item role="none">
                 <SectionLinkButton
                   @action={{@moreButtonAction}}
                   @icon={{@moreButtonIcon}}
                   @name="customize"
+                  @role="menuitem"
                   @text={{@moreButtonText}}
                   @toggleNavigationMenu={{@toggleNavigationMenu}}
                 />

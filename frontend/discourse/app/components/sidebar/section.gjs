@@ -65,6 +65,14 @@ export default class SidebarSection extends Component {
     }
   }
 
+  /** The menu is named after the section it belongs to. */
+  get headerActionsLabel() {
+    const section = this.args.headerLinkText;
+    return section
+      ? i18n("sidebar.sections.more_options.title", { section })
+      : i18n("sidebar.sections.more_options.title_without_section");
+  }
+
   get sidebarSectionContentId() {
     return getSidebarSectionContentId(this.args.sectionName);
   }
@@ -407,18 +415,25 @@ export default class SidebarSection extends Component {
             {{#if this.isMultipleHeaderActions}}
               <DMenu
                 class="sidebar-section-header-dropdown btn-flat"
+                @autofocus={{true}}
+                @contentRole="none"
                 @icon="ellipsis-vertical"
                 @identifier="sidebar-section-header-dropdown-menu"
                 @onRegisterApi={{this.onRegisterApi}}
-                @title={{i18n "sidebar.sections.more_options.title"}}
+                @title={{this.headerActionsLabel}}
               >
                 <:content>
-                  <DDropdownMenu as |dropdown|>
+                  <DDropdownMenu
+                    aria-label={{this.headerActionsLabel}}
+                    role="menu"
+                    as |dropdown|
+                  >
                     {{#each @headerActions as |headerAction|}}
-                      <dropdown.item>
+                      <dropdown.item role="none">
                         <DButton
                           class="btn-transparent sidebar-section-header-dropdown__item"
                           data-menu-option-id={{headerAction.id}}
+                          role="menuitem"
                           @action={{fn
                             this.handleHeaderActionClick
                             headerAction.action

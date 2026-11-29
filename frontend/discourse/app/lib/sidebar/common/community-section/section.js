@@ -97,6 +97,14 @@ export default class CommunitySection {
       .filter((link) => link.shouldDisplay && !this.#heldByTabBar(link));
   }
 
+  /**
+   * The section is named even though its header is hidden, so anything that
+   * speaks for the section, such as its "More" menu, has a name to use.
+   */
+  get decoratedTitle() {
+    return this.section.title;
+  }
+
   teardown() {
     if (this.callbackId) {
       this.topicTrackingState.offStateChange(this.callbackId);
