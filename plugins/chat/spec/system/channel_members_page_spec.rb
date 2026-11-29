@@ -44,13 +44,16 @@ RSpec.describe "Channel - Info - Members page" do
         19.times { channel_1.add(Fabricate(:user)) }
         Jobs::Chat::UpdateChannelUserCount.new.execute(chat_channel_id: channel_1.id)
 
-        chat_page.visit_channel_members(channel_1)
+        # short enough that the first page overflows and doesn't trigger a fill load
+        resize_window(height: 600) do
+          chat_page.visit_channel_members(channel_1)
 
-        expect(page).to have_css("li.c-channel-members__list-item", count: 20)
+          expect(page).to have_css("li.c-channel-members__list-item", count: 20)
 
-        page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+          page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
 
-        expect(page).to have_css("li.c-channel-members__list-item", count: 21)
+          expect(page).to have_css("li.c-channel-members__list-item", count: 21)
+        end
       end
 
       it "filters members" do

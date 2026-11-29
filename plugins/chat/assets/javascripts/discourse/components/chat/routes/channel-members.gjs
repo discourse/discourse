@@ -47,7 +47,11 @@ export default class ChatRouteChannelMembers extends Component {
   });
 
   loadMore = modifier((element) => {
-    this.intersectionObserver = new IntersectionObserver(this.load);
+    this.intersectionObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        this.load();
+      }
+    });
     this.intersectionObserver.observe(element);
 
     return () => {
