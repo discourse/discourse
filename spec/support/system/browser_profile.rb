@@ -49,6 +49,10 @@ module SystemBrowserProfile
       @profiles.keys.delete_if(&:closed?)
     end
 
+    def unthrottled_frames?
+      Array(@launch_options[:args]).include?(SystemDrivers::UNTHROTTLED_FRAMES_ARG)
+    end
+
     def close
       contexts.each { |context| close_context(context) }
     end

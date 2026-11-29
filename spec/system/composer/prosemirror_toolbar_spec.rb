@@ -180,7 +180,7 @@ describe "Composer - ProseMirror - Toolbar" do
       expect(page).to have_css("[data-name='list-ordered']")
     end
 
-    it "can apply a bullet list from the dropdown" do
+    it "lets the user apply bullet or numbered lists to plain text" do
       open_composer
 
       composer.type_content("A list item")
@@ -190,17 +190,12 @@ describe "Composer - ProseMirror - Toolbar" do
       list_menu.option("[data-name='list-bullet']").click
 
       expect(rich).to have_css("ul li", text: "A list item")
-    end
 
-    it "can apply an ordered list from the dropdown" do
-      open_composer
-
+      reset_composer
       composer.type_content("A list item")
-
       list_menu = composer.list_menu
       list_menu.expand
       list_menu.option("[data-name='list-ordered']").click
-
       expect(rich).to have_css("ol li", text: "A list item")
     end
 

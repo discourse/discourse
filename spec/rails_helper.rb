@@ -243,7 +243,7 @@ RSpec.configure do |config|
     SystemArtifacts.start_trace(page, example)
 
     page.driver.with_playwright_page do |pw_page|
-      $playwright_logger = PlaywrightLogger.new(pw_page)
+      $playwright_logger = PlaywrightLogger.for_example(pw_page)
 
       if (tz = example.metadata[:timezone])
         BrowserTime.override_timezone(pw_page, tz)
@@ -306,7 +306,11 @@ RSpec.configure do |config|
     # Block all incoming requests before resetting Capybara session which will wait for all requests to finish
     BlockRequestsMiddleware.block_requests!
 
-    Capybara.reset_session!
+    if PlaywrightPageReuse.enabled?
+      PlaywrightPageReuse.after_example(example) { Capybara.reset_sessions! }
+    else
+      Capybara.reset_session!
+    end
     MessageBus.backend_instance.reset! # Clears all existing backlog from memory backend
   end
 

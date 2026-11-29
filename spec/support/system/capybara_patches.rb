@@ -226,8 +226,17 @@ module PlaywrightSoftReset
       # service workers so blocking them is an acceptable trade-off.
       @page_options = { serviceWorkers: "block" }.merge(@page_options)
       super.tap do |browser_context|
+        # Without a frame rate limit, a View Transition never advances and the page
+        # stops rendering. Removing the API sends the app down its fallback path.
+        if @playwright_browser.respond_to?(:unthrottled_frames?) &&
+             @playwright_browser.unthrottled_frames?
+          browser_context.add_init_script(script: "delete Document.prototype.startViewTransition;")
+        end
         # Keep this set until a hard reset, even if another context opens or closes.
         browser_context.on("download", ->(_download) { @context_downloaded = true })
+        if PlaywrightPageReuse.enabled?
+          browser_context.system_spec_track_context(permissions: @page_options[:permissions])
+        end
       end
     end
 
@@ -237,7 +246,20 @@ module PlaywrightSoftReset
       return false if @context_downloaded
 
       context = contexts.first
+      return false if PlaywrightPageReuse.enabled? && context.system_spec_dirty_context
+
       previous_pages = context.pages
+      if PlaywrightPageReuse.resetting_example? && previous_pages == [@playwright_page]
+        return true if reuse_page(context, @playwright_page)
+
+        # Even a failed landing can trigger an unload handler that opens a
+        # window or starts a download. Recheck before taking the old path.
+        if @context_downloaded || context.system_spec_dirty_context ||
+             @playwright_browser.contexts != contexts
+          return false
+        end
+        previous_pages = context.pages
+      end
       new_page = create_page(context)
       previous_pages.each(&:close)
       return false if fake_clock_installed?(new_page)
@@ -250,12 +272,60 @@ module PlaywrightSoftReset
 
     private
 
+    def create_page(context)
+      super.tap do |page|
+        if PlaywrightPageReuse.enabled? && context.respond_to?(:system_spec_track_context)
+          page.system_spec_track_page(@driver.send(:session)&.server&.base_url)
+        end
+      end
+    end
+
+    def reuse_page(context, page)
+      return false unless page&.system_spec_reusable?
+      return false if page.url == "about:blank"
+      return false if page.system_spec_heap_exhausted?
+
+      landing_url = page.system_spec_landing_url
+      response = page.goto(landing_url, waitUntil: "domcontentloaded", timeout: 750)
+      unless response&.status == 200 && page.url == landing_url && page.system_spec_reusable? &&
+               context.pages == [page] && !@context_downloaded && !context.system_spec_dirty_context
+        return false
+      end
+
+      return false unless page.evaluate(<<~JS)
+        () => {
+          sessionStorage.clear();
+          window.name = "";
+          return true;
+        }
+      JS
+
+      clear_storage(page, reset_history: true)
+      context.system_spec_clear_granted_permissions
+      page.clear_console_messages
+      page.clear_page_errors
+      page.capybara_set_last_response(nil)
+      page.capybara_reset_frames
+      true
+    rescue Playwright::Error
+      false
+    end
+
     def fake_clock_installed?(pw_page)
       !pw_page.evaluate("() => setTimeout.toString()").include?("[native code]")
     end
 
-    def clear_storage(pw_page)
-      cdp = pw_page.context.new_cdp_session(pw_page)
+    def clear_storage(pw_page, reset_history: false)
+      cdp =
+        if reset_history
+          pw_page.system_spec_reset_session
+        elsif PlaywrightPageReuse.enabled?
+          pw_page.context.new_cdp_session(pw_page, system_spec_reset: true)
+        else
+          pw_page.context.new_cdp_session(pw_page)
+        end
+      # A normal navigation replaces the document, not the tab's back stack.
+      cdp.send_message("Page.resetNavigationHistory") if reset_history
       cdp.send_message(
         "Storage.clearDataForOrigin",
         params: {
@@ -264,7 +334,7 @@ module PlaywrightSoftReset
         },
       )
     ensure
-      cdp&.detach
+      cdp&.detach unless reset_history
     end
   end
 

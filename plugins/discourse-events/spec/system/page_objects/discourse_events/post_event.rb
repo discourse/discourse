@@ -139,7 +139,7 @@ module PageObjects
 
         def open_going_menu
           locator(".discourse-post-event-going-menu-trigger").click
-          has_css?(".discourse-post-event-going-menu-content")
+          assert_selector(".discourse-post-event-going-menu-content")
           self
         end
 

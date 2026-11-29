@@ -147,18 +147,23 @@ RSpec.describe "Chat pinned messages" do
 
     chat_page.visit_channel(channel)
 
+    # Each pin change reloads the bar's pins when its MessageBus echo arrives; the
+    # excerpt shows the newest pin, so it changes only once that reload has landed.
+    # Waiting for it keeps the reload from shifting the list under the next hover.
+
     # first pin: bar appears, no position indicator for a single pin
     channel_page.messages.find(id: message.id).secondary_action("pin")
-    expect(page).to have_css(".chat-pinned-bar")
+    expect(page).to have_css(".chat-pinned-bar__excerpt", text: message.message)
     expect(page).to have_no_css(".chat-pinned-bar__indicator")
 
     # second pin: position indicator appears with a segment per pin
     channel_page.messages.find(id: other_message.id).secondary_action("pin")
     expect(page).to have_css(".chat-pinned-bar__indicator-segment", count: 2)
+    expect(page).to have_css(".chat-pinned-bar__excerpt", text: other_message.message)
 
     # unpin one: bar stays, back to a single pin
     channel_page.messages.find(id: other_message.id).secondary_action("unpin")
-    expect(page).to have_css(".chat-pinned-bar")
+    expect(page).to have_css(".chat-pinned-bar__excerpt", text: message.message)
     expect(page).to have_no_css(".chat-pinned-bar__indicator")
 
     # unpin the last one: bar disappears

@@ -201,9 +201,13 @@ describe "Admin upcoming changes" do
     expect(item).to be_enabled
   end
 
-  it "lets an admin refine the default audience by saving group changes" do
+  it "lets an admin refine the default audience starting from the affected role" do
     upcoming_changes_page.visit
     item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
+    expect(item).to be_disabled
+    expect(item).to have_groups("admins")
+    expect(item).to have_editable_audience
+
     item.toggle
     expect(upcoming_changes_page).to have_enabled_for_success_toast("everyone")
     expect(item).to have_groups("admins")
@@ -365,14 +369,6 @@ describe "Admin upcoming changes" do
       item.save_groups
       expect(upcoming_changes_page).to have_disabled_success_toast
       expect(item).to be_disabled
-    end
-
-    it "offers group refinement starting from the affected role when allow_enabled_for is omitted" do
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to be_disabled
-      expect(item).to have_groups("admins")
-      expect(item).to have_editable_audience
     end
 
     it "shows auto-promoted changes as enabled before an admin configures their scope" do
