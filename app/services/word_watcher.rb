@@ -273,6 +273,16 @@ class WordWatcher
     word_matches_for_action?(:require_approval)
   end
 
+  def adds_words_requiring_approval?(previous_text)
+    return false if !requires_approval?
+
+    (words_requiring_approval - self.class.new(previous_text).words_requiring_approval).any?
+  end
+
+  def words_requiring_approval
+    word_matches_for_action?(:require_approval, all_matches: true).to_a.map(&:downcase)
+  end
+
   def should_flag?
     word_matches_for_action?(:flag)
   end

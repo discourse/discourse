@@ -17,6 +17,7 @@ class PostValidator < ActiveModel::Validator
       max_mention_validator(record)
       max_embedded_media_validator(record)
       media_review_edit_validator(record)
+      watched_words_approval_edit_validator(record)
       max_attachments_validator(record)
       max_links_validator(record)
       max_quotes_validator(record)
@@ -128,10 +129,7 @@ class PostValidator < ActiveModel::Validator
   end
 
   def media_review_edit_validator(post)
-    return if post.errors.present?
-    return if post.new_record? || !post.will_save_change_to_raw?
-    return if post.acting_user.nil? || post.acting_user.staff? || post.acting_user.bot?
-    return if private_message?(post)
+    return if post.errors.present? || !regular_user_edit?(post)
     return if post.acting_user.in_any_groups?(SiteSetting.skip_review_media_groups_map)
 
     media = PostAnalyzer.new(post.raw, post.topic_id).embedded_media_keys
@@ -139,6 +137,13 @@ class PostValidator < ActiveModel::Validator
 
     previous_media = PostAnalyzer.new(post.raw_was, post.topic_id).embedded_media_keys
     post.errors.add(:base, I18n.t(:edit_adds_media_needing_review)) if (media - previous_media).any?
+  end
+
+  def watched_words_approval_edit_validator(post)
+    return if !regular_user_edit?(post)
+    return if !WordWatcher.new(post.raw).adds_words_requiring_approval?(post.raw_was)
+
+    post.errors.add(:base, I18n.t(:edit_adds_words_needing_approval))
   end
 
   def max_attachments_validator(post)
@@ -216,6 +221,13 @@ class PostValidator < ActiveModel::Validator
   end
 
   private
+
+  def regular_user_edit?(post)
+    return false if post.new_record? || !post.will_save_change_to_raw?
+    return false if post.acting_user.nil? || post.acting_user.staff? || post.acting_user.bot?
+
+    !private_message?(post)
+  end
 
   def raw_quality(post)
     return if TextSentinel.body_sentinel(post.raw, private_message: private_message?(post)).valid?

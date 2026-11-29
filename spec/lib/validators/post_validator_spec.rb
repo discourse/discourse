@@ -58,6 +58,41 @@ RSpec.describe PostValidator do
     end
   end
 
+  describe "watched_words_approval_edit_validator" do
+    fab!(:user)
+    fab!(:watched_word) do
+      Fabricate(:watched_word, word: "approve", action: WatchedWord.actions[:require_approval])
+    end
+
+    def edit(raw, to:, by: user, topic: self.topic)
+      post = Fabricate(:post, topic:, user:, raw:)
+      post.raw = to
+      post.acting_user = by
+      validator.watched_words_approval_edit_validator(post)
+      post.errors
+    end
+
+    it "rejects edits adding watched words that need approval" do
+      expect(edit("hello world", to: "hello world approve")).to be_present
+    end
+
+    it "accepts edits keeping the existing watched words" do
+      expect(edit("hello approve", to: "hello world, Approve")).to be_empty
+    end
+
+    it "accepts new posts, and edits from staff, bots, and in personal messages" do
+      raw = "hello world"
+      edited = "hello world approve"
+      new_post = Fabricate.build(:post, topic:, user:, raw: edited)
+      validator.watched_words_approval_edit_validator(new_post)
+
+      expect(new_post.errors).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:moderator))).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:bot))).to be_empty
+      expect(edit(raw, to: edited, topic: Fabricate(:private_message_topic))).to be_empty
+    end
+  end
+
   describe "#stripped_length" do
     it "adds an error for short raw" do
       post.raw = "abc"
