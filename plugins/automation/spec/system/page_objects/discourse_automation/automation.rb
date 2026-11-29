@@ -8,6 +8,10 @@ module PageObjects
         self
       end
 
+      def back_to_list
+        form.find(".back-button").click
+      end
+
       def set_name(name)
         form.find('input[name="automation-name"]').set(name)
         self

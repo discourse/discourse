@@ -73,12 +73,14 @@ describe "Live video settings" do
     end
   end
 
-  it "shows a camera preview and lists camera devices" do
+  it "shows background blur, a camera preview, and available cameras in video settings" do
     join_room
     open_video_settings
 
     expect(page).to have_css(".live-video-settings__preview video")
     expect(live_media_track_live?(".live-video-settings__preview video")).to eq(true)
+
+    within(".live-video-settings") { expect(page).to have_css(".d-toggle-switch") }
 
     camera_select.expand
     expect(camera_select).to have_option_name("Live fake camera A")
@@ -99,13 +101,6 @@ describe "Live video settings" do
 
     expect(camera_select).to have_selected_name("Live fake camera B")
     expect(live_media_track_live?(video_selector)).to eq(true)
-  end
-
-  it "shows the background blur toggle when the setting is enabled" do
-    join_room
-    open_video_settings
-
-    within(".live-video-settings") { expect(page).to have_css(".d-toggle-switch") }
   end
 
   it "hides background blur when the site setting is disabled" do
