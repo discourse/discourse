@@ -16,6 +16,7 @@ class PostValidator < ActiveModel::Validator
     if record.errors.empty?
       max_mention_validator(record)
       max_embedded_media_validator(record)
+      media_review_edit_validator(record)
       max_attachments_validator(record)
       max_links_validator(record)
       max_quotes_validator(record)
@@ -124,6 +125,20 @@ class PostValidator < ActiveModel::Validator
         SiteSetting.newuser_max_embedded_media,
       )
     end
+  end
+
+  def media_review_edit_validator(post)
+    return if post.errors.present?
+    return if post.new_record? || !post.will_save_change_to_raw?
+    return if post.acting_user.nil? || post.acting_user.staff?
+    return if private_message?(post)
+    return if post.acting_user.in_any_groups?(SiteSetting.skip_review_media_groups_map)
+
+    media = PostAnalyzer.new(post.raw, post.topic_id).embedded_media_keys
+    return if media.empty?
+
+    previous_media = PostAnalyzer.new(post.raw_was, post.topic_id).embedded_media_keys
+    post.errors.add(:base, I18n.t(:edit_adds_media_needing_review)) if (media - previous_media).any?
   end
 
   def max_attachments_validator(post)
