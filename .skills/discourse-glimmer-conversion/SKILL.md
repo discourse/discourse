@@ -57,17 +57,18 @@ port would require widespread typing work. See
 
 ## Convert
 
-1. **State and args.** Replace observers, computeds, action hashes, and writes to own
-   state with native getters, methods, assignments, and tracked fields where needed.
-   Switch the base import to `@glimmer/component`. Check callers for fields they
-   override and preserve observable defaults. Declare formerly implicit services
-   with `@service`. A native getter reading a plain legacy model field may need Ember's
-   `get()` to track writes. When the class becomes empty, prefer a
-   template-only export. Flag external subclass or prototype patch contracts before
-   changing the export. See [imports](references/feature-mapping.md#imports),
-   [args and state](references/feature-mapping.md#args),
-   [observers](references/feature-mapping.md#observers), and
-   [classic reactivity boundaries](references/feature-mapping.md#reactivity-boundary-with-classic-code).
+1. **State and args.** Replace observers, computeds, action hashes, and writes to own state
+   with native getters, methods, assignments, and tracked fields where needed. Switch the
+   base import to `@glimmer/component`. Check callers for fields they override and preserve
+   observable defaults. Declare formerly implicit services with `@service`; a caller arg of
+   the same name (`@currentUser={{hash staff=false}}`) overrode the injection, so read the
+   arg first. A native getter reading a plain legacy model field may need Ember's `get()` to
+   track writes. When the class becomes empty, prefer a template-only export. Flag external
+   subclass or prototype patch contracts before changing the export. See
+   [imports](references/feature-mapping.md#imports), [args and
+   state](references/feature-mapping.md#args),
+   [observers](references/feature-mapping.md#observers), and [classic reactivity
+   boundaries](references/feature-mapping.md#reactivity-boundary-with-classic-code).
 2. **Wrapper and events.** Recreate the implicit wrapper, including the default `div`,
    its bindings, and `...attributes`. A tagless component stays a fragment. Caller
    attributes go after overridable defaults and before component-owned attributes.

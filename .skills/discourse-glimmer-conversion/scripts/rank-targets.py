@@ -33,6 +33,12 @@ BLOCKED = {
     "frontend/discourse/app/components/second-factor-form.gjs": "secondFactorMethod/Token flow back through four callers, one via LoginModal -> LocalLoginForm; needs callbacks threaded through",
     "plugins/styleguide/assets/javascripts/discourse/components/styleguide-markdown.js": "cooks its own rendered block via innerHTML; needs a markdown arg instead",
     "plugins/chat/assets/javascripts/discourse/components/chat-to-topic-selector.gjs": "topicTitle/categoryId/tags/selection flow back to the archive-channel modal by two-way binding; needs callbacks there",
+    "frontend/discourse/app/components/user-fields/base.js": "the subclasses bind `<Input @value={{this.value}}>` to the caller's value; the hierarchy needs a callback redesign across signup and preferences",
+    "plugins/chat/assets/javascripts/discourse/components/chat-composer-uploads.gjs": "didReceiveAttrs cancels uploads and re-seeds from @existingUploads on any arg change, and @onUploadChanged feeds draft.uploads back; trace the reset trigger first",
+    "frontend/discourse/app/ui-kit/d-time-shortcut-picker.gjs": "observers turn <Input>-written customDate/customTime into selectShortcut, and the options getter writes state the template reads",
+    "frontend/discourse/app/components/topic-timer-info.gjs": "patched by modifyClass in the live-topic-timer theme; needs a ship-or-wait decision",
+    "frontend/discourse/app/components/composer-messages.gjs": "patched by modifyClass in the discourse-upload-warning theme; needs a ship-or-wait decision",
+    "frontend/discourse/app/components/topic-progress.gjs": "patched by modifyClass in discourse-journal and discourse-question-answer; needs a ship-or-wait decision",
 }
 MUTATING_ARGS =r"value|values|checked|selection|tags|content|status|topicTitle|categoryId|postAction|reason|capsLockOn"
 HOOKS = ["didInsertElement", "willDestroyElement", "didDestroyElement", "didReceiveAttrs", "didUpdateAttrs",
@@ -140,13 +146,14 @@ def main():
     dirs = collections.defaultdict(list)
     for f in tree:
         dirs[os.path.dirname(f)].append(os.path.basename(f))
-    skip = in_flight()
+    # by stem, so a PR that renames x.gjs to x.gts still counts
+    skip = {f.rsplit(".", 1)[0] for f in in_flight()}
     bases = {f: list(modules.bases(module_key(f))) for f in classic}
     select_kit = {f for f in classic if "/select-kit/" in f or any("/select-kit/" in b for b in bases[f])}
     # a subclass converts with its base (SKILL.md Step 0), whose score counts it
     listed = {module_key(f) for f in classic}
     subclasses = {f for f in classic if bases[f] and bases[f][0] in listed}
-    candidates = [f for f in classic if f not in select_kit and f not in subclasses and f not in skip]
+    candidates = [f for f in classic if f not in select_kit and f not in subclasses and f.rsplit(".", 1)[0] not in skip]
     refs, importers = reference_index(set(tree))
     ext_blob = "\n".join(search_matches(REF_TOKENS, external_dirs()))
     blobs = read_blobs(REF, candidates)
