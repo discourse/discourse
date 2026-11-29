@@ -1378,6 +1378,92 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu.-content").hasStyle({ width: "500px" });
   });
 
+  // A trigger measured through a transform comes back a fraction of a pixel off, by a different
+  // amount each time the transform changes, as it does while a modal animates in.
+  ["matchTriggerWidth", "matchTriggerMinWidth"].forEach((arg) => {
+    test(`@${arg} keeps the menu's width while a transform around the trigger changes`, async function (assert) {
+      const matchWidth = arg === "matchTriggerWidth";
+      const matchMinWidth = arg === "matchTriggerMinWidth";
+
+      await render(
+        <template>
+          <div class="scaled" style="transform: scale(0.7)">
+            <DMenu
+              style="width: 537px;"
+              @inline={{true}}
+              @label="a long label"
+              @matchTriggerMinWidth={{matchMinWidth}}
+              @matchTriggerWidth={{matchWidth}}
+            >1</DMenu>
+          </div>
+        </template>
+      );
+
+      await open();
+
+      assert.strictEqual(
+        find(".fk-d-menu.-content").offsetWidth,
+        537,
+        "the menu opens as wide as the trigger"
+      );
+
+      const widths = new Set();
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          widths.add(entry.contentRect.width);
+        }
+      });
+      observer.observe(find(".fk-d-menu.-content"));
+      const nextFrame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+      await nextFrame();
+
+      for (let step = 1; step <= 30; step++) {
+        find(".scaled").style.transform = `scale(${0.7 + step / 100})`;
+        window.dispatchEvent(new Event("resize"));
+        await settled();
+        await nextFrame();
+      }
+      observer.disconnect();
+
+      assert.deepEqual(
+        [...widths],
+        [[...widths][0]],
+        "the menu is never resized while the trigger's width stays the same"
+      );
+
+      find(".fk-d-menu__trigger").style.width = "400px";
+      await nextFrame();
+      await settled();
+
+      assert.strictEqual(
+        find(".fk-d-menu.-content").offsetWidth,
+        400,
+        "the menu still follows a real change to the trigger's width"
+      );
+    });
+  });
+
+  test("@matchTriggerWidth replaces a menu width set in another unit", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          style="width: 200px;"
+          @inline={{true}}
+          @label="a long label"
+          @matchTriggerWidth={{true}}
+        >1</DMenu>
+      </template>
+    );
+
+    await open();
+    find(".fk-d-menu.-content").style.width = "200%";
+    window.dispatchEvent(new Event("resize"));
+    await settled();
+
+    assert.dom(".fk-d-menu.-content").hasStyle({ width: "200px" });
+  });
+
   test("delayed-hover opens menu after delay", async function (assert) {
     await render(
       <template>
