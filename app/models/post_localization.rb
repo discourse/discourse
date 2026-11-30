@@ -30,8 +30,10 @@ class PostLocalization < ActiveRecord::Base
     media = PostAnalyzer.new(raw, post.topic_id).embedded_media_keys
     return if media.size <= limit
 
-    post_media = PostAnalyzer.new(post.raw, post.topic_id).embedded_media_keys
-    errors.add(:base, I18n.t(:localization_adds_media)) if (media - post_media).any?
+    post_media = PostAnalyzer.new(post.raw, post.topic_id).embedded_media_keys.tally
+    return if media.tally.all? { |key, count| count <= post_media.fetch(key, 0) }
+
+    errors.add(:base, I18n.t(:localization_adds_media))
   end
 
   def trigger_saved_event

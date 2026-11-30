@@ -60,6 +60,14 @@ RSpec.describe PostLocalization do
       expect(localization).not_to be_valid
     end
 
+    it "rejects repeating the post's media beyond a new user's limit" do
+      localizer.update!(trust_level: TrustLevel[0])
+      SiteSetting.newuser_max_embedded_media = 1
+      localization.raw = "![a](#{original_image}) ![b](#{original_image})"
+
+      expect(localization).not_to be_valid
+    end
+
     it "allows new media within a new user's limit" do
       localizer.update!(trust_level: TrustLevel[0])
       SiteSetting.newuser_max_embedded_media = 1
