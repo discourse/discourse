@@ -199,7 +199,11 @@ class ReviewablesController < ApplicationController
       )
     raise Discourse::NotFound.new if reviewable.blank?
 
-    reviewable.perform(current_user, :delete, { guardian: @guardian })
+    begin
+      reviewable.perform(current_user, :delete, { guardian: @guardian })
+    rescue Reviewable::InvalidAction => e
+      raise Discourse::InvalidAccess.new(e.message)
+    end
 
     render json: success_json
   end

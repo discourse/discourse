@@ -3824,7 +3824,7 @@ RSpec.describe Guardian do
     end
 
     context "when attempting to destroy your own reviewable" do
-      it "returns true" do
+      it "returns true when pending" do
         queued_post = Fabricate(:reviewable_queued_post, target_created_by: user)
         env =
           create_request_env(path: "/review/#{queued_post.id}.json").merge(
@@ -3832,6 +3832,35 @@ RSpec.describe Guardian do
           )
         guardian = Guardian.new(user, ActionDispatch::Request.new(env))
         expect(guardian.can_delete_reviewable_queued_post?(queued_post)).to eq(true)
+      end
+
+      it "returns false when the queued post is not pending" do
+        env = create_request_env(path: "/review/1.json").merge({ "REQUEST_METHOD" => "DELETE" })
+        guardian = Guardian.new(user, ActionDispatch::Request.new(env))
+        queued_post = ReviewableQueuedPost.new(target_created_by_id: user.id)
+
+        %i[rejected approved ignored deleted].each do |status|
+          queued_post.status = Reviewable.statuses[status]
+          expect(guardian.can_delete_reviewable_queued_post?(queued_post)).to eq(false)
+        end
+      end
+    end
+
+    it "returns false for api requests from admins when the queued post is not pending" do
+      api_key = Fabricate(:api_key).key
+      opts = {
+        "HTTP_API_USERNAME" => admin.username,
+        "HTTP_API_KEY" => api_key,
+        "REQUEST_METHOD" => "DELETE",
+        "#{Auth::DefaultCurrentUserProvider::API_KEY_ENV}" => "foo",
+      }
+      env = create_request_env(path: "/review/1.json").merge(opts)
+      guardian = Guardian.new(admin, ActionDispatch::Request.new(env))
+      queued_post = ReviewableQueuedPost.new(created_by_id: user.id)
+
+      %i[rejected approved ignored deleted].each do |status|
+        queued_post.status = Reviewable.statuses[status]
+        expect(guardian.can_delete_reviewable_queued_post?(queued_post)).to eq(false)
       end
     end
   end
