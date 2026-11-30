@@ -1978,6 +1978,7 @@ content_localization:
     list_type: locale
     allow_any: false
     enum: "AllowedUserLocaleSiteSetting"
+    requires_confirmation: "simple"
     area: "localization"
   content_localization_enabled:
     client: true
