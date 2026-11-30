@@ -65,8 +65,6 @@ class DiscourseVipsWorker
         svg_dimensions(*arguments)
       when "gif-dimensions"
         gif_dimensions(*arguments)
-      when "heif-to-jpeg"
-        heif_to_jpeg(input_path: arguments[0], output_path: arguments[1], quality: arguments[2])
       when "png-to-jpeg"
         png_to_jpeg(input_path: arguments[0], output_path: arguments[1], quality: arguments[2])
       when "reencode-jpeg"
@@ -155,7 +153,6 @@ class DiscourseVipsWorker
             VipsForeignLoadPng
             VipsForeignLoadNsgif
             VipsForeignLoadWebp
-            VipsForeignLoadHeif
             VipsForeignLoadJxl
           ],
         )
@@ -184,7 +181,7 @@ class DiscourseVipsWorker
 
     def self.animated(input_path)
       new do
-        block_loaders(allowed: %w[VipsForeignLoadNsgif VipsForeignLoadWebp VipsForeignLoadHeif])
+        block_loaders(allowed: %w[VipsForeignLoadNsgif VipsForeignLoadWebp])
 
         begin
           image = Vips::Image.new_from_file(input_path, access: :sequential)
@@ -209,24 +206,6 @@ class DiscourseVipsWorker
       end
     end
     private_class_method :gif_dimensions
-
-    def self.heif_to_jpeg(input_path:, output_path:, quality:)
-      new do
-        block_loaders(allowed: %w[VipsForeignLoadHeif])
-
-        begin
-          save_jpeg(
-            Vips::Image.heifload(input_path, access: :sequential),
-            input_path:,
-            output_path:,
-            quality:,
-          )
-        rescue Vips::Error => error
-          raise InvalidImage, error.message
-        end
-      end
-    end
-    private_class_method :heif_to_jpeg
 
     def self.png_to_jpeg(input_path:, output_path:, quality:)
       new do
@@ -350,7 +329,6 @@ class DiscourseVipsWorker
           "png" => "VipsForeignLoadPng",
           "gif" => "VipsForeignLoadNsgif",
           "webp" => "VipsForeignLoadWebp",
-          "avif" => "VipsForeignLoadHeif",
         }
         allowed = loaders.values
         if !input_format.empty?

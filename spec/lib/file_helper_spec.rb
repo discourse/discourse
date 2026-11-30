@@ -107,7 +107,7 @@ RSpec.describe FileHelper do
     end
 
     describe "when max_file_size is exceeded" do
-      it "should return nil" do
+      it "returns nil" do
         tmpfile =
           FileHelper.download(
             "//eviltrout.com/trout.png",
@@ -137,7 +137,7 @@ RSpec.describe FileHelper do
     describe "when url is a jpeg" do
       let(:url) { "https://eviltrout.com/trout.jpg" }
 
-      it "should prioritize the content type returned by the response" do
+      it "prioritizes the content type returned by the response" do
         stub_request(:get, url).to_return(body: png, headers: { "content-type": "image/png" })
 
         tmpfile = FileHelper.download(url, max_file_size: 10_000, tmp_file_name: "trouttmp")
@@ -237,7 +237,6 @@ RSpec.describe FileHelper do
         expect(FileHelper.is_inline_safe?("photo.jpeg")).to eq(true)
         expect(FileHelper.is_inline_safe?("image.gif")).to eq(true)
         expect(FileHelper.is_inline_safe?("picture.webp")).to eq(true)
-        expect(FileHelper.is_inline_safe?("pic.avif")).to eq(true)
         expect(FileHelper.is_inline_safe?("icon.ico")).to eq(true)
       end
 
@@ -286,7 +285,7 @@ RSpec.describe FileHelper do
     describe ".inline_safe_files" do
       it "includes non-SVG images" do
         safe_files = FileHelper.inline_safe_files
-        expect(safe_files).to include("png", "jpg", "jpeg", "gif", "webp", "avif", "ico")
+        expect(safe_files).to include("png", "jpg", "jpeg", "gif", "webp", "ico")
       end
 
       it "includes PDF" do
