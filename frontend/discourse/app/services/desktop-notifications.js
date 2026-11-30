@@ -37,11 +37,7 @@ export default class DesktopNotificationsService extends Service {
     this.isEnabledBrowser = this.isGrantedPermission
       ? keyValueStore.getItem("notifications-disabled") === ENABLED
       : false;
-    this.isEnabledPush = this.currentUser
-      ? pushNotificationKeyValueStore.getItem(
-          pushNotificationUserSubscriptionKey(this.currentUser)
-        ) === SUBSCRIBED
-      : false;
+    this.isEnabledPush = this.isGrantedPermission && this.#hasStoredPushChoice;
   }
 
   get isNotSupported() {
@@ -90,6 +86,14 @@ export default class DesktopNotificationsService extends Service {
     );
   }
 
+  get #hasStoredPushChoice() {
+    return this.currentUser
+      ? pushNotificationKeyValueStore.getItem(
+          pushNotificationUserSubscriptionKey(this.currentUser)
+        ) === SUBSCRIBED
+      : false;
+  }
+
   setIsEnabledBrowser(value) {
     const status = value ? ENABLED : DISABLED;
     keyValueStore.setItem("notifications-disabled", status);
@@ -117,7 +121,8 @@ export default class DesktopNotificationsService extends Service {
     if (this.isEnabledBrowser) {
       this.setIsEnabledBrowser(false);
     }
-    if (this.isEnabledPush) {
+    // the stored choice outlives a lost permission and would bring push back
+    if (this.isEnabledPush || this.#hasStoredPushChoice) {
       await unsubscribePushNotification(this.currentUser, () => {
         this.setIsEnabledPush(false);
       });

@@ -537,6 +537,125 @@ RSpec.describe PushNotificationPusher do
 
         subscribe("https://push.attacker.test/1", send_confirmation: "true")
       end
+
+      it "pushes to the endpoint exactly as the browser registered it" do
+        endpoint = "https://wns2-par02p.notify.windows.com/w/?token=BQYAAAB%2bAbc%2fdef%3d%3d"
+        SiteSetting.push_notification_trusted_hosts = "notify.windows.com"
+        subscribe(endpoint)
+        WebPush.expects(:payload_send).with(has_entry(endpoint: endpoint))
+
+        execute_push
+      end
+
+      it "does not count re-registering an existing endpoint against the rate limit" do
+        RateLimiter.enable
+        subscribe("https://fcm.googleapis.com/fcm/send/boot")
+
+        (PushNotificationPusher::SUBSCRIBE_RATE_LIMIT_PER_HOUR + 1).times do
+          subscribe("https://fcm.googleapis.com/fcm/send/boot")
+        end
+
+        expect(user.push_subscriptions.count).to eq(1)
+      end
+
+      it "keeps the current owner when a takeover is rate limited" do
+        RateLimiter.enable
+        endpoint = "https://fcm.googleapis.com/fcm/send/shared"
+        owner = Fabricate(:user)
+        PushNotificationPusher.subscribe(
+          owner,
+          { endpoint: endpoint, keys: { p256dh: "p256dh", auth: "auth" } },
+          "false",
+          user_auth_token_id: UserAuthToken.generate!(user_id: owner.id).id,
+        )
+        PushNotificationPusher::SUBSCRIBE_RATE_LIMIT_PER_HOUR.times do |index|
+          subscribe("https://fcm.googleapis.com/fcm/send/#{index}")
+        end
+
+        expect { subscribe(endpoint) }.to raise_error(RateLimiter::LimitExceeded)
+        expect(owner.push_subscriptions.count).to eq(1)
+      end
+
+      it "binds a re-registered endpoint to the login that registered it" do
+        endpoint = "https://fcm.googleapis.com/fcm/send/token"
+        legacy =
+          PushSubscription.create!(
+            user:,
+            data: { endpoint:, keys: { p256dh: "p256dh", auth: "auth" } }.to_json,
+          )
+        expect(PushNotificationPusher.subscriptions(user)).to be_empty
+
+        subscribe(endpoint)
+
+        expect(legacy.reload.user_auth_token_id).to eq(user_auth_token_id)
+        expect(PushNotificationPusher.subscriptions(user)).to contain_exactly(legacy)
+      end
+
+      it "keeps error tracking when the owner re-registers the same endpoint" do
+        subscribe("https://fcm.googleapis.com/fcm/send/token")
+        user.push_subscriptions.sole.update!(error_count: 2, first_error_at: 3.days.ago)
+
+        subscribe("https://fcm.googleapis.com/fcm/send/token")
+
+        expect(user.push_subscriptions.sole.error_count).to eq(2)
+      end
+
+      it "lets a user and their anonymous persona share an endpoint" do
+        SiteSetting.allow_anonymous_mode = true
+        SiteSetting.anonymous_posting_allowed_groups = Group::AUTO_GROUPS[:everyone].to_s
+        endpoint = "https://fcm.googleapis.com/fcm/send/shared"
+        shadow = AnonymousShadowCreator.get(user)
+        stranger = Fabricate(:user)
+        params = { endpoint:, keys: { p256dh: "p256dh", auth: "auth" } }
+        token_for = ->(owner) { UserAuthToken.generate!(user_id: owner.id).id }
+
+        subscribe(endpoint)
+        PushNotificationPusher.subscribe(
+          shadow,
+          params,
+          "false",
+          user_auth_token_id: token_for.call(shadow),
+        )
+        expect(PushSubscription.with_endpoint(endpoint).pluck(:user_id)).to contain_exactly(
+          user.id,
+          shadow.id,
+        )
+
+        subscribe(endpoint)
+        expect(PushSubscription.with_endpoint(endpoint).pluck(:user_id)).to contain_exactly(
+          user.id,
+          shadow.id,
+        )
+
+        PushNotificationPusher.subscribe(
+          stranger,
+          params,
+          "false",
+          user_auth_token_id: token_for.call(stranger),
+        )
+        expect(PushSubscription.with_endpoint(endpoint).pluck(:user_id)).to eq([stranger.id])
+      end
+
+      it "starts error tracking afresh when another user takes over the endpoint" do
+        endpoint = "https://fcm.googleapis.com/fcm/send/shared"
+        PushSubscription.create!(
+          user: Fabricate(:user),
+          data: { endpoint: endpoint, keys: { p256dh: "old", auth: "old" } }.to_json,
+          error_count: 2,
+          first_error_at: 3.days.ago,
+        )
+
+        subscribe(endpoint)
+
+        expect(
+          PushSubscription.where("data::jsonb ->> 'endpoint' = ?", endpoint).sole,
+        ).to have_attributes(
+          user_id: user.id,
+          user_auth_token_id:,
+          error_count: 0,
+          first_error_at: nil,
+        )
+      end
     end
 
     describe "`watching_category_or_tag` notifications" do
@@ -605,5 +724,68 @@ RSpec.describe PushNotificationPusher do
         )
       end
     end
+  end
+end
+
+RSpec.describe PushNotificationPusher, ".subscribe" do
+  # each thread needs its own connection to hold a transaction open
+  self.use_transactional_tests = false
+
+  let!(:endpoint) { "https://fcm.googleapis.com/fcm/send/#{SecureRandom.hex}" }
+  let!(:first_user) { Fabricate(:user) }
+  let!(:second_user) { Fabricate(:user) }
+
+  after do
+    PushSubscription.where(user_id: [first_user.id, second_user.id]).delete_all
+    first_user.destroy!
+    second_user.destroy!
+  end
+
+  def subscribe(user)
+    PushNotificationPusher.subscribe(
+      user,
+      { endpoint: endpoint, keys: { p256dh: "p256dh", auth: "auth" } },
+      "false",
+      user_auth_token_id: UserAuthToken.generate!(user_id: user.id).id,
+    )
+  end
+
+  it "leaves the endpoint with a single account when two register it concurrently" do
+    first_subscribed = Queue.new
+    commit_first = Queue.new
+    second_done = Queue.new
+    ActiveRecord::Base.connection_pool.release_connection
+    threads = []
+
+    begin
+      # the controller registers inside the user's credential lock transaction
+      threads << Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          first_user.with_credential_lock do
+            subscribe(first_user)
+            first_subscribed << true
+            commit_first.pop(timeout: 5)
+          end
+        end
+      end
+      expect(first_subscribed.pop(timeout: 5)).to eq(true)
+
+      threads << Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          second_user.with_credential_lock { subscribe(second_user) }
+        end
+      ensure
+        second_done << true
+      end
+      second_done.pop(timeout: 1)
+    ensure
+      commit_first << true
+      threads.each do |thread|
+        thread.kill unless thread.join(5)
+        thread.join
+      end
+    end
+
+    expect(PushSubscription.with_endpoint(endpoint).pluck(:user_id)).to eq([second_user.id])
   end
 end
