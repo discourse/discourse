@@ -85,6 +85,7 @@ RSpec.describe PostValidator do
       Fabricate(:watched_word, word: "(?=blocked)", action: WatchedWord.actions[:require_approval])
 
       expect(edit("hello world", to: "hello blocked")).to be_present
+      expect(edit("hello approve", to: "hello approve blocked")).to be_present
     end
 
     it "accepts new posts, and edits from staff, bots, and in personal messages" do

@@ -276,14 +276,18 @@ class WordWatcher
   def adds_words_requiring_approval?(previous_text)
     return false if !requires_approval?
 
-    previous = self.class.new(previous_text)
-    return true if !previous.requires_approval?
-
-    (words_requiring_approval - previous.words_requiring_approval).any?
+    (words_requiring_approval - self.class.new(previous_text).words_requiring_approval).any?
   end
 
   def words_requiring_approval
-    word_matches_for_action?(:require_approval, all_matches: true).to_a.map(&:downcase)
+    self
+      .class
+      .regexps_for_action(:require_approval)
+      .to_h
+      .flat_map do |source, attrs|
+        regexp = Regexp.new(source, attrs[:case_sensitive] ? nil : Regexp::IGNORECASE)
+        @raw.to_enum(:scan, regexp).map { [source, $~[0].downcase] }
+      end
   end
 
   def should_flag?
