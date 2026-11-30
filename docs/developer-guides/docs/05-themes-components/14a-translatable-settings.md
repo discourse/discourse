@@ -85,6 +85,12 @@ In nested schemas, each object schema that contains a translatable field, or con
 ```yaml
 resource_sections:
   type: objects
+  default:
+    - translation_key: getting_started
+      title: Getting started
+      links:
+        - translation_key: guidelines
+          label: Community guidelines
   schema:
     name: section
     properties:
@@ -107,10 +113,10 @@ resource_sections:
               translatable: true
 ```
 
-A section with the key `getting_started` that contains a link with the key `guidelines` produces:
+This default produces:
 
-- `resource_sections.getting_started.title`
-- `resource_sections.getting_started.links.guidelines.label`
+- `resource_sections.getting_started.title` (“Getting started”)
+- `resource_sections.getting_started.links.guidelines.label` (“Community guidelines”)
 
 Because collection names are part of the key, separate collections can reuse the same `translation_key` values.
 
