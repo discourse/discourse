@@ -19,6 +19,7 @@ be:
       topic_not_found: "Тэма не знойдзена"
     oauth:
       approve: "Аўтарызаваць"
+      cancel: "Скасаваць"
   llms_txt:
     links:
       search:
@@ -494,6 +495,7 @@ be:
     admin_confirm:
       title: "Пацвярджэнне акаўнта адміністратара"
       grant: "Дараваць доступ адміністратара"
+      cancel: "Скасаваць"
       complete: "<b>%{target_username}</b> зараз адмін."
       back_to: "Вяртанне да %{title}"
   reviewable_score_types:
@@ -1970,8 +1972,6 @@ be:
         Сардэчна запрашаем у% {site_name}!Гэта сяброўскае напамін, каб актываваць свой рахунак.Націсніце на спасылку, каб пацвердзіць і актываваць новы рахунак:% {Base_url}
     suspicious_login:
       title: "Новы Лагін абвесткі"
-  page_forbidden:
-    page_title: "Доступ забаронены"
   page_not_found:
     title: "На жаль! Гэтая старонка не існуе або з'яўляецца прыватнай уласнасцю."
     see_more: "Больш"

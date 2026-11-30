@@ -20,8 +20,9 @@ pt:
     errors:
       topic_not_found: "Tópico não encontrado"
     oauth:
-      deny: "Rejeitar"
+      scope_ids: "Escopos"
       approve: "Autorizar"
+      cancel: "Cancelar"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -646,6 +647,7 @@ pt:
     admin_confirm:
       title: "Confirmar Conta de Administrador"
       grant: "Conceder Acesso de Administrador"
+      cancel: "Cancelar"
       complete: "<b>%{target_username}</b> é agora um administrador."
       back_to: "Voltar para %{title}"
   reviewable_score_types:
@@ -739,7 +741,6 @@ pt:
     otp_confirmation:
       confirm_title: Continuar para %{site_name}
       logging_in_as: Fazendo login como %{username}
-      confirm_button: Concluir o Login
     no_trust_level: "Desculpe, não tem o nível de confiança requerido para aceder à API de utilizador"
     generic_error: "Desculpe, nós não conseguimos gerar as chaves de API do utilizador, esta funcionalidade poderá estar desativada pela administração do site"
     scopes:
@@ -1859,8 +1860,6 @@ pt:
       subject_template: "Foi aprovado no %{site_name}!"
     post_approved:
       title: "A sua publicação foi aprovada"
-  page_forbidden:
-    page_title: "Acesso Negado"
   page_not_found:
     page_title: "Página Não Encontrada"
     title: "Oops! Essa página não existe or é privada."

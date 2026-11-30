@@ -20,8 +20,12 @@ he:
       draft_too_long: "הטיוטה ארוכה מדי"
       topic_not_found: "הנושא לא נמצא"
     oauth:
-      deny: "דחייה"
+      authorize_title_html: 'אישור של „%{client_name}”'
+      logged_in_as: "נכנסת בתור"
+      permissions_header_html: 'ההרשאה הזאת תאפשר ל־„%{client_name}” לבצע:'
+      scope_ids: "תחומים"
       approve: "אישור"
+      cancel: "ביטול"
   llms_txt:
     sections:
       optional: "רשות"
@@ -1093,6 +1097,7 @@ he:
       title: "אישור חשבון ניהול"
       description: "להעניק למשתמש <b>%{target_username} (%{target_email})</b> הרשאות ניהול?"
       grant: "הענקת גישת ניהול"
+      cancel: "ביטול"
       complete: "למשתמש <b>%{target_username}</b> יש כעת תפקיד ניהולי."
       back_to: "חזרה אל %{title}"
   reviewable_score_types:
@@ -1259,7 +1264,6 @@ he:
     otp_confirmation:
       confirm_title: להמשיך אל %{site_name}
       logging_in_as: כניסה למערכת בתור %{username}
-      confirm_button: סיום הכניסה
     no_trust_level: "אין לך את דרגת האמון הנדרשת כדי לגשת ל־API של המשתמשים, סליחה"
     generic_error: "לא הצלחנו לייצר את מפתחות ה־API של המשתמש, ייתכן שיכולת זו הושבתה על ידי הנהלת האתר, עמך הסליחה"
     scopes:
@@ -4222,7 +4226,6 @@ he:
 
         זו הודעה אוטומטית מהאתר %{site_name} שנשלחה כדי להודיע לך ש[ההודעה שלך] (%{base_url}%{post_url}) אושרה.
   page_forbidden:
-    page_title: "גישה נדחתה"
     title: "אופס! זה עמוד פרטי."
   site_setting_missing: "יש להגדיר את ההגדרה `%{name}` באתר."
   page_not_found:
@@ -4692,7 +4695,6 @@ he:
     acknowledgement: "אם קיים חשבון ניהול עם כתובת הדוא״ל %{email}, תתקבל אצל הודעה עם קישור לכניסה."
     email_input: "דוא״ל של המנהל"
     submit_button: "שליחת דוא״ל"
-    safe_mode: "מצב בטוח: השבתת כל ערכות העיצוב/תוספים בעת כניסה"
   performance_report:
     initial_post_raw: נושא זה כולל דוחות פעילות יומיים עבור האתר שלך.
     initial_topic_title: דוחות פעילות לאתר

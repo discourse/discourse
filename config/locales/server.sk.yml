@@ -22,8 +22,9 @@ sk:
       draft_too_long: "Koncept je príliš dlhý"
       topic_not_found: "Téma sa nenašla"
     oauth:
-      deny: "Odmietnuť"
+      scope_ids: "Rozsahy"
       approve: "Autorizovať"
+      cancel: "Zrušiť"
   llms_txt:
     sections:
       optional: "Voliteľné"
@@ -1165,6 +1166,7 @@ sk:
       title: "Potvrď admin účet"
       description: "Naozaj chcete, aby <b>%{target_username} (%{target_email})</b> bol správcom?"
       grant: "Udelenie prístupu administrátora"
+      cancel: "Zrušiť"
       complete: "<b>%{target_username}</b> je teraz administrátorom."
       back_to: "Vráť sa na %{title}"
   reviewable_score_types:
@@ -1326,7 +1328,6 @@ sk:
     otp_confirmation:
       confirm_title: Pokračujte na %{site_name}
       logging_in_as: Prihlásenie ako %{username}
-      confirm_button: Dokončiť prihlásenie
     no_trust_level: "Ľutujeme, nemáte dostatočný stupeň dôvery na prístup k používateľskému API"
     generic_error: "Ľutujeme, nie je možné vystaviť používateľský API kľúč, táto možnosť môže byť vypnutá administrátorom."
     scopes:
@@ -4199,7 +4200,6 @@ sk:
 
         Toto je automatická správa od používateľa %{site_name} , ktorou vás informujeme, že [váš príspevok](%{base_url}%{post_url}) bol schválený.
   page_forbidden:
-    page_title: "Prístup zamietnutý"
     title: "Ups! Táto stránka je súkromná."
   site_setting_missing: "`%{name}` je potrebné nastaviť nastavenie stránky."
   page_not_found:
@@ -4658,7 +4658,6 @@ sk:
     acknowledgement: "Ak existuje konto správcu s e-mailovou adresou %{email} , dostanete e-mail s odkazom na prihlásenie."
     email_input: "Email administrátora"
     submit_button: "Poslať email"
-    safe_mode: "Bezpečný režim: pri prihlásení zakážte všetky témy/pluginy"
   performance_report:
     initial_post_raw: Táto téma obsahuje denné reporty rýchlosti Vašich stránok.
     initial_topic_title: Reporty rýchlosti stránok

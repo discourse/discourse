@@ -19,8 +19,12 @@ ur:
       category_not_found: "زُمرہ نہیں ملا"
       topic_not_found: "موضوع نہیں ملا"
     oauth:
-      deny: "انکار"
+      authorize_title_html: '"%{client_name} " کو مجاز بنائیں'
+      logged_in_as: "کے بطور لاگ ان"
+      permissions_header_html: 'یہ "%{client_name}" کو اجازت دے گا:'
+      scope_ids: "اسکوپس"
       approve: "مجاز بنائیں"
+      cancel: "منسوخ کریں"
   llms_txt:
     sections:
       optional: "اختیاری"
@@ -823,6 +827,7 @@ ur:
       title: "منتظم اکاؤنٹ کی تصدیق کریں"
       description: "کیا آپ واقعی <b>%{target_username} (%{target_email})</b> کو منتظم بنانا چاہتے ہیں؟"
       grant: "منتظم رسائی فراہم کریں"
+      cancel: "منسوخ کریں"
       complete: "<b>%{target_username}</b> اب ایک ایڈمِنِسٹریٹر ہے۔"
       back_to: "%{title} پر واپس جائیں"
   reviewable_score_types:
@@ -972,7 +977,6 @@ ur:
     otp_confirmation:
       confirm_title: '%{site_name} پر جاری رکھیں'
       logging_in_as: '%{username} کے طور پر لاگ اِن کیا جائے'
-      confirm_button: لاگ اِن مکمل کریں
     no_trust_level: "معذرت، آپ کے پاس رکن API تک رسائی کے لیے مطلوبہ فعالیت کا درجہ نہیں ہے۔"
     generic_error: "معذرت، ہم رکن API کیز جاری کرنے سے قاصر ہیں، یہ ترتیب فورم کے منتظم کی طرف سے غیر فعال ہوسکتی ہے"
     scopes:
@@ -3134,8 +3138,6 @@ ur:
       title: "نیا لاگ اِن انتباہ"
     post_approved:
       title: "آپ کی پوسٹ منظور ہو گئی تھی"
-  page_forbidden:
-    page_title: "رسائی سے اِنکار کر دیا گیا"
   page_not_found:
     page_title: "صفحہ نہیں ملا"
     title: "افوہ! وہ صفحہ موجود نہیں یا ذاتی ہے۔"

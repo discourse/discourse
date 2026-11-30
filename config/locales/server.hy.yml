@@ -19,8 +19,8 @@ hy:
       category_not_found: "Կատեգորիան չի գտնվել"
       topic_not_found: "Թեման չի գտնվել"
     oauth:
-      deny: "Մերժել"
       approve: "Նույնականացնել"
+      cancel: "Չեղարկել"
   llms_txt:
     sections:
       optional: "Ընտրովի"
@@ -603,6 +603,7 @@ hy:
     admin_confirm:
       title: "Հաստատել Ադմինի Հաշիվը"
       grant: "Շնորհել Ադմինի Հասանելիություն"
+      cancel: "Չեղարկել"
       complete: "<b>%{target_username}</b>-ը այժմ ադմինիստրատոր է:"
       back_to: "Վերադառնալ դեպի %{title}"
   reviewable_score_types:
@@ -717,7 +718,6 @@ hy:
     otp_confirmation:
       confirm_title: Շարունակել դեպի %{site_name}
       logging_in_as: Մուտք գործել որպես %{username}
-      confirm_button: Ավարտել Մուտքը
     no_trust_level: "Ներողություն, Դուք չունեք օգտատիրոջ API -ի համար պահանջվող վստահության մակարդակը "
     generic_error: "Ներողություն, մենք չկարողացանք թողարկել օգտատիրոջ API key-եր, հնարավոր է՝ այս հատկանիշը անջատված է կայքի ադմինի կողմից:"
     scopes:
@@ -2458,8 +2458,6 @@ hy:
       title: "Նոր Մուտքի Զգուշացում"
     post_approved:
       title: "Ձեր գրառումը հաստատված է"
-  page_forbidden:
-    page_title: "Մուտքը մերժված է"
   page_not_found:
     page_title: "Էջը Չի Գտնվել"
     title: "Օյ! Այդ էջը գոյություն չունի կամ մասնավոր է:"

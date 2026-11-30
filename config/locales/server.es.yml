@@ -25,9 +25,13 @@ es:
       topic_not_found: "Tema no encontrado"
       user_not_found: "Usuario no encontrado"
     oauth:
+      authorize_title_html: 'Autorizar a «%{client_name}»'
+      logged_in_as: "Sesión iniciada como"
+      permissions_header_html: 'Esto permitirá a «%{client_name}» hacer lo siguiente:'
       resource: "Servidor MCP"
-      deny: "Denegar"
+      scope_ids: "Ámbitos"
       approve: "Autorizar"
+      cancel: "Cancelar"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -1039,6 +1043,7 @@ es:
       title: "Confirmar cuenta de administrador"
       description: "¿Seguro que quieres convertir a <b>%{target_username} (%{target_email})</b> en administrador?"
       grant: "Conceder acceso de administrador"
+      cancel: "Cancelar"
       complete: "<b>%{target_username}</b> ahora es un administrador."
       back_to: "Volver a %{title}"
   reviewable_score_types:
@@ -1211,7 +1216,6 @@ es:
     otp_confirmation:
       confirm_title: Continuar a %{site_name}
       logging_in_as: Iniciando sesión como %{username}
-      confirm_button: Finalizar inicio de sesión
     no_trust_level: "Lo sentimos, no tienes el nivel de confianza requerido para acceder a la API de usuario"
     generic_error: "Lo sentimos, no pudimos emitir claves API de usuario, esta funcionalidad podría haber sido desactivada por el administrador del sitio"
     scopes:
@@ -4228,7 +4232,6 @@ es:
 
         Esto es un mensaje automático de %{site_name} para hacerte saber que [tu publicación](%{base_url}%{post_url}) ha sido aprobada.
   page_forbidden:
-    page_title: "Acceso denegado"
     title: "¡Ups! Esa página es privada."
   site_setting_missing: "Debes rellenar el ajuste «%{name}»."
   page_not_found:
@@ -4700,7 +4703,6 @@ es:
     acknowledgement: "Si existe una cuenta de administrador con la dirección de correo electrónico %{email}, recibirás un correo con un enlace para iniciar sesión."
     email_input: "Correo electrónico de administrador"
     submit_button: "Enviar correo electrónico"
-    safe_mode: "Modo seguro: desactivar todos los temas y plugins al iniciar sesión"
   performance_report:
     initial_post_raw: Este tema contiene informes diarios sobre el rendimiento de tu sito.
     initial_topic_title: Informe sobre el rendimiento del sitio

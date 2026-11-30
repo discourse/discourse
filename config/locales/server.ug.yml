@@ -21,8 +21,9 @@ ug:
       post_not_found: "يازما تېپىلمىدى"
       topic_not_found: "تېما تېپىلمىدى"
     oauth:
-      deny: "رەت قىل"
+      scope_ids: "دائىرىسى"
       approve: "دەلىللە"
+      cancel: "ۋاز كەچ"
   llms_txt:
     sections:
       optional: "تاللاشچان"
@@ -1010,6 +1011,7 @@ ug:
       title: "باشقۇرغۇچى ھېساباتىنى جەزملە"
       description: "راستتىنلا <b>%{target_username} (%{target_email})</b> نى باشقۇرغۇچى قىلىپ تەڭشەمسىز؟"
       grant: "باشقۇرغۇچى ئىجازىتى بېرىش"
+      cancel: "ۋاز كەچ"
       complete: "<b>%{target_username}</b> ھازىر باشقۇرغۇچى."
       back_to: "%{title} غا قايت"
   reviewable_score_types:
@@ -1171,7 +1173,6 @@ ug:
     otp_confirmation:
       confirm_title: '%{site_name} زىيارىتىنى داۋاملاشتۇرىدۇ'
       logging_in_as: '%{username} تىزىمغا كىرىدۇ'
-      confirm_button: تىزىمغا كىرىش تامام
     no_trust_level: "كەچۈرۈڭ، ئىشلەتكۈچى API نى زىيارەت قىلىشقا يېتەرلىك تەلەپتىكى ئىشەنچ دەرىجىڭىز يوق"
     generic_error: "كەچۈرۈڭ، ئىشلەتكۈچى API شىفىرلىق ئاچقۇچنى تارقىتالمايمىز، بۇ ئىقتىدارنى تور بېكەت باشقۇرغۇچى چەكلىگەن بولۇشى مۇمكىن."
     scopes:
@@ -3940,7 +3941,6 @@ ug:
 
         بۇ %{site_name} سىزگە ئاپتوماتىك يوللىغان ئېلخەت، [يازمىڭىز] (%{base_url}%{post_url}) نىڭ تەستىقلانغانلىقىنى ئۇقتۇرىدۇ.
   page_forbidden:
-    page_title: "زىيارەت رەت قىلىندى"
     title: "ئاپلا! ئۇ شەخسىي بەت."
   site_setting_missing: "بېكەت تەڭشىكىدە «%{name}» تەڭشىلىشى كېرەك."
   page_not_found:
@@ -4398,7 +4398,6 @@ ug:
   admin_login:
     email_input: "باشقۇرغۇچى ئېلخىتى"
     submit_button: "ئېلخەت يوللا"
-    safe_mode: "بىخەتەر ھالەت: تىزىمغا كىرگەندە بارلىق ئۆرنەك/ قىستۇرما چەكلىنىدۇ"
   performance_report:
     initial_post_raw: بۇ تېمىدا تور بېكىتىڭىزنىڭ كۈندىلىك ئۈنۈم دوكلاتى بار.
     initial_topic_title: تور بېكەت ئۈنۈم دوكلاتى

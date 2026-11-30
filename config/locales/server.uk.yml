@@ -217,29 +217,13 @@ uk:
       user_not_found: "Користувача не знайдено"
       user_update_required: "Надайте принаймні одне поле профілю для оновлення"
     oauth:
-      authorize_title: "Авторизувати клієнта MCP"
-      client_request: "%{client_name} запитує доступ до %{site_name}."
-      client_id: "Ідентифікатор клієнта"
-      redirect_uri: "URI перенаправлення"
+      authorize_title_html: 'Авторизувати "%{client_name}"'
+      logged_in_as: "Увійшов як"
+      permissions_header_html: 'Це дозволить "%{client_name}" до:'
       resource: "Сервер MCP"
-      requested_permission_count:
-        one: "%{client_name} запросив %{count} дозвіл."
-        few: "%{client_name} запросив %{count} дозволи."
-        many: "%{client_name} запросив %{count} дозволів."
-        other: "%{client_name} запросив %{count} дозволів."
-      eligible_permission_count:
-        one: "Ваш обліковий запис має право у %{count} програмі."
-        few: "Ваш обліковий запис має права у %{count} програмах."
-        many: "Ваш обліковий запис має права у %{count} програмах."
-        other: "Ваш обліковий запис має права у %{count} програмах."
-      granted_permissions:
-        one: "Буде надано наступний дозвіл"
-        few: "Буде надано наступні дозволи"
-        many: "Буде надано наступні дозволи"
-        other: "Буде надано наступні дозволи"
-      guardian_notice: "Клієнт діє як ваш обліковий запис і залишається підпорядкованим вашим звичайним дозволам Discourse."
-      deny: "Відмовити"
+      scope_ids: "Області використання"
       approve: "Авторизувати"
+      cancel: "Скасувати"
     admin:
       site_enabled: "Увімкнути налаштування сайту сервера MCP"
       primitives_enabled: "Увімкніть принаймні один примітив у розділі \"Можливості\""
@@ -1538,6 +1522,7 @@ uk:
       title: "Підтвердьте обліковий запис Адміністратора"
       description: "Ви впевнені, що хочете, щоб <b>%{target_username} (%{target_email})</b> став адміністратором?"
       grant: "Надати Доступ Адміністратора"
+      cancel: "Скасувати"
       complete: "<b>%{target_username}</b> тепер адміністратор."
       back_to: "Повернутися до %{title}"
   reviewable_score_types:
@@ -1713,7 +1698,6 @@ uk:
     otp_confirmation:
       confirm_title: Продовжити у %{site_name}
       logging_in_as: Увійти як %{username}
-      confirm_button: Завершити авторизацію
     no_trust_level: "На жаль, ви не володієте необхідним рівнем довіри для доступу до API"
     generic_error: "На жаль, ми не можемо видавати користувачам ключі API, цю функцію може вимкнути адміністратор сайту"
     scopes:
@@ -5336,7 +5320,6 @@ uk:
 
         Це автоматичне повідомлення від %{site_name}, щоб повідомити вам, що [ваш допис](%{base_url}%{post_url}) було схвалено.
   page_forbidden:
-    page_title: "Відмовлено в доступі"
     title: "Ой! Це приватна сторінка."
   site_setting_missing: "`%{name}` параметр сайту має бути встановленим."
   page_not_found:
@@ -5822,7 +5805,6 @@ uk:
     acknowledgement: "Якщо обліковий запис адміністратора з електронною адресою %{email} існує, ви отримаєте лист із посиланням для входу."
     email_input: "Електронна пошта Адміністратора"
     submit_button: "Надіслати ел. листа"
-    safe_mode: "Безпечний режим: вимкнути усі теми/втулки під час входу"
   performance_report:
     initial_post_raw: Ця тема включає щоденні звіти про ефективність вашого сайту.
     initial_topic_title: Звіти про роботу сайту
