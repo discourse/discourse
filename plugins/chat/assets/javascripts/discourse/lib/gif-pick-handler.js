@@ -31,6 +31,10 @@ export function buildChatPickerSelectHandler({ api, composer, currentUser }) {
       return;
     }
 
+    if (composer.sendPickedGif) {
+      return composer.sendPickedGif(value);
+    }
+
     return buildGifPickHandler({
       api,
       draft: composer.draft,
