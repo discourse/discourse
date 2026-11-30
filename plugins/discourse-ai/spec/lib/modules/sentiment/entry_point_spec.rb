@@ -32,6 +32,41 @@ RSpec.describe DiscourseAi::Sentiment::EntryPoint do
         ).by(1)
       end
 
+      shared_examples "skipping ineligible edited posts" do |setting|
+        before do
+          SiteSetting.ai_sentiment_enabled = false
+          SiteSetting.ai_sentiment_emotion_enabled = false
+          SiteSetting.public_send("#{setting}=", true)
+        end
+
+        it "does not queue analysis when a private message is edited" do
+          private_post = Fabricate(:private_message_post)
+
+          expect {
+            PostRevisor.new(private_post).revise!(private_post.user, raw: "Edited private content")
+          }.not_to change(Jobs::PostSentimentAnalysis.jobs, :size)
+        end
+
+        it "does not queue analysis when the edited post has no topic" do
+          revisor.revise!(user, raw: "Edited public content")
+          post.update_column(:topic_id, -1)
+          post.reload
+
+          expect { DiscourseEvent.trigger(:post_edited, post, false, revisor) }.not_to change(
+            Jobs::PostSentimentAnalysis.jobs,
+            :size,
+          )
+        end
+      end
+
+      context "with only sentiment enabled" do
+        include_examples "skipping ineligible edited posts", :ai_sentiment_enabled
+      end
+
+      context "with only emotion enabled" do
+        include_examples "skipping ineligible edited posts", :ai_sentiment_emotion_enabled
+      end
+
       it "does nothing if sentiment analysis is disabled" do
         SiteSetting.ai_sentiment_enabled = false
 
