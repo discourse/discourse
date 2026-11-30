@@ -10,6 +10,7 @@ import type { TrustedHTML } from "@ember/template";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier as modifierFn } from "ember-modifier";
 import htmlClass from "discourse/helpers/html-class";
+import EscapeLayer from "discourse/lib/-internals/escape-layer";
 import { waitForAnimationEnd } from "discourse/lib/animation-utils";
 import { lock, unlock } from "discourse/lib/body-scroll-lock";
 import {
@@ -222,6 +223,7 @@ export default class DModal extends Component<DModalSignature> {
       }
     };
   });
+  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden);
   #modalContainerElement?: HTMLElement;
   #lockedScrollY?: number;
   @tracked _wrapperElement?: HTMLElement;
@@ -405,6 +407,10 @@ export default class DModal extends Component<DModalSignature> {
   @action
   handleDocumentKeydown(event: KeyboardEvent) {
     if (this.args.hidden) {
+      return;
+    }
+
+    if (event.key === "Escape" && !this.#escapeLayer.isTop(event)) {
       return;
     }
 
