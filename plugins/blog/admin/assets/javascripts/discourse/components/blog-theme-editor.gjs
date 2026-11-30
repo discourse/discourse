@@ -428,10 +428,6 @@ export default class BlogThemeEditor extends Component {
 
     const view = this.#templateView;
     if (view?.dom.isConnected) {
-      if (view.state.readOnly) {
-        return;
-      }
-
       let edit;
       if (this.#templateFocused) {
         edit = view.state.replaceSelection(variable.snippet);

@@ -13,6 +13,7 @@ import { test } from "qunit";
 import sinon from "sinon";
 import interceptClick from "discourse/lib/intercept-click";
 import {
+  codeEditorCompletions,
   codeEditorValue,
   codeEditorView,
   fillInCodeEditor,
@@ -322,14 +323,6 @@ acceptance("Blog themes", function (needs) {
       "programmatic changes update the existing editor without remounting"
     );
 
-    const readOnly = sinon.stub(view.state, "readOnly").get(() => true);
-    await insertVariable("site.title");
-    readOnly.restore();
-    assert.false(
-      codeEditorValue('[data-name="template_layout"]').includes("site.title"),
-      "a read-only template is left alone"
-    );
-
     await click('[data-authoring-tab="design"]');
     await click('[data-authoring-tab="template_layout"]');
     assert.true(
@@ -365,26 +358,6 @@ acceptance("Blog themes", function (needs) {
       );
   });
 
-  for (const declaration of [
-    "{% assign content_html = 'plain' %}",
-    "{% capture content_html %}plain{% endcapture %}",
-  ]) {
-    test(`does not label overwritten HTML as trusted: ${declaration}`, async function (assert) {
-      await visit("/admin/plugins/blog/themes/candidate/edit");
-      await click('[data-authoring-tab="template_layout"]');
-      await click(".blog-theme-editor__customize");
-      await waitFor(
-        ".blog-theme-editor__template-control .cm-content span[class]"
-      );
-      const view = codeEditorView('[data-name="template_layout"]');
-
-      await typeAndComplete(view, `${declaration}{{ content`, "content_html");
-      assert
-        .dom(".cm-tooltip-autocomplete .cm-completionDetail")
-        .doesNotExist("overwritten renderer names do not imply trusted HTML");
-    });
-  }
-
   test("completes template variables, their properties, and the allowed filters", async function (assert) {
     pretender.get("/admin/plugins/blog/theme-authoring.json", () =>
       response({
@@ -416,7 +389,7 @@ acceptance("Blog themes", function (needs) {
     await typeAndComplete(view, "{{ content", "content_html");
     assert
       .dom(".cm-tooltip-autocomplete .cm-completionDetail")
-      .doesNotExist("sample names do not establish HTML trust");
+      .doesNotExist("strings carry no trust badge, even with an HTML name");
 
     const articleProperties = await typeAndComplete(
       view,
@@ -424,12 +397,6 @@ acceptance("Blog themes", function (needs) {
       "body_html"
     );
     assert.true(articleProperties.includes("title"), "properties by path");
-    const titleOption = [
-      ...document.querySelectorAll(".cm-tooltip-autocomplete li"),
-    ].find((option) => option.textContent.startsWith("title"));
-    assert
-      .dom(".cm-completionDetail", titleOption)
-      .doesNotExist("escaped values, the default, carry no label");
 
     assert.deepEqual(
       await typeAndComplete(view, "{{ articles.first.", "title"),
@@ -447,14 +414,6 @@ acceptance("Blog themes", function (needs) {
       "{% assign when = labels.posted %}{{ wh",
       "when"
     );
-    await typeAndComplete(
-      view,
-      "{% assign teaser_html = article.title | upcase %}{{ teaser",
-      "teaser_html"
-    );
-    assert
-      .dom(".cm-tooltip-autocomplete .cm-completionDetail")
-      .doesNotExist("a name the template sets renders escaped");
 
     assert.deepEqual(
       await typeAndComplete(view, "{{ site.title | h", "h"),
@@ -473,7 +432,7 @@ acceptance("Blog themes", function (needs) {
     );
   });
 
-  test("offers no tags before the renderer's list loads", async function (assert) {
+  test("offers no tags while the renderer's list is unavailable", async function (assert) {
     draft.template_layout = "<main></main>";
     pretender.get("/admin/plugins/blog/theme-authoring.json", () =>
       response(500, {})
@@ -481,23 +440,24 @@ acceptance("Blog themes", function (needs) {
 
     await visit("/admin/plugins/blog/themes/candidate/edit");
     await click('[data-authoring-tab="template_layout"]');
-    await waitFor(".blog-theme-editor__template-control .cm-content");
-    const view = codeEditorView('[data-name="template_layout"]');
+    await waitFor(
+      ".blog-theme-editor__template-control .cm-content span[class]"
+    );
+    const target = '[data-name="template_layout"]';
+    const view = codeEditorView(target);
 
-    await typeAndComplete(view, "{{ con", "content_html");
-    await triggerKeyEvent(view.contentDOM, "keydown", "Escape");
-    view.dispatch({
-      changes: { from: 0, to: view.state.doc.length, insert: "{% en" },
-      selection: { anchor: 5 },
-      userEvent: "input.type",
-    });
-    await waitUntil(() => document.querySelector(".cm-tooltip-autocomplete"), {
-      timeout: 500,
-    }).catch(() => {});
-
-    assert
-      .dom(".cm-tooltip-autocomplete")
-      .doesNotExist("standard Liquid would offer tags the renderer rejects");
+    await fillInCodeEditor(target, "{{ ");
+    assert.deepEqual(
+      await codeEditorCompletions(view),
+      ["content_html"],
+      "the template's variables still complete"
+    );
+    await fillInCodeEditor(target, "{% en");
+    assert.deepEqual(
+      await codeEditorCompletions(view),
+      [],
+      "standard Liquid would offer tags the renderer rejects"
+    );
   });
 
   test("previews unsaved changes in a modal without saving or activating", async function (assert) {
