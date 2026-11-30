@@ -47,8 +47,13 @@ describe "Admin User Page" do
     fab!(:another_mod) { Fabricate(:moderator, ip_address: user.ip_address) }
     fab!(:another_admin) { Fabricate(:admin, ip_address: user.ip_address) }
 
-    it "can list accounts with identical IPs" do
+    it "shows the username, moderation buttons, and same-IP accounts before granting moderation" do
       admin_user_page.visit(user)
+
+      expect(page).to have_css(".display-row.username")
+      expect(page.title).to eq("#{user.username} - Users - Admin - Discourse")
+      expect(admin_user_page).to have_suspend_button
+      expect(admin_user_page).to have_silence_button
 
       find(".ip-lookup-trigger").click
 
@@ -58,17 +63,10 @@ describe "Admin User Page" do
       expect(table).to have_content(similar_user.username)
       expect(table).to have_content(another_mod.username)
       expect(table).to have_content(another_admin.username)
-    end
 
-    it "displays the suspend and silence buttons" do
-      admin_user_page.visit(user)
-
-      expect(admin_user_page).to have_suspend_button
-      expect(admin_user_page).to have_silence_button
-    end
-
-    it "asks for confirmation before granting moderation" do
-      admin_user_page.visit(user)
+      # Close the lookup before opening the confirmation on the same profile.
+      find(".ip-lookup-trigger[aria-expanded='true']").click
+      expect(page).to have_no_css(".other-accounts table")
 
       dialog = PageObjects::Components::Dialog.new
 
@@ -85,13 +83,6 @@ describe "Admin User Page" do
       dialog.click_yes
       expect(page).to have_no_css(".btn.grant-moderation")
       expect(user.reload.moderator).to eq(true)
-    end
-
-    it "displays username in the title" do
-      admin_user_page.visit(user)
-
-      expect(page).to have_css(".display-row.username")
-      expect(page.title).to eq("#{user.username} - Users - Admin - Discourse")
     end
 
     describe "the upcoming changes section" do

@@ -22,16 +22,12 @@ describe "Discourse Livestream - Topic Livestream - Mobile - Authenticated", mob
       expect(topic_page).not_to have_css(".livestream-header-icon")
     end
 
-    it "displays the livestream chat icon on livestream topics" do
+    it "shows the livestream icon and opens a chat preview when tapped" do
       topic_livestream.create_livestream_event_topic(composer, topic_page)
 
       expect(topic_page).to have_css(".chat-header-icon")
 
       expect(topic_page).to have_css(".livestream-header-icon")
-    end
-
-    it "opens the chat channel and displays the preview after clicking the header icon" do
-      topic_livestream.create_livestream_event_topic(composer, topic_page)
 
       find(".livestream-header-icon").click
       expect(topic_page).to have_css("#custom-chat-container")
