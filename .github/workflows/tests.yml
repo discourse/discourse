@@ -25,7 +25,15 @@ jobs:
   build:
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
     name: ${{ (matrix.target == 'core-plugins' && 'plugins (core)') || (matrix.target == 'official-plugins' && 'plugins (official)') || (matrix.target == 'chat' && 'plugins (chat)') || matrix.target }} ${{ matrix.build_type }}
-    runs-on: ${{ github.repository_owner == 'discourse' && 'cdck-linux-8-core' || 'ubuntu-latest' }}
+    runs-on: >-
+      ${{
+        github.repository_owner == 'discourse' && (
+          matrix.build_type == 'system' && (matrix.target == 'core' || matrix.target == 'core-plugins' || matrix.target == 'official-plugins')
+          && 'cdck-linux-16-core'
+          || 'cdck-linux-8-core'
+        )
+        || 'ubuntu-latest'
+      }}
     container: discourse/discourse_test:release
     services:
       minio:
