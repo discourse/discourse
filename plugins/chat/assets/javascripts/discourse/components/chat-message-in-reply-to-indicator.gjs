@@ -37,7 +37,7 @@ export default class ChatMessageInReplyToIndicator extends Component {
         @models={{this.link.model}}
         @route={{this.link.route}}
       >
-        {{dIcon "share" title="chat.in_reply_to"}}
+        {{dIcon "reply" title="chat.in_reply_to"}}
 
         {{#if @message.inReplyTo.chatWebhookEvent.emoji}}
           <ChatEmojiAvatar

@@ -656,6 +656,9 @@ en:
         unknown_post: "post"
       tool_errors:
         invocation_limit_reached: "This tool has reached its configured invocation limit. Use the evidence already gathered."
+        approval_limit_reached:
+          one: "This change was not queued, because only %{count} change can be queued for approval per request. Tell the administrator which requested changes are left, and ask them to request those again after reviewing the queued ones."
+          other: "This change was not queued, because only %{count} changes can be queued for approval per request. Tell the administrator which requested changes are left, and ask them to request those again after reviewing the queued ones."
       subagent_errors:
         invalid_agent: "The requested subagent is invalid."
         invalid_prompt: "The delegated prompt is required."
@@ -762,14 +765,15 @@ en:
         category_change: "Changing `%{field}` from %{before} → %{after}"
         category_group_access_label: "%{group}:"
         category_access_levels:
-          full: "Create, reply, see"
-          create_post: "Reply, see"
-          readonly: "See"
+          full: "Can create topics, reply and see"
+          create_post: "Can reply and see"
+          readonly: "Can see"
           none: "No access"
         category_group_access_change: "Changing `%{group}` from %{before} → %{after}"
         category_permissions_question: "Do you want to change who can access this category?"
-        category_make_private_question: "Do you want to make this category private?"
-        category_becomes_private: "The category becomes private. Only the listed groups and administrators will be able to see it."
+        category_make_private_for_groups_question: "Only %{groups} will be able to see this category. Do you want to make it private?"
+        category_administrators: "administrators"
+        category_make_public_question: "Everyone will be able to see this category. Do you want to make it public?"
         delete_category_title: "Delete category: %{category}"
         delete_category_details: "Permanently deletes this empty category. This can't be undone."
         delete_category_question: "Do you want to delete this category?"

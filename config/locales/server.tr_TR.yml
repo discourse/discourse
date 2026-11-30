@@ -25,9 +25,13 @@ tr_TR:
       topic_not_found: "Konu bulunamadı."
       user_not_found: "Kullanıcı bulunamadı"
     oauth:
+      authorize_title_html: '"%{client_name}" için yetkilendirme'
+      logged_in_as: "olarak oturum açıldı"
+      permissions_header_html: 'Bu, "%{client_name}"in şunları yapmasına olanak tanıyacaktır:'
       resource: "MCP sunucusu"
-      deny: "Reddet"
+      scope_ids: "Kapsamlar"
       approve: "Yetkilendir"
+      cancel: "İptal et"
   llms_txt:
     sections:
       optional: "İsteğe bağlı"
@@ -1044,6 +1048,7 @@ tr_TR:
       title: "Yönetici Hesabını Onayla"
       description: "<b>%{target_username} (%{target_email})</b> adlı kullanıcının yönetici olmasını istediğinizden emin misiniz?"
       grant: "Yönetici Erişimi Ver"
+      cancel: "İptal et"
       complete: "<b>%{target_username}</b> artık bir yönetici."
       back_to: "%{title} başlığına dön"
   reviewable_score_types:
@@ -1216,7 +1221,6 @@ tr_TR:
     otp_confirmation:
       confirm_title: '%{site_name} adresine devam edin'
       logging_in_as: '%{username} olarak giriş yapılıyor'
-      confirm_button: Giriş yapmayı bitir
     no_trust_level: "Üzgünüz, kullanıcı API'sine erişmek için gerekli güven seviyesine sahip değilsiniz"
     generic_error: "Üzgünüz, kullanıcı API anahtarları veremiyoruz, bu özellik site yöneticisi tarafından devre dışı bırakılmış olabilir"
     scopes:
@@ -4282,7 +4286,6 @@ tr_TR:
 
         Bu, [gönderinizin](%{base_url}%{post_url}) onaylandığını bildirmek için %{site_name} tarafından gelen otomatik bir mesajdır.
   page_forbidden:
-    page_title: "Erişim Reddedildi"
     title: "Hay aksi! O sayfa özel."
   site_setting_missing: "\"%{name}\" site ayarı yapılmalıdır."
   page_not_found:
@@ -4754,7 +4757,6 @@ tr_TR:
     acknowledgement: "%{email} e-posta adresine sahip bir yönetici hesabı varsa giriş yapmanız için bir bağlantı içeren bir e-posta alacaksınız."
     email_input: "Yönetici e-postası"
     submit_button: "E-posta Gönder"
-    safe_mode: "Güvenli Mod: Giriş yaparken tüm temaları/eklentileri devre dışı bırakın"
   performance_report:
     initial_post_raw: Bu konu, siteniz için günlük performans raporlarını içerir.
     initial_topic_title: Web sitesi performans raporları

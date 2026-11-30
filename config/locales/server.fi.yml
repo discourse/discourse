@@ -22,8 +22,9 @@ fi:
       draft_too_long: "Luonnos on liian pitkä"
       topic_not_found: "Ketjua ei löytynyt"
     oauth:
-      deny: "Hylkää"
+      scope_ids: "Näkyvyysalueet"
       approve: "Anna käyttöoikeus"
+      cancel: "Peruuta"
   llms_txt:
     sections:
       optional: "Valinnainen"
@@ -1014,6 +1015,7 @@ fi:
       title: "Vahvista ylläpitäjätili"
       description: "Oletko varma, että haluat käyttäjästä <b>%{target_username} (%{target_email})</b> ylläpitäjän?"
       grant: "Myönnä ylläpitäjäoikeudet"
+      cancel: "Peruuta"
       complete: "<b>%{target_username}</b> on nyt ylläpitäjä."
       back_to: "Palaa kohteeseen %{title}"
   reviewable_score_types:
@@ -1175,7 +1177,6 @@ fi:
     otp_confirmation:
       confirm_title: Jatka sivustolle %{site_name}
       logging_in_as: Kirjaudutaan käyttäjänä %{username}
-      confirm_button: Kirjaudu
     no_trust_level: "Luottamustasosi ei ole riittävä käyttäjä-APIn käyttämiseen"
     generic_error: "Käyttäjä-API-avaimien luominen ei onnistunut, sivuston ylläpitäjä on saattanut poistaa ominaisuuden käytöstä"
     scopes:
@@ -3989,7 +3990,6 @@ fi:
 
         Tämä on automaattinen viesti sivustolta %{site_name}, joka ilmoittaa sinulle, että [viestisi](%{base_url}%{post_url}) on hyväksytty.
   page_forbidden:
-    page_title: "Pääsy estetty"
     title: "Hups! Tämä sivu on yksityinen."
   site_setting_missing: "Asetus \"%{name}\" on pakollinen."
   page_not_found:
@@ -4355,7 +4355,6 @@ fi:
     acknowledgement: "Jos ylläpitäjän tili sähköpostiosoitteella %{email} on olemassa, saat sähköpostitse linkin, jolla voit kirjautua."
     email_input: "Ylläpitäjän sähköpostiosoite"
     submit_button: "Lähetä sähköposti"
-    safe_mode: "Vikasietotila: poista kaikki teemat ja lisäosat käytöstä kirjautuessasi sisään"
   performance_report:
     initial_post_raw: Tämä ketju sisältää päivittäisiä suorituskykyrapotteja sivustoltasi
     initial_topic_title: Sivuston suorituskykyraportit

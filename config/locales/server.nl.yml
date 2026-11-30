@@ -25,9 +25,13 @@ nl:
       topic_not_found: "Topic niet gevonden"
       user_not_found: "Gebruiker niet gevonden"
     oauth:
+      authorize_title_html: '''%{client_name}'' autoriseren'
+      logged_in_as: "Aanmelden als"
+      permissions_header_html: 'Dit staat ''%{client_name}'' toe om:'
       resource: "MCP-server"
-      deny: "Weigeren"
+      scope_ids: "Scopes"
       approve: "Autoriseren"
+      cancel: "Annuleren"
   llms_txt:
     sections:
       optional: "Optioneel"
@@ -1044,6 +1048,7 @@ nl:
       title: "Beheerdersaccount bevestigen"
       description: "Weet je zeker dat je <b>%{target_username} (%{target_email})</b> een beheerder wilt laten worden?"
       grant: "Beheerderstoegang verlenen"
+      cancel: "Annuleren"
       complete: "<b>%{target_username}</b> is nu een beheerder."
       back_to: "Terug naar %{title}"
   reviewable_score_types:
@@ -1216,7 +1221,6 @@ nl:
     otp_confirmation:
       confirm_title: Doorgaan naar %{site_name}
       logging_in_as: Aanmelden als %{username}
-      confirm_button: Aanmelding voltooien
     no_trust_level: "Sorry, je hebt niet het vereiste vertrouwensniveau voor toegang tot de gebruikers-API."
     generic_error: "Sorry, we kunnen geen API-sleutels voor gebruikers uitgeven; deze functie is mogelijk uitgeschakeld door de websitebeheerder."
     scopes:
@@ -4322,7 +4326,6 @@ nl:
 
         Dit is een automatisch bericht van %{site_name} om je te laten weten dat [je bericht](%{base_url}%{post_url}) is goedgekeurd.
   page_forbidden:
-    page_title: "Toegang geweigerd"
     title: "Oeps! Die pagina is privé."
   site_setting_missing: "Website-instelling '%{name}' moet worden ingesteld."
   page_not_found:
@@ -4794,7 +4797,6 @@ nl:
     acknowledgement: "Als er een beheerdersaccount met het e-mailadres %{email} bestaat, ontvang je een e-mail met een link om je aan te melden."
     email_input: "E-mailadres van beheerder"
     submit_button: "E-mail versturen"
-    safe_mode: "Veilige modus: schakel alle thema's/plug-ins uit bij het aanmelden"
   performance_report:
     initial_post_raw: Dit topic bevat dagelijkse prestatierapporten voor je website.
     initial_topic_title: Performancerapportages van de website

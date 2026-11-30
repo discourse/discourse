@@ -20,8 +20,9 @@ gl:
       category_not_found: "Non foi posíbel atopar a categoría"
       topic_not_found: "Non foi posíbel atopar o tema"
     oauth:
-      deny: "Rexeitar"
+      scope_ids: "Ámbitos"
       approve: "Autorizar"
+      cancel: "Cancelar"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -708,6 +709,7 @@ gl:
       title: "Confirmar Conta de administrador"
       description: "Confirma que quere converter a <b>%{target_username} (%{target_email})</b> en administrador?"
       grant: "Conceder permiso de administrador"
+      cancel: "Cancelar"
       complete: "<b>%{target_username}</b> é agora administrador."
       back_to: "Volver a %{title}"
   reviewable_score_types:
@@ -843,7 +845,6 @@ gl:
     otp_confirmation:
       confirm_title: Continuar a %{site_name}
       logging_in_as: Iniciando sesión como %{username}
-      confirm_button: Finalizar inicio de sesión
     no_trust_level: "Sentímolo, non ten o nivel de confianza que se necesita para acceder á API de usuario"
     generic_error: "Sentimolo, non nos é posible emitir chaves API de usuario, pois esta funcionalidade debeu ser desactivada polo administrador do sitio"
     scopes:
@@ -3002,7 +3003,6 @@ gl:
     post_approved:
       title: "A súa publicación foi aprobada"
   page_forbidden:
-    page_title: "Acceso denegado"
     title: "Oopa! Esta páxina é privada."
   page_not_found:
     page_title: "Páxina non atopada"

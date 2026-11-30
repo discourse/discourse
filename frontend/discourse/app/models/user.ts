@@ -81,9 +81,24 @@ export interface UserStatus {
   message_bus_last_id?: number;
 }
 
+export interface ConfirmSessionMethods {
+  password: boolean;
+  passkey: boolean;
+  email_code: boolean;
+  external_providers: string[];
+}
+
+export type TrustedSessionResponse =
+  | { success: "OK"; failed?: never; methods?: never }
+  | { failed: "FAILED"; success?: never; methods?: ConfirmSessionMethods };
+
 export type SecondFactorManagementResponse = { success: "OK" } & (
   | { external_login_required: true; unconfirmed_session?: never }
-  | { external_login_required?: never; unconfirmed_session: true }
+  | {
+      external_login_required?: never;
+      unconfirmed_session: true;
+      methods?: ConfirmSessionMethods;
+    }
   | {
       external_login_required?: never;
       unconfirmed_session?: never;
@@ -211,6 +226,9 @@ export interface UserFields {
   avatar_template: string;
   added_at?: string;
   admin?: boolean;
+  admin_onboarding_agent_available?: boolean;
+  admin_onboarding_channel_position?: number;
+  admin_onboarding_completed_steps?: string[];
   all_unread_notifications_count?: number;
   allowed_pm_usernames?: string[] | string;
   any_posts?: boolean;
@@ -247,6 +265,14 @@ export interface UserFields {
   can_edit_tags?: boolean;
   can_edit_username?: boolean;
   can_embed_media?: boolean;
+  available_profile_flag_ids?: number[];
+  /** Present only to the viewer who has a pending flag on this profile. */
+  pending_profile_flag_id?: number;
+  /** Present only to reviewers who can see the profile's open report. */
+  pending_profile_report_id?: number;
+  pending_profile_report_flag_count?: number;
+  can_report_profile_by_email?: boolean;
+  can_submit_profile_dsa_notice?: boolean;
   can_ignore_user?: boolean;
   can_ignore_users?: boolean;
   can_invite_to_forum?: true;
@@ -1579,7 +1605,11 @@ export default class User extends RestModel.extend(Evented) {
         unconfirmed_session === true &&
         external_login_required === undefined
       ) {
-        return { success: "OK", unconfirmed_session };
+        return {
+          success: "OK",
+          unconfirmed_session,
+          ...(response.methods ? { methods: response.methods } : {}),
+        };
       }
       if (
         external_login_required === undefined &&
@@ -1612,8 +1642,10 @@ export default class User extends RestModel.extend(Evented) {
     });
   }
 
-  trustedSession(): globalThis.Promise<unknown> {
-    return ajax("/u/trusted-session.json");
+  trustedSession(): globalThis.Promise<TrustedSessionResponse> {
+    return ajax("/u/trusted-session.json", {
+      data: { webauthn_supported: isWebauthnSupported() },
+    });
   }
 
   createPasskey(): globalThis.Promise<unknown> {

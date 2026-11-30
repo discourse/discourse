@@ -648,6 +648,20 @@ en:
       expand: "Expand setup steps"
       collapse: "Collapse setup steps"
       dismiss: "Dismiss setup"
+      tabs_label: "Ways to set up your community"
+      step_by_step: "Step by step"
+      agent:
+        tab: "With an AI agent"
+        intro: "Paste this prompt into your AI agent. It connects to this site, asks what you'd like, and shows you a plan before changing anything."
+        # %{site_url}, %{mcp_url} and %{instructions_url} are addresses on this site. Keep discourse_get_setup_guide as it is: it's the name of a tool the agent calls.
+        prompt: "Help me set up my Discourse site at %{site_url}. Connect to its MCP server at %{mcp_url} (instructions: %{instructions_url}), then call discourse_get_setup_guide and show me a plan before changing anything."
+        copy_prompt: "Copy prompt"
+        prompt_copied: "Prompt copied"
+        safety_note: "Never paste a password or token into the chat. You can disconnect agents at any time under MCP Apps in <a href='%{preferences_url}'>your security preferences</a>."
+        hide: "Hide this tab"
+        connected: "Your AI agent is connected. Carry on in its chat."
+        show_prompt: "Show prompt"
+        hide_prompt: "Hide prompt"
       select_theme:
         title: "Customize your site"
         description: "Make your site your own with logo, colors, and layout."
@@ -1106,6 +1120,8 @@ en:
       deleted_user: "(user deleted)"
       user:
         avatar: "Avatar when flagged"
+        profile_header: "Profile header when flagged"
+        card_background: "User card background when flagged"
         bio: "Bio"
         website: "Website"
         username: "Username"
@@ -1248,6 +1264,9 @@ en:
         approve_topic: "Approve this topic?"
 
       types:
+        reviewable_flagged_profile:
+          title: "Flagged profile"
+          noun: "profile"
         reviewable_flagged_post:
           title: "Flagged Post"
           flagged_by: "Flagged By"
@@ -1274,6 +1293,8 @@ en:
           title: "Flagged Comment"
           noun: "comment"
       flagged_as: "Flagged as"
+      view_image: "View image"
+      profile_flagged_as: "Profile flagged as"
       post_flagged_as: "Post flagged as"
       chat_flagged_as: "Chat flagged as"
       queued_post_label: "Queued post"
@@ -2325,7 +2346,7 @@ en:
         use: "Use Authenticator app"
         enforced_with_oauth_notice: "You are required to enable two-factor authentication. You will only be prompted to use this when logging in with a password, not with external authentication or social login methods."
         enforced_notice: "You are required to enable two-factor authentication before accessing this site."
-        external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again with your external account."
+        external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again."
         disable: "Disable"
         disable_confirm: "Are you sure you want to disable two-factor authentication?"
         delete: "Delete"
@@ -2376,7 +2397,7 @@ en:
         not_allowed_error: "The passkey registration process either timed out, was cancelled or is not allowed."
         already_added_error: "You have already registered this passkey. You don’t have to register it again."
         confirm_button: "or use a passkey"
-        external_login_required: "To confirm your identity before managing passkeys, please log out and log in again with your external account."
+        external_login_required: "To confirm your identity before managing passkeys, please log out and log in again."
 
       change_about:
         title: "Change About Me"
@@ -2816,12 +2837,25 @@ en:
         title: "Confirm access"
         incorrect_password: "The entered password is incorrect."
         incorrect_passkey: "That passkey is incorrect."
+        incorrect_code: "That code is incorrect or has expired. Request a new code and try again."
         logged_in_as: "You are logged in as: "
         forgot_password: "Forgot your password?"
         password_reset_email_sent: "Password reset email sent."
         cannot_send_password_reset_email: "Could not send password reset email."
         instructions: "Please confirm your identity in order to complete this action."
         fine_print: "We are asking you to confirm your identity because this is a potentially sensitive action. Once authenticated, you will only be asked to re-authenticate again after a few hours of inactivity."
+        use_email_code: "Confirm with email code"
+        send_email_code: "Send verification code"
+        code_instructions: "We sent a 6-digit code to <b>%{email}</b>. Enter it below to confirm your identity."
+        code_instructions_generic: "We sent a 6-digit code to your email. Enter it below to confirm your identity."
+        confirm_code: "Confirm"
+        resend_code: "Resend code"
+        resend_code_countdown: "Resend code (%{count}s)"
+        code_resent: "We sent a new code."
+        use_another_method: "Use another method"
+        confirm_with_provider: "Confirm with %{provider}"
+        cannot_send_email_code: "Could not send verification code."
+        external_login_required: "To confirm your identity, please log out and log in again."
       password:
         title: "Password"
         too_short:
@@ -2967,11 +3001,11 @@ en:
     errors:
       prev_page: "while trying to load"
       reasons:
-        network: "Network Error"
-        server: "Server Error"
-        forbidden: "Access Denied"
+        network: "Network error"
+        server: "Server error"
+        forbidden: "Access denied"
         unknown: "Error"
-        not_found: "Page Not Found"
+        not_found: "Page not found"
       desc:
         network: "Please check your connection."
         network_fixed: "Looks like it's back."
@@ -3439,6 +3473,8 @@ en:
       disabled: "Do not display"
       sidebar_footer: "Display in sidebar footer"
       header: "Display in header"
+    allowed_user_locales:
+      all: "All languages"
     category_scope:
       all: "All public and private categories"
       public: "Public categories"
@@ -5928,6 +5964,25 @@ en:
           one: "%{count} remaining"
           other: "%{count} remaining"
 
+    flagging_profile:
+      action: "Flag"
+      anonymous_description: 'To report illegal content on this profile, email <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
+      by_you:
+        spam: "You flagged this profile as spam, moderators have been notified."
+        inappropriate: "You flagged this profile as inappropriate, moderators have been notified."
+        illegal: "You flagged this profile as illegal, moderators have been notified."
+        notify_moderators: "You flagged this profile for moderator attention, moderators have been notified."
+        custom: "You flagged this profile as %{custom}, moderators have been notified."
+        generic: "You flagged this profile, moderators have been notified."
+      pending_review:
+        one: "This profile has %{count} pending flag. <a href='%{url}'>Review</a>"
+        other: "This profile has %{count} pending flags. <a href='%{url}'>Review</a>"
+      description:
+        spam: "This profile advertises or links to spam."
+        inappropriate: "This profile contains abusive or inappropriate content."
+        illegal: "I believe this profile contains illegal content."
+        notify_moderators: "Something else on this profile needs moderator attention."
+
     flagging_topic:
       title: "Thanks for keeping our community civil!"
       action: "Flag Topic"
@@ -7251,8 +7306,10 @@ en:
             management: "Registration updates"
             manual: "Managed by admins"
             automatic: "Automatic"
+            dynamic: "Registered by client"
             manual_description: "Admins manage this client's name and redirect URIs. Metadata refreshes will not change them, so keep them up to date."
             automatic_description: "The name and redirect URIs update from published client metadata. Changing either switches both to admin management."
+            dynamic_description: "This client registered itself when it connected. Editing its name or redirect URIs switches it to admin management and keeps it even if nobody has authorized it yet."
             create: "Add client"
             created: "OAuth client added."
             edit: "Edit OAuth client"
@@ -7304,6 +7361,7 @@ en:
             registration_type:
               pre_registered: "Pre-registered"
               cimd: "Client ID metadata"
+              dcr: "Dynamic registration"
             authorization_status:
               active: "Active"
               server_disabled: "Server disabled"
@@ -8883,6 +8941,7 @@ en:
             invalid_applies_to: "Required"
             topic: "topics"
             post: "posts"
+            userprofile: "user profiles"
             chat_message: "chat messages"
             enabled: "Enable this custom flag after saving"
             create_warning: "Once a custom flag has been used, it can only be disabled or edited but not deleted."
@@ -10177,6 +10236,7 @@ en:
         post_edits: "Post Edits"
         view_edits: "View Edits"
         penalty_post_actions: "What would you like to do with the associated post?"
+        penalty_remove_profile_content: "Also remove public profile content, including their name, bio, and avatar"
         penalty_post_delete: "Delete the post"
         penalty_post_delete_replies: "Delete the post + any replies"
         penalty_post_delete_all: "Delete all topics by user + any replies"
@@ -10686,6 +10746,9 @@ en:
           default:
             prompt: "Changing this setting may have far-reaching or unintended consequences for your site. Are you sure you want to proceed?"
             confirm: "Yes, I'm sure"
+          allowed_user_locales:
+            prompt: "Users whose saved language is removed will use the site default. Their saved choices will be kept and used again if those languages are allowed later. Do you want to continue?"
+            confirm: "Yes, update interface languages"
           min_password_length:
             prompt: "You're about to change your password policy. This will affect all users changing their passwords from now on. Are you sure you want to proceed?"
             confirm: "Yes, update password policy"

@@ -22,8 +22,12 @@ hu:
       draft_too_long: "A vázlat túl hosszú"
       topic_not_found: "A téma nem található"
     oauth:
-      deny: "Tiltás"
+      authorize_title_html: '"%{client_name}" engedélyezése'
+      logged_in_as: "Bejelentkezve mint"
+      permissions_header_html: 'Ez lehetővé teszi a(z) "%{client_name}" számára a következőket:'
+      scope_ids: "Hatókör"
       approve: "Engedélyezés"
+      cancel: "Mégse"
   llms_txt:
     sections:
       optional: "Nem kötelező"
@@ -1031,6 +1035,7 @@ hu:
       title: "Adminisztrátori fiók megerősítése"
       description: "Biztos benne, hogy <b>%{target_username} (%{target_email})</b> adminisztrátor legyen?"
       grant: "Adminisztrátori hozzáférés adása"
+      cancel: "Mégse"
       complete: "A <b>%{target_username}</b> mostantól adminisztrátor."
       back_to: "Vissza ide: %{title}"
   reviewable_score_types:
@@ -1197,7 +1202,6 @@ hu:
     otp_confirmation:
       confirm_title: Tovább a(z) %{site_name} oldalra
       logging_in_as: Bejelentkezés %{username}ként
-      confirm_button: Bejelentkezés befejezése
     no_trust_level: "Sajnáljuk, nem rendelkezik a felhasználói API eléréséhez szükséges megbízhatósági szinttel"
     generic_error: "Sajnos nem tudunk felhasználói API-kulcsokat kiadni, előfordulhat, hogy ezt a funkciót a webhely adminisztrátora letiltotta"
     scopes:
@@ -4081,7 +4085,6 @@ hu:
 
         Ez egy automatikus üzenet a %{site_name} feladótól, amelyben tudatjuk, hogy a bejegyzése (%{base_url}%{post_url}) jóváhagyásra került.
   page_forbidden:
-    page_title: "Hozzáférés megtagadva"
     title: "Hoppá! Az az oldal magánjellegű."
   site_setting_missing: "`%{name}` webhelybeállítást kell beállítani."
   page_not_found:
@@ -4553,7 +4556,6 @@ hu:
     acknowledgement: "Ha létezik adminisztrátori fiók a %{email} e-mail címmel, akkor kap egy e-mailt a bejelentkezéshez szükséges linkkel."
     email_input: "Adminisztrátori e-mail"
     submit_button: "E-mail küldése"
-    safe_mode: "Biztonságos mód: minden téma/plugin letiltása bejelentkezéskor"
   performance_report:
     initial_post_raw: Ez a téma a webhely napi teljesítményjelentéseit tartalmazza.
     initial_topic_title: Weboldal teljesítményjelentések

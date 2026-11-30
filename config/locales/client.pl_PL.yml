@@ -3037,7 +3037,7 @@ pl_PL:
       prev_page: "podczas próby wczytania"
       reasons:
         network: "Błąd sieci"
-        server: "błąd serwera"
+        server: "Błąd serwera"
         forbidden: "Brak dostępu"
         unknown: "Błąd"
         not_found: "Nie znaleziono strony"
@@ -7451,8 +7451,10 @@ pl_PL:
             management: "Aktualizacje rejestracji"
             manual: "Zarządzane przez administratorów"
             automatic: "Automatyczne"
+            dynamic: "Zarejestrowane przez klienta"
             manual_description: "Administratorzy zarządzają nazwą tego klienta i adresami URI przekierowań. Odświeżanie metadanych ich nie zmieni, dlatego należy je aktualizować."
             automatic_description: "Nazwa i identyfikatory URI przekierowania są aktualizowane na podstawie opublikowanych metadanych klienta. Zmiana którejkolwiek z nich powoduje przełączenie obu na zarządzanie administracyjne."
+            dynamic_description: "Ten klient zarejestrował się po połączeniu. Edycja jego nazwy lub identyfikatorów URI przekierowania przełącza go do zarządzania administracyjnego i zachowuje go, nawet jeśli nikt go jeszcze nie autoryzował."
             create: "Dodaj klienta"
             created: "Dodano klienta OAuth."
             edit: "Edytuj klienta OAuth"
@@ -7504,6 +7506,7 @@ pl_PL:
             registration_type:
               pre_registered: "Zarejestrowany wcześniej"
               cimd: "Metadane identyfikatora klienta"
+              dcr: "Rejestracja dynamiczna"
             authorization_status:
               active: "Aktywni"
               server_disabled: "Serwer wyłączony"

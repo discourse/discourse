@@ -8,15 +8,11 @@ describe "Admin Email Templates" do
 
   before { sign_in(admin) }
 
-  it "forces markdown mode and doesn't allow the user to toggle the rich text editor" do
+  it "lets an admin preview and save an email template in Markdown-only mode" do
     email_templates_page.visit_template("user_notifications.account_exists")
 
     expect(composer).to have_markdown_editor_active
     expect(composer).to have_no_toggle_switch
-  end
-
-  it "can edit an email template" do
-    email_templates_page.visit_template("user_notifications.account_exists")
 
     subject_text = "Modified test subject #{SecureRandom.hex(8)}"
     email_templates_page.edit_subject(subject_text)

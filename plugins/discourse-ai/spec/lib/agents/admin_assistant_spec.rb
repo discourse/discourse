@@ -111,6 +111,13 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
     expect(assistant.stop_chain_on_pending_approval?).to eq(true)
   end
 
+  it "queues at most 10 changes per request and tells the model so" do
+    expect(assistant.max_pending_approvals_per_request).to eq(10)
+    expect(
+      assistant.craft_prompt(DiscourseAi::Agents::BotContext.new).system_message_text,
+    ).to include("You can queue at most 10 changes for approval per request")
+  end
+
   it "instructs the model to route requests to the appropriate source tool" do
     prompt = assistant.craft_prompt(DiscourseAi::Agents::BotContext.new)
 
