@@ -27,6 +27,11 @@ export default class ChatComposerService extends Service {
     this.appEvents.off("discourse:focus-changed", this, this.blur);
   }
 
+  // the name plugins and themes knew the editor by
+  get textarea() {
+    return this.editor;
+  }
+
   /**
    * Marks the composer as mounted but still loading its editor, so focus
    * requests are kept for it instead of being dropped.

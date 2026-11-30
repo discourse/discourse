@@ -472,11 +472,21 @@ describe Chat::Message do
       end
     end
 
-    it "supports headings for regular users" do
+    it "doesn't support headings" do
       cooked = described_class.cook("# test")
 
       expect(cooked).to match_html <<~HTML
-      <h1><a name="test-1" class="anchor" href="#test-1" aria-label="Heading link"></a>test</h1>
+      <p># test</p>
+      HTML
+    end
+
+    it "doesn't turn a line above dashes into a heading" do
+      cooked = described_class.cook("thanks\n--\nBob")
+
+      expect(cooked).to match_html <<~HTML
+      <p>thanks<br>
+      –<br>
+      Bob</p>
       HTML
     end
 
@@ -488,10 +498,10 @@ describe Chat::Message do
       HTML
     end
 
-    it "supports horizontal rules" do
+    it "supports horizontal replacement" do
       cooked = described_class.cook("---")
 
-      expect(cooked).to match_html("<hr>")
+      expect(cooked).to eq("<p>—</p>")
     end
 
     it "supports escape sequence" do
