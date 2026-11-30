@@ -56,7 +56,7 @@ RSpec.describe "Events Category Type Setup" do
       expect(category_page).to have_no_style_emoji
     end
 
-    it "persists category_settings edits (Default calendar view, Display weekends)" do
+    it "saves calendar view and weekend preferences and the upcoming-events sidebar setting" do
       visit("/c/#{category.slug}/edit/events")
 
       form.field("category_type_settings.events_calendar_default_view").select("week")
@@ -68,6 +68,15 @@ RSpec.describe "Events Category Type Setup" do
       expect(SiteSetting.calendar_categories).to include(
         "categoryId=#{category.id};weekends=false;defaultView=week",
       )
+
+      toast.close_button.click
+      expect(toast).to have_no_message
+      form.field("category_type_site_settings.sidebar_show_upcoming_events").toggle
+
+      banner.click_save
+      expect(toast).to have_success(I18n.t("js.saved"))
+
+      expect(SiteSetting.sidebar_show_upcoming_events).to eq(false)
     end
 
     it "preloads stored category_settings values onto the edit form" do
@@ -86,17 +95,6 @@ RSpec.describe "Events Category Type Setup" do
       expect(form.field("category_type_settings.events_calendar_display_weekends").value).to eq(
         false,
       )
-    end
-
-    it "persists site_settings edits on the Events tab" do
-      visit("/c/#{category.slug}/edit/events")
-
-      form.field("category_type_site_settings.sidebar_show_upcoming_events").toggle
-
-      banner.click_save
-      expect(toast).to have_success(I18n.t("js.saved"))
-
-      expect(SiteSetting.sidebar_show_upcoming_events).to eq(false)
     end
   end
 end

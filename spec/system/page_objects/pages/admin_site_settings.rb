@@ -170,7 +170,7 @@ module PageObjects
       end
 
       def clear_search
-        find("#setting-filter").click
+        find("#clear-filter").click
         self
       end
 

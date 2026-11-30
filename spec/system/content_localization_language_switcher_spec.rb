@@ -32,15 +32,23 @@ describe "Content localization language switcher" do
     SiteSetting.content_localization_supported_locales = "es|ja"
     SiteSetting.content_localization_enabled = true
     SiteSetting.allowed_user_locales = "all"
+  end
 
+  fab!(:topic_ja_localization) do
     Fabricate(:topic_localization, topic:, locale: "ja", fancy_title: "孫子兵法からの人生戦略")
+  end
+  fab!(:topic_es_localization) do
     Fabricate(
       :topic_localization,
       topic:,
       locale: "es",
       fancy_title: "Estrategias de vida de El arte de la guerra",
     )
+  end
+  fab!(:post_ja_localization) do
     Fabricate(:post_localization, post: post_1, locale: "ja", cooked: "傑作は単なる軍事戦略についてではありません")
+  end
+  fab!(:post_es_localization) do
     Fabricate(
       :post_localization,
       post: post_1,
@@ -109,14 +117,29 @@ describe "Content localization language switcher" do
     expect(topic_list).to have_content("Estrategias de vida de El arte de la guerra")
   end
 
-  it "displays the current language code on the trigger button" do
+  it "shows the current language code on the trigger and selects that language in the dropdown" do
     SiteSetting.content_localization_language_switcher = "all"
 
     visit("/")
     expect(page.find(switcher_selector)).to have_content("EN")
 
+    switcher.expand
+
+    expect(page).to have_css("[data-menu-option-id='en'].--selected")
+    expect(page).to have_no_css("[data-menu-option-id='ja'].--selected")
+    expect(page).to have_no_css("[data-menu-option-id='es'].--selected")
+
+    switcher.collapse
+
     language_switcher.select_language("ja")
     expect(page.find(switcher_selector)).to have_content("JA")
+
+    switcher.expand
+
+    expect(page).to have_css("[data-menu-option-id='ja'].--selected")
+    expect(page).to have_no_css("[data-menu-option-id='en'].--selected")
+    expect(page).to have_no_css("[data-menu-option-id='es'].--selected")
+    switcher.collapse
 
     language_switcher.select_language("es")
     expect(page.find(switcher_selector)).to have_content("ES")
@@ -149,24 +172,5 @@ describe "Content localization language switcher" do
     I18n.with_locale("es") do
       expect(page.find("#navigation-bar")).to have_content(I18n.t("js.filters.latest.title"))
     end
-  end
-
-  it "marks the current language as selected in the dropdown" do
-    SiteSetting.content_localization_language_switcher = "all"
-
-    visit("/")
-    switcher.expand
-
-    expect(page).to have_css("[data-menu-option-id='en'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='ja'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='es'].--selected")
-
-    switcher.collapse
-    language_switcher.select_language("ja")
-    switcher.expand
-
-    expect(page).to have_css("[data-menu-option-id='ja'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='en'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='es'].--selected")
   end
 end

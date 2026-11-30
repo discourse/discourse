@@ -6,10 +6,10 @@ describe "Edit AI post image captions" do
   fab!(:second_cat_upload) do
     create_image_upload("An image of discobot in action.png", "second-cat.png")
   end
-  fab!(:dog_upload) { create_image_upload("1x1.jpg", "dog.jpg") }
+
+  fab!(:caption_model) { Fabricate(:fake_model, vision_enabled: true) }
 
   fab!(:cat_topic) { Fabricate(:topic, title: "A topic about cats", user: admin, locale: "en") }
-  fab!(:other_topic) { Fabricate(:topic, title: "A topic about dogs", user: admin, locale: "en") }
 
   fab!(:first_post) do
     Fabricate(
@@ -19,7 +19,7 @@ describe "Edit AI post image captions" do
       post_number: 1,
       locale: "en",
       raw: "No image in this post",
-    )
+    ).tap { |post| prepare_post(post) }
   end
 
   fab!(:second_post) do
@@ -33,7 +33,7 @@ describe "Edit AI post image captions" do
         "Two cats here\n\n" \
           "![first cat|200x200](#{first_cat_upload.short_url})\n\n" \
           "![second cat|200x200](#{second_cat_upload.short_url})",
-    )
+    ).tap { |post| prepare_post(post, image_upload: first_cat_upload) }
   end
 
   fab!(:third_post) do
@@ -44,17 +44,7 @@ describe "Edit AI post image captions" do
       post_number: 3,
       locale: "en",
       raw: "The same second cat\n\n![second cat again|200x200](#{second_cat_upload.short_url})",
-    )
-  end
-
-  fab!(:other_post) do
-    Fabricate(
-      :post,
-      topic: other_topic,
-      user: admin,
-      locale: "en",
-      raw: "A dog post\n\n![dog|200x200](#{dog_upload.short_url})",
-    )
+    ).tap { |post| prepare_post(post, image_upload: second_cat_upload) }
   end
 
   let(:topic_page) { PageObjects::Pages::Topic.new }
@@ -65,7 +55,6 @@ describe "Edit AI post image captions" do
 
   let(:first_cat_caption) { "An old caption for the first cat" }
   let(:second_cat_caption) { "An old caption for the shared second cat" }
-  let(:dog_caption) { "An old caption for the dog" }
   let(:edited_second_cat_caption) { "An edited caption for only the second post cat" }
   let(:japanese_first_cat_caption) { "一匹目の猫の古い説明" }
   let(:japanese_second_cat_caption) { "共有された二匹目の猫の古い説明" }
@@ -78,11 +67,6 @@ describe "Edit AI post image captions" do
     SiteSetting.ai_post_image_captions_enabled = true
     SearchIndexer.enable
     Jobs.run_immediately!
-
-    prepare_post(first_post)
-    prepare_post(second_post, image_upload: first_cat_upload)
-    prepare_post(third_post, image_upload: second_cat_upload)
-    prepare_post(other_post, image_upload: dog_upload)
   end
 
   it "lets the user edit one reused cat caption", :aggregate_failures do
@@ -299,23 +283,20 @@ describe "Edit AI post image captions" do
   end
 
   def configure_valid_caption_agent
-    llm_model = assign_fake_provider_to(:ai_default_llm_model)
-    llm_model.update!(vision_enabled: true)
+    SiteSetting.ai_default_llm_model = caption_model.id
     caption_agent =
       AiAgent.find_by(id: SiteSetting.ai_image_caption_agent.to_i) ||
         Fabricate(:ai_agent, id: SiteSetting.ai_image_caption_agent.to_i)
-    caption_agent.update!(enabled: true, vision_enabled: true, default_llm_id: llm_model.id)
+    caption_agent.update!(enabled: true, vision_enabled: true, default_llm_id: caption_model.id)
   end
 
   def seed_english_descriptions
     seed_image_caption(second_post, first_cat_upload, first_cat_caption)
     seed_image_caption(second_post, second_cat_upload, second_cat_caption)
     seed_image_caption(third_post, second_cat_upload, second_cat_caption)
-    seed_image_caption(other_post, dog_upload, dog_caption)
 
     process_description_cooked(post_id: second_post.id, locale: "en")
     process_description_cooked(post_id: third_post.id, locale: "en")
-    process_description_cooked(post_id: other_post.id, locale: "en")
   end
 
   def seed_image_caption(post, upload, description, locale: "en")
