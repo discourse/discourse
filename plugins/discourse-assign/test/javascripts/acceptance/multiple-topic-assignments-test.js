@@ -1,4 +1,4 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -13,7 +13,9 @@ acceptance("Multiple topic assignments", function (needs) {
   let assignments;
   let removed;
   let saved;
+  let canAddMultiple;
   needs.hooks.beforeEach(function () {
+    canAddMultiple = true;
     removed = [];
     saved = null;
     assignments = [
@@ -59,7 +61,7 @@ acceptance("Multiple topic assignments", function (needs) {
         version: "version",
         max_assignments: 20,
         active_post_assignments: 2,
-        can_add_multiple: true,
+        can_add_multiple: canAddMultiple,
       })
     );
     server.put("/assign/topics/:topic_id/assignments", (request) => {
@@ -114,10 +116,82 @@ acceptance("Multiple topic assignments", function (needs) {
       .hasText("Check the publication details", "their note remains");
   });
 
+  test("keeps editing and removal available after multiple assignments are disabled", async function (assert) {
+    this.owner.lookup(
+      "service:site-settings"
+    ).assign_allow_multiple_topic_assignees = false;
+    canAddMultiple = false;
+    await visit("/t/assignment-topic/44");
+    await click("#topic-footer-dropdown-reassign .btn");
+    await click("li[data-value='reassign']");
+
+    assert
+      .dom(".d-modal .alert-info")
+      .hasText(
+        "Multi-user topic assignments have been disabled, you will only be able to remove assignees from this topic until one remains",
+        "explains why multiple assignments can only be reduced"
+      );
+    assert
+      .dom(".topic-assignments-editor__row")
+      .exists({ count: 2 }, "both existing assignments are retained");
+    assert
+      .dom(".d-modal .email-group-user-chooser")
+      .doesNotExist("new assignees cannot be added to the collection");
+    await formKit()
+      .field("assignments.0.note")
+      .fillIn("Updated while disabled");
+    await click(".d-modal__footer .btn-primary");
+    assert.strictEqual(
+      saved.assignments.length,
+      2,
+      "editing a note preserves both assignments"
+    );
+    assert.strictEqual(
+      saved.assignments[0].note,
+      "Updated while disabled",
+      "notes remain editable"
+    );
+
+    await click("#topic-footer-dropdown-reassign .btn");
+    await click("li[data-value='reassign']");
+    await click(findAll(".topic-assignments-editor__remove")[1]);
+    assert
+      .dom(".topic-assignments-editor__row")
+      .exists({ count: 1 }, "an individual assignee can be removed");
+    assert
+      .dom(".d-modal .email-group-user-chooser")
+      .doesNotExist(
+        "another assignee cannot be added alongside the remaining one"
+      );
+    await click(".d-modal__footer .btn-primary");
+    assert.strictEqual(
+      saved.assignments.length,
+      1,
+      "the collection can be reduced to one assignee"
+    );
+
+    await click("#topic-footer-dropdown-reassign .btn");
+    await click("li[data-value='reassign']");
+    assert
+      .dom(".topic-assignments-editor")
+      .doesNotExist("the topic returns to the single assignment editor");
+    assert
+      .dom(".d-modal .alert-info")
+      .doesNotExist("the notice is no longer needed once one assignee remains");
+    assert
+      .dom(".d-modal .email-group-user-chooser")
+      .exists("the remaining assignment can be replaced normally");
+  });
+
   test("loads the collection modal and saves an edited note atomically", async function (assert) {
     await visit("/t/assignment-topic/44");
     await click("#topic-footer-dropdown-reassign .btn");
     await click("li[data-value='reassign']");
+    assert
+      .dom(".d-modal .alert-info")
+      .doesNotExist(
+        "the notice is hidden when multiple assignments are enabled"
+      );
     assert
       .dom(".d-modal .topic-assignments-editor__row")
       .exists({ count: 2 }, "the existing modal shows one row per assignment");

@@ -233,16 +233,26 @@ RSpec.describe DiscourseAssign::Assignments::Replace do
       end
       let(:assignments) do
         [
-          { id: first_assignment.id, username: first_assignee.username, note: "Updated note" },
+          {
+            id: first_assignment.id,
+            username: first_assignee.username,
+            note: "Updated note",
+            status: "Done",
+          },
           { id: second_assignment.id, username: second_assignee.username },
         ]
       end
 
-      before { SiteSetting.assign_allow_multiple_topic_assignees = false }
+      before do
+        SiteSetting.assign_allow_multiple_topic_assignees = false
+        SiteSetting.enable_assign_status = true
+        SiteSetting.assign_statuses = "Todo|Done"
+      end
 
       it "allows details editing without discarding any existing assignee" do
         expect(result).to run_successfully
         expect(first_assignment.reload.note).to eq("Updated note")
+        expect(first_assignment.status).to eq("Done")
         expect(topic.assignments.reload).to contain_exactly(first_assignment, second_assignment)
       end
     end

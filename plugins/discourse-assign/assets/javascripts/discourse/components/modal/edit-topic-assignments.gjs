@@ -121,6 +121,16 @@ export default class EditTopicAssignments extends Component {
   <template>
     <DModal class="assign" @closeModal={{@closeModal}} @title={{this.title}}>
       <:body>
+        {{#if
+          (and
+            this.useCollection
+            (not this.siteSettings.assign_allow_multiple_topic_assignees)
+          )
+        }}
+          <div class="alert alert-info">
+            {{i18n "discourse_assign.multi_topic_assignments_disabled"}}
+          </div>
+        {{/if}}
         {{#if this.useCollection}}
           {{#if this.editor}}
             <TopicAssignments

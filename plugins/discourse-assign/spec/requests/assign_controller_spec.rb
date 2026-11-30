@@ -77,12 +77,72 @@ RSpec.describe DiscourseAssign::AssignController do
       expect(response.status).to eq(404)
       expect(response.body).not_to include(assignment.note)
     end
+
+    it "preserves existing assignments and reports additions disabled when the setting is turned off" do
+      first =
+        Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin, note: "First note")
+      second =
+        Fabricate(
+          :topic_assignment,
+          topic: post.topic,
+          assigned_to: allowed_user,
+          note: "Second note",
+        )
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      get "/assign/topics/#{post.topic_id}/assignments.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["can_add_multiple"]).to eq(false)
+      expect(response.parsed_body["topic_assignments"]).to contain_exactly(
+        hash_including("id" => first.id, "note" => first.note),
+        hash_including("id" => second.id, "note" => second.note),
+      )
+    end
   end
 
   describe "#replace_topic_assignments" do
     before do
       SiteSetting.assign_allow_multiple_topic_assignees = true
       sign_in(admin)
+    end
+
+    it "allows reducing a preserved collection to a new single assignee after the setting is turned off" do
+      replacement = Fabricate(:user, groups: [allowed_group])
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin)
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            expected_version: Assignment.version_for(post.topic),
+            assignments: [{ username: replacement.username, note: "New responsibility" }],
+          }
+
+      expect(response.status).to eq(200), response.body
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(replacement)
+      expect(post.topic.posts.where.not(action_code: nil).order(:id).pluck(:action_code)).to eq(
+        %w[unassigned unassigned assigned],
+      )
+    end
+
+    it "rejects swapping in a new assignee while keeping multiple assignments after disabling" do
+      replacement = Fabricate(:user, groups: [allowed_group])
+      first = Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin)
+      second = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            expected_version: Assignment.version_for(post.topic),
+            assignments: [
+              { id: first.id, username: admin.username },
+              { username: replacement.username },
+            ],
+          }
+
+      expect(response.status).to eq(400)
+      expect(post.topic.assignments.reload).to contain_exactly(first, second)
     end
 
     it "allows logged-in users to assign multiple users without explicit group memberships" do
@@ -182,6 +242,31 @@ RSpec.describe DiscourseAssign::AssignController do
     before do
       SiteSetting.assign_allow_multiple_topic_assignees = true
       sign_in(admin)
+    end
+
+    it "blocks additions while disabled and allows them again after re-enabling" do
+      existing = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      integration_session.post "/assign/topics/#{post.topic_id}/assignments.json",
+                               params: {
+                                 username: admin.username,
+                               }
+
+      expect(response.status).to eq(400)
+      expect(post.topic.assignments.reload).to contain_exactly(existing)
+
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      integration_session.post "/assign/topics/#{post.topic_id}/assignments.json",
+                               params: {
+                                 username: admin.username,
+                               }
+
+      expect(response.status).to eq(201)
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(
+        admin,
+        allowed_user,
+      )
     end
 
     it "adds a direct assignment without replacing an existing assignee" do

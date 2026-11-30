@@ -31,6 +31,7 @@ en:
     discourse_assign:
       assigned_topic_label: "Assigned topic to"
       save_assignments: "Save assignments"
+      multi_topic_assignments_disabled: "Multi-user topic assignments have been disabled, you will only be able to remove assignees from this topic until one remains"
       add_assignee: "Add user or group"
       add_note: "Add note for %{username}"
       delete_note: "Delete note for %{username}"

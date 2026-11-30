@@ -374,8 +374,7 @@ class ::Assigner
     end
 
     action_code = {}
-    reassignment =
-      topic.assignment.present? && (replace || !SiteSetting.assign_allow_multiple_topic_assignees)
+    reassignment = replace && topic.assignment.present?
     action_code[:user] = reassignment ? "reassigned" : "assigned"
     action_code[:group] = reassignment ? "reassigned_group" : "assigned_group"
 

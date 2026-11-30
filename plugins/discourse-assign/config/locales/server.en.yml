@@ -1,6 +1,6 @@
 en:
   site_settings:
-    assign_allow_multiple_topic_assignees: "Allow multiple users and one group to be assigned to a topic. Individual posts still have one assignee."
+    assign_allow_multiple_topic_assignees: "Allow multiple users and one group to be assigned to a topic. Turning this off preserves existing assignments and allows editing or removing them, but new assignees can only be added if the topic ends up with one assignee. Individual posts still have one assignee."
     assign_max_assignments_per_topic: "Maximum number of active assignments across a topic and its posts."
     assign_enabled: "Enable the assign plugin"
     assigns_public: "Allow general public to see topic assignments"
