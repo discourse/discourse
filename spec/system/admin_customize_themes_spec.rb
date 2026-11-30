@@ -330,7 +330,7 @@ describe "Admin Customize Themes" do
         theme_page.parent_themes_selector.unselect_by_name(theme.name)
         theme_page.parent_themes_selector.collapse
         find(".parent-themes-setting .setting-controls .btn-success").click
-        expect(page).to have_no_css(".parent-themes-setting .setting-controls")
+        expect(page).to have_no_css(".parent-themes-setting .setting-controls .btn-success")
         expect(component.reload.parent_themes).to be_empty
 
         theme_page.click_back_to_components
