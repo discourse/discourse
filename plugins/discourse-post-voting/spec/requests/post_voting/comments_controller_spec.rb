@@ -184,43 +184,22 @@ RSpec.describe PostVoting::CommentsController do
       expect(payload["cooked"]).to eq(comment.cooked)
     end
 
-    context "when the user's posts require approval" do
-      fab!(:held_user) { Fabricate(:user, trust_level: TrustLevel[0], refresh_auto_groups: true) }
+    context "with post approval rules" do
+      let(:raw) { "I have a follow-up question about this answer." }
 
-      let(:raw) { "Cheap replica watches at https://watches.example/deal today only" }
-
-      before do
+      it "refuses a comment when the member is outside the allowed groups" do
+        held_user = Fabricate(:user, trust_level: TrustLevel[0])
         SiteSetting.approve_unless_allowed_groups = [
           Group::AUTO_GROUPS[:admins],
           Group::AUTO_GROUPS[:moderators],
           Group::AUTO_GROUPS[:trust_level_1],
         ].join("|")
         sign_in(held_user)
-      end
 
-      it "refuses the comment that its reply path holds for approval" do
         post "/posts.json", params: { topic_id: topic.id, raw: raw, typing_duration_msecs: 60_000 }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["action"]).to eq("enqueued")
-        expect(Post.where(topic_id: topic.id, user: held_user)).to be_blank
-
-        expect do
-          post "/post_voting/comments.json", params: { post_id: answer.id, raw: raw }
-        end.not_to change { PostVotingComment.count }
-
-        expect(response.status).to eq(403)
-        expect(answer.post_voting_comments.where(user: held_user)).to be_empty
-
-        delete "/session/#{held_user.encoded_username}"
-        get "/t/#{topic.id}.json"
-
-        expect(response.status).to eq(200)
-        expect(response.body).not_to include("Cheap replica watches")
-      end
-
-      it "refuses the comment for users below the approval post count" do
-        SiteSetting.approve_post_count = 3
 
         expect do
           post "/post_voting/comments.json", params: { post_id: answer.id, raw: raw }
@@ -230,10 +209,28 @@ RSpec.describe PostVoting::CommentsController do
         expect(response.parsed_body["errors"]).to contain_exactly(
           I18n.t("post_voting.comment.errors.requires_approval"),
         )
-        expect(ReviewableQueuedPost.where(target_created_by: held_user)).to be_empty
+
+        delete "/session/#{held_user.encoded_username}.json"
+        expect(session[:current_user_id]).to be_blank
+
+        get "/t/#{topic.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.body).not_to include(raw)
       end
 
-      it "refuses the comment when replies in the category require review" do
+      it "refuses a comment when the member is below the approval post count" do
+        SiteSetting.approve_post_count = 3
+
+        expect do
+          post "/post_voting/comments.json", params: { post_id: answer.id, raw: raw }
+        end.not_to change { PostVotingComment.count }
+
+        expect(response.status).to eq(403)
+        expect(ReviewableQueuedPost.where(target_created_by: user)).to be_empty
+      end
+
+      it "refuses a comment when replies in the category require review" do
         category.update!(reply_posting_review_mode: :everyone)
 
         expect do
@@ -243,17 +240,28 @@ RSpec.describe PostVoting::CommentsController do
         expect(response.status).to eq(403)
       end
 
-      it "refuses the comment when it contains a watched word that requires approval" do
-        Fabricate(:watched_word, action: WatchedWord.actions[:require_approval], word: "replica")
+      it "refuses only the comment that matches a require-approval watched word" do
+        Fabricate(:watched_word, action: WatchedWord.actions[:require_approval], word: "embargoed")
 
         expect do
-          post "/post_voting/comments.json", params: { post_id: answer.id, raw: raw }
+          post "/post_voting/comments.json",
+               params: {
+                 post_id: answer.id,
+                 raw: "I have a question about the embargoed answer.",
+               }
         end.not_to change { PostVotingComment.count }
 
         expect(response.status).to eq(403)
+
+        expect do
+          post "/post_voting/comments.json", params: { post_id: answer.id, raw: raw }
+        end.to change { PostVotingComment.count }.by(1)
+
+        expect(response.status).to eq(200)
       end
 
-      it "still allows staff to comment" do
+      it "allows staff to comment when replies in the category require review" do
+        category.update!(reply_posting_review_mode: :everyone)
         sign_in(admin)
 
         expect do
