@@ -343,6 +343,16 @@ RSpec.describe ReviewableFlaggedProfile do
       )
     end
 
+    it "updates other reviewers' queues when deleting the profile owner" do
+      expect_enqueued_with(
+        job: :notify_reviewable,
+        args: {
+          reviewable_id: reviewable.id,
+          updated_reviewable_ids: [reviewable.id],
+        },
+      ) { reviewable.perform(moderator, :delete_user) }
+    end
+
     it "confirms the report when deleting and blocking the profile owner" do
       owner_id = owner.id
 
