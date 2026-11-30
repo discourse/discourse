@@ -648,6 +648,36 @@ acceptance("Search - Full Page", function (needs) {
     assert.dom(".fps-tag-item").doesNotExist("has no tag results");
   });
 
+  test("search for categories/tags with a filter", async function (assert) {
+    let lookupTerm;
+    pretender.get("/tags/filter/search", (request) => {
+      lookupTerm = request.queryParams.q;
+      return response({
+        results: [{ id: 1, name: "monkey", slug: "monkey", count: 1 }],
+      });
+    });
+
+    await visit("/search?q=%23bug%20monkey&search_type=categories_tags");
+
+    assert.strictEqual(lookupTerm, "monkey", "looks up only the name");
+    assert.dom(".fps-tag-item").hasText("monkey", "shows the matching tag");
+    assert.dom(".search-container").doesNotIncludeText("No results found");
+  });
+
+  test("search for categories/tags with only a filter", async function (assert) {
+    let requests = 0;
+    pretender.get("/tags/filter/search", () => {
+      requests++;
+      return response({ results: [] });
+    });
+
+    await visit("/search?q=%23bug&search_type=categories_tags");
+
+    assert.strictEqual(requests, 0, "does not request tags without a name");
+    assert.dom(".fps-tag-item").doesNotExist("shows no tags");
+    assert.dom(".search-container").includesText("No results found");
+  });
+
   test("the field can be cleared without leaving the page", async function (assert) {
     await visit("/search?q=dev");
 

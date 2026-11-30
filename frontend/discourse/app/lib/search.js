@@ -248,6 +248,21 @@ export function searchTermScopesToPMs(searchTerm) {
   return PM_FILTER_PATTERN.test(searchTerm || "");
 }
 
+// For name lookups on the Categories & Tags tab, approximate advanced-filter
+// parsing in Search#process_advanced_search!. Plugins can register filters unknown
+// to the client: over-stripping only broadens a lookup, but missing a filter
+// can yield no results.
+export function stripSearchFilters(term) {
+  const blocks = term.match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [];
+  return blocks
+    .filter(
+      (block) => block && !/^(?:#\S+|@\S+|[a-z_]+:\S|[lrtf]$)/i.test(block)
+    )
+    .map((block) => block.replace(/^"([^"]+)"$/, "$1"))
+    .join(" ")
+    .trim();
+}
+
 export function isValidSearchTerm(searchTerm, siteSettings) {
   if (!searchTerm) {
     return false;

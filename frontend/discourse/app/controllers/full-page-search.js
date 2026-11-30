@@ -22,6 +22,7 @@ import {
   reciprocallyRankedList,
   searchContextDescription,
   searchTermScopesToPMs,
+  stripSearchFilters,
   translateResults,
   updateRecentSearches,
 } from "discourse/lib/search";
@@ -699,10 +700,10 @@ export default class FullPageSearchController extends Controller {
 
     switch (this.search_type) {
       case SEARCH_TYPE_CATS_TAGS:
-        const categoryTagSearch = searchCategoryTag(
-          searchTerm,
-          this.siteSettings
-        );
+        const lookupTerm = stripSearchFilters(searchTerm);
+        const categoryTagSearch = lookupTerm
+          ? searchCategoryTag(lookupTerm, this.siteSettings)
+          : [];
         Promise.resolve(categoryTagSearch)
           .then(async (results) => {
             const categories = results.filter((c) => Boolean(c.model));
