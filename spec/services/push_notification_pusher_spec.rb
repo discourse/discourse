@@ -600,6 +600,42 @@ RSpec.describe PushNotificationPusher do
         expect(user.push_subscriptions.sole.error_count).to eq(2)
       end
 
+      it "lets a user and their anonymous persona share an endpoint" do
+        SiteSetting.allow_anonymous_mode = true
+        SiteSetting.anonymous_posting_allowed_groups = Group::AUTO_GROUPS[:everyone].to_s
+        endpoint = "https://fcm.googleapis.com/fcm/send/shared"
+        shadow = AnonymousShadowCreator.get(user)
+        stranger = Fabricate(:user)
+        params = { endpoint:, keys: { p256dh: "p256dh", auth: "auth" } }
+        token_for = ->(owner) { UserAuthToken.generate!(user_id: owner.id).id }
+
+        subscribe(endpoint)
+        PushNotificationPusher.subscribe(
+          shadow,
+          params,
+          "false",
+          user_auth_token_id: token_for.call(shadow),
+        )
+        expect(PushSubscription.with_endpoint(endpoint).pluck(:user_id)).to contain_exactly(
+          user.id,
+          shadow.id,
+        )
+
+        subscribe(endpoint)
+        expect(PushSubscription.with_endpoint(endpoint).pluck(:user_id)).to contain_exactly(
+          user.id,
+          shadow.id,
+        )
+
+        PushNotificationPusher.subscribe(
+          stranger,
+          params,
+          "false",
+          user_auth_token_id: token_for.call(stranger),
+        )
+        expect(PushSubscription.with_endpoint(endpoint).pluck(:user_id)).to eq([stranger.id])
+      end
+
       it "starts error tracking afresh when another user takes over the endpoint" do
         endpoint = "https://fcm.googleapis.com/fcm/send/shared"
         PushSubscription.create!(

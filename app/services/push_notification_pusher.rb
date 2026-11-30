@@ -142,8 +142,9 @@ class PushNotificationPusher
           key: "push_subscription_endpoint:#{endpoint}",
         )
 
-        # a browser endpoint delivers to whoever is signed in there now
-        by_endpoint.where.not(user_id: user.id).delete_all
+        # A browser endpoint delivers to whoever is signed in there now. An
+        # anonymous-mode persona shares the browser with its main account.
+        by_endpoint.where.not(user_id: identity_family_ids(user)).delete_all
 
         if existing = by_endpoint.where(user_id: user.id).order(id: :desc).first
           by_endpoint.where(user_id: user.id).where.not(id: existing.id).delete_all
@@ -161,6 +162,11 @@ class PushNotificationPusher
     if new_subscription && send_confirmation == "true"
       DB.after_commit { confirm_subscription(user, new_subscription.id) }
     end
+  end
+
+  def self.identity_family_ids(user)
+    master_id = AnonymousUser.where(user_id: user.id).pick(:master_user_id) || user.id
+    [master_id, *AnonymousUser.where(master_user_id: master_id).pluck(:user_id)]
   end
 
   def self.confirm_subscription(user, subscription_id)
@@ -326,6 +332,7 @@ class PushNotificationPusher
   end
 
   private_class_method :confirm_subscription
+  private_class_method :identity_family_ids
   private_class_method :send_notification
   private_class_method :handle_generic_error
   private_class_method :record_error
