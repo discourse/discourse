@@ -1672,6 +1672,283 @@ RSpec.describe Users::OmniauthCallbacksController do
       end
     end
 
+    context "when confirming an existing session" do
+      fab!(:other_user, :user)
+      let(:user_provider_id) { "12345" }
+      let(:other_provider_id) { "99999" }
+
+      before do
+        UserAssociatedAccount.create!(
+          provider_name: "google_oauth2",
+          provider_uid: user_provider_id,
+          user: user,
+        )
+        UserAssociatedAccount.create!(
+          provider_name: "google_oauth2",
+          provider_uid: other_provider_id,
+          user: other_user,
+        )
+        mock_auth(user.email, "Test User", "testuser", user_provider_id)
+      end
+
+      it "confirms the session and redirects back to origin without replacing the auth token" do
+        sign_in(user)
+        original_token = user.user_auth_tokens.sole
+
+        post "/auth/google_oauth2",
+             params: {
+               confirm_session: true,
+               origin: "/u/#{user.username}/preferences/second-factor",
+             }
+        expect(response.status).to eq(302)
+
+        expect { get "/auth/google_oauth2/callback" }.not_to change { UserAuthToken.count }
+
+        expect(response).to redirect_to("/u/#{user.username}/preferences/second-factor")
+        expect(cookies[:authentication_data]).to be_nil
+        expect(user.user_auth_tokens.sole.id).to eq(original_token.id)
+
+        get "/u/trusted-session.json"
+        expect(response.parsed_body["success"]).to eq("OK")
+
+        post "/u/second_factors.json"
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body["unconfirmed_session"]).to be_nil
+        expect(response.parsed_body["totps"]).to eq([])
+      end
+
+      it "works when local logins are disabled" do
+        SiteSetting.enable_local_logins = false
+        sign_in(user)
+
+        post "/auth/google_oauth2",
+             params: {
+               confirm_session: true,
+               origin: "/u/#{user.username}/preferences/security",
+             }
+        get "/auth/google_oauth2/callback"
+
+        expect(response).to redirect_to("/u/#{user.username}/preferences/security")
+        get "/u/trusted-session.json"
+        expect(response.parsed_body["success"]).to eq("OK")
+      end
+
+      it "rejects a mismatched provider account without switching users or altering associations" do
+        sign_in(user)
+        OmniAuth.config.mock_auth[:google_oauth2].uid = other_provider_id
+        OmniAuth.config.mock_auth[:google_oauth2].info.email = other_user.email
+
+        post "/auth/google_oauth2",
+             params: {
+               confirm_session: true,
+               origin: "/u/#{user.username}/preferences/security",
+             }
+        get "/auth/google_oauth2/callback"
+
+        expect(response.status).to eq(200)
+        expect(response.body).to include(
+          CGI.escapeHTML(I18n.t("login.confirm_session_external_mismatch", provider: "Google")),
+        )
+        expect(session[:current_user_id]).to eq(user.id)
+        expect(
+          UserAssociatedAccount.find_by(
+            provider_name: "google_oauth2",
+            provider_uid: other_provider_id,
+          ).user_id,
+        ).to eq(other_user.id)
+
+        get "/u/trusted-session.json"
+        expect(response.parsed_body["failed"]).to eq("FAILED")
+      end
+
+      it "rejects a cross-provider callback" do
+        enable_auth_provider(:facebook)
+        OmniAuth.config.mock_auth[:facebook] = OmniAuth::AuthHash.new(
+          provider: "facebook",
+          uid: user_provider_id,
+          info: OmniAuth::AuthHash::InfoHash.new(email: user.email),
+        )
+        Rails.application.env_config["omniauth.auth"] = OmniAuth.config.mock_auth[:facebook]
+
+        sign_in(user)
+        post "/auth/google_oauth2", params: { confirm_session: true }
+        get "/auth/facebook/callback"
+
+        expect(response.status).to eq(200)
+        expect(response.body).to include(I18n.t("login.confirm_session_external_failed"))
+
+        get "/u/trusted-session.json"
+        expect(response.parsed_body["failed"]).to eq("FAILED")
+      ensure
+        OmniAuth.config.mock_auth[:facebook] = nil
+      end
+
+      it "does not start session confirmation on GET requests and clears stale confirmation state on normal login" do
+        sign_in(user)
+
+        get "/auth/google_oauth2", params: { confirm_session: true }
+        expect(request.server_session[Auth::SessionConfirmation::EXTERNAL_CONFIRM_KEY]).to be_nil
+
+        post "/auth/google_oauth2", params: { confirm_session: true }
+        expect(
+          request.server_session[Auth::SessionConfirmation::EXTERNAL_CONFIRM_KEY],
+        ).to be_present
+
+        post "/auth/google_oauth2"
+        expect(request.server_session[Auth::SessionConfirmation::EXTERNAL_CONFIRM_KEY]).to be_nil
+      end
+
+      it "refuses confirmation when the current user is suspended" do
+        sign_in(user)
+        post "/auth/google_oauth2", params: { confirm_session: true }
+        user.update!(suspended_at: 1.minute.ago, suspended_till: 1.day.from_now)
+
+        get "/auth/google_oauth2/callback"
+        expect(response.status).to eq(200)
+        expect(response.body).to include(I18n.t("login.confirm_session_external_failed"))
+        expect(request.server_session[Auth::SessionConfirmation::CONFIRMED_SESSION_KEY]).to be_nil
+
+        get "/u/trusted-session.json"
+        expect(response.status).to eq(403)
+      end
+
+      context "when the user has 2FA enabled" do
+        let!(:totp) { user.create_totp(enabled: true) }
+
+        def start_external_confirm_challenge(
+          origin: "/u/#{user.username}/preferences/second-factor"
+        )
+          post "/auth/google_oauth2", params: { confirm_session: true, origin: }
+          expect(response.status).to eq(302)
+
+          expect { get "/auth/google_oauth2/callback" }.not_to change { UserAuthToken.count }
+          expect(response.status).to eq(302)
+
+          location = URI(response.location)
+          expect(location.path).to eq("/session/2fa")
+          Rack::Utils.parse_query(location.query).fetch("nonce")
+        end
+
+        def verify_confirm_totp(nonce, token: totp.totp_object.now)
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: token,
+               },
+               xhr: true
+        end
+
+        it "enforces 2FA before confirming the session when enforce_second_factor_on_external_auth is enabled" do
+          SiteSetting.enforce_second_factor_on_external_auth = true
+          sign_in(user)
+          original_token = user.user_auth_tokens.sole
+
+          nonce = start_external_confirm_challenge
+
+          get "/session/2fa.json", params: { nonce: }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["description"]).to eq(
+            I18n.t("second_factor_auth.actions.confirm_session.description"),
+          )
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+
+          put "/u/disable_second_factor.json"
+          expect(response.status).to eq(403)
+
+          verify_confirm_totp(nonce)
+          expect(response.status).to eq(200)
+          callback = response.parsed_body
+          expect(callback).to include(
+            "callback_method" => "POST",
+            "callback_path" => "/auth/confirm-session/second-factor",
+          )
+
+          # Replaying the confirmation nonce on the login continuation fails scope check.
+          post "/auth/second-factor.json", params: { second_factor_nonce: nonce }, xhr: true
+          expect(response.status).to eq(404)
+
+          expect do
+            post callback.fetch("callback_path"), params: { second_factor_nonce: nonce }, xhr: true
+          end.not_to change { UserAuthToken.count }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq(
+            "redirect_url" => "/u/#{user.username}/preferences/second-factor",
+            "reload" => true,
+          )
+          expect(user.user_auth_tokens.sole.id).to eq(original_token.id)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+
+          post "/u/second_factors.json"
+          expect(response).to have_http_status(:ok)
+          expect(response.parsed_body["unconfirmed_session"]).to be_nil
+        end
+
+        it "rejects confirmation if the provider association is revoked before 2FA completion" do
+          SiteSetting.enforce_second_factor_on_external_auth = true
+          sign_in(user)
+          nonce = start_external_confirm_challenge
+
+          verify_confirm_totp(nonce)
+          expect(response.status).to eq(200)
+
+          UserAssociatedAccount.where(provider_name: "google_oauth2", user:).destroy_all
+
+          post "/auth/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(403)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "rejects confirmation if the provider is disabled before 2FA completion" do
+          SiteSetting.enforce_second_factor_on_external_auth = true
+          sign_in(user)
+          nonce = start_external_confirm_challenge
+
+          verify_confirm_totp(nonce)
+          expect(response.status).to eq(200)
+
+          SiteSetting.enable_google_oauth2_logins = false
+
+          post "/auth/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(403)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "confirms directly without a 2FA challenge when enforce_second_factor_on_external_auth is false" do
+          SiteSetting.enforce_second_factor_on_external_auth = false
+          sign_in(user)
+
+          post "/auth/google_oauth2",
+               params: {
+                 confirm_session: true,
+                 origin: "/u/#{user.username}/preferences/security",
+               }
+          get "/auth/google_oauth2/callback"
+
+          expect(response).to redirect_to("/u/#{user.username}/preferences/security")
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+        end
+      end
+    end
+
     context "after changing email" do
       def login(identity)
         mock_auth(identity[:email], nil, nil, "123545#{identity[:username]}")

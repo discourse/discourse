@@ -744,6 +744,7 @@ Discourse::Application.routes.draw do
 
       get "#{root_path}/trusted-session" => "users#trusted_session"
       post "#{root_path}/confirm-session" => "users#confirm_session"
+      post "#{root_path}/confirm-session/email-code" => "users#send_confirm_session_email_code"
 
       post "#{root_path}/second_factors" => "users#list_second_factors"
       put "#{root_path}/second_factor" => "users#update_second_factor"
@@ -1429,6 +1430,9 @@ Discourse::Application.routes.draw do
     match "/auth/failure", to: "users/omniauth_callbacks#failure", via: %i[get post]
     post "/auth/second-factor" => "users/omniauth_callbacks#complete_second_factor",
          :as => :omniauth_second_factor
+    post "/auth/confirm-session/second-factor" =>
+           "users/omniauth_callbacks#complete_confirm_session_second_factor",
+         :as => :omniauth_confirm_session_second_factor
     get "/auth/:provider", to: "users/omniauth_callbacks#confirm_request"
     post "/auth/discourse_id/revoke" => "users/discourse_id#revoke"
     match "/auth/:provider/callback", to: "users/omniauth_callbacks#complete", via: %i[get post]
