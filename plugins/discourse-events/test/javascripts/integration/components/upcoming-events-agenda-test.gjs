@@ -1,8 +1,10 @@
 import { click, find, render } from "@ember/test-helpers";
 import moment from "moment";
 import { module, test } from "qunit";
+import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 import UpcomingEventsCalendar from "discourse/plugins/discourse-events/discourse/components/upcoming-events-calendar";
 
 module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
@@ -103,6 +105,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
   });
 
   test("starts today and loads each direction only on demand", async function (assert) {
+    disableClearA11yAnnouncementsInTests();
     const requests = [];
     pretender.get("/discourse-post-event/events/agenda", ({ queryParams }) => {
       requests.push(queryParams);
@@ -189,6 +192,13 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       .includesText("Event 2", "appends the next page");
 
     await click(".upcoming-events-agenda__earlier");
+    assert.strictEqual(
+      this.owner.lookup("service:a11y").politeMessage,
+      i18n("discourse_post_event.upcoming_events.agenda.loaded_earlier", {
+        count: 1,
+      }),
+      "announces the number of newly loaded events"
+    );
     assert.strictEqual(requests.length, 3, "loads history only when requested");
     assert.strictEqual(
       requests[2].anchor,
@@ -217,6 +227,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
   });
 
   test("renders grouped occurrences and hides later after an empty page", async function (assert) {
+    disableClearA11yAnnouncementsInTests();
     const startsAt = moment().startOf("day").hour(12);
     const grouped = event(1, startsAt.toISOString());
     grouped.occurrences.push(
@@ -244,7 +255,16 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     assert
       .dom(".fc-list-event")
       .exists({ count: 2 }, "renders both occurrences from one event");
+    find(".upcoming-events-agenda__later").focus();
     await click(".upcoming-events-agenda__later");
+    assert.strictEqual(
+      this.owner.lookup("service:a11y").politeMessage,
+      i18n("discourse_post_event.upcoming_events.agenda.no_more_later"),
+      "announces the exhausted direction"
+    );
+    assert
+      .dom(".upcoming-events-agenda")
+      .isFocused("keeps focus in the calendar when the button disappears");
     assert
       .dom(".upcoming-events-agenda__later")
       .doesNotExist("hides the control after an empty page");
@@ -289,7 +309,9 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       .exists({ count: 1 }, "initially renders one occurrence");
     fail = true;
     await click(".upcoming-events-agenda__later");
-    assert.dom("[role=alert]").exists("shows a recoverable error");
+    assert
+      .dom(".fc ~ [role=alert]")
+      .exists("shows the error below the calendar beside the later control");
     assert
       .dom(".upcoming-events-agenda")
       .includesText("Event 1", "keeps loaded events");
@@ -329,7 +351,9 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       .dom(".upcoming-events-agenda__later")
       .doesNotExist("initially exhausts later events");
     await click(".upcoming-events-agenda__earlier");
-    assert.dom("[role=alert]").exists("shows the earlier-page failure");
+    assert
+      .dom(".fc [role=alert]")
+      .exists("shows the earlier-page failure above the list");
 
     await click("[role=alert] + .btn");
 

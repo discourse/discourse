@@ -453,6 +453,14 @@ en:
         agenda:
           show_earlier: "Show earlier"
           show_later: "Show later"
+          loaded_earlier:
+            one: "Loaded %{count} earlier event."
+            other: "Loaded %{count} earlier events."
+          loaded_later:
+            one: "Loaded %{count} later event."
+            other: "Loaded %{count} later events."
+          no_more_earlier: "No more earlier events."
+          no_more_later: "No more later events."
         title: "Upcoming events"
         creator: "Creator"
         status: "Status"

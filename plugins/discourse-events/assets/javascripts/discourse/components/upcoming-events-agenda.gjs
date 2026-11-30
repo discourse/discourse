@@ -2,16 +2,27 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
+import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import moment from "moment";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import { i18n } from "discourse-i18n";
 import formatEventForCalendar from "../lib/format-event-for-calendar.js";
 import DiscoursePostEventEvent from "../models/discourse-post-event-event.js";
 import FullCalendar from "./full-calendar.gjs";
 
+const PageError = <template>
+  <p role="alert">{{@message}}</p>
+  <DButton
+    @action={{@retry}}
+    @label="discourse_post_event.upcoming_events_list.try_again"
+  />
+</template>;
+
 export default class UpcomingEventsAgenda extends Component {
+  @service a11y;
   @service currentUser;
   @service siteSettings;
 
@@ -33,6 +44,12 @@ export default class UpcomingEventsAgenda extends Component {
   willDestroy() {
     this.#generation++;
     super.willDestroy(...arguments);
+  }
+
+  get hasLaterError() {
+    return (
+      this.error && !this.#retryInitial && this.#retryDirection === "later"
+    );
   }
 
   get #timezone() {
@@ -101,6 +118,10 @@ export default class UpcomingEventsAgenda extends Component {
     const firstDay = this.#calendar?.el.querySelector(".fc-list-day");
     const anchorDate = firstDay?.dataset.date;
     const previousTop = firstDay?.getBoundingClientRect().top;
+    const region = this.#calendar.el.closest(".upcoming-events-agenda");
+    const hadFocus =
+      region.contains(document.activeElement) &&
+      document.activeElement.matches("button");
     this.loading = direction;
     this.#retryDirection = direction;
     this.#retryInitial = initial;
@@ -139,7 +160,18 @@ export default class UpcomingEventsAgenda extends Component {
           });
         }
       }
+      const added = events.size - this.events.length;
       this.events = [...events.values()];
+      if (!initial) {
+        const key = added ? "loaded" : "no_more";
+        this.a11y.announce(
+          i18n(
+            `discourse_post_event.upcoming_events.agenda.${key}_${direction}`,
+            { count: added }
+          ),
+          "polite"
+        );
+      }
       this.#cursors[direction] = result.next_cursor;
       if (initial || direction === "earlier") {
         this.hasEarlier = result.has_earlier;
@@ -171,23 +203,33 @@ export default class UpcomingEventsAgenda extends Component {
       if (generation === this.#generation) {
         this.#busy = false;
         this.loading = null;
+        if (hadFocus) {
+          schedule("afterRender", () => {
+            if (
+              generation === this.#generation &&
+              document.activeElement === document.body
+            ) {
+              const target =
+                region.querySelector("[role=alert] + button") ||
+                region.querySelector(`.upcoming-events-agenda__${direction}`) ||
+                region;
+              target.focus({ preventScroll: true });
+            }
+          });
+        }
       }
     }
   }
 
   <template>
     <div
+      aria-label={{i18n "discourse_post_event.upcoming_events.title"}}
       class="upcoming-events-agenda"
+      role="region"
+      tabindex="-1"
       ...attributes
       {{didUpdate this.reset @categoryId @includeSubcategories @mine}}
     >
-      {{#if this.error}}
-        <p role="alert">{{this.error}}</p>
-        <DButton
-          @action={{this.retry}}
-          @label="discourse_post_event.upcoming_events_list.try_again"
-        />
-      {{/if}}
       <FullCalendar
         @centerHeaderToolbar={{@centerHeaderToolbar}}
         @customButtons={{@customButtons}}
@@ -201,6 +243,9 @@ export default class UpcomingEventsAgenda extends Component {
         @rightHeaderToolbar={{@rightHeaderToolbar}}
       >
         <:beforeEvents>
+          {{#if (and this.error (not this.hasLaterError))}}
+            <PageError @message={{this.error}} @retry={{this.retry}} />
+          {{/if}}
           {{#if this.hasEarlier}}
             <div class="upcoming-events-agenda__pagination">
               <DButton
@@ -218,6 +263,9 @@ export default class UpcomingEventsAgenda extends Component {
           {{/if}}
         </:beforeEvents>
       </FullCalendar>
+      {{#if this.hasLaterError}}
+        <PageError @message={{this.error}} @retry={{this.retry}} />
+      {{/if}}
       {{#if this.hasLater}}
         <div class="upcoming-events-agenda__pagination">
           <DButton
