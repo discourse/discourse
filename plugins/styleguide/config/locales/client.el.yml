@@ -29,10 +29,18 @@ el:
             delete: "Διαγραφή"
         multi_select:
           title: "Πολλαπλή επιλογή"
+        reorderable_list:
+          policies_pinned: "Καρφιτσωμένο"
+          policies_required: "Απαιτείται"
+          table_field: "Πεδίο"
+          table_type: "Τύπος"
         font_scale:
           title: "Σύστημα γραμματοσειράς"
         colors:
           title: "Χρώματα"
+        design_variables:
+          type: "Τύπος"
+          default: "Προεπιλογή"
         dialog:
           title: "Διάλογος"
         drag_and_drop:

@@ -1,0 +1,94 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sv:
+  admin_js:
+    blog:
+      admin:
+        overridden: Anpassad
+        insert: Infoga
+        preview_home: Hemsida
+        preview_archive: Arkiv
+        desktop: Skrivbord
+        mobile: Mobil
+        save: Spara
+        about_tab: Om
+        about_tab_description: Ange namnet och sloganen som presenterar bloggen för läsarna
+        blogs_tab_description: Redigera en blogg för att ändra namn, tema och inställningar
+        themes_tab_description: Bläddra bland och hantera temana som är tillgängliga för bloggen
+        setup_title: "Hej %{name}, nu sätter vi upp din blogg"
+        setup_description: Ge den ett namn och en slogan, välj ett tema och skriv sedan din första artikel
+        setup_button: Kom igång med min blogg
+        blog_slug: Slug
+        blog_url: Egen domän
+        blog_url_description: Visa bloggen på en egen domän. Domänen måste redan leda till den här webbplatsen.
+        blog_category_locked: Bloggens diskussionskategori kan inte ändras eftersom den har publicerade artiklar.
+        settings_tab: Inställningar
+        settings_tab_description: Välj var bloggen ska finnas och hur artiklarnas webbadresser ska se ut
+        theme_tab: Tema
+        theme_tab_description: Välj ett lämpligt tema för bloggen
+        add_or_edit_themes: Lägg till eller redigera teman
+        column_name: Namn
+        column_category: Kategori
+        column_status: Status
+        path_format_description: Gäller nya artiklar. Publicerade artiklar behåller sina webbadresser.
+        path_formats:
+          custom: Anpassad
+        themes: Teman
+        theme_name: Temanamn
+        edit: Redigera
+        preview: Förhandsgranska
+        customize: Anpassa
+        import: Importera
+        export: Exportera
+        active: Aktiv
+  js:
+    blog:
+      panel:
+        badge:
+          draft: Utkast
+        preview: Förhandsgranska
+        change:
+          title: rubrik
+          body: huvuddel
+          tags: taggar
+        page_settings: Sidinställningar
+        settings_button: Inställningar
+      review:
+        copy: Kopiera
+        open: Öppen
+        status:
+          active: Aktiv
+          expired: Utgången
+          revoked: Återkallad
+          inactive: Inaktiv
+        closed_on: "Stängdes %{date}"
+        revoke: Återkalla
+        message: Feedback
+      editor_table:
+        edit: Redigera
+        status: Status
+        replies: Svar
+        title: Rubrik
+      new_page: Ny sida
+      all: Alla
+      drafts: Utkast
+      preview: Förhandsgranska
+      article_settings:
+        kind_article: Artikel
+        kind_page: Sida
+        search: Sökmotorer
+        options: Författare och alternativ
+        discard_confirm: Vill du kasta bort ändringarna som inte har sparats?
+      path_hint: Uppdateras efter rubriken tills du publicerar.
+      path_hint_dated: Uppdateras efter rubriken och datumet tills du publicerar.
+      excerpt_hint: En kort introduktion som visas på artikelkort och i sökresultat.
+      cover_hint: Visas ovanför artikeln och används på artikelkort och i länkförhandsvisningar.
+      meta_description_hint: Sammanfattningen som visas i sökresultat och länkförhandsvisningar.
+      canonical_url_hint: Den ursprungliga webbadressen, om artikeln först publicerades någon annanstans.
+      date_hint: Lämna tomt för att använda tidpunkten för den första publiceringen. Datum anges i UTC.
+      unpublish: Avpublicera
+      appearance_link: Utseende

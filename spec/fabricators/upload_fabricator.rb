@@ -38,7 +38,7 @@ Fabricator(:large_image_upload, from: :upload) do
   height 2000
   after_create do |upload, _transients|
     file = file_from_fixtures("2000x2000.png")
-    upload.url = Discourse.store.store_upload(file, upload)
+    upload.update_column(:url, Discourse.store.store_upload(file, upload))
     upload.sha1 = Upload.generate_digest(file)
   end
 end
@@ -51,7 +51,7 @@ Fabricator(:image_upload, from: :upload) do
     file = Tempfile.new(%w[fabricated .png])
     `magick -size #{upload.width}x#{upload.height} -depth #{transients[:color_depth]} xc:#{transients[:color]} "#{file.path}"`
 
-    upload.url = Discourse.store.store_upload(file, upload)
+    upload.update_column(:url, Discourse.store.store_upload(file, upload))
     upload.sha1 = Upload.generate_digest(file.path)
 
     WebMock.stub_request(:get, "http://#{Discourse.current_hostname}#{upload.url}").to_return(
@@ -103,7 +103,7 @@ Fabricator(:s3_image_upload, from: :upload_s3) do
     file = Tempfile.new(%w[fabricated .png])
     `magick -size #{upload.width}x#{upload.height} xc:white "#{file.path}"`
 
-    upload.url = Discourse.store.store_upload(file, upload)
+    upload.update_column(:url, Discourse.store.store_upload(file, upload))
     upload.sha1 = Upload.generate_digest(file.path)
 
     WebMock.stub_request(:get, upload.url).to_return(status: 200, body: File.new(file.path))

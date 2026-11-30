@@ -429,9 +429,16 @@ class TopicView
 
   def summary(opts = {})
     return nil if desired_post.blank?
+    return nil if desired_post.hidden? && !guardian.can_see_hidden_post?(desired_post)
     # TODO, this is actually quite slow, should be cached in the post table
     excerpt = desired_post.excerpt(500, opts.merge(strip_links: true, text_entities: true))
     (excerpt || "").gsub(/\n/, " ").strip
+  end
+
+  def first_post_excerpt
+    first_post = @topic.first_post
+    return nil if first_post&.hidden? && !guardian.can_see_hidden_post?(first_post)
+    @topic.plain_text_excerpt
   end
 
   def read_time
@@ -658,7 +665,7 @@ class TopicView
 
   def participant_count
     @participant_count ||=
-      if participants.size == MAX_PARTICIPANTS
+      if is_mega_topic? || participants.size == MAX_PARTICIPANTS
         if @topic.posts_count > MAX_POSTS_COUNT_PARTICIPANTS
           @topic.participant_count
         else
@@ -1065,6 +1072,12 @@ class TopicView
     @posts
   end
 
+  TOPIC_LOADER =
+    JoinLoader.compile(Topic, %i[category shared_draft user last_poster nested_topic]) do |params|
+      Topic.with_deleted.where(id: params.bind)
+    end
+  private_constant :TOPIC_LOADER
+
   def find_topic(topic_or_topic_id)
     if topic_or_topic_id.is_a?(Topic)
       if SiteSetting.content_localization_enabled &&
@@ -1079,18 +1092,19 @@ class TopicView
     end
 
     # with_deleted covered in #check_and_raise_exceptions
-    tags_include =
-      if SiteSetting.tagging_enabled && SiteSetting.content_localization_enabled
-        { tags: :localizations }
-      elsif SiteSetting.tagging_enabled
-        :tags
-      end
-    nested_topic_include = :nested_topic if SiteSetting.nested_replies_enabled
-    localizations_include = :localizations if SiteSetting.content_localization_enabled
-    Topic
-      .with_deleted
-      .includes(:category, nested_topic_include, tags_include, localizations_include)
-      .find_by(id: topic_or_topic_id)
+    topic = TOPIC_LOADER.take(topic_or_topic_id)
+    return nil if !topic
+
+    preloads = []
+    if SiteSetting.tagging_enabled
+      preloads << (SiteSetting.content_localization_enabled ? { tags: :localizations } : :tags)
+    end
+    preloads << :localizations if SiteSetting.content_localization_enabled
+    if preloads.any?
+      ActiveRecord::Associations::Preloader.new(records: [topic], associations: preloads).call
+    end
+
+    topic
   end
 
   def find_post_replies_ids(post_id)

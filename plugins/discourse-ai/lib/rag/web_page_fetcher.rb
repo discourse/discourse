@@ -53,7 +53,8 @@ module DiscourseAi
 
       def parse_uri(url)
         uri = URI.parse(UrlHelper.normalized_encode(url))
-        if !uri.scheme.in?(%w[http https]) || uri.host.blank? || uri.userinfo.present?
+        if !uri.scheme.in?(%w[http https]) || uri.host.blank? || uri.userinfo.present? ||
+             !FinalDestination.new(uri.to_s).validate_uri
           raise FetchError, "The page URL is invalid"
         end
 
@@ -116,7 +117,12 @@ module DiscourseAi
         end
 
         body = response[:body]
-        text = content_type.in?(%w[text/plain text/markdown]) ? body : extract_html(body)
+        text =
+          if content_type.in?(%w[text/plain text/markdown])
+            body.force_encoding(Encoding::UTF_8).scrub
+          else
+            extract_html(body)
+          end
         raise FetchError, "The page did not contain readable text" if text.blank?
 
         {

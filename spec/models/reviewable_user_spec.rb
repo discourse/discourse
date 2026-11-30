@@ -13,6 +13,30 @@ RSpec.describe ReviewableUser, type: :model do
   describe "#actions_for" do
     fab!(:reviewable)
 
+    it "requires classification for suspect account restrictions and avatar removal" do
+      user = Fabricate(:user, uploaded_avatar: Fabricate(:upload))
+      reviewable = Fabricate(:suspect_user_reviewable, target: user)
+
+      actions = reviewable.actions_for(admin.guardian).to_a
+
+      expect(actions.select(&:dsa_classification_required).map(&:server_action)).to contain_exactly(
+        "delete_user",
+        "delete_user_block",
+        "suspend_user",
+        "silence_user",
+        "remove_avatar",
+      )
+    end
+
+    it "keeps registration approval actions outside classification" do
+      user = Fabricate(:user, approved: false, uploaded_avatar: Fabricate(:upload))
+      reviewable = Fabricate(:reviewable_user, target: user)
+
+      actions = reviewable.actions_for(admin.guardian).to_a
+
+      expect(actions.select(&:dsa_classification_required)).to be_empty
+    end
+
     it "returns correct actions in the pending state" do
       actions = reviewable.actions_for(Guardian.new(moderator))
       expect(actions.has?(:approve_user)).to eq(true)
@@ -20,6 +44,33 @@ RSpec.describe ReviewableUser, type: :model do
       expect(actions.has?(:delete_user_block)).to eq(true)
       expect(actions.has?(:silence_user)).to eq(false)
       expect(actions.has?(:suspend_user)).to eq(false)
+    end
+
+    it "offers Deny account before Approve account for a signup with consistent answers" do
+      SiteSetting.review_queue_consistent_answers = true
+
+      actions = reviewable.actions_for(Guardian.new(moderator))
+
+      expect(actions.bundles.first.label).to eq("reviewables.actions.deny_account.title")
+      expect(
+        actions.bundles.last.actions.map { |action| [action.server_action, action.label] },
+      ).to eq([%w[approve_user reviewables.actions.approve_user.action_title]])
+    end
+
+    it "offers Deny account and Approve account when a flag is added to a signup review" do
+      SiteSetting.review_queue_consistent_answers = true
+      reviewable.add_score(
+        moderator,
+        ReviewableScore.types[:needs_approval],
+        reason: "account_flag",
+      )
+
+      actions = reviewable.actions_for(moderator.guardian)
+
+      expect(actions.bundles.first.label).to eq("reviewables.actions.deny_account.title")
+      expect(actions.bundles.last.actions.map(&:label)).to eq(
+        ["reviewables.actions.approve_user.action_title"],
+      )
     end
 
     context "when the user was flagged as a possible spammer" do
@@ -248,6 +299,53 @@ RSpec.describe ReviewableUser, type: :model do
   describe "#perform" do
     fab!(:reviewable)
 
+    it "rejects a registration without creating a statement when classification is supplied" do
+      enable_dsa_reporting
+      reviewable = Fabricate(:reviewable_user, target: Fabricate(:user, approved: false))
+
+      result =
+        reviewable.perform(
+          admin,
+          :delete_user,
+          reject_reason: "Membership is limited to employees.",
+          dsa_classification: {
+            community_rule: {
+              "ground" => "Be respectful",
+              "explanation" => "No personal attacks.",
+            },
+            category: "STATEMENT_CATEGORY_OTHER_VIOLATION_TC",
+          },
+        )
+
+      expect(result).to be_success
+      expect(reviewable.reload).to be_rejected
+      expect(reviewable.dsa_statement_of_records).to be_empty
+    end
+
+    it "classifies avatar removal while leaving the account review pending" do
+      enable_dsa_reporting
+      user = Fabricate(:user, uploaded_avatar: Fabricate(:upload))
+      reviewable = Fabricate(:suspect_user_reviewable, target: user)
+
+      result =
+        reviewable.perform(
+          admin,
+          :remove_avatar,
+          dsa_classification: {
+            community_rule: {
+              "ground" => "Be respectful",
+              "explanation" => "No personal attacks.",
+            },
+            category: "STATEMENT_CATEGORY_OTHER_VIOLATION_TC",
+          },
+        )
+
+      expect(result).to be_success
+      expect(user.reload.uploaded_avatar_id).to be_nil
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.dsa_statement_of_records.sole).to be_ready
+    end
+
     context "when removing an avatar" do
       fab!(:avatar, :upload)
 
@@ -299,6 +397,44 @@ RSpec.describe ReviewableUser, type: :model do
     end
 
     context "when approving" do
+      it "lets staff close a review of an approved account without repeating signup approval" do
+        SiteSetting.review_queue_consistent_answers = true
+        SiteSetting.must_approve_users = true
+        reviewable.target.update!(approved: true, approved_by: admin, approved_at: 1.week.ago)
+        Jobs.run_later!
+
+        expect { reviewable.perform(user, :approve_account_review) }.to raise_error(
+          Reviewable::InvalidAction,
+        )
+        expect_not_enqueued_with(
+          job: :critical_user_email,
+          args: {
+            type: :signup_after_approval,
+          },
+        ) do
+          events =
+            DiscourseEvent.track_events { reviewable.perform(moderator, :approve_account_review) }
+          expect(events.map { |event| event[:event_name] }).not_to include(:user_approved)
+        end
+
+        expect(reviewable.reload).to be_approved
+        expect(reviewable.target.approved_by_id).to eq(admin.id)
+        expect(
+          UserHistory.staff_action_records(moderator, action_name: :approve_account_review),
+        ).to contain_exactly(
+          have_attributes(
+            acting_user_id: moderator.id,
+            target_user_id: reviewable.target_id,
+            reviewable_id: reviewable.id,
+          ),
+        )
+        expect(
+          UserHistory.staff_action_records(moderator, action_name: :approve_user).where(
+            reviewable_id: reviewable.id,
+          ),
+        ).to be_empty
+      end
+
       it "allows us to approve a user" do
         result = reviewable.perform(moderator, :approve_user)
         expect(result.success?).to eq(true)
@@ -447,23 +583,209 @@ RSpec.describe ReviewableUser, type: :model do
     context "when suspending or silencing" do
       fab!(:reviewable, :suspect_user_reviewable)
 
-      it "rejects the reviewable and keeps the user, letting the client apply the suspension" do
-        result = reviewable.perform(moderator, :suspend_user)
+      it "rejects the reviewable and suspends the user" do
+        result =
+          reviewable.perform(
+            moderator,
+            :suspend_user,
+            reason: "spam",
+            suspend_until: 2.days.from_now,
+          )
         expect(result.success?).to eq(true)
 
         expect(reviewable.rejected?).to eq(true)
         expect(reviewable.reload.target).to be_present
         expect(reviewable.target.approved).to eq(false)
-        expect(reviewable.target.suspended?).to eq(false)
+        expect(reviewable.target).to be_suspended
       end
 
-      it "rejects the reviewable and keeps the user, letting the client apply the silencing" do
-        result = reviewable.perform(moderator, :silence_user)
+      it "keeps the suspect user pending when suspension details are invalid" do
+        result =
+          reviewable.perform(moderator, :suspend_user, reason: "", suspend_until: 2.days.from_now)
+
+        expect(result).not_to be_success
+        expect(reviewable.reload).to be_pending
+        expect(reviewable.target.reload).not_to be_suspended
+      end
+
+      it "rejects the reviewable and silences the user" do
+        result =
+          reviewable.perform(
+            moderator,
+            :silence_user,
+            reason: "spam",
+            silenced_till: 2.days.from_now,
+          )
         expect(result.success?).to eq(true)
 
         expect(reviewable.rejected?).to eq(true)
         expect(reviewable.reload.target).to be_present
-        expect(reviewable.target.silenced?).to eq(false)
+        expect(reviewable.target).to be_silenced
+      end
+    end
+
+    context "when the dsa_reporting_enabled site setting is enabled" do
+      let(:reviewable) { Fabricate(:suspect_user_reviewable) }
+
+      before do
+        freeze_time
+        enable_dsa_reporting
+      end
+
+      it "creates no statement when approve_user handles the user reviewable" do
+        expect { expect(reviewable.perform(admin, :approve_user)).to be_success }.not_to change(
+          DsaStatementOfRecord,
+          :count,
+        )
+      end
+
+      it "creates no statement when delete_user handles a user reviewable whose account was already deleted" do
+        reviewable.target.destroy!
+        reviewable.reload
+
+        expect { expect(reviewable.perform(admin, :delete_user)).to be_success }.not_to change(
+          DsaStatementOfRecord,
+          :count,
+        )
+      end
+
+      it "creates no termination statement when rejecting a user reviewable preserves the author's posts and account" do
+        author = reviewable.target
+        Fabricate(:post, user: author)
+
+        expect { expect(reviewable.perform(admin, :delete_user)).to be_success }.not_to change(
+          DsaStatementOfRecord,
+          :count,
+        )
+
+        expect(author.reload).not_to be_approved
+        expect(reviewable.reload).to be_rejected
+      end
+
+      it "records a statement when delete_user handles the user reviewable" do
+        content_date = reviewable.target.created_at.to_date.iso8601
+
+        expect { reviewable.perform(admin, :delete_user) }.to change(
+          DsaStatementOfRecord,
+          :count,
+        ).by(1)
+
+        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
+
+        expect(statement).to be_pending
+        expect(statement.payload).to eq(
+          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
+          "decision_facts" => "The reviewed account was deleted.",
+          "source_type" => "SOURCE_VOLUNTARY",
+          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
+          "automated_detection" => "Yes",
+          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
+          "content_type" => ["CONTENT_TYPE_OTHER"],
+          "content_date" => content_date,
+          "application_date" => Date.current.iso8601,
+          "content_type_other" => "User account",
+          "decision_account" => "DECISION_ACCOUNT_TERMINATED",
+        )
+      end
+
+      it "records a statement when delete_user_block handles the user reviewable" do
+        content_date = reviewable.target.created_at.to_date.iso8601
+
+        expect { reviewable.perform(admin, :delete_user_block) }.to change(
+          DsaStatementOfRecord,
+          :count,
+        ).by(1)
+
+        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
+
+        expect(statement).to be_pending
+        expect(statement.payload).to eq(
+          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
+          "decision_facts" => "The reviewed account was deleted.",
+          "source_type" => "SOURCE_VOLUNTARY",
+          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
+          "automated_detection" => "Yes",
+          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
+          "content_type" => ["CONTENT_TYPE_OTHER"],
+          "content_date" => content_date,
+          "application_date" => Date.current.iso8601,
+          "content_type_other" => "User account",
+          "decision_account" => "DECISION_ACCOUNT_TERMINATED",
+        )
+      end
+
+      it "records a statement when silence_user handles the user reviewable" do
+        expect {
+          reviewable.perform(admin, :silence_user, reason: "Spam", silenced_till: 2.days.from_now)
+        }.to change(DsaStatementOfRecord, :count).by(1)
+
+        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
+
+        expect(statement).to be_pending
+        expect(statement.payload).to eq(
+          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
+          "decision_facts" => "The reviewed account had its ability to participate restricted.",
+          "source_type" => "SOURCE_VOLUNTARY",
+          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
+          "automated_detection" => "Yes",
+          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
+          "content_type" => ["CONTENT_TYPE_OTHER"],
+          "content_date" => reviewable.target.created_at.to_date.iso8601,
+          "application_date" => Date.current.iso8601,
+          "content_type_other" => "User account",
+          "decision_provision" => "DECISION_PROVISION_PARTIAL_SUSPENSION",
+          "end_date_service_restriction" => 2.days.from_now.to_date.iso8601,
+        )
+      end
+
+      it "records a statement when suspend_user handles the user reviewable" do
+        expect {
+          reviewable.perform(admin, :suspend_user, reason: "Spam", suspend_until: 2.days.from_now)
+        }.to change(DsaStatementOfRecord, :count).by(1)
+
+        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
+
+        expect(statement).to be_pending
+        expect(statement.payload).to eq(
+          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
+          "decision_facts" => "The reviewed account was suspended.",
+          "source_type" => "SOURCE_VOLUNTARY",
+          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
+          "automated_detection" => "Yes",
+          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
+          "content_type" => ["CONTENT_TYPE_OTHER"],
+          "content_date" => reviewable.target.created_at.to_date.iso8601,
+          "application_date" => Date.current.iso8601,
+          "content_type_other" => "User account",
+          "decision_account" => "DECISION_ACCOUNT_SUSPENDED",
+          "end_date_account_restriction" => 2.days.from_now.to_date.iso8601,
+        )
+      end
+
+      it "records a statement when remove_avatar handles the user reviewable" do
+        avatar = Fabricate(:upload, created_at: 3.days.ago)
+        reviewable.target.update!(uploaded_avatar: avatar)
+
+        expect { reviewable.perform(admin, :remove_avatar) }.to change(
+          DsaStatementOfRecord,
+          :count,
+        ).by(1)
+
+        statement = DsaStatementOfRecord.find_by!(reviewable_id: reviewable.id)
+
+        expect(statement).to be_pending
+        expect(statement.payload).to eq(
+          "territorial_scope" => DsaStatementOfRecord::TERRITORIAL_SCOPE,
+          "decision_facts" => "The reviewed account's avatar was removed.",
+          "source_type" => "SOURCE_VOLUNTARY",
+          "decision_ground" => "DECISION_GROUND_INCOMPATIBLE_CONTENT",
+          "automated_detection" => "Yes",
+          "automated_decision" => "AUTOMATED_DECISION_NOT_AUTOMATED",
+          "content_type" => ["CONTENT_TYPE_IMAGE"],
+          "content_date" => avatar.created_at.to_date.iso8601,
+          "application_date" => Date.current.iso8601,
+          "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
+        )
       end
     end
   end

@@ -73,6 +73,9 @@ module DiscourseWorkflows
     only_if(:resuming_execution) do
       model :waiting_node
       policy :valid_http_method
+      model :webhook_nodes, :waiting_webhook_nodes
+      model :authenticated_nodes, :filter_authenticated_nodes
+      model :request_allowed_nodes, :filter_request_allowed_nodes
 
       only_if(:async_resume?) do
         step :enqueue_async_resume
@@ -167,6 +170,16 @@ module DiscourseWorkflows
       waiting_execution.find_waiting_node
     end
 
+    def waiting_webhook_nodes(waiting_execution:, waiting_node:)
+      [
+        PublishedTrigger.new(
+          workflow: waiting_execution.workflow,
+          workflow_version: nil,
+          trigger_node: waiting_node,
+        ),
+      ]
+    end
+
     def valid_http_method(waiting_node:, params:)
       NodeData.parameters(waiting_node)["http_method"] == params.http_method
     end
@@ -243,7 +256,7 @@ module DiscourseWorkflows
       PublishedTrigger.new(workflow:, workflow_version:, trigger_node: node)
     end
 
-    def filter_authenticated_nodes(webhook_nodes:, params:)
+    def filter_authenticated_nodes(webhook_nodes:, params:, webhook_context:)
       credentials = preload_auth_credentials(webhook_nodes)
       authenticated = []
       failure_reasons = []
@@ -254,6 +267,7 @@ module DiscourseWorkflows
             node: published_trigger.trigger_node,
             params:,
             credentials:,
+            request: webhook_context.request,
           )
 
         if result == Webhook::Action::AuthenticateNode::AUTHENTICATED

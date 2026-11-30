@@ -31,6 +31,27 @@ ca:
           title: "Còpies de seguretat"
       read_post:
         unknown_post: "publicació"
+      chat_tool_approval:
+        topic_states:
+          open: "Obre"
+          closed: "Tancat"
+          active: "Actiu"
+          deleted: "Suprimit"
+        solution_post: "Publicació #%{number}"
+        duration_label: "Duració:"
+        user_duration:
+          one: "%{count} dia"
+          other: "%{count} dies"
+        posts_label: "Publicacions"
+        category_label: "Categoria"
+        category_fields:
+          name: "nom"
+          description: "descripció"
+          color: "color"
+        approve_label: "Sí"
+        reject_label: "No"
+        category_access_levels:
+          readonly: "Mira"
       tool_summary:
         search: "Cerca"
         time: "Hora"
@@ -51,6 +72,12 @@ ca:
       edit_category:
         errors:
           not_found: "Categoria no trobada."
+      set_category_permissions:
+        errors:
+          not_found: "Categoria no trobada."
+      delete_category:
+        errors:
+          not_found: "Categoria no trobada."
       change_topic_category:
         errors:
           not_found: "Tema no trobat."
@@ -67,6 +94,14 @@ ca:
       assign:
         errors:
           not_found: "Tema no trobat."
+    appearance_authoring:
+      colors:
+        light:
+          header_background: "Capçalera"
+    mcp_theme_access:
+      none: "cap"
+    mcp_app_setup:
+      none: "cap"
     reviewables:
       ai_tool_action:
         approve:

@@ -34,6 +34,57 @@ RSpec.describe DiscourseAi::Agents::Bot do
   end
 
   describe "#reply" do
+    it "disables tools and requests one final explanation after repeated MCP failures" do
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: user,
+          messages: [{ type: :user, content: "Fix the theme" }],
+        )
+      3.times do
+        context.record_mcp_failure(
+          server_id: 1,
+          tool_name: "discourse_update_theme",
+          message: "Invalid source",
+        )
+      end
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        ["The theme was not changed because the source was invalid."],
+      ) do |canned, _, prompts|
+        bot.reply(context)
+        expect(canned.completions).to eq(1)
+        expect(prompts.last.tool_choice).to eq(:none)
+        expect(prompts.last.messages.last[:content]).to eq(
+          described_class::MCP_FAILURE_FINAL_ANSWER_HINT,
+        )
+      end
+    end
+
+    it "clears the MCP failure limit when a reused context starts a new root turn" do
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: user,
+          messages: [{ type: :user, content: "Fix the theme" }],
+        )
+      3.times do
+        context.record_mcp_failure(
+          server_id: 1,
+          tool_name: "discourse_update_theme",
+          message: "Invalid source",
+        )
+      end
+      DiscourseAi::Completions::Llm.with_prepared_responses(["Not changed."]) { bot.reply(context) }
+      expect(context.mcp_failure_limit_reached?).to eq(true)
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(["Hello again."]) do |_, _, prompts|
+        bot.reply(context)
+        expect(context.mcp_failure_limit_reached?).to eq(false)
+        expect(prompts.last.tool_choice).not_to eq(:none)
+        expect(prompts.last.messages.map { |m| m[:content] }).not_to include(
+          described_class::MCP_FAILURE_FINAL_ANSWER_HINT,
+        )
+      end
+    end
+
     it "sets top_p, temperature, and thinking_effort params" do
       SiteSetting.ai_llm_temperature_top_p_enabled = true
       DiscourseAi::Completions::Endpoints::Fake.delays = []
@@ -66,6 +117,40 @@ RSpec.describe DiscourseAi::Agents::Bot do
         temperature: 0.4,
         thinking_effort: "high",
       )
+    end
+
+    it "sends no max_tokens when neither the caller nor the model configures a limit" do
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: user,
+          messages: [{ type: :user, content: "test" }],
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(["Answer"]) do |_, _, _, options|
+        bot.reply(context) { |_partial| }
+
+        expect(options.last[:max_tokens]).to be_nil
+      end
+    end
+
+    it "admits child generations on unconfigured Anthropic models below the model cap" do
+      anthropic = Fabricate(:anthropic_model)
+      child_bot =
+        described_class.as(bot_user, agent: DiscourseAi::Agents::General.new, model: anthropic)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: user,
+          messages: [{ type: :user, content: "test" }],
+          subagent_depth: 1,
+          turn_token_budget: 2000,
+        )
+
+      raw = nil
+      DiscourseAi::Completions::Llm.with_prepared_responses(["Answer"]) do
+        raw = child_bot.reply(context) { |_partial| }
+      end
+
+      expect(raw.map(&:first)).to include("Answer")
     end
 
     it "requests Gemini thought summaries when thinking is shown" do
@@ -121,6 +206,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
             :source => "context",
             "subagent_depth" => 1,
             "subagent_agent_id" => 7,
+            "workflow_id" => "17",
           },
         )
 
@@ -143,6 +229,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           "source" => "caller",
           "subagent_depth" => 1,
           "subagent_agent_id" => 7,
+          "workflow_id" => "17",
         )
       end
     end
@@ -160,6 +247,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
       (DiscourseAi::Agents::SubagentExecutionState::MAX_COMPLETIONS - 1).times do
         expect(state.reserve_completion).to eq(true)
       end
+
       context =
         DiscourseAi::Agents::BotContext.new(
           user: user,
@@ -202,6 +290,30 @@ RSpec.describe DiscourseAi::Agents::Bot do
             expect(placeholder).to eq(partial_placeholder) if placeholder
           end
         end
+      end
+
+      it "reports tool progress to the context callback when thinking is hidden" do
+        progress = []
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            messages: [{ type: :user, content: "Find posts about tags" }],
+            skip_show_thinking: true,
+          )
+        context.tool_progress_callback = ->(tool, message) { progress << [tool.name, message] }
+        tool_call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "search",
+            id: "search",
+            parameters: {
+              search_query: "tags",
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, "Found them"]) do
+          bot.reply(context) { |_partial| }
+        end
+
+        expect(progress).to eq([["search", I18n.t("discourse_ai.ai_bot.searching", query: "tags")]])
       end
     end
 
@@ -321,7 +433,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       let(:agent_class) { agent_record.class_instance }
 
-      %i[text tools final].each do |mode|
+      shared_examples "admitted output within a tight context window" do |mode:|
         it "prepares tight-window #{mode} calls with their admitted output instead of the model ceiling" do
           gpt_4.update!(max_prompt_tokens: 16_000, max_output_tokens: 12_000)
           agent_record.update!(
@@ -350,7 +462,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
               "Fitting answer",
             )
             expect(options.map { |option| option[:max_tokens] }).to eq(
-              [mode == :tools ? 2000 : mode == :final ? 2048 : 4000],
+              [mode == :tools ? 2000 : mode == :final ? 4096 : 4000],
             )
             expect(options.map { |option| option[:feature_name] }).to eq(["bot"])
             expect(prompts.first.tool_choice).to eq(mode == :final ? :none : nil)
@@ -366,6 +478,18 @@ RSpec.describe DiscourseAi::Agents::Bot do
             expect(execution.work_budget.limit).to eq(4000)
           end
         end
+      end
+
+      context "with text output" do
+        include_examples "admitted output within a tight context window", mode: :text
+      end
+
+      context "with tool output" do
+        include_examples "admitted output within a tight context window", mode: :tools
+      end
+
+      context "with a final reply" do
+        include_examples "admitted output within a tight context window", mode: :final
       end
 
       it "starts fresh work for a second root reply while retaining the actual usage tracker" do
@@ -412,7 +536,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
         # Simulate a provider whose mandatory reasoning cannot be disabled for finalization.
         allow_any_instance_of(DiscourseAi::Completions::Llm).to receive(
           :prompt_capacity,
-        ).and_return([100, 20_000, 4096])
+        ).and_return([100, 20_000, 8192])
         DiscourseAi::Completions::Llm.with_prepared_responses([]) do |canned|
           expect {
             described_class.as(
@@ -505,7 +629,11 @@ RSpec.describe DiscourseAi::Agents::Bot do
           expect(raw.select { |entry| entry[2] == "tool" }.map(&:first)).to eq([result.to_json])
           expect(context.execution_context.work_budget.used).to be > 5000
           expect(prompts.last.tool_choice).to eq(:none)
-          expect(options.last[:max_tokens]).to be <= described_class::MAX_FINAL_ANSWER_TOKENS
+          expect(options.last[:max_response_tokens]).to be <=
+            described_class::MAX_FINAL_ANSWER_TOKENS
+          expect(options.last[:max_tokens]).to be <=
+            described_class::MAX_FINAL_ANSWER_TOKENS +
+              DiscourseAi::Completions::TurnWorkBudget::MAX_FINAL_THINKING_ALLOWANCE
           expect(options.last[:thinking_effort]).to eq("none")
           expect(canned.completions).to eq(2)
           expect(context.execution_context.work_budget.snapshot[:final_answer_claimed]).to eq(true)
@@ -913,6 +1041,9 @@ RSpec.describe DiscourseAi::Agents::Bot do
       tool =
         DiscourseAi::Agents::Tools::CloseTopic.new(
           { topic_id: topic.id, closed: true, reason: "Off-topic" },
+          agent_options: {
+            "max_closes" => "1",
+          },
           bot_user: test_bot_user,
           llm: bot.llm,
         )
@@ -923,7 +1054,12 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
       expect(result[:status]).to eq("pending_approval")
       expect(topic.reload.closed).to eq(false)
-      expect(AiToolAction.last.tool_name).to eq("close_topic")
+      expect(AiToolAction.last).to have_attributes(
+        tool_name: "close_topic",
+        tool_options: {
+          "max_closes" => "1",
+        },
+      )
       expect(ReviewableAiToolAction.count).to eq(1)
     end
 

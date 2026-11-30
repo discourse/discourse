@@ -10,7 +10,6 @@ import { Promise } from "rsvp";
 import ChangeReplyTo from "discourse/components/modal/change-reply-to";
 import DiscardDraftModal from "discourse/components/modal/discard-draft";
 import PostEnqueuedModal from "discourse/components/modal/post-enqueued";
-import SpreadsheetEditor from "discourse/components/modal/spreadsheet-editor";
 import TopicReplyChoiceDialog from "discourse/components/topic-reply-choice-dialog";
 import WrapAttributesModal from "discourse/components/wrap-attributes-modal";
 import {
@@ -22,7 +21,6 @@ import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
-import deprecated from "discourse/lib/deprecated";
 import { isRailsTesting } from "discourse/lib/environment";
 import prepareFormTemplateData, {
   getFormTemplateObject,
@@ -121,22 +119,41 @@ export default class ComposerService extends Service {
   @service store;
   @service toasts;
 
+  /** @type {string | null} */
   @tracked selectedTranslationLocale = null;
+
+  /** @type {number | null} */
   messageCount = null;
   showEditReason = false;
+
+  /** @type {string | null} */
   editReason = null;
+
+  /** @type {number | null} */
   scopedCategoryId = null;
+
+  /** @type {number | null} */
   prioritizedCategoryId = null;
+
+  /** @type {number | null} */
   readOnlyCategoryId = null;
+
+  /** @type {number | null} */
   lastValidatedAt = null;
   isUploading = false;
   isProcessingUpload = false;
   isCancellable;
   uploadProgress;
+
+  /** @type {import("discourse/models/topic").default | null} */
   topic = null;
+
+  /** @type {import("discourse/lib/link-lookup").default | null} */
   linkLookup = null;
 
   #onSaved = null;
+
+  /** @type {boolean | null} */
   @tracked _allowPreview = null;
   @tracked _showPreview;
 
@@ -230,6 +247,12 @@ export default class ComposerService extends Service {
 
   @computed
   get showToolbar() {
+    // The redesign has no toolbar toggle, so a preference stored by the legacy
+    // composer would hide the toolbar with no way to restore it.
+    if (this.siteSettings.enable_composer_redesign) {
+      return true;
+    }
+
     return (
       this._toolbarEnabled ??
       this.keyValueStore.get("toolbar-enabled") !== "false"
@@ -496,7 +519,8 @@ export default class ComposerService extends Service {
     "model.creatingTopic",
     "model.post",
     "model.action",
-    "model.reply_to_post_number"
+    "model.reply_to_post_number",
+    "siteSettings.enable_ai_content_labelling_in_composer"
   )
   get popupMenuOptions() {
     if (
@@ -528,18 +552,66 @@ export default class ComposerService extends Service {
       options.push(
         this._setupPopupMenuOption({
           name: "toggle-spreadsheet",
-          action: "toggleSpreadsheet",
+          action: "insertTable",
           icon: "table",
           label: "composer.insert_table",
         })
       );
+
+      if (this.siteSettings.enable_ai_content_labelling_in_composer) {
+        options.push(
+          this._setupPopupMenuOption({
+            name: "ai-content",
+            icon: "discourse-sparkles",
+            label: "composer.ai_content.menu",
+            submenu: [
+              {
+                name: "ai-content-code",
+                action: ({ insertBlock, selected }) => {
+                  const content = selected.plainText ?? selected.value;
+                  if (!content) {
+                    insertBlock("``` ai\n\n```", { moveCursorInside: true });
+                    return;
+                  }
+
+                  const fenceLength = (content.match(/`+/g) ?? []).reduce(
+                    (length, run) => Math.max(length, run.length + 1),
+                    3
+                  );
+                  const fence = "`".repeat(fenceLength);
+                  insertBlock(`${fence} ai\n${content}\n${fence}`);
+                },
+                icon: "code",
+                label: "composer.ai_content.code",
+              },
+              {
+                name: "ai-content-quote",
+                action: ({ insertBlock, selected }) => {
+                  const content =
+                    selected.value || i18n("composer.ai_content.placeholder");
+                  const quote = content
+                    .split("\n")
+                    .map((line) => (line ? `> ${line}` : ">"))
+                    .join("\n");
+                  insertBlock(`> [!AI]\n${quote}`);
+                },
+                icon: "quote-right",
+                label: "composer.ai_content.quote",
+              },
+              ...customPopupMenuOptions.filter(
+                (option) => option.menu === "ai-content"
+              ),
+            ].map((option) => this._setupPopupMenuOption({ ...option })),
+          })
+        );
+      }
 
       if (this.canOpenReplyToModal) {
         options.push(
           this._setupPopupMenuOption({
             name: "change-reply-to",
             action: this.openChangeReplyToModal,
-            icon: "share",
+            icon: "reply",
             label: "composer.change_reply_to.open_from_menu",
           })
         );
@@ -560,8 +632,7 @@ export default class ComposerService extends Service {
         ...options,
         ...customPopupMenuOptions
           .filter((option) => !option.menu)
-          .map((option) => this._setupPopupMenuOption({ ...option }))
-          .filter(Boolean),
+          .map((option) => this._setupPopupMenuOption({ ...option })),
         ...secondaryOptions,
       ];
     }
@@ -773,12 +844,12 @@ export default class ComposerService extends Service {
    * Supports appending text once the composer is open.
    *
    * @param {Object} opts - Configuration options
-   * @param {Object} [opts.topic] - If provided, opens composer with reply action,
+   * @param {import("discourse/models/topic").default} [opts.topic] - If provided, opens composer with reply action,
    *   using the current topic key and draft sequence
    * @param {boolean} [opts.fallbackToNewTopic] - If true and no draft/topic exists,
    *   opens composer with create_topic action and new topic draft key
    * @param {string} [opts.insertText] - Text to append to the composer after opening
-   * @param {Object} [opts.openOpts] - Additional options passed to this.open when
+   * @param {Partial<Parameters<ComposerService["open"]>[0]>} [opts.openOpts] - Additional options passed to this.open when
    *   fallbackToNewTopic is true or topic is provided
    * @returns {Promise<void>}
    */
@@ -992,13 +1063,19 @@ export default class ComposerService extends Service {
   }
 
   @action
-  toggleSpreadsheet() {
-    this.modal.show(SpreadsheetEditor, {
-      model: {
-        toolbarEvent: this.toolbarEvent,
-        tableTokens: null,
-      },
-    });
+  insertTable() {
+    const headings = [1, 2, 3, 4].map((number) =>
+      i18n("composer.table.default_heading", { number })
+    );
+
+    this.appEvents.trigger(
+      "composer:insert-block",
+      [
+        `| ${headings.join(" | ")} |`,
+        `|${" --- |".repeat(headings.length)}`,
+        `|${"  |".repeat(headings.length)}`,
+      ].join("\n")
+    );
   }
 
   @action
@@ -1064,9 +1141,10 @@ export default class ComposerService extends Service {
     const postStream = this.get("topic.postStream");
     let postId = this.get("model.post.id");
 
-    // If there is no current post, use the first post id from the stream
     if (!postId && postStream) {
-      postId = postStream.firstPostId;
+      postId =
+        postStream.findPostIdForPostNumber(1) ??
+        (await this.get("topic").firstPost()).id;
     }
 
     // If we're editing a post, fetch the reply when importing a quote
@@ -1435,7 +1513,7 @@ export default class ComposerService extends Service {
           });
         }
 
-        onSaved?.();
+        onSaved?.(result);
       })
       .catch((error) => {
         composer.set("disableDrafts", false);
@@ -1539,7 +1617,7 @@ export default class ComposerService extends Service {
    @param {Number} [opts.draftSequence]
    @param {Boolean} [opts.skipJumpOnSave] Option to skip navigating to the post when saved in this composer session
    @param {Boolean} [opts.skipFormTemplate] Option to skip the form template even if configured for the category
-   @param {Object} [opts.hijackPreview] Replaces the preview pane, as { component, model }
+   @param {{ component: import("@glint/template").ComponentLike, model?: unknown }} [opts.hijackPreview] Replaces the preview pane
    @param {String} [opts.selectedTranslationLocale] The locale to use for the translation
    @param {Function} [opts.onSaved] Called once after this composer session is saved, never if it is closed, discarded or replaced.
    **/
@@ -1662,14 +1740,7 @@ export default class ComposerService extends Service {
   }
 
   @action
-  async openNewTopic({
-    title,
-    body,
-    category,
-    tags,
-    formTemplate,
-    adminOnboardingTopicOption,
-  } = {}) {
+  async openNewTopic({ title, body, category, tags, formTemplate } = {}) {
     const sharedDraftsCategoryId = this.site.shared_drafts_category_id;
     const isSharedDraftCategory =
       !!sharedDraftsCategoryId && category?.id === sharedDraftsCategoryId;
@@ -1685,7 +1756,6 @@ export default class ComposerService extends Service {
       prioritizedCategoryId: categoryId,
       topicCategoryId: categoryId,
       formTemplateId: formTemplate?.id,
-      adminOnboardingTopicOption,
       topicTitle: title,
       topicBody: body,
       topicTags: tags,
@@ -1889,16 +1959,6 @@ export default class ComposerService extends Service {
   }
 
   _setupPopupMenuOption(option) {
-    // Backwards compatibility support for when we used to accept a function.
-    // This can be dropped when `addToolbarPopupMenuOptionsCallback` is removed from `plugin-api.js`.
-    if (typeof option === "function") {
-      option = option(this);
-    }
-
-    if (typeof option === "undefined") {
-      return null;
-    }
-
     const conditionType = typeof option.condition;
 
     if (conditionType === "undefined") {
@@ -1980,15 +2040,8 @@ export default class ComposerService extends Service {
       locale: this._initialLocale(opts),
     });
 
-    if (!this.model.targetRecipients) {
-      if (opts.usernames) {
-        deprecated("`usernames` is deprecated, use `recipients` instead.", {
-          id: "discourse.composer.usernames",
-        });
-        this.model.set("targetRecipients", opts.usernames);
-      } else if (opts.recipients) {
-        this.model.set("targetRecipients", opts.recipients);
-      }
+    if (!this.model.targetRecipients && opts.recipients) {
+      this.model.set("targetRecipients", opts.recipients);
     }
 
     if (
@@ -2114,10 +2167,13 @@ export default class ComposerService extends Service {
       ) {
         this._saveDraft();
       } else {
+        // Opt in only when waiting for autosave, not when testing explicit save or draft counts.
         this._saveDraftDebounce = discourseDebounce(
           this,
           this._saveDraft,
-          2000
+          isRailsTesting() && globalThis.__discourseSystemTestFastDraftAutosave
+            ? 100
+            : 2000
         );
       }
     }

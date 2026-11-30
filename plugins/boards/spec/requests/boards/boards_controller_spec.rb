@@ -91,6 +91,25 @@ RSpec.describe Boards::Api::BoardsController do
       slugs = response.parsed_body["boards"].map { |b| b["slug"] }
       expect(slugs).to contain_exactly("editable")
     end
+
+    it "returns owners for every board with one batched ACL lookup" do
+      co_owner = Fabricate(:user)
+      first_board = Fabricate(:boards_board, name: "First", created_by: admin)
+      second_board = Fabricate(:boards_board, name: "Second", created_by: co_owner)
+      AccessControlList.find_by!(target: first_board, permission: Acl::Permissions::OWNER).update!(
+        allowed_user_ids: [admin.id, co_owner.id],
+      )
+
+      sign_in(admin)
+      queries = track_sql_queries { get "/boards/api/boards.json" }
+
+      boards = response.parsed_body["boards"].index_by { |board| board["id"] }
+      expect(boards[first_board.id]["owners"].pluck("id")).to contain_exactly(admin.id, co_owner.id)
+      expect(boards[second_board.id]["owners"].pluck("id")).to contain_exactly(co_owner.id)
+
+      owner_acl_queries = queries.grep(/FROM "access_control_lists".*"target_id" IN .*"permission"/)
+      expect(owner_acl_queries.size).to eq(1)
+    end
   end
 
   describe "GET /boards/api/boards/available" do
@@ -394,7 +413,7 @@ RSpec.describe Boards::Api::BoardsController do
       expect(response.parsed_body["board"]["can_manage"]).to eq(false)
     end
 
-    it "includes the creator's username and avatar_template" do
+    it "includes the owners' usernames and avatar templates" do
       board =
         Fabricate(:boards_board, name: "Creator Test", slug: "creator-test", created_by: admin)
       board.columns.create!(title: "Col", position: 0)
@@ -403,10 +422,9 @@ RSpec.describe Boards::Api::BoardsController do
       get "/boards/api/boards/#{board.id}.json"
 
       expect(response.status).to eq(200)
-      created_by = response.parsed_body["board"]["created_by"]
-      expect(created_by).to be_present
-      expect(created_by["username"]).to eq(admin.username)
-      expect(created_by["avatar_template"]).to eq(admin.avatar_template)
+      owners = response.parsed_body["board"]["owners"]
+      expect(owners.sole["username"]).to eq(admin.username)
+      expect(owners.sole["avatar_template"]).to eq(admin.avatar_template)
     end
 
     it "includes topic details for detailed cards" do
@@ -481,6 +499,45 @@ RSpec.describe Boards::Api::BoardsController do
       card_titles = response.parsed_body["columns"][0]["cards"].map { |c| c["topic"]["title"] }
       expect(card_titles).to include(visible_topic.title)
       expect(card_titles).not_to include(private_topic.title)
+    end
+
+    it "only includes unlisted topics for users who can see unlisted topics" do
+      listed_topic = Fabricate(:topic, category: category)
+      unlisted_topic = Fabricate(:topic, category: category, visible: false)
+
+      board = Fabricate(:boards_board, name: "Manual", slug: "manual", created_by: admin)
+      Fabricate(
+        :access_control_list_with_groups,
+        target: board,
+        permission: "view",
+        groups: [read_group],
+      )
+      column = board.columns.create!(title: "Col", position: 0)
+      [listed_topic, unlisted_topic].each_with_index do |topic, position|
+        board.cards.create!(
+          card_type: :topic,
+          topic_id: topic.id,
+          column_id: column.id,
+          position: position,
+          created_by_id: admin.id,
+        )
+      end
+
+      sign_in(reader)
+      get "/boards/api/boards/#{board.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["columns"][0]["cards"].map { |c| c["topic_id"] }).to eq(
+        [listed_topic.id],
+      )
+      expect(response.body).not_to include(unlisted_topic.title)
+
+      sign_in(admin)
+      get "/boards/api/boards/#{board.id}.json"
+
+      expect(
+        response.parsed_body["columns"][0]["cards"].map { |c| c["topic_id"] },
+      ).to contain_exactly(listed_topic.id, unlisted_topic.id)
     end
 
     it "does not backfill cards into unconstrained columns even when the board filter matches" do
@@ -608,7 +665,29 @@ RSpec.describe Boards::Api::BoardsController do
         ["view", [read_group.id]],
         ["edit", [write_group.id]],
         ["manage", [manage_group.id, Group::AUTO_GROUPS[:admins]]],
+        ["owner", []],
       )
+      expect(
+        AccessControlList.find_by!(target: board, permission: "owner").allowed_user_ids,
+      ).to contain_exactly(manager.id)
+    end
+
+    it "rejects initial co-owner ids from a non-admin" do
+      sign_in(manager)
+
+      expect do
+        post "/boards/api/boards.json",
+             params: {
+               board: {
+                 name: "Co-owned board",
+                 slug: "co-owned-board",
+                 owner_user_ids: [outsider.id],
+               },
+             }
+      end.not_to change { Boards::Board.count }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["failed"]).to eq("FAILED")
     end
 
     it "rejects an invalid permission name without creating a board, columns, or ACLs" do
@@ -634,6 +713,26 @@ RSpec.describe Boards::Api::BoardsController do
           AccessControlList.count,
           Boards::BoardHistory.count,
         ]
+      }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["failed"]).to eq("FAILED")
+    end
+
+    it "rejects an ACL payload that assigns ownership to another user" do
+      sign_in(manager)
+
+      expect do
+        post "/boards/api/boards.json",
+             params: {
+               board: {
+                 name: "Spoofed owner",
+                 slug: "spoofed-owner",
+                 acl: [{ type: "user", id: outsider.id, permission: "owner" }],
+               },
+             }
+      end.not_to change {
+        [Boards::Board.count, AccessControlList.count, Boards::BoardHistory.count]
       }
 
       expect(response.status).to eq(422)
@@ -679,12 +778,47 @@ RSpec.describe Boards::Api::BoardsController do
       post "/boards/api/boards.json", params: { board: { name: "Nope", slug: "nope" } }
 
       expect(response.status).to eq(403)
+      expect(response.parsed_body["errors"]).to eq([I18n.t("boards.errors.board_create_forbidden")])
+    end
+
+    it "returns the creation policy's custom failure reason" do
+      sign_in(manager)
+      reason = "The account has reached its board limit."
+      Boards::Policy::CanCreateBoard.any_instance.stubs(:call).returns(false)
+      Boards::Policy::CanCreateBoard.any_instance.stubs(:reason).returns(reason)
+
+      expect do
+        post "/boards/api/boards.json", params: { board: { name: "Nope", slug: "nope" } }
+      end.not_to change { Boards::Board.count }
+
+      expect(response.status).to eq(403)
+      expect(response.parsed_body["errors"]).to eq([reason])
+      expect(response.parsed_body["skip_error_prefix"]).to eq(true)
     end
   end
 
   describe "#update" do
     fab!(:acl_board) do
       Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+    end
+
+    it "saves settings with the replacement owner after the previous owner is deleted" do
+      departing_owner = Fabricate(:user)
+      board = Fabricate(:boards_board, created_by: departing_owner)
+      UserDestroyer.new(admin).destroy(departing_owner)
+      sign_in(admin)
+
+      put "/boards/api/boards/#{board.id}.json",
+          params: {
+            board: {
+              name: "Reassigned board",
+              owner_user_ids: [admin.id],
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(board.reload.name).to eq("Reassigned board")
+      expect(response.parsed_body["board"]["owners"].pluck("id")).to eq([admin.id])
     end
 
     it "accepts all supported ACL permissions and retains mandatory admin access" do
@@ -708,7 +842,11 @@ RSpec.describe Boards::Api::BoardsController do
         ["view", [read_group.id]],
         ["edit", [write_group.id]],
         ["manage", [manage_group.id, Group::AUTO_GROUPS[:admins]]],
+        ["owner", []],
       )
+      expect(
+        AccessControlList.find_by!(target: acl_board, permission: "owner").allowed_user_ids,
+      ).to contain_exactly(admin.id)
     end
 
     it "rejects an invalid permission name and preserves the board and its existing ACLs" do
@@ -732,6 +870,67 @@ RSpec.describe Boards::Api::BoardsController do
       expect(response.status).to eq(422)
       expect(response.parsed_body["failed"]).to eq("FAILED")
       expect(acl_board.reload.attributes).to eq(previous_attributes)
+      expect(AccessControlList.where(target: acl_board).order(:id).map(&:attributes)).to eq(
+        previous_acls,
+      )
+    end
+
+    it "rejects an ACL payload that replaces the existing owner" do
+      sign_in(manager)
+      previous_acls = AccessControlList.where(target: acl_board).order(:id).map(&:attributes)
+
+      expect do
+        put "/boards/api/boards/#{acl_board.id}.json",
+            params: {
+              board: {
+                acl: [
+                  { type: "group", id: manage_group.id, permission: "manage" },
+                  { type: "user", id: outsider.id, permission: "owner" },
+                ],
+              },
+            }
+      end.not_to change { Boards::BoardHistory.count }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["failed"]).to eq("FAILED")
+      expect(AccessControlList.where(target: acl_board).order(:id).map(&:attributes)).to eq(
+        previous_acls,
+      )
+      expect(acl_board.reload.created_by_id).to eq(admin.id)
+    end
+
+    it "allows an owner to remove themselves when another owner remains" do
+      board = Fabricate(:boards_board, created_by: manager)
+      AccessControlList.find_by!(target: board, permission: "owner").update!(
+        allowed_user_ids: [manager.id, outsider.id],
+      )
+      sign_in(manager)
+
+      put "/boards/api/boards/#{board.id}.json",
+          params: {
+            board: {
+              owner_user_ids: [outsider.id],
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(AccessControlList.find_by!(target: board, permission: "owner").allowed_user_ids).to eq(
+        [outsider.id],
+      )
+    end
+
+    it "rejects owner changes from a board manager who is not an owner" do
+      sign_in(manager)
+      previous_acls = AccessControlList.where(target: acl_board).order(:id).map(&:attributes)
+
+      put "/boards/api/boards/#{acl_board.id}.json",
+          params: {
+            board: {
+              owner_user_ids: [admin.id, outsider.id],
+            },
+          }
+
+      expect(response.status).to eq(422)
       expect(AccessControlList.where(target: acl_board).order(:id).map(&:attributes)).to eq(
         previous_acls,
       )
@@ -805,6 +1004,141 @@ RSpec.describe Boards::Api::BoardsController do
       put "/boards/api/boards/#{board.id}.json", params: { board: { name: "Hacked" } }
 
       expect(response.status).to eq(403)
+    end
+
+    context "when the constraints exclude a card that the user cannot see" do
+      subject(:update_response) do
+        put "/boards/api/boards/#{board.id}.json",
+            params: {
+              board: {
+                category_ids: [category.id],
+              },
+            }
+        response.parsed_body
+      end
+
+      fab!(:board) do
+        Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+      end
+      fab!(:column) { Fabricate(:boards_column, board:) }
+      fab!(:hidden_card) do
+        Fabricate(
+          :boards_topic_card,
+          board:,
+          column:,
+          topic:
+            Fabricate(:topic, category: Fabricate(:private_category, group: Fabricate(:group))),
+        )
+      end
+
+      before { sign_in(manager) }
+
+      context "when the constraints exclude a visible card too" do
+        fab!(:visible_card) do
+          Fabricate(:boards_topic_card, board:, column:, topic: Fabricate(:topic))
+        end
+
+        it "returns the count of the visible cards" do
+          expect(update_response["cards_removed_count"]).to eq(1)
+        end
+      end
+
+      it "returns no count" do
+        expect(update_response.keys).to contain_exactly("board")
+      end
+    end
+  end
+
+  describe "POST /boards/api/boards/:id/constraint-preview" do
+    subject(:preview) do
+      post "/boards/api/boards/#{board.id}/constraint-preview.json", params: constraints
+      response
+    end
+
+    fab!(:other_category, :category)
+    fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+    fab!(:public_tag, :tag)
+    fab!(:staff_tag, :tag)
+    fab!(:board) do
+      Fabricate(:boards_board, created_by: admin, additional_manage_groups: [manage_group])
+    end
+    fab!(:column) { Fabricate(:boards_column, board:) }
+    fab!(:matching_card) do
+      Fabricate(
+        :boards_topic_card,
+        board:,
+        column:,
+        topic: Fabricate(:topic, category:, tags: [public_tag]),
+      )
+    end
+    fab!(:visible_card) do
+      Fabricate(
+        :boards_topic_card,
+        board:,
+        column:,
+        topic: Fabricate(:topic, category: other_category),
+      )
+    end
+    fab!(:hidden_card) do
+      Fabricate(
+        :boards_topic_card,
+        board:,
+        column:,
+        topic: Fabricate(:topic, category: private_category, tags: [staff_tag]),
+      )
+    end
+
+    let(:constraints) { { category_ids: [category.id] } }
+    let(:cards_to_remove) { preview.parsed_body["cards_to_remove"] }
+
+    before { Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [staff_tag]) }
+
+    context "when the user cannot manage the board" do
+      before { sign_in(writer) }
+
+      it "denies access" do
+        expect(preview).to have_http_status(:forbidden)
+      end
+    end
+
+    context "when the user can see all cards of the board" do
+      before { sign_in(admin) }
+
+      it "counts all cards that the constraints exclude" do
+        expect(cards_to_remove).to eq(2)
+      end
+    end
+
+    context "when the user cannot see a card of the board" do
+      before { sign_in(manager) }
+
+      context "when the constraints have a category that the user cannot see" do
+        let(:constraints) { { category_ids: [private_category.id] } }
+
+        it "counts the visible cards" do
+          expect(cards_to_remove).to eq(2)
+        end
+      end
+
+      context "when the constraints have a tag that the user can see" do
+        let(:constraints) { { tag_names: [public_tag.name] } }
+
+        it "counts the visible cards without the tag" do
+          expect(cards_to_remove).to eq(1)
+        end
+      end
+
+      context "when the constraints have a tag that the user cannot see" do
+        let(:constraints) { { tag_names: [staff_tag.name] } }
+
+        it "ignores the tag" do
+          expect(cards_to_remove).to eq(0)
+        end
+      end
+
+      it "counts only the visible cards that the constraints exclude" do
+        expect(cards_to_remove).to eq(1)
+      end
     end
   end
 

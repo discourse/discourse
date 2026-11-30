@@ -41,6 +41,20 @@ module PageObjects
         self
       end
 
+      def remove_list_value(setting_name, value)
+        selector = "#{setting_row_selector(setting_name)} .select-kit"
+        PageObjects::Components::SelectKit.new(selector).expand
+        find("#{selector} .selected-choice[data-value='#{value}']").click
+        PageObjects::Components::SelectKit.new(selector).collapse
+        self
+      end
+
+      def has_list_values?(setting_name, values)
+        has_css?(
+          "#{setting_row_selector(setting_name)} .select-kit-header[data-value='#{values.join(",")}']",
+        )
+      end
+
       def select_enum_value(setting_name, value)
         enum_setting(setting_name).select(value)
         self
@@ -156,7 +170,7 @@ module PageObjects
       end
 
       def clear_search
-        find("#setting-filter").click
+        find("#clear-filter").click
         self
       end
 
@@ -210,6 +224,39 @@ module PageObjects
       def has_hidden_reorder_buttons?(setting_name)
         has_css?("#{setting_row_selector(setting_name)} .shift-up-value-btn", visible: :hidden) &&
           has_css?("#{setting_row_selector(setting_name)} .shift-down-value-btn", visible: :hidden)
+      end
+
+      # Methods for when the enable_new_reordering_controls upcoming change is
+      # enabled. The two predicates above keep main's arrow-button behaviour.
+      #
+      # TODO (ui-kit-reorderable-list-cleanup) fold these over them once the
+      # change ships.
+      def has_reorder_handle?(setting_name)
+        has_css?("#{setting_row_selector(setting_name)} .d-reorderable-list__handle")
+      end
+
+      def open_reorder_menu(setting_name)
+        find(
+          "#{setting_row_selector(setting_name)} .d-reorderable-list__handle",
+          match: :first,
+        ).click
+        has_css?(".d-reorderable-list__move-item")
+        self
+      end
+
+      def move_list_value_to_top(setting_name, value)
+        PageObjects::Components::ReorderableList.new(
+          "#{setting_row_selector(setting_name)} .value[data-reorderable-key='#{value}']",
+        ).move(:top)
+        self
+      end
+
+      def has_list_values_in_order?(setting_name, values)
+        list = "#{setting_row_selector(setting_name)} .values"
+        has_css?("#{list} .value", count: values.size) &&
+          values.each_with_index.all? do |value, index|
+            has_css?("#{list} .value:nth-child(#{index + 1})[data-reorderable-key='#{value}']")
+          end
       end
 
       def category_setting(setting_name)

@@ -656,6 +656,29 @@ acceptance("Admin - MCP", function (needs) {
       .includesText("https://client.example.com/new");
   });
 
+  test("displays dynamic registration copy for unmanaged DCR clients", async function (assert) {
+    editableClient.registration_type = "dcr";
+    editableClient.admin_managed = false;
+
+    await visit("/admin/config/mcp/clients/8");
+
+    assert
+      .dom(".admin-mcp__detail-list")
+      .includesText(
+        i18n("admin.config.mcp.clients.dynamic"),
+        "detail page shows dynamic registration management label"
+      );
+
+    await click(".admin-mcp__edit-client");
+
+    assert
+      .dom(".admin-config-area-card__content p")
+      .includesText(
+        i18n("admin.config.mcp.clients.dynamic_description"),
+        "edit page explains switching a dynamically registered client to admin management"
+      );
+  });
+
   test("prefills known OAuth client applications", async function (assert) {
     await visit("/admin/config/mcp/clients/new");
 
@@ -1246,6 +1269,7 @@ acceptance("Admin - MCP", function (needs) {
       '.admin-mcp__primitive[data-primitive-id="tool:discourse_search"]';
 
     await visit("/admin/config/mcp/capabilities");
+    await click('[name="primitive_create_topic"]');
     await click(`${primitiveSelector} .admin-mcp__primitive-actions button`);
 
     assert.dom(".dialog-body").includesText(
@@ -1295,6 +1319,16 @@ acceptance("Admin - MCP", function (needs) {
         i18n("admin.config.mcp.primitives.emergency_blocked"),
         "the blocked state is removed"
       );
+
+    await click(
+      ".admin-mcp__primitive-selection-form .form-kit__actions .btn-primary"
+    );
+
+    assert.deepEqual(
+      savedPrimitiveIds,
+      ["tool:discourse_search", "tool:discourse_topic_create"],
+      "unsaved changes made before blocking are saved"
+    );
   });
 
   test("groups primitives by scope, provider, and type", async function (assert) {

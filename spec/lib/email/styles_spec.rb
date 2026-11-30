@@ -57,6 +57,39 @@ RSpec.describe Email::Styles do
     end
   end
 
+  describe "custom formatter" do
+    shared_examples "applying CSS beside an unsupported selector" do |selector:|
+      it "skips the unsupported selector and applies supported styles" do
+        SiteSetting.email_custom_css_compiled = <<~CSS
+          p { color: red; }
+          #{selector}, a:first-child { letter-spacing: 3px; }
+          a { background-color: green; }
+        CSS
+
+        frag =
+          html_fragment(
+            '<p>Text</p><div><a href="/">Link</a><a href="/" id="other">Other link</a></div>',
+          )
+
+        expect(frag.at("p")["style"]).to include("color:red")
+        expect(frag.at("a")["style"]).to include("letter-spacing:3px", "background-color:green")
+        expect(frag.at("#other")["style"]).not_to include("letter-spacing:3px")
+      end
+    end
+
+    context "with the a:visited selector" do
+      include_examples "applying CSS beside an unsupported selector", selector: "a:visited"
+    end
+
+    context "with the a:hover selector" do
+      include_examples "applying CSS beside an unsupported selector", selector: "a:hover"
+    end
+
+    context "with the a[ selector" do
+      include_examples "applying CSS beside an unsupported selector", selector: "a["
+    end
+  end
+
   describe "html template formatter" do
     it "attaches a style to h3 tags" do
       frag = html_fragment("<h3>hello</h3>")
@@ -206,6 +239,46 @@ RSpec.describe Email::Styles do
     end
   end
 
+  describe "HTML at Nokogiri's parser limits" do
+    it "styles an element at the attribute limit" do
+      attributes = (1..Nokogiri::Gumbo::DEFAULT_MAX_ATTRIBUTES).map { |i| "data-a#{i}" }.join(" ")
+
+      styler = Email::Styles.new("<ul><li #{attributes}>hello</li></ul>")
+      styler.format_basic
+      styler.format_html
+      styled = styler.to_html
+
+      # Email::Sender parses the styled email one more time before sending it
+      expect(Email::Styles.new(styled).to_html).to include("padding-bottom")
+    end
+
+    it "styles content at the tree depth limit" do
+      styler = Email::Styles.new("<div>" * 400 + "hello" + "</div>" * 400)
+      styler.format_basic
+      styler.format_html
+
+      expect(styler.to_html.scan("<div").size).to eq(400)
+    end
+
+    it "converts a quote whose contents are at the attribute limit" do
+      attributes = (1..Nokogiri::Gumbo::DEFAULT_MAX_ATTRIBUTES).map { |i| "data-a#{i}" }.join(" ")
+      html = <<~HTML
+        <aside class="quote">
+          <div class="title">someone:</div>
+          <blockquote><ul><li #{attributes}>hello</li></ul></blockquote>
+        </aside>
+      HTML
+
+      styler = Email::Styles.new(html)
+      styler.format_basic
+      styler.format_html
+      styled = styler.to_html
+
+      expect(styled).to include("blockquote")
+      expect(styled.scan(/data-a\d+/).size).to eq(Nokogiri::Gumbo::DEFAULT_MAX_ATTRIBUTES)
+    end
+  end
+
   describe "dark mode emails" do
     it "adds dark_mode_styles when site setting active" do
       frag = html_fragment('<div class="body">test</div>')
@@ -234,6 +307,14 @@ RSpec.describe Email::Styles do
       expect(style.to_html).to match_html("cry_cry")
     end
 
+    it "inserts emoji title as text" do
+      emoji =
+        "<img title='&lt;span data-injected&gt;x&lt;/span&gt;' src='/images/emoji/twitter/smile.png'>"
+      style = Email::Styles.new(emoji)
+      style.strip_avatars_and_emojis
+      expect(style.to_html).to match_html("&lt;span data-injected&gt;x&lt;/span&gt;")
+    end
+
     it "works if img tag has no attrs" do
       cooked =
         "Create a method for click on image and use ng-click in <img> in your slide box...it is simple"
@@ -250,6 +331,26 @@ RSpec.describe Email::Styles do
           '<aside class="quote"> <div class="title"> <div class="quote-controls"> <i class="fa fa-chevron-down" title="expand/collapse"></i><a href="/t/xyz/123" title="go to the quoted post" class="back"></a> </div> <img alt="" width="20" height="20" src="https://cdn-enterprise.discourse.org/boingboing/user_avatar/bbs.boingboing.net/techapj/40/54379_1.png" class="avatar">techAPJ: </div> <blockquote> <p>lorem ipsum</p> </blockquote> </aside>',
         )
       expect(fragment.to_s.squish).to match(%r{^<blockquote.+</blockquote>$})
+    end
+
+    it "renders nested quotes once, each as a <blockquote>" do
+      fragment =
+        html_fragment(
+          '<aside class="quote"><div class="title">alice:</div><blockquote><p>outer</p><aside class="quote"><div class="title">bob:</div><blockquote><p>inner</p></blockquote></aside></blockquote></aside>',
+        )
+      expect(fragment.css("blockquote").map(&:text)).to eq(%w[alice:outerbob:inner bob:inner])
+    end
+
+    it "sets an explicit text color on quotes and code so it doesn't inherit a client's dark-theme text color" do
+      fragment =
+        html_fragment(
+          '<aside class="quote"><div class="title">techAPJ:</div><blockquote><p>lorem</p></blockquote></aside><blockquote><p>plain</p></blockquote><p><code>inline</code></p><pre><code>block</code></pre>',
+        )
+
+      expect(fragment.css("blockquote").size).to eq(2)
+      fragment
+        .css("blockquote, code")
+        .each { |node| expect(node["style"]).to match(/(\A|;)\s*color:\s*#222222/) }
     end
 
     it "styles user onebox avatar and layout for email" do
@@ -413,6 +514,19 @@ RSpec.describe Email::Styles do
 
       expect(@frag.to_s).not_to include("cid:email/test.png")
       expect(@frag.css("[data-stripped-secure-upload]")).to be_present
+    end
+
+    it "uses the default size when the dimensions are not numbers" do
+      styler = Email::Styles.new(<<~HTML)
+        <div data-stripped-secure-upload="/secure-uploads/original/1X/123456.png" data-width='1" onerror="alert(1)' data-height="1"></div>
+      HTML
+      styler.inline_secure_images(attachments, attachments_index)
+
+      expect(Nokogiri::HTML5.fragment(styler.to_s).at_css("img").to_h).to eq(
+        "src" => "cid:email/test.png",
+        "data-embedded-secure-image" => "true",
+        "style" => "max-width: 50%; max-height: #{Email::Styles::MAX_IMAGE_DIMENSION}px;",
+      )
     end
 
     context "when an optimized image is used instead of the original" do

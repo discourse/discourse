@@ -10,14 +10,13 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
 import userStatus from "discourse/helpers/user-status";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
-import { and, not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DHtmlWithLinks from "discourse/ui-kit/d-html-with-links";
 import DUserStatusMessage from "discourse/ui-kit/d-user-status-message";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import { i18n } from "discourse-i18n";
-import CollapsedInfo from "./user/collapsed-info";
+import CollapsedInfo from "./user/collapsed-info.gjs";
 
 export default <template>
   {{#if @controller.userNavPanelActive}}
@@ -60,7 +59,11 @@ export default <template>
                   <LinkTo
                     @query={{hash
                       flagged_by=@controller.model.username
-                      status="approved"
+                      status=(if
+                        @controller.siteSettings.review_queue_consistent_answers
+                        "problem_confirmed"
+                        "approved"
+                      )
                     }}
                     @route="review"
                   >
@@ -98,7 +101,11 @@ export default <template>
                   <LinkTo
                     @query={{hash
                       username=@controller.model.username
-                      status="rejected"
+                      status=(if
+                        @controller.siteSettings.review_queue_consistent_answers
+                        "problem_confirmed"
+                        "rejected"
+                      )
                       type="ReviewableQueuedPost"
                     }}
                     @route="review"
@@ -206,17 +213,20 @@ export default <template>
                   {{userStatus
                     @controller.model
                     currentUser=@controller.currentUser
+                    showName=@controller.showName
                   }}
                   {{#if @controller.model.status}}
                     <DUserStatusMessage @status={{@controller.model.status}} />
                   {{/if}}
                 </div>
-                <div
-                  class="{{if @controller.nameFirst 'username' 'full-name'}}
-                    user-profile-names__secondary"
-                >{{#if
-                    @controller.nameFirst
-                  }}{{@controller.model.username}}{{else}}{{@controller.model.name}}{{/if}}</div>
+                {{#if @controller.showName}}
+                  <div
+                    class="{{if @controller.nameFirst 'username' 'full-name'}}
+                      user-profile-names__secondary"
+                  >{{#if
+                      @controller.nameFirst
+                    }}{{@controller.model.username}}{{else}}{{@controller.model.name}}{{/if}}</div>
+                {{/if}}
                 {{#if @controller.model.staged}}
                   <div class="staged user-profile-names__secondary">{{i18n
                       "user.staged"
@@ -361,30 +371,26 @@ export default <template>
                 <div class="public-user-fields">
                   {{#each @controller.publicUserFields as |uf|}}
 
-                    {{#if uf.value}}
-                      <div
-                        class="public-user-field {{uf.field.dasherized_name}}"
-                      >
-                        <span class="user-field-name">{{uf.field.name}}</span>:
-                        <span class="user-field-value">
-                          {{#each uf.value as |v|}}
-                            {{! some values are arrays }}
-                            <span class="user-field-value-list-item">
-                              {{#if uf.field.searchable}}
-                                <LinkTo
-                                  @query={{hash name=v}}
-                                  @route="users"
-                                >{{v}}</LinkTo>
-                              {{else}}
-                                {{v}}
-                              {{/if}}
-                            </span>
-                          {{else}}
-                            {{uf.value}}
-                          {{/each}}
-                        </span>
-                      </div>
-                    {{/if}}
+                    <div class="public-user-field {{uf.field.dasherized_name}}">
+                      <span class="user-field-name">{{uf.field.name}}</span>:
+                      <span class="user-field-value">
+                        {{#each uf.value as |v|}}
+                          {{! some values are arrays }}
+                          <span class="user-field-value-list-item">
+                            {{#if uf.field.searchable}}
+                              <LinkTo
+                                @query={{hash name=v}}
+                                @route="users"
+                              >{{v}}</LinkTo>
+                            {{else}}
+                              {{v}}
+                            {{/if}}
+                          </span>
+                        {{else}}
+                          {{uf.value}}
+                        {{/each}}
+                      </span>
+                    </div>
                   {{/each}}
 
                   <span>

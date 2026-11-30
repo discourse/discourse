@@ -9,6 +9,7 @@ module DiscourseAi
                  :provider_name,
                  :feature_name,
                  :feature_context,
+                 :workflow,
                  :language_model,
                  :llm_id,
                  :model_name,
@@ -19,9 +20,12 @@ module DiscourseAi
                  :post_id,
                  :request_tokens,
                  :response_tokens,
+                 :reasoning_tokens,
                  :cache_read_tokens,
                  :cache_write_tokens,
                  :response_status,
+                 :outcome,
+                 :stop_reason,
                  :duration_msecs,
                  :time_to_first_token_msecs,
                  :spending,
@@ -35,11 +39,21 @@ module DiscourseAi
                  :raw_response_payload_truncated,
                  :payload_available
 
+      def workflow
+        id = DiscourseAi::WorkflowUsage.workflow_id(object)
+        name = DiscourseAi::WorkflowUsage.workflows_for([object])[id]
+        { id: id, name: name } if name
+      end
+
       def decoded_response
         DiscourseAi::AiApiAuditLogResponseDecoder.decode(
           object.raw_response_payload,
           truncated: raw_response_payload_truncated,
         )
+      end
+
+      def outcome
+        AiLogSerializerHelpers.outcome(object)
       end
 
       def provider_name

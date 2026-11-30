@@ -12,6 +12,7 @@ import {
   getPropertySchema,
   i18nPrefix,
   i18nScope,
+  isEmptyExpression,
   localeKeyPart,
   normalizeOptions,
   propertyDescription,
@@ -21,6 +22,7 @@ import {
   propertyPlaceholder,
   propertySelectNoneKey,
   pruneModeHiddenFields,
+  wholeExpressionBody,
 } from "discourse/plugins/discourse-workflows/admin/lib/workflows/property-engine";
 
 module("Unit | Utility | workflows property engine", function () {
@@ -71,6 +73,42 @@ module("Unit | Utility | workflows property engine", function () {
     assert.strictEqual(i18nScope(dataTableNodeType), "data_table_node");
   });
 
+  test("drops fields hidden by the selected option's metadata only when the selection is fixed", function (assert) {
+    const schema = {
+      option_id: { type: "integer" },
+      detail: {
+        display_options: {
+          hide: {
+            option_id: [
+              {
+                condition: {
+                  metadata_flag: { collection: "options", flag: "hide_detail" },
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+    const metadata = { options: [{ id: 2, hide_detail: true }] };
+    const configuration = { option_id: "2", detail: "Details" };
+    const dynamicConfiguration = {
+      ...configuration,
+      option_id: "={{ $json.option_id }}",
+    };
+
+    assert.deepEqual(
+      pruneModeHiddenFields(schema, configuration, metadata),
+      { option_id: "2" },
+      "a fixed selection drops the hidden value"
+    );
+    assert.deepEqual(
+      pruneModeHiddenFields(schema, dynamicConfiguration, metadata),
+      dynamicConfiguration,
+      "an expression keeps the value available"
+    );
+  });
+
   test("resolves translated labels, descriptions, and placeholders", function (assert) {
     assert.strictEqual(propertyLabel("action:topic", "title"), "Title");
     assert.strictEqual(propertyLabel(ifNodeType, "combinator"), "Match mode");
@@ -97,6 +135,13 @@ module("Unit | Utility | workflows property engine", function () {
       "Must be in range 1-59"
     );
     assert.strictEqual(
+      propertyDescription("action:badge", "reason", {
+        ui: { description_key: "admin.badges.reason_help" },
+      }),
+      "A link to a post or topic",
+      "uses the field's configured translation key"
+    );
+    assert.strictEqual(
       propertyPlaceholder("trigger:webhook", "path"),
       "my-webhook"
     );
@@ -118,6 +163,10 @@ module("Unit | Utility | workflows property engine", function () {
     assert.strictEqual(
       propertyLabel("trigger:topic_tag_changed", "include_subcategories"),
       "Include subcategories"
+    );
+    assert.strictEqual(
+      propertyLabel("trigger:post_created", "topic_ids"),
+      "Topics"
     );
     assert.strictEqual(
       propertyLabel("trigger:user_updated", "group_ids"),
@@ -539,5 +588,41 @@ module("Unit | Utility | workflows property engine", function () {
       '[\n  "alpha",\n  "beta"\n]'
     );
     assert.strictEqual(normalizeCodeEditorValue("plain", "json"), "plain");
+  });
+
+  test("wholeExpressionBody", function (assert) {
+    [
+      ["={{ $json.id }}", "$json.id"],
+      ["={{ { val: 'x' } }}", "{ val: 'x' }"],
+      ["={{ {a: {b: 1} } }}", "{a: {b: 1} }"],
+      ["={{ `${x}` }}", "`${x}`"],
+      ["={{ (() => { return 1 })() }}", "(() => { return 1 })()"],
+      ["= {{ a }} ", "a"],
+      ["={{ a }} x {{ b }}", null],
+      ["=a {{ b }} c {{ d }}", null],
+      ["={{ a", null],
+      ["={{  }}", null],
+      ["{{ a }}", null],
+      [42, null],
+    ].forEach(([input, expected]) => {
+      assert.strictEqual(wholeExpressionBody(input), expected, String(input));
+    });
+  });
+
+  test("isEmptyExpression", function (assert) {
+    [
+      ["=", true],
+      ["=  ", true],
+      ["={{ }}", true],
+      ["={{   }}", true],
+      ["= {{ }} ", true],
+      ["={{ x }}", false],
+      ["={{ }}{{ x }}", false],
+      ["", false],
+      [null, false],
+      [false, false],
+    ].forEach(([input, expected]) => {
+      assert.strictEqual(isEmptyExpression(input), expected, String(input));
+    });
   });
 });

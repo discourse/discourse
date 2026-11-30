@@ -49,7 +49,7 @@ RSpec.describe SharedAiConversation, type: :model do
       expect(onebox).not_to include("GitHub pull request diff")
       expect(onebox).not_to include("<details>")
 
-      expect(onebox).to include("AI Conversation with Claude-2")
+      expect(onebox).to include("AI conversation with #{agent.name}")
     end
 
     it "updates an existing conversation if one exists" do
@@ -231,7 +231,7 @@ RSpec.describe SharedAiConversation, type: :model do
       conversation = described_class.share_conversation(user, topic)
       onebox = conversation.onebox
       expect(onebox).not_to include("</marquee>")
-      expect(onebox).to include("AI Conversation with Claude-2")
+      expect(onebox).to include("AI conversation with #{agent.name}")
     end
 
     it "escapes HTML in the title to prevent XSS" do
@@ -242,6 +242,161 @@ RSpec.describe SharedAiConversation, type: :model do
 
       expect(onebox).not_to include(xss_title)
       expect(onebox).to include(ERB::Util.html_escape(xss_title))
+    end
+  end
+
+  describe "#formatted_excerpt" do
+    it "uses the saved agent display name even when model labels are disabled" do
+      SiteSetting.ai_bot_show_model_name = false
+      agent.update!(name: "Forum helper")
+      conversation = described_class.share_conversation(user, topic)
+      agent.update!(name: "Renamed agent")
+
+      expect(conversation.onebox_title).to eq("AI conversation with Forum helper")
+      expect(conversation.formatted_excerpt).to eq(
+        "AI conversation with Forum helper:\n #{conversation.excerpt}",
+      )
+      expect(conversation.to_json[:llm_name]).to eq(claude_2.display_name)
+    end
+
+    it "uses a generic title for legacy shares without an agent name" do
+      conversation = described_class.share_conversation(user, topic)
+      conversation.update!(context: conversation.context.map { |post| post.except("agent") })
+
+      expect(conversation.onebox_title).to eq("AI conversation")
+      expect(conversation.formatted_excerpt).to eq("AI conversation:\n #{conversation.excerpt}")
+    end
+
+    it "uses a generic title when multiple agents participated" do
+      conversation = described_class.share_conversation(user, topic)
+      conversation.context << { "agent" => "Another agent" }
+
+      expect(conversation.onebox_title).to eq("AI conversation")
+    end
+
+    it "escapes the agent display name in onebox markup" do
+      agent.update!(name: "Helper <img src=x onerror=alert(1)>")
+      conversation = described_class.share_conversation(user, topic)
+
+      expect(conversation.onebox).not_to include(agent.name)
+      expect(conversation.onebox).to include(ERB::Util.html_escape(agent.name))
+    end
+  end
+
+  describe "#publicly_visible?" do
+    fab!(:visibility_topic) { Fabricate(:private_message_topic, user: user, recipient: agent.user) }
+    fab!(:visibility_post) { Fabricate(:post, topic: visibility_topic, user: user) }
+    fab!(:sharing_group, :group)
+
+    let(:conversation) { described_class.share_conversation(user, visibility_topic) }
+
+    before do
+      sharing_group.add(user)
+      user.reload
+      SiteSetting.ai_bot_public_sharing_allowed_groups = sharing_group.id.to_s
+    end
+
+    it "accepts matching preloaded topics and posts while rejecting unrelated preloads" do
+      expect(conversation.publicly_visible?).to eq(true)
+      expect(
+        conversation.publicly_visible?(
+          topic: visibility_topic,
+          posts_by_id: {
+            visibility_post.id => visibility_post,
+          },
+        ),
+      ).to eq(true)
+
+      other_topic = Fabricate(:private_message_topic, user: user, recipient: agent.user)
+      other_post = Fabricate(:post, topic: other_topic, user: user)
+      expect(
+        conversation.publicly_visible?(
+          topic: other_topic,
+          posts_by_id: {
+            visibility_post.id => visibility_post,
+          },
+        ),
+      ).to eq(false)
+      expect(
+        conversation.publicly_visible?(
+          topic: visibility_topic,
+          posts_by_id: {
+            visibility_post.id => other_post,
+          },
+        ),
+      ).to eq(false)
+      same_topic_post = Fabricate(:post, topic: visibility_topic, user: user)
+      expect(
+        conversation.publicly_visible?(
+          topic: visibility_topic,
+          posts_by_id: {
+            visibility_post.id => same_topic_post,
+          },
+        ),
+      ).to eq(false)
+    end
+
+    it "rejects hidden context posts the source user cannot see" do
+      conversation
+      visibility_post.update_columns(user_id: agent.user.id, hidden: true)
+      expect(user.guardian.can_share_ai_bot_conversation?(visibility_topic)).to eq(true)
+      expect(user.guardian.can_see?(visibility_post.reload)).to eq(false)
+
+      expect(conversation.publicly_visible?).to eq(false)
+      expect(
+        conversation.publicly_visible?(
+          topic: visibility_topic,
+          posts_by_id: {
+            visibility_post.id => visibility_post,
+          },
+        ),
+      ).to eq(false)
+    end
+
+    it "rejects trashed context posts even when supplied as preloaded records" do
+      conversation
+      visibility_post.trash!
+
+      expect(conversation.publicly_visible?).to eq(false)
+      expect(
+        conversation.publicly_visible?(
+          topic: visibility_topic,
+          posts_by_id: {
+            visibility_post.id => visibility_post,
+          },
+        ),
+      ).to eq(false)
+    end
+
+    it "rejects context posts belonging to another topic" do
+      other_topic = Fabricate(:private_message_topic, user: user, recipient: agent.user)
+      other_post = Fabricate(:post, topic: other_topic, user: user)
+      conversation.update!(context: [{ id: other_post.id, cooked: other_post.cooked }])
+
+      expect(conversation.publicly_visible?).to eq(false)
+      expect(
+        conversation.publicly_visible?(
+          topic: visibility_topic,
+          posts_by_id: {
+            other_post.id => other_post,
+          },
+        ),
+      ).to eq(false)
+    end
+
+    it "rejects a trashed topic even when the topic was preloaded before deletion" do
+      conversation
+      visibility_topic.trash!
+
+      expect(conversation.publicly_visible?).to eq(false)
+      expect(
+        conversation.publicly_visible?(
+          topic: visibility_topic,
+          posts_by_id: {
+            visibility_post.id => visibility_post,
+          },
+        ),
+      ).to eq(false)
     end
   end
 

@@ -16,10 +16,7 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
     )
   end
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   describe "#process" do
     it "ignores non-text completion events while updating artifact code" do
@@ -112,7 +109,9 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
       expect(tool.custom_raw).to include("### HTML Changes")
       expect(tool.custom_raw).to include("### CSS Changes")
       expect(tool.custom_raw).to include("### JS Changes")
-      expect(tool.custom_raw).to include("<div class=\"ai-artifact\"")
+      expect(tool.custom_raw).to include(
+        %([ai-artifact id="#{artifact.id}" version="#{version.version_number}"]),
+      )
     end
 
     it "handles partial updates with only some sections" do
@@ -369,7 +368,9 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
     expect(tool.custom_raw).to include("[details='View Changes']")
     expect(tool.custom_raw).to include("### HTML Changes")
     expect(tool.custom_raw).to include("### CSS Changes")
-    expect(tool.custom_raw).to include("<div class=\"ai-artifact\"")
+    expect(tool.custom_raw).to include(
+      %([ai-artifact id="#{artifact.id}" version="#{version.version_number}"]),
+    )
   end
 
   it "correctly updates artifact using diff strategy" do
@@ -438,6 +439,8 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
     expect(tool.custom_raw).to include("### HTML Changes")
     expect(tool.custom_raw).to include("### CSS Changes")
     expect(tool.custom_raw).to include("### JS Changes")
-    expect(tool.custom_raw).to include("<div class=\"ai-artifact\"")
+    expect(tool.custom_raw).to include(
+      %([ai-artifact id="#{artifact.id}" version="#{version.version_number}"]),
+    )
   end
 end

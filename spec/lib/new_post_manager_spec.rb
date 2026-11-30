@@ -277,7 +277,7 @@ RSpec.describe NewPostManager do
                   I18n.t("user.new_user_typed_too_fast", locale: :en),
                 ).and change {
                         Topic.where(
-                          "subtype = 'system_message' AND title LIKE '%silenced%' AND excerpt LIKE '%Reason - New user typed too fast%'",
+                          "subtype = 'system_message' AND title LIKE '%silenced%' AND excerpt LIKE '%Reason: New user typed too fast%'",
                         ).count
                       }.by(1)
         end
@@ -639,7 +639,7 @@ RSpec.describe NewPostManager do
                 raw: "this is a new topic",
                 title: "Let's start a new topic!",
                 category: category.id,
-                tags: tag.name,
+                tags: [tag.name],
               )
 
             result = manager.perform

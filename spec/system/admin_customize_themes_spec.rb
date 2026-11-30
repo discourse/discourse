@@ -11,61 +11,50 @@ describe "Admin Customize Themes" do
   let(:themes_page) { PageObjects::Pages::AdminCustomizeThemesConfigArea.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
+  let(:code_editor) { PageObjects::Components::CodeEditor.new }
 
   before { sign_in(admin) }
 
   describe "when visiting the page to customize a single theme" do
-    it "keeps the sidebar navigation link active" do
+    it "keeps the sidebar link active and lets admins update both color schemes" do
       theme_page.visit(theme)
       expect(sidebar).to have_active_link("admin_themes_and_components")
-    end
 
-    it "allows admins to update the theme's light color scheme" do
-      theme_page.visit(theme)
+      light_settings = find(".theme-settings__light-color-scheme")
+      dark_settings = find(".theme-settings__dark-color-scheme")
 
-      color_scheme_settings = find(".theme-settings__light-color-scheme")
+      expect(light_settings).to have_no_css(".submit-light-edit, .cancel-light-edit")
+      expect(dark_settings).to have_no_css(".submit-dark-edit, .cancel-dark-edit")
 
-      expect(color_scheme_settings).to have_no_css(".submit-light-edit")
-      expect(color_scheme_settings).to have_no_css(".cancel-light-edit")
+      light_settings.find(".color-palette-picker").click
+      light_settings.find(".color-palette-picker-row[data-value='#{color_scheme.id}']").click
+      light_settings.find(".submit-light-edit").click
 
-      color_scheme_settings.find(".color-palette-picker").click
-      color_scheme_settings.find(".color-palette-picker-row[data-value='#{color_scheme.id}']").click
-      color_scheme_settings.find(".submit-light-edit").click
+      expect(light_settings.find(".setting-value")).to have_content(color_scheme.name)
+      expect(light_settings).to have_no_css(".submit-light-edit, .cancel-light-edit")
+      expect(light_settings).to have_link(
+        I18n.t("admin_js.admin.customize.theme.edit_colors"),
+        href: "/admin/config/colors/#{color_scheme.id}",
+      )
 
-      expect(color_scheme_settings.find(".setting-value")).to have_content(color_scheme.name)
-      expect(color_scheme_settings).to have_no_css(".submit-light-edit")
-      expect(color_scheme_settings).to have_no_css(".cancel-light-edit")
+      dark_settings.find(".color-palette-picker").click
+      dark_settings.find(".color-palette-picker-row[data-value='#{color_scheme.id}']").click
+      dark_settings.find(".submit-dark-edit").click
 
-      expect(page).to have_link(
+      expect(dark_settings.find(".setting-value")).to have_content(color_scheme.name)
+      expect(dark_settings).to have_no_css(".submit-dark-edit, .cancel-dark-edit")
+      expect(dark_settings).to have_link(
         I18n.t("admin_js.admin.customize.theme.edit_colors"),
         href: "/admin/config/colors/#{color_scheme.id}",
       )
     end
 
-    it "allows admins to update the theme's dark color scheme" do
+    it "lets admins delete a local theme without offering to change its source" do
       theme_page.visit(theme)
+      expect(theme_page).to have_back_button_to_themes_page
+      expect(page).to have_no_button(I18n.t("admin_js.admin.customize.theme.change_source.button"))
 
-      color_scheme_settings = find(".theme-settings__dark-color-scheme")
-
-      expect(color_scheme_settings).not_to have_css(".submit-dark-edit")
-      expect(color_scheme_settings).not_to have_css(".cancel-dark-edit")
-
-      color_scheme_settings.find(".color-palette-picker").click
-      color_scheme_settings.find(".color-palette-picker-row[data-value='#{color_scheme.id}']").click
-      color_scheme_settings.find(".submit-dark-edit").click
-
-      expect(color_scheme_settings.find(".setting-value")).to have_content(color_scheme.name)
-      expect(color_scheme_settings).not_to have_css(".submit-dark-edit")
-      expect(color_scheme_settings).not_to have_css(".cancel-dark-edit")
-
-      expect(page).to have_link(
-        I18n.t("admin_js.admin.customize.theme.edit_colors"),
-        href: "/admin/config/colors/#{color_scheme.id}",
-      )
-    end
-
-    it "allows a theme to be deleted" do
-      theme_page.visit(theme).click_delete_button_and_confirm
+      theme_page.click_delete_button_and_confirm
 
       expect(PageObjects::Components::Toasts.new).to have_success(
         I18n.t("admin_js.admin.customize.theme.delete_success", theme: theme.name),
@@ -83,14 +72,14 @@ describe "Admin Customize Themes" do
 
       visit("/admin/customize/themes/#{theme.id}/common/head_tag/edit")
 
-      expect(find(".ace_content")).to have_content("console.log('test')")
+      expect(code_editor).to have_value_including("console.log('test')")
     end
 
     it "can edit the js field" do
       visit("/admin/customize/themes/#{theme.id}/common/js/edit")
 
-      expect(find(".ace_content")).to have_content("// Your code here")
-      find(".ace_text-input", visible: false).fill_in(with: "console.log('test')\n")
+      expect(code_editor).to have_value_including("// Your code here")
+      code_editor.set_input("console.log('test')\n")
       find(".save-theme").click
 
       expect(theme.theme_fields.find_by(target_id: Theme.targets[:extra_js])&.value).to start_with(
@@ -104,7 +93,7 @@ describe "Admin Customize Themes" do
         .update!(value: "console.log('second test')")
       visit("/admin/customize/themes/#{theme.id}/common/js/edit")
 
-      expect(find(".ace_content")).to have_content("console.log('second test')")
+      expect(code_editor).to have_value_including("console.log('second test')")
     end
 
     it "shows the description of the field the admin switches to" do
@@ -235,7 +224,7 @@ describe "Admin Customize Themes" do
     end
 
     it "uses translations matching the current user's locale" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_accept_language_header = true
       SiteSetting.default_locale = "fr"
 
@@ -283,27 +272,34 @@ describe "Admin Customize Themes" do
   context "when visiting a component's page" do
     fab!(:component) { Fabricate(:theme, component: true, name: "Cool component 493") }
 
-    it "has a link to the components page" do
+    it "links back to components and lets the admin select all themes" do
       visit("/admin/customize/themes/#{component.id}")
       expect(theme_page).to have_back_button_to_components_page
-    end
 
-    it "allows to add component to all themes" do
-      visit("/admin/customize/themes/#{component.id}")
       expect(page.find(".relative-theme-selector .formatted-selection").text).to eq(
         I18n.t("js.select_kit.default_header_text"),
       )
       theme_page.click_add_all_themes_button
       expect(page.find(".relative-theme-selector .formatted-selection").text).to eq(
-        "#{theme.name}, Foundation, Horizon",
+        "Concord, #{theme.name}, Foundation, Horizon",
       )
     end
 
     describe "when leaving the page" do
       let(:unassigned_warning) { I18n.t("admin_js.admin.customize.theme.unsaved_parent_themes") }
 
-      it "warns when the component is enabled but not used by any themes" do
+      it "lets admins open code for an unassigned component but warns before leaving it" do
         theme_page.visit(component)
+        theme_page.click_edit_code
+        expect(page).to have_current_path(
+          "/admin/customize/themes/#{component.id}/common/scss/edit",
+        )
+        expect(dialog).to be_closed
+
+        page.go_back
+        expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+        expect(theme_page).to have_back_button_to_components_page
+
         theme_page.click_back_to_components
         expect(dialog).to have_content(unassigned_warning)
 
@@ -318,10 +314,18 @@ describe "Admin Customize Themes" do
         expect(page).to have_current_path("/admin/config/customize/components")
       end
 
-      it "doesn't warn after the admin saves an empty theme selection" do
+      it "lets admins leave an assigned component and leave again after saving an empty selection" do
         theme.add_relative_theme!(:child, component)
 
         theme_page.visit(component)
+        theme_page.click_back_to_components
+        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(dialog).to be_closed
+
+        page.go_back
+        expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+        expect(theme_page).to have_back_button_to_components_page
+
         theme_page.parent_themes_selector.expand
         theme_page.parent_themes_selector.unselect_by_name(theme.name)
         theme_page.parent_themes_selector.collapse
@@ -345,24 +349,6 @@ describe "Admin Customize Themes" do
         expect(dialog).to be_closed
       end
 
-      it "doesn't warn when the component is used by a theme" do
-        theme.add_relative_theme!(:child, component)
-
-        theme_page.visit(component)
-        theme_page.click_back_to_components
-
-        expect(page).to have_current_path("/admin/config/customize/components")
-        expect(dialog).to be_closed
-      end
-
-      it "doesn't warn when opening the component's code editor" do
-        theme_page.visit(component)
-        theme_page.click_edit_code
-
-        expect(page).to have_current_path(%r{/#{component.id}/common/scss/edit})
-        expect(dialog).to be_closed
-      end
-
       context "with unsaved setting changes" do
         let(:unsaved_warning) { I18n.t("admin_js.admin.customize.theme.unsaved_changes_alert") }
 
@@ -372,7 +358,7 @@ describe "Admin Customize Themes" do
           component.save!
         end
 
-        it "lets the admin stay on the page" do
+        it "lets the admin keep editing or leave and discard unsaved changes" do
           theme_page.visit(component).fill_in_setting("greeting", "howdy")
           theme_page.click_back_to_components
           expect(dialog).to have_content(unsaved_warning)
@@ -380,10 +366,7 @@ describe "Admin Customize Themes" do
           dialog.click_no
           expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
           expect(theme_page).to have_setting_value("greeting", "howdy")
-        end
 
-        it "discards the changes when leaving" do
-          theme_page.visit(component).fill_in_setting("greeting", "howdy")
           theme_page.click_back_to_components
           expect(dialog).to have_content(unsaved_warning)
 
@@ -454,11 +437,6 @@ describe "Admin Customize Themes" do
 
       expect(page).to have_no_css(".admin-change-theme-source-modal")
       expect(git_theme.reload.remote_theme.remote_url).to eq(new_url)
-    end
-
-    it "does not show the change source button for local themes" do
-      theme_page.visit(theme)
-      expect(page).to have_no_button(I18n.t("admin_js.admin.customize.theme.change_source.button"))
     end
   end
 

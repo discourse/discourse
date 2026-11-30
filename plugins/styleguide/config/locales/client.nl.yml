@@ -38,12 +38,21 @@ nl:
             delete: "Verwijderen"
         multi_select:
           title: "Meervoudige selectie"
+        reorderable_list:
+          policies_pinned: "Vastgemaakt"
+          policies_required: "Vereist"
+          table_field: "Veld"
+          table_type: "Type"
+          cross_list_primary: "Primair"
         toasts:
           title: "Toasts"
         font_scale:
           title: "Lettertypesysteem"
         colors:
           title: "Kleuren"
+        design_variables:
+          type: "Type"
+          default: "Standaard"
         dialog:
           title: "Dialoog"
         drag_and_drop:

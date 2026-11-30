@@ -9,13 +9,17 @@ module DiscourseAi
         historical_bot_user_ids
       end
 
-      def self.historical_bot_user_ids(topic: nil)
+      def self.historical_bot_user_ids(topic: nil, user_ids: nil)
+        sources = [
+          AiAgent.with_user,
+          LlmModel.with_user,
+          UserCustomField.where(name: HISTORICAL_AI_USER_CUSTOM_FIELD),
+        ]
         ids =
-          AiAgent
-            .with_user
-            .pluck(:user_id)
-            .concat(LlmModel.with_user.pluck(:user_id))
-            .concat(UserCustomField.where(name: HISTORICAL_AI_USER_CUSTOM_FIELD).pluck(:user_id))
+          sources.flat_map do |source|
+            source = source.where(user_id: user_ids) if user_ids
+            source.pluck(:user_id)
+          end
         if topic
           ids.concat(
             topic
@@ -245,17 +249,19 @@ module DiscourseAi
         end
 
         plugin.register_modifier(:chat_allowed_bot_user_ids) do |user_ids, guardian|
-          if guardian.user
-            allowed_chat =
-              AiAgent.allowed_modalities(
-                user: guardian.user,
-                allow_chat_direct_messages: true,
-                allow_chat_channel_mentions: true,
-              )
-            allowed_bot_ids = allowed_chat.map { |info| info[:user_id] }
-            user_ids.concat(allowed_bot_ids)
+          # Interactive does not override an AI bot's group or modality settings.
+          if user_ids.present?
+            user_ids -= DiscourseAi::AiBot::EntryPoint.historical_bot_user_ids(user_ids: user_ids)
           end
-          user_ids
+          next user_ids if !guardian.user
+
+          allowed_chat =
+            AiAgent.allowed_modalities(
+              user: guardian.user,
+              allow_chat_direct_messages: true,
+              allow_chat_channel_mentions: true,
+            )
+          user_ids | allowed_chat.pluck(:user_id)
         end
 
         Oneboxer.register_local_handler(
@@ -462,7 +468,11 @@ module DiscourseAi
           { stream_completion: { actions: %w[discourse_ai/admin/ai_agents#stream_reply] } },
         )
 
+        plugin.on_enabled_change { |_old_value, new_value| AiAgent.ensure_users! if new_value }
+
         plugin.on(:site_setting_changed) do |name, old_value, new_value|
+          AiAgent.ensure_users! if name == :ai_bot_enabled && new_value
+
           if name == :ai_embeddings_selected_model && DiscourseAi::Embeddings.enabled? &&
                new_value != old_value
             RagDocumentFragment.delete_all

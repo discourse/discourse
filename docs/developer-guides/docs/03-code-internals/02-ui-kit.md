@@ -84,7 +84,7 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 | `DDateInput`, `DDatePicker`, `DTimeInput`, `DDateTimeInput`, `DDateTimeInputRange`, `DFutureDateInput`, `DRelativeTimePicker`, `DTimeShortcutPicker`, `DCalendarDateTimeInput` | Dates, times, and ranges.                   | [Date/time inputs](https://meta.discourse.org/styleguide/atoms/date-time-inputs) |
 | `DOtp`, `DSecondFactorInput`                                                                                                                                                   | One-time codes.                             | [OTP](https://meta.discourse.org/styleguide/atoms/otp)                           |
 | `DFilterInput`, `DFilterControls`                                                                                                                                              | Filter a list.                              |                                                                                  |
-| `DColorPicker`, `DIconGridPicker`, `DPickFilesButton`                                                                                                                          | Specialised pickers.                        |                                                                                  |
+| `DIconGridPicker`, `DPickFilesButton`                                                                                                                                          | Specialised pickers.                        |                                                                                  |
 | `DCharCounter`, `DInputTip`, `DPopupInputTip`                                                                                                                                  | Feedback attached to an input.              | [Char counter](https://meta.discourse.org/styleguide/molecules/char-counter)     |
 | `DAccessControl`, `DAccessControlField`                                                                                                                                        | Edit access control lists.                  |                                                                                  |
 | `DEditor`                                                                                                                                                                      | The composer's markdown editor.             |                                                                                  |
@@ -100,11 +100,13 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 | `DTabs`                                                 | Tab panels switched in place, with the strip, keyboard cursor, and ARIA pairing built in.                                      | [Tabs](https://meta.discourse.org/styleguide/molecules/tabs)                           |
 | `DResponsiveTable`, `DTableHeaderToggle`                | Tables that stay usable on narrow viewports, with sortable column headers.                                                     |                                                                                        |
 | `DVirtualList`                                          | Long lists that render only the rows in view.                                                                                  | [Virtual list](https://meta.discourse.org/styleguide/molecules/virtual-list)           |
+| `DReorderableList`, `DReorderableListGroup`             | Lists the user can reorder by drag, a move menu, or the keyboard. The group lets a row move between lists.                     | [Reorderable list](https://meta.discourse.org/styleguide/molecules/reorderable-list)   |
 | `DStatTiles`                                            | Rows of headline numbers.                                                                                                      |                                                                                        |
 | `DTapTileGrid`, `DTapTile`                              | Grids of tappable choices.                                                                                                     |                                                                                        |
 | `DPostAccordion`, `DPostAccordionItem`                  | Collapsible sections.                                                                                                          |                                                                                        |
 | `DResizeHandles`, `DResizeSeparator`                    | User-resizable regions.                                                                                                        | [Drag and drop](https://meta.discourse.org/styleguide/molecules/drag-and-drop)         |
 | `DSaveControls`                                         | The save button and "saved" feedback of a settings form.                                                                       |                                                                                        |
+| `DFloatingControlBar`                                   | A bar pinned to the bottom of the page offering to save or discard unsaved changes.                                            |                                                                                        |
 
 ## Loading, empty, and feedback states
 
@@ -128,6 +130,7 @@ Form-level composition belongs to [FormKit](22-form-kit.md). These are the under
 | `DInterpolatedTranslation`, `DCountI18n` | Translations whose placeholders are components or counts.                     |
 | `DRelativeDate`                          | A live-updating relative timestamp.                                           |
 | `DCdnImg`, `DLightDarkImg`               | Images that follow the CDN and the colour scheme.                             |
+| `DAnimatedEmoji`                         | An emoji animated where an animation exists, static otherwise.                |
 
 ## Users, avatars, and categories
 
@@ -228,6 +231,29 @@ For anything **new** (a feature, an argument, a component, a modifier), the bar 
 Every primitive is browsable at `/styleguide/<category>/<section>`, and the section is part of the deliverable, not an afterthought. Add or extend one under `plugins/styleguide/assets/javascripts/discourse/components/sections/` and register it in `plugins/styleguide/assets/javascripts/discourse/lib/styleguide.js`.
 
 A section should be designed, with multiple examples that each isolate one capability. `sections/molecules/drag-and-drop.gjs` is the model: it groups its examples with `StyleguideGroups`, and each `Example` carries a title, a `@kind`, a description of what the example demonstrates, a `@tryThis` prompt telling the reader what to do, an optional `@note` on the subtlety it exposes, and the source via `@code` so the reader can copy it. Aim for one example per argument or behaviour worth understanding (types, positions, disabled state, nesting, custom preview, and so on), rather than a single kitchen-sink demo.
+
+## DMultiSelect footer actions
+
+`DMultiSelect` accepts an optional `footer` block below the search results, including when
+there are no matching results. The block receives the menu API; await `menu.close()` before
+opening another dialog so focus moves to the new dialog. Without a footer block, no footer
+or divider is rendered. Set `@matchTriggerWidth={{true}}` when a caller needs the menu to
+match the trigger width; this is opt-in and independent of the footer.
+
+```hbs
+<DMultiSelect
+  @matchTriggerWidth={{true}}
+  @loadFn={{this.loadItems}}
+  @selection={{this.selection}}
+  @onChange={{this.selectItems}}
+>
+  <:selection as |item|>{{item.name}}</:selection>
+  <:result as |item|>{{item.name}}</:result>
+  <:footer as |menu|>
+    <DButton @action={{fn this.createItem menu}} @label="create" @icon="plus" />
+  </:footer>
+</DMultiSelect>
+```
 
 # Related guides
 

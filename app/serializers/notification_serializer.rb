@@ -20,7 +20,9 @@ class NotificationSerializer < ApplicationSerializer
              :acting_user_name
 
   def slug
-    Slug.for(object.topic.title) if object.topic.present?
+    return unless topic = object.topic
+
+    topic[:slug].presence || Slug.for(topic.title)
   end
 
   def is_warning
@@ -34,7 +36,7 @@ class NotificationSerializer < ApplicationSerializer
   def data
     return object.data_hash if SiteSetting.enable_names?
 
-    object.data_hash.except(:display_name)
+    object.data_hash.except(:display_name, :name, :name2, :original_name)
   end
 
   def external_id

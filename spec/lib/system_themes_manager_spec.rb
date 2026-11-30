@@ -8,7 +8,11 @@ RSpec.describe SystemThemesManager do
 
   it "is idempotent" do
     Theme.delete_all
-    expect { SystemThemesManager.sync! }.to change { Theme.system.count }.by(2)
+    # seeding makes palettes selectable; syncing must leave that to the site
+    ColorScheme.update_all(user_selectable: false)
+    expect { SystemThemesManager.sync! }.to change { Theme.system.count }.by(
+      Theme::CORE_THEMES.size,
+    )
     expect { SystemThemesManager.sync! }.not_to change { Theme.count }
     expect(Theme.horizon_theme.color_scheme.user_selectable).to be false
     expect(
@@ -27,7 +31,9 @@ RSpec.describe SystemThemesManager do
   it "sets up the default light and dark palettes for Horizon on the initial install" do
     Theme.delete_all
 
-    expect { SystemThemesManager.sync! }.to change { Theme.system.count }.by(2)
+    expect { SystemThemesManager.sync! }.to change { Theme.system.count }.by(
+      Theme::CORE_THEMES.size,
+    )
 
     expect(Theme.horizon_theme.color_scheme.name).to eq("Horizon")
     expect(Theme.horizon_theme.dark_color_scheme.name).to eq("Horizon Dark")

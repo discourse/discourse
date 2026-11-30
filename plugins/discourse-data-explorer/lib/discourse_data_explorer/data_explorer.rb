@@ -56,6 +56,8 @@ module DiscourseDataExplorer
     # skipping the declared-parameter casting `run_query` does. Callers with
     # undeclared parameters, such as a workflow's raw SQL node, use this directly.
     def self.run_query_with_values(query, values = {}, opts = {})
+      opts = opts.merge(explain: false) if opts[:explain] && !opts[:current_user]&.admin?
+
       # Safety checks
       # see test 'doesn't allow you to modify the database #2'
       if query.sql =~ /;/
@@ -334,6 +336,10 @@ module DiscourseDataExplorer
           class: Category,
           ignore: true,
         },
+        reviewable: {
+          class: Reviewable,
+          ignore: true,
+        },
         reltime: {
           ignore: true,
         },
@@ -461,6 +467,8 @@ module DiscourseDataExplorer
         site_settings.value
         user_auth_tokens.auth_token
         user_auth_tokens.prev_auth_token
+        retired_user_auth_tokens.token_hash
+        retired_user_auth_tokens.previous_token_hash
         user_auth_token_logs.auth_token
         user_passwords.password_hash
         user_passwords.password_salt

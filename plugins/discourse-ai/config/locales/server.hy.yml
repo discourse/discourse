@@ -31,6 +31,27 @@ hy:
           title: "Պահուտսներ"
       read_post:
         unknown_post: "գրառում"
+      chat_tool_approval:
+        topic_states:
+          open: "Բացել"
+          closed: "Փակված է"
+          active: "Ակտիվ"
+          deleted: "Ջնջված է"
+        solution_post: "Գրառում #%{number}"
+        duration_label: "Տևողությունը."
+        user_duration:
+          one: "%{count} օր"
+          other: "%{count} օր"
+        posts_label: "Գրառումներ"
+        category_label: "Կատեգորիա"
+        category_fields:
+          name: "անվան"
+          description: "նկարագրություն"
+          color: "գույն"
+        approve_label: "Այո"
+        reject_label: "Ոչ"
+        category_access_levels:
+          readonly: "Դիտել"
       tool_summary:
         search: "Որոնում"
         time: "Ժամ"
@@ -51,6 +72,12 @@ hy:
       edit_category:
         errors:
           not_found: "Կատեգորիան չի գտնվել."
+      set_category_permissions:
+        errors:
+          not_found: "Կատեգորիան չի գտնվել."
+      delete_category:
+        errors:
+          not_found: "Կատեգորիան չի գտնվել."
       change_topic_category:
         errors:
           not_found: "Թեման չի գտնվել."
@@ -67,6 +94,14 @@ hy:
       assign:
         errors:
           not_found: "Թեման չի գտնվել."
+    appearance_authoring:
+      colors:
+        light:
+          header_background: "Վերնամաս"
+    mcp_theme_access:
+      none: "ոչ մեկը"
+    mcp_app_setup:
+      none: "ոչ մեկը"
     reviewables:
       ai_tool_action:
         approve:

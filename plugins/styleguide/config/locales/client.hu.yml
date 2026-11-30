@@ -38,12 +38,21 @@ hu:
             delete: "Törlés"
         multi_select:
           title: "Több kijelölése"
+        reorderable_list:
+          policies_pinned: "Kiemelt"
+          policies_required: "Kötelező"
+          table_field: "Mező"
+          table_type: "Típus"
+          cross_list_primary: "Elsődleges"
         toasts:
           title: "Köszöntők"
         font_scale:
           title: "Betűtípus rendszer"
         colors:
           title: "Színek"
+        design_variables:
+          type: "Típus"
+          default: "Alapértelmezett"
         dialog:
           title: "Párbeszéd"
         drag_and_drop:

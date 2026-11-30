@@ -4,18 +4,34 @@ import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import { and } from "discourse/truth-helpers";
+import {
+  CONCORD_THEME_ID,
+  FOUNDATION_THEME_ID,
+  HORIZON_THEME_ID,
+} from "discourse/lib/theme-selector";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-// matches ThemeScreenshotThumbnails, so the card reserves the right box
-// before the image arrives
 const SCREENSHOT_WIDTH = 800;
-const SCREENSHOT_HEIGHT = 450;
+const SCREENSHOT_HEIGHT = 500;
+
+const THEME_PRIORITY = new Map([
+  [HORIZON_THEME_ID, 0],
+  [CONCORD_THEME_ID, 1],
+  [FOUNDATION_THEME_ID, 2],
+]);
+
+function sortThemes(themes) {
+  return (themes || []).slice().sort((a, b) => {
+    const aPriority = THEME_PRIORITY.get(a.id) ?? THEME_PRIORITY.size;
+    const bPriority = THEME_PRIORITY.get(b.id) ?? THEME_PRIORITY.size;
+    return aPriority - bPriority || a.name.localeCompare(b.name);
+  });
+}
 
 class ThemeCard extends Component {
-  @service interfaceColor;
-  @service session;
+  @service designWizard;
 
   @tracked screenshotLoaded = false;
 
@@ -35,11 +51,7 @@ class ThemeCard extends Component {
   }
 
   get #showDarkScreenshot() {
-    return (
-      this.interfaceColor?.colorModeIsDark ||
-      window.matchMedia("(prefers-color-scheme: dark)").matches ||
-      this.session?.defaultColorSchemeIsDark
-    );
+    return this.designWizard.colorMode === "dark";
   }
 
   // a broken screenshot should still clear the skeleton
@@ -51,7 +63,11 @@ class ThemeCard extends Component {
   <template>
     <div class="design-wizard__theme-card-wrapper">
       <label
-        class="design-wizard__theme-card {{if this.selected '--selected'}}"
+        class={{dConcatClass
+          "design-wizard__theme-card"
+          (if this.selected "--selected")
+          (unless this.currentScreenshotUrl "--without-screenshot")
+        }}
         data-theme-id={{@theme.id}}
       >
         <input
@@ -74,11 +90,11 @@ class ThemeCard extends Component {
             {{i18n "design_wizard.theme.selected"}}
           </span>
         {{/if}}
-        <span
-          class="design-wizard__theme-screenshot
-            {{if this.showSkeleton '--loading'}}"
-        >
-          {{#if this.currentScreenshotUrl}}
+        {{#if this.currentScreenshotUrl}}
+          <span
+            class="design-wizard__theme-screenshot
+              {{if this.showSkeleton '--loading'}}"
+          >
             <img
               alt=""
               class="design-wizard__theme-screenshot-image"
@@ -90,8 +106,8 @@ class ThemeCard extends Component {
               {{on "load" this.screenshotSettled}}
               {{on "error" this.screenshotSettled}}
             />
-          {{/if}}
-        </span>
+          </span>
+        {{/if}}
         <span class="design-wizard__theme-name">{{@theme.name}}</span>
         <span class="design-wizard__theme-description">
           {{@theme.description}}
@@ -112,9 +128,9 @@ const DesignWizardThemeSection = <template>
     class="design-wizard__theme-cards"
   >
     <legend class="sr-only">
-      {{i18n "design_wizard.sections.theme"}}
+      {{i18n "design_wizard.steps.theme.title"}}
     </legend>
-    {{#each @themes as |theme|}}
+    {{#each (sortThemes @themes) as |theme|}}
       <ThemeCard
         @applying={{@applying}}
         @onSelect={{@onSelect}}

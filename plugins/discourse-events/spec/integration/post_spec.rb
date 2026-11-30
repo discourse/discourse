@@ -213,6 +213,14 @@ describe Post do
             expect(post.event.url).to eq(url)
           end
 
+          it "works with recording attribute" do
+            Jobs.run_later!
+            recording = "https://www.youtube.com/watch?v=abc123&t=10"
+
+            post = create_post_with_event(user, "recording=\"#{recording}\"").reload
+            expect(post.event.recording_url).to eq(recording)
+          end
+
           it "works with status attribute" do
             post = create_post_with_event(user, 'status="private"').reload
             expect(post.event.status).to eq(DiscourseEvents::Events::Event.statuses[:private])
@@ -263,6 +271,22 @@ describe Post do
                 'reminders="notification.1.hours,bumpTopic.-3.days"',
               ).reload
             expect(post.event.reminders).to eq("notification.1.hours,bumpTopic.-3.days")
+          end
+
+          it "saves reminders with singular units entered directly in BBCode" do
+            post =
+              create_post_with_event(
+                user,
+                'reminders="notification.1.minute,bumpTopic.-1.day,1.week"',
+              ).reload
+
+            expect(post.event.parsed_reminders).to eq(
+              [
+                { type: "notification", value: 1, unit: "minutes" },
+                { type: "bumpTopic", value: -1, unit: "days" },
+                { type: "notification", value: 1, unit: "weeks" },
+              ],
+            )
           end
 
           context "with custom fields" do
@@ -463,7 +487,7 @@ describe Post do
             expect { create_post_with_event(user, "maxAttendees=\"#{value}\"") }.to raise_error(
               I18n.t(
                 "discourse_post_event.errors.models.event.invalid_max_attendees",
-                maximum: DiscourseEvents::Events::Event::MAX_ATTENDEES_LIMIT,
+                maximum: SiteSetting.discourse_post_event_max_attendees_limit,
               ),
             )
           end
@@ -472,6 +496,67 @@ describe Post do
             expect_rejected_max_attendees("0")
             expect_rejected_max_attendees("9999999999")
             expect_rejected_max_attendees("")
+          end
+
+          it "raises an error when above the max attendees limit" do
+            expect_rejected_max_attendees(SiteSetting.discourse_post_event_max_attendees_limit + 1)
+          end
+
+          it "raises an error when an edit raises it above the max attendees limit" do
+            post = create_post_with_event(user, 'max-attendees="10"')
+            limit = SiteSetting.discourse_post_event_max_attendees_limit
+
+            revisor = PostRevisor.new(post, post.topic)
+            revised =
+              revisor.revise!(
+                user,
+                raw: post.raw.sub('max-attendees="10"', "max-attendees=\"#{limit + 1}\""),
+              )
+
+            expect(revised).to eq(false)
+            expect(post.errors.full_messages).to include(
+              I18n.t(
+                "discourse_post_event.errors.models.event.invalid_max_attendees",
+                maximum: limit,
+              ),
+            )
+            expect(post.reload.event.max_attendees).to eq(10)
+          end
+        end
+
+        context "when an existing event's max attendees is above a lowered limit" do
+          let!(:post) { create_post_with_event(user, 'max-attendees="10"') }
+
+          before { SiteSetting.discourse_post_event_max_attendees_limit = 5 }
+
+          it "allows editing the post without changing max attendees" do
+            revised = PostRevisor.new(post, post.topic).revise!(user, raw: "#{post.raw}\nUpdated")
+
+            expect(revised).to eq(true)
+            expect(post.reload.event.max_attendees).to eq(10)
+          end
+
+          it "rejects changing max attendees to another value above the limit" do
+            revised =
+              PostRevisor.new(post, post.topic).revise!(
+                user,
+                raw: post.raw.sub('max-attendees="10"', 'max-attendees="9"'),
+              )
+
+            expect(revised).to eq(false)
+            expect(post.errors.full_messages).to include(
+              I18n.t("discourse_post_event.errors.models.event.invalid_max_attendees", maximum: 5),
+            )
+          end
+        end
+
+        context "when max attendees is at the limit" do
+          it "creates the event" do
+            limit = SiteSetting.discourse_post_event_max_attendees_limit
+
+            post = create_post_with_event(user, "max-attendees=\"#{limit}\"")
+
+            expect(post.event.max_attendees).to eq(limit)
           end
         end
 
@@ -543,6 +628,88 @@ describe Post do
           end
         end
 
+        context "when there are too many notification reminders" do
+          it "raises an error" do
+            reminders = "notification.1.minutes,notification.2.minutes,notification.3.minutes"
+
+            expect { create_post_with_event(user, "reminders=\"#{reminders}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.too_many_reminders.notification",
+                count: 2,
+              ),
+            )
+          end
+
+          it "counts reminders without a type as notification reminders" do
+            reminders = "1.minutes,2.minutes,notification.3.minutes"
+
+            expect { create_post_with_event(user, "reminders=\"#{reminders}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.too_many_reminders.notification",
+                count: 2,
+              ),
+            )
+          end
+        end
+
+        context "when there are too many topic bump reminders" do
+          it "raises an error" do
+            reminders = "bumpTopic.1.hours,bumpTopic.2.hours,bumpTopic.3.hours"
+
+            expect { create_post_with_event(user, "reminders=\"#{reminders}\"") }.to raise_error(
+              I18n.t(
+                "discourse_post_event.errors.models.event.too_many_reminders.bump_topic",
+                count: 2,
+              ),
+            )
+          end
+        end
+
+        context "when each reminder type is at its limit" do
+          it "creates the event" do
+            reminders =
+              "notification.1.minutes,notification.2.minutes,bumpTopic.7.days,bumpTopic.1.days"
+
+            post = create_post_with_event(user, "reminders=\"#{reminders}\"").reload
+
+            expect(post.event.reminders).to eq(reminders)
+          end
+        end
+
+        context "when an existing event has more reminders than the limit" do
+          let(:reminders) { "notification.1.minutes,notification.2.minutes,notification.3.minutes" }
+          let!(:post) do
+            stub_const(
+              DiscourseEvents::Events::Event,
+              "MAX_REMINDERS_PER_TYPE",
+              { "notification" => 3, "bumpTopic" => 2 },
+            ) { create_post_with_event(user, "reminders=\"#{reminders}\"") }
+          end
+
+          it "allows editing the post without changing reminders" do
+            revised = PostRevisor.new(post, post.topic).revise!(user, raw: "#{post.raw}\nUpdated")
+
+            expect(revised).to eq(true)
+            expect(post.reload.event.reminders).to eq(reminders)
+          end
+
+          it "rejects changing reminders while still over the limit" do
+            revised =
+              PostRevisor.new(post, post.topic).revise!(
+                user,
+                raw: post.raw.sub("notification.3.minutes", "notification.4.minutes"),
+              )
+
+            expect(revised).to eq(false)
+            expect(post.errors.full_messages).to include(
+              I18n.t(
+                "discourse_post_event.errors.models.event.too_many_reminders.notification",
+                count: 2,
+              ),
+            )
+          end
+        end
+
         context "when url is too long" do
           it "raises an error" do
             url = "https://example.com/#{"a" * DiscourseEvents::Events::Event::MAX_URL_LENGTH}"
@@ -552,6 +719,16 @@ describe Post do
                 "discourse_post_event.errors.models.event.url.length",
                 maximum: DiscourseEvents::Events::Event::MAX_URL_LENGTH,
               ),
+            )
+          end
+        end
+
+        context "when recording is not a web address" do
+          it "raises an error" do
+            expect {
+              create_post_with_event(user, 'recording="javascript:alert(1)"')
+            }.to raise_error(
+              I18n.t("discourse_post_event.errors.models.event.invalid_recording_url"),
             )
           end
         end

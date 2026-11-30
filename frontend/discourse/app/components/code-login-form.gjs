@@ -1,11 +1,12 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import CodeLoginNameField from "discourse/components/code-login-form/name-field";
+import CodeLoginUsernameField from "discourse/components/code-login-form/username-field";
 import Form from "discourse/components/form";
 import AvatarSelectorModal from "discourse/components/modal/avatar-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -19,6 +20,7 @@ import { ajax, updateCsrfToken } from "discourse/lib/ajax";
 import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
 import cookie, { removeCookie } from "discourse/lib/cookie";
 import discourseDebounce from "discourse/lib/debounce";
+import { isRailsTesting } from "discourse/lib/environment";
 import escape from "discourse/lib/escape";
 import discourseLater from "discourse/lib/later";
 import PasswordValidationHelper from "discourse/lib/password-validation-helper";
@@ -32,7 +34,6 @@ import UserFieldsValidationHelper from "discourse/lib/user-fields-validation-hel
 import { emailValid } from "discourse/lib/utilities";
 import { getWebauthnCredential } from "discourse/lib/webauthn";
 import User, { SECOND_FACTOR_METHODS } from "discourse/models/user";
-import { not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DInputTip from "discourse/ui-kit/d-input-tip";
 import DOtp from "discourse/ui-kit/d-otp";
@@ -54,6 +55,7 @@ export default class CodeLoginForm extends Component {
   @service sessionStore;
 
   @tracked email = this.args.initialEmail ?? "";
+  @tracked emailFormData = { email: this.email };
   @tracked verifying = false;
   @tracked codeError;
   @tracked notice;
@@ -304,6 +306,11 @@ export default class CodeLoginForm extends Component {
   }
 
   @action
+  onDirtyCheck(transition) {
+    return !["login", "signup"].includes(transition.to?.name);
+  }
+
+  @action
   validateEmail(name, value, { addError }) {
     if (value && !emailValid(value)) {
       addError("email", {
@@ -374,6 +381,7 @@ export default class CodeLoginForm extends Component {
     this.#clearPendingAvatarUrl();
     this.otpGeneration++;
     this.#clearSignupContinuation();
+    this.emailFormData = { email: this.email };
     this.step = "email";
     this.args.onChangeEmail?.();
   }
@@ -445,7 +453,9 @@ export default class CodeLoginForm extends Component {
         });
       const result =
         this.isSignupDetailsStep && !this.isInvite
-          ? await applyBehaviorTransformer("create-account", verify)
+          ? await applyBehaviorTransformer("create-account", verify, {
+              codeLogin: true,
+            })
           : await verify();
 
       if (this.isDestroying) {
@@ -653,7 +663,7 @@ export default class CodeLoginForm extends Component {
     this.#usernameDebounce = discourseDebounce(
       this,
       this.checkUsernameAvailability,
-      350
+      isRailsTesting() ? 10 : 350
     );
   }
 
@@ -766,11 +776,14 @@ export default class CodeLoginForm extends Component {
     });
 
     try {
-      const result = await applyBehaviorTransformer("create-account", () =>
-        ajax("/session/login-code/verify", {
-          type: "POST",
-          data,
-        })
+      const result = await applyBehaviorTransformer(
+        "create-account",
+        () =>
+          ajax("/session/login-code/verify", {
+            type: "POST",
+            data,
+          }),
+        { codeLogin: true, data }
       );
 
       if (result?.success === false && result.message) {
@@ -865,21 +878,33 @@ export default class CodeLoginForm extends Component {
         return true;
       }
 
-      const honeypot = await ajax("/session/hp.json");
-      const result = await ajax("/session/login-code", {
-        type: "POST",
-        data: {
-          email: this.email,
-          signup: this.isSignup,
-          invite_key: this.isInvite ? this.args.inviteKey : undefined,
-          signup_context:
-            this.isSignup && this.args.signupContext
-              ? this.args.signupContext
-              : undefined,
-          password_confirmation: honeypot.value,
-          challenge: honeypot.challenge.split("").reverse().join(""),
+      const resend = this.isCodeStep;
+      const result = await applyBehaviorTransformer(
+        "request-login-code",
+        async () => {
+          const honeypot = await ajax("/session/hp.json");
+          return ajax("/session/login-code", {
+            type: "POST",
+            data: {
+              email: this.email,
+              signup: this.isSignup,
+              invite_key: this.isInvite ? this.args.inviteKey : undefined,
+              signup_context:
+                this.isSignup && this.args.signupContext
+                  ? this.args.signupContext
+                  : undefined,
+              password_confirmation: honeypot.value,
+              challenge: honeypot.challenge.split("").reverse().join(""),
+            },
+          });
         },
-      });
+        { context: this.args.context, isInvite: this.isInvite, resend }
+      );
+
+      if (result?.success === false && result.message) {
+        this.codeError = result.message;
+        return false;
+      }
 
       if (result?.error) {
         this.codeError = result.error;
@@ -1015,7 +1040,10 @@ export default class CodeLoginForm extends Component {
       return;
     }
 
-    const user = User.create(result.user);
+    const user = User.create({
+      id: result.user.id,
+      username: result.user.username,
+    });
     try {
       await updateCsrfToken();
       if (selection.file && result.can_upload_avatar) {
@@ -1147,7 +1175,8 @@ export default class CodeLoginForm extends Component {
 
           <Form
             class="code-login-form__email-step"
-            @data={{hash email=this.email}}
+            @data={{this.emailFormData}}
+            @onDirtyCheck={{this.onDirtyCheck}}
             @onSubmit={{this.submitEmail}}
             as |form|
           >
@@ -1263,72 +1292,22 @@ export default class CodeLoginForm extends Component {
                 '--with-username-generator'
               }}"
           >
-            <div class="code-login-form__username-field">
-              <label for="code-login-username">
-                {{i18n "code_login.username_label"}}
-              </label>
-              <div class="code-login-form__username-input">
-                <input
-                  aria-describedby="code-login-username-error"
-                  aria-invalid={{if this.usernameError "true"}}
-                  autocomplete="username"
-                  class="code-login-form__new-account-username
-                    {{if this.regenerating '--swapping'}}"
-                  id="code-login-username"
-                  name="username"
-                  placeholder={{i18n "code_login.username_placeholder"}}
-                  type="text"
-                  value={{this.username}}
-                  {{on "input" this.usernameChanged}}
-                />
-                {{#if this.siteSettings.enable_random_usernames}}
-                  <DButton
-                    aria-busy={{if this.regenerating "true"}}
-                    class="btn-default code-login-form__username-regen
-                      {{if this.regenerating '--rolling'}}"
-                    @action={{this.regenerateUsername}}
-                    @ariaLabel="code_login.regenerate_username"
-                    @icon="dice"
-                    @title="code_login.regenerate_username"
-                  />
-                {{/if}}
-              </div>
-              <div
-                aria-live="polite"
-                class="code-login-form__error"
-                id="code-login-username-error"
-                role="alert"
-              >
-                {{this.usernameError}}
-              </div>
-            </div>
+            <CodeLoginUsernameField
+              @autocomplete="username"
+              @error={{this.usernameError}}
+              @onInput={{this.usernameChanged}}
+              @onRegenerate={{this.regenerateUsername}}
+              @regenerating={{this.regenerating}}
+              @value={{this.username}}
+            />
 
             {{#if this.site.full_name_visible_in_signup}}
-              <div class="code-login-form__name-field">
-                <label for="code-login-name">
-                  {{i18n "user.name.title"}}
-                </label>
-                <input
-                  aria-describedby="code-login-name-error"
-                  aria-invalid={{if this.nameError "true"}}
-                  autocomplete="name"
-                  class="code-login-form__name"
-                  id="code-login-name"
-                  maxlength="255"
-                  name="name"
-                  type="text"
-                  value={{this.name}}
-                  {{on "input" this.nameChanged}}
-                />
-                <div
-                  aria-live="polite"
-                  class="code-login-form__error"
-                  id="code-login-name-error"
-                  role="alert"
-                >
-                  {{this.nameError}}
-                </div>
-              </div>
+              <CodeLoginNameField
+                @error={{this.nameError}}
+                @onInput={{this.nameChanged}}
+                @required={{this.nameRequired}}
+                @value={{this.name}}
+              />
             {{/if}}
 
             {{#if this.showOptionalPassword}}
@@ -1457,47 +1436,15 @@ export default class CodeLoginForm extends Component {
                 {{/if}}
               </button>
 
-              <div class="code-login-form__username-field">
-                <label for="code-login-username">
-                  {{i18n "code_login.username_label"}}
-                </label>
-                <div class="code-login-form__username-input">
-                  <input
-                    aria-describedby="code-login-username-error"
-                    aria-invalid={{if this.usernameError "true"}}
-                    autocomplete="off"
-                    class="code-login-form__new-account-username
-                      {{if this.regenerating '--swapping'}}"
-                    disabled={{this.verifying}}
-                    id="code-login-username"
-                    name="username"
-                    placeholder={{i18n "code_login.username_placeholder"}}
-                    type="text"
-                    value={{this.username}}
-                    {{on "input" this.usernameChanged}}
-                  />
-                  {{#if this.siteSettings.enable_random_usernames}}
-                    <DButton
-                      aria-busy={{if this.regenerating "true"}}
-                      class="btn-default code-login-form__username-regen
-                        {{if this.regenerating '--rolling'}}"
-                      @action={{this.regenerateUsername}}
-                      @ariaLabel="code_login.regenerate_username"
-                      @disabled={{this.verifying}}
-                      @icon="dice"
-                      @title="code_login.regenerate_username"
-                    />
-                  {{/if}}
-                </div>
-                <div
-                  aria-live="polite"
-                  class="code-login-form__error"
-                  id="code-login-username-error"
-                  role="alert"
-                >
-                  {{this.usernameError}}
-                </div>
-              </div>
+              <CodeLoginUsernameField
+                @autocomplete="off"
+                @disabled={{this.verifying}}
+                @error={{this.usernameError}}
+                @onInput={{this.usernameChanged}}
+                @onRegenerate={{this.regenerateUsername}}
+                @regenerating={{this.regenerating}}
+                @value={{this.username}}
+              />
             </div>
           {{/unless}}
 
@@ -1535,31 +1482,12 @@ export default class CodeLoginForm extends Component {
           {{/unless}}
 
           {{#if this.nameRequired}}
-            <div class="code-login-form__name-field">
-              <label for="code-login-name">
-                {{i18n "user.name.title"}}
-              </label>
-              <input
-                aria-describedby="code-login-name-error"
-                aria-invalid={{if this.nameError "true"}}
-                autocomplete="name"
-                class="code-login-form__name"
-                id="code-login-name"
-                maxlength="255"
-                name="name"
-                type="text"
-                value={{this.name}}
-                {{on "input" this.nameChanged}}
-              />
-              <div
-                aria-live="polite"
-                class="code-login-form__error"
-                id="code-login-name-error"
-                role="alert"
-              >
-                {{this.nameError}}
-              </div>
-            </div>
+            <CodeLoginNameField
+              @error={{this.nameError}}
+              @onInput={{this.nameChanged}}
+              @required={{true}}
+              @value={{this.name}}
+            />
           {{/if}}
 
           <div class="user-fields">

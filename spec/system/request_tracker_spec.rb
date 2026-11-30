@@ -32,14 +32,12 @@ describe "Request tracking" do
             expect(
               ApplicationRequest.stats.slice(
                 "page_view_anon_total",
-                "page_view_anon_browser_total",
                 "page_view_anon_browser_beacon_total",
                 "page_view_logged_in_total",
                 "page_view_crawler_total",
               ),
             ).to eq(
               "page_view_anon_total" => 1,
-              "page_view_anon_browser_total" => 0,
               "page_view_anon_browser_beacon_total" => 1,
               "page_view_logged_in_total" => 0,
               "page_view_crawler_total" => 0,
@@ -64,14 +62,12 @@ describe "Request tracking" do
             expect(
               ApplicationRequest.stats.slice(
                 "page_view_anon_total",
-                "page_view_anon_browser_total",
                 "page_view_anon_browser_beacon_total",
                 "page_view_logged_in_total",
                 "page_view_crawler_total",
               ),
             ).to eq(
               "page_view_anon_total" => 2,
-              "page_view_anon_browser_total" => 1,
               "page_view_anon_browser_beacon_total" => 2,
               "page_view_logged_in_total" => 0,
               "page_view_crawler_total" => 0,
@@ -101,14 +97,12 @@ describe "Request tracking" do
             expect(
               ApplicationRequest.stats.slice(
                 "page_view_anon_total",
-                "page_view_anon_browser_total",
                 "page_view_anon_browser_beacon_total",
                 "page_view_logged_in_total",
                 "page_view_crawler_total",
               ),
             ).to eq(
               "page_view_anon_total" => 0,
-              "page_view_anon_browser_total" => 0,
               "page_view_anon_browser_beacon_total" => 0,
               "page_view_logged_in_total" => 0,
               "page_view_crawler_total" => 1,
@@ -132,18 +126,16 @@ describe "Request tracking" do
             expect(
               ApplicationRequest.stats.slice(
                 "page_view_anon_total",
-                "page_view_anon_browser_total",
+                "page_view_anon_browser_beacon_total",
                 "page_view_logged_in_total",
                 "page_view_crawler_total",
-                "page_view_logged_in_browser_total",
                 "page_view_logged_in_browser_beacon_total",
               ),
             ).to eq(
               "page_view_anon_total" => 0,
-              "page_view_anon_browser_total" => 0,
+              "page_view_anon_browser_beacon_total" => 0,
               "page_view_logged_in_total" => 1,
               "page_view_crawler_total" => 0,
-              "page_view_logged_in_browser_total" => 0,
               "page_view_logged_in_browser_beacon_total" => 1,
             )
           end
@@ -167,18 +159,16 @@ describe "Request tracking" do
             expect(
               ApplicationRequest.stats.slice(
                 "page_view_anon_total",
-                "page_view_anon_browser_total",
+                "page_view_anon_browser_beacon_total",
                 "page_view_logged_in_total",
                 "page_view_crawler_total",
-                "page_view_logged_in_browser_total",
                 "page_view_logged_in_browser_beacon_total",
               ),
             ).to eq(
               "page_view_anon_total" => 0,
-              "page_view_anon_browser_total" => 0,
+              "page_view_anon_browser_beacon_total" => 0,
               "page_view_logged_in_total" => 2,
               "page_view_crawler_total" => 0,
-              "page_view_logged_in_browser_total" => 1,
               "page_view_logged_in_browser_beacon_total" => 2,
             )
           end
@@ -208,7 +198,6 @@ describe "Request tracking" do
               ApplicationRequest.stats.slice(
                 "http_4xx_total",
                 "page_view_anon_total",
-                "page_view_anon_browser_total",
                 "page_view_anon_browser_beacon_total",
                 "page_view_logged_in_total",
                 "page_view_crawler_total",
@@ -216,7 +205,6 @@ describe "Request tracking" do
             ).to eq(
               "http_4xx_total" => 1,
               "page_view_anon_total" => 0,
-              "page_view_anon_browser_total" => 0,
               "page_view_anon_browser_beacon_total" => 0,
               "page_view_logged_in_total" => 0,
               "page_view_crawler_total" => 0,
@@ -234,7 +222,6 @@ describe "Request tracking" do
           ApplicationRequest.stats.slice(
             "http_4xx_total",
             "page_view_anon_total",
-            "page_view_anon_browser_total",
             "page_view_anon_browser_beacon_total",
             "page_view_logged_in_total",
             "page_view_crawler_total",
@@ -242,7 +229,6 @@ describe "Request tracking" do
         ).to eq(
           "http_4xx_total" => 1,
           "page_view_anon_total" => 1,
-          "page_view_anon_browser_total" => 0,
           "page_view_anon_browser_beacon_total" => 1,
           "page_view_logged_in_total" => 0,
           "page_view_crawler_total" => 0,
@@ -262,14 +248,12 @@ describe "Request tracking" do
             expect(
               ApplicationRequest.stats.slice(
                 "page_view_anon_total",
-                "page_view_anon_browser_total",
                 "page_view_anon_browser_beacon_total",
                 "page_view_logged_in_total",
                 "page_view_crawler_total",
               ),
             ).to eq(
               "page_view_anon_total" => 1,
-              "page_view_anon_browser_total" => 0,
               "page_view_anon_browser_beacon_total" => 1,
               "page_view_logged_in_total" => 0,
               "page_view_crawler_total" => 0,
@@ -299,7 +283,6 @@ describe "Request tracking" do
           ApplicationRequest.stats.slice(
             "http_4xx_total",
             "page_view_anon_total",
-            "page_view_anon_browser_total",
             "page_view_anon_browser_beacon_total",
             "page_view_logged_in_total",
             "page_view_crawler_total",
@@ -307,7 +290,6 @@ describe "Request tracking" do
         ).to eq(
           "http_4xx_total" => 1,
           "page_view_anon_total" => 0,
-          "page_view_anon_browser_total" => 0,
           "page_view_anon_browser_beacon_total" => 0,
           "page_view_logged_in_total" => 0,
           "page_view_crawler_total" => 0,
@@ -322,7 +304,6 @@ describe "Request tracking" do
           ApplicationRequest.stats.slice(
             "http_4xx_total",
             "page_view_anon_total",
-            "page_view_anon_browser_total",
             "page_view_anon_browser_beacon_total",
             "page_view_logged_in_total",
             "page_view_crawler_total",
@@ -330,8 +311,7 @@ describe "Request tracking" do
         ).to eq(
           "http_4xx_total" => 1,
           "page_view_anon_total" => 1,
-          "page_view_anon_browser_total" => 1,
-          "page_view_anon_browser_beacon_total" => 0,
+          "page_view_anon_browser_beacon_total" => 1,
           "page_view_logged_in_total" => 0,
           "page_view_crawler_total" => 0,
         )
@@ -353,14 +333,12 @@ describe "Request tracking" do
             expect(
               ApplicationRequest.stats.slice(
                 "page_view_anon_total",
-                "page_view_anon_browser_total",
                 "page_view_anon_browser_beacon_total",
                 "page_view_logged_in_total",
                 "page_view_crawler_total",
               ),
             ).to eq(
               "page_view_anon_total" => 1,
-              "page_view_anon_browser_total" => 0,
               "page_view_anon_browser_beacon_total" => 1,
               "page_view_logged_in_total" => 0,
               "page_view_crawler_total" => 0,
@@ -422,12 +400,16 @@ describe "Request tracking" do
     end
 
     context "when anonymous" do
-      it "tracks an anonymous topic view during in-app navigation" do
+      let(:discovery) { PageObjects::Pages::Discovery.new }
+
+      it "tracks the topic view and the referrer for each navigation, including Back and Forward" do
         visit "/"
+        wait_for_beacon_count(1)
 
         events =
           track_pageview_events do
-            find(".topic-list-item .raw-topic-link[data-topic-id='#{topic.id}']").click
+            discovery.topic_list.visit_topic(topic)
+            wait_for_beacon_count(2)
 
             try_until_success do
               CachedCounting.flush
@@ -445,64 +427,49 @@ describe "Request tracking" do
 
         event = events.find { |pageview_event| pageview_event.topic_id == topic.id }
         expect(event).to be_present
-
         expect(event.user_id).to be_blank
         expect(event.url).to eq(topic.url)
         expect(event.ip_address.to_s).to eq("::1")
         expect(event.referrer).to eq("#{Discourse.base_url}/")
         expect(event.session_id).to be_present
-      end
-    end
 
-    context "when navigating with beacons" do
-      context "when anonymous" do
-        let(:discovery) { PageObjects::Pages::Discovery.new }
-
-        it "tracks the previous URL as referrer on browser back and forward navigation via beacon" do
-          visit "/"
-          wait_for_beacon_count(1)
-
-          discovery.topic_list.visit_topic(topic)
-          wait_for_beacon_count(2)
-
-          events =
-            track_pageview_events do
-              page.go_back
-              wait_for_beacon_count(3)
-            end
-
-          beacon_back_event = events.first
-
-          expect(beacon_back_event.url).to eq("#{Discourse.base_url_no_prefix}/")
-          expect(beacon_back_event.referrer).to eq(topic.url)
-
-          events =
-            track_pageview_events do
-              page.go_forward
-              wait_for_beacon_count(4)
-            end
-
-          beacon_forward_event = events.first
-
-          expect(beacon_forward_event.url).to eq(topic.url)
-          expect(beacon_forward_event.referrer).to eq("#{Discourse.base_url}/")
-        end
-
-        it "tracks browser pageviews when sorting a topic list" do
-          visit "/latest"
-          wait_for_beacon_count(1)
-
-          discovery.topic_list_header.click_sort_by("views")
-
-          expect(page).to have_current_path("/latest?ascending=false&order=views")
-          wait_for_beacon_count(2)
-        end
-
-        def wait_for_beacon_count(count)
-          try_until_success do
-            CachedCounting.flush
-            expect(ApplicationRequest.stats["page_view_anon_browser_beacon_total"]).to eq(count)
+        events =
+          track_pageview_events do
+            page.go_back
+            wait_for_beacon_count(3)
           end
+
+        beacon_back_event = events.first
+
+        expect(beacon_back_event.url).to eq("#{Discourse.base_url_no_prefix}/")
+        expect(beacon_back_event.referrer).to eq(topic.url)
+
+        events =
+          track_pageview_events do
+            page.go_forward
+            wait_for_beacon_count(4)
+          end
+
+        beacon_forward_event = events.first
+
+        expect(beacon_forward_event.url).to eq(topic.url)
+        expect(beacon_forward_event.referrer).to eq("#{Discourse.base_url}/")
+      end
+
+      it "tracks browser pageviews when sorting a topic list" do
+        visit "/latest"
+        wait_for_beacon_count(1)
+
+        discovery.topic_list_header.click_sort_by("views")
+
+        expect(page).to have_current_path("/latest?ascending=false&order=views")
+        wait_for_beacon_count(2)
+      end
+
+      def wait_for_beacon_count(count)
+        try_until_success do
+          CachedCounting.flush
+          expect(ApplicationRequest.stats["page_view_anon_browser_beacon_total"]).to eq(count)
         end
       end
     end

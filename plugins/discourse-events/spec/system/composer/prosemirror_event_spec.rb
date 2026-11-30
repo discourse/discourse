@@ -9,11 +9,11 @@ describe "Composer - ProseMirror - Event Editor" do
   end
 
   describe "event rendering" do
-    it "renders event node with basic attributes" do
+    it "shows public event fields, the date badge, and access to advanced settings" do
       open_composer
       composer.toggle_rich_editor
       composer.fill_content(
-        "[event name=\"Team Meeting\" location=\"Conference Room\" maxAttendees=\"50\" start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
+        "[event name=\"Team Meeting\" location=\"Conference Room\" maxAttendees=\"50\" start=\"2024-12-20T14:00:00Z\" end=\"2024-12-20T16:00:00Z\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
       )
       composer.toggle_rich_editor
 
@@ -22,41 +22,41 @@ describe "Composer - ProseMirror - Event Editor" do
       expect(rich.find(".composer-event__name-input").value).to eq("Team Meeting")
       expect(rich.find(".composer-event__location-input").value).to eq("Conference Room")
       expect(rich.find(".composer-event__max-attendees-input").value).to eq("50")
-    end
-
-    it "displays formatted dates correctly" do
-      open_composer
-      composer.toggle_rich_editor
-      composer.fill_content(
-        "[event start=\"2024-12-20T14:00:00Z\" end=\"2024-12-20T16:00:00Z\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
-      )
-      composer.toggle_rich_editor
-
       expect(rich).to have_css(".composer-event__month", text: "DEC")
       expect(rich).to have_css(".composer-event__day", text: "20")
       expect(rich).to have_css(".composer-event__date-input")
+      expect(rich).to have_css(".composer-event__more-dropdown")
     end
   end
 
   describe "field interactions" do
-    it "shows placeholders and handles external link detection" do
+    it "lets the author opt into guest viewing in advanced settings" do
+      SiteSetting.chat_enabled = true
+      stub_request(:get, "https://zoom.us/j/1234567890").to_return(status: 404)
+
       open_composer
       composer.toggle_rich_editor
       composer.fill_content(
-        "[event start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
+        "[event location=\"https://zoom.us/j/1234567890\" start=\"2025-03-21 15:41\"]\n[/event]",
       )
       composer.toggle_rich_editor
 
-      location_input = rich.find(".composer-event__location-input")
-      expect(location_input["placeholder"]).to include("location")
+      switches = ".composer-event__livestream-switch"
+      expect(rich).to have_css(switches, count: 1, visible: :all)
+      rich.find(switches, visible: :all).ancestor("label").click
 
-      # Test URL detection
-      location_input.fill_in(with: "https://zoom.us/meeting")
-      expect(rich).to have_css(".composer-event__location-external-link")
+      expect(rich).to have_css(switches, count: 1, visible: :all)
+      rich.find(".composer-event__more-dropdown button").click
 
-      # Test regular location
-      location_input.fill_in(with: "Conference Room A")
-      expect(rich).to have_no_css(".composer-event__location-external-link")
+      form = PageObjects::Components::FormKit.new(".post-event-builder-modal form")
+      guest_viewing = form.field("allowAnonymousLivestream")
+      expect(guest_viewing).to be_unchecked
+      guest_viewing.check
+      find(".post-event-builder-modal .d-modal__footer .btn-primary").click
+      expect(page).to have_no_css(".post-event-builder-modal")
+
+      composer.toggle_rich_editor
+      expect(find(".d-editor-input").value).to include("allowAnonymousLivestream=true")
     end
 
     it "loads all field values correctly from markdown" do
@@ -85,64 +85,36 @@ describe "Composer - ProseMirror - Event Editor" do
       expect(date_inputs.last.value).not_to be_empty
     end
 
-    it "allows editing name field and persists to markdown" do
+    it "keeps edits to the name, location, description, and attendance limit when switching to markdown" do
       open_composer
       composer.toggle_rich_editor
       composer.fill_content(
-        "[event name=\"Original Name\" start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
+        "[event name=\"Original Name\" location=\"Old Room\" maxAttendees=\"10\" start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\nOld description content\n[/event]",
       )
       composer.toggle_rich_editor
 
       rich.find(".composer-event__name-input").fill_in(with: "Updated Meeting Name")
+      expect(rich).to have_field(with: "Updated Meeting Name")
+      composer.toggle_rich_editor
+      expect(composer).to have_value(/name="Updated Meeting Name"/)
 
       composer.toggle_rich_editor
-      markdown_content = find(".d-editor-input").value
-      expect(markdown_content).to include("Updated Meeting Name")
-    end
-
-    it "allows editing location field and persists to markdown" do
-      open_composer
-      composer.toggle_rich_editor
-      composer.fill_content(
-        "[event location=\"Old Room\" start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
-      )
-      composer.toggle_rich_editor
-
       rich.find(".composer-event__location-input").fill_in(with: "New Conference Room")
+      expect(rich).to have_field(with: "New Conference Room")
+      composer.toggle_rich_editor
+      expect(composer).to have_value(/location="New Conference Room"/)
 
       composer.toggle_rich_editor
-      markdown_content = find(".d-editor-input").value
-      expect(markdown_content).to include("New Conference Room")
-    end
-
-    it "allows editing description field and persists to markdown" do
-      open_composer
-      composer.toggle_rich_editor
-      composer.fill_content(
-        "[event start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\nOld description content\n[/event]",
-      )
-      composer.toggle_rich_editor
-
       rich.find(".composer-event__description-textarea").fill_in(with: "New description content")
+      expect(rich).to have_field(with: "New description content")
+      composer.toggle_rich_editor
+      expect(composer).to have_value(/\nNew description content\n/)
 
       composer.toggle_rich_editor
-      markdown_content = find(".d-editor-input").value
-      expect(markdown_content).to include("New description content")
-    end
-
-    it "allows editing max attendees field and persists to markdown" do
-      open_composer
-      composer.toggle_rich_editor
-      composer.fill_content(
-        "[event maxAttendees=\"10\" start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
-      )
-      composer.toggle_rich_editor
-
       rich.find(".composer-event__max-attendees-input").fill_in(with: "25")
-
+      expect(rich).to have_field(with: "25")
       composer.toggle_rich_editor
-      markdown_content = find(".d-editor-input").value
-      expect(markdown_content).to include("maxAttendees=25")
+      expect(composer).to have_value(/maxAttendees=25(?:\s|\])/)
     end
 
     it "allows editing event dates and persists to markdown" do
@@ -168,13 +140,20 @@ describe "Composer - ProseMirror - Event Editor" do
   end
 
   describe "validation" do
-    it "validates max attendees input" do
+    it "shows the location placeholder, distinguishes links from rooms, and validates the attendance limit" do
       open_composer
       composer.toggle_rich_editor
       composer.fill_content(
         "[event start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
       )
       composer.toggle_rich_editor
+
+      location_input = rich.find(".composer-event__location-input")
+      expect(location_input["placeholder"]).to include("location")
+      location_input.fill_in(with: "https://zoom.us/meeting")
+      expect(rich).to have_css(".composer-event__location-external-link")
+      location_input.fill_in(with: "Conference Room A")
+      expect(rich).to have_no_css(".composer-event__location-external-link")
 
       max_attendees_input = rich.find(".composer-event__max-attendees-input")
 
@@ -245,17 +224,6 @@ describe "Composer - ProseMirror - Event Editor" do
       expect(rich).to have_css(".composer-event-node")
       expect(rich.find(".composer-event__name-input").value).to eq(long_name)
       expect(rich.find(".composer-event__location-input").value).to eq(special_location)
-    end
-
-    it "integrates with event builder modal" do
-      open_composer
-      composer.toggle_rich_editor
-      composer.fill_content(
-        "[event name=\"Meeting\" start=\"2025-03-21 15:41\" status=\"public\" timezone=\"Europe/Paris\"]\n[/event]",
-      )
-      composer.toggle_rich_editor
-
-      expect(rich).to have_css(".composer-event__more-dropdown")
     end
 
     it "persists allowed custom fields edited through the event builder to markdown" do

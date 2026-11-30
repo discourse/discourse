@@ -1,5 +1,17 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
-import AiArtifact from "../components/ai-artifact";
+import AiArtifact from "../components/ai-artifact.gjs";
+
+const AiArtifactTemplate = <template>
+  <AiArtifact
+    @artifactHeight={{@data.artifactHeight}}
+    @artifactId={{@data.artifactId}}
+    @artifactVersion={{@data.artifactVersion}}
+    @autorun={{@data.autorun}}
+    @dataAttributes={{@data.dataAttributes}}
+    @seamless={{@data.seamless}}
+    @shareKey={{@data.shareKey}}
+  />
+</template>;
 
 function initializeAiArtifacts(api) {
   api.decorateCookedElement(
@@ -10,6 +22,10 @@ function initializeAiArtifacts(api) {
 
       [...element.querySelectorAll("div.ai-artifact")].forEach(
         (artifactElement) => {
+          const shareKey = artifactElement.getAttribute(
+            "data-ai-artifact-share-key"
+          );
+
           const artifactId = artifactElement.getAttribute(
             "data-ai-artifact-id"
           );
@@ -34,6 +50,7 @@ function initializeAiArtifacts(api) {
           for (const attr of artifactElement.attributes) {
             if (
               attr.name.startsWith("data-") &&
+              attr.name !== "data-ai-artifact-share-key" &&
               attr.name !== "data-ai-artifact-id" &&
               attr.name !== "data-ai-artifact-version" &&
               attr.name !== "data-ai-artifact-height" &&
@@ -44,19 +61,15 @@ function initializeAiArtifacts(api) {
             }
           }
 
-          helper.renderGlimmer(
-            artifactElement,
-            <template>
-              <AiArtifact
-                @artifactHeight={{artifactHeight}}
-                @artifactId={{artifactId}}
-                @artifactVersion={{artifactVersion}}
-                @autorun={{autorun}}
-                @dataAttributes={{dataAttributes}}
-                @seamless={{seamless}}
-              />
-            </template>
-          );
+          helper.renderGlimmer(artifactElement, AiArtifactTemplate, {
+            artifactHeight,
+            artifactId,
+            artifactVersion,
+            autorun,
+            dataAttributes,
+            seamless,
+            shareKey,
+          });
         }
       );
     },

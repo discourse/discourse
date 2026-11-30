@@ -12,12 +12,11 @@ import UserAutocompleteResults from "discourse/components/user-autocomplete-resu
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
-import { INPUT_DELAY } from "discourse/lib/environment";
+import { INPUT_DELAY, isRailsTesting } from "discourse/lib/environment";
 import KeyValueStore from "discourse/lib/key-value-store";
 import { TextareaAutocompleteHandler } from "discourse/lib/textarea-text-manipulation";
 import DiscourseURL from "discourse/lib/url";
 import userSearch, { validateSearchResult } from "discourse/lib/user-search";
-import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DCountI18n from "discourse/ui-kit/d-count-i18n";
@@ -30,10 +29,10 @@ import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
 import AiLogRow from "discourse/plugins/discourse-ai/discourse/components/ai-log-row";
-import { newLogsPollIntervalMs } from "../lib/ai-logs-poll-interval";
-import AiLogFeatureFilter from "./ai-log-feature-filter";
-import AiLogDetailModal from "./modal/ai-log-detail-modal";
-import AiLogRetentionModal from "./modal/ai-log-retention-modal";
+import { newLogsPollIntervalMs } from "../lib/ai-logs-poll-interval.js";
+import AiLogFeatureFilter from "./ai-log-feature-filter.js";
+import AiLogDetailModal from "./modal/ai-log-detail-modal.gjs";
+import AiLogRetentionModal from "./modal/ai-log-retention-modal.gjs";
 
 const ALL_FILTER_VALUE = "__all__";
 const CUSTOM_DEFAULT_DAYS = 30;
@@ -71,6 +70,8 @@ export default class AiLogs extends Component {
   keyValueStore = new KeyValueStore("discourse-ai-logs");
 
   _requestId = 0;
+  _urlUpdateOwed = false;
+  _searchSequence = 0;
   _openRequestId = 0;
   _openLogId;
   _autocompleteCleanups = [];
@@ -129,6 +130,8 @@ export default class AiLogs extends Component {
         label: i18n("discourse_ai.logs.successful"),
       },
       { value: "failed", label: i18n("discourse_ai.logs.failed") },
+      { value: "empty", label: i18n("discourse_ai.logs.empty") },
+      { value: "truncated", label: i18n("discourse_ai.logs.truncated") },
     ];
   }
 
@@ -349,6 +352,9 @@ export default class AiLogs extends Component {
   @action
   async refresh({ focusFilters = false, quiet = false, skipUrl = false } = {}) {
     const requestId = ++this._requestId;
+    // A newer request drops this one's response, so it takes over the URL
+    // update this one owed; otherwise the URL keeps the superseded filters.
+    this._urlUpdateOwed ||= !skipUrl;
     if (!quiet) {
       this.loading = true;
     }
@@ -373,7 +379,8 @@ export default class AiLogs extends Component {
       this._pollEpoch++;
       this.newLogsCount = 0;
       this._emptyPolls = 0;
-      if (!skipUrl) {
+      if (this._urlUpdateOwed) {
+        this._urlUpdateOwed = false;
         await this.updateUrl();
         if (focusFilters) {
           next(() =>
@@ -560,10 +567,21 @@ export default class AiLogs extends Component {
     // keep the live-search state in sync with the server's 200-char cap so a
     // long paste surfaces as a truncation instead of a 400 error
     this.searchText = (event.target.value || "").slice(0, MAX_SEARCH_LENGTH);
-    discourseDebounce(this, this.performLiveSearch, {}, INPUT_DELAY);
+    discourseDebounce(
+      this,
+      this.performLiveSearch,
+      ++this._searchSequence,
+      isRailsTesting() ? 25 : INPUT_DELAY
+    );
   }
 
-  async performLiveSearch() {
+  async performLiveSearch(sequence) {
+    // Cancelling can miss a debounce that is already due, so a stale search
+    // checks for itself whether a newer search or a reset has replaced it.
+    if (sequence !== this._searchSequence || this.isDestroying) {
+      return;
+    }
+
     // Update the URL via replaceState (not a router transition) so typing is
     // never interrupted by the focus churn a transition causes — a keystroke
     // landing on <body> in that window would be silently dropped.
@@ -635,6 +653,8 @@ export default class AiLogs extends Component {
 
   @action
   clearFilters() {
+    // A search still waiting to run would rewrite the URL from stale filters.
+    this._searchSequence++;
     this.selectedPeriod = undefined;
     this.startDate = moment().subtract(CUSTOM_DEFAULT_DAYS, "days").toDate();
     this.endDate = new Date();

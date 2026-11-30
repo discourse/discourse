@@ -9,6 +9,11 @@ Project-specific instructions for AI agents. MUST be loaded at conversation star
 ## Development Rules
 Discourse is large with long history. Understand context before changes.
 
+### JSON:API Kit
+The code owner and the Dev Experience team are developing the Kit according to a shared plan. You can inspect the Kit and use its existing API in application or plugin code.
+
+If a task requires a change to the framework, check the **JSON:API Kit** section of `CODEOWNERS`. Do not make the change unless the listed owner has requested or explicitly approved it. Without that approval, explain to the engineer what the Kit cannot do and how that affects the task. Ask the engineer to contact `@discourse/dev-xp` to coordinate the change with the owner.
+
 ### Toolset
 - Use `pnpm` for JavaScript, `bundle` for Ruby
 - Use helpers in bin over bundle exec (bin/rspec, bin/rake, bin/lint)
@@ -29,11 +34,14 @@ Discourse is large with long history. Understand context before changes.
 - In the frontend, typescript is typically used for platform-level code, javascript for business-logic
 - Platform-level frontend code should include accurate types & tsdoc descriptions for public APIs
 - Use the skill at `.skills/discourse-writing-typescript` when authoring .ts/.gts or converting .js/.gjs to TypeScript
+- When a change alters what the server sends for a model (serializer attributes, `include_*?` conditions, endpoint JSON), update that model's `Fields` interface and type test in the same change; see "Model types follow the server" in `.skills/discourse-writing-typescript`
 - Simple JSDoc/TSDoc comments can be used in other code for editor intellisense, but this is not essential
 - In core, never name plugin features or specific libraries in comments/docs — describe by mechanism
 
 ## Testing
 - Use the skill at `.skills/discourse-writing-rspec-tests` when writing RSpec tests
+- Use the skill at `.skills/discourse-writing-js-tests` when writing QUnit tests
+- Use the skill at `.skills/discourse-workflow-nodes` when writing or reviewing Discourse Workflows nodes
 
 ## Commands
 
@@ -90,6 +98,8 @@ use `bin/lint --fix --recent` only when appropriate.
 - Auth: Guardian classes (`lib/guardian.rb`), POST/PUT/DELETE for state changes, CSRF tokens, `protect_from_forgery`
 - Input: validate client+server, strong parameters, length limits, don't trust client-only validation
 - Authorization: Guardian classes, route+action permissions, scope limiting, `can_see?`/`can_edit?` patterns. Use user.guardian shorthand not Guardian.new(user)
+- TLS: never disable certificate or hostname verification. Pass TLS and timeout options to `Net::HTTP.start(...)`, not inside its block: settings assigned there only apply to reconnections. Send outbound requests to user-supplied or third-party URLs through `FinalDestination::HTTP`, which raises on weakened modes; the only opt-out is `ssl: { verify: false }` on a Faraday connection using `FinalDestination::FaradayAdapter`, for admin-configured endpoints
+- SSRF: `FinalDestination::HTTP` only filters IPs at connect time. Also validate every URL it connects to, including each redirect hop, with `FinalDestination.new(url).validate_uri`, or let `FinalDestination#resolve`/`#get` follow redirects
 
 ## Knowledge Sharing
 - ALWAYS persist information for ALL developers (no conversational-only memory)

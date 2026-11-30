@@ -17,10 +17,11 @@ nb_NO:
       location: "Sted"
   mcp:
     errors:
+      category_not_found: "Kategorien finnes ikke"
       topic_not_found: "Fant ikke emnet"
     oauth:
-      deny: "Avslå"
       approve: "Autoriser"
+      cancel: "Avbryt"
   llms_txt:
     sections:
       optional: "Valgfritt"
@@ -555,6 +556,7 @@ nb_NO:
     admin_confirm:
       title: "Bekreft admin-konto"
       grant: "Tildel admin-tilgang"
+      cancel: "Avbryt"
       complete: "<b>%{target_username}</b> er nå en administrator."
       back_to: "Gå tilbake til %{title}"
   reviewable_score_types:
@@ -653,7 +655,6 @@ nb_NO:
     otp_confirmation:
       confirm_title: Fortsett til %{site_name}
       logging_in_as: Logger inn som %{username}
-      confirm_button: Fullfør innlogging
     no_trust_level: "Beklager, du har ikke det nødvendige tillitsnivået for tilgang til API for brukere"
     generic_error: "Beklager, vi kan ikke utstede API nøkler for brukere, denne funksjonen kan være deaktivert av administratoren"
     scopes:
@@ -1090,6 +1091,8 @@ nb_NO:
       invalid_integer_min_max: "Verdien må være mellom %{min} og %{max}."
       invalid_integer: "Verdien må være et heltall."
       invalid_string: "Ugyldig verdi"
+    keywords:
+      company_url: "nettside"
   search:
     within_post: "#%{post_number} av %{username}"
     types:
@@ -1371,6 +1374,7 @@ nb_NO:
       message: "<p>Vi har sendt aktiverings-eposten på nytt til <b>%{email}</b>"
   safe_mode:
     title: "Start sikkerhetsmodus"
+    enter: "Start sikkerhetsmodus"
   design_wizard:
     palette_pairs:
       default: "Forvalg"
@@ -1388,13 +1392,28 @@ nb_NO:
               private:
                 label: "Privat"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "Hver dag"
+        weekdays:
+          sunday: "Søndag"
+          monday: "Mandag"
+          tuesday: "Tirsdag"
+          wednesday: "Onsdag"
+          thursday: "Torsdag"
+          friday: "Fredag"
+          saturday: "Lørdag"
     google_meet:
       meeting_code: "Kode:"
     github:
+      header:
+        success: "Suksess"
       closed: "lukket"
-      status_date:
-        approved: "godkjent"
-        closed: "lukket"
+      pr_status:
+        draft: "Utkast"
+        open: "Åpne"
+        approved: "Godkjent"
+        closed: "Lukket"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} nevnte deg i "%{topic}" - %{site_title}'
@@ -1425,6 +1444,10 @@ nb_NO:
         one: "%{count} sekund"
         other: "%{count} sekunder"
     actions:
+      answer_yes:
+        title: "Ja"
+      answer_no:
+        title: "Nei"
       agree:
         title: "Ja"
       agree_and_suspend:
@@ -1450,6 +1473,8 @@ nb_NO:
         title: "Ja"
       approve_post:
         title: "Ja"
+      deny_and_delete_post:
+        complete: "Post slettet."
       approve_post_closed:
         title: "Ja"
       reject_post_bundle:

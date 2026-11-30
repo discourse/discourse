@@ -465,6 +465,54 @@ RSpec.describe DiscourseWorkflows::Executor do
       expect(run_data.dig(set_fields_step["node_name"], 0, "inputs", 0, "item_count")).to eq(1)
     end
 
+    context "with a rich node error" do
+      let(:node_class) do
+        Class.new(DiscourseWorkflows::NodeType) do
+          description(name: "action:rich_error_test", version: "1.0")
+
+          def execute(exec_ctx)
+            raise_node_error!("Failure", html: '<strong onclick="alert(1)">Failure</strong>')
+          end
+        end
+      end
+
+      before do
+        DiscoursePluginRegistry.register_discourse_workflows_node(node_class, Plugin::Instance.new)
+        DiscourseWorkflows::Registry.reset_indexes!
+      end
+
+      after { unregister_workflow_nodes(node_class) }
+
+      it "stores and publishes sanitized HTML alongside the plain error" do
+        graph =
+          build_workflow_graph do |g|
+            g.node "trigger-1", "trigger:topic_closed"
+            g.node "action-1", "action:rich_error_test"
+            g.chain "trigger-1", "action-1"
+          end
+        workflow =
+          Fabricate(:discourse_workflows_workflow, created_by: user, published: true, **graph)
+        execution = nil
+
+        messages =
+          MessageBus.track_publish do
+            execution = described_class.new(workflow, "trigger-1", { topic_id: topic.id }).run
+          end
+
+        expect(execution.reload.status).to eq("error")
+        expect(execution.error).to eq("Failure")
+        step = execution.execution_data.find_step(node_id: "action-1")
+        expect(step).to include("error" => "Failure", "error_html" => "<strong>Failure</strong>")
+        expect(messages.filter_map { |message| message.data[:step] }).to include(
+          include("error" => "Failure", "error_html" => "<strong>Failure</strong>"),
+        )
+        serialized = DiscourseWorkflows::ExecutionSerializer.new(execution, root: false).as_json
+        expect(serialized[:steps]).to include(
+          include(error: "Failure", error_html: "<strong>Failure</strong>"),
+        )
+      end
+    end
+
     it "fails the step when expression errors are logged" do
       graph =
         build_workflow_graph do |g|
@@ -1039,6 +1087,122 @@ RSpec.describe DiscourseWorkflows::Executor do
           )
           expect(execution.execution_data.find_step(node_id: "code-1")).to be_nil
         end
+      end
+    end
+
+    context "with $workflow_vars" do
+      def build_workflow_vars_workflow
+        graph =
+          build_workflow_graph do |g|
+            g.node "trigger-1", "trigger:topic_closed"
+            g.node "code-1",
+                   "action:code",
+                   configuration: {
+                     "code" =>
+                       "return { json: { priority: $workflow_vars.priority, region: $vars.region } };",
+                   }
+            g.chain "trigger-1", "code-1"
+          end
+        Fabricate(:discourse_workflows_workflow, created_by: user, published: true, **graph)
+      end
+
+      def resolved_priority(execution)
+        execution.execution_data.find_step(node_id: "code-1")["output"].first.dig(
+          "json",
+          "priority",
+        )
+      end
+
+      def resolved_region(execution)
+        execution.execution_data.find_step(node_id: "code-1")["output"].first.dig("json", "region")
+      end
+
+      it "resolves $workflow_vars.<key> to the variable's live value" do
+        workflow = build_workflow_vars_workflow
+        Fabricate(
+          :discourse_workflows_workflow_variable,
+          workflow: workflow,
+          key: "priority",
+          variable_type: "string",
+          value: "urgent",
+        )
+        workflow.snapshot!(user: user)
+        workflow.publish!(user: user)
+
+        execution = described_class.new(workflow, "trigger-1", { topic_id: topic.id }).run
+
+        expect(resolved_priority(execution)).to eq("urgent")
+      end
+
+      it "resolves $workflow_vars.<key> to the published version's embedded value even after the live variable is deleted" do
+        workflow = build_workflow_vars_workflow
+        variable =
+          Fabricate(
+            :discourse_workflows_workflow_variable,
+            workflow: workflow,
+            key: "priority",
+            variable_type: "string",
+            value: "urgent",
+          )
+        workflow.snapshot!(user: user)
+        workflow.publish!(user: user)
+        variable.destroy!
+
+        execution = described_class.new(workflow, "trigger-1", { topic_id: topic.id }).run
+
+        expect(resolved_priority(execution)).to eq("urgent")
+      end
+
+      it "resolves $workflow_vars.<key> and $vars.<key> independently in the same expression" do
+        workflow = build_workflow_vars_workflow
+        Fabricate(
+          :discourse_workflows_workflow_variable,
+          workflow: workflow,
+          key: "priority",
+          variable_type: "string",
+          value: "urgent",
+        )
+        Fabricate(:discourse_workflows_variable, key: "region", value: "emea")
+        workflow.snapshot!(user: user)
+        workflow.publish!(user: user)
+
+        execution = described_class.new(workflow, "trigger-1", { topic_id: topic.id }).run
+
+        expect(resolved_priority(execution)).to eq("urgent")
+        expect(resolved_region(execution)).to eq("emea")
+      end
+
+      it "resolves $workflow_vars.<key> after a wait/resume cycle" do
+        graph =
+          build_workflow_graph do |g|
+            g.node "trigger-1", "trigger:topic_closed"
+            g.node "wait-1", "flow:wait", configuration: { "resume" => "webhook" }
+            g.node "code-1",
+                   "action:code",
+                   configuration: {
+                     "code" => "return { json: { priority: $workflow_vars.priority } };",
+                   }
+            g.chain "trigger-1", "wait-1", "code-1"
+          end
+        workflow =
+          Fabricate(:discourse_workflows_workflow, created_by: user, published: true, **graph)
+        Fabricate(
+          :discourse_workflows_workflow_variable,
+          workflow: workflow,
+          key: "priority",
+          variable_type: "string",
+          value: "urgent",
+        )
+        workflow.snapshot!(user: user)
+        workflow.publish!(user: user)
+
+        execution = described_class.new(workflow, "trigger-1", { topic_id: topic.id }).run
+        expect(execution.status).to eq("waiting")
+
+        claimed = DiscourseWorkflows::Execution.claim_for_resume(execution.reload)
+        resumed = DiscourseWorkflows::Executor.resume(claimed, [{ "json" => {} }])
+
+        expect(resolved_priority(resumed)).to eq("urgent")
       end
     end
   end

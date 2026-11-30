@@ -39,7 +39,7 @@ class CategoriesController < ApplicationController
 
   def redirect
     return if handle_permalink("/category/#{params[:path]}")
-    redirect_to path("/c/#{params[:path]}")
+    redirect_to path(UrlHelper.encode("/c/#{params[:path]}"))
   end
 
   def index
@@ -157,6 +157,21 @@ class CategoriesController < ApplicationController
     render_serialized(@category, CategorySerializer)
   end
 
+  def evaluate_permissions
+    Category::EvaluatePermissions.call(service_params) do
+      on_success { render json: success_json.merge(current_user_will_lose_access: false) }
+      on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
+      on_failed_policy(:user_will_have_access) do
+        render_json_error(
+          I18n.t("category.errors.self_lockout"),
+          extras: {
+            current_user_will_lose_access: true,
+          },
+        )
+      end
+    end
+  end
+
   MAX_DESCRIPTION_PARAM_LENGTH = CategoryCreator::MAX_DESCRIPTION_LENGTH
 
   def create
@@ -225,6 +240,7 @@ class CategoriesController < ApplicationController
     end
 
     if @category.persisted?
+      Category.set_permission!(guardian, @category)
       render_serialized(@category, CategorySerializer)
     else
       render_json_error(@category)
@@ -330,10 +346,11 @@ class CategoriesController < ApplicationController
   end
 
   def set_notifications
-    category_id = params[:category_id].to_i
+    category = Category.find(params[:category_id].to_i)
+    guardian.ensure_can_see!(category)
     notification_level = params[:notification_level].to_i
 
-    CategoryUser.set_notification_level_for_category(current_user, notification_level, category_id)
+    CategoryUser.set_notification_level_for_category(current_user, notification_level, category.id)
     render json:
              success_json.merge(
                {
@@ -885,16 +902,14 @@ class CategoriesController < ApplicationController
 
     case style
     when "categories_and_latest_topics", "categories_and_latest_topics_created_date"
-      @topic_list = TopicQuery.new(current_user, topic_options).list_latest
+      @topic_list = build_topic_query(topic_options).list_latest
       @topic_list.more_topics_url = url_for(latest_path(sort: topic_options[:order]))
     when "categories_and_top_topics"
       @topic_list =
-        TopicQuery.new(current_user, topic_options).list_top_for(
-          SiteSetting.top_page_default_timeframe.to_sym,
-        )
+        build_topic_query(topic_options).list_top_for(SiteSetting.top_page_default_timeframe.to_sym)
       @topic_list.more_topics_url = url_for(top_path)
     when "categories_and_hot_topics"
-      @topic_list = TopicQuery.new(current_user, topic_options).list_hot
+      @topic_list = build_topic_query(topic_options).list_hot
       @topic_list.more_topics_url = url_for(hot_path)
     end
 

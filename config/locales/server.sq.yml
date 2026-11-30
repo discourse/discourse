@@ -20,8 +20,8 @@ sq:
       draft_too_long: "Mesazhi shembull është shumë i gjatë"
       topic_not_found: "Tema nuk u gjet"
     oauth:
-      deny: "Mohoni"
       approve: "Autorizo"
+      cancel: "Anulo"
   llms_txt:
     sections:
       optional: "Fakultative"
@@ -386,6 +386,8 @@ sq:
   activation:
     already_done: "Na vjen keq, ky link nuk vlen më. Mbase llogaria është që tani e aktivizuar?"
     approval_required: "A moderator must manually approve your new account before you can access this forum. You'll get an email when your account is approved!"
+    admin_confirm:
+      cancel: "Anulo"
   reviewable_score_types:
     needs_approval:
       title: "Tema që kërkojnë aprovim"
@@ -886,12 +888,12 @@ sq:
     enable_names: "Show the user's full name on their profile, user card, and emails. Disable to hide full name everywhere."
     display_name_on_posts: "Show a user's full name on their posts in addition to their @username."
     show_time_gap_days: "If two posts are made this many days apart, display the time gap in the topic."
-    short_progress_text_threshold: "After the number of posts in a topic goes above this number, the progress bar will only show the current post number. If you change the progress bar's width, you may need to change this value."
     embed_post_limit: "Maximum number of posts to embed."
     slug_generation_method: "Choose a slug generation method. 'encoded' will generate percent encoding string. 'none' will disable slug at all."
     auto_close_messages_post_count: "Numri më i lartë i lejueshëm i postimeve të lejuara në një mesazh përpara se të mbyllet automatikisht (0 për ta çaktivizuar)"
     auto_close_topics_post_count: "Numri më i lartë i lejueshëm i postimeve të lejuara në një temë përpara se të mbyllet automatikisht (0 për ta çaktivizuar)"
     default_topics_automatic_unpin: "Çngjiti temat automatikisht kur përdoruesi arrin fundin e faqes, e paracaktuar."
+    company_name: "Emri i shoqërisë ose organizatës suaj."
     errors:
       invalid_email: "Invalid email address."
       invalid_username: "There's no user with that username."
@@ -904,6 +906,8 @@ sq:
       invalid_string: "Invalid value."
       invalid_string_min_max: "Must be between %{min} and %{max} characters."
       invalid_reply_by_email_address: "Value must contain '%{reply_key}' and be different from the notification email."
+    keywords:
+      company_url: "faqja e internetit"
   search:
     within_post: "#%{post_number} nga %{username}"
     types:
@@ -1475,12 +1479,24 @@ sq:
               private:
                 label: "Private"
   onebox:
+    discourse:
+      recurrence:
+        weekdays:
+          sunday: "E dielë"
+          monday: "E hënë"
+          tuesday: "E martë"
+          wednesday: "E mërkurë"
+          thursday: "E enjte"
+          friday: "E premte"
+          saturday: "E shtunë"
     google_meet:
       meeting_code: "Kodi:"
     github:
-      status_date:
-        approved: "aprovuar"
-        closed: "mbyllur"
+      pr_status:
+        draft: "Draft"
+        open: "Fillo"
+        approved: "Aprovuar"
+        closed: "Mbyllur"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} ju përmendi në "%{topic}" - %{site_title}'
@@ -1497,6 +1513,10 @@ sq:
         one: "%{count} sekondë"
         other: "%{count} sekonda"
     actions:
+      answer_yes:
+        title: "Po"
+      answer_no:
+        title: "Jo"
       agree:
         title: "Po"
       delete:
@@ -1520,6 +1540,8 @@ sq:
       approve_post:
         title: "Po"
         complete: "Postimi u miratua."
+      deny_and_delete_post:
+        complete: "Postimi u fshi."
       approve_post_closed:
         title: "Po"
         complete: "Postimi u miratua."

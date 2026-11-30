@@ -5,7 +5,7 @@ module DiscourseDataExplorer
     requires_plugin PLUGIN_NAME
 
     before_action :set_group, only: %i[group_reports_index group_reports_show group_reports_run]
-    before_action :set_query, only: %i[group_reports_show group_reports_run show update public_run]
+    before_action :set_query, only: %i[group_reports_show group_reports_run show public_run]
     before_action :ensure_admin
 
     skip_before_action :check_xhr, only: %i[show group_reports_run run public_run]
@@ -18,14 +18,14 @@ module DiscourseDataExplorer
 
     def index
       limit = INDEX_LIMIT
-      offset = params[:offset].to_i
+      offset = [params[:offset].to_i, 0].max
       filter = params[:filter]
       tag_names = QueryTag.normalize_all((params[:tags].presence || params[:tag]).to_s.split(","))
 
       order_column = SORTABLE_COLUMNS.include?(params[:order]) ? params[:order] : "last_run_at"
       order_direction = params[:ascending] == "true" ? :asc : :desc
 
-      base_scope = DiscourseDataExplorer::Query.where(hidden: false).includes(:groups, :tags)
+      base_scope = DiscourseDataExplorer::Query.where(hidden: false).includes(:groups, :tags, :user)
 
       if order_column == "username"
         base_scope =
@@ -35,6 +35,7 @@ module DiscourseDataExplorer
       else
         base_scope = base_scope.order(order_column => order_direction)
       end
+      base_scope = base_scope.order(:id)
 
       if filter.present?
         sanitized_filter = "%#{Query.sanitize_sql_like(filter)}%"
@@ -54,25 +55,25 @@ module DiscourseDataExplorer
 
       total_rows = persisted_count + unpersisted_defaults.size
 
-      # On the first page, fit defaults within the limit so the page size
-      # stays consistent. On subsequent pages, only DB results are returned.
-      if offset == 0
-        db_limit = [limit - unpersisted_defaults.size, 0].max
-        paginated = base_scope.limit(db_limit).to_a
-        queries = paginated + unpersisted_defaults
-        next_offset = paginated.size
-      else
-        paginated = base_scope.offset(offset).limit(limit).to_a
-        queries = paginated
-        next_offset = offset + limit
-      end
+      # A page of defaults can fill the limit without advancing the DB offset.
+      defaults_offset =
+        params[:defaults_offset]&.to_i || (offset.zero? ? 0 : unpersisted_defaults.size)
+      defaults_offset = [defaults_offset, 0].max
+      defaults_page = unpersisted_defaults.drop(defaults_offset).first(limit)
+      persisted_page = base_scope.offset(offset).limit(limit - defaults_page.size).to_a
+      queries = persisted_page + defaults_page
+      next_offset = offset + persisted_page.size
+      next_defaults_offset = defaults_offset + defaults_page.size
+      more_defaults = next_defaults_offset < unpersisted_defaults.size
 
       json = serialize_data(queries, QuerySerializer, root: "queries")
       json["total_rows_queries"] = total_rows
       json["extras"] = { "tags" => DiscourseDataExplorer::Query.available_tags }
 
-      if next_offset < persisted_count
+      if next_offset < persisted_count || more_defaults
         load_more_params = { offset: next_offset }
+        load_more_params[:defaults_offset] = next_defaults_offset if next_offset.zero? ||
+          more_defaults
         load_more_params[:filter] = filter if filter.present?
         load_more_params[:tags] = tag_names.join(",") if tag_names.present?
         load_more_params[:order] = order_column if order_column != "last_run_at"
@@ -152,17 +153,27 @@ module DiscourseDataExplorer
     def public_run
       return raise Discourse::NotFound if !guardian.user_can_access_query?(@query) || @query.hidden
 
-      run
+      typed = request.format.json? && params[:typed] == "true"
+      raise Discourse::InvalidParameters.new(:download) if typed && params[:download]
+
+      run(typed:)
     end
 
     def create
-      query_params = params.require(:query).permit(:name, :description, :sql, tags: [])
-      group_ids = params.require(:query)[:group_ids]
-
-      query =
-        QueryCreator.create(query_params: query_params, group_ids: group_ids, user: current_user)
-
-      render_serialized query, QueryDetailsSerializer, root: "query"
+      CreateQuery.call(service_params.merge(params: create_params)) do
+        on_success { |query:| render_serialized query, QueryDetailsSerializer, root: "query" }
+        on_failed_policy(:can_create_query) { raise Discourse::InvalidAccess }
+        on_failed_contract do |contract|
+          raise Discourse::InvalidParameters.new(:name) if contract.errors.include?(:name)
+          render_json_error(contract)
+        end
+        on_failed_policy(:requested_groups_exist) { raise Discourse::NotFound }
+        on_model_errors(:query) { |query| render_json_error(query, type: :record_invalid) }
+        on_exceptions(ActiveRecord::RecordInvalid) do |error|
+          render_json_error(error, type: :record_invalid, status: 422)
+        end
+        on_failure { render(json: failed_json, status: :unprocessable_entity) }
+      end
     end
 
     def generate_with_ai
@@ -218,39 +229,28 @@ module DiscourseDataExplorer
     end
 
     def update
-      sql_changed = @query.sql != params.dig(:query, :sql)
-      submitted_query = params.require(:query)
-      query_params = submitted_query.permit(:name, :sql, :description, tags: [])
-      tag_names = query_params.delete(:tags)
-
-      ActiveRecord::Base.transaction do
-        @query.update!(query_params.merge(hidden: false))
-        if tag_names || submitted_query.key?(:tags_present)
-          QueryTag.sync!(query: @query, names: tag_names || [])
+      UpdateQuery.call(
+        service_params.merge(params: update_params, options: { restore_hidden: true }),
+      ) do
+        on_success { |query:| render_serialized query, QueryDetailsSerializer, root: "query" }
+        on_failed_policy(:can_update_query) { raise Discourse::InvalidAccess }
+        on_model_not_found(:query) { raise Discourse::NotFound }
+        on_failed_contract { |contract| render_json_error(contract, type: :record_invalid) }
+        on_failed_policy(:requested_groups_exist) { raise Discourse::NotFound }
+        on_exceptions(ActiveRecord::RecordInvalid) do |error|
+          render_json_error(error, type: :record_invalid, status: 422)
         end
-
-        if submitted_query.key?(:group_ids) || submitted_query.key?(:group_ids_present)
-          group_ids = Array.wrap(submitted_query[:group_ids]).reject(&:blank?)
-          query_groups = QueryGroup.where(query_id: @query.id)
-          if group_ids.empty?
-            query_groups.delete_all
-          else
-            query_groups.where.not(group_id: group_ids).delete_all
-          end
-          group_ids.each { |group_id| @query.query_groups.find_or_create_by!(group_id: group_id) }
-        end
+        on_failure { render(json: failed_json, status: :unprocessable_entity) }
       end
-
-      QueryRunner.invalidate(@query.id) if sql_changed
-
-      render_serialized @query, QueryDetailsSerializer, root: "query"
-    rescue ValidationError => e
-      render_json_error e.message
     end
 
     def destroy
       query = Query.find(params[:id])
       query.update!(hidden: true)
+      ::AdminDashboard::Reports::Mounter.unmount(
+        source: AdminDashboardReportProvider::SOURCE_NAME,
+        identifier: query.id.to_s,
+      )
       render json: { success: true, errors: [] }
     end
 
@@ -269,7 +269,7 @@ module DiscourseDataExplorer
     # columns - array of strings. Titles of the returned columns, in order.
     # explain - string. (Optional - pass explain=true in the request) Postgres query plan, UNIX newlines.
     # rows - array of array of strings. Results of the query. In the same order as 'columns'.
-    def run
+    def run(typed: false)
       rate_limit_query_runs!
 
       query = Query.find(params[:id].to_i)
@@ -285,7 +285,7 @@ module DiscourseDataExplorer
           max: QUERY_RESULT_MAX_LIMIT,
         )
 
-      result = QueryRunner.run(query, params[:params], current_user:, explain:, limit:)
+      result = QueryRunner.run(query, params[:params], current_user:, explain:, limit:, typed:)
 
       if result[:error]
         render json: format_query_error(result[:error]), status: :unprocessable_entity
@@ -297,6 +297,19 @@ module DiscourseDataExplorer
     end
 
     private
+
+    def create_params
+      params.require(:query).permit(:name, :description, :sql, tags: [], group_ids: []).to_h
+    end
+
+    def update_params
+      attributes = params.require(:query).to_unsafe_h
+      attributes[:tags] ||= [] if attributes.key?(:tags_present)
+      if attributes.key?(:group_ids) || attributes.key?(:group_ids_present)
+        attributes[:group_ids] = Array.wrap(attributes[:group_ids]).compact_blank
+      end
+      attributes.merge(id: params[:id])
+    end
 
     def rate_limit_query_runs!
       return if !is_api? && !is_user_api?
@@ -310,7 +323,7 @@ module DiscourseDataExplorer
       format = params[:format] == "csv" ? :csv : :json
       limit =
         if format == :csv
-          csv_limit = params.fetch(:limit, QUERY_RESULT_MAX_LIMIT).to_i
+          csv_limit = fetch_int_from_params(:limit, default: QUERY_RESULT_MAX_LIMIT)
           [csv_limit, QUERY_RESULT_MAX_LIMIT].min
         else
           fetch_limit_from_params(

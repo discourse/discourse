@@ -37,9 +37,26 @@ be:
             canned_reply:
               label: "Адказаць"
     discourse_ai:
+      review_bulk:
+        refresh: "Абнавіць"
+        columns:
+          user: "Карыстальнік"
+          created: "Створана"
+          status: "Статус"
       ai_decoded_transcript:
         type: "Тып"
         error: "памылка"
+      post_image_captions:
+        image_descriptions:
+          apply: "Прымяніць"
+      discourse_workflows:
+        ai_tool:
+          list_item: "Элемент спіса"
+        classify:
+          upload_ids: "Выява"
+          name: "Імя"
+          type: "Тып"
+          type_score: "Балы"
       ai_tool_approval:
         loading: "Загрузка ..."
         tool: "Дзеянне"
@@ -51,21 +68,34 @@ be:
       llm_selector:
         none: "Няма"
       features:
-        disabled: "(адключана)"
-        groups: "групы:"
+        table:
+          status: "Статус"
+          groups: "Груп"
         edit: "Налады"
         filters:
-          all: "усе"
           reset: "скінуць"
         search:
           name: "Пошук"
+        review_queue:
+          setting_groups:
+            settings: "Налады"
         image_caption:
           setting_groups:
             settings: "Налады"
         spam:
           name: "Спам"
       translations:
-        category_scope: "катэгорыі"
+        settings:
+          ai_translation_category_scope:
+            label: "катэгорыі"
+          ai_translation_personal_messages:
+            choices:
+              none: "Няма"
+              all: "Усе"
+          content_localization_language_switcher:
+            choices:
+              none: "Ніхто"
+              all: "усе"
         model_progress:
           detail:
             columns:
@@ -104,6 +134,8 @@ be:
             other: "%{count}запісаў"
       spam:
         short_title: "Спам"
+        no_llm_selected: "Няма"
+        no_decision_model_selected: "Няма"
         enable: "Уключыць"
         test_modal:
           spam: "Спам"
@@ -165,6 +197,34 @@ be:
         edit: "Рэдагаваць"
         delete: "Выдаліць"
         embedding: "узаемадзеянне"
+      concepts:
+        edit: "Рэдагаваць"
+        seed:
+          refresh: "Абнавіць"
+        delete: "Выдаліць"
+        columns:
+          status: "Статус"
+          topics: "тэмы"
+          posts: "Допісаў"
+        statuses:
+          active: "Актыўныя"
+        form:
+          name: "Імя"
+          description: "Апісанне"
+          status: "Статус"
+        shared_topics_count:
+          one: "%{count} тэма"
+          few: "%{count} тэмы"
+          many: "%{count} тэм"
+          other: "%{count} тэма"
+        tagged_topics: "Tagged тэмы"
+        topic_columns:
+          topic: "Тэма"
+      decision_models:
+        no_preset: "Няма"
+        display_name: "Імя"
+        edit: "Рэдагаваць"
+        delete: "Выдаліць"
       mcp_servers:
         name: "Назва"
         description: "Апісанне"
@@ -174,6 +234,13 @@ be:
         delete: "Выдаліць"
         tools_modal:
           required: "Абавязкова"
+      models:
+        name: "Імя"
+        type: "Тып"
+        edit: "Рэдагаваць"
+        select_type: "Выбраць"
+        types:
+          embedding: "Убудоўванне"
       llms:
         display_name: "Імя"
         vision_modes:
@@ -208,6 +275,13 @@ be:
         display_name: "Імя"
         providers:
           google: "Google"
+      ai_artifact:
+        editor:
+          version: "Версія"
+          default: "Прадвызначаная"
+          apply: "Прымяніць"
+        share: "Абагуліць"
+        filter_all: "Усе"
       ai_bot:
         debug_ai_modal:
           request: "запыт"
@@ -225,6 +299,10 @@ be:
             category: "Катэгорыя"
           table:
             total_count: "агульны"
+      ai_search:
+        tabs:
+          topics: "тэмы"
+          messages: "Паведамленні"
       discobot_discoveries:
         legacy:
           regular_results: "тэмы"

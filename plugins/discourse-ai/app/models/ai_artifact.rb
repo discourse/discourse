@@ -3,6 +3,7 @@
 class AiArtifact < ActiveRecord::Base
   has_many :versions, class_name: "AiArtifactVersion", dependent: :destroy
   has_many :key_values, class_name: "AiArtifactKeyValue", dependent: :destroy
+  has_many :shares, class_name: "AiArtifactShare", dependent: :destroy
   belongs_to :user
   belongs_to :post
   validates :html, length: { maximum: 65_535 }
@@ -46,6 +47,11 @@ class AiArtifact < ActiveRecord::Base
     else
       url
     end
+  end
+
+  def self.embed_url(id, version = nil)
+    path = "#{Discourse.base_url}/discourse-ai/ai-bot/artifacts/#{id}"
+    version ? "#{path}/#{version}/embed" : "#{path}/embed"
   end
 
   def self.share_publicly(id:, post:)
@@ -106,14 +112,35 @@ class AiArtifact < ActiveRecord::Base
     source_post = Post.find_by(id: post_id)
     return false if source_post.blank? || source_post.topic.blank?
 
-    shared_conversation = SharedAiConversation.find_by(target: source_post.topic) if public?
-    return true if public? && (shared_conversation.blank? || shared_conversation.publicly_visible?)
+    return true if public? && covered_by_public_conversation_share?(source_post)
 
     guardian.can_see?(source_post)
   end
 
+  def publicly_embeddable?
+    if !SiteSetting.discourse_ai_enabled ||
+         !SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict])
+      return false
+    end
+
+    source_post = Post.find_by(id: post_id)
+    topic = source_post&.topic
+    return false if !topic || source_post.deleted_at || topic.deleted_at
+    return true if Guardian.new(nil).can_see?(source_post)
+    return false if !public?
+
+    covered_by_public_conversation_share?(source_post)
+  end
+
   def public?
     metadata&.dig("public") == true
+  end
+
+  private
+
+  def covered_by_public_conversation_share?(source_post)
+    conversation = SharedAiConversation.find_by(target: source_post.topic)
+    conversation&.publishes_artifact?(id) && conversation.publicly_visible?
   end
 end
 

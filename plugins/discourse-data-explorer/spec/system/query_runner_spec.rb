@@ -20,6 +20,7 @@ RSpec.describe "Data explorer query runner" do
     it "hides the switch when AI queries are disabled" do
       SiteSetting.data_explorer_ai_queries_enabled = false
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
+      expect(query_runner).to have_query_name(query.name)
       expect(page).to have_no_css(".query-mode-switch")
     end
 
@@ -48,6 +49,7 @@ RSpec.describe "Data explorer query runner" do
 
       find(".back-button").click
       first("a[href='/admin/plugins/discourse-data-explorer/queries/#{query_b.id}']").click
+      expect(query_runner).to have_query_name(query_b.name)
       expect(page).to have_no_css(".query-results .result-header")
     end
   end
@@ -55,29 +57,19 @@ RSpec.describe "Data explorer query runner" do
   context "with the edit page layout" do
     fab!(:query) { Fabricate(:query, name: "Layout query", sql: "SELECT 1", user: admin) }
 
-    it "shows the SQL editor with Help in the action bar (no Edit toggle)" do
+    it "shows the clean query controls in the action bar and prompts to save and run after editing" do
       visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
 
-      expect(page).to have_no_css(".btn-edit-query")
       expect(page).to have_css(".query-action-bar__left .query-action-bar__help")
-      expect(page).to have_css(".query-action-bar__left .query-run-split__primary")
-    end
-
-    it "puts Discard on the left and Delete on the right of the action bar" do
-      visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
-
+      expect(page).to have_css(
+        ".query-action-bar__left .query-run-split__primary",
+        text: I18n.t("js.explorer.run"),
+      )
       expect(page).to have_css(".query-action-bar__left .btn-discard-query[disabled]")
       expect(page).to have_css(".query-action-bar__right .btn-danger")
-      expect(page).to have_no_css(".btn-save-query")
-      expect(page).to have_no_css(".query-footer-actions")
-    end
+      expect(page).to have_no_css(".btn-edit-query, .btn-save-query, .query-footer-actions")
 
-    it "switches the Run button label to 'Save changes and run' when dirty" do
-      visit("/admin/plugins/discourse-data-explorer/queries/#{query.id}")
-
-      expect(page).to have_css(".query-run-split__primary", text: I18n.t("js.explorer.run"))
-
-      PageObjects::Components::AceEditor.new.set_input("SELECT 2")
+      PageObjects::Components::CodeEditor.new.set_input("SELECT 2")
 
       expect(page).to have_css(".query-run-split__primary", text: I18n.t("js.explorer.saverun"))
     end
@@ -98,6 +90,7 @@ RSpec.describe "Data explorer query runner" do
 
     it "hides Edit/Save/Discard on default queries" do
       visit("/admin/plugins/discourse-data-explorer/queries/-1")
+      expect(page).to have_css(".query-action-bar__left .query-run-split__primary")
 
       expect(page).to have_no_css(".btn-edit-query")
       expect(page).to have_no_css(".btn-save-query")
@@ -183,16 +176,11 @@ RSpec.describe "Data explorer query runner" do
       ORDER BY month
     SQL
 
-    let(:query_runner) { PageObjects::Pages::DataExplorerQueryRunner.new }
-
-    before do
-      DiscourseDataExplorer::QueryRunner.invalidate(query.id)
-      SiteSetting.data_explorer_enabled = true
-      sign_in admin
-    end
+    before { DiscourseDataExplorer::QueryRunner.invalidate(query.id) }
 
     it "caches results and shows them on reload" do
       query_runner.visit_admin_query(query.id)
+      expect(query_runner).to have_query_name(query.name)
       expect(query_runner).to have_no_result_header
 
       query_runner.run_query
@@ -208,6 +196,7 @@ RSpec.describe "Data explorer query runner" do
           end_date: "2025-03-31",
         },
       )
+      expect(query_runner).to have_query_name(query.name)
       expect(query_runner).to have_no_result_header
 
       query_runner.run_query

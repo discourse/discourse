@@ -58,9 +58,11 @@ export default class UserCardContents extends CardContentsBase {
   mentionSelector = "a.mention";
   ariaLabel = i18n("user.card");
 
+  /** @type {import("discourse/models/user").default | null} */
   user = null;
 
   // If inside a topic
+  /** @type {number | null | undefined} */
   topicPostCount = null;
 
   @computed("topic.postStream")
@@ -156,9 +158,13 @@ export default class UserCardContents extends CardContentsBase {
     );
   }
 
-  @computed("user.name", "user.username")
+  @computed("siteSettings.enable_names", "user.name", "user.username")
   get showName() {
-    return this.user.name !== this.user.username;
+    return (
+      this.siteSettings.enable_names &&
+      this.user.name &&
+      this.user.name !== this.user.username
+    );
   }
 
   @computed("user.id", "currentUser.id")
@@ -203,9 +209,9 @@ export default class UserCardContents extends CardContentsBase {
     return this.user?.trust_level === 0 ? "new-user" : "";
   }
 
-  @computed("user.name")
+  @computed("showName")
   get nameFirst() {
-    return prioritizeNameInUx(this.user?.name);
+    return this.showName && prioritizeNameInUx(this.user.name);
   }
 
   @computed("user")
@@ -242,7 +248,10 @@ export default class UserCardContents extends CardContentsBase {
         .map((field) => {
           set(field, "dasherized_name", dasherize(field.get("name")));
           const value = userFields ? userFields[field.get("id")] : null;
-          return isEmpty(value) ? null : EmberObject.create({ value, field });
+          // Unchecked confirmations are hidden; 0 in a number field is shown.
+          return isEmpty(value) || value === false
+            ? null
+            : EmberObject.create({ value, field });
         })
         .filter((item) => item != null);
     }
@@ -473,14 +482,15 @@ export default class UserCardContents extends CardContentsBase {
               }}
             >
               <div class="user-card-avatar-wrapper">
-                <div aria-hidden="true" class="user-card-avatar">
+                <div class="user-card-avatar">
                   {{#if this.contentHidden}}
-                    <span class="card-huge-avatar">{{dBoundAvatar
-                        this.user
-                        "huge"
-                      }}</span>
+                    <span
+                      aria-hidden="true"
+                      class="card-huge-avatar"
+                    >{{dBoundAvatar this.user "huge"}}</span>
                   {{else}}
                     <a
+                      aria-hidden="true"
                       class="card-huge-avatar"
                       href={{this.avatarUrl}}
                       tabindex="-1"
@@ -578,7 +588,11 @@ export default class UserCardContents extends CardContentsBase {
                           (formatUsername this.user.username)
                         }}
                       </span>
-                      {{userStatus this.user currentUser=this.currentUser}}
+                      {{userStatus
+                        this.user
+                        currentUser=this.currentUser
+                        showName=this.showName
+                      }}
                     </a>
                   {{/if}}
                 </div>
@@ -595,7 +609,7 @@ export default class UserCardContents extends CardContentsBase {
                     class="names__secondary username"
                   >{{this.user.username}}</div>
                 {{else}}
-                  {{#if this.user.name}}
+                  {{#if this.showName}}
                     <div
                       class="names__secondary full-name"
                     >{{this.user.name}}</div>
@@ -880,31 +894,29 @@ export default class UserCardContents extends CardContentsBase {
             <div class="card-row">
               <div class="public-user-fields">
                 {{#each this.publicUserFields as |uf|}}
-                  {{#if uf.value}}
-                    <div
-                      class="public-user-field public-user-field__{{uf.field.dasherized_name}}"
-                    >
-                      <span class="user-field-name">{{uf.field.name}}:</span>
-                      <span class="user-field-value">
-                        {{#each uf.value as |v|}}
-                          {{! some values are arrays }}
-                          <span class="user-field-value-list-item">
-                            {{#if uf.field.searchable}}
-                              <LinkTo
-                                @query={{hash name=v}}
-                                @route="users"
-                                {{on "click" (fn this.refreshRoute v)}}
-                              >{{v}}</LinkTo>
-                            {{else}}
-                              {{v}}
-                            {{/if}}
-                          </span>
-                        {{else}}
-                          {{uf.value}}
-                        {{/each}}
-                      </span>
-                    </div>
-                  {{/if}}
+                  <div
+                    class="public-user-field public-user-field__{{uf.field.dasherized_name}}"
+                  >
+                    <span class="user-field-name">{{uf.field.name}}:</span>
+                    <span class="user-field-value">
+                      {{#each uf.value as |v|}}
+                        {{! some values are arrays }}
+                        <span class="user-field-value-list-item">
+                          {{#if uf.field.searchable}}
+                            <LinkTo
+                              @query={{hash name=v}}
+                              @route="users"
+                              {{on "click" (fn this.refreshRoute v)}}
+                            >{{v}}</LinkTo>
+                          {{else}}
+                            {{v}}
+                          {{/if}}
+                        </span>
+                      {{else}}
+                        {{uf.value}}
+                      {{/each}}
+                    </span>
+                  </div>
                 {{/each}}
               </div>
             </div>

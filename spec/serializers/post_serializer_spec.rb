@@ -199,7 +199,7 @@ RSpec.describe PostSerializer do
     before { post.user.update!(locale: "ja") }
 
     it "includes the author's locale for admins only when user locale is enabled" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
 
       expect(described_class.new(post, scope: Guardian.new(admin), root: false).as_json).to include(
         user_locale: "ja",
@@ -219,7 +219,7 @@ RSpec.describe PostSerializer do
     end
 
     it "omits the author's locale when user locale is disabled" do
-      SiteSetting.allow_user_locale = false
+      SiteSetting.allowed_user_locales = ""
 
       expect(described_class.new(post, scope: Guardian.new(admin), root: false).as_json).not_to(
         have_key(:user_locale),
@@ -474,6 +474,20 @@ RSpec.describe PostSerializer do
           expect(serialized.as_json[:bookmark_reminder_at]).to eq(bookmark.reminder_at.iso8601)
         end
       end
+    end
+  end
+
+  context "without a bookmark or reviewable" do
+    fab!(:moderator)
+
+    it "queries bookmarks and reviewables only once" do
+      queries =
+        track_sql_queries do
+          PostSerializer.new(post, scope: moderator.guardian, root: false).as_json
+        end
+
+      expect(queries.count { |q| q.include?('FROM "bookmarks"') }).to eq(1)
+      expect(queries.count { |q| q.include?('FROM "reviewables"') }).to eq(1)
     end
   end
 

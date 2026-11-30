@@ -42,14 +42,23 @@
 #                            `stable` status admins are warned that it will become permanent and they will no
 #                            longer be able to opt out. Set to false when that warning does not apply, for
 #                            example a change that only alters the default value of another site setting.
-#                          - allow_enabled_for: (optional array) restricts which "Enabled for"
-#                            dropdown options the admin can pick for this upcoming change.
-#                            Valid values: everyone, staff, specific_groups.
+#                          - group_setting: (optional setting name) use an existing group_list setting as
+#                            the audience instead of SiteSettingGroup. Must reference a core setting or one
+#                            from the change's own plugin. Cannot combine with allow_enabled_for.
+#                            The rollout boolean and audience are independent: toggling preserves the linked
+#                            setting, and audience edits update that setting using its normal validation,
+#                            mandatory_values, disallowed_groups, confirmation flow, and staff logging.
+#                            An empty list means no audience; anonymous access requires anonymous_users.
+#                            Linked audience restrictions still apply after auto-promotion and permanent status.
+#                          - allow_enabled_for: (optional array) restricts the audience admins can pick.
+#                            Valid values: everyone, logged_in_users, staff, specific_groups.
 #
-#                            "No one" is always present and cannot be removed. If `everyone` is included it must be
-#                            the only value (it cannot combine with staff or specific_groups).
-#                            Omit the key to allow all four options (the default permissive
-#                            behavior).
+#                            `everyone` must be the only value and means the change can't be scoped to
+#                            groups; the admin UI then shows the impact role's groups as a locked audience,
+#                            so make the role match who the change affects. `logged_in_users` must
+#                            also be the only value and restricts the change to signed-in users,
+#                            including after auto-promotion or when permanent. Omit the key to let
+#                            admins pick any groups, starting from the impact role's groups.
 # depends_on            - One or more boolean settings that must be true for this setting to take effect.
 # depends_on_values     - Optional hash of depends_on setting names to values that make this setting take effect.
 #                         Use this when the parent setting is not boolean, for example an enum setting.
@@ -142,12 +151,6 @@ required:
     default: ""
     area: "about|legal"
   company_url:
-    default: ""
-    area: "about|legal"
-  governing_law:
-    default: ""
-    area: "about|legal"
-  city_for_disputes:
     default: ""
     area: "about|legal"
 
@@ -377,7 +380,7 @@ basic:
   desktop_category_page_style:
     client: true
     enum: "CategoryPageStyle"
-    default: "categories_and_latest_topics"
+    default: "categories_boxes"
     area: "categories|interface"
   mobile_category_page_style:
     client: true
@@ -465,6 +468,9 @@ basic:
     refresh: true
     disallowed_groups: "0|4|5"
     area: "group_permissions"
+    upcoming_change_default_override:
+      upcoming_change: "update_whispers_allowed_groups_default"
+      new_default: "3"
   hidden_post_visible_groups:
     type: group_list
     list_type: compact
@@ -490,6 +496,15 @@ basic:
     default: 1
     min: 0
     area: "notifications"
+  push_notification_trusted_hosts:
+    default: "fcm.googleapis.com|updates.push.services.mozilla.com|push.apple.com|notify.windows.com"
+    type: host_list
+    list_type: simple
+    area: "notifications"
+  push_notification_localization_max_wait_mins:
+    default: 3
+    min: 0
+    hidden: true
   short_title:
     default: ""
     max: 12
@@ -550,7 +565,7 @@ basic:
   about_page_hidden_groups:
     default: ""
     type: group_list
-    disallowed_groups: "4"
+    disallowed_groups: "0|4|5"
     area: "group_permissions"
   about_page_extra_groups:
     client: true
@@ -722,7 +737,7 @@ login:
     hidden: true
   allow_passkeys_for_2fa:
     client: true
-    default: false
+    default: true
     area: "login"
   allow_new_registrations:
     client: true
@@ -783,6 +798,12 @@ login:
   google_oauth2_hd_groups:
     default: false
     validator: GoogleOauth2HdGroupsValidator
+    area: "authenticators"
+  google_oauth2_hd_groups_allowed:
+    default: ""
+    type: list
+    list_type: simple
+    validator: GoogleOauth2HdGroupsAllowedValidator
     area: "authenticators"
   google_oauth2_verbose_logging:
     default: false
@@ -1214,10 +1235,16 @@ users:
     default: false
     client: true
     area: "users"
+    upcoming_change_default_override:
+      upcoming_change: "enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons"
+      new_default: true
   hide_silencing_reasons:
     default: false
     client: true
     area: "users"
+    upcoming_change_default_override:
+      upcoming_change: "enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons"
+      new_default: true
   log_personal_messages_views:
     default: false
     area: "users"
@@ -1514,6 +1541,10 @@ posting:
   notify_users_after_responses_deleted_on_flagged_post:
     default: false
     area: "posts_and_topics"
+  enable_ai_content_labelling_in_composer:
+    client: true
+    default: true
+    area: "posts_and_topics"
   traditional_markdown_linebreaks:
     client: true
     default: false
@@ -1665,11 +1696,6 @@ posting:
     default: 7
     max: 36500
     client: true
-    area: "posts_and_topics"
-  short_progress_text_threshold:
-    client: true
-    default: 10000
-    max: 99000
     area: "posts_and_topics"
   default_code_lang:
     client: true
@@ -1945,9 +1971,13 @@ posting:
     hidden: true
 
 content_localization:
-  allow_user_locale:
+  allowed_user_locales:
+    default: "all"
+    type: list
     client: true
-    default: true
+    list_type: locale
+    allow_any: false
+    enum: "AllowedUserLocaleSiteSetting"
     area: "localization"
   content_localization_enabled:
     client: true
@@ -2002,24 +2032,24 @@ content_localization:
   set_locale_from_accept_language_header:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
   set_locale_from_cookie:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
   set_locale_from_param:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
 
 nested_replies:
   nested_replies_enabled:
@@ -2181,7 +2211,7 @@ nested_replies:
   nested_replies_backfill_batch_size:
     default: 100
     type: integer
-    min: 1
+    min: 0
     max: 10000
     hidden: true
   nested_replies_stats_maintenance_enabled:
@@ -4513,6 +4543,16 @@ mcp:
         - approved_domains
     depends_behavior: "hidden"
     dependent_setting_display: "inline"
+  mcp_oauth_dynamic_client_registration:
+    default: true
+    area: "mcp"
+    depends_on:
+      - mcp_oauth_client_id_metadata_policy
+    depends_on_values:
+      mcp_oauth_client_id_metadata_policy:
+        - any_domain
+    depends_behavior: "hidden"
+    dependent_setting_display: "inline"
   mcp_access_token_lifetime_minutes:
     default: 60
     min: 5
@@ -4728,40 +4768,6 @@ tags:
     area: "categories_and_tags|categories"
 
 dashboard:
-  dashboard_hidden_reports:
-    client: true
-    type: list
-    list_type: compact
-    default: ""
-    allow_any: true
-    area: "reports"
-  dashboard_visible_tabs:
-    client: true
-    type: list
-    list_type: compact
-    default: "moderation|security|reports|features"
-    allow_any: false
-    choices:
-      - moderation
-      - security
-      - reports
-      - features
-    area: "reports"
-  dashboard_general_tab_activity_metrics:
-    client: true
-    type: list
-    list_type: compact
-    default: "page_view_total_reqs|visits|time_to_first_response|likes|flags|user_to_user_private_messages_with_replies"
-    allow_any: false
-    choices:
-      - page_view_total_reqs
-      - visits
-      - time_to_first_response
-      - likes
-      - flags
-      - user_to_user_private_messages_with_replies
-      - signups
-    area: "reports"
   site_traffic_explorer_event_limit:
     default: 200000
     type: integer
@@ -4783,14 +4789,23 @@ dashboard:
     client: true
 
 experimental:
+  enable_user_menu_mentions_tab:
+    default: false
+    client: true
+    hidden: true
+    upcoming_change:
+      status: "beta"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/415579"
   enable_markdown_endpoints:
     default: false
     hidden: true
     client: true
     upcoming_change:
-      status: "beta"
+      status: "stable"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/413006"
+      permanent_warning: false
       allow_enabled_for:
         - everyone
   enable_generated_llms_txt:
@@ -4826,6 +4841,15 @@ experimental:
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/403284"
       body_class: true
+  enable_new_reordering_controls:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "beta"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/414613"
   enable_composer_redesign:
     default: false
     client: true
@@ -4842,17 +4866,26 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "alpha"
+      status: "beta"
       impact: "other,all_members"
       body_class: true
       learn_more_url: "https://meta.discourse.org/t/-/414357"
+  review_queue_consistent_answers:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "beta"
+      impact: "other,moderators"
+      learn_more_url: "https://meta.discourse.org/t/-/417015"
   enable_composer_toolbar_customization:
     default: false
     client: true
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "experimental"
+      status: "alpha"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/412749"
   enable_category_hashtag_cards:
@@ -4861,7 +4894,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "experimental"
+      status: "alpha"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/412529"
   prioritize_recently_used_tags:
@@ -4884,6 +4917,38 @@ experimental:
   enable_form_templates:
     client: true
     default: true
+  dsa_reporting_enabled:
+    client: true
+    default: false
+    area: "experimental"
+  dsa_notice_group:
+    default: "1"
+    type: group
+    area: "experimental"
+  dsa_community_rules:
+    type: objects
+    default: []
+    area: "experimental"
+    schema:
+      name: Community rule
+      identifier: ground
+      properties:
+        ground:
+          type: string
+          textarea: true
+          required: true
+          validations:
+            max_length: 500
+        explanation:
+          type: string
+          textarea: true
+          required: true
+          validations:
+            max_length: 500
+  dsa_moderation_appeal_email:
+    default: ""
+    type: email
+    area: "experimental"
   experimental_impersonation_time_limit_minutes:
     default: 15
     hidden: true
@@ -4980,7 +5045,7 @@ experimental:
     hidden: true
     client: true
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "feature,admins"
       learn_more_url: "https://meta.discourse.org/t/-/404528"
   improved_crawler_detection:
@@ -5015,6 +5080,28 @@ experimental:
       permanent_warning: false
       allow_enabled_for:
         - everyone
+  enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "beta"
+      impact: "site_setting_default,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/416547"
+      permanent_warning: false
+      allow_enabled_for:
+        - everyone
+  update_whispers_allowed_groups_default:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "alpha"
+      impact: "site_setting_default,staff"
+      learn_more_url: "https://meta.discourse.org/t/-/414354"
+      permanent_warning: false
+      allow_enabled_for:
+        - everyone
   sidebar_user_navigation:
     default: false
     hidden: true
@@ -5023,3 +5110,11 @@ experimental:
       status: "experimental"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/413150"
+  mobile_footer_navigation:
+    default: false
+    hidden: true
+    client: true
+    upcoming_change:
+      status: "experimental"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/417307"

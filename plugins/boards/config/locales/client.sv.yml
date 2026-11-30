@@ -21,6 +21,8 @@ sv:
       status:
         all: "Alla"
         open: "Öppen"
+      topic_footer:
+        add_to_column: "Lägg till i kolumn"
       board:
         remove_card: "Ta bort"
         title: "Rubrik"
@@ -32,7 +34,9 @@ sv:
         assign: "Tilldela"
         reassign: "Tilldela om"
         unassign: "Otilldela"
-        created_by: "Skapat av"
+        owners:
+          one: "Ägare"
+          other: "Ägare"
       manage:
         name: "Namn"
         slug: "Slug"
@@ -43,6 +47,11 @@ sv:
           column_title: "Rubrik"
           icon: "Ikon"
           color: "Färg"
+          color_palette: "Färgpalett"
+          name_and_style: "Kolumnnamn och utseende"
+          choose_style: "Välj kolumnikon och färg"
+          choose_style_with_icon: "Välj kolumnikon och färg (den aktuella ikonen är %{name})"
+          icon_search_placeholder: "Sök…"
           tag: "Tagg"
           move_to_assigned_unassign: "Otilldela"
           move_to_status_open: "Öppen"

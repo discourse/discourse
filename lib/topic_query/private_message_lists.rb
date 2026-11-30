@@ -11,18 +11,16 @@ class TopicQuery
       create_list(:private_messages, {}, list, &blk)
     end
 
-    def list_private_messages_direct_and_groups(user, groups_messages_notification_level: nil, &blk)
-      list =
-        user_personal_and_groups_private_messages(
-          user,
-          groups_messages_notification_level: groups_messages_notification_level,
-        )
-
+    def private_messages_direct_and_groups(user, groups_messages_notification_level: nil)
+      list = user_personal_and_groups_private_messages(user, groups_messages_notification_level:)
       list = not_archived(list, user)
       list = not_archived_in_groups(list)
       list = have_posts_from_others(list, user)
+      list = yield(list) if block_given?
 
-      create_list(:private_messages, {}, list, &blk)
+      topics = list.except(:includes).to_a
+      topic_lookup = TopicUser.lookup_for(user, topics)
+      topics.each { |topic| topic.user_data = topic_lookup[topic.id] }
     end
 
     def list_private_messages_archive(user)
@@ -127,9 +125,10 @@ class TopicQuery
       list = user_personal_and_groups_private_messages(user)
 
       list =
-        list.joins(
-          "JOIN topic_tags tt ON tt.topic_id = topics.id JOIN tags t ON t.id = tt.tag_id",
-        ).where("t.name = ?", @options[:tags][0])
+        list
+          .joins("JOIN topic_tags tt ON tt.topic_id = topics.id JOIN tags t ON t.id = tt.tag_id")
+          .where("t.name = ?", @options[:tags][0])
+          .where(tt: { tag_id: DiscourseTagging.visible_tags(@guardian).select(:id) })
 
       create_list(:private_messages, {}, list)
     end
@@ -268,7 +267,7 @@ class TopicQuery
 
     def private_messages_default_scope(user)
       options = @options
-      options.reverse_merge!(per_page: per_page_setting)
+      per_page = options[:per_page]&.to_i || per_page_setting
 
       result =
         Topic
@@ -281,11 +280,11 @@ class TopicQuery
 
       result = apply_ordering(result, options) if !options[:skip_ordering]
       result = result.includes(:tags) if SiteSetting.tagging_enabled
-      result = result.limit(options[:per_page]) unless options[:limit] == false
+      result = result.limit(per_page) unless options[:limit] == false
       result = result.visible if options[:visible] || @user.nil? || @user.regular?
 
       if options[:page]
-        offset = options[:page].to_i * options[:per_page]
+        offset = options[:page].to_i * per_page
         result = result.offset(offset) if offset > 0
       end
 

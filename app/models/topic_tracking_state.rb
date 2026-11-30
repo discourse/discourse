@@ -55,9 +55,7 @@ class TopicTrackingState
 
     message = { topic_id: topic.id, message_type: NEW_TOPIC_MESSAGE_TYPE, payload: payload }
 
-    group_ids = secure_category_group_ids(topic)
-
-    MessageBus.publish(NEW_MESSAGE_BUS_CHANNEL, message.as_json, group_ids: group_ids)
+    publish_to_topic_audience(NEW_MESSAGE_BUS_CHANNEL, message, topic)
     publish_read(topic.id, 1, topic.user)
   end
 
@@ -74,18 +72,17 @@ class TopicTrackingState
 
     message = { topic_id: topic.id, message_type: LATEST_MESSAGE_TYPE, payload: }
 
-    group_ids = secure_category_group_ids(topic)
-    MessageBus.publish(LATEST_MESSAGE_BUS_CHANNEL, message.as_json, group_ids:)
+    publish_to_topic_audience(LATEST_MESSAGE_BUS_CHANNEL, message, topic)
   end
 
   def self.unread_channel_key(user_id)
     "/unread/#{user_id}"
   end
 
-  def self.publish_muted(topic)
+  def self.publish_muted(topic, whisper:)
     return unless topic.regular?
 
-    user_ids =
+    scope =
       topic
         .topic_users
         .where(notification_level: NotificationLevels.all[:muted])
@@ -93,7 +90,7 @@ class TopicTrackingState
         .where("users.last_seen_at > ?", 7.days.ago)
         .order("users.last_seen_at DESC")
         .limit(100)
-        .pluck(:user_id)
+    user_ids = restrict_to_audience(scope, :user_id, topic, whisper:).pluck(:user_id)
     return if user_ids.blank?
 
     message = { topic_id: topic.id, message_type: MUTED_MESSAGE_TYPE }
@@ -101,16 +98,16 @@ class TopicTrackingState
     MessageBus.publish(LATEST_MESSAGE_BUS_CHANNEL, message.as_json, user_ids: user_ids)
   end
 
-  def self.publish_unmuted(topic)
+  def self.publish_unmuted(topic, whisper:)
     return unless topic.regular?
 
-    user_ids =
+    scope =
       User
         .watching_topic(topic)
         .where("users.last_seen_at > ?", 7.days.ago)
         .order("users.last_seen_at DESC")
         .limit(100)
-        .pluck(:id)
+    user_ids = restrict_to_audience(scope, :id, topic, whisper:).pluck(:id)
     return if user_ids.blank?
 
     message = { topic_id: topic.id, message_type: UNMUTED_MESSAGE_TYPE }
@@ -135,22 +132,8 @@ class TopicTrackingState
         post,
       )
 
-    group_ids =
-      if post.post_type == Post.types[:whisper]
-        [Group::AUTO_GROUPS[:staff], *SiteSetting.whispers_allowed_groups_map].flatten
-      else
-        post.topic.category && post.topic.category.secure_group_ids
-      end
-
-    if group_ids.present?
-      scope =
-        scope.joins("INNER JOIN group_users gu ON gu.user_id = topic_users.user_id").where(
-          "gu.group_id IN (?)",
-          group_ids,
-        )
-    end
-
-    user_ids = scope.pluck(:user_id)
+    user_ids =
+      restrict_to_audience(scope, :user_id, post.topic, whisper: post.whisper?).pluck(:user_id)
     return if user_ids.empty?
 
     payload = {
@@ -171,11 +154,9 @@ class TopicTrackingState
   def self.publish_recover(topic)
     return unless topic.regular?
 
-    group_ids = secure_category_group_ids(topic)
-
     message = { topic_id: topic.id, message_type: RECOVER_MESSAGE_TYPE }
 
-    MessageBus.publish(RECOVER_MESSAGE_BUS_CHANNEL, message.as_json, group_ids: group_ids)
+    publish_to_topic_audience(RECOVER_MESSAGE_BUS_CHANNEL, message, topic)
   end
 
   # Called when a topic's category changes.
@@ -315,6 +296,7 @@ class TopicTrackingState
           min_new_topic_date: Time.at(SiteSetting.min_new_topics_time).to_datetime,
           max_topics: TopicTrackingState::MAX_TOPICS,
           user_first_unread_at: user.user_stat.first_unread_at,
+          logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
         }.merge(treat_as_new_topic_params),
       )
 
@@ -445,8 +427,10 @@ class TopicTrackingState
            NOT c.read_restricted #{append} OR c.id IN (
               SELECT c2.id FROM categories c2
               JOIN category_groups cg ON cg.category_id = c2.id
-              JOIN group_users gu ON gu.user_id = :user_id AND cg.group_id = gu.group_id
-              WHERE c2.read_restricted )
+              WHERE c2.read_restricted AND (
+                cg.group_id IN (SELECT group_id FROM group_users WHERE user_id = :user_id)
+                OR cg.group_id = :logged_in_users
+              ))
           ) AND
         SQL
       end
@@ -628,6 +612,7 @@ class TopicTrackingState
         min_new_topic_date: Time.at(SiteSetting.min_new_topics_time).to_datetime,
         max_topics: TopicTrackingState::MAX_TOPICS,
         user_first_unread_at: user.user_stat.first_unread_at,
+        logged_in_users: Group::AUTO_GROUPS[:logged_in_users],
       }.merge(treat_as_new_topic_params),
     ).count
   end
@@ -656,4 +641,40 @@ class TopicTrackingState
     end
   end
   private_class_method :secure_category_group_ids
+
+  # A notification preference stays after the user loses access, so it does not give access.
+  def self.restrict_to_audience(scope, user_id_column, topic, whisper:)
+    scope = scope.where(user_id_column => User.whisperers.select(:id)) if whisper
+
+    group_ids = secure_category_group_ids(topic)
+    return scope if group_ids.nil? || group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
+
+    scope.where(user_id_column => members_of(group_ids))
+  end
+  private_class_method :restrict_to_audience
+
+  def self.members_of(group_ids)
+    GroupUser.where(group_id: group_ids).select(:user_id)
+  end
+  private_class_method :members_of
+
+  # Unlisted topics are only announced to users who can see unlisted topics,
+  # on top of the restrictions of the category.
+  def self.publish_to_topic_audience(channel, message, topic)
+    group_ids = secure_category_group_ids(topic)
+    return MessageBus.publish(channel, message.as_json, group_ids:) if topic.visible?
+
+    unlisted_group_ids = [Group::AUTO_GROUPS[:staff], Group::AUTO_GROUPS[:trust_level_4]]
+    if group_ids.nil? || group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
+      return MessageBus.publish(channel, message.as_json, group_ids: unlisted_group_ids)
+    end
+
+    user_ids =
+      GroupUser
+        .where(group_id: unlisted_group_ids, user_id: members_of(group_ids))
+        .distinct
+        .pluck(:user_id)
+    MessageBus.publish(channel, message.as_json, user_ids:) if user_ids.present?
+  end
+  private_class_method :publish_to_topic_audience
 end

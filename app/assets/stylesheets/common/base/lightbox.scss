@@ -29,6 +29,10 @@
     display: inline-block;
     overflow: hidden;
 
+    &:focus-visible {
+      @include default-focus;
+    }
+
     &:hover .meta {
       user-select: none;
       opacity: 0.9;
@@ -163,6 +167,14 @@
 
 .pswp.pswp--behind-header {
   z-index: z("header") - 1;
+}
+
+.pswp__video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  object-fit: contain;
+  background: rgb(var(--always-black-rgb));
 }
 
 // photoswipe custom caption

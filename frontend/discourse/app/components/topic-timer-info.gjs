@@ -1,55 +1,68 @@
-/* eslint-disable ember/no-classic-components */
-import Component from "@ember/component";
-import { computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { cached, tracked } from "@glimmer/tracking";
 import { cancel, next } from "@ember/runloop";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { tagName } from "@ember-decorators/component";
-import { on } from "@ember-decorators/object";
 import { DELETE_REPLIES_TYPE } from "discourse/components/modal/edit-topic-timer";
 import { isTesting } from "discourse/lib/environment";
 import { iconHTML } from "discourse/lib/icon-library";
 import discourseLater from "discourse/lib/later";
+import { resettableTracked } from "discourse/lib/tracked-tools";
 import Category from "discourse/models/category";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class TopicTimerInfo extends Component {
-  clockIcon = trustHTML(`${iconHTML("far-clock")}`);
-  trashLabel = i18n("post.controls.remove_timer");
+  @service currentUser;
 
-  title = null;
-  notice = null;
-  showTopicTimer = null;
-  showTopicTimerModal = null;
-  removeTopicTimer = null;
+  @resettableTracked executeAt = this.args.executeAt;
+  clockIcon = trustHTML(`${iconHTML("far-clock")}`);
+
+  trashLabel = i18n("post.controls.remove_timer");
+  #state = { title: null, notice: null, showTopicTimer: null };
+
+  @tracked _rerenders = 0;
+
+  /** @type {import("@ember/runloop").Timer | null} */
   _delayedRerender = null;
 
-  @computed("currentUser.canSetTopicTimer")
+  willDestroy() {
+    super.willDestroy(...arguments);
+    if (this._delayedRerender) {
+      cancel(this._delayedRerender);
+    }
+  }
+
+  // renderTopicTimer's early returns keep the previous state
+  @cached
+  get timerState() {
+    void this._rerenders;
+    this.renderTopicTimer();
+    return this.#state;
+  }
+
+  get title() {
+    return this.timerState.title;
+  }
+
+  get notice() {
+    return this.timerState.notice;
+  }
+
+  get showTopicTimer() {
+    return this.timerState.showTopicTimer;
+  }
+
   get canModifyTimer() {
     return this.currentUser?.get("canSetTopicTimer");
   }
 
-  @computed("canModifyTimer", "removeTopicTimer")
   get showTrashCan() {
-    return this.canModifyTimer && this.removeTopicTimer;
+    return this.canModifyTimer && this.args.removeTopicTimer;
   }
 
-  @computed("canModifyTimer", "showTopicTimerModal")
   get showEdit() {
-    return this.canModifyTimer && this.showTopicTimerModal;
-  }
-
-  @on("didReceiveAttrs")
-  setupRenderer() {
-    this.renderTopicTimer();
-  }
-
-  @on("willDestroyElement")
-  cancelDelayedRenderer() {
-    if (this._delayedRerender) {
-      cancel(this._delayedRerender);
-    }
+    return this.canModifyTimer && this.args.showTopicTimerModal;
   }
 
   additionalOpts() {
@@ -57,47 +70,49 @@ export default class TopicTimerInfo extends Component {
   }
 
   renderTopicTimer() {
-    const isDeleteRepliesType = this.statusType === DELETE_REPLIES_TYPE;
+    const isDeleteRepliesType = this.args.statusType === DELETE_REPLIES_TYPE;
 
     if (
       !isDeleteRepliesType &&
-      !this.basedOnLastPost &&
+      !this.args.basedOnLastPost &&
       (!this.executeAt || this.executeAt < moment())
     ) {
-      this.set("showTopicTimer", null);
+      this.#state = { ...this.#state, showTopicTimer: null };
       return;
     }
 
-    if (this.isDestroyed) {
+    if (this.isDestroying) {
       return;
     }
 
-    const topicStatus = this.topicClosed ? "close" : "open";
-    const topicStatusKnown = this.topicClosed !== undefined;
-    const topicStatusUpdate = this.statusUpdate !== undefined;
-    if (topicStatusKnown && topicStatus === this.statusType) {
+    const topicStatus = this.args.topicClosed ? "close" : "open";
+    const topicStatusKnown = this.args.topicClosed !== undefined;
+    const topicStatusUpdate = this.args.statusUpdate !== undefined;
+    if (topicStatusKnown && topicStatus === this.args.statusType) {
       if (!topicStatusUpdate) {
         return;
       }
 
       // The topic status has just been toggled, so we can hide the timer info.
-      this.set("showTopicTimer", null);
+      this.#state = { ...this.#state, showTopicTimer: null };
       // The timer has already been removed on the back end. The front end is not aware of the change yet.
       // TODO: next() is a hack, to-be-removed
-      next(() => this.set("executeAt", null));
+      if (this.executeAt !== null) {
+        next(() => (this.executeAt = null));
+      }
       return;
     }
 
     const statusUpdateAt = moment(this.executeAt);
     const duration = moment.duration(statusUpdateAt - moment());
     const minutesLeft = duration.asMinutes();
-    if (minutesLeft > 0 || isDeleteRepliesType || this.basedOnLastPost) {
+    if (minutesLeft > 0 || isDeleteRepliesType || this.args.basedOnLastPost) {
       // We don't want to display a notice before a topic timer time has been set
       if (!this.executeAt) {
         return;
       }
 
-      let durationMinutes = parseInt(this.durationMinutes, 10) || 0;
+      let durationMinutes = parseInt(this.args.durationMinutes, 10) || 0;
 
       let options = {
         timeLeft: duration.humanize(true),
@@ -106,7 +121,7 @@ export default class TopicTimerInfo extends Component {
           .humanize({ s: 60, m: 60, h: 24 }),
       };
 
-      const categoryId = this.categoryId;
+      const categoryId = this.args.categoryId;
       if (categoryId) {
         const category = Category.findById(categoryId);
 
@@ -122,20 +137,20 @@ export default class TopicTimerInfo extends Component {
       }
 
       options = Object.assign(options, this.additionalOpts());
-      this.setProperties({
+      this.#state = {
         title: trustHTML(`${moment(this.executeAt).format("LLLL")}`),
         notice: trustHTML(`${i18n(this._noticeKey(), options)}`),
         showTopicTimer: true,
-      });
+      };
 
       // TODO Sam: concerned this can cause a heavy rerender loop
       if (!isTesting()) {
         this._delayedRerender = discourseLater(() => {
-          this.renderTopicTimer();
+          this._rerenders++;
         }, this.rerenderDelay(minutesLeft));
       }
     } else {
-      this.set("showTopicTimer", null);
+      this.#state = { ...this.#state, showTopicTimer: null };
     }
   }
 
@@ -154,14 +169,14 @@ export default class TopicTimerInfo extends Component {
   }
 
   _noticeKey() {
-    let statusType = this.statusType;
+    let statusType = this.args.statusType;
     if (statusType === "silent_close") {
       statusType = "close";
     }
-    if (this.basedOnLastPost && statusType === "close") {
+    if (this.args.basedOnLastPost && statusType === "close") {
       statusType = "close_after_last_post";
     }
-    if (this.basedOnLastPost && statusType === "delete") {
+    if (this.args.basedOnLastPost && statusType === "delete") {
       statusType = "delete_after_last_post";
     }
 
@@ -180,7 +195,7 @@ export default class TopicTimerInfo extends Component {
             {{#if this.showEdit}}
               <DButton
                 class="topic-timer-edit no-text"
-                @action={{this.showTopicTimerModal}}
+                @action={{@showTopicTimerModal}}
                 @icon="pencil"
                 @title="post.controls.edit_timer"
               />
@@ -188,7 +203,7 @@ export default class TopicTimerInfo extends Component {
             {{#if this.showTrashCan}}
               <DButton
                 class="topic-timer-remove no-text"
-                @action={{this.removeTopicTimer}}
+                @action={{@removeTopicTimer}}
                 @icon="trash-can"
                 @title="post.controls.remove_timer"
               />

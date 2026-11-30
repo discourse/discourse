@@ -146,11 +146,11 @@ class Group < ActiveRecord::Base
   VALID_DOMAIN_REGEX = /\A[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,24}\Z/i
 
   def self.visibility_levels
-    @visibility_levels = Enum.new(public: 0, logged_on_users: 1, members: 2, staff: 3, owners: 4)
+    @visibility_levels ||= Enum.new(public: 0, logged_on_users: 1, members: 2, staff: 3, owners: 4)
   end
 
   def self.smtp_ssl_modes
-    @smtp_ssl_modes = Enum.new(none: 0, ssl_tls: 1, starttls: 2)
+    @smtp_ssl_modes ||= Enum.new(none: 0, ssl_tls: 1, starttls: 2)
   end
 
   def self.auto_groups_between(lower, upper)
@@ -419,7 +419,7 @@ class Group < ActiveRecord::Base
   end
 
   def incoming_email_validator
-    return if automatic || incoming_email.blank?
+    return if incoming_email.blank?
 
     incoming_email
       .split("|")
@@ -561,8 +561,11 @@ class Group < ActiveRecord::Base
   end
 
   def self.can_use_name?(name, group)
-    UsernameValidator.new(name, skip_length_validation: group.automatic).valid_format? &&
-      (group.name == name || !User.username_exists?(name))
+    UsernameValidator.new(
+      name,
+      skip_length_validation: group.automatic,
+      skip_watched_words: true,
+    ).valid_format? && (group.name == name || !User.username_exists?(name))
   end
 
   def self.refresh_automatic_group!(name)
@@ -1086,6 +1089,7 @@ class Group < ActiveRecord::Base
       owner ? :user_added_to_group_as_owner : :user_added_to_group_as_member,
       group_name: name_full_preferred,
       group_path: "/g/#{name}",
+      escape_markdown_params: %i[group_name],
     )
   end
 
@@ -1114,7 +1118,12 @@ class Group < ActiveRecord::Base
       self.name = stripped
     end
 
-    UsernameValidator.perform_validation(self, "name", skip_length_validation: automatic) ||
+    UsernameValidator.perform_validation(
+      self,
+      "name",
+      skip_length_validation: automatic,
+      skip_watched_words: true,
+    ) ||
       begin
         normalized_name = User.normalize_username(name)
 

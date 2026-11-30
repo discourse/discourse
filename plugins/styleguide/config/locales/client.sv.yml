@@ -31,12 +31,20 @@ sv:
           actions:
             duplicate: "Duplicera"
             delete: "Ta bort"
+        reorderable_list:
+          policies_pinned: "Fäst"
+          policies_required: "Krävs"
+          table_type: "Typ"
+          cross_list_primary: "Primär"
         toasts:
           title: "Popup-fönster"
         font_scale:
           title: "Teckensnittssystem"
         colors:
           title: "Färger"
+        design_variables:
+          type: "Typ"
+          default: "Standard"
         icons:
           title: "Ikoner"
           full_list: "Se hela listan över Font Awesome-ikoner"

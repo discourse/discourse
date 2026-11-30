@@ -70,6 +70,36 @@ describe "Composer - Drafts" do
     end
   end
 
+  context "when starting a topic with the keyboard shortcut on a topic page" do
+    let(:dialog) { PageObjects::Components::Dialog.new }
+    let(:drafts_page) { PageObjects::Pages::UserActivityDrafts.new }
+
+    it "lets the user save a new topic draft next to an older one" do
+      # an older topic draft on the shared key, whose sequence has moved on
+      DraftSequence.next!(current_user, Draft::NEW_TOPIC)
+      Draft.set(
+        current_user,
+        Draft::NEW_TOPIC,
+        1,
+        { title: "An older topic draft", reply: "Started before the new one" }.to_json,
+      )
+
+      topic_page.visit_topic(topic)
+      send_keys("c")
+
+      expect(composer).to be_opened
+      composer.fill_title("A new topic started from a topic page")
+      composer.fill_content("This draft must not conflict with the older one")
+      composer.close
+
+      expect(toasts).to have_success(I18n.t("js.composer.draft_saved"))
+      expect(dialog).to be_closed
+
+      drafts_page.visit(current_user)
+      expect(drafts_page).to have_drafts(count: 2)
+    end
+  end
+
   context "when clicking discard" do
     let(:dialog) { PageObjects::Components::Dialog.new }
 
@@ -89,6 +119,7 @@ describe "Composer - Drafts" do
       visit "/new-topic"
 
       composer.fill_title("this is a test topic")
+      page.execute_script("globalThis.__discourseSystemTestFastDraftAutosave = true")
       composer.fill_content("a b c d e f g")
 
       try_until_success(reason: "Relies on an Ember debounce to update the draft") do
@@ -155,9 +186,12 @@ describe "Composer - Drafts" do
       expect(composer).to be_closed
     end
 
-    it "shows the discard modal with editing-specific text when there are changes" do
+    it "shows Cancel Edit and explains that unsaved edits will be discarded" do
       topic_page.visit_topic(post_1.topic)
       topic_page.click_post_action_button(post_1, :edit)
+      expect(composer).to be_opened
+      expect(page).to have_css(".discard-button", text: I18n.t("js.composer.cancel_edit"))
+
       composer.fill_content("edited content here")
       composer.discard
 
@@ -187,21 +221,16 @@ describe "Composer - Drafts" do
         text: I18n.t("js.post.cancel_composer.confirm_edit"),
       )
     end
-
-    it "shows the cancel edit button instead of discard" do
-      topic_page.visit_topic(post_1.topic)
-      topic_page.click_post_action_button(post_1, :edit)
-
-      expect(composer).to be_opened
-      expect(page).to have_css(".discard-button", text: I18n.t("js.composer.cancel_edit"))
-    end
   end
 
   context "when discarding while creating a post" do
     before { Jobs.run_immediately! }
 
-    it "shows the discard modal with post-specific text when there are changes" do
+    it "shows Discard and explains that the new topic draft will be discarded" do
       visit "/new-topic"
+
+      expect(composer).to be_opened
+      expect(page).to have_css(".discard-button", text: I18n.t("js.composer.discard"))
 
       composer.fill_title("this is a test topic")
       composer.fill_content("a b c d e f g")
@@ -216,13 +245,6 @@ describe "Composer - Drafts" do
         ".discard-draft-modal__discard-btn",
         text: I18n.t("js.post.cancel_composer.discard"),
       )
-    end
-
-    it "shows the discard button" do
-      visit "/new-topic"
-
-      expect(composer).to be_opened
-      expect(page).to have_css(".discard-button", text: I18n.t("js.composer.discard"))
     end
   end
 
@@ -256,9 +278,17 @@ describe "Composer - Drafts" do
   context "when editing the same post" do
     fab!(:post_1) { Fabricate(:post, topic:, user: current_user) }
 
-    it "doesn’t show the discard modal even if there are changes in the composer" do
+    it "reopens the minimized edit of the same post without confirmation before or after typing" do
       topic_page.visit_topic(post_1.topic)
       topic_page.click_post_action_button(post_1, :edit)
+      composer.minimize
+      expect(composer).to be_minimized
+
+      topic_page.click_post_action_button(post_1, :edit)
+      expect(composer).to be_opened
+      expect(discard_draft_modal).to be_closed
+      expect(composer).to have_content(post_1.raw)
+
       composer.fill_content("a b c d e f g")
       composer.minimize
 
@@ -270,17 +300,6 @@ describe "Composer - Drafts" do
 
       composer.minimize
       expect(composer).to be_minimized
-
-      topic_page.click_post_action_button(post_1, :edit)
-
-      expect(discard_draft_modal).to be_closed
-      expect(composer).to be_opened
-    end
-
-    it "doesn’t show the discard modal when there are no changes in the composer" do
-      topic_page.visit_topic(post_1.topic)
-      topic_page.click_post_action_button(post_1, :edit)
-      composer.minimize
 
       topic_page.click_post_action_button(post_1, :edit)
 
@@ -451,6 +470,7 @@ describe "Composer - Drafts" do
         topic_reply_choice_dialog.click_cancel
         expect(topic_reply_choice_dialog).to be_closed
 
+        page.execute_script("globalThis.__discourseSystemTestFastDraftAutosave = true")
         composer.fill_content("This is my updated draft content, wow very impressive.")
 
         try_until_success(reason: "Relies on waiting a few seconds for the draft to autosave") do
@@ -471,11 +491,13 @@ describe "Composer - Drafts" do
       topic_page.click_reply_button
 
       expect(composer).to be_opened
+      page.execute_script("globalThis.__discourseSystemTestFastDraftAutosave = true")
       composer.fill_content("this is a reply draft")
 
       try_until_success(reason: "wait for draft to be saved") do
         expect(Draft.where(user: current_user).count).to eq(1)
       end
+      page.execute_script("delete globalThis.__discourseSystemTestFastDraftAutosave")
 
       composer.open_composer_actions
       composer.select_action_by_id("reply_as_new_topic")

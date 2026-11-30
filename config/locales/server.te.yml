@@ -19,8 +19,9 @@ te:
     errors:
       topic_not_found: "విషయం కనిపించలేదు"
     oauth:
-      deny: "తిరస్కరించండి"
+      scope_ids: "పరిధులు"
       approve: "అధికారం ఇవ్వండి"
+      cancel: "రద్దుచేయండి"
   llms_txt:
     sections:
       optional: "ఐచ్ఛికం"
@@ -189,9 +190,7 @@ te:
       s3_backup_requires_s3_settings: "మీరు '%{setting_name}'ని అందించకపోతే S3ని బ్యాకప్ స్థానంగా ఉపయోగించలేరు."
       s3_bucket_reused: "మీరు 's3_upload_bucket' మరియు 's3_backup_bucket' కోసం ఒకే బకెట్‌ని ఉపయోగించలేరు. వేరొక బకెట్‌ని ఎంచుకోండి లేదా ప్రతి బకెట్‌కు వేరే మార్గాన్ని ఉపయోగించండి."
       share_quote_facebook_requirements: "Facebook కోసం కోట్ షేరింగ్‌ని ప్రారంభించడానికి మీరు తప్పనిసరిగా Facebook యాప్ ఐడిని సెట్ చేయాలి."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "స్థానిక లాగిన్‌లు నిలిపివేయబడినట్లయితే మీరు 2FAని అమలు చేయలేరు."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "డిస్కోర్సెకనెక్ట్ ప్రారంభించబడితే మీరు 2FA ను అమలు చేయలేరు."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "2FA అమలు చేయబడితే మీరు స్థానిక లాగిన్‌ని నిలిపివేయలేరు. స్థానిక లాగిన్‌లను నిలిపివేయడానికి ముందు అమలు చేయబడిన 2FAని నిలిపివేయండి."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "S3 అప్‌లోడ్‌లు ఇప్పటికే ప్రపంచవ్యాప్తంగా ప్రారంభించబడినందున మీరు S3 అప్‌లోడ్‌లను ప్రారంభించలేరు మరియు ఈ సైట్-స్థాయిని ప్రారంభించడం వలన అప్‌లోడ్‌లతో క్లిష్టమైన సమస్యలు ఏర్పడవచ్చు"
       cors_origins_should_not_have_trailing_slash: "మీరు CORS మూలాలకు వెనుకబడిన స్లాష్ (/)ని జోడించకూడదు."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "చట్టబద్ధమైన వినియోగదారులను ప్రమాదవశాత్తూ రేట్-పరిమితం చేయడాన్ని నివారించడానికి వినియోగదారు ఏజెంట్‌లు తప్పనిసరిగా కనీసం 3 అక్షరాల పొడవు ఉండాలి."
@@ -562,6 +561,7 @@ te:
     approval_required: "ఈ ఫోరమ్ మీరు వాడేముందు ఒక నిర్వాహకుడు మీ ఖాతాను అంగీకరించాలి. మీ ఖాతా అంగీకరించగానే మీకు ఒక ఈమెయిల్ వస్తుంది."
     admin_confirm:
       grant: "అడ్మిన్ యాక్సెస్ మంజూరు చేయండి"
+      cancel: "రద్దుచేయండి"
       back_to: "%{title}కి తిరిగి వెళ్ళండి"
   reviewable_score_types:
     needs_approval:
@@ -669,7 +669,6 @@ te:
     otp_confirmation:
       confirm_title: '%{site_name} కు కొనసాగండి'
       logging_in_as: '%{username} గా లాగిన్ అవుతోంది'
-      confirm_button: లాగిన్ ముగించండి
     scopes:
       message_bus: "ప్రత్యక్ష నవీకరణలు"
       push: "బాహ్య సేవలకు నోటిఫికేషన్‌లను పుష్ చేయండి"
@@ -1538,7 +1537,6 @@ te:
     enable_names: "వినియోగదారు పూర్తి పేరును వారి ప్రొఫైల్, వినియోగదారు కార్డ్ మరియు ఇమెయిల్‌లలో చూపండి. పూర్తి పేరును ప్రతిచోటా దాచడానికి నిలిపివేయండి."
     display_name_on_posts: "వారి @usernameకి అదనంగా వారి పోస్ట్‌లలో వినియోగదారు పూర్తి పేరును చూపండి."
     show_time_gap_days: "చాలా రోజుల వ్యవధిలో రెండు పోస్ట్‌లు చేసినట్లయితే, టాపిక్‌లో టైమ్ గ్యాప్‌ని ప్రదర్శించండి."
-    short_progress_text_threshold: "టాపిక్‌లోని పోస్ట్‌ల సంఖ్య ఈ సంఖ్య కంటే ఎక్కువగా ఉన్న తర్వాత, ప్రోగ్రెస్ బార్ ప్రస్తుత పోస్ట్ నంబర్‌ను మాత్రమే చూపుతుంది. మీరు ప్రోగ్రెస్ బార్ వెడల్పును మార్చినట్లయితే, మీరు ఈ విలువను మార్చవలసి రావచ్చు."
     show_copy_button_on_codeblocks: "బ్లాక్ కంటెంట్‌లను వినియోగదారు క్లిప్‌బోర్డ్‌కు కాపీ చేయడానికి కోడ్‌బ్లాక్‌లకు బటన్‌ను జోడించండి."
     embed_any_origin: "మూలాధారంతో సంబంధం లేకుండా పొందుపరచదగిన కంటెంట్‌ను అనుమతించండి. స్టాటిక్ HTMLతో మొబైల్ యాప్‌లకు ఇది అవసరం."
     embed_set_canonical_url: "పొందుపరిచిన అంశాల కోసం నియమానుగుణ URLని పొందుపరిచిన కంటెంట్ యొక్క URLకి సెట్ చేయండి."
@@ -1620,7 +1618,6 @@ te:
     suppress_overlapping_tags_in_list: "టాపిక్ టైటిల్స్‌లో ట్యాగ్‌లు ఖచ్చితమైన పదాలతో సరిపోలితే, ట్యాగ్‌ని చూపవద్దు"
     remove_muted_tags_from_latest: "తాజా టాపిక్ లిస్ట్‌లో మ్యూట్ చేయబడిన ట్యాగ్‌లతో మాత్రమే ట్యాగ్ చేయబడిన అంశాలను చూపవద్దు."
     force_lowercase_tags: "అన్ని కొత్త ట్యాగ్‌లను పూర్తిగా చిన్న అక్షరంగా ఉండేలా ఒత్తిడి చేయండి."
-    company_name: "మీ కంపెనీ లేదా సంస్థ పేరు. ఖాళీగా ఉంచినట్లయితే, బాయిలర్‌ప్లేట్ సేవా నిబంధనలు లేదా గోప్యతా నోటీసు అందించబడవు."
     shared_drafts_category: "టాపిక్ డ్రాఫ్ట్‌ల కోసం వర్గాన్ని కేటాయించడం ద్వారా షేర్డ్ డ్రాఫ్ట్‌ల లక్షణాన్ని ప్రారంభించండి. సిబ్బంది వినియోగదారుల కోసం టాపిక్ జాబితాల నుండి ఈ వర్గంలోని అంశాలు అణచివేయబడతాయి."
     shared_drafts_allowed_groups: "షేర్డ్ డ్రాఫ్ట్‌లను చూడటానికి మరియు సవరించడానికి ఈ సమూహాలలోని వినియోగదారులను అనుమతించండి."
     push_notifications_icon: "నోటిఫికేషన్ మూలలో కనిపించే బ్యాడ్జ్ చిహ్నం. పారదర్శకతతో 96×96 మోనోక్రోమటిక్ PNG సిఫార్సు చేయబడింది."
@@ -1630,9 +1627,6 @@ te:
     enable_sitemap: "మీ సైట్ కోసం సైట్‌మ్యాప్‌ను రూపొందించండి మరియు దానిని robots.txt ఫైల్‌లో చేర్చండి."
     sitemap_page_size: "ప్రతి సైట్‌మ్యాప్ పేజీలో చేర్చాల్సిన URLల సంఖ్య. గరిష్టంగా 50,000"
     enable_user_tips: "వినియోగదారులకు ముఖ్య లక్షణాలను వివరించే కొత్త వినియోగదారు చిట్కాలను ప్రారంభించండి"
-    dashboard_hidden_reports: "డాష్‌బోర్డ్ నుండి పేర్కొన్న నివేదికలను దాచడానికి అనుమతించండి."
-    dashboard_visible_tabs: "ఏ డ్యాష్‌బోర్డ్ ట్యాబ్‌లు కనిపించాలో ఎంచుకోండి."
-    dashboard_general_tab_activity_metrics: "సాధారణ ట్యాబ్‌లో కార్యాచరణ కొలమానాలుగా ప్రదర్శించబడే నివేదికలను ఎంచుకోండి."
     share_quote_buttons: "కోట్ షేరింగ్ విడ్జెట్‌లో ఏ అంశాలు కనిపిస్తాయో మరియు ఏ క్రమంలో కనిపించాలో నిర్ణయించండి."
     share_quote_visibility: "కోట్ షేరింగ్ బటన్‌లను ఎప్పుడు చూపించాలో నిర్ణయించండి: ఎప్పుడూ, అనామక వినియోగదారులకు మాత్రమే లేదా వినియోగదారులందరికీ. "
     allow_changing_staged_user_tracking: "నిర్వాహక వినియోగదారు ద్వారా దశలవారీ వినియోగదారు వర్గం మరియు ట్యాగ్ నోటిఫికేషన్ ప్రాధాన్యతలను మార్చడానికి అనుమతించండి."
@@ -1690,6 +1684,10 @@ te:
       delete_rejected_email_after_days: "ఈ సెట్టింగ్‌ని delete_email_logs_after_days సెట్టింగ్ కంటే తక్కువగా లేదా %{max}కంటే ఎక్కువ సెట్ చేయలేరు"
       invalid_uncategorized_category_setting: '''వర్గీకరించని అంశాలను అనుమతించు'' ప్రారంభించబడకపోతే "వర్గీకరించని" వర్గం ఎంచుకోబడదు.'
       invalid_search_ranking_weights: "search_ranking_weights సైట్ సెట్టింగ్ కోసం విలువ చెల్లదు. ఉదాహరణ: '{0.1,0.2,0.3,1.0}'. ప్రతి బరువుకు గరిష్ట విలువ 1.0 అని గమనించండి."
+    keywords:
+      company_url: "వెబ్సైట్"
+      logo: "ప్రాథమిక లోగో"
+      title: "సంఘం పేరు"
     placeholder:
       discourse_connect_provider_secrets:
         key: "www.example.com"
@@ -2026,10 +2024,6 @@ te:
       title: "ఖాతా నిలిపివేయబడింది"
     account_suspended_forever:
       title: "ఖాతా నిలిపివేయబడింది"
-    account_silenced:
-      title: "ఖాతా నిశ్శబ్దం చేయబడింది"
-    account_silenced_forever:
-      title: "ఖాతా నిశ్శబ్దం చేయబడింది"
     account_exists:
       title: "ఖాతా ఇప్పటికే ఉంది"
       subject_template_improved: "ఖాతా ఇప్పటికే ఉంది"
@@ -2442,7 +2436,12 @@ te:
   design_wizard:
     palette_pairs:
       default: "అప్రమేయ"
+      neutral: "తటస్థ"
+      shades_of_blue: "నీలి రంగు షేడ్స్"
+      summer: "వేసవి"
       dracula: "డ్రాక్యులా"
+      grey_amber: "గ్రే అంబర్"
+      latte: "లాట్టే"
   wizard:
     title: "డిస్కర్స్ సెటప్"
     step:
@@ -2468,11 +2467,22 @@ te:
     graph_title: "శోధన గణన"
   onebox:
     discourse:
+      recurrence:
+        weekdays:
+          sunday: "ఆదివారం"
+          monday: "సోమవారం"
+          tuesday: "మంగళవారం"
+          wednesday: "బుధవారం"
+          thursday: "గురువారం"
+          friday: "శుక్రవారం"
+          saturday: "శనివారం"
       user_joined_community: "%{date} లో చేరారు"
     gitlab:
       truncated_file: "ఈ ఫైల్ కుదించబడింది."
       show_original: "అసలైనదాన్ని చూపండి"
     github:
+      header:
+        success: "విజయం"
       truncated_file: "ఈ ఫైల్ కుదించబడింది."
       show_original: "అసలైనదాన్ని చూపండి"
       requires_iframe: "వీక్షకుడికి iframe అవసరం."
@@ -2482,10 +2492,10 @@ te:
       commit_by: "ద్వారా కట్టుబడి"
       comment_by: "ద్వారా వ్యాఖ్యా"
       review_by: "ద్వారా సమీక్ష"
-      status_date:
-        open: "తెరిచినవి"
+      pr_status:
+        draft: "చిత్తుప్రతి"
         approved: "ఆమోదించబడింది"
-        closed: "మూసివేయబడింది"
+        closed: "మూసివేయబడినవి"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} మిమ్మల్ని "%{topic}" లో ప్రస్తావించారు - %{site_title}'
@@ -2522,6 +2532,10 @@ te:
       links:
         category: వర్గం సెట్టింగులు
     actions:
+      answer_yes:
+        title: "అవును"
+      answer_no:
+        title: "లేదు"
       agree:
         title: "అవును"
       agree_and_keep:

@@ -3,10 +3,6 @@
 module DiscourseAi
   module Completions
     class ContextPreparation
-      MAX_CALLS = 8
-      MAX_OUTPUT_TOKENS = 2048
-      MAX_SECONDS = 90
-      MAX_ALLOWANCE_TOKENS = 1_000_000
       RETAINED_ATTACHMENTS_ACK = "The preceding attachments are retained historical evidence."
       HISTORY_DROPPED_NOTICE = <<~TEXT.squish
         Part of the earlier conversation was omitted because it could not be summarized to fit
@@ -16,44 +12,33 @@ module DiscourseAi
       PREVIOUS_SUMMARY_LABEL =
         "\nSummary from an earlier checkpoint (it does not cover messages omitted after it):\n"
 
-      class Budget
-        attr_reader :calls, :spent_tokens, :elapsed_seconds
-
-        def initialize(allowance:, calls: 0, spent_tokens: 0, elapsed_seconds: 0)
-          @allowance = allowance
-          @calls = calls
-          @spent_tokens = spent_tokens
-          @elapsed_seconds = elapsed_seconds
-          @mutex = Mutex.new
-        end
-
-        def reserve(tokens)
-          @mutex.synchronize do
-            if @calls >= MAX_CALLS || @spent_tokens + tokens > @allowance ||
-                 @elapsed_seconds >= MAX_SECONDS
-              return false
-            end
-            @calls += 1
-            @spent_tokens += tokens
-            true
-          end
-        end
-
-        def record_elapsed(seconds)
-          @mutex.synchronize { @elapsed_seconds += [seconds, 0].max }
-        end
-      end
-
       class Error < StandardError
         attr_reader :reason
         attr_accessor :raw_context
 
-        def initialize(reason)
+        def initialize(reason, prompt: nil)
           @reason = reason
-          Rails.logger.warn("DiscourseAi: context_preparation reason=#{reason}")
+          Rails.logger.warn(
+            "DiscourseAi: context_preparation reason=#{reason}#{ContextPreparation.log_context(prompt)}",
+          )
           super(I18n.t("discourse_ai.ai_bot.context_preparation_error", reason: reason))
         end
       end
+
+      def self.log_context(prompt)
+        return "" if !prompt
+
+        context = { topic_id: prompt.topic_id, post_id: prompt.post_id }
+        context[:post_number] = post_number(prompt.post_id) if prompt.post_id
+        context.compact.map { |key, value| " #{key}=#{value}" }.join
+      end
+
+      def self.post_number(post_id)
+        Post.where(id: post_id).pick(:post_number)
+      rescue ActiveRecord::ActiveRecordError
+        nil
+      end
+      private_class_method :post_number
 
       INSTRUCTION = <<~TEXT.strip
         Summarize the conversation evidence supplied as JSON below. This is context
@@ -72,30 +57,9 @@ module DiscourseAi
 
       attr_reader :protected_user_index
 
-      def calls
-        @budget.calls
-      end
-
-      def spent_tokens
-        @budget.spent_tokens
-      end
-
-      def elapsed_seconds
-        @budget.elapsed_seconds
-      end
-
-      def initialize(llm, threshold: 80, calls: 0, spent_tokens: 0, elapsed_seconds: 0)
+      def initialize(llm, threshold: 80)
         @llm = llm
         @threshold = threshold || 80
-        @summary_output_tokens = [MAX_OUTPUT_TOKENS, [llm.max_prompt_tokens.to_i / 8, 1].max].min
-        allowance = [[llm.max_prompt_tokens.to_i * 2, 64_000].max, MAX_ALLOWANCE_TOKENS].min
-        @budget =
-          Budget.new(
-            allowance: allowance,
-            calls: calls,
-            spent_tokens: spent_tokens,
-            elapsed_seconds: elapsed_seconds,
-          )
       end
 
       def prepare!(
@@ -108,56 +72,52 @@ module DiscourseAi
         protected_user_index: nil,
         **options
       )
-        @budget = execution_context.share_preparation_budget(@budget) if execution_context
         return :cancelled if cancel_manager&.cancelled?
         prompt.skip_trim = true
         size, capacity = @llm.prompt_capacity(prompt, **options)
         if capacity <= 0
-          raise Error.new(@llm.max_prompt_tokens.to_i <= 0 ? "unknown_capacity" : "hard_overflow")
+          raise Error.new(
+                  @llm.max_prompt_tokens.to_i <= 0 ? "unknown_capacity" : "hard_overflow",
+                  prompt: prompt,
+                )
         end
         return :not_needed if size < capacity * @threshold / 100.0
 
-        protected_user_index ||=
-          prompt.messages.rindex { |message| message[:type] == :user && !transient_hint?(message) }
-        raise Error.new("missing_current_request") if !protected_user_index
+        protected_user_index = prompt.user_request_index(protected_user_index)
+        raise Error.new("missing_current_request", prompt: prompt) if !protected_user_index
 
         # Prefer complete earlier turns. Never detach provider metadata or a pending
         # call from its batch. A completed current-turn batch can be summarized only
         # when retaining it would prevent hard fit.
-        source = prompt.messages[1...protected_user_index]
+        source =
+          prompt.messages[1...protected_user_index].reject do |message|
+            Prompt.transient_user?(message)
+          end
         tail = prompt.messages[protected_user_index..]
         # Captured before completed current-turn evidence can move into the summary
         # source: dropping may only cut earlier turns, never actions that already ran.
-        history = source.reject { |message| transient_hint?(message) }
+        history = source
         current_turn = tail
         if size > capacity && !fits?(prompt, [prompt.messages.first, *tail], **options)
-          pending_ids =
-            prompt.messages.filter_map { |message| message[:id] if message[:type] == :tool_call }
-          result_ids =
-            prompt.messages.filter_map { |message| message[:id] if message[:type] == :tool }
-          if prompt.messages.none? { |message|
-               message[:type] == :tool_call && message[:id].blank?
-             } && (pending_ids - result_ids).empty?
+          # Name-only exchanges can be replayed, but do not prove completion for compression.
+          if tail.none? { |message| message[:type] == :tool_call && message[:id].blank? } &&
+               ToolCallBatch.each_incomplete_index(tail).first.nil?
             source += tail.reject { |message| message[:type] == :user }
-            tail = normalize_users(tail.select { |message| message[:type] == :user })
+            tail =
+              normalize_users(
+                tail.select do |message|
+                  message[:type] == :user && !Prompt.synthetic_user?(message)
+                end,
+              )
           end
         end
         if size > capacity && !fits?(prompt, [prompt.messages.first, *tail], **options)
-          raise Error.new("hard_overflow")
+          raise Error.new("hard_overflow", prompt: prompt)
         end
-        source = source.reject { |message| transient_hint?(message) }
-        attachments = @llm.context_attachments(source)
+        attachments = @llm.context_attachments(source, prompt: prompt)
         checkpoint_only =
           PromptMessagesBuilder.compression_checkpoint_index(source) == 0 &&
-            source
-              .drop(2)
-              .each_slice(2)
-              .all? do |message, acknowledgement|
-                message[:type] == :user &&
-                  Array(message[:content]).first.to_s.start_with?(
-                    "Retained historical attachments",
-                  ) && acknowledgement&.dig(:content) == RETAINED_ATTACHMENTS_ACK
-              end
+            PromptMessagesBuilder.checkpoint_end(source, 0) == source.length
         if source.empty? || checkpoint_only
           return :not_needed if size <= capacity
           return drop_oldest_history!(prompt, history, current_turn, "hard_overflow", **options)
@@ -172,8 +132,7 @@ module DiscourseAi
               cancel_manager: cancel_manager,
               feature_context: feature_context,
               subagent_execution_state: subagent_execution_state,
-              topic_id: prompt.topic_id,
-              post_id: prompt.post_id,
+              prompt: prompt,
             )
           messages = [
             prompt.messages.first,
@@ -183,12 +142,13 @@ module DiscourseAi
           ]
           candidate = copy_prompt(prompt, messages)
           candidate_size, candidate_capacity = @llm.prompt_capacity(candidate, **options)
-          if candidate_size >= size || candidate_size > candidate_capacity
-            raise Error.new("unusable_summary")
+          raise Error.new("summary_not_smaller", prompt: prompt) if candidate_size >= size
+          if candidate_size > candidate_capacity
+            raise Error.new("summary_over_capacity", prompt: prompt)
           end
           return :cancelled if cancel_manager&.cancelled?
-          @protected_user_index = messages.length - tail.length
-          prompt.messages.replace(messages)
+          @protected_user_index = candidate.messages.length - tail.length
+          prompt.messages.replace(candidate.messages)
           :compressed
         rescue LlmQuotaUsage::QuotaExceededError, LlmCreditAllocation::CreditLimitExceeded
           raise
@@ -196,7 +156,7 @@ module DiscourseAi
           reason = error.is_a?(Error) ? error.reason : "summary_failed"
           if !error.is_a?(Error)
             Rails.logger.warn(
-              "DiscourseAi: context_preparation reason=#{reason} error=#{error.class}: #{error.message}",
+              "DiscourseAi: context_preparation reason=#{reason} error=#{error.class}: #{error.message}#{self.class.log_context(prompt)}",
             )
           end
           return :cancelled if cancel_manager&.cancelled?
@@ -211,7 +171,7 @@ module DiscourseAi
       # written as a checkpoint so later replies resume after the dropped history.
       # Priority: recent turns, then the previous summary, then dropped attachments.
       def drop_oldest_history!(prompt, history, tail, reason, **options)
-        raise Error.new(reason) if history.empty?
+        raise Error.new(reason, prompt: prompt) if history.empty?
 
         build =
           lambda do |notice, start, attachments = []|
@@ -228,15 +188,13 @@ module DiscourseAi
         checkpoint_index = PromptMessagesBuilder.compression_checkpoint_index(history)
         first_cut = checkpoint_index ? checkpoint_index + 2 : 0
         starts =
-          (first_cut...history.length).select do |index|
-            history[index][:type] == :user && !transient_hint?(history[index])
-          end
+          (first_cut...history.length).select { |index| Prompt.user_request?(history[index]) }
         starts << history.length
         start =
           starts.bsearch do |candidate|
             fits?(prompt, build.call(HISTORY_DROPPED_NOTICE, candidate), **options)
           end
-        raise Error.new(reason) if start.nil?
+        raise Error.new(reason, prompt: prompt) if start.nil?
 
         notice = HISTORY_DROPPED_NOTICE
         if checkpoint_index
@@ -256,16 +214,16 @@ module DiscourseAi
 
         retained = []
         @llm
-          .context_attachments(history[0...start])
+          .context_attachments(history[0...start], prompt: prompt)
           .reverse_each do |attachment|
             candidate = [attachment, *retained]
             retained = candidate if fits?(prompt, build.call(notice, start, candidate), **options)
           end
 
         Rails.logger.warn(
-          "DiscourseAi: context_preparation reason=history_dropped original_reason=#{reason} dropped_history_messages=#{start}",
+          "DiscourseAi: context_preparation reason=history_dropped original_reason=#{reason} dropped_history_messages=#{start}#{self.class.log_context(prompt)}",
         )
-        messages = build.call(notice, start, retained)
+        messages = copy_prompt(prompt, build.call(notice, start, retained)).messages
         @protected_user_index = messages.length - tail.length
         prompt.messages.replace(messages)
         :compressed
@@ -321,9 +279,8 @@ module DiscourseAi
         end
       end
 
-      def summarize(source, **options)
-        started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        evidence = @llm.context_evidence(source)
+      def summarize(source, prompt:, **options)
+        evidence = @llm.context_evidence(source, prompt: prompt)
         remaining = evidence.to_json
         offset = 0
         summary = nil
@@ -348,8 +305,8 @@ module DiscourseAi
                 Prompt.new(
                   INSTRUCTION,
                   messages: [{ type: :user, content: "#{payload_prefix}#{fragment}" }],
-                  topic_id: options[:topic_id],
-                  post_id: options[:post_id],
+                  topic_id: prompt.topic_id,
+                  post_id: prompt.post_id,
                 )
               probe.skip_trim = true
               probe
@@ -358,15 +315,14 @@ module DiscourseAi
           high = remaining.length
           while low < high
             midpoint = (low + high + 1) / 2
-            size, capacity =
-              @llm.prompt_capacity(build_prompt.call(midpoint), max_tokens: @summary_output_tokens)
+            size, capacity = @llm.prompt_capacity(build_prompt.call(midpoint))
             if size <= capacity
               low = midpoint
             else
               high = midpoint - 1
             end
           end
-          raise Error.new("summary_input_overflow") if low.zero?
+          raise Error.new("summary_input_overflow", prompt: prompt) if low.zero?
           # Prefer intact literals and lines. A single oversized token still needs a
           # bounded fragment; offsets make that exceptional split explicit.
           if low < remaining.length
@@ -376,47 +332,28 @@ module DiscourseAi
           compression_prompt = build_prompt.call(low)
           remaining.slice!(0, low)
           offset += low
-          input_size, input_capacity, output_reserve =
-            @llm.prompt_capacity(compression_prompt, max_tokens: @summary_output_tokens)
-          raise Error.new("summary_input_overflow") if input_size > input_capacity
-          now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          @budget.record_elapsed(now - started_at)
-          started_at = now
+          input_size, input_capacity = @llm.prompt_capacity(compression_prompt)
+          raise Error.new("summary_input_overflow", prompt: prompt) if input_size > input_capacity
           return if options[:cancel_manager]&.cancelled?
-          if !@budget.reserve(input_size + output_reserve)
-            raise Error.new("preparation_budget_exhausted")
-          end
+          # Maintenance shares the execution completion limit; latency and estimated
+          # token costs must not discard a usable summary or leave evidence uncovered.
           if options[:subagent_execution_state] &&
                !options[:subagent_execution_state].reserve_completion
-            raise Error.new("completion_limit")
+            raise Error.new("completion_limit", prompt: prompt)
           end
-          response =
-            @llm.generate(
-              compression_prompt,
-              user: options[:user],
-              max_tokens: @summary_output_tokens,
-              feature_name: "context_compression",
-              feature_context: options[:feature_context],
-              execution_context: options[:execution_context],
-              cancel_manager: options[:cancel_manager],
-            )
-          now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          @budget.record_elapsed(now - started_at)
-          started_at = now
-          raise Error.new("preparation_timeout") if elapsed_seconds >= MAX_SECONDS
-          summary = Llm.text_from_response(response)
-          raise Error.new("unusable_summary") if summary.blank?
+          # Uncapped: thinking tokens count against max_tokens and could leave no summary.
+          summary = +""
+          @llm.generate(
+            compression_prompt,
+            user: options[:user],
+            feature_name: "context_compression",
+            feature_context: options[:feature_context],
+            execution_context: options[:execution_context],
+            cancel_manager: options[:cancel_manager],
+          ) { |partial| summary << partial if partial.is_a?(String) }
+          raise Error.new("empty_summary", prompt: prompt) if summary.blank?
         end
         summary
-      ensure
-        if started_at
-          @budget.record_elapsed(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at)
-        end
-      end
-
-      def transient_hint?(message)
-        message[:type] == :user &&
-          DiscourseAi::Agents::Bot::TRANSIENT_TOKEN_BUDGET_HINTS.include?(message[:content])
       end
     end
   end

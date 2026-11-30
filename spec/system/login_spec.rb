@@ -131,12 +131,15 @@ shared_examples "login scenarios" do
   context "when login is required" do
     before { SiteSetting.login_required = true }
 
-    it "cannot browse annonymously" do
+    it "keeps topics private until the user logs in" do
       visit "/"
 
       screenshot_marker(label: "login-required")
       expect(page).to have_css(".login-welcome")
       expect(page).to have_css(".site-logo")
+      expect(page.body).not_to include(topic.title)
+      expect(page.body).not_to include(topic2.title)
+
       find(".login-welcome .login-button").click
 
       screenshot_marker(label: "login-form")
@@ -172,15 +175,6 @@ shared_examples "login scenarios" do
       login_form.fill(username: "john", password: "supersecurepassword").click_login
 
       expect(page).to have_current_path("/new-topic?category_id=#{category.id}")
-    end
-
-    it "does not leak topics" do
-      visit "/"
-
-      expect(page).to have_css(".login-welcome")
-
-      expect(page.body).not_to include(topic.title)
-      expect(page.body).not_to include(topic2.title)
     end
 
     it "does not leak category metadata if homepage is /categories" do
@@ -417,22 +411,7 @@ shared_examples "login scenarios" do
       expect(reset_password_page).to have_logged_in_user
     end
 
-    it "can reset password with TOTP" do
-      login_form.open.fill_username("john").forgot_password
-      find("button.forgot-password-reset").click
-
-      reset_password_link = wait_for_email_link(user, :reset_password)
-      visit reset_password_link
-      totp = ROTP::TOTP.new(user_second_factor.data).now
-      find(".second-factor-token-input").fill_in(with: totp)
-      find(".password-reset .btn-primary").click
-      find("#new-account-password").fill_in(with: "newsuperpassword")
-      find(".change-password-form .btn-primary").click
-
-      expect(page).to have_css(".header-dropdown-toggle.current-user")
-    end
-
-    it "shows error correctly when TOTP code is invalid" do
+    it "lets the user retry an invalid TOTP code and reset their password" do
       login_form.open.fill_username("john").forgot_password
       find("button.forgot-password-reset").click
 
@@ -446,6 +425,14 @@ shared_examples "login scenarios" do
         text: "Invalid authentication code. Each code can only be used once.",
       )
       expect(page).to have_css(".second-factor-token-input")
+
+      totp = ROTP::TOTP.new(user_second_factor.data).now
+      find(".second-factor-token-input").fill_in(with: totp)
+      find(".password-reset .btn-primary").click
+      find("#new-account-password").fill_in(with: "newsuperpassword")
+      find(".change-password-form .btn-primary").click
+
+      expect(page).to have_css(".header-dropdown-toggle.current-user")
     end
 
     it "can reset password with a backup code" do
@@ -472,5 +459,68 @@ describe "Login" do
 
   context "when mobile", mobile: true do
     include_examples "login scenarios"
+  end
+end
+
+RSpec.describe "System test sign-in navigation" do
+  fab!(:user)
+  fab!(:admin)
+  fab!(:inactive) { Fabricate(:user, active: false) }
+
+  def sign_in_path(user)
+    "/session/#{user.encoded_username}/become.json?redirect=false"
+  end
+
+  it "uses the app response, updates the browser session and adds an entry to history" do
+    visit "/about"
+    sign_in(user)
+
+    expect(page).to have_current_path(sign_in_path(user))
+    expect(page.status_code).to eq(200)
+    expect(page).to have_text("Signed in to #{user.username} successfully")
+
+    page.go_back
+    expect(page).to have_current_path("/about")
+    expect(page).to have_css("#main.ember-application")
+
+    visit "/"
+    expect(
+      page.evaluate_script("require('discourse/models/user').default.current().username"),
+    ).to eq(user.username)
+
+    sign_in(admin)
+    visit "/"
+    expect(
+      page.evaluate_script("require('discourse/models/user').default.current().username"),
+    ).to eq(admin.username)
+  end
+
+  it "reports a failed sign-in as such, despite the page still navigating" do
+    expect { sign_in(inactive) }.to raise_error(
+      RSpec::Expectations::ExpectationNotMetError,
+      /is not active/,
+    )
+
+    expect(page).to have_current_path(sign_in_path(inactive))
+    expect(page.status_code).to eq(403)
+    expect(page).to have_text("User #{inactive.username} is not active")
+  end
+
+  it "handles a URL-encoded username without changing the real document" do
+    SiteSetting.external_system_avatars_url = "https://avatars.example.com/{username}.png"
+    SiteSetting.unicode_usernames = true
+    unicode_user = Fabricate(:user, username: "mañana")
+
+    sign_in(unicode_user)
+
+    expect(page).to have_current_path(sign_in_path(unicode_user))
+    expect(page).to have_text("Signed in to mañana successfully")
+  end
+
+  it "keeps the normal Ember check on a visit that redirects" do
+    visit "/session/#{user.encoded_username}/become.json"
+
+    expect(page).to have_current_path("/")
+    expect(page).to have_css("#main.ember-application")
   end
 end

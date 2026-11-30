@@ -39,12 +39,21 @@ fr:
             delete: "Supprimer"
         multi_select:
           title: "Sélection multiple"
+        reorderable_list:
+          policies_pinned: "Épinglé"
+          policies_required: "Requis"
+          table_field: "Champ"
+          table_type: "Type"
+          cross_list_primary: "Principal"
         toasts:
           title: "Toasts"
         font_scale:
           title: "Système de polices"
         colors:
           title: "Couleurs"
+        design_variables:
+          type: "Type"
+          default: "Par défaut"
         dialog:
           title: "Boîte de dialogue"
         icons:

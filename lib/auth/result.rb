@@ -17,7 +17,6 @@ class Auth::Result
     admin_not_allowed_from_ip_address
     skip_email_validation
     destination_url
-    omniauth_disallow_totp
     failed
     failed_reason
     failed_code
@@ -85,7 +84,13 @@ class Auth::Result
     change_made = false
     if (SiteSetting.auth_overrides_username? || overrides_username) &&
          (resolved_username = resolve_username).present?
-      change_made = UsernameChanger.override(user, resolved_username)
+      if user.new_record?
+        user.username = resolved_username
+        change_made = true
+      else
+        user.username = user.username_in_database
+        change_made = UsernameChanger.override(user, resolved_username)
+      end
     end
 
     if (
@@ -150,10 +155,6 @@ class Auth::Result
 
     return { suspended: true, suspended_message: user.suspended_message } if user&.suspended?
 
-    if omniauth_disallow_totp
-      return { omniauth_disallow_totp: !!omniauth_disallow_totp, email: email }
-    end
-
     if user
       result = {
         authenticated: !!authenticated,
@@ -215,7 +216,7 @@ class Auth::Result
 
     UserNameSuggester.suggest(
       *username_suggester_attributes,
-      current_username: user&.username,
+      current_username: user&.username_in_database,
       allow_generic_fallback: false,
     )
   end

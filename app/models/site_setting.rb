@@ -172,6 +172,24 @@ class SiteSetting < ActiveRecord::Base
   end
   private_class_method :dangling_category?
 
+  def self.allow_user_locale(_scoped_to = nil)
+    allowed_user_locales.present?
+  end
+
+  def self.allow_user_locale?(_scoped_to = nil)
+    allow_user_locale
+  end
+
+  def self.allowed_user_locale_values(
+    value = allowed_user_locales,
+    default_locale: self.default_locale
+  )
+    return [default_locale] if value.blank?
+    return LocaleSiteSetting.supported_locales if value == "all"
+
+    (value.split("|") << default_locale).uniq
+  end
+
   def self.available_locales
     LocaleSiteSetting.values.to_json
   end
@@ -249,7 +267,7 @@ class SiteSetting < ActiveRecord::Base
     return true if setting.blank?
 
     host = URI.parse(src).host
-    !setting.split("|").include?(host)
+    !HostnameNormalizer.any_equivalent?(host, setting.split("|"))
   rescue URI::Error
     true
   end
@@ -394,6 +412,18 @@ class SiteSetting < ActiveRecord::Base
     invite_code.present?
   end
   client_settings << :require_invite_code
+
+  def self.site_logo_dimensions
+    %i[logo logo_dark logo_small logo_small_dark mobile_logo mobile_logo_dark].each_with_object(
+      {},
+    ) do |name, dimensions|
+      upload = public_send(name)
+      if upload && upload.width.to_i > 0 && upload.height.to_i > 0
+        dimensions[full_cdn_url(upload.url)] = { width: upload.width, height: upload.height }
+      end
+    end
+  end
+  client_settings << :site_logo_dimensions
 
   %i[
     site_logo_url

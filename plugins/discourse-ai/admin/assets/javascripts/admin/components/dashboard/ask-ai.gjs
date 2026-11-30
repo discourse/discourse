@@ -4,9 +4,8 @@ import DashboardSection from "discourse/admin/components/dashboard/section";
 import Report from "discourse/admin/models/report";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import getURL from "discourse/lib/get-url";
-import { or } from "discourse/truth-helpers";
 import I18n, { i18n } from "discourse-i18n";
-import AskAiReports from "./ask-ai-reports";
+import AskAiReports from "./ask-ai-reports.gjs";
 
 const copy = (key) => i18n(`admin.dashboard.ask_ai.${key}`);
 const count = (value) => I18n.toNumber(value, { precision: 0 });
@@ -117,6 +116,15 @@ export default class AskAiDashboard extends Component {
                 <dt class="db-section__metric-label">{{copy "askers"}}</dt>
                 <dd class="db-section__metric-number">{{count
                     @data.askers
+                  }}</dd>
+              </div>
+              <div
+                class="db-section__metric ask-ai-dashboard__metric"
+                data-metric="cache-hits"
+              >
+                <dt class="db-section__metric-label">{{copy "cache_hits"}}</dt>
+                <dd class="db-section__metric-number">{{count
+                    (or @data.cache_hits 0)
                   }}</dd>
               </div>
               <div

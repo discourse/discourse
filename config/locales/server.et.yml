@@ -16,10 +16,12 @@ et:
       location: "Asukoht"
   mcp:
     errors:
+      category_not_found: "Kategooriat ei leitud"
       draft_too_long: "Mustand on liiga pikk"
       topic_not_found: "Teemat ei leitud"
     oauth:
       approve: "Autoriseeri"
+      cancel: "Loobu"
   llms_txt:
     sections:
       optional: "Valikuline"
@@ -479,6 +481,8 @@ et:
     already_done: "Vabandust, see konto kinnitamise link ei kehti enam. Äkki on Teie konto juba aktiveeritud?"
     approval_required: "Enne, kui saate foorumit kasutada, peab moderaator Teie uue konto käsitsi kinnitama. Konto kinnitamise kohta tuleb teade meilile."
     missing_session: "Me ei saa kontrollida kas Teie konto on loodud, palun kontrolli et brauseris oleks küpsised lubatud."
+    admin_confirm:
+      cancel: "Loobu"
   reviewable_score_types:
     needs_approval:
       title: "Vajab kinnitust"
@@ -863,6 +867,8 @@ et:
     suppress_overlapping_tags_in_list: "Ära näita silti, kui see ühtib täpselt sõnaga teema päses"
     errors:
       invalid_integer: "Väärtuseks peab olema täisarv."
+    keywords:
+      company_url: "veebileht"
   search:
     within_post: "postituse nr%{post_number} tegi %{username}"
     types:
@@ -1115,6 +1121,8 @@ et:
   design_wizard:
     palette_pairs:
       default: "Vaikimisi"
+      neutral: "Neutraalne"
+      summer: "Suvi"
   wizard:
     title: "Discourse sätted"
     step:
@@ -1128,13 +1136,24 @@ et:
               private:
                 label: "Privaatne"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "Iga päev"
+        ordinals:
+          last: "viimane"
+        weekdays:
+          monday: "Esmaspäev"
     google_meet:
       meeting_code: "Kood:"
     github:
+      header:
+        success: "Korras"
       closed: "suletud"
-      status_date:
-        approved: "heakskiidetud"
-        closed: "suletud"
+      pr_status:
+        draft: "Mustand"
+        open: "Ava"
+        approved: "Heakskiidetud"
+        closed: "Suletud"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} mainis Sind teemas "%{topic}" - %{site_title}'
@@ -1159,6 +1178,10 @@ et:
         one: "%{count} sekund"
         other: "%{count} sekundit"
     actions:
+      answer_yes:
+        title: "Jah"
+      answer_no:
+        title: "Ei"
       agree:
         title: "Jah"
       delete:
@@ -1178,6 +1201,8 @@ et:
         title: "Jah"
       approve_post:
         title: "Jah"
+      deny_and_delete_post:
+        complete: "Postitus kustutatud."
       approve_post_closed:
         title: "Jah"
       reject_post_bundle:

@@ -37,15 +37,18 @@ describe FinalDestination::HTTP do
 
   # A minimal HTTP server on `bind`:<ephemeral> that answers every request with "hi".
   def with_http_server(bind = "127.0.0.1")
+    started = Queue.new
     server =
       WEBrick::HTTPServer.new(
         BindAddress: bind,
         Port: 0,
         Logger: WEBrick::Log.new(File::NULL),
         AccessLog: [],
+        StartCallback: -> { started << true },
       )
     server.mount_proc("/") { |_req, res| res.body = "hi" }
     thread = Thread.new { server.start }
+    started.pop
     yield server.config[:Port]
   ensure
     server&.shutdown
@@ -264,6 +267,38 @@ describe FinalDestination::HTTP do
     end
   end
 
+  describe "#total_timeout" do
+    it "stops reading a response that trickles in past the deadline" do
+      server = TCPServer.new("127.0.0.1", 0)
+      trickler =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\n")
+          50.times do
+            client.write("X")
+            sleep 0.1
+          end
+        rescue IOError, SystemCallError
+        ensure
+          client&.close
+        end
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.read_timeout = 2
+      http.total_timeout = 0.5
+
+      duration =
+        elapsed { expect { http.start { |h| h.get("/") } }.to raise_error(Net::ReadTimeout) }
+
+      expect(duration).to be < 2
+    ensure
+      trickler&.kill
+      server&.close
+    end
+  end
+
   describe "argument validation" do
     it "rejects a nil address" do
       expect { FinalDestination::HTTP.start(nil) {} }.to raise_error(ArgumentError)
@@ -271,6 +306,30 @@ describe FinalDestination::HTTP do
 
     it "rejects an empty address" do
       expect { FinalDestination::HTTP.start("") {} }.to raise_error(ArgumentError)
+    end
+  end
+
+  describe "certificate verification" do
+    subject(:http) { FinalDestination::HTTP.new("example.com", 443) }
+
+    it "refuses to disable it" do
+      expect { http.verify_mode = OpenSSL::SSL::VERIFY_NONE }.to raise_error(ArgumentError)
+      expect { http.verify_hostname = false }.to raise_error(ArgumentError)
+    end
+
+    it "accepts verifying modes" do
+      http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+      http.verify_hostname = true
+
+      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+      expect(http.verify_hostname).to eq(true)
+    end
+
+    it "can be disabled with an explicit opt-in" do
+      http.allow_unverified_tls = true
+      http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+
+      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_NONE)
     end
   end
 end

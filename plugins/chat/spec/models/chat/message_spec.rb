@@ -233,6 +233,72 @@ describe Chat::Message do
     end
   end
 
+  describe ".excluding_deleted_threads" do
+    fab!(:threading_channel) { Fabricate(:chat_channel, threading_enabled: true) }
+    fab!(:original_message) do
+      Fabricate(:chat_message, chat_channel: threading_channel, message: "original message")
+    end
+    fab!(:thread) do
+      Fabricate(:chat_thread, channel: threading_channel, original_message: original_message)
+    end
+    fab!(:reply) do
+      Fabricate(
+        :chat_message,
+        chat_channel: threading_channel,
+        thread: thread,
+        message: "reply message",
+      )
+    end
+
+    it "keeps the reply while the original message is visible" do
+      expect(described_class.excluding_deleted_threads).to include(reply)
+    end
+
+    it "excludes the reply when the original message is trashed" do
+      original_message.trash!
+
+      expect(described_class.excluding_deleted_threads).not_to include(reply)
+    end
+
+    it "includes the reply again once the original message is recovered" do
+      original_message.trash!
+      original_message.recover!
+
+      expect(described_class.excluding_deleted_threads).to include(reply)
+    end
+
+    it "excludes the reply when the original message was purged" do
+      original_message.destroy!
+
+      expect(described_class.excluding_deleted_threads).not_to include(reply)
+    end
+
+    it "excludes replies of forced threads in a channel with threading disabled" do
+      channel = Fabricate(:chat_channel)
+      original = Fabricate(:chat_message, chat_channel: channel)
+      forced_thread =
+        Fabricate(:chat_thread, channel: channel, original_message: original, force: true)
+      forced_reply = Fabricate(:chat_message, chat_channel: channel, thread: forced_thread)
+      original.trash!
+
+      expect(described_class.excluding_deleted_threads).not_to include(forced_reply)
+    end
+
+    it "keeps replies in a channel with threading disabled" do
+      channel = Fabricate(:chat_channel)
+      original = Fabricate(:chat_message, chat_channel: channel)
+      inline_thread = Fabricate(:chat_thread, channel: channel, original_message: original)
+      inline_reply = Fabricate(:chat_message, chat_channel: channel, thread: inline_thread)
+      original.trash!
+
+      expect(described_class.excluding_deleted_threads).to include(inline_reply)
+    end
+
+    it "keeps messages that are not in a thread" do
+      expect(described_class.excluding_deleted_threads).to include(original_message)
+    end
+  end
+
   describe "#cook" do
     fab!(:editor, :user)
 
@@ -244,6 +310,15 @@ describe Chat::Message do
       expect(message.cooked).to match_html(
         %(<p><em class="chat-message-action">#{message.user.username} waves</em></p>),
       )
+    end
+
+    it "does not resolve a hashtag the author cannot see when the last editor can" do
+      category = Fabricate(:private_category, group: Fabricate(:group), name: "Secret Plans")
+      message.message = "##{category.slug}"
+      message.last_editor = Fabricate(:admin)
+      message.cook
+
+      expect(message.cooked).not_to include(category.name)
     end
   end
 
@@ -541,14 +616,14 @@ describe Chat::Message do
         <div class="chat-transcript-messages">
         <p>this is the first message</p></div>
         </div>
-        <div class="chat-transcript chat-transcript-chained" data-message-id="#{msg2.id}" data-username="otherbbcodeuser" data-datetime="#{msg2.created_at.iso8601}" data-chained="true">
+        <div class="chat-transcript chat-transcript-chained" data-message-id="#{msg2.id}" data-username="otherbbcodeuser" data-datetime="#{msg2.created_at.iso8601}" data-chained="true" data-channel-id="#{chat_channel.id}">
         <div class="chat-transcript-user">
         <div class="chat-transcript-user-avatar">
         <img alt="" width="24" height="24" src="#{avatar_src2}" class="avatar"></div>
         <div class="chat-transcript-username">
         otherbbcodeuser</div>
         <div class="chat-transcript-datetime">
-        <span title="#{msg2.created_at.iso8601}"></span></div>
+        <a href="/chat/c/-/#{chat_channel.id}/#{msg2.id}" title="#{msg2.created_at.iso8601}"></a></div>
         </div>
         <div class="chat-transcript-messages">
         <p>and another cool one</p></div>
@@ -606,6 +681,16 @@ describe Chat::Message do
     end
 
     it "supports onebox markdown plugin" do
+      cooked = described_class.cook("https://www.example.com")
+
+      expect(cooked).to eq(
+        "<p><a href=\"https://www.example.com\" class=\"onebox\" target=\"_blank\" rel=\"noopener nofollow ugc\">https://www.example.com</a></p>",
+      )
+    end
+
+    it "ignores max_oneboxes_per_post" do
+      SiteSetting.max_oneboxes_per_post = 0
+
       cooked = described_class.cook("https://www.example.com")
 
       expect(cooked).to eq(

@@ -19,7 +19,7 @@ RSpec.describe UpcomingChanges::List do
             impact_type: "other",
             impact_role: "developers",
           },
-          allow_user_locale: {
+          allow_uncategorized_topics: {
             impact: "feature,all_members",
             status: :beta,
             impact_type: "feature",
@@ -33,6 +33,66 @@ RSpec.describe UpcomingChanges::List do
       let(:guardian) { Guardian.new }
 
       it { is_expected.to fail_a_policy(:current_user_is_admin) }
+    end
+
+    context "when a permanent change has stored group restrictions" do
+      before do
+        mock_upcoming_change_metadata(
+          enable_upload_debug_mode: {
+            impact: "other,developers",
+            status: :permanent,
+            impact_type: "other",
+            impact_role: "developers",
+            allow_enabled_for: [:staff],
+          },
+        )
+        SiteSetting.enable_upload_debug_mode = true
+        Fabricate(
+          :site_setting_group,
+          name: "enable_upload_debug_mode",
+          group_ids: Group::AUTO_GROUPS[:staff].to_s,
+        )
+      end
+
+      it "lists the change as enabled for everyone without groups" do
+        expect(result).to run_successfully
+        setting =
+          result.upcoming_changes.find { |change| change[:setting] == :enable_upload_debug_mode }
+
+        expect(setting[:upcoming_change][:enabled_for]).to eq("everyone")
+        expect(setting[:groups]).to be_nil
+      end
+    end
+
+    context "when a change uses a linked group setting" do
+      before do
+        mock_upcoming_change_metadata(
+          enable_upload_debug_mode: {
+            status: :experimental,
+            group_setting: :hidden_post_visible_groups,
+          },
+        )
+        Fabricate(:site_setting_group, name: "enable_upload_debug_mode", group_ids: "3")
+      end
+
+      it "lists the linked default audience and metadata rather than stale opt-in groups" do
+        expect(result).to run_successfully
+        setting =
+          result.upcoming_changes.find { |change| change[:setting] == :enable_upload_debug_mode }
+
+        expect(setting[:groups].split(",")).to contain_exactly(
+          "admins",
+          "moderators",
+          "trust_level_4",
+        )
+        expect(setting[:group_setting]).to include(
+          setting: :hidden_post_visible_groups,
+          value: SiteSetting.hidden_post_visible_groups,
+          mandatory_values: "1|2",
+          disallowed_groups: "4",
+        )
+        expect(setting[:group_setting]).to have_key(:requires_confirmation)
+      end
     end
 
     context "when everything's ok" do
@@ -87,6 +147,52 @@ RSpec.describe UpcomingChanges::List do
         expect(mock_setting[:groups]).to eq("trust_level_0,trust_level_1")
       end
 
+      describe "status_changed_at" do
+        before do
+          freeze_time
+
+          UpcomingChangeEvent.create!(
+            event_type: :status_changed,
+            upcoming_change_name: "enable_upload_debug_mode",
+            created_at: 2.weeks.ago,
+          )
+          UpcomingChangeEvent.create!(
+            event_type: :status_changed,
+            upcoming_change_name: "enable_upload_debug_mode",
+            created_at: 1.day.ago,
+          )
+          UpcomingChangeEvent.create!(
+            event_type: :manual_opt_in,
+            upcoming_change_name: "enable_upload_debug_mode",
+            created_at: 1.hour.ago,
+          )
+        end
+
+        it "includes the most recent status change time" do
+          mock_setting =
+            result.upcoming_changes.find { |change| change[:setting] == :enable_upload_debug_mode }
+
+          expect(mock_setting[:upcoming_change][:status_changed_at]).to eq_time(1.day.ago)
+        end
+
+        it "is nil for changes without a status change event" do
+          mock_setting =
+            result.upcoming_changes.find do |change|
+              change[:setting] == :allow_uncategorized_topics
+            end
+
+          expect(mock_setting[:upcoming_change][:status_changed_at]).to be_nil
+        end
+
+        it "does not write the time into the shared upcoming change metadata" do
+          result
+
+          expect(SiteSetting.upcoming_change_metadata[:enable_upload_debug_mode]).not_to have_key(
+            :status_changed_at,
+          )
+        end
+      end
+
       describe "overriding defaults setting" do
         context "when an upcoming_change_default_override points to the change" do
           before do
@@ -109,7 +215,7 @@ RSpec.describe UpcomingChanges::List do
 
         it "returns false for overriding_defaults when no upcoming_change_default_override points to the change" do
           results = result.upcoming_changes
-          mock_setting = results.find { |change| change[:setting] == :allow_user_locale }
+          mock_setting = results.find { |change| change[:setting] == :allow_uncategorized_topics }
           expect(mock_setting[:overriding_defaults]).to eq(false)
         end
       end
@@ -120,7 +226,7 @@ RSpec.describe UpcomingChanges::List do
           # enable_upload_debug_mode must be re-mocked here.
           mock_upcoming_change_metadata(
             {
-              set_locale_from_cookie: {
+              show_preview_for_form_templates: {
                 impact: "feature,all_members",
                 status: :experimental,
                 impact_type: "feature",
@@ -138,26 +244,29 @@ RSpec.describe UpcomingChanges::List do
 
         it "includes the settings the change depends on and their humanized names" do
           results = result.upcoming_changes
-          mock_setting = results.find { |change| change[:setting] == :set_locale_from_cookie }
+          mock_setting =
+            results.find { |change| change[:setting] == :show_preview_for_form_templates }
 
-          expect(mock_setting[:depends_on]).to eq([:allow_user_locale])
-          expect(mock_setting[:depends_on_humanized_names]).to eq(["Allow user locale"])
+          expect(mock_setting[:depends_on]).to eq([:enable_form_templates])
+          expect(mock_setting[:depends_on_humanized_names]).to eq(["Enable form templates"])
         end
 
         it "includes depends_on_met as false when a dependency is not enabled" do
-          SiteSetting.allow_user_locale = false
+          SiteSetting.enable_form_templates = false
 
           results = result.upcoming_changes
-          mock_setting = results.find { |change| change[:setting] == :set_locale_from_cookie }
+          mock_setting =
+            results.find { |change| change[:setting] == :show_preview_for_form_templates }
 
           expect(mock_setting[:depends_on_met]).to eq(false)
         end
 
         it "includes depends_on_met as true when all dependencies are enabled" do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.enable_form_templates = true
 
           results = result.upcoming_changes
-          mock_setting = results.find { |change| change[:setting] == :set_locale_from_cookie }
+          mock_setting =
+            results.find { |change| change[:setting] == :show_preview_for_form_templates }
 
           expect(mock_setting[:depends_on_met]).to eq(true)
         end
@@ -286,7 +395,9 @@ RSpec.describe UpcomingChanges::List do
             expect(
               results.find { |change| change[:setting] == :enable_upload_debug_mode },
             ).not_to be_present
-            expect(results.find { |change| change[:setting] == :allow_user_locale }).to be_present
+            expect(
+              results.find { |change| change[:setting] == :allow_uncategorized_topics },
+            ).to be_present
           end
         end
       end

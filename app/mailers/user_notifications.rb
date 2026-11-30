@@ -65,11 +65,19 @@ class UserNotifications < ActionMailer::Base
 
   def signup_after_reject(user, opts = {})
     locale = user_locale(user)
+    reason = opts[:reject_reason]
+    reason_line =
+      if reason.present?
+        I18n.t("user_notifications.signup_after_reject.reason_line", locale:, reason:)
+      end
+
     build_email(
       user.email,
       template: "user_notifications.signup_after_reject",
-      locale: locale,
-      reject_reason: opts[:reject_reason],
+      **Dsa::AppealInstructions.message_options,
+      locale:,
+      reason_line:,
+      reject_reason: reason,
       recipient_user: user,
     )
   end
@@ -168,32 +176,6 @@ class UserNotifications < ActionMailer::Base
     )
   end
 
-  def account_silenced(user, opts = nil)
-    opts ||= {}
-
-    return unless user_history = opts[:user_history]
-
-    if user.silenced_forever?
-      build_email(
-        user.email,
-        template: "user_notifications.account_silenced_forever",
-        locale: user_locale(user),
-        reason: user_history.details,
-        recipient_user: user,
-      )
-    else
-      silenced_till = user.silenced_till.in_time_zone(user.user_option.timezone.presence || "UTC")
-      build_email(
-        user.email,
-        template: "user_notifications.account_silenced",
-        locale: user_locale(user),
-        reason: user_history.details,
-        silenced_till: I18n.l(silenced_till, format: :long),
-        recipient_user: user,
-      )
-    end
-  end
-
   def account_deleted(email, reviewable)
     post_action_type_view = PostActionTypeView.new
     post_action_type_id = reviewable.reviewable_scores.first&.reviewable_score_type
@@ -208,7 +190,12 @@ class UserNotifications < ActionMailer::Base
 
     flag_reason ||= I18n.t("flag_reasons.spam")
 
-    build_email(email, template: "user_notifications.account_deleted", flag_reason: flag_reason)
+    build_email(
+      email,
+      template: "user_notifications.account_deleted",
+      **Dsa::AppealInstructions.message_options,
+      flag_reason: flag_reason,
+    )
   end
 
   def account_suspended(user, opts = nil)
@@ -216,22 +203,35 @@ class UserNotifications < ActionMailer::Base
 
     return unless user_history = opts[:user_history]
 
+    locale = user_locale(user)
+
     if user.suspended_forever?
       build_email(
         user.email,
         template: "user_notifications.account_suspended_forever",
-        locale: user_locale(user),
+        **Dsa::AppealInstructions.message_options,
+        locale:,
         reason: user_history.details,
         recipient_user: user,
       )
     else
-      suspended_till = user.suspended_till.in_time_zone(user.user_option.timezone.presence || "UTC")
+      timezone =
+        ActiveSupport::TimeZone[user.user_option.timezone.presence || "UTC"] ||
+          ActiveSupport::TimeZone["UTC"]
+      suspended_till = user.suspended_till.in_time_zone(timezone)
       build_email(
         user.email,
         template: "user_notifications.account_suspended",
-        locale: user_locale(user),
+        **Dsa::AppealInstructions.message_options,
+        locale:,
         reason: user_history.details,
-        suspended_till: I18n.l(suspended_till, format: :long),
+        suspended_till:
+          I18n.t(
+            "user_notifications.account_suspended.date_with_timezone",
+            locale:,
+            date: I18n.l(suspended_till, format: :long, locale:),
+            offset: suspended_till.formatted_offset,
+          ),
         recipient_user: user,
       )
     end
@@ -345,7 +345,7 @@ class UserNotifications < ActionMailer::Base
         @excerpts = {}
 
         @popular_topics.each do |t|
-          next if t.first_post.blank?
+          next if t.first_post.blank? || t.first_post.hidden?
           @excerpts[t.first_post.id] = email_excerpt(digest_post_cooked(t.first_post), t.first_post)
         end
 
@@ -588,7 +588,7 @@ class UserNotifications < ActionMailer::Base
     end
 
     allowed_post_types = [Post.types[:regular]]
-    allowed_post_types << Post.types[:whisper] if topic_user.try(:user).try(:staff?)
+    allowed_post_types << Post.types[:whisper] if user.whisperer?
 
     context_posts =
       Post
@@ -818,14 +818,29 @@ class UserNotifications < ActionMailer::Base
           invite_template,
           username: username,
           group_name: group_name,
-          topic_title: ERB::Util.html_escape(gsub_emoji_to_unicode(title)),
+          topic_title: "%{topic_title}",
           topic_excerpt: topic_excerpt,
           site_title: SiteSetting.title,
           site_description: SiteSetting.site_description,
           topic_url: topic_url,
         )
 
-      html = PrettyText.cook(message, sanitize: false).html_safe
+      # the title is substituted after cooking so it always renders as literal
+      # text and can never alter the template's Markdown structure
+      topic_title_text = gsub_emoji_to_unicode(title).to_s
+      html =
+        PrettyText
+          .cook(message, sanitize: false)
+          .gsub("%{topic_title}") { ERB::Util.html_escape(topic_title_text) }
+          .html_safe
+      # Customized bodies cook both %{message} and %{topic_title} as Markdown.
+      # Keep the subject unchanged, but use the same escaped title in both body values.
+      if translation_override_exists
+        body_topic_title =
+          topic_title_text.gsub(/[!"\#$%&'()*+,\-.\/:;<=>?@\[\]\\^_`{|}~]/) { |char| "\\#{char}" }
+        topic_title_text = ERB::Util.html_escape(body_topic_title)
+      end
+      message = message.gsub("%{topic_title}") { topic_title_text }
     else
       reached_limit = SiteSetting.max_emails_per_day_per_user > 0
       reached_limit &&=
@@ -902,6 +917,7 @@ class UserNotifications < ActionMailer::Base
       locale: locale,
     }
 
+    email_opts[:body_topic_title] = body_topic_title if body_topic_title
     email_opts[:recipient_user] = user
     email_opts[:html_override] = html unless translation_override_exists
 
@@ -916,10 +932,20 @@ class UserNotifications < ActionMailer::Base
   def self.participants(post, recipient_user, reveal_staged_email: false)
     list = []
 
-    allowed_groups = post.topic.allowed_groups.order("user_count DESC")
+    allowed_groups = post.topic.allowed_groups
+    members_visible_group_ids =
+      allowed_groups.members_visible_groups(recipient_user).unscope(:order).pluck(:id)
+    allowed_groups =
+      if members_visible_group_ids.size == allowed_groups.count
+        allowed_groups.order("user_count DESC")
+      else
+        allowed_groups.order(:name)
+      end
 
     allowed_groups.each do |g|
-      list.push("[#{g.name_full_preferred} (#{g.user_count})](#{g.full_url})")
+      group_name = Email::MessageBuilder.escape_markdown(g.name_full_preferred)
+      group_name += " (#{g.user_count})" if members_visible_group_ids.include?(g.id)
+      list.push("[#{group_name}](#{g.full_url})")
       break if list.size >= SiteSetting.max_participant_names
     end
 
@@ -948,9 +974,9 @@ class UserNotifications < ActionMailer::Base
       break if list.size >= SiteSetting.max_participant_names
 
       if reveal_staged_email && u.staged?
-        list.push("#{u.email}")
+        list.push(Email::MessageBuilder.escape_markdown(u.email))
       else
-        list.push("[#{u.display_name}](#{u.full_url})")
+        list.push("[#{Email::MessageBuilder.escape_markdown(u.display_name)}](#{u.full_url})")
       end
     end
 

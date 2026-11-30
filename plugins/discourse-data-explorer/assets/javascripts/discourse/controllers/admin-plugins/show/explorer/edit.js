@@ -18,15 +18,15 @@ import {
   dataExplorerStore,
   rememberMode,
 } from "discourse/plugins/discourse-data-explorer/discourse/lib/data-explorer-store";
+import sqlLanguageOptions from "discourse/plugins/discourse-data-explorer/discourse/lib/sql-language-options";
 import Query from "discourse/plugins/discourse-data-explorer/discourse/models/query";
 
-const DEFAULT_QUERY_TAG = "default";
 const HIDE_SCHEMA_KEY = "hide_schema";
 const DASHBOARD_REPORT_SOURCE = "data_explorer_query";
 
 export default class PluginsExplorerController extends Controller {
   @service modal;
-  @service appEvents;
+  @service dialog;
   @service siteSettings;
   @service messageBus;
   @service toasts;
@@ -83,6 +83,10 @@ export default class PluginsExplorerController extends Controller {
     return this.loading || this.aiGenerating;
   }
 
+  get sqlLanguageOptions() {
+    return sqlLanguageOptions(this.schema);
+  }
+
   get saveDisabled() {
     return !this.dirty || this.actionsBusy;
   }
@@ -127,10 +131,6 @@ export default class PluginsExplorerController extends Controller {
       });
   }
 
-  get mandatoryTags() {
-    return this.model.is_default ? DEFAULT_QUERY_TAG : null;
-  }
-
   get hasResults() {
     return !!this.results?.rows?.length;
   }
@@ -151,7 +151,7 @@ export default class PluginsExplorerController extends Controller {
   }
 
   get showDashboardToggle() {
-    return this.siteSettings.dashboard_improvements && !this.model.destroyed;
+    return !this.model.destroyed;
   }
 
   get dashboardToggleIcon() {
@@ -279,7 +279,6 @@ export default class PluginsExplorerController extends Controller {
     }
 
     panes.style.height = `${size}px`;
-    this.appEvents.trigger("ace:resize");
   }
 
   /** Lets go of the panes. Called by the route on exit. */
@@ -442,9 +441,11 @@ export default class PluginsExplorerController extends Controller {
 
   @action
   updateTags(value) {
-    const tags = this.model.is_default
-      ? [DEFAULT_QUERY_TAG, ...value.filter((tag) => tag !== DEFAULT_QUERY_TAG)]
-      : value;
+    const automaticTags = this.model.automatic_tags ?? [];
+    const tags = [
+      ...automaticTags,
+      ...value.filter((tag) => !automaticTags.includes(tag)),
+    ];
     this.model.set("tags", tags);
     this.recomputeDirty();
   }
@@ -482,12 +483,21 @@ export default class PluginsExplorerController extends Controller {
   }
 
   @action
+  confirmDestroyQuery() {
+    this.dialog.deleteConfirm({
+      message: i18n("explorer.delete_confirm"),
+      didConfirm: () => this.destroyQuery(),
+    });
+  }
+
+  @action
   async destroyQuery() {
     try {
       this.loading = true;
       this.showResults = false;
       await this.store.destroyRecord("query", this.model);
       this.model.set("destroyed", true);
+      this.dashboardMounted = false;
     } catch (error) {
       popupAjaxError(error);
     } finally {

@@ -5,6 +5,7 @@ module PageObjects
     module DiscourseEvents
       class PostEvent < PageObjects::Pages::Base
         TRIGGER_MENU_SELECTOR = ".discourse-post-event-more-menu-trigger"
+        POPUP_SELECTOR = "[data-identifier='post-event-menu']"
 
         STATUS_BUTTONS = {
           going: ".going-button",
@@ -67,11 +68,11 @@ module PageObjects
         end
 
         def has_selected_status?(status)
-          has_css?(status_button_selector(status, ".btn-primary"))
+          has_css?(status_button_selector(status, selected_status_class(status)))
         end
 
         def has_no_selected_status?(status)
-          has_no_css?(status_button_selector(status, ".btn-primary"))
+          has_no_css?(status_button_selector(status, selected_status_class(status)))
         end
 
         def has_pressed_status?(status, pressed: true)
@@ -80,6 +81,11 @@ module PageObjects
 
         def has_going_count?(count)
           has_css?(".event-invitees-icon .going", text: count.to_s)
+        end
+
+        def open_invitees_modal
+          find(".event-invitees-icon").click
+          self
         end
 
         def has_invitee_avatar?(username)
@@ -117,15 +123,29 @@ module PageObjects
           has_no_css?(".event-invitees-avatars [data-user-card='#{username}']")
         end
 
+        def has_popup_title?(title)
+          has_css?("#{POPUP_SELECTOR} .event-info .name a", text: title, exact_text: true)
+        end
+
+        def has_popup_dates?(text)
+          has_css?("#{POPUP_SELECTOR} .event__section.event-dates", text:)
+        end
+
         def close_popup
-          locator(".discourse-post-event-close").click
-          has_no_css?("[data-identifier='post-event-menu']")
+          locator("#{POPUP_SELECTOR} .discourse-post-event-close").click
+          expect(page).to have_no_css(POPUP_SELECTOR, visible: :all)
           self
         end
 
         def open_going_menu
           locator(".discourse-post-event-going-menu-trigger").click
-          has_css?(".discourse-post-event-going-menu-content")
+          assert_selector(".discourse-post-event-going-menu-content")
+          self
+        end
+
+        def leave_recurring_event
+          open_going_menu
+          locator(".discourse-post-event-going-menu-content .going-leave").click
           self
         end
 
@@ -216,6 +236,10 @@ module PageObjects
         end
 
         private
+
+        def selected_status_class(status)
+          status.to_sym == :going ? ".btn-success" : ".btn-primary"
+        end
 
         def status_button_selector(status, state)
           button = ".event-status #{STATUS_BUTTONS.fetch(status)}"

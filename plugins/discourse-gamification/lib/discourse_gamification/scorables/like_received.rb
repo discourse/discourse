@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 module DiscourseGamification
   class LikeReceived < Scorable
+    def self.supports_category_scoping?
+      true
+    end
+
     def self.category_filter(leaderboard: nil)
       return "" if scorable_category_list(leaderboard:).empty?
 
@@ -24,6 +28,7 @@ module DiscourseGamification
           #{category_filter(leaderboard:)}
         WHERE
           p.deleted_at IS NULL AND
+          pa.deleted_at IS NULL AND
           t.archetype <> 'private_message' AND
           p.wiki IS FALSE AND
           post_action_type_id = 2 AND

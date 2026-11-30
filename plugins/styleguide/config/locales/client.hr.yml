@@ -26,10 +26,19 @@ hr:
           actions:
             duplicate: "Dupliciraj"
             delete: "Izbriši"
+        reorderable_list:
+          policies_pinned: "Zakvačeno"
+          policies_required: "Potrebno"
+          table_field: "Polje"
+          table_type: "Tip"
+          cross_list_primary: "Primarna"
         font_scale:
           title: "Sustav fonta"
         colors:
           title: "Boje"
+        design_variables:
+          type: "Tip"
+          default: "Zadano"
         icons:
           title: "Ikone"
           full_list: "Pogledajte cijeli popis ikona Font Awesome"

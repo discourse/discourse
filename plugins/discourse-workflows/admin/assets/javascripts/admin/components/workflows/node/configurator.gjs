@@ -3,12 +3,12 @@ import { tracked } from "@glimmer/tracking";
 import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
-import { cancel, later } from "@ember/runloop";
+import { cancel, later, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import { eq, not, or } from "discourse/truth-helpers";
+import { isRailsTesting } from "discourse/lib/environment";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DModal from "discourse/ui-kit/d-modal";
@@ -19,7 +19,7 @@ import {
   continuesOnError,
   NODE_DIRECT_SETTING_KEYS,
   withContinueOnError,
-} from "../../../lib/workflows/node-data-shape";
+} from "../../../lib/workflows/node-data-shape.js";
 import {
   nodeTypeDescription,
   nodeTypeIcon,
@@ -29,7 +29,7 @@ import {
   nodeTypeStyle,
   resolveNodeTypeVersion,
   typeVersionForNode,
-} from "../../../lib/workflows/node-types";
+} from "../../../lib/workflows/node-types.js";
 import {
   applySchemaDefaults,
   credentialSlotAnchorField,
@@ -38,15 +38,16 @@ import {
   findNodeType,
   getPropertySchema,
   pruneModeHiddenFields,
-} from "../../../lib/workflows/property-engine";
-import { runExecuteStep } from "../canvas/canvas-execute-step";
-import { shouldShowExecuteStep } from "../canvas/workflow-node";
-import CredentialControl from "../configurators/credential";
-import PropertyEngineConfigurator from "../configurators/property-engine";
-import InputContext from "../context/input";
-import OutputContext from "../context/output";
-import { takenNodeNames } from "../editor/node-factory";
-import LivePreview from "./live-preview";
+} from "../../../lib/workflows/property-engine.js";
+import { runExecuteStep } from "../canvas/canvas-execute-step.js";
+import { shouldShowExecuteStep } from "../canvas/workflow-node.gjs";
+import CredentialControl from "../configurators/credential.gjs";
+import PropertyEngineConfigurator from "../configurators/property-engine.gjs";
+import InputContext from "../context/input.gjs";
+import OutputContext from "../context/output.gjs";
+import { takenNodeNames } from "../editor/node-factory.js";
+import DeprecationNotice from "./deprecation-notice.gjs";
+import LivePreview from "./live-preview.gjs";
 
 function credentialSlotLabel(slot) {
   return i18n(slot.label_key || "discourse_workflows.credentials.type");
@@ -106,7 +107,6 @@ export default class NodeConfigurator extends Component {
 
   parametersApi = null;
   settingsApi = null;
-
   focusNameInput = modifier((element) => {
     syncNameInputWidth(element);
     element.focus();
@@ -116,11 +116,18 @@ export default class NodeConfigurator extends Component {
     return () => element.removeEventListener("input", handler);
   });
 
+  captureParametersForm = modifier((element) => {
+    this.#parametersForm = element;
+    return () => (this.#parametersForm = null);
+  });
+
   focusModal = modifier((element) => {
     requestAnimationFrame(() => {
       element.closest(".d-modal")?.querySelector(".btn")?.focus();
     });
   });
+
+  #parametersForm;
 
   constructor() {
     super(...arguments);
@@ -266,13 +273,21 @@ export default class NodeConfigurator extends Component {
     const configurationDirty =
       JSON.stringify(this.persistedConfiguration) !==
       JSON.stringify(
-        pruneModeHiddenFields(this.propertySchema, this.initialConfiguration)
+        pruneModeHiddenFields(
+          this.propertySchema,
+          this.initialConfiguration,
+          this.resolvedNodeType?.metadata
+        )
       );
     return nameDirty || configurationDirty;
   }
 
   get persistedConfiguration() {
-    return pruneModeHiddenFields(this.propertySchema, this.configuration);
+    return pruneModeHiddenFields(
+      this.propertySchema,
+      this.configuration,
+      this.resolvedNodeType?.metadata
+    );
   }
 
   get showSaveStatus() {
@@ -384,13 +399,23 @@ export default class NodeConfigurator extends Component {
 
   @action
   scheduleSave() {
+    if (this.saveStatus === "saved" && this.isDirty) {
+      this.#cancelSavedTimers();
+      this.saveStatus = null;
+      this.isSaveStatusFading = false;
+    }
+
+    this.args.model.session?.scheduleOutputSchemas(...this.#draftGraph());
     cancel(this.autosaveTimer);
-    this.autosaveTimer = later(() => {
-      this.#saveConfiguration({ throwOnError: true }).catch(() => {
-        this.saveStatus = null;
-        this.isSaveStatusFading = false;
-      });
-    }, AUTOSAVE_DELAY_MS);
+    this.autosaveTimer = later(
+      () => {
+        this.#saveConfiguration({ throwOnError: true }).catch(() => {
+          this.saveStatus = null;
+          this.isSaveStatusFading = false;
+        });
+      },
+      isRailsTesting() ? 100 : AUTOSAVE_DELAY_MS
+    );
   }
 
   @action
@@ -413,7 +438,19 @@ export default class NodeConfigurator extends Component {
   }
 
   @action
+  upgradeNode() {
+    this.handleClose();
+    this.args.model.onUpgrade();
+  }
+
+  @action
   async executeStep() {
+    if (this.#parametersForm && !this.#parametersForm.checkValidity()) {
+      this.activeTab = "parameters";
+      schedule("afterRender", () => this.#parametersForm?.reportValidity());
+      return;
+    }
+
     try {
       await this.saveCurrentConfiguration();
       await runExecuteStep({
@@ -431,6 +468,21 @@ export default class NodeConfigurator extends Component {
     this.nodeTypes = await this.workflowsNodeTypes.load();
     applySchemaDefaults(this.propertySchema, this.initialConfiguration);
     this.#setSavedBaseline(this.configuration, this.initialNodeName);
+    this.args.model.session?.loadOutputSchemas(...this.#draftGraph());
+  }
+
+  #draftGraph() {
+    const { node, nodes, connections } = this.args.model;
+    const configuration = this.persistedConfiguration;
+
+    return [
+      nodes.map((candidate) =>
+        candidate.clientId === node.clientId
+          ? { ...candidate, configuration }
+          : candidate
+      ),
+      connections,
+    ];
   }
 
   #cancelTimers() {
@@ -600,6 +652,10 @@ export default class NodeConfigurator extends Component {
                 }}</span>
             </div>
           {{/if}}
+          <DeprecationNotice
+            @deprecation={{this.resolvedNodeType.deprecation}}
+            @onUpgrade={{this.upgradeNode}}
+          />
           <div
             class={{dConcatClass
               "workflows-configurator-modal__columns"
@@ -612,7 +668,6 @@ export default class NodeConfigurator extends Component {
                 @hasConfiguration={{this.hasConfiguration}}
                 @node={{@model.node}}
                 @nodes={{@model.nodes}}
-                @nodeTypes={{this.nodeTypes}}
                 @session={{@model.session}}
                 @triggerType={{@model.triggerType}}
               />
@@ -650,6 +705,7 @@ export default class NodeConfigurator extends Component {
                   @onRegisterApi={{this.registerParametersApi}}
                   @onSet={{this.scheduleSave}}
                   @validateOn="change"
+                  {{this.captureParametersForm}}
                   as |form transientData|
                 >
                   <PropertyEngineConfigurator
@@ -788,7 +844,6 @@ export default class NodeConfigurator extends Component {
                   @connections={{@model.connections}}
                   @node={{@model.node}}
                   @nodes={{@model.nodes}}
-                  @nodeTypes={{this.nodeTypes}}
                   @session={{@model.session}}
                   @triggerType={{@model.triggerType}}
                 />

@@ -5,6 +5,7 @@ describe "Post event" do
   fab!(:user, :admin)
   fab!(:group)
 
+  let(:viewer) { admin }
   let(:composer) { PageObjects::Components::Composer.new }
   let(:post_event_page) { PageObjects::Pages::DiscourseEvents::PostEvent.new }
   let(:post_event_form_page) { PageObjects::Pages::DiscourseEvents::PostEventForm.new }
@@ -14,26 +15,7 @@ describe "Post event" do
     SiteSetting.discourse_events_enabled = true
     SiteSetting.discourse_post_event_enabled = true
     SiteSetting.discourse_post_event_allowed_custom_fields = "custom"
-    sign_in(admin)
-  end
-
-  context "with location" do
-    let(:location) { "123 Main St, Brisbane, Australia http://example.com" }
-
-    it "can save a location" do
-      title = "My test meetup event"
-      raw = "[event start='2222-02-22 14:22']\n[/event]"
-      post = PostCreator.create(admin, title:, raw:)
-
-      visit(post.topic.url)
-      post_event_page.edit
-      post_event_form_page.fill_location(location)
-      post_event_form_page.submit
-
-      # the scheme stays on the link but is kept off the screen
-      expect(post_event_page).to have_location("123 Main St, Brisbane, Australia example.com")
-      expect(page).to have_css(".event-location a[href='http://example.com']")
-    end
+    sign_in(viewer) if viewer
   end
 
   it "shows the event hosts" do
@@ -60,7 +42,7 @@ describe "Post event" do
   end
 
   context "with description" do
-    it "can save a description" do
+    it "can save a description and a location with a clickable link" do
       title = "My descriptive meetup event"
       raw = "[event start='2222-02-22 14:22']\n[/event]"
       post = PostCreator.create(admin, title:, raw:)
@@ -75,6 +57,14 @@ describe "Post event" do
       expect(post_event_page).to have_description(
         %r{this is a test description\s+and a link http://example.com},
       )
+
+      post_event_page.edit
+      post_event_form_page.fill_location("123 Main St, Brisbane, Australia http://example.com")
+      post_event_form_page.submit
+
+      # The scheme stays on the link but is kept off the screen.
+      expect(post_event_page).to have_location("123 Main St, Brisbane, Australia example.com")
+      expect(page).to have_css(".event-location a[href='http://example.com']")
     end
 
     it "shows the full description without a toggle in the topic view" do
@@ -116,7 +106,7 @@ describe "Post event" do
   end
 
   context "with markdown-mode preview" do
-    it "inserts BBCode inline and renders the compact editor in the preview pane pre-populated" do
+    it "inserts an event with a start date and preserves multi-day dates when toggling all-day" do
       visit("/new-topic")
       find(".toolbar-menu__options-trigger").click
       click_button(I18n.t("js.discourse_post_event.builder_modal.attach"))
@@ -128,36 +118,34 @@ describe "Post event" do
         "start date should be populated from the inserted BBCode",
       )
       expect(composer).to have_value(/\[event /)
-    end
 
-    it "preserves a multi-day end date when toggling all-day on" do
-      visit("/new-topic")
+      composer.clear_content
+      expect(preview).to have_no_css(".composer-event-node")
+
       composer.fill_title("Multi-day all-day toggle")
       composer.fill_content <<~MD
         [event start='2024-06-01 10:00' end='2024-06-03 12:00' timezone='UTC' status='public']
         [/event]
       MD
 
-      preview = composer.preview
-      expect(preview).to have_css(".composer-event-node")
+      expect(preview).to have_field(class: "composer-event__date-input", with: "2024-06-03")
 
-      preview.find(".composer-event__all-day-toggle .d-toggle-switch__label").click
+      locator(".d-editor-preview .composer-event__all-day-toggle .d-toggle-switch__label").click
       find(".d-editor-input").click
 
       expect(composer).to have_value(/start=2024-06-01/)
       expect(composer).to have_value(/end=2024-06-03/)
     end
 
-    context "when showLocalTime is set and the event crosses midnight relative to the viewer",
-            timezone: "Australia/Brisbane" do
+    context "when showLocalTime is set and the event crosses midnight relative to the viewer" do
       it "renders the preview badge in the event timezone, not the viewer's" do
-        # 2025-09-07 22:30 Europe/Paris == 2025-09-08 06:30 Australia/Brisbane,
-        # so without showLocalTime the viewer would see "Sep 8" in the badge.
+        # 2025-09-07 00:30 Europe/Paris == 2025-09-06 22:30 UTC,
+        # so without showLocalTime the viewer would see "Sep 6" in the badge.
         # With showLocalTime, the preview must stay anchored to the event timezone.
         visit("/new-topic")
         composer.fill_title("Local time preview test")
         composer.fill_content <<~MD
-          [event start='2025-09-07 22:30' timezone='Europe/Paris' showLocalTime='true' status='public']
+          [event start='2025-09-07 00:30' timezone='Europe/Paris' showLocalTime='true' status='public']
           [/event]
         MD
 
@@ -208,7 +196,7 @@ describe "Post event" do
     end
   end
 
-  context "when showing local time", timezone: "Australia/Brisbane" do
+  context "when showing local time" do
     it "correctly shows month/day" do
       page.driver.with_playwright_page do |pw_page|
         pw_page.clock.install(time: Time.new(2025, 6, 5, 22, 0, 0))
@@ -216,7 +204,7 @@ describe "Post event" do
 
       title = "My FR test meetup event"
       raw = <<~MD
-        [event showLocalTime='true' start='2025-09-07 17:30' timezone='Europe/Paris']
+        [event showLocalTime='true' start='2025-09-07 00:30' timezone='Europe/Paris']
         [/event]
       MD
       post = PostCreator.create(admin, title:, raw:)
@@ -304,42 +292,44 @@ describe "Post event" do
   context "with the Going button" do
     fab!(:rsvp_user, :user)
 
-    before { sign_in(rsvp_user) }
+    let(:viewer) { rsvp_user }
 
-    it "creates a recurring going invitee when picking 'this event and all following events'" do
+    it "lets an attendee choose all occurrences or just the current recurring event" do
       raw = "[event status='public' start='2222-02-22 14:22' recurrence='every_week']\n[/event]"
       post = PostCreator.create!(admin, title: "My recurring meetup event", raw:)
+      invitees = DiscourseEvents::Events::Invitee.where(user_id: rsvp_user.id, post_id: post.id)
 
       visit(post.topic.url)
       post_event_page.going_all_following
 
       expect(post_event_page).to have_going_status
       expect(post_event_page).to have_selected_status(:going)
-      invitee = DiscourseEvents::Events::Invitee.find_by(user_id: rsvp_user.id, post_id: post.id)
-      expect(invitee.status).to eq(DiscourseEvents::Events::Invitee.statuses[:going])
-      expect(invitee.recurring).to eq(true)
-    end
+      expect(invitees.pick(:status, :recurring)).to eq(
+        [DiscourseEvents::Events::Invitee.statuses[:going], true],
+      )
 
-    it "creates a non-recurring going invitee when picking 'this event'" do
-      raw = "[event status='public' start='2222-02-22 14:22' recurrence='every_week']\n[/event]"
-      post = PostCreator.create!(admin, title: "My recurring meetup event", raw:)
+      post_event_page.leave_recurring_event
+      expect(post_event_page).to have_no_selected_status(:going)
+      expect(invitees).to be_empty
+      wait_for_message_bus_catch_up
 
-      visit(post.topic.url)
       post_event_page.going_this_event
 
       expect(post_event_page).to have_going_status
       expect(post_event_page).to have_selected_status(:going)
-      invitee = DiscourseEvents::Events::Invitee.find_by(user_id: rsvp_user.id, post_id: post.id)
-      expect(invitee.status).to eq(DiscourseEvents::Events::Invitee.statuses[:going])
-      expect(invitee.recurring).to eq(false)
+      expect(invitees.pick(:status, :recurring)).to eq(
+        [DiscourseEvents::Events::Invitee.statuses[:going], false],
+      )
     end
 
-    it "marks only the chosen attendance as selected" do
+    it "offers RSVP buttons without a dropdown and marks only the chosen status on a one-off event" do
       raw = "[event status='public' start='2222-02-22 14:22']\n[/event]"
       post = PostCreator.create!(admin, title: "My test meetup event", raw:)
 
       visit(post.topic.url)
 
+      expect(post_event_page).to have_going_button
+      expect(post_event_page).to have_no_going_menu
       expect(post_event_page).to have_no_selected_status(:going)
       expect(post_event_page).to have_pressed_status(:going, pressed: false)
 
@@ -355,16 +345,6 @@ describe "Post event" do
       expect(post_event_page).to have_selected_status(:not_going)
       expect(post_event_page).to have_no_selected_status(:going)
       expect(post_event_page).to have_pressed_status(:going, pressed: false)
-    end
-
-    it "renders without a dropdown on non-recurring events" do
-      raw = "[event status='public' start='2222-02-22 14:22']\n[/event]"
-      post = PostCreator.create!(admin, title: "My one-off meetup event", raw:)
-
-      visit(post.topic.url)
-
-      expect(post_event_page).to have_going_button
-      expect(post_event_page).to have_no_going_menu
     end
 
     it "opens the menu when tapping the whole going button on mobile", mobile: true do
@@ -402,6 +382,8 @@ describe "Post event" do
   end
 
   context "with DST handling for recurring events" do
+    let(:viewer) { nil }
+
     fab!(:eu_viewer) do
       user = Fabricate(:user)
       user.user_option.update!(timezone: "Europe/Paris")
@@ -537,21 +519,40 @@ describe "Post event" do
   end
 
   context "when using bulk inline invite" do
+    before { Jobs.run_immediately! }
+
     let!(:post) do
       PostCreator.create(
         admin,
         title: "My test meetup event",
-        raw: "[event name='cool-event' status='public' start='2222-02-22 00:00' ]\n[/event]",
+        raw:
+          "[event name='cool-event' status='public' start='2222-02-22 00:00' recurrence='every_week']\n[/event]",
       )
     end
 
     fab!(:invitable_user_1, :user)
     fab!(:invitable_user_2, :user)
 
-    it "can invite users to an event" do
+    it "keeps an empty invitee row after removing all entries and can send a two-user invitation" do
       visit(post.topic.url)
 
       post_event_page.open_bulk_invite_modal
+      bulk_invite_modal_page
+        .set_invitee_at_row(invitable_user_1.username, "going", 1)
+        .add_invitee
+        .set_invitee_at_row(invitable_user_2.username, "not_going", 2)
+      expect(bulk_invite_modal_page).to have_invitee_rows(2)
+      expect(bulk_invite_modal_page).to have_invitee_at_row(invitable_user_1.username, 1)
+      expect(bulk_invite_modal_page).to have_invitee_at_row(invitable_user_2.username, 2)
+
+      bulk_invite_modal_page.remove_invitee_row(2)
+      expect(bulk_invite_modal_page).to have_invitee_rows(1)
+      expect(bulk_invite_modal_page).to have_invitee_at_row(invitable_user_1.username, 1)
+
+      bulk_invite_modal_page.remove_invitee_row(1)
+      expect(bulk_invite_modal_page).to have_invitee_rows(1)
+      expect(bulk_invite_modal_page).to have_empty_invitee_at_row(1)
+
       bulk_invite_modal_page
         .set_invitee_at_row(invitable_user_1.username, "going", 1)
         .add_invitee
@@ -561,34 +562,40 @@ describe "Post event" do
       expect(bulk_invite_modal_page).to be_closed
     end
 
-    it "keeps a single row when removing the last invitee" do
+    it "can apply bulk attendance to every following occurrence" do
       visit(post.topic.url)
 
       post_event_page.open_bulk_invite_modal
       bulk_invite_modal_page
         .set_invitee_at_row(invitable_user_1.username, "going", 1)
-        .add_invitee
-        .set_invitee_at_row(invitable_user_2.username, "not_going", 2)
-        .remove_invitee_row(2)
-        .remove_invitee_row(1)
+        .apply_to_following_events
+        .send_invites
 
-      # the collection never collapses, an empty row is always available
-      expect(bulk_invite_modal_page).to have_invitee_rows(1)
+      expect(
+        DiscourseEvents::Events::Invitee.find_by(user_id: invitable_user_1.id, post_id: post.id),
+      ).to be_recurring
     end
 
     it "closes the modal and shows a toast after a CSV bulk invite" do
       visit(post.topic.url)
 
       post_event_page.open_bulk_invite_modal
-      bulk_invite_modal_page.upload_csv(
-        "#{Rails.root.join("plugins/discourse-events/spec/fixtures/csv/bulk_invite.csv")}",
-      )
-      PageObjects::Components::Dialog.new.click_yes
+      bulk_invite_modal_page.apply_to_following_events
+
+      Tempfile.create(%w[bulk-invite .csv]) do |file|
+        file.write("#{invitable_user_1.username},going\n")
+        file.flush
+        bulk_invite_modal_page.upload_csv(file.path)
+        PageObjects::Components::Dialog.new.click_yes
+      end
 
       expect(bulk_invite_modal_page).to be_closed
       expect(PageObjects::Components::Toasts.new).to have_success(
         I18n.t("js.discourse_post_event.bulk_invite_modal.success"),
       )
+      expect(
+        DiscourseEvents::Events::Invitee.find_by(user_id: invitable_user_1.id, post_id: post.id),
+      ).to be_recurring
     end
   end
 

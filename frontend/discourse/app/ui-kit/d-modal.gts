@@ -21,7 +21,6 @@ import type Site from "discourse/models/site";
 import type AppEventsService from "discourse/services/app-events";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type ModalService from "discourse/services/modal";
-import { and, not, or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DFlashMessage, {
@@ -466,12 +465,31 @@ export default class DModal extends Component<DModalSignature> {
       (event.target as HTMLElement)?.closest("form") ||
       document.activeElement?.closest("form") ||
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
-      document.activeElement?.closest(".select-kit")
+      document.activeElement?.closest(".select-kit") ||
+      this.#focusedComboboxClaimsEnter()
     ) {
       return false;
     }
 
     return true;
+  }
+
+  /**
+   * A select-only combobox opens or picks on Enter. A text-entry combobox picks
+   * only while its list is open; closed, it is a text field like any other and
+   * the modal keeps the key.
+   */
+  #focusedComboboxClaimsEnter() {
+    const combobox = document.activeElement?.closest('[role="combobox"]');
+    if (!combobox) {
+      return false;
+    }
+
+    const isTextEntry =
+      combobox instanceof HTMLInputElement ||
+      combobox instanceof HTMLTextAreaElement;
+
+    return !isTextEntry || combobox.getAttribute("aria-expanded") === "true";
   }
 
   #animateBackdropOpacity(position: number) {
