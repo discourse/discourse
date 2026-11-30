@@ -74,7 +74,7 @@ RSpec.describe UserAnonymizer do
       end
 
       it "replaces old mention titles in each recipient's language, including former staff" do
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         title_key = "js.review.types.reviewable_flagged_profile.title"
         french_title = "Profil signalé"
         TranslationOverride.upsert!("fr", title_key, french_title)
