@@ -54,6 +54,10 @@ module PageObjects
           self
         end
 
+        def has_add_variable_empty_state?
+          has_css?(".admin-config-area-empty-list__cta-button")
+        end
+
         def click_add_variable_empty_state
           find(".admin-config-area-empty-list__cta-button").click
           self

@@ -217,6 +217,40 @@ ALTER SEQUENCE public.access_control_lists_id_seq OWNED BY public.access_control
 
 
 --
+-- Name: ad_plugin_dfp_category_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ad_plugin_dfp_category_settings (
+    id bigint NOT NULL,
+    category_id integer NOT NULL,
+    gam_adunit character varying,
+    gam_keywords character varying,
+    gtm_taxonomy character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: ad_plugin_dfp_category_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ad_plugin_dfp_category_settings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ad_plugin_dfp_category_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ad_plugin_dfp_category_settings_id_seq OWNED BY public.ad_plugin_dfp_category_settings.id;
+
+
+--
 -- Name: ad_plugin_house_ads; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -14503,6 +14537,13 @@ ALTER TABLE ONLY public.access_control_lists ALTER COLUMN id SET DEFAULT nextval
 
 
 --
+-- Name: ad_plugin_dfp_category_settings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ad_plugin_dfp_category_settings ALTER COLUMN id SET DEFAULT nextval('public.ad_plugin_dfp_category_settings_id_seq'::regclass);
+
+
+--
 -- Name: ad_plugin_house_ads id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17084,6 +17125,14 @@ ALTER TABLE ONLY public.web_hooks ALTER COLUMN id SET DEFAULT nextval('public.we
 
 ALTER TABLE ONLY public.access_control_lists
     ADD CONSTRAINT access_control_lists_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ad_plugin_dfp_category_settings ad_plugin_dfp_category_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ad_plugin_dfp_category_settings
+    ADD CONSTRAINT ad_plugin_dfp_category_settings_pkey PRIMARY KEY (id);
 
 
 --
@@ -21390,6 +21439,13 @@ CREATE INDEX idxtopicslug ON public.topics USING btree (slug) WHERE ((deleted_at
 
 
 --
+-- Name: index_ad_plugin_dfp_category_settings_on_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ad_plugin_dfp_category_settings_on_category_id ON public.ad_plugin_dfp_category_settings USING btree (category_id);
+
+
+--
 -- Name: index_ad_plugin_house_ads_on_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -24033,6 +24089,13 @@ CREATE INDEX index_notifications_on_data_display_username ON public.notification
 --
 
 CREATE INDEX index_notifications_on_data_original_username ON public.notifications USING btree ((((data)::jsonb ->> 'original_username'::text))) WHERE (((data)::jsonb ->> 'original_username'::text) IS NOT NULL);
+
+
+--
+-- Name: index_notifications_on_data_reviewable_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notifications_on_data_reviewable_id ON public.notifications USING btree ((((data)::jsonb ->> 'reviewable_id'::text))) WHERE (((data)::jsonb ->> 'reviewable_id'::text) IS NOT NULL);
 
 
 --
@@ -26961,9 +27024,12 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261127183845'),
+('20261127042422'),
 ('20261126120000'),
 ('20261125161827'),
 ('20261124234323'),
+('20261124183231'),
 ('20261124173030'),
 ('20261124170000'),
 ('20261124152608'),
@@ -26984,6 +27050,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261121231304'),
 ('20261120183731'),
 ('20261120090013'),
+('20261120035951'),
 ('20261119190450'),
 ('20261119153028'),
 ('20261118215054'),
@@ -27080,6 +27147,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260918062145'),
 ('20260918061735'),
 ('20260917145657'),
+('20260917145535'),
 ('20260916113851'),
 ('20260916113806'),
 ('20260915204557'),

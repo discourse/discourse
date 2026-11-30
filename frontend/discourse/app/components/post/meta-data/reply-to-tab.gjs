@@ -41,7 +41,7 @@ export default class PostMetaDataReplyToTab extends Component {
       {{#if @repliesAbove.isPending}}
         <div class="spinner small"></div>
       {{else}}
-        {{dIcon "share"}}
+        {{dIcon "reply"}}
       {{/if}}
       <PluginOutlet
         @name="post-meta-data-reply-to-tab-info"

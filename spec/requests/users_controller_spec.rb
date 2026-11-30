@@ -1476,6 +1476,16 @@ RSpec.describe UsersController do
     end
 
     context "when creating a user" do
+      it "rejects a new user language outside the allowed list" do
+        SiteSetting.allowed_user_locales = "fr|ja"
+
+        post_user(locale: "de")
+
+        expect(response.parsed_body["success"]).to eq(false)
+        expect(response.parsed_body["errors"]["locale"]).to be_present
+        expect(User.where(username: @user.username)).not_to exist
+      end
+
       it "sets the user locale to I18n.locale" do
         SiteSetting.default_locale = "en"
         I18n.stubs(:locale).returns(:fr)
@@ -1955,7 +1965,7 @@ RSpec.describe UsersController do
         end
 
         it "does not copy the administrator's locale to the new user" do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           admin.update!(locale: :fr)
 
           post "/u.json",
@@ -3959,6 +3969,66 @@ RSpec.describe UsersController do
   end
 
   describe "#update" do
+    context "with restricted interface languages" do
+      before do
+        SiteSetting.allowed_user_locales = "fr|ja"
+        sign_in(user)
+      end
+
+      it "rejects a new language outside the allowed list without saving other preferences" do
+        category = Fabricate(:category)
+        user.user_option.update!(external_links_in_new_tab: false)
+
+        put "/u/#{user.username}.json",
+            params: {
+              locale: "de",
+              external_links_in_new_tab: true,
+              muted_category_ids: [category.id],
+            }
+
+        expect(response.status).to eq(422)
+        expect(user.reload.locale).to be_blank
+        expect(user.user_option.reload.external_links_in_new_tab).to eq(false)
+        expect(CategoryUser.exists?(user_id: user.id, category_id: category.id)).to eq(false)
+      end
+
+      it "accepts an allowed language and the site default" do
+        %w[ja en].each do |locale|
+          put "/u/#{user.username}.json", params: { locale: }
+
+          expect(response.status).to eq(200)
+          expect(user.reload.locale).to eq(locale)
+        end
+      end
+
+      it "preserves an existing language when saving other preferences" do
+        user.update_column(:locale, "de")
+
+        put "/u/#{user.username}.json", params: { locale: "de", external_links_in_new_tab: true }
+
+        expect(response.status).to eq(200)
+        expect(user.reload.locale).to eq("de")
+        expect(user.user_option.external_links_in_new_tab).to eq(true)
+      end
+
+      it "accepts the site default when selection is disabled" do
+        SiteSetting.allowed_user_locales = ""
+
+        put "/u/#{user.username}.json", params: { locale: SiteSetting.default_locale }
+
+        expect(response.status).to eq(200)
+        expect(user.reload.locale).to eq(SiteSetting.default_locale)
+      end
+
+      it "does not allow selecting a language when selection is disabled" do
+        SiteSetting.allowed_user_locales = ""
+
+        put "/u/#{user.username}.json", params: { locale: "fr" }
+
+        expect(response.status).to eq(422)
+      end
+    end
+
     context "with guest" do
       it "raises an error" do
         put "/u/guest.json"
@@ -4118,7 +4188,7 @@ RSpec.describe UsersController do
         end
 
         context "when a locale is chosen that differs from I18n.locale" do
-          before { SiteSetting.allow_user_locale = true }
+          before { SiteSetting.allowed_user_locales = "all" }
 
           it "updates the user's locale" do
             I18n.locale = :fr
@@ -5121,9 +5191,23 @@ RSpec.describe UsersController do
     context "when username does not exist" do
       it "does not send an activation email" do
         post "/u/action/send_activation_email.json", params: { username: "nopenopenopenope" }
-        expect(response.status).to eq(404)
+        expect(response.status).to eq(403)
         expect(Jobs::CriticalUserEmail.jobs.size).to eq(0)
       end
+    end
+
+    it "does not reveal whether an email address belongs to an account" do
+      SiteSetting.hide_email_address_taken = true
+
+      responses =
+        [user.email, "nobody@example.com"].map do |email|
+          post "/u/action/send_activation_email.json", params: { username: email }
+          [response.status, response.parsed_body]
+        end
+
+      expect(responses.map(&:first)).to eq([403, 403])
+      expect(responses.map(&:last).uniq.size).to eq(1)
+      expect(Jobs::CriticalUserEmail.jobs.size).to eq(0)
     end
   end
 
@@ -8625,6 +8709,74 @@ RSpec.describe UsersController do
   describe "#email_login" do
     before { SiteSetting.enable_local_logins_via_email = true }
 
+    it "applies the same per-login limits to known and unknown emails across IP addresses" do
+      RateLimiter.enable
+      SiteSetting.hide_email_address_taken = true
+      freeze_time
+
+      7.times do |attempt|
+        responses =
+          [user1.email, "unknown@example.com"].map do |login|
+            post "/u/email-login.json",
+                 params: {
+                   login: attempt.odd? ? login.upcase : login,
+                 },
+                 headers: {
+                   "REMOTE_ADDR" => "10.0.0.#{attempt + 1}",
+                 }
+            [response.status, response.parsed_body]
+          end
+
+        expect(responses.first).to eq(responses.last)
+        expect(response.status).to eq([3, 6].include?(attempt) ? 422 : 200)
+        freeze_time 61.seconds.from_now if attempt == 3
+      end
+    end
+
+    it "silently limits account delivery across different logins when account existence is hidden" do
+      RateLimiter.enable
+      SiteSetting.hide_email_address_taken = true
+      secondary_email = Fabricate(:secondary_email, user: user1).email
+      freeze_time
+
+      [["min", 3, 1.minute], ["hour", 6, 1.hour]].each do |period, max, duration|
+        freeze_time 61.minutes.from_now
+        limit = RateLimiter.new(nil, "email-login-#{period}-#{user1.id}", max, duration)
+        max.times { limit.performed! }
+
+        post "/u/email-login.json", params: { login: secondary_email }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to eq("success" => "OK", "hide_taken" => true)
+        expect(Jobs::CriticalUserEmail.jobs).to be_empty
+      end
+    end
+
+    it "delivers login mail during Redis read-only failover" do
+      RateLimiter.enable
+      SiteSetting.hide_email_address_taken = true
+      allow(RateLimiter::PERFORM_LUA).to receive(:eval).and_raise(Redis::ReadOnlyError)
+
+      expect_enqueued_with(job: :critical_user_email, args: { type: "email_login" }) do
+        post "/u/email-login.json", params: { login: user1.email }
+      end
+      expect(response.status).to eq(200)
+    end
+
+    it "returns an account-limit error when account existence is visible" do
+      RateLimiter.enable
+      SiteSetting.hide_email_address_taken = false
+      secondary_email = Fabricate(:secondary_email, user: user1).email
+      freeze_time
+
+      limit = RateLimiter.new(nil, "email-login-min-#{user1.id}", 3, 1.minute)
+      limit.max.times { limit.performed! }
+
+      post "/u/email-login.json", params: { login: secondary_email }
+      expect(response.status).to eq(422)
+      expect(Jobs::CriticalUserEmail.jobs).to be_empty
+    end
+
     it "enqueues the right email" do
       post "/u/email-login.json", params: { login: user1.email }
 
@@ -10374,7 +10526,7 @@ RSpec.describe UsersController do
 
       it "displays the localized fancy title in the user's locale when content_localization_enabled enabled" do
         SiteSetting.content_localization_enabled = true
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         sign_in(user1)
 
         get "/u/#{user1.username}/bookmarks.json"
@@ -10387,7 +10539,7 @@ RSpec.describe UsersController do
 
       it "does not display the localized fancy title in the user's locale when content_localization_enabled disabled" do
         SiteSetting.content_localization_enabled = false
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         sign_in(user1)
 
         get "/u/#{user1.username}/bookmarks.json"

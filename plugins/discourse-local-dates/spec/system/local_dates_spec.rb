@@ -10,7 +10,7 @@ describe "Local dates" do
   let(:composer) { PageObjects::Components::Composer.new }
   let(:insert_datetime_modal) { PageObjects::Modals::InsertDateTime.new }
 
-  before do
+  let(:date_post) do
     create_post(user: current_user, topic: topic, title: "Date range test post", raw: <<~RAW)
         First option: [date=#{year}-12-15 time=14:19:00 timezone="Asia/Singapore"]
         Second option: [date=#{year}-12-15 time=01:20:00 timezone="Asia/Singapore"], or [date=#{year}-12-15 time=02:40:00 timezone="Asia/Singapore"]
@@ -27,6 +27,8 @@ describe "Local dates" do
   end
 
   it "renders local dates and date ranges correctly" do
+    date_post
+
     using_browser_timezone("Asia/Singapore") do
       sign_in current_user
 
@@ -92,6 +94,8 @@ describe "Local dates" do
   end
 
   describe "insert modal" do
+    fab!(:topic, :topic_with_op)
+
     let(:timezone) { "Australia/Brisbane" }
 
     before do
@@ -99,9 +103,10 @@ describe "Local dates" do
       sign_in(current_user)
     end
 
-    it "allows selecting a date without a time and inserts into the post" do
+    it "inserts both a date without a time and a date with a time" do
       topic_page.visit_topic_and_open_composer(topic)
       expect(topic_page).to have_expanded_composer
+
       find(".toolbar-menu__options-trigger").click
       page.find("button[data-name=local-dates]").click
       expect(insert_datetime_modal).to be_open
@@ -111,11 +116,10 @@ describe "Local dates" do
       expect(composer).to have_value(
         "[date=#{Date.parse("#{year}-#{month}-16").strftime("%Y-%m-%d")} timezone=#{timezone}]",
       )
-    end
 
-    it "allows selecting a date with a time and inserts into the post" do
-      topic_page.visit_topic_and_open_composer(topic)
-      expect(topic_page).to have_expanded_composer
+      composer.clear_content
+      expect(composer).to have_value("")
+
       find(".toolbar-menu__options-trigger").click
       page.find("button[data-name=local-dates]").click
       expect(insert_datetime_modal).to be_open
@@ -123,7 +127,6 @@ describe "Local dates" do
       insert_datetime_modal.calendar_date_time_picker.select_day(16)
       insert_datetime_modal.calendar_date_time_picker.fill_time("11:45")
       insert_datetime_modal.click_primary_button
-
       expect(composer).to have_value(
         "[date=#{Date.parse("#{year}-#{month}-16").strftime("%Y-%m-%d")} time=11:45:00 timezone=#{timezone}]",
       )
@@ -178,6 +181,7 @@ describe "Local dates" do
 
   describe "bookmarks" do
     before do
+      date_post
       current_user.user_option.update!(timezone: "Asia/Singapore")
       sign_in(current_user)
     end
@@ -194,10 +198,10 @@ describe "Local dates" do
     end
 
     it "does not allow using post dates in the past for a bookmark preset" do
-      topic.first_post.update!(
+      date_post.update!(
         raw: 'First option: [date=1999-12-15 time=14:19:00 timezone="Asia/Singapore"]',
       )
-      topic.first_post.rebake!
+      date_post.rebake!
       topic_page.visit_topic(topic)
       topic_page.expand_post_actions(topic.first_post)
       topic_page.click_post_action_button(topic.first_post, :bookmark)

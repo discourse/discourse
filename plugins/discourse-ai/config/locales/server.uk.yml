@@ -529,8 +529,6 @@ uk:
           other: "Підпис має містити %{count} символів або менше."
     share_ai:
       read_more: "Читати повний вміст"
-      onebox_title: "Розмова ШІ з %{llm_name}"
-      formatted_excerpt: "Розмова ШІ з %{llm_name}:\n %{excerpt}"
       title: "%{title} – бесіда з ШІ – %{site_name}"
       errors:
         not_allowed: "Вам не дозволено поділитися цією темою"

@@ -1066,6 +1066,19 @@ RSpec.describe User do
       )
     end
 
+    it "releases snapshot uploads when deleting the user's profile reports in a batch" do
+      profile = Fabricate(:user).user_profile
+      header = Fabricate(:upload)
+      profile.update!(profile_background_upload: header)
+      report = Fabricate(:reviewable_flagged_profile, created_by: user, target: profile)
+      reference = report.upload_references.find_by!(upload: header)
+
+      user.delete_posts_in_batches(guardian, 1)
+
+      expect(Reviewable.exists?(report.id)).to be(false)
+      expect(UploadReference.exists?(reference.id)).to be(false)
+    end
+
     it "does not allow non moderators to delete all posts" do
       invalid_guardian = Guardian.new(Fabricate(:user))
 
@@ -4888,7 +4901,7 @@ RSpec.describe User do
   end
 
   describe "#effective_locale" do
-    before { SiteSetting.allow_user_locale = true }
+    before { SiteSetting.allowed_user_locales = "all" }
 
     it "returns the user's locale when it is valid" do
       user.update!(locale: "fr")
@@ -4905,9 +4918,25 @@ RSpec.describe User do
       expect(user.effective_locale).to eq(SiteSetting.default_locale)
     end
 
-    it "returns the default locale when allow_user_locale is disabled" do
-      SiteSetting.allow_user_locale = false
+    it "uses the default for an excluded saved language and restores it when allowed again" do
       user.update!(locale: "fr")
+      SiteSetting.allowed_user_locales = ""
+      expect(user.effective_locale).to eq(SiteSetting.default_locale)
+
+      SiteSetting.allowed_user_locales = "ja"
+      expect(user.effective_locale).to eq(SiteSetting.default_locale)
+
+      SiteSetting.default_locale = "de"
+      expect(user.effective_locale).to eq("de")
+
+      SiteSetting.allowed_user_locales = "fr|ja"
+      expect(user.effective_locale).to eq("fr")
+      expect(user.reload.locale).to eq("fr")
+    end
+
+    it "returns the default locale when language selection is disabled" do
+      user.update!(locale: "fr")
+      SiteSetting.allowed_user_locales = ""
       expect(user.effective_locale).to eq(SiteSetting.default_locale)
     end
   end
