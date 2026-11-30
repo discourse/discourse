@@ -261,7 +261,7 @@
     &:hover,
     &:focus,
     &:focus-visible {
-      .assignment-avatars .avatar {
+      .assignment-avatars > * {
         border-color: var(--d-button-default-bg-color--hover);
       }
     }
@@ -277,12 +277,29 @@
   .assignment-avatars {
     display: flex;
 
-    .avatar {
+    > * {
       border: 2px solid var(--d-button-default-bg-color);
 
       &:not(:first-child) {
         margin-inline-start: -8px;
       }
+    }
+
+    &__overflow {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      min-width: var(--space-6);
+      height: var(--space-6);
+      padding-inline: var(--space-1);
+      border-radius: var(--space-6);
+      white-space: nowrap;
+      background: var(--primary-low-mid);
+      color: var(--primary);
+      font-size: var(--font-down-2);
+      font-weight: var(--font-weight-bold);
     }
   }
 

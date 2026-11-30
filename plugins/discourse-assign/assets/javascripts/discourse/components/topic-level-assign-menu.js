@@ -104,7 +104,7 @@ export default {
           const icon =
             assignment.assigned_to_type === "User"
               ? avatarHtml(assignee, "small")
-              : iconHTML("users");
+              : iconHTML("group-plus");
           return {
             id: `unassign-assignment-${assignment.id}`,
             name: trustHTML(label),
@@ -251,7 +251,7 @@ function unassignFromPostButton(postId, assignment) {
 
 function topicLevelUnassignButton(assignees, multiple) {
   const labelKey = multiple
-    ? "discourse_assign.assigned"
+    ? "discourse_assign.topic_level_menu.assigned_with_ellipsis"
     : "discourse_assign.topic_level_menu.unassign_with_ellipsis";
   const avatars = topicLevelUnassignButtonAvatars(assignees);
   const label = `<span class="unassign-label">${i18n(labelKey)}</span>`;
@@ -264,9 +264,22 @@ function topicLevelUnassignButton(assignees, multiple) {
 }
 
 function topicLevelUnassignButtonAvatars(assignees) {
-  const users = assignees.filter((a) => a.username);
-  return `<span class="assignment-avatars">${users
-    .slice(0, 3)
-    .map((user) => avatarHtml(user, "tiny"))
-    .join("")}</span>`;
+  const visibleUsers = assignees
+    .filter((assignee) => assignee.username)
+    .slice(0, 3);
+  const avatars = visibleUsers.map((user) => avatarHtml(user, "tiny")).join("");
+  const remaining =
+    assignees.length > 3 ? assignees.length - visibleUsers.length : 0;
+  let overflow = "";
+
+  if (remaining > 0) {
+    const label = escapeExpression(
+      i18n("discourse_assign.topic_level_menu.more_assignees", {
+        count: remaining,
+      })
+    );
+    overflow = `<span class="assignment-avatars__overflow" role="img" aria-label="${label}">+${remaining}</span>`;
+  }
+
+  return `<span class="assignment-avatars">${avatars}${overflow}</span>`;
 }

@@ -78,7 +78,11 @@ en:
       reassign_modal:
         title: "Reassign Topic"
       topic_level_menu:
+        more_assignees:
+          one: "%{count} more assignee"
+          other: "%{count} more assignees"
         edit_assignments: "Edit assignments..."
+        assigned_with_ellipsis: "Assigned..."
         reassign_topic_to_me: "Reassign topic to me"
         unassign_with_ellipsis: "Unassign..."
         unassign_from_post: "Unassign @%{assignee} from #%{post_number}"
