@@ -38,6 +38,7 @@ export const EVENT_ATTRIBUTES = {
 
 /** @returns {RichEditorExtension} */
 const buildExtension = (siteSettings) => ({
+  markdownFeatures: ["discourse_post_event"],
   nodeViews: {
     event: {
       component: EventNodeView,

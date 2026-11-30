@@ -47,8 +47,30 @@ RSpec.describe "Chat composer rich editor" do
     expect(channel_page.composer).to have_markdown_editor
     channel_page.open_action_menu
     expect(page).to have_css(".chat-composer-dropdown__item")
-    expect(page).to have_no_css(".chat-composer-dropdown__item.toggle-editor")
-    expect(page).to have_no_css(".chat-composer-dropdown__item.toggle-formatting")
+    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-editor")
+    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-formatting")
+  end
+
+  it "lists the formatting bar shortcut only while the upcoming change is on" do
+    formatting_bar =
+      I18n.t(
+        "js.keyboard_shortcuts_help.chat.keyboard_shortcuts.composer_formatting_bar",
+        shortcut: "",
+      )
+
+    chat_page.visit_channel(channel_1)
+    find(".chat-composer__input").send_keys(:escape)
+    page.send_keys("?")
+
+    expect(page).to have_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
+
+    SiteSetting.enable_composer_picker_and_rich_chat = false
+    chat_page.visit_channel(channel_1)
+    find(".chat-composer__input").send_keys(:escape)
+    page.send_keys("?")
+
+    expect(page).to have_css(".keyboard-shortcuts-modal")
+    expect(page).to have_no_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
   end
 
   it "uses the editor the user prefers" do
@@ -85,6 +107,34 @@ RSpec.describe "Chat composer rich editor" do
         UserOption.composition_mode_types[:rich],
       )
     end
+  end
+
+  it "keeps focus in the open menu after switching editors from it" do
+    current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
+    chat_page.visit_channel(channel_1)
+    channel_page.composer.open_dropdown
+    find(".chat-composer-dropdown__toggle.toggle-editor .d-toggle-switch__checkbox-slider").click
+
+    expect(channel_page.composer).to have_rich_editor
+
+    # a bounded wait, since the focus would move a moment after the switch
+    stolen = page.evaluate_async_script(<<~JS)
+      const done = arguments[0];
+      const started = Date.now();
+      const poll = () => {
+        if (document.activeElement?.closest(".chat-composer__input")) {
+          return done(true);
+        }
+        if (Date.now() - started > 1500) return done(false);
+        setTimeout(poll, 50);
+      };
+      poll();
+    JS
+    expect(stolen).to eq(false)
+
+    page.send_keys(:escape)
+
+    expect(page).to have_no_css(".chat-composer-dropdown__list")
   end
 
   it "switches editors with the keyboard shortcut" do
@@ -164,25 +214,6 @@ RSpec.describe "Chat composer rich editor" do
     expect(channel_page.messages).to have_message(text: "selected text")
   end
 
-  it "keeps headings and horizontal rules when sending and editing" do
-    chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys("# Heading", :enter, "---", "after")
-
-    expect(channel_page.composer).to have_heading("Heading")
-    expect(channel_page.composer).to have_horizontal_rule
-    channel_page.composer.meta_enter_shortcut
-
-    expect(channel_page.messages).to have_heading("Heading")
-    expect(channel_page.messages).to have_horizontal_rule
-    page.refresh
-    expect(channel_page.messages).to have_heading("Heading")
-    expect(channel_page.messages).to have_horizontal_rule
-
-    channel_page.composer.edit_last_message_shortcut
-    expect(channel_page.composer).to have_heading("Heading")
-    expect(channel_page.composer).to have_horizontal_rule
-  end
-
   it "sends rich text as markdown" do
     chat_page.visit_channel(channel_1)
     channel_page.composer.fill_in(with: "**bold** text")
@@ -204,13 +235,13 @@ RSpec.describe "Chat composer rich editor" do
 
   it "keeps markup chat doesn't render as plain text" do
     chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys("[ ] not a checkbox")
+    channel_page.composer.input.send_keys("# not a heading")
 
-    expect(channel_page.composer.component).to have_no_css(".chcklst-box")
+    expect(channel_page.composer.component).to have_no_css("h1")
 
     channel_page.composer.enter_shortcut
 
-    expect(channel_page.messages).to have_message(text: "[ ] not a checkbox")
+    expect(channel_page.messages).to have_message(text: "# not a heading")
   end
 
   it "adds a line break on Enter when sending needs Mod+Enter" do

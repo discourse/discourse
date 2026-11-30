@@ -23,7 +23,7 @@ export default class ChatThreadComposer extends ChatComposerService {
     message.thread.draft.inReplyTo = message;
 
     if (this.site.desktopView) {
-      this.focus({ ensureAtEnd: true, refreshHeight: true });
+      this.focus({ ensureAtEnd: true });
     }
   }
 }

@@ -166,7 +166,10 @@ class ChatSetupInit {
         toggled() {
           return this.useRichEditor;
         },
-        action: "toggleEditor",
+        // the menu stays open, so focus stays on the switch
+        action() {
+          this.toggleEditor({ refocus: false });
+        },
         displayed() {
           return !!this.currentUser && this.canUseRichEditor;
         },
