@@ -16,6 +16,7 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
 - "@discourse/*"
 - discourse
+- eslint-plugin-ember@13.11.8
 packages:
 - "docs/developer-guides"
 - "frontend/deprecation-silencer"
