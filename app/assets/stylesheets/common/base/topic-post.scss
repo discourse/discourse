@@ -127,6 +127,11 @@
     display: inline-block; // Ensure dimensions are maintained even after load error
   }
 
+  img.avatar:not(aside.onebox img) {
+    max-width: 30px;
+    max-height: 30px;
+  }
+
   svg {
     max-height: 2000px;
   }
