@@ -6,6 +6,7 @@ module ::Blog
   # embedding host, because another origin may not frame the community without one.
   module DiscussionEmbedding
     HOST_IDS_KEY = "discussion_embeddable_host_ids"
+    FULL_APP_KEY = "discussion_full_app_enabled"
     MUTEX_KEY = "blog_discussion_embedding"
 
     def self.embeddable?(blog)
@@ -14,19 +15,28 @@ module ::Blog
       host_allowed?(blog)
     end
 
+    # Articles can only link to their discussion until an admin turns on the full app embed.
+    def self.needs_full_app?(blog)
+      blog.show_discussion && !SiteSetting.embed_full_app && !full_app_awaits_blogs?
+    end
+
     # Brings the site's embedding in step with its blogs. Hosts are added before
     # stale ones go, because core resets its embedding settings when the last
     # host is removed.
     def self.sync
       DistributedMutex.synchronize(MUTEX_KEY) do
-        blogs = Instance.where(show_discussion: true).to_a
-        on_domains = blogs.select { |blog| Configuration.custom_domain?(blog) }
+        on_domains = blogs_on_domains
         added = on_domains.filter_map { |blog| add_host(blog) if !host_allowed?(blog) }
         kept = remove_own_hosts(except: on_domains.map { |blog| host(blog) })
         PluginStore.set(PLUGIN_NAME, HOST_IDS_KEY, kept + added)
-        enable_full_app if blogs.present? && !SiteSetting.embed_full_app
+        enable_full_app if Instance.exists?(show_discussion: true) && full_app_awaits_blogs?
       end
     end
+
+    def self.blogs_on_domains
+      Instance.where(show_discussion: true).select { |blog| Configuration.custom_domain?(blog) }
+    end
+    private_class_method :blogs_on_domains
 
     # The frame sends only its origin to another site, so the host must allow every path.
     def self.host_allowed?(blog)
@@ -57,8 +67,18 @@ module ::Blog
     end
     private_class_method :remove_own_hosts
 
+    # The full app embed reaches every embedding host, so it waits until they all
+    # belong to a blog. It is turned on once, so an admin can turn it off again.
+    def self.full_app_awaits_blogs?
+      return false if SiteSetting.embed_full_app || PluginStore.get(PLUGIN_NAME, FULL_APP_KEY)
+      return false if SiteSetting.embed_any_origin
+      !EmbeddableHost.where.not(host: blogs_on_domains.map { |blog| host(blog) }).exists?
+    end
+    private_class_method :full_app_awaits_blogs?
+
     def self.enable_full_app
       SiteSetting.set_and_log(:embed_full_app, true, Discourse.system_user)
+      PluginStore.set(PLUGIN_NAME, FULL_APP_KEY, true)
     end
     private_class_method :enable_full_app
   end

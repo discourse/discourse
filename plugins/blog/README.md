@@ -159,8 +159,11 @@ setting is hidden, so it can only be turned on from the Rails console (step 3).
 6. Leave embedding to the plugin too. Publishing an article turns on `embed_full_app`
    and, for a blog on a dedicated hostname, adds that hostname as an embedding host, so
    each article can show its discussion. A blog's **Show discussion on articles** setting
-   turns this off for that blog. Do not enable embedding from every origin merely to make
-   this plugin work.
+   turns this off for that blog. `embed_full_app` applies to every embedding host, so the
+   plugin leaves it off when the site has embedding hosts of its own or allows embedding
+   from every origin, and after an admin turns it off. Articles then link to their
+   discussion until an admin turns `embed_full_app` on, and the blog's Settings tab says
+   so. Do not enable embedding from every origin merely to make this plugin work.
 7. Visit `/blog-editor` on the community and create your first draft.
 
 On a dedicated hostname, also make sure a proxy's existing `/robots.txt` or

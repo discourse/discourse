@@ -100,6 +100,7 @@ en:
         posts_per_page: Articles per page
         show_discussion: Show discussion on articles
         show_discussion_description: Readers can read and reply under each article with their community account. When off, articles have no discussion section.
+        show_discussion_needs_full_app: Articles link to their discussion instead of showing it, because full app embedding is off. Turn it on in the <a href="%{url}">embedding settings</a>. It applies to every embedding host on this site.
         settings_tab: Settings
         settings_tab_description: Choose where this blog lives and how its articles are addressed
         theme_tab: Theme

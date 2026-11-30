@@ -202,6 +202,23 @@ acceptance("Blog admin with one blog", function (needs) {
     assert.strictEqual(saved, "false", "the toggle starts on");
   });
 
+  test("says when articles can only link to their discussion", async function (assert) {
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    assert.dom(".blog-settings__full-app-hint").doesNotExist();
+
+    blog = { ...blog, discussion_needs_full_app: true };
+    await visit("/admin/plugins/blog/blogs");
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    assert
+      .dom(".blog-settings__full-app-hint a")
+      .hasAttribute("href", "/admin/customize/embedding/settings");
+
+    await formKit(".blog-settings").field("show_discussion").toggle();
+    assert
+      .dom(".blog-settings__full-app-hint")
+      .doesNotExist("the hint goes once the discussion is turned off");
+  });
+
   test("offers a custom domain only where the site allows it", async function (assert) {
     await visit("/admin/plugins/blog/blogs/1/settings");
     assert

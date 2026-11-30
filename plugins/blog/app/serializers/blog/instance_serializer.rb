@@ -12,6 +12,7 @@ module ::Blog
                :path_format,
                :posts_per_page,
                :show_discussion,
+               :discussion_needs_full_app,
                :is_default,
                :published,
                :base_url,
@@ -23,6 +24,10 @@ module ::Blog
 
     def base_url
       Configuration.base_url(object)
+    end
+
+    def discussion_needs_full_app
+      DiscussionEmbedding.needs_full_app?(object)
     end
 
     def problems

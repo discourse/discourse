@@ -3,11 +3,13 @@ import { tracked } from "@glimmer/tracking";
 import { concat, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import Form from "discourse/components/form";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import getURL from "discourse/lib/get-url";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import { i18n } from "discourse-i18n";
 import { storeSiteBlog } from "discourse/plugins/blog/discourse/lib/site-blogs";
@@ -43,6 +45,14 @@ export default class BlogSettings extends Component {
       path_format: preset || "custom",
       custom_path_format: preset ? "" : format,
     };
+  }
+
+  get fullAppHint() {
+    return trustHTML(
+      i18n("blog.admin.show_discussion_needs_full_app", {
+        url: getURL("/admin/customize/embedding/settings"),
+      })
+    );
   }
 
   get customDomainLocked() {
@@ -215,6 +225,12 @@ export default class BlogSettings extends Component {
           @type="toggle"
           as |field|
         ><field.Control /></form.Field>
+        {{#if (and data.show_discussion @blog.discussion_needs_full_app)}}
+          <form.Alert
+            class="blog-settings__full-app-hint"
+            @type="warning"
+          >{{this.fullAppHint}}</form.Alert>
+        {{/if}}
         <div class="blog-settings__path-formats --radio-cards">
           <form.Field
             @description={{i18n "blog.admin.path_format_description"}}
