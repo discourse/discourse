@@ -46,8 +46,8 @@ export function isSettingVisible(settings, setting, data) {
 }
 
 /**
- * Saves the settings whose form value changed, in the order of `settings`, and
- * reports failures on their fields.
+ * Saves changed settings in order, with `saveTogether` names in one request,
+ * and reports failures on their fields.
  *
  * A setting the form does not currently render must not be submitted: its draft
  * value may predate the change that hid it, and the server would reject it.
@@ -66,30 +66,55 @@ export async function saveSettings(
   data,
   formApi,
   onSaved,
-  { isVisible } = {}
+  { isVisible, saveTogether = [] } = {}
 ) {
   formApi?.removeErrors();
   let success = true;
+  const changed = settings.filter(
+    (setting) =>
+      Object.hasOwn(data, setting.setting) &&
+      (!isVisible || isVisible(setting)) &&
+      !isSameSettingValue(setting.value, data[setting.setting])
+  );
+  const related = changed.filter((setting) =>
+    saveTogether.includes(setting.setting)
+  );
+  const batches = changed.flatMap((setting) =>
+    related.includes(setting)
+      ? setting === related[0]
+        ? [related]
+        : []
+      : [[setting]]
+  );
 
-  for (const setting of settings) {
-    const key = setting.setting;
-    if (!Object.hasOwn(data, key) || (isVisible && !isVisible(setting))) {
-      continue;
-    }
-    const value = data[key];
-    if (isSameSettingValue(setting.value, value)) {
-      continue;
-    }
-
+  for (const batch of batches) {
     try {
-      await SiteSetting.update(key, value);
-      setting.value = value;
-      onSaved?.(key, value);
+      if (batch.length > 1) {
+        await SiteSetting.bulkUpdate(
+          Object.fromEntries(
+            batch.map((setting) => [
+              setting.setting,
+              { value: data[setting.setting] },
+            ])
+          )
+        );
+      } else {
+        await SiteSetting.update(batch[0].setting, data[batch[0].setting]);
+      }
+      for (const setting of batch) {
+        setting.value = data[setting.setting];
+        onSaved?.(setting.setting, setting.value);
+      }
     } catch (error) {
       success = false;
-      formApi?.addError(key, {
+      const message = error.jqXHR?.responseJSON?.errors?.[0] || "";
+      const setting =
+        batch.find((candidate) =>
+          message.startsWith(`${candidate.setting}: `)
+        ) || batch[0];
+      formApi?.addError(setting.setting, {
         title: setting.humanized_name,
-        message: settingErrorMessage(key, error),
+        message: settingErrorMessage(setting.setting, error),
       });
     }
   }
@@ -110,6 +135,11 @@ function isSameSettingValue(savedValue, formValue) {
 
 // The field already names the setting, so drop the "setting_name: " prefix the server adds.
 function settingErrorMessage(name, error) {
-  const message = error.jqXHR?.responseJSON?.errors?.[0];
+  const response = error.jqXHR?.responseJSON;
+  let message = response?.errors?.[0];
+  if (message && response.html_message) {
+    message = new DOMParser().parseFromString(message, "text/html").body
+      .textContent;
+  }
   return message ? message.replace(`${name}: `, "") : extractError(error);
 }

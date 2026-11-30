@@ -885,6 +885,7 @@ RSpec.describe Discourse do
       end
 
       it "ignores the cookie when user locales are not allowed" do
+        SiteSetting.content_localization_supported_locales = "en"
         SiteSetting.allowed_user_locales = ""
 
         expect(locale_for(cookie: "es")).to eq("en")
@@ -913,7 +914,7 @@ RSpec.describe Discourse do
 
       it "keeps configured content translation URLs reachable" do
         SiteSetting.content_localization_enabled = true
-        SiteSetting.content_localization_supported_locales = "de"
+        SiteSetting.stubs(:content_localization_supported_locales).returns("de")
         SiteSetting.content_localization_crawler_param = true
 
         expect(locale_for(path: "/?tl=de")).to eq("de")

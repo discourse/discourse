@@ -744,6 +744,23 @@ RSpec.describe SiteSetting do
     end
   end
 
+  describe ".default_locale=" do
+    it "keeps explicit translation targets allowed when the default locale changes" do
+      SiteSetting.allowed_user_locales = "fr"
+      SiteSetting.content_localization_supported_locales = "en"
+
+      expect { SiteSetting.default_locale = "fr" }.to raise_error(
+        Discourse::InvalidParameters,
+        /Add en to/,
+      )
+      expect(SiteSetting.default_locale).to eq("en")
+
+      SiteSetting.allowed_user_locales = "en|fr"
+      SiteSetting.default_locale = "fr"
+      expect(SiteSetting.default_locale).to eq("fr")
+    end
+  end
+
   describe ".content_localization_locales" do
     it "returns configured supported locales" do
       SiteSetting.content_localization_supported_locales = "es|fr|de"

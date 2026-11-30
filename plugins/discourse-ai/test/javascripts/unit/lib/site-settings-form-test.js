@@ -231,7 +231,12 @@ module("Unit | Lib | site-settings-form", function (hooks) {
     const requests = trackRequests();
     pretender.put("/admin/site_settings/broken", () => {
       requests.push(["broken", "1"]);
-      return response(422, { errors: ["broken: is invalid"] });
+      return response(422, {
+        html_message: true,
+        errors: [
+          'broken: requires <a href="/admin/site_settings?filter=allowed_user_locales">Allowed user locales</a>.',
+        ],
+      });
     });
     const formApi = trackFormApi();
     const settings = [
@@ -253,8 +258,16 @@ module("Unit | Lib | site-settings-form", function (hooks) {
     assert.strictEqual(formApi.removedErrors, 1, "previous errors are cleared");
     assert.deepEqual(
       formApi.errors,
-      [["broken", { title: "Broken setting", message: "is invalid" }]],
-      "the server error is attached to the failing field without its prefix"
+      [
+        [
+          "broken",
+          {
+            title: "Broken setting",
+            message: "requires Allowed user locales.",
+          },
+        ],
+      ],
+      "the server error is readable and attached to the failing field without its prefix"
     );
     assert.deepEqual(
       requests,
@@ -264,5 +277,28 @@ module("Unit | Lib | site-settings-form", function (hooks) {
       ],
       "later settings are still saved"
     );
+
+    pretender.put("/admin/site_settings/bulk_update.json", () =>
+      response(422, { errors: ["working: invalid related value"] })
+    );
+    const saved = [];
+    assert.false(
+      await saveSettings(
+        settings,
+        { broken: "2", working: "2" },
+        formApi,
+        (...args) => saved.push(args),
+        { saveTogether: ["broken", "working"] }
+      )
+    );
+    assert.deepEqual(
+      settings.map((setting) => setting.value),
+      ["", "1"]
+    );
+    assert.deepEqual(saved, [], "a rejected batch updates no client values");
+    assert.deepEqual(formApi.errors.at(-1), [
+      "working",
+      { title: "working", message: "invalid related value" },
+    ]);
   });
 });

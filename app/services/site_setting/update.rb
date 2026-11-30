@@ -76,11 +76,7 @@ class SiteSetting::Update
   try do
     lock do
       step :ensure_expected_values
-
-      transaction do
-        step :save
-        step :backfill
-      end
+      step :save
     end
   end
 
@@ -108,6 +104,18 @@ class SiteSetting::Update
   end
 
   def save(params:, options:, guardian:)
+    ContentLocalizationLocalesValidator.with_settings(params.settings) do
+      ActiveRecord::Base.transaction(requires_new: true) do
+        save_settings(params:, options:, guardian:)
+        backfill(params:)
+      end
+    end
+  rescue StandardError
+    SiteSetting.refresh!
+    raise
+  end
+
+  def save_settings(params:, options:, guardian:)
     params.settings.each do |setting|
       detailed_message =
         if default_user_preference?(setting)

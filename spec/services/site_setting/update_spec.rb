@@ -197,6 +197,51 @@ RSpec.describe SiteSetting::Update do
       end
     end
 
+    it "validates related language changes together and preserves them when a batch fails" do
+      original_provider = SiteSetting.provider
+      SiteSetting.provider = SiteSettings::DbProvider.new(SiteSetting)
+      SiteSetting.allowed_user_locales = "fr"
+      SiteSetting.content_localization_supported_locales = "fr"
+
+      ["ja", "fr", "", "ja"].each do |locale|
+        update =
+          described_class.call(
+            guardian:,
+            params: {
+              settings: [
+                { setting_name: "allowed_user_locales", value: locale },
+                { setting_name: "content_localization_supported_locales", value: locale },
+              ],
+            },
+          )
+        expect(update).to run_successfully
+        expect(SiteSetting.allowed_user_locales).to eq(locale)
+        expect(SiteSetting.content_localization_supported_locales).to eq(locale)
+      end
+
+      SiteSetting.content_localization_max_locales = 1
+      update =
+        described_class.call(
+          guardian:,
+          params: {
+            settings: [
+              { setting_name: "allowed_user_locales", value: "all" },
+              { setting_name: "content_localization_supported_locales", value: "ja|fr" },
+            ],
+          },
+        )
+      expect(update["result.try.default"].exception).to be_a(Discourse::InvalidParameters)
+      expect(SiteSetting.allowed_user_locales).to eq("ja")
+      expect(SiteSetting.provider.find(:allowed_user_locales).value).to eq("ja")
+      expect(SiteSetting.content_localization_supported_locales).to eq("ja")
+      expect { SiteSetting.content_localization_supported_locales = "fr" }.to raise_error(
+        Discourse::InvalidParameters,
+        /Add fr to/,
+      )
+    ensure
+      SiteSetting.provider = original_provider
+    end
+
     context "when backfill is requested" do
       let(:settings) do
         [
