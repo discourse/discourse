@@ -4,7 +4,9 @@ class ReviewableFlaggedProfile < Reviewable
   include ReviewableActionBuilder
 
   def self.additional_args(params)
-    ReviewableActionBuilder.penalty_args(params)
+    ReviewableActionBuilder.penalty_args(params).merge(
+      remove_profile_content: params[:remove_profile_content],
+    )
   end
 
   def self.action_aliases
@@ -120,6 +122,55 @@ class ReviewableFlaggedProfile < Reviewable
   end
 
   def perform_remove_profile_content(performed_by, _args)
+    removed_content = remove_current_profile_content!(performed_by)
+    resolve_flag(:approved).tap { |result| result.removed_profile_content = removed_content }
+  end
+
+  def perform_silence_user(performed_by, args)
+    penalize_owner(performed_by, args) do |penalty_args|
+      silence_user(performed_by:, args: penalty_args)
+    end
+  end
+
+  def perform_suspend_user(performed_by, args)
+    penalize_owner(performed_by, args) do |penalty_args|
+      suspend_user(performed_by:, args: penalty_args)
+    end
+  end
+
+  def perform_delete_user(performed_by, args)
+    delete_profile_owner(performed_by) { super }
+  end
+
+  def perform_delete_and_block_user(performed_by, args)
+    delete_profile_owner(performed_by) { super }
+  end
+
+  def perform_dismiss_profile_flag(_performed_by, _args)
+    resolve_flag(:rejected)
+  end
+
+  def perform_ignore(_performed_by, _args)
+    resolve_flag(:ignored)
+  end
+
+  private
+
+  def penalize_owner(performed_by, args)
+    # Removing first lets a failed penalty roll the removal back before any penalty notice goes out.
+    if ActiveModel::Type::Boolean.new.cast(args[:remove_profile_content])
+      removed_content = remove_current_profile_content!(performed_by)
+    end
+
+    result = yield args.except(:remove_profile_content)
+    return result unless result.success?
+
+    resolve_flag(:approved).tap do |flag_result|
+      flag_result.removed_profile_content = removed_content
+    end
+  end
+
+  def remove_current_profile_content!(performed_by)
     # Flag submission locks the profile before the reviewable. Let a concurrent report finish first.
     profile = target.lock!("FOR UPDATE NOWAIT")
     owner = profile.user.lock!("FOR UPDATE NOWAIT")
@@ -153,38 +204,10 @@ class ReviewableFlaggedProfile < Reviewable
           ),
       )
     end
-    resolve_flag(:approved).tap { |result| result.removed_profile_content = removed_content }
+    removed_content
   rescue ActiveRecord::LockWaitTimeout
     raise Reviewable::UpdateConflict
   end
-
-  def perform_silence_user(performed_by, args)
-    result = silence_user(performed_by:, args:)
-    result.success? ? resolve_flag(:approved) : result
-  end
-
-  def perform_suspend_user(performed_by, args)
-    result = suspend_user(performed_by:, args:)
-    result.success? ? resolve_flag(:approved) : result
-  end
-
-  def perform_delete_user(performed_by, args)
-    delete_profile_owner(performed_by) { super }
-  end
-
-  def perform_delete_and_block_user(performed_by, args)
-    delete_profile_owner(performed_by) { super }
-  end
-
-  def perform_dismiss_profile_flag(_performed_by, _args)
-    resolve_flag(:rejected)
-  end
-
-  def perform_ignore(_performed_by, _args)
-    resolve_flag(:ignored)
-  end
-
-  private
 
   def clear_public_name!(owner)
     return false if !SiteSetting.enable_names? || owner.name.blank?
@@ -257,7 +280,17 @@ class ReviewableFlaggedProfile < Reviewable
         }
       )
     end
-    account_penalty_statement_attributes(action_id:, automated_detection:, automated_decision:)
+    attributes =
+      account_penalty_statement_attributes(action_id:, automated_detection:, automated_decision:)
+    removed_content = result.removed_profile_content
+    return attributes if attributes.nil? || removed_content.blank?
+
+    attributes.merge(
+      decision_facts:
+        "#{attributes[:decision_facts]} Public content was also removed from the reported user profile.",
+      decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],
+      content_type: removed_content.keys + attributes[:content_type],
+    )
   end
 
   def public_field_snapshot(user)

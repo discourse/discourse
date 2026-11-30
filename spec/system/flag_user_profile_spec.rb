@@ -146,6 +146,24 @@ RSpec.describe "Flagging a user profile" do
     expect(page).to have_no_content(edited_bio)
   end
 
+  it "lets a moderator remove profile content while suspending the owner" do
+    target.user_profile.update!(bio_raw: "Reported biography")
+    report =
+      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
+    sign_in(moderator)
+
+    review_page.visit_reviewable(report)
+    review_page.select_bundled_action(report, "user_profile-suspend_user", bundle_index: 1)
+    penalty = PageObjects::Modals::PenalizeUser.new("suspend")
+    penalty.check_remove_profile_content
+    penalty.suspend("Offensive profile")
+
+    expect(penalty).to be_closed
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(report)
+    expect(target.reload).to be_suspended
+    expect(target.user_profile.reload.bio_raw).to be_nil
+  end
+
   it "lets a moderator delete the profile owner from the Yes menu" do
     report =
       Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)

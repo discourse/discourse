@@ -10181,6 +10181,7 @@ en:
         post_edits: "Post Edits"
         view_edits: "View Edits"
         penalty_post_actions: "What would you like to do with the associated post?"
+        penalty_remove_profile_content: "Also remove public profile content, including the name, bio, and avatar"
         penalty_post_delete: "Delete the post"
         penalty_post_delete_replies: "Delete the post + any replies"
         penalty_post_delete_all: "Delete all topics by user + any replies"

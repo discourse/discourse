@@ -215,6 +215,57 @@ RSpec.describe ReviewableFlaggedProfile do
       )
     end
 
+    it "removes profile content alongside a silence and records both in one statement" do
+      enable_dsa_reporting
+      owner.user_profile.update!(bio_raw: "Reported bio")
+
+      reviewable.perform(
+        moderator,
+        :silence_user,
+        reason: "Spam",
+        silenced_till: 2.days.from_now,
+        remove_profile_content: "true",
+      )
+
+      expect(owner.reload).to be_silenced
+      expect(owner.user_profile.reload.bio_raw).to be_nil
+      expect(reviewable.reload).to be_approved
+      expect(reviewable.reviewable_notes.sole.user).to eq(moderator)
+      expect(reporter.user_stat.reload.flags_agreed).to eq(1)
+      expect(reviewable.dsa_statement_of_records.sole.payload).to include(
+        "decision_provision" => "DECISION_PROVISION_PARTIAL_SUSPENSION",
+        "decision_visibility" => ["DECISION_VISIBILITY_CONTENT_REMOVED"],
+        "content_type" => %w[CONTENT_TYPE_TEXT CONTENT_TYPE_OTHER],
+      )
+    end
+
+    it "keeps profile content when the accompanying suspension fails" do
+      owner.user_profile.update!(bio_raw: "Reported bio")
+
+      result =
+        reviewable.perform(moderator, :suspend_user, reason: "Spam", remove_profile_content: true)
+
+      expect(result).not_to be_success
+      expect(owner.user_profile.reload.bio_raw).to eq("Reported bio")
+      expect(reviewable.reload).to be_pending
+      expect(reviewable.reviewable_notes).to be_empty
+    end
+
+    it "keeps profile content when a suspension does not ask to remove it" do
+      owner.user_profile.update!(bio_raw: "Reported bio")
+
+      reviewable.perform(
+        moderator,
+        :suspend_user,
+        reason: "Spam",
+        suspend_until: 2.days.from_now,
+        remove_profile_content: "false",
+      )
+
+      expect(owner.reload).to be_suspended
+      expect(owner.user_profile.reload.bio_raw).to eq("Reported bio")
+    end
+
     it "counts ignored flags for reporters other than the profile owner" do
       reviewable.add_score(owner, ReviewableScore.types[:spam], force_review: true)
 
