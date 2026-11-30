@@ -19,36 +19,29 @@ RSpec.describe Post do
     I18n.t("details.max_nesting_depth_exceeded", max_depth: limit)
   end
 
-  it "allows unlimited nesting by default" do
-    expect(validation_errors_for(nested_details(4))).not_to include(depth_error(0))
+  let(:limit) { DiscourseDetails::MAX_NESTING_DEPTH }
+
+  it "allows nesting at the maximum depth" do
+    expect(validation_errors_for(nested_details(limit))).not_to include(depth_error(limit))
   end
 
-  it "allows nesting at the configured limit" do
-    SiteSetting.details_max_nesting_depth = 2
-
-    expect(validation_errors_for(nested_details(2))).not_to include(depth_error(2))
+  it "rejects nesting beyond the maximum depth" do
+    expect(validation_errors_for(nested_details(limit + 1))).to include(depth_error(limit))
   end
 
-  it "rejects nesting beyond the configured limit" do
-    SiteSetting.details_max_nesting_depth = 2
+  it "allows sibling details at the maximum depth" do
+    source = "#{nested_details(limit)}\n\n#{nested_details(limit)}"
 
-    expect(validation_errors_for(nested_details(3))).to include(depth_error(2))
-  end
-
-  it "allows sibling details at a depth of one" do
-    SiteSetting.details_max_nesting_depth = 1
-
-    source = "#{nested_details(1)}\n\n#{nested_details(1)}"
-
-    expect(validation_errors_for(source)).not_to include(depth_error(1))
+    expect(validation_errors_for(source)).not_to include(depth_error(limit))
   end
 
   it "does not reject existing posts with unchanged raw content" do
-    post = Fabricate(:post, raw: nested_details(3))
-    SiteSetting.details_max_nesting_depth = 2
+    post = Fabricate(:post)
+    post.update_column(:raw, nested_details(limit + 1))
+    post.reload
 
     post.valid?
 
-    expect(post.errors[:base]).not_to include(depth_error(2))
+    expect(post.errors[:base]).not_to include(depth_error(limit))
   end
 end

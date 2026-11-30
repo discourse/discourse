@@ -10,10 +10,14 @@ enabled_site_setting :details_enabled
 
 register_asset "stylesheets/details.scss"
 
+module ::DiscourseDetails
+  MAX_NESTING_DEPTH = 10
+end
+
 after_initialize do
   validate(:post, :validate_details_nesting_depth) do
-    limit = SiteSetting.details_max_nesting_depth
-    return unless limit.positive? && raw_changed?
+    limit = DiscourseDetails::MAX_NESTING_DEPTH
+    return unless raw_changed?
     return unless raw.match?(/\[details(?==|\]|\s)|<details\b/i)
 
     too_deep =
