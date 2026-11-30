@@ -20,8 +20,8 @@ sq:
       draft_too_long: "Mesazhi shembull është shumë i gjatë"
       topic_not_found: "Tema nuk u gjet"
     oauth:
-      deny: "Mohoni"
       approve: "Autorizo"
+      cancel: "Anulo"
   llms_txt:
     sections:
       optional: "Fakultative"
@@ -386,6 +386,8 @@ sq:
   activation:
     already_done: "Na vjen keq, ky link nuk vlen më. Mbase llogaria është që tani e aktivizuar?"
     approval_required: "A moderator must manually approve your new account before you can access this forum. You'll get an email when your account is approved!"
+    admin_confirm:
+      cancel: "Anulo"
   reviewable_score_types:
     needs_approval:
       title: "Tema që kërkojnë aprovim"

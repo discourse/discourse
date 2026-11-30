@@ -233,8 +233,6 @@ ja:
         replace_dates: "スマート日付"
     share_ai:
       read_more: "トランスクリプト全文を読む"
-      onebox_title: "%{llm_name} で AI 会話"
-      formatted_excerpt: "%{llm_name} で AI 会話:\n %{excerpt}"
       title: "%{title} - AI 会話 - %{site_name}"
       errors:
         not_allowed: "このトピックを共有できません"

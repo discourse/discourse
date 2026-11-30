@@ -5,23 +5,22 @@ describe "Composer - ProseMirror - Links" do
 
   let(:upsert_hyperlink_modal) { PageObjects::Modals::UpsertHyperlink.new }
 
-  it "shows link toolbar when cursor is on a link" do
-    open_composer
-    composer.type_content("[Example](https://example.com)")
-    composer.send_keys(:left, :left, :left)
-    expect(page).to have_css("[data-identifier='composer-link-toolbar']")
-    expect(page).to have_css("button.composer-link-toolbar__edit")
-    expect(page).to have_css("button.composer-link-toolbar__copy")
-    expect(page).to have_css("a.composer-link-toolbar__visit", text: "example.com")
-  end
-
-  it "allows editing a link via toolbar" do
+  it "shows link actions and lets the user edit via the keyboard" do
     cdp.allow_clipboard
     open_composer
     composer.type_content("[Example](https://example.com)")
     composer.send_keys(:left, :left, :left)
-    # Use Tab to navigate to the toolbar and Enter to activate edit
+    expect(page).to have_css(
+      "a.composer-link-toolbar__visit[href='https://example.com']",
+      text: "example.com",
+    )
+
     expect(page).to have_css("[data-identifier='composer-link-toolbar']")
+    expect(page).to have_css("button.composer-link-toolbar__edit")
+    expect(page).to have_css("button.composer-link-toolbar__copy")
+    expect(page).to have_css("a.composer-link-toolbar__visit", text: "example.com")
+
+    # Use Tab to navigate to the toolbar and Enter to activate edit
     composer.send_keys(:tab, :enter)
     expect(upsert_hyperlink_modal).to be_open
     expect(upsert_hyperlink_modal.link_text_value).to eq("Example")
@@ -101,6 +100,7 @@ describe "Composer - ProseMirror - Links" do
   it "allows unlinking a link via toolbar when markup is not auto or linkify" do
     open_composer
     composer.type_content("[Manual Link](https://example.com)")
+    composer.send_keys(:left, :left, :left)
     find("button.composer-link-toolbar__unlink").click
     expect(rich).to have_no_css("a")
     expect(rich).to have_content("Manual Link")
@@ -111,6 +111,7 @@ describe "Composer - ProseMirror - Links" do
   it "doesn't show unlink button for auto-detected links" do
     open_composer
     composer.type_content("<https://example.com>")
+    composer.send_keys(:left, :left, :left)
     expect(page).to have_css("[data-identifier='composer-link-toolbar']")
     expect(page).to have_no_css("button.composer-link-toolbar__unlink")
     expect(page).to have_css("a.composer-link-toolbar__visit", text: "")
@@ -119,18 +120,10 @@ describe "Composer - ProseMirror - Links" do
   it "doesn't show unlink button for auto-linkified URLs" do
     open_composer
     composer.type_content("https://example.com")
+    composer.send_keys(:left, :left, :left)
     expect(page).to have_css("[data-identifier='composer-link-toolbar']")
     expect(page).to have_no_css("button.composer-link-toolbar__unlink")
     expect(page).to have_css("a.composer-link-toolbar__visit", text: "")
-  end
-
-  it "shows visit button for valid URLs" do
-    open_composer
-    composer.type_content("[Example](https://example.com)")
-    expect(page).to have_css(
-      "a.composer-link-toolbar__visit[href='https://example.com']",
-      text: "example.com",
-    )
   end
 
   it "strips base URL from internal links in toolbar display" do
@@ -148,6 +141,7 @@ describe "Composer - ProseMirror - Links" do
   it "doesn't show visit button for invalid URLs" do
     open_composer
     composer.type_content("[Example](not-a-url)")
+    composer.send_keys(:left, :left, :left)
     expect(page).to have_css("[data-identifier='composer-link-toolbar']")
     expect(page).to have_no_css("a.composer-link-toolbar__visit")
     expect(page).to have_no_css(".composer-link-toolbar__divider")

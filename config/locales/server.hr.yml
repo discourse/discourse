@@ -21,8 +21,9 @@ hr:
       category_not_found: "Kategorija nije pronađena"
       topic_not_found: "Tema nije pronađena"
     oauth:
-      deny: "Odbiti"
+      scope_ids: "Opsezi"
       approve: "Odobriti"
+      cancel: "Odustani"
   llms_txt:
     sections:
       optional: "Neobvezno"
@@ -770,6 +771,7 @@ hr:
     admin_confirm:
       title: "Potvrdite račun administratora."
       grant: "Dozvolite administratorski pristup"
+      cancel: "Odustani"
       complete: "<b>%{target_username}</b> je sada administrator."
       back_to: "Vratite se na %{title}"
   reviewable_score_types:
@@ -880,7 +882,6 @@ hr:
     otp_confirmation:
       confirm_title: Nastavite na %{site_name}
       logging_in_as: Prijava kao %{username}
-      confirm_button: Završi prijavu
     no_trust_level: "Nažalost, nemate potrebnu razinu povjerenja za pristup korisničkom API-ju"
     generic_error: "Žao nam je, ne možemo izdati korisničke API ključeve, ovu je značajku možda onemogućio administrator stranice"
     scopes:

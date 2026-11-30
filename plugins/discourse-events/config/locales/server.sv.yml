@@ -94,3 +94,7 @@ sv:
           custom_field_is_invalid: "Det anpassade fältet `%{field}` är inte tillåtet."
           name:
             length: "Namnlängden på evenemanget måste vara mellan %{minimum} och %{maximum} tecken."
+  mcp:
+    oauth:
+      scopes:
+        discourse_calendar_read: "Visa evenemang"

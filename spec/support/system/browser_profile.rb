@@ -27,7 +27,11 @@ module SystemBrowserProfile
       end
 
       profile = Dir.mktmpdir("discourse-system-browser-")
-      context = browser_type.launch_persistent_context(profile, **launch_options, **options)
+      context =
+        TestTelemetry.time(:chromium_launch) do
+          browser_type.launch_persistent_context(profile, **launch_options, **options)
+        end
+      SystemBrowserProfile.record_launch(context.browser, launch_options)
       @profiles[context] = profile
       # `closed?` tracks calls to `close`, not browser exits. A context close
       # event covers both, including contexts closed directly by a hard reset.
@@ -47,6 +51,10 @@ module SystemBrowserProfile
 
     def contexts
       @profiles.keys.delete_if(&:closed?)
+    end
+
+    def unthrottled_frames?
+      Array(@launch_options[:args]).include?(SystemDrivers::UNTHROTTLED_FRAMES_ARG)
     end
 
     def close
@@ -69,12 +77,28 @@ module SystemBrowserProfile
   end
   private_constant :Browser
 
+  def self.record_launch(browser, launch_options)
+    TestTelemetry.count(:chromium_launches)
+    TestTelemetry.emit_once(
+      type: "browser",
+      channel: launch_options[:channel],
+      headless: launch_options[:headless],
+      version: browser&.version,
+      client_version: Playwright::VERSION,
+      args: launch_options[:args],
+    )
+  end
+
   module Launch
     def playwright_browser
       options = @browser_options.value
-      return super unless options[:channel] == :"chromium-headless-shell"
+      if options[:channel] == :"chromium-headless-shell"
+        return Browser.new(playwright_execution.playwright.chromium, options)
+      end
 
-      Browser.new(playwright_execution.playwright.chromium, options)
+      TestTelemetry
+        .time(:chromium_launch) { super }
+        .tap { |browser| SystemBrowserProfile.record_launch(browser, options) }
     end
   end
 end

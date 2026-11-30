@@ -1,0 +1,50 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pl_PL:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Nazwa"
+            channels:
+              label: "Kanały"
+              schema:
+                properties:
+                  type:
+                    label: "Typ"
+                  id:
+                    label: "ID"
+  create_channel:
+    types:
+      text:
+        title: "Tekst"
+      forum:
+        title: "Forum"
+    name: "Nazwa kanału"
+    container_name: "Kanały czatu"
+  channel_menu:
+    name: "Nazwa"
+    move_up: "Przenieś wyżej"
+    move_down: "Przenieś niżej"
+    delete: "Delete"
+    notifications: "Powiadomienia"
+    default: "Domyślna"
+    mute: "Wycisz"
+    copy_link: "Skopiuj link"
+    link_copied: "Link skopiowany"
+    privacy: "Prywatność"
+  channel_header:
+    back: "Powrót do %{name}"
+    more: "Więcej"
+    threads: "Wątki"
+    pins: "Przypięte wiadomości"
+  member_list:
+    title: "Członkowie"
+    online: "Dostępny"
+    offline: "Niedostępny"

@@ -246,3 +246,8 @@ sv:
   category:
     cannot_delete:
       has_chat_channels: "Du kan inte ta bort den här kategorin eftersom den har chattkanaler."
+  mcp:
+    oauth:
+      scopes:
+        chat_read: "Läsa chattmeddelanden i kanaler du kan se"
+        chat_write: "Skicka chattmeddelanden"
