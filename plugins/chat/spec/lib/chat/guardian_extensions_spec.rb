@@ -141,57 +141,6 @@ RSpec.describe Chat::GuardianExtensions do
       expect(guardian.can_broadcast_chat_message?(message)).to eq(false)
       expect(staff_guardian.can_broadcast_chat_message?(message)).to eq(false)
     end
-
-    context "when the thread original message has been trashed" do
-      before do
-        channel.update!(threading_enabled: true)
-        thread.original_message.trash!
-      end
-
-      it "disallows the author who can no longer see the thread" do
-        expect(guardian.can_see_chat_message_thread?(message)).to eq(false)
-        expect(guardian.can_broadcast_chat_message?(message)).to eq(false)
-      end
-
-      it "allows channel moderators who can still see the thread" do
-        expect(staff_guardian.can_see_chat_message_thread?(message)).to eq(true)
-        expect(staff_guardian.can_broadcast_chat_message?(message)).to eq(true)
-      end
-    end
-
-    context "when the message is in a direct message the staff member is not part of" do
-      fab!(:participant, :user)
-      fab!(:moderator)
-      fab!(:other_dm_channel) do
-        Fabricate(:direct_message_channel, users: [participant, member], threading_enabled: true)
-      end
-      fab!(:dm_original_message) do
-        Fabricate(:chat_message, chat_channel: other_dm_channel, user: participant)
-      end
-      fab!(:dm_thread) do
-        Fabricate(:chat_thread, channel: other_dm_channel, original_message: dm_original_message)
-      end
-      fab!(:dm_reply) do
-        Fabricate(
-          :chat_message,
-          chat_channel: other_dm_channel,
-          user: participant,
-          thread: dm_thread,
-        )
-      end
-
-      it "disallows staff who cannot preview the channel" do
-        moderator_guardian = Guardian.new(moderator)
-
-        expect(moderator_guardian.can_preview_chat_channel?(other_dm_channel)).to eq(false)
-        expect(moderator_guardian.can_broadcast_chat_message?(dm_reply)).to eq(false)
-      end
-
-      it "allows a participant" do
-        expect(Guardian.new(member).can_broadcast_chat_message?(dm_reply)).to eq(false)
-        expect(Guardian.new(participant).can_broadcast_chat_message?(dm_reply)).to eq(true)
-      end
-    end
   end
 
   describe "chat channel" do

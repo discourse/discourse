@@ -83,6 +83,12 @@ RSpec.describe Chat::UpdateMessageBroadcast do
       end
     end
 
+    context "when the thread original message is trashed" do
+      before { thread.original_message.trash! }
+
+      it { is_expected.to fail_a_policy(:can_manage_broadcast) }
+    end
+
     context "when the channel has threading disabled" do
       before { channel.update!(threading_enabled: false) }
 
@@ -154,6 +160,13 @@ RSpec.describe Chat::UpdateMessageBroadcast do
 
       it "still succeeds when the channel threading was turned off after broadcasting" do
         channel.update!(threading_enabled: false)
+
+        expect(result).to be_success
+        expect(reply.reload.broadcasted).to eq(false)
+      end
+
+      it "still succeeds when the thread original message was trashed after broadcasting" do
+        thread.original_message.trash!
 
         expect(result).to be_success
         expect(reply.reload.broadcasted).to eq(false)
