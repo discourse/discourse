@@ -197,10 +197,12 @@
   - plugins/poll/poll-breakdown-chart
 - [#46801](https://github.com/discourse/discourse/pull/46801)
   - ui-kit/d-future-date-input
-- [#47049](https://github.com/discourse/discourse/pull/47049) ✅
+- [#47049](https://github.com/discourse/discourse/pull/47049) ☑️
   - composer-messages
   - topic-timer-info
 - [#47050](https://github.com/discourse/discourse/pull/47050)
   - topic-progress
 - [#47051](https://github.com/discourse/discourse/pull/47051)
   - tag-groups-form
+- [#47053](https://github.com/discourse/discourse/pull/47053)
+  - ui-kit/d-save-controls
