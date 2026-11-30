@@ -8,7 +8,6 @@ import ReportFilterCategory from "discourse/admin/components/report-filters/cate
 import ReportFilterCategoryList from "discourse/admin/components/report-filters/category-list";
 import SchemaSettingField from "discourse/admin/components/schema-setting/field";
 import SiteSettingComponent from "discourse/admin/components/site-setting";
-import SiteSettingCategoryList from "discourse/admin/components/site-settings/category-list";
 import SiteSetting from "discourse/admin/models/site-setting";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import BulkTopicActions from "discourse/components/modal/bulk-topic-actions";
@@ -681,19 +680,27 @@ module(
 
     module("settings and search", function () {
       test("a category list setting stores ids joined by pipes", async function (assert) {
-        const change = sinon.spy();
+        const definition = {
+          key: "picked",
+          label: "Picked",
+          type: "category_list",
+        };
+        const data = { picked: "1|2" };
         await render(
           <template>
-            <SiteSettingCategoryList
-              @changeValueCallback={{change}}
-              @value="1|2"
-            />
+            <Form @data={{data}} as |form formData|>
+              <SettingDefinitionField
+                @definition={{definition}}
+                @form={{form}}
+              />
+              <span class="value-probe" data-value={{formData.picked}}></span>
+            </Form>
           </template>
         );
         await click(".d-select__trigger");
         await click("[role='option'][data-value='3']");
 
-        assert.true(change.calledOnceWithExactly("1|2|3"));
+        assert.dom(".value-probe").hasAttribute("data-value", "1|2|3");
       });
 
       test("advanced search filters by the picked category", async function (assert) {

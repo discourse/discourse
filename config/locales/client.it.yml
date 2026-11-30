@@ -459,9 +459,6 @@ it:
       fonts:
         base_font: "Corpo"
         heading_font: "Titoli"
-      logo:
-        description: "Appare nella barra di navigazione superiore del sito e nella parte superiore delle notifiche e-mail del sito."
-        help_text: "La dimensione consigliata è 600 x 80 pixel."
       homepage:
         topics: "Argomenti"
         categories: "Categorie"
@@ -875,7 +872,6 @@ it:
         is_this_post: "Questo messaggio è %{reviewable_type} %{reviewable_human_score_types}?"
         delimiter: "o"
         something_else_wrong: "C'è qualcosa che non va con questo %{reviewable_type}?"
-        something_wrong_with_post: "Cosa non va in questo messaggio?"
       types:
         reviewable_flagged_post:
           title: "Messaggio segnalato"
@@ -1773,9 +1769,6 @@ it:
         show_key_description: "Inserisci manualmente"
         short_description: |
           Proteggi il tuo account con codici di sicurezza monouso o chiavi di sicurezza fisiche.
-        extended_description: |
-          L'autenticazione a due fattori aggiunge ulteriore sicurezza al tuo account richiedendo un token usa e getta oltre alla tua password. I token possono essere generati su dispositivi <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> e <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> .
-        oauth_enabled_warning: "Tieni presente che gli accessi ai social saranno disabilitati dopo aver attivato l'autenticazione a due fattori sul tuo account."
         use: "Usa l'app Authenticator"
         enforced_with_oauth_notice: "È necessario abilitare l'autenticazione a due fattori. Ti verrà richiesta solo quando effettui l'accesso con password, non con metodi di accesso social o tramite autenticazione esterna."
         enforced_notice: "È necessario abilitare l'autenticazione a due fattori prima di accedere a questo sito."
@@ -2583,7 +2576,6 @@ it:
       not_allowed_from_ip_address: "Non puoi accedere da quell'indirizzo IP."
       admin_not_allowed_from_ip_address: "Non puoi accedere come amministratore da quell'indirizzo IP."
       resend_activation_email: "Clicca qui per inviare nuovamente l'email di attivazione."
-      omniauth_disallow_totp: "Il tuo account ha l'autenticazione a due fattori abilitata. Accedi con la tua password."
       activate_account: "Attiva account"
       resend_title: "Invia Nuovamente Email Attivazione"
       change_email: "Cambia Indirizzo Email"
@@ -3578,7 +3570,7 @@ it:
         back_description: "Torna indietro al tuo ultimo messaggio non letto"
         replies_short: "%{current} / %{total}"
       progress:
-        title: Avanzamento lettura argomento
+        title: "Avanzamento lettura argomento"
         jump_prompt: "vai a…"
         jump_prompt_of:
           one: "di %{count} messaggio"
@@ -4183,27 +4175,19 @@ it:
       save_error: Si è verificato un errore durante il salvataggio della categoria.
       validations:
         icon_required: "Seleziona un'icona."
+      icon_search_placeholder: "Cerca…"
       description: "Descrizione"
       logo_description: "Proporzioni consigliate 1:1 con dimensione minima di 200px. Se lasciato vuoto, non verrà mostrata alcuna immagine."
       style: "Stile"
-      icon: "Icona"
-      emoji: "Emoji"
       background_color: "Colore"
       foreground_color: "Colore del testo"
       color_validations:
         cant_be_empty: "non può essere vuoto"
       styles:
-        type: "Stile"
         icon: "Icona"
         emoji: "Emoji"
         square: "Quadrato"
-        options:
-          square: "Quadrato"
-          icon: "Icona"
-          emoji: "Emoji"
       color_used: "Colore in uso"
-      predefined_colors: "Opzioni di colore predefinite"
-      color_placeholder: "Qualsiasi colore web"
       delete_confirm: "Vuoi cancellare questa categoria?"
       delete_error: "Si è verificato un errore durante la cancellazione della categoria."
       list: "Elenca le categorie"
@@ -6816,8 +6800,6 @@ it:
           dark: "scuro"
           title: "Colori"
           edit: "Modifica"
-          set_default_light: "Imposta come schema chiaro sul tema predefinito (%{theme})"
-          set_default_dark: "Imposta come schema scuro sul tema predefinito (%{theme})"
           saved_refreshing: "Salvato! Aggiornamento dei colori..."
           from_theme: "Dal tema: %{name}"
           filters:

@@ -48,8 +48,17 @@ describe "Admin leaderboards" do
   context "when there is an existing leaderboard" do
     fab!(:leaderboard) { Fabricate(:gamification_leaderboard, name: "Coolest duders") }
 
-    it "can edit a leaderboard" do
+    it "opens the same edit form from the name and edit button and saves a rename" do
       visit("/admin/plugins/discourse-gamification")
+
+      admin_leaderboard_page.click_leaderboard_name(leaderboard)
+
+      expect(page).to have_current_path(
+        "/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}/edit",
+      )
+      expect(admin_leaderboard_page.full_form.field("name").value).to eq("Coolest duders")
+
+      page.go_back
 
       admin_leaderboard_page.edit_leaderboard(leaderboard)
       admin_leaderboard_page.full_form.field("name").fill_in("Coolest dudettes")
@@ -60,19 +69,21 @@ describe "Admin leaderboards" do
       expect(leaderboard.reload.name).to eq("Coolest dudettes")
     end
 
-    it "opens the edit page from the leaderboard name" do
+    it "shows the creator card and opens the public leaderboard from the row menu" do
+      creator = User.find(leaderboard.created_by_id)
+      user_card = PageObjects::Components::UserCard.new
+
       visit("/admin/plugins/discourse-gamification")
 
-      admin_leaderboard_page.click_leaderboard_name(leaderboard)
-
-      expect(page).to have_current_path(
-        "/admin/plugins/discourse-gamification/leaderboards/#{leaderboard.id}/edit",
+      expect(page).to have_css(
+        "#leaderboard-admin__row-#{leaderboard.id} .leaderboard-admin__creator-link",
+        text: creator.username,
       )
-      expect(admin_leaderboard_page.full_form.field("name").value).to eq("Coolest duders")
-    end
 
-    it "opens the public leaderboard from the row menu" do
-      visit("/admin/plugins/discourse-gamification")
+      admin_leaderboard_page.click_creator(leaderboard)
+      expect(user_card).to be_showing_user(creator.username)
+      find(".discourse-gamification__leaderboards h2").click
+      expect(page).to have_no_css(PageObjects::Components::UserCard::USER_CARD_SELECTOR)
 
       admin_leaderboard_page.view_leaderboard(leaderboard)
 
@@ -104,21 +115,6 @@ describe "Admin leaderboards" do
 
       expect(page).to have_content(I18n.t("js.gamification.leaderboard.save_success"))
       expect(leaderboard.reload.score_overrides).to eq({ "like_given" => 5 })
-    end
-
-    it "shows the creator and opens their user card" do
-      creator = User.find(leaderboard.created_by_id)
-      user_card = PageObjects::Components::UserCard.new
-
-      visit("/admin/plugins/discourse-gamification")
-
-      expect(page).to have_css(
-        "#leaderboard-admin__row-#{leaderboard.id} .leaderboard-admin__creator-link",
-        text: creator.username,
-      )
-
-      admin_leaderboard_page.click_creator(leaderboard)
-      expect(user_card).to be_showing_user(creator.username)
     end
 
     it "can delete a leaderboard" do

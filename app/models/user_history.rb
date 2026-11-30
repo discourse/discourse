@@ -17,6 +17,9 @@ class UserHistory < ActiveRecord::Base
   # Subjects logged alongside the :admin_onboarding_step_completed action, one
   # per step of the admin onboarding panel.
   ADMIN_ONBOARDING_STEPS = %w[select_theme create_category invite_collaborators].freeze
+  # Logged like a step when an AI agent first uses the setup guide, but it's not
+  # part of the checklist or its progress.
+  ADMIN_ONBOARDING_AGENT_STEP = "connect_agent"
   # Steps the panel no longer offers but older sites have already logged, kept
   # so the onboarding stats still report them.
   RETIRED_ADMIN_ONBOARDING_STEPS = %w[start_posting].freeze
@@ -197,6 +200,7 @@ class UserHistory < ActiveRecord::Base
         web_hook_ping: 137,
         web_hook_redeliver: 138,
         change_bot_interactivity: 139,
+        approve_account_review: 140,
       )
   end
 
@@ -264,6 +268,7 @@ class UserHistory < ActiveRecord::Base
       change_name
       topic_timestamps_changed
       approve_user
+      approve_account_review
       web_hook_create
       web_hook_update
       web_hook_destroy
@@ -351,6 +356,7 @@ class UserHistory < ActiveRecord::Base
     @moderator_visible_actions ||= [
       # user account
       :approve_user,
+      :approve_account_review,
       :activate_user,
       :deactivate_user,
       :delete_user,

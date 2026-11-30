@@ -9,9 +9,9 @@ describe "Admin About Config Area Page" do
   let(:config_area) { PageObjects::Pages::AdminAboutConfigArea.new }
   let(:about_page) { PageObjects::Pages::About.new }
 
-  let!(:extra_group_1) { Fabricate(:group, name: "extra1") }
-  let!(:extra_group_2) { Fabricate(:group, name: "extra2") }
-  let!(:extra_group_3) { Fabricate(:group, name: "extra3") }
+  fab!(:extra_group_1) { Fabricate(:group, name: "extra1") }
+  fab!(:extra_group_2) { Fabricate(:group, name: "extra2") }
+  fab!(:extra_group_3) { Fabricate(:group, name: "extra3") }
 
   before { sign_in(admin) }
 
@@ -254,7 +254,7 @@ describe "Admin About Config Area Page" do
 
   describe "localized about content" do
     before do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.content_localization_enabled = true
       SiteSetting.content_localization_supported_locales = "ja"
       SiteSetting.title = "English community"

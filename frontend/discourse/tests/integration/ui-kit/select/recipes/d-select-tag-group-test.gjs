@@ -9,7 +9,8 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
-import TagGroupList from "discourse/admin/components/site-settings/tag-group-list";
+import SettingDefinitionField from "discourse/components/setting-definition-field";
+import Form from "discourse/form-kit/components/fk/form";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
@@ -393,7 +394,7 @@ module(
       });
     });
 
-    module("TagGroupList new select controls", function () {
+    module("tag group list setting with the new select controls", function () {
       test("picking a group reports pipe-joined names", async function (assert) {
         this.siteSettings.enable_new_select_controls = true;
         stubGroupSearch();
@@ -406,19 +407,22 @@ module(
             );
           })
         );
-        const value = tracked("Area");
-        const changes = [];
-        const changeValue = (next) => {
-          changes.push(next);
-          value.value = next;
+        const definition = {
+          key: "groups",
+          label: "Groups",
+          type: "tag_group_list",
         };
+        const data = { groups: "Area" };
 
         await render(
           <template>
-            <TagGroupList
-              @changeValueCallback={{changeValue}}
-              @value={{value.value}}
-            />
+            <Form @data={{data}} as |form formData|>
+              <SettingDefinitionField
+                @definition={{definition}}
+                @form={{form}}
+              />
+              <span class="value-probe" data-value={{formData.groups}}></span>
+            </Form>
           </template>
         );
         await click(".d-select__trigger");
@@ -427,7 +431,7 @@ module(
           .exists("uses the new group recipe");
         await click(optionNamed("Kind"));
 
-        assert.deepEqual(changes, ["Area|Kind"]);
+        assert.dom(".value-probe").hasAttribute("data-value", "Area|Kind");
       });
     });
   }

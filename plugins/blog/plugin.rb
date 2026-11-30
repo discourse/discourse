@@ -76,6 +76,11 @@ after_initialize do
     topic.blog_article_topic? ? 1 : min_length
   end
 
+  # While an article is live it is the canonical page, so its topic stays out of the forum sitemap.
+  register_modifier(:sitemap_topics_query) do |topics|
+    topics.where.not(id: Blog::Publication.publicly_visible.select(:discussion_topic_id))
+  end
+
   add_to_serializer(
     :post,
     :blog_article,
@@ -114,28 +119,24 @@ after_initialize do
     @blog_publication
   end
 
-  # "New draft" sends the blog the editor was viewing.
+  # "New draft" sends the blog the editor was viewing, and "New page" that it is a page.
   add_permitted_post_create_param(:blog_id)
+  add_permitted_post_create_param(:blog_page)
   on(:topic_created) do |topic, opts, user|
-    next if opts[:blog_id].blank? || user.nil?
+    next if user.nil?
+    next if opts[:blog_id].blank? && opts[:blog_page].blank?
     Blog::Publication::StartOnBlog.call(
       params: {
         topic_id: topic.id,
         blog_id: opts[:blog_id],
+        page: opts[:blog_page],
       },
       guardian: user.guardian,
     )
   end
 
   on(:site_setting_changed) do |name|
-    name = name.to_sym
-    if name == :blog_publisher_groups
-      Blog::Instance.category_ids.each do |category_id|
-        Blog::AddPublishersToPublicCategory.call(params: { category_id: })
-      end
-    end
-    next if %i[blog_contributor_groups blog_editor_groups blog_publisher_groups].exclude?(name)
-    Blog::EnsureDraftsCategory.call(options: { create_missing: false })
+    Blog::ManagedCategories.sync_role_access if Blog::Roles::SETTINGS.include?(name.to_sym)
   end
 
   Discourse::Application.routes.prepend(&Blog::Routes::DRAW)

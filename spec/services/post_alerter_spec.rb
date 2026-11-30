@@ -1636,7 +1636,7 @@ RSpec.describe PostAlerter do
 
     context "with push subscriptions" do
       before do
-        Fabricate(:push_subscription, user: evil_trout)
+        Fabricate(:bound_push_subscription, user: evil_trout)
         SiteSetting.push_notification_time_window_mins = 10
       end
 
@@ -1725,7 +1725,7 @@ RSpec.describe PostAlerter do
     describe "with content localization" do
       before do
         SiteSetting.content_localization_enabled = true
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         evil_trout.update!(locale: "ja")
         post.update_columns(locale: "en")
         post.topic.update_columns(locale: "en")
@@ -1753,7 +1753,7 @@ RSpec.describe PostAlerter do
 
       it "tells the push to keep an excerpt provided by the caller" do
         evil_trout.update_columns(last_seen_at: 1.hour.ago)
-        Fabricate(:push_subscription, user: evil_trout)
+        Fabricate(:bound_push_subscription, user: evil_trout)
 
         expect_enqueued_with(
           job: :deliver_push_notification,

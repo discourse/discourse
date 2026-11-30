@@ -1,4 +1,10 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  fillIn,
+  visit,
+  waitUntil,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import {
   SEARCH_TYPE_CATS_TAGS,
@@ -640,6 +646,44 @@ acceptance("Search - Full Page", function (needs) {
       .dom(".search-filters")
       .exists("returning to topic/posts shows filters");
     assert.dom(".fps-user-item").doesNotExist("has no user results");
+  });
+
+  test("hides the previous result count while switching search types", async function (assert) {
+    let userRequest;
+    pretender.get(
+      "/u/search/users",
+      (request) => {
+        userRequest = request;
+        return response({
+          users: [{ username: "admin", avatar_template: "/images/avatar.png" }],
+        });
+      },
+      true
+    );
+
+    await visit("/search");
+    await fillIn(".search-query", "none");
+    await click(
+      `.search-types__type[data-search-type="${SEARCH_TYPE_CATS_TAGS}"]`
+    );
+    await click(".search-cta");
+    assert
+      .dom("#search-result-count")
+      .exists("the tag result count is visible");
+
+    const switching = click(
+      `.search-types__type[data-search-type="${SEARCH_TYPE_USERS}"]`
+    );
+    await waitUntil(() => userRequest);
+    assert
+      .dom("#search-result-count")
+      .doesNotExist("the old count is hidden while Users loads");
+    pretender.resolve(userRequest);
+    await switching;
+
+    assert
+      .dom("#search-result-count")
+      .includesText("1 result for", "the user result count is visible");
   });
 
   test("search for categories/tags", async function (assert) {

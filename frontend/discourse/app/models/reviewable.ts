@@ -38,6 +38,10 @@ export interface ReviewablePayload {
   email?: string | null;
   name?: string | null;
   bio?: string | null;
+  location?: string;
+  profile_header_url?: string;
+  card_background_url?: string;
+  profile_fields?: { name: string; value: string }[];
   website?: string | null;
   avatar_url?: string | null;
   scrubbed_by?: string;
@@ -187,6 +191,7 @@ export interface ReviewableFields {
   topic_id?: number | null;
   post_id?: number;
   user_id?: number;
+  userprofile_id?: number;
   target_id?: number | null;
   target_type: string | null;
   removed_topic_id?: number | null;
@@ -222,6 +227,8 @@ export interface ReviewableFields {
   reviewable_histories: ReviewableHistoryEntry[];
   reviewable_history_ids?: number[];
   reviewable_scores: ReviewableScore[];
+  /** Scores from the current reporting cycle on a flagged profile. */
+  decision_score_ids?: number[];
   reviewable_score_ids?: number[];
   reviewable_note_ids?: number[];
   topic_tags?: { id: number; name: string; slug: string }[];
@@ -230,6 +237,8 @@ export interface ReviewableFields {
   reply_count?: number;
   reply_to_post_number?: number;
   link_admin?: boolean;
+  /** Whether this user review is for signup approval. */
+  signup_approval?: boolean;
   user_fields?: Record<string, string | string[] | number | boolean | null>;
   reject_reason?: string | null;
   /** Embedded JSON, unlike the side-loaded target_created_by model. */
@@ -280,6 +289,7 @@ export default class Reviewable extends RestModel {
   @tracked created_at!: ReviewableFields["created_at"];
   @tracked created_by!: ReviewableFields["created_by"];
   @tracked created_from_flag!: ReviewableFields["created_from_flag"];
+  @tracked decision_score_ids?: ReviewableFields["decision_score_ids"];
   @tracked deleted_at?: ReviewableFields["deleted_at"];
   @tracked dsa_classification?: ReviewableFields["dsa_classification"];
   @tracked editable_fields!: ReviewableFields["editable_fields"];
@@ -296,6 +306,7 @@ export default class Reviewable extends RestModel {
   @tracked reviewable_histories!: ReviewableFields["reviewable_histories"];
   @tracked reviewable_scores!: ReviewableFields["reviewable_scores"];
   @tracked score!: ReviewableFields["score"];
+  @tracked signup_approval?: ReviewableFields["signup_approval"];
   @tracked status!: ReviewableFields["status"];
   @tracked target_created_at?: ReviewableFields["target_created_at"];
   @tracked target_created_by?: ReviewableFields["target_created_by"];
@@ -344,12 +355,21 @@ export default class Reviewable extends RestModel {
     });
   }
 
-  @computed("humanNoun")
+  @computed("decision_score_ids", "reviewable_scores")
+  get scoresForDecision(): ReviewableScore[] {
+    if (!this.decision_score_ids) {
+      return this.reviewable_scores;
+    }
+    const ids = new Set(this.decision_score_ids);
+    return this.reviewable_scores.filter((score) => ids.has(score.id));
+  }
+
+  @computed("humanNoun", "scoresForDecision")
   /** Requires scores to be loaded, including each referenced score type. */
   get flaggedReviewableContextQuestion(): string {
     // TODO(typescript-pending): uniqueItemsFromArray loses its element type; remove this assertion when generic.
     const uniqueReviewableScores = uniqueItemsFromArray(
-      this.reviewable_scores.filter(
+      this.scoresForDecision.filter(
         (score) => score.score_type!.type !== "needs_approval"
       ),
       "score_type.type"
@@ -385,17 +405,16 @@ export default class Reviewable extends RestModel {
     "type_source",
     "resolvedType",
     "reviewable_scores",
+    "signup_approval",
     "status"
   )
   get userReviewableContextQuestion(): string | null {
-    // Plugin approval-style types label their own actions instead of answering
-    // core's Yes/No question.
-    if (!this.approval_style || this.type_source !== "core") {
+    if (!this.approval_style) {
       return null;
     }
 
     if (!this.siteSettings.review_queue_consistent_answers) {
-      return this.#approvalQuestion();
+      return this.type_source === "core" ? this.#approvalQuestion() : null;
     }
 
     // Resolved items can only be undone or scrubbed, which doesn't answer the question.
@@ -403,19 +422,27 @@ export default class Reviewable extends RestModel {
       return null;
     }
 
-    // Framed so "Yes" means there's a problem, matching flagged reviewables.
-    // A whole sentence per noun, since translations agree with the noun.
+    if (this.type_source !== "core") {
+      return (
+        i18n(`review.types.${underscore(this.resolvedType)}.approval_heading`, {
+          defaultValue: "",
+        }) || null
+      );
+    }
+
     if (this.resolvedType === "ReviewableUser") {
       if (this.#isSuspectUser) {
         return i18n("review.context_question.suspect_user");
       }
-      return i18n("review.context_question.something_wrong_with_account");
+      return this.signup_approval
+        ? i18n("review.pending_account_approval")
+        : i18n("review.account_review");
     }
 
     if (this.resolvedType === "ReviewableQueuedTopic") {
-      return i18n("review.context_question.something_wrong_with_topic");
+      return i18n("review.pending_topic_approval");
     }
-    return i18n("review.context_question.something_wrong_with_post");
+    return i18n("review.pending_post_approval");
   }
 
   /**

@@ -25,9 +25,13 @@ nl:
       topic_not_found: "Topic niet gevonden"
       user_not_found: "Gebruiker niet gevonden"
     oauth:
+      authorize_title_html: '''%{client_name}'' autoriseren'
+      logged_in_as: "Aanmelden als"
+      permissions_header_html: 'Dit staat ''%{client_name}'' toe om:'
       resource: "MCP-server"
-      deny: "Weigeren"
+      scope_ids: "Scopes"
       approve: "Autoriseren"
+      cancel: "Annuleren"
   llms_txt:
     sections:
       optional: "Optioneel"
@@ -373,9 +377,7 @@ nl:
       s3_bucket_reused: "Je kunt niet dezelfde bucket voor 's3_upload_bucket' en 's3_backup_bucket' gebruiken. Kies een andere bucket of gebruik een ander pad voor elke bucket."
       secure_uploads_requirements: "S3-uploads moeten zijn ingeschakeld voordat beveiligde uploads worden ingeschakeld."
       share_quote_facebook_requirements: "Je moet een Facebook-app-ID instellen om het delen van citaten in te schakelen voor Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Je kunt geen 2FA afdwingen als lokale aanmeldingen zijn uitgeschakeld."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Je kunt 2FA niet afdwingen als DiscourseConnect is ingeschakeld."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Je kunt lokale aanmelding niet uitschakelen als 2FA wordt afgedwongen. Schakel afgedwongen 2FA uit voordat je lokale aanmeldingen uitschakelt."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Je kunt geen S3-uploads inschakelen, omdat S3-uploads al globaal zijn ingeschakeld, en inschakelen hiervan op websiteniveau kan kritieke problemen met uploads veroorzaken"
       cors_origins_should_not_have_trailing_slash: "Voeg geen schuine streep (/) toe aan CORS-oorsprongen."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "User agents moeten minimaal 3 tekens lang zijn om te voorkomen dat de snelheid van legitieme gebruikers per ongeluk wordt beperkt."
@@ -1046,6 +1048,7 @@ nl:
       title: "Beheerdersaccount bevestigen"
       description: "Weet je zeker dat je <b>%{target_username} (%{target_email})</b> een beheerder wilt laten worden?"
       grant: "Beheerderstoegang verlenen"
+      cancel: "Annuleren"
       complete: "<b>%{target_username}</b> is nu een beheerder."
       back_to: "Terug naar %{title}"
   reviewable_score_types:
@@ -1218,7 +1221,6 @@ nl:
     otp_confirmation:
       confirm_title: Doorgaan naar %{site_name}
       logging_in_as: Aanmelden als %{username}
-      confirm_button: Aanmelding voltooien
     no_trust_level: "Sorry, je hebt niet het vereiste vertrouwensniveau voor toegang tot de gebruikers-API."
     generic_error: "Sorry, we kunnen geen API-sleutels voor gebruikers uitgeven; deze functie is mogelijk uitgeschakeld door de websitebeheerder."
     scopes:
@@ -4795,7 +4797,6 @@ nl:
     acknowledgement: "Als er een beheerdersaccount met het e-mailadres %{email} bestaat, ontvang je een e-mail met een link om je aan te melden."
     email_input: "E-mailadres van beheerder"
     submit_button: "E-mail versturen"
-    safe_mode: "Veilige modus: schakel alle thema's/plug-ins uit bij het aanmelden"
   performance_report:
     initial_post_raw: Dit topic bevat dagelijkse prestatierapporten voor je website.
     initial_topic_title: Performancerapportages van de website
@@ -4882,7 +4883,6 @@ nl:
       dracula: "Dracula"
       grey_amber: "Grijsgeel"
       latte: "Latte"
-      dark_rose: "Donkerroze"
   wizard:
     title: "Discourse instellen"
     step:
@@ -5142,6 +5142,8 @@ nl:
       approve_post:
         title: "Ja"
         complete: "Bericht goedgekeurd."
+      deny_and_delete_post:
+        complete: "Bericht verwijderd."
       approve_post_closed:
         title: "Ja"
         confirm: "Dit topic is gesloten. Wil je het bericht toch maken?"

@@ -56,8 +56,8 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
   it "offers only full themes from the popular list" do
     parameter = described_class.signature[:parameters].sole
 
-    expect(parameter[:enum]).to include("graceful", "mint", "concord")
-    expect(parameter[:enum]).not_to include("brand_header")
+    expect(parameter[:enum]).to include("graceful", "mint")
+    expect(parameter[:enum]).not_to include("brand_header", "concord")
     expect(described_class.signature[:description]).to include(
       "- mint: Mint. #{I18n.t("popular_themes.mint.description")}",
     )
@@ -218,6 +218,71 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
       ).to run_successfully
       expect(Theme.find_default).to eq(previous_default)
       expect(Theme.exists?(existing_theme.id)).to eq(true)
+    end
+  end
+
+  context "with a core theme" do
+    let(:tool) { build_tool("horizon") }
+    let(:horizon) { Theme.horizon_theme }
+    let(:plugin) { Plugin::Instance.new }
+    let(:modifier) do
+      proc do |decision, request|
+        decision.deny!("No new themes here.") if request.feature == :theme_authoring
+        decision
+      end
+    end
+
+    before do
+      SystemThemesManager.sync_theme!("horizon")
+      plugin.register_modifier(:admin_assistant_feature_access, &modifier)
+    end
+
+    after do
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin,
+        :admin_assistant_feature_access,
+        &modifier
+      )
+    end
+
+    it "offers the core themes" do
+      parameter = described_class.signature[:parameters].sole
+
+      expect(parameter[:enum]).to include("foundation", "horizon")
+      expect(described_class.signature[:description]).to include("- horizon: Horizon.")
+    end
+
+    it "switches to one without installing anything, even when new themes aren't allowed" do
+      expect(tool.validation_error).to be_nil
+      expect(tool.approval_title).to eq("Use theme: #{horizon.name}")
+
+      result = approve_as(other_admin, build_reviewable("horizon"))
+
+      appearance_change = AppearanceChange.last
+      expect(RemoteTheme).not_to have_received(:import_theme)
+      expect(appearance_change).to have_attributes(kind: "existing_theme", theme: horizon)
+      expect(result).to include(status: "success", appearance_change_id: appearance_change.id)
+      expect(
+        AppearanceChange::Activate.call(
+          params: {
+            appearance_change_id: appearance_change.id,
+          },
+          guardian: admin.guardian,
+        ),
+      ).to run_successfully
+      expect(horizon.reload).to be_default
+    end
+
+    it "says when it's already the default theme" do
+      horizon.set_default!
+
+      expect(tool.validation_error).to eq(error(:already_default, name: horizon.name))
+    end
+
+    it "refuses a core theme the site doesn't have" do
+      Theme.where(id: horizon.id).delete_all
+
+      expect(build_tool("horizon").validation_error).to eq(error(:not_popular))
     end
   end
 

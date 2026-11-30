@@ -21,7 +21,7 @@ import DModal from "discourse/ui-kit/d-modal";
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
-import { MAX_HOSTS } from "../../lib/constants.js";
+import { MAX_HOSTS, MAX_REMINDERS } from "../../lib/constants.js";
 import { recurrenceContext } from "../../lib/event-recurrence.js";
 import {
   allDayTransition,
@@ -205,7 +205,7 @@ export default class PostEventBuilder extends Component {
   }
 
   get addReminderDisabled() {
-    return this.event.reminders?.length >= 5;
+    return this.event.reminders?.length >= MAX_REMINDERS;
   }
 
   get showChat() {

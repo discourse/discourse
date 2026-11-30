@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import {
+  colorBrightness,
   isValidHex,
   normalizeHex,
   resolveColor,
@@ -11,14 +12,6 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 const BLACK = "#000000";
-
-/** Perceived lightness of a 6-digit hex color, from 0 (black) to 1 (white). */
-function luminance(hex: string) {
-  const r = parseInt(hex.slice(0, 2), 16);
-  const g = parseInt(hex.slice(2, 4), 16);
-  const b = parseInt(hex.slice(4, 6), 16);
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-}
 
 function withoutHash(value: string) {
   return value.replace(/^#/, "");
@@ -41,8 +34,13 @@ interface DColorInputSignature {
     /** Whether color names are accepted: lifts the 6-character cap and lets the picker resolve them. */
     allowNamedColors?: boolean;
 
-    /** Whether to show a `#` before the text field. */
+    /** Whether to show a prefix before the text field: `#`, or the `prefix` block when given. */
     hashPrefix?: boolean;
+  };
+
+  Blocks: {
+    /** Replaces the `#` shown before the text field when `hashPrefix` is set. */
+    prefix: [];
   };
 
   /** The text field, which takes the caller's `id`, `name`, `aria-*` and modifiers. */
@@ -66,7 +64,7 @@ export default class DColorInput extends Component<DColorInputSignature> {
 
   /** The icon over the picker contrasts with the color the picker shows. */
   get pickerIconClass() {
-    return luminance(this.pickerValue.slice(1)) > 0.5
+    return colorBrightness(this.pickerValue.slice(1)) > 127.5
       ? "--is-light"
       : "--is-dark";
   }
@@ -143,7 +141,13 @@ export default class DColorInput extends Component<DColorInputSignature> {
   <template>
     <div class="d-color-input">
       {{#if @hashPrefix}}
-        <span class="d-color-input__prefix">#</span>
+        <span class="d-color-input__prefix">
+          {{#if (has-block "prefix")}}
+            {{yield to="prefix"}}
+          {{else}}
+            #
+          {{/if}}
+        </span>
       {{/if}}
       <input
         class="d-color-input__hex"

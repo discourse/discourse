@@ -1014,6 +1014,10 @@ Discourse::Application.routes.draw do
           :constraints => {
             username: RouteFormat.username,
           }
+      post "#{root_path}/:username/profile-flags" => "user_profile_flags#create",
+           :constraints => {
+             username: RouteFormat.username,
+           }
       put "#{root_path}/:username/notification_level" => "users#notification_level",
           :constraints => {
             username: RouteFormat.username,
@@ -1423,6 +1427,8 @@ Discourse::Application.routes.draw do
     end
 
     match "/auth/failure", to: "users/omniauth_callbacks#failure", via: %i[get post]
+    post "/auth/second-factor" => "users/omniauth_callbacks#complete_second_factor",
+         :as => :omniauth_second_factor
     get "/auth/:provider", to: "users/omniauth_callbacks#confirm_request"
     post "/auth/discourse_id/revoke" => "users/discourse_id#revoke"
     match "/auth/:provider/callback", to: "users/omniauth_callbacks#complete", via: %i[get post]
@@ -1797,6 +1803,7 @@ Discourse::Application.routes.draw do
     get "robots.txt" => "robots_txt#index"
     get "robots-builder.json" => "robots_txt#builder"
     get "llms.txt" => "static#llms_txt"
+    get "agent-setup.md" => "agent_setup#show"
     get "offline.html" => "offline#index"
     get "manifest.webmanifest" => "metadata#manifest", :as => :manifest
     get "manifest.json" => "metadata#manifest"
@@ -2011,6 +2018,7 @@ Discourse::Application.routes.draw do
 
     get "/oauth2/mcp/authorize" => "mcp_oauth_authorizations#show", :as => :oauth2_mcp_authorize
     post "/oauth2/mcp/authorize" => "mcp_oauth_authorizations#create"
+    post "/oauth2/mcp/register" => "mcp_oauth_registrations#create"
     post "/oauth2/mcp/token" => "mcp_oauth_tokens#create"
     post "/oauth2/mcp/revoke" => "mcp_oauth_tokens#revoke"
 

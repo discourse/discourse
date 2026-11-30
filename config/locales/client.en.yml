@@ -656,6 +656,20 @@ en:
       expand: "Expand setup steps"
       collapse: "Collapse setup steps"
       dismiss: "Dismiss setup"
+      tabs_label: "Ways to set up your community"
+      step_by_step: "Step by step"
+      agent:
+        tab: "With an AI agent"
+        intro: "Paste this prompt into your AI agent. It connects to this site, asks what you'd like, and shows you a plan before changing anything."
+        # %{site_url}, %{mcp_url} and %{instructions_url} are addresses on this site. Keep discourse_get_setup_guide as it is: it's the name of a tool the agent calls.
+        prompt: "Help me set up my Discourse site at %{site_url}. Connect to its MCP server at %{mcp_url} (instructions: %{instructions_url}), then call discourse_get_setup_guide and show me a plan before changing anything."
+        copy_prompt: "Copy prompt"
+        prompt_copied: "Prompt copied"
+        safety_note: "Never paste a password or token into the chat. You can disconnect agents at any time under MCP Apps in <a href='%{preferences_url}'>your security preferences</a>."
+        hide: "Hide this tab"
+        connected: "Your AI agent is connected. Carry on in its chat."
+        show_prompt: "Show prompt"
+        hide_prompt: "Hide prompt"
       select_theme:
         title: "Customize your site"
         description: "Make your site your own with logo, colors, and layout."
@@ -704,7 +718,7 @@ en:
           title: "Look & feel"
           description: "Choose your fonts and what members see first."
       sections:
-        colors: "Site color modes"
+        colors: "Default color modes"
         fonts: "Fonts"
         logo: "Logo"
         homepage: "Homepage"
@@ -713,9 +727,9 @@ en:
         applying: "Applying…"
         custom_theme_notice: "Your site currently uses %{name} as its default theme. Choose a theme below to preview it. Saving will replace your current theme."
       colors:
-        description: "Set a default palette for each mode. Members' appearance preferences determine which one they see."
-        light_palette: "Light palette"
-        dark_palette: "Dark palette"
+        palette: "Palette"
+        manage_palettes_prompt: "Want a custom palette or to control which palettes members can choose?"
+        manage_palettes: "Manage color palettes"
         modes:
           label: "Color modes"
           both: "Light & dark"
@@ -724,9 +738,6 @@ en:
       fonts:
         base_font: "Body"
         heading_font: "Headings"
-      logo:
-        description: "Appears on the site's top navigation, as well as the top of the site's Email Notifications."
-        help_text: "Recommended size is 600 x 80 pixels."
       homepage:
         topics: "Topics"
         categories: "Categories"
@@ -1118,6 +1129,8 @@ en:
       deleted_user: "(user deleted)"
       user:
         avatar: "Avatar when flagged"
+        profile_header: "Profile header when flagged"
+        card_background: "User card background when flagged"
         bio: "Bio"
         website: "Website"
         username: "Username"
@@ -1246,6 +1259,10 @@ en:
         all:
           title: "Everything"
 
+      pending_post_approval: "Post approval"
+      pending_topic_approval: "Topic approval"
+      pending_account_approval: "Account approval"
+      account_review: "Account review"
       context_question:
         is_this_post: "Is this %{reviewable_type} %{reviewable_human_score_types}?"
         delimiter: "or"
@@ -1254,11 +1271,11 @@ en:
         suspect_user: "Is this user spam?"
         approve_post: "Approve this post?"
         approve_topic: "Approve this topic?"
-        something_wrong_with_post: "Is there something wrong with this post?"
-        something_wrong_with_topic: "Is there something wrong with this topic?"
-        something_wrong_with_account: "Is there something wrong with this account?"
 
       types:
+        reviewable_flagged_profile:
+          title: "Flagged profile"
+          noun: "profile"
         reviewable_flagged_post:
           title: "Flagged Post"
           flagged_by: "Flagged By"
@@ -1285,6 +1302,8 @@ en:
           title: "Flagged Comment"
           noun: "comment"
       flagged_as: "Flagged as"
+      view_image: "View image"
+      profile_flagged_as: "Profile flagged as"
       post_flagged_as: "Post flagged as"
       chat_flagged_as: "Chat flagged as"
       queued_post_label: "Queued post"
@@ -2078,6 +2097,8 @@ en:
       unread_message_count: "Messages"
       admin_delete: "Delete"
       users: "Users"
+      staff_only_setting: "Staff only. %{username} can't change this."
+      self_only_setting: "Only %{username} can use this."
       muted_users: "Muted"
       muted_users_instructions: "Suppress all notifications and PMs from these users."
       allowed_pm_users: "Allowed"
@@ -2291,6 +2312,7 @@ en:
         choose_new: "Choose a new password"
         choose: "Choose a password"
         verify_identity: "To continue, please verify your identity."
+        revoke_apps: "Also sign out of all connected apps (recommended if you think someone else accessed your account)"
         title: "Password Reset"
         remove: "Remove Password"
         remove_disabled: "The account needs at least one other login method (e.g. a passkey or a linked external account) before removing the password."
@@ -2333,11 +2355,11 @@ en:
         short_description: |
           Protect your account with one-time use security codes or physical security keys.
         extended_description: |
-          Two-factor authentication adds extra security to your account by requiring a one-time token in addition to your password. Tokens can be generated on <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> and <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> devices.
-        oauth_enabled_warning: "Please note that social logins will be disabled once two-factor authentication has been enabled on your account."
+          Two-factor authentication adds a verification step when you sign in, including when you use an external account. Tokens can be generated on <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> and <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> devices.
         use: "Use Authenticator app"
         enforced_with_oauth_notice: "You are required to enable two-factor authentication. You will only be prompted to use this when logging in with a password, not with external authentication or social login methods."
         enforced_notice: "You are required to enable two-factor authentication before accessing this site."
+        external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again with your external account."
         disable: "Disable"
         disable_confirm: "Are you sure you want to disable two-factor authentication?"
         delete: "Delete"
@@ -2388,6 +2410,7 @@ en:
         not_allowed_error: "The passkey registration process either timed out, was cancelled or is not allowed."
         already_added_error: "You have already registered this passkey. You don’t have to register it again."
         confirm_button: "or use a passkey"
+        external_login_required: "To confirm your identity before managing passkeys, please log out and log in again with your external account."
 
       change_about:
         title: "Change About Me"
@@ -2396,6 +2419,7 @@ en:
       change_username:
         title: "Change Username"
         confirm: "Are you absolutely sure you want to change your username?"
+        confirm_other: "Are you absolutely sure you want to change the username of %{username}?"
         taken: "Sorry, that username is taken."
         invalid: "That username is invalid. It must only include numbers and letters"
 
@@ -2410,6 +2434,7 @@ en:
         success: "We've sent an email to that address. Please follow the confirmation instructions."
         success_via_admin: "We've sent an email to that address. The user will need to follow the confirmation instructions in the email."
         success_staff: "We've sent an email to your current address. Please follow the confirmation instructions."
+        success_staff_via_admin: "We've sent an email to the user's current address. They will need to follow the confirmation instructions in the email."
         back_to_preferences: "Back to preferences"
         confirm_success: "Your email has been updated."
         confirm: "Confirm"
@@ -2976,11 +3001,11 @@ en:
     errors:
       prev_page: "while trying to load"
       reasons:
-        network: "Network Error"
-        server: "Server Error"
-        forbidden: "Access Denied"
+        network: "Network error"
+        server: "Server error"
+        forbidden: "Access denied"
         unknown: "Error"
-        not_found: "Page Not Found"
+        not_found: "Page not found"
       desc:
         network: "Please check your connection."
         network_fixed: "Looks like it's back."
@@ -3314,7 +3339,6 @@ en:
       not_allowed_from_ip_address: "You can't log in from that IP address."
       admin_not_allowed_from_ip_address: "You can't log in as admin from that IP address."
       resend_activation_email: "Click here to send the activation email again."
-      omniauth_disallow_totp: "Your account has two-factor authentication enabled. Please log in with your password."
       works_with: "Works with"
 
       activate_account: "Activate Account"
@@ -3416,6 +3440,8 @@ en:
       disabled: "Do not display"
       sidebar_footer: "Display in sidebar footer"
       header: "Display in header"
+    allowed_user_locales:
+      all: "All languages"
     category_scope:
       all: "All public and private categories"
       public: "Public categories"
@@ -3811,7 +3837,7 @@ en:
       more_emoji: "more…"
       options: "Options"
       ai_content:
-        menu: "Add AI content..."
+        menu: "Label AI content..."
         code: "Code"
         quote: "Quote"
         details: "Details"
@@ -5016,7 +5042,8 @@ en:
         replies_short: "%{current} / %{total}"
 
       progress:
-        title: topic progress
+        title: "Topic progress"
+        position: "Topic progress, %{current} of %{total}"
         jump_prompt: "jump to…"
         jump_prompt_of:
           one: "of %{count} post"
@@ -5334,6 +5361,7 @@ en:
 
     post:
       accessible_heading: "post by %{username} %{date}"
+      accessible_reply_heading: "post by %{username} %{date}, replying to post #%{replyTo}"
       ai_generated: "AI"
       ai_generated_title: "This content has been partially or fully generated by AI"
       heading_anchor: "Heading link"
@@ -5769,6 +5797,11 @@ en:
         delete_title: "Delete this category"
         delete_description: "Once deleted, this category and its settings cannot be recovered. Topics in it will need to be reassigned beforehand."
         delete_title_forbidden: "Can't delete this category"
+      empty_state:
+        title: "Start the conversation"
+        body: "New topics in this category will show up here."
+        create_topic: "Create the first topic"
+        edit_category: "Edit category"
       create: "New category"
       create_with_type: "New %{typeName} category"
       create_long: "Create a new category"
@@ -5798,7 +5831,12 @@ en:
         icon_required: "Select an icon."
         groups_required: "Select at least one group for this approval mode."
       name: "Category name"
-      untitled: "Untitled category"
+      name_and_style: "Category name and style"
+      choose_style: "Choose category style (currently %{style})"
+      choose_style_with_icon: "Choose category style (currently the %{name} icon)"
+      choose_style_with_emoji: "Choose category style (currently the %{name} emoji)"
+      choose_style_with_emoji_tone: "Choose category style (currently the %{name} emoji, %{tone})"
+      icon_search_placeholder: "Search…"
       description: "Description"
       logo: "Category logo image"
       logo_dark: "Dark mode category logo image"
@@ -5806,10 +5844,6 @@ en:
       background_image: "Category background image"
       background_image_dark: "Dark category background image"
       style: "Style"
-      icon: "Icon"
-      emoji: "Emoji"
-      select_emoji: "Select emoji"
-      select_icon: "Select icon"
       background_color: "Color"
       foreground_color: "Text color"
       color_validations:
@@ -5817,22 +5851,15 @@ en:
         incorrect_length: "must match the format #RRGGBB or #RGB"
         non_hexdecimal: "must only contain hexadecimal characters (0-9, A-F)"
       styles:
-        type: "Style"
         icon: "Icon"
         emoji: "Emoji"
         square: "Square"
-        options:
-          square: "Square"
-          icon: "Icon"
-          emoji: "Emoji"
       color_used: "Color in use"
-      predefined_colors: "Predefined color options"
       name_placeholder: "One or two words recommended"
       category_types: "Category types"
       unknown_category_type: "Unknown category type"
       unknown_category_type_description: "The category type '%{categoryType}' is not supported or not enabled on this category."
       category_types_no_results: "No other category types found"
-      color_placeholder: "Any web color"
       delete_confirm: "Are you sure you want to delete this category?"
       delete_error: "There was an error deleting the category."
       list: "List categories"
@@ -6039,6 +6066,16 @@ en:
         left:
           one: "%{count} remaining"
           other: "%{count} remaining"
+
+    flagging_profile:
+      action: "Flag"
+      anonymous_description: 'To report illegal content on this profile, email <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
+      submitted: "Your profile flag has been sent to the moderators."
+      description:
+        spam: "This profile advertises or links to spam."
+        inappropriate: "This profile contains abusive or inappropriate content."
+        illegal: "I believe this profile contains illegal content."
+        notify_moderators: "Something else on this profile needs moderator attention."
 
     flagging_topic:
       title: "Thanks for keeping our community civil!"
@@ -6678,7 +6715,6 @@ en:
       create: "Create"
       menu: "Menu"
       more: "More"
-      edit_topic: "Edit title, category and tags"
       menu_with_reviewables:
         one: "Menu, %{count} item to review"
         other: "Menu, %{count} items to review"
@@ -6747,6 +6783,7 @@ en:
       view_table: "View Table"
 
     second_factor_auth:
+      no_available_method: "None of your current two-factor methods can be used for this request. Start again."
       redirect_after_success: "Second factor authentication is successful. Redirecting to the previous page…"
 
     sidebar:
@@ -7389,8 +7426,10 @@ en:
             management: "Registration updates"
             manual: "Managed by admins"
             automatic: "Automatic"
+            dynamic: "Registered by client"
             manual_description: "Admins manage this client's name and redirect URIs. Metadata refreshes will not change them, so keep them up to date."
             automatic_description: "The name and redirect URIs update from published client metadata. Changing either switches both to admin management."
+            dynamic_description: "This client registered itself when it connected. Editing its name or redirect URIs switches it to admin management and keeps it even if nobody has authorized it yet."
             create: "Add client"
             created: "OAuth client added."
             edit: "Edit OAuth client"
@@ -7442,6 +7481,7 @@ en:
             registration_type:
               pre_registered: "Pre-registered"
               cimd: "Client ID metadata"
+              dcr: "Dynamic registration"
             authorization_status:
               active: "Active"
               server_disabled: "Server disabled"
@@ -9026,6 +9066,7 @@ en:
             invalid_applies_to: "Required"
             topic: "topics"
             post: "posts"
+            userprofile: "user profiles"
             chat_message: "chat messages"
             enabled: "Enable this custom flag after saving"
             create_warning: "Once a custom flag has been used, it can only be disabled or edited but not deleted."
@@ -9594,8 +9635,8 @@ en:
           title: "Colors"
           edit: "Edit"
           view: "View"
-          set_default_light: "Set as light palette on default theme (%{theme})"
-          set_default_dark: "Set as dark palette on default theme (%{theme})"
+          set_default_light: "Set as light"
+          set_default_dark: "Set as dark"
           set_default_success: "%{schemeName} set as default palette for %{themeName}"
           saved_refreshing: "Saved! Refreshing colors..."
           from_theme: "From theme: %{name}"
@@ -9890,6 +9931,7 @@ en:
             change_name: "change name"
             topic_timestamps_changed: "topic timestamps changed"
             approve_user: "approved user"
+            approve_account_review: "approved account review"
             removed_avatar: "removed avatar"
             web_hook_create: "webhook create"
             web_hook_update: "webhook update"
@@ -10853,6 +10895,9 @@ en:
           default:
             prompt: "Changing this setting may have far-reaching or unintended consequences for your site. Are you sure you want to proceed?"
             confirm: "Yes, I'm sure"
+          allowed_user_locales:
+            prompt: "Users whose saved language is removed will use the site default. Their saved choices will be kept and used again if those languages are allowed later. Do you want to continue?"
+            confirm: "Yes, update interface languages"
           min_password_length:
             prompt: "You're about to change your password policy. This will affect all users changing their passwords from now on. Are you sure you want to proceed?"
             confirm: "Yes, update password policy"

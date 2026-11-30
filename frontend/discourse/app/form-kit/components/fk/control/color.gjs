@@ -5,7 +5,10 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import DMenu from "discourse/float-kit/components/d-menu";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
-import { isValidHex } from "discourse/lib/color-transformations";
+import {
+  colorBrightness,
+  isValidHex,
+} from "discourse/lib/color-transformations";
 import getUrl from "discourse/lib/get-url";
 import DColorInput from "discourse/ui-kit/d-color-input";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -28,32 +31,10 @@ function colorLabel(usedColors, color) {
   return `#${color}${usedText}`;
 }
 
-function calculateLuminance(hex) {
-  if (!hex || hex.length < 3) {
-    return 1;
-  }
-
-  let normalized = hex.toUpperCase();
-
-  if (normalized.length === 3) {
-    normalized =
-      normalized[0] +
-      normalized[0] +
-      normalized[1] +
-      normalized[1] +
-      normalized[2] +
-      normalized[2];
-  }
-
-  const r = parseInt(normalized.slice(0, 2), 16);
-  const g = parseInt(normalized.slice(2, 4), 16);
-  const b = parseInt(normalized.slice(4, 6), 16);
-
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-}
-
 function colorLuminanceClass(color) {
-  return calculateLuminance(color) > 0.5 ? "--is-light" : "--is-dark";
+  return !color || color.length < 3 || colorBrightness(color) > 127.5
+    ? "--is-light"
+    : "--is-dark";
 }
 
 export default class FKControlColor extends FKBaseControl {
@@ -134,10 +115,18 @@ export default class FKControlColor extends FKBaseControl {
           @onChange={{this.setValue}}
           @value={{@field.value}}
           {{on "blur" this.handleBlur}}
-        />
+        >
+          <:prefix>
+            {{#if (has-block "prefix")}}
+              {{yield to="prefix"}}
+            {{else}}
+              #
+            {{/if}}
+          </:prefix>
+        </DColorInput>
         {{#if (and @colors @collapseSwatches)}}
           <DMenu
-            class="btn-default form-kit__control-color-swatches-btn"
+            class="btn-transparent form-kit__control-color-swatches-btn"
             @icon="palette"
             @identifier="color-swatches-menu"
             @modalForMobile={{true}}

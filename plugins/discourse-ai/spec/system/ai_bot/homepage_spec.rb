@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe "AI Bot - Homepage" do
+  let(:viewer) { user }
   let(:cdp) { PageObjects::CDP.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:composer) { PageObjects::Components::Composer.new }
@@ -45,14 +46,6 @@ RSpec.describe "AI Bot - Homepage" do
     SiteSetting.ai_bot_enabled = true
     general_agent.user
   end
-  fab!(:bot) do
-    agent =
-      AiAgent
-        .find(DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::General])
-        .class_instance
-        .new
-    DiscourseAi::Agents::Bot.as(bot_user, agent: agent, model: claude_2)
-  end
 
   fab!(:pm) do
     Fabricate(
@@ -60,6 +53,11 @@ RSpec.describe "AI Bot - Homepage" do
       title: "This is my special PM",
       user: user,
       last_posted_at: Time.zone.now,
+      custom_fields: {
+        DiscourseAi::AiBot::TOPIC_AI_BOT_PM_FIELD => "t",
+        DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD => general_agent.id,
+        DiscourseAi::AiBot::TOPIC_AI_LLM_MODEL_ID_FIELD => claude_2.id,
+      },
       topic_allowed_users: [
         Fabricate.build(:topic_allowed_user, user: user),
         Fabricate.build(:topic_allowed_user, user: bot_user),
@@ -106,16 +104,11 @@ RSpec.describe "AI Bot - Homepage" do
   before do
     enable_current_plugin
 
-    pm.custom_fields[DiscourseAi::AiBot::TOPIC_AI_BOT_PM_FIELD] = "t"
-    pm.custom_fields[DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD] = general_agent.id
-    pm.custom_fields[DiscourseAi::AiBot::TOPIC_AI_LLM_MODEL_ID_FIELD] = claude_2.id
-    pm.save_custom_fields
-
     toggle_enabled_bots(bots: [claude_2, claude_2_dup])
     SiteSetting.navigation_menu = "sidebar"
     Jobs.run_immediately!
     SiteSetting.ai_bot_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_0]}"
-    sign_in(user)
+    sign_in(viewer)
   end
 
   context "when mobile", mobile: true do
@@ -168,6 +161,7 @@ RSpec.describe "AI Bot - Homepage" do
 
       it "keeps the URL in sync with the selected agent and LLM" do
         ai_pm_homepage.visit
+        expect(ai_pm_homepage).to have_new_question_button
 
         ai_pm_homepage.select_agent(agent.name)
         expect(page).to have_current_path(/agent=test-agent/)
@@ -183,12 +177,6 @@ RSpec.describe "AI Bot - Homepage" do
         expect(ai_pm_homepage).to have_no_agent_option(agent.name)
       ensure
         agent.update!(allow_personal_messages: true)
-      end
-
-      it "includes agent in selector when allow_personal_messages is enabled" do
-        # default is true
-        ai_pm_homepage.visit
-        expect(ai_pm_homepage).to have_agent_option(agent.name)
       end
 
       it "Allows choosing agent and LLM" do
@@ -270,13 +258,6 @@ RSpec.describe "AI Bot - Homepage" do
       end
     end
 
-    it "renders landing page on bot click" do
-      visit "/"
-      header.click_bot_button
-      expect(ai_pm_homepage).to have_homepage
-      expect(sidebar).to be_visible
-    end
-
     it "displays error when message is too short" do
       visit "/"
       header.click_bot_button
@@ -288,25 +269,20 @@ RSpec.describe "AI Bot - Homepage" do
       expect(composer).to be_closed
     end
 
-    it "hides default content in the sidebar" do
+    it "opens the AI landing page with conversation history in place of forum sections" do
       visit "/"
       header.click_bot_button
 
       expect(ai_pm_homepage).to have_homepage
+      expect(sidebar).to be_visible
+      expect(sidebar).to have_section("Today")
+      expect(sidebar).to have_section_link(pm.title)
+      expect(page).to have_no_css(".sidebar-section .ai-bot-sidebar-empty-state")
       expect(sidebar).to have_no_tags_section
       expect(sidebar).to have_no_section("categories")
       expect(sidebar).to have_no_section("chat-dms")
       expect(sidebar).to have_no_section("chat-channels")
       expect(sidebar).to have_no_section("user-threads")
-    end
-
-    it "shows the bot conversation in the sidebar" do
-      visit "/"
-      header.click_bot_button
-
-      expect(ai_pm_homepage).to have_homepage
-      expect(sidebar).to have_section("Today")
-      expect(sidebar).to have_section_link(pm.title)
     end
 
     it "shows empty state when no PMs exist" do
@@ -316,13 +292,6 @@ RSpec.describe "AI Bot - Homepage" do
       header.click_bot_button
 
       expect(page).to have_css(".sidebar-section .ai-bot-sidebar-empty-state", visible: true)
-    end
-
-    it "doesn't show empty state when a PM exists" do
-      visit "/"
-      header.click_bot_button
-
-      expect(page).to have_no_css(".sidebar-section .ai-bot-sidebar-empty-state")
     end
 
     it "displays last_7_days label in the sidebar" do
@@ -352,15 +321,6 @@ RSpec.describe "AI Bot - Homepage" do
       expect(sidebar).to have_section("2024-3")
     end
 
-    it "navigates to the bot conversation when clicked" do
-      visit "/"
-      header.click_bot_button
-
-      expect(ai_pm_homepage).to have_homepage
-      ai_pm_homepage.click_fist_sidebar_conversation
-      expect(topic_page).to have_topic_title(pm.title)
-    end
-
     it "displays the shuffle icon when on homepage or bot PM" do
       visit "/"
       expect(header).to have_icon_in_bot_button(icon: "far-discobot")
@@ -370,6 +330,7 @@ RSpec.describe "AI Bot - Homepage" do
 
       # Go to a PM and assert that the icon is still shuffle
       ai_pm_homepage.click_fist_sidebar_conversation
+      expect(topic_page).to have_topic_title(pm.title)
       expect(header).to have_icon_in_bot_button(icon: "shuffle")
 
       # Go back home and assert that the icon is now discobot again
@@ -377,17 +338,10 @@ RSpec.describe "AI Bot - Homepage" do
       expect(header).to have_icon_in_bot_button(icon: "far-discobot")
     end
 
-    it "displays 'new question' button on homepage and topic page" do
-      topic_page.visit_topic(pm)
-      expect(ai_pm_homepage).to have_new_question_button
-
-      ai_pm_homepage.visit
-      expect(ai_pm_homepage).to have_new_question_button
-    end
-
-    it "redirect to the homepage when 'new question' is clicked" do
+    it "starts a new question from the conversation sidebar" do
       topic_page.visit_topic(pm)
       expect(sidebar).to be_visible
+      expect(ai_pm_homepage).to have_new_question_button
       ai_pm_homepage.click_new_question_button
       expect(ai_pm_homepage).to have_homepage
     end
@@ -403,28 +357,28 @@ RSpec.describe "AI Bot - Homepage" do
       end
     end
 
-    it "does not render custom sidebar on non-authored bot pms" do
-      # Include user_2 in the PM by creating a new post and topic_allowed_user association
-      Fabricate(:post, topic: pm, user: user_2, post_number: 4)
-      Fabricate(:topic_allowed_user, topic: pm, user: user_2)
-      sign_in(user_2)
+    context "as a participant who did not start the conversation" do
+      let(:viewer) { user_2 }
 
-      topic_page.visit_topic(pm)
+      before do
+        Fabricate(:post, topic: pm, user: user_2, post_number: 4)
+        Fabricate(:topic_allowed_user, topic: pm, user: user_2)
+      end
 
-      expect(sidebar).to be_visible
-      expect(sidebar).to have_no_section("ai-conversations-history")
-      expect(sidebar).to have_no_css("button.ai-new-question-button")
-    end
+      it "does not render custom sidebar on non-authored bot pms" do
+        topic_page.visit_topic(pm)
 
-    it "does not include non-authored bot pms in sidebar" do
-      # Include user_2 in the PM by creating a new post and topic_allowed_user association
-      Fabricate(:post, topic: pm, user: user_2, post_number: 4)
-      Fabricate(:topic_allowed_user, topic: pm, user: user_2)
-      sign_in(user_2)
-      visit "/"
-      header.click_bot_button
-      expect(ai_pm_homepage).to have_homepage
-      expect(sidebar).to have_no_section_link(pm.title)
+        expect(sidebar).to be_visible
+        expect(sidebar).to have_no_section("ai-conversations-history")
+        expect(sidebar).to have_no_css("button.ai-new-question-button")
+      end
+
+      it "does not include non-authored bot pms in sidebar" do
+        visit "/"
+        header.click_bot_button
+        expect(ai_pm_homepage).to have_homepage
+        expect(sidebar).to have_no_section_link(pm.title)
+      end
     end
 
     it "renders back to forum link when header button is disabled" do
@@ -439,21 +393,15 @@ RSpec.describe "AI Bot - Homepage" do
         SiteSetting.ai_bot_add_to_header = true
       end
 
-      it "shows shuffle icon in the header and doesn't display sidebar back link" do
+      it "opens the AI sidebar from the header without a separate forum back link" do
         visit "/"
         expect(header).to have_icon_in_bot_button(icon: "far-discobot")
         header.click_bot_button
         expect(ai_pm_homepage).to have_homepage
         expect(header).to have_icon_in_bot_button(icon: "shuffle")
-        expect(ai_pm_homepage).to have_no_sidebar_back_link
-      end
-
-      it "still renders the sidebar" do
-        visit "/"
-        header.click_bot_button
-        expect(ai_pm_homepage).to have_homepage
         expect(sidebar).to be_visible
         expect(header_dropdown).to be_visible
+        expect(ai_pm_homepage).to have_no_sidebar_back_link
       end
     end
 

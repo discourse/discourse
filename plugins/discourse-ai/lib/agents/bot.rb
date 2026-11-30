@@ -19,6 +19,7 @@ module DiscourseAi
         DiscourseAi::Completions::PromptMessagesBuilder::COMPRESSED_CONTEXT_ACK
 
       SUBAGENT_FEATURE_CONTEXT_KEYS = %w[
+        workflow_id
         subagent_parent_agent_id
         subagent_agent_id
         subagent_depth
@@ -213,6 +214,8 @@ module DiscourseAi
             break # already ran the final text-only generate
           end
           break if context.cancel_manager.cancelled?
+
+          agent.prepare_next_completion(prompt: prompt, context: context, llm: current_llm)
 
           if context.mcp_failure_limit_reached?
             prompt.push(type: :user, content: MCP_FAILURE_FINAL_ANSWER_HINT)

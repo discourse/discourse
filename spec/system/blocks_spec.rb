@@ -85,14 +85,22 @@ describe "Block conditions" do
   end
 
   describe "route conditions" do
+    let(:topic_list) { PageObjects::Components::TopicList.new }
+    let(:logo) { PageObjects::Components::Logo.new }
+
     before { sign_in(trust_level_2_user) }
 
-    it "shows discovery blocks on discovery pages" do
+    it "shows discovery blocks on the latest page and switches to topic blocks when opening a topic" do
       visit("/latest")
 
       expect(blocks).to have_block("route-discovery")
       expect(blocks).to have_no_block("route-category")
       expect(blocks).to have_no_block("route-topic")
+
+      topic_list.click_topic_title(topic)
+
+      expect(blocks).to have_block("route-topic")
+      expect(blocks).to have_no_block("route-discovery")
     end
 
     it "shows category blocks on category pages" do
@@ -103,41 +111,22 @@ describe "Block conditions" do
       expect(blocks).to have_no_block("route-topic")
     end
 
-    it "shows topic blocks on topic pages" do
+    it "shows topic blocks on a direct topic visit and switches to discovery blocks via the logo" do
       visit("/t/#{topic.slug}/#{topic.id}")
 
       expect(blocks).to have_block("route-topic")
       expect(blocks).to have_no_block("route-discovery")
       expect(blocks).to have_no_block("route-category")
+
+      logo.click
+
+      expect(blocks).to have_block("route-discovery")
+      expect(blocks).to have_no_block("route-topic")
     end
   end
 
   describe "route navigation (SPA)" do
     before { sign_in(trust_level_2_user) }
-
-    it "re-evaluates blocks when navigating from discovery to topic via click" do
-      visit("/latest")
-
-      expect(blocks).to have_block("route-discovery")
-      expect(blocks).to have_no_block("route-topic")
-
-      find(".topic-list-item .raw-topic-link[data-topic-id='#{topic.id}']").click
-
-      expect(blocks).to have_block("route-topic")
-      expect(blocks).to have_no_block("route-discovery")
-    end
-
-    it "re-evaluates blocks when navigating from topic back to discovery" do
-      visit("/t/#{topic.slug}/#{topic.id}")
-
-      expect(blocks).to have_block("route-topic")
-      expect(blocks).to have_no_block("route-discovery")
-
-      find("#site-logo").click
-
-      expect(blocks).to have_block("route-discovery")
-      expect(blocks).to have_no_block("route-topic")
-    end
 
     it "re-evaluates combined conditions when navigating to category page" do
       sign_in(admin)
@@ -153,16 +142,6 @@ describe "Block conditions" do
 
   describe "setting conditions" do
     before { sign_in(trust_level_2_user) }
-
-    context "when enable_badges is true" do
-      before { SiteSetting.enable_badges = true }
-
-      it "shows setting-dependent block" do
-        visit("/latest")
-
-        expect(blocks).to have_block("setting-badges-enabled")
-      end
-    end
 
     context "when enable_badges is false" do
       before { SiteSetting.enable_badges = false }
@@ -245,10 +224,10 @@ describe "Block conditions" do
     end
   end
 
-  describe "block ordering" do
+  describe "block ordering and viewport conditions" do
     before { sign_in(trust_level_2_user) }
 
-    it "renders blocks in the order they were configured" do
+    it "shows desktop-only blocks, enabled badge blocks, and the configured block order" do
       visit("/latest")
 
       expect(blocks).to have_block("order-first")
@@ -258,19 +237,9 @@ describe "Block conditions" do
       expect(blocks).to have_block("order-fifth")
 
       expect(blocks.has_blocks_in_order?([1, 2, 3, 4, 5])).to be true
-    end
-  end
-
-  describe "viewport conditions" do
-    before { sign_in(trust_level_2_user) }
-
-    context "when on desktop viewport (default)" do
-      it "shows desktop-only blocks and hides mobile-only blocks" do
-        visit("/latest")
-
-        expect(blocks).to have_block("viewport-desktop")
-        expect(blocks).to have_no_block("viewport-mobile")
-      end
+      expect(blocks).to have_block("viewport-desktop")
+      expect(blocks).to have_no_block("viewport-mobile")
+      expect(blocks).to have_block("setting-badges-enabled")
     end
 
     context "when on mobile viewport", mobile: true do

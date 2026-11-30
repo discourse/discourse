@@ -21,8 +21,9 @@ ug:
       post_not_found: "يازما تېپىلمىدى"
       topic_not_found: "تېما تېپىلمىدى"
     oauth:
-      deny: "رەت قىل"
+      scope_ids: "دائىرىسى"
       approve: "دەلىللە"
+      cancel: "ۋاز كەچ"
   llms_txt:
     sections:
       optional: "تاللاشچان"
@@ -362,9 +363,7 @@ ug:
       s3_backup_requires_s3_settings: "«%{setting_name}» نى تەمىنلىمىگۈچە S3 نى زاپاسلاش ئورنى سۈپىتىدە ئىشلىتەلمەيسىز."
       s3_bucket_reused: "ئوخشاش بىر ساقلاش چىلىكىنى «s3_upload_bucket» ۋە «3_backup_bucket'» غا ئىشلىتەلمەيسىز. پەرقلىق چىلەك تاللاڭ ياكى ھەر بىر چىلەككە پەرقلىق يول ئىشلىتىڭ."
       share_quote_facebook_requirements: "سىز Facebook ئەپ كىملىكىنى تەڭشىسىڭىز ئاندىن Facebook قا نەقىل ئېلىپ ھەمبەھىرلىيەلەيسىز."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "ئەگەر يەرلىك تىزىمغا كىرىش چەكلەنگەن بولسا ئىككى ئامىللىق دەلىللەشنى مەجبۇرىي ئىجرا قىلالمايسىز."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "ئەگەر DiscourseConnect قوزغىتىلغان بولسا ئىككى ئامىللىق دەلىللەشنى مەجبۇرىي ئىجرا قىلالمايسىز."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "ئەگەر ئىككى ئامىللىق دەلىللەش قوزغىتىلغان بولسا يەرلىك تىزىمغا كىرىشنى چەكلىيەلمەيسىز. يەرلىك تىزىمغا كىرىشنى چەكلەشتىن ئىلگىرى ئىككى ئامىللىق دەلىللەشنى چەكلەش كېرەك."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "S3 يۈكلەشنى قوزغىتالمايسىز، چۈنكى S3 يۈكلەش ئاللىقاچان پۈتكۈل بېكەت دائىرىسىدە قوزغىتىلغان ، بۇ توربېكەت دائىرىسىدە قوزغىتىلسا يۈكلەشتە ھالقىلىق مەسىلىلەرنى كەلتۈرۈپ چىقىرىشى مۇمكىن."
       cors_origins_should_not_have_trailing_slash: "سىز CORS مەنبەسىگە ئوڭ يانتۇ سىزىق (/) نى قوشماسلىقىڭىز كېرەك."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "تاسادىپىي قانۇنلۇق ئىشلەتكۈچىنى سۈرئىتىنى چەكلەشنىڭ ئالدىنى ئېلىش ئۈچۈن ئىشلەتكۈچى ۋاكالەتچىنىڭ ئۇزۇنلۇقى كەم دېگەندە 3 ھەرپ بولۇشى كېرەك."
@@ -1012,6 +1011,7 @@ ug:
       title: "باشقۇرغۇچى ھېساباتىنى جەزملە"
       description: "راستتىنلا <b>%{target_username} (%{target_email})</b> نى باشقۇرغۇچى قىلىپ تەڭشەمسىز؟"
       grant: "باشقۇرغۇچى ئىجازىتى بېرىش"
+      cancel: "ۋاز كەچ"
       complete: "<b>%{target_username}</b> ھازىر باشقۇرغۇچى."
       back_to: "%{title} غا قايت"
   reviewable_score_types:
@@ -1173,7 +1173,6 @@ ug:
     otp_confirmation:
       confirm_title: '%{site_name} زىيارىتىنى داۋاملاشتۇرىدۇ'
       logging_in_as: '%{username} تىزىمغا كىرىدۇ'
-      confirm_button: تىزىمغا كىرىش تامام
     no_trust_level: "كەچۈرۈڭ، ئىشلەتكۈچى API نى زىيارەت قىلىشقا يېتەرلىك تەلەپتىكى ئىشەنچ دەرىجىڭىز يوق"
     generic_error: "كەچۈرۈڭ، ئىشلەتكۈچى API شىفىرلىق ئاچقۇچنى تارقىتالمايمىز، بۇ ئىقتىدارنى تور بېكەت باشقۇرغۇچى چەكلىگەن بولۇشى مۇمكىن."
     scopes:
@@ -4399,7 +4398,6 @@ ug:
   admin_login:
     email_input: "باشقۇرغۇچى ئېلخىتى"
     submit_button: "ئېلخەت يوللا"
-    safe_mode: "بىخەتەر ھالەت: تىزىمغا كىرگەندە بارلىق ئۆرنەك/ قىستۇرما چەكلىنىدۇ"
   performance_report:
     initial_post_raw: بۇ تېمىدا تور بېكىتىڭىزنىڭ كۈندىلىك ئۈنۈم دوكلاتى بار.
     initial_topic_title: تور بېكەت ئۈنۈم دوكلاتى
@@ -4466,7 +4464,6 @@ ug:
       dracula: "دراكۇلا"
       grey_amber: "ساغۇچ كۈلرەڭ"
       latte: "سۇس قوڭۇر"
-      dark_rose: "توق قىزىل"
   wizard:
     title: "Discourse تەڭشەك"
     step:
@@ -4704,6 +4701,8 @@ ug:
       approve_post:
         title: "ھەئە"
         complete: "يازما تەستىقلاندى."
+      deny_and_delete_post:
+        complete: "يازما ئۆچۈرۈلدى."
       approve_post_closed:
         title: "ھەئە"
         confirm: "بۇ تېما تاقالدى. تېمىنى قۇرۇۋېرەمسىز؟"

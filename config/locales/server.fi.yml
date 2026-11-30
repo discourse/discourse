@@ -22,8 +22,9 @@ fi:
       draft_too_long: "Luonnos on liian pitkä"
       topic_not_found: "Ketjua ei löytynyt"
     oauth:
-      deny: "Hylkää"
+      scope_ids: "Näkyvyysalueet"
       approve: "Anna käyttöoikeus"
+      cancel: "Peruuta"
   llms_txt:
     sections:
       optional: "Valinnainen"
@@ -364,9 +365,7 @@ fi:
       s3_bucket_reused: "Sama säiliö ei voi olla sekä 's3_upload_bucket' että 's3_backup_bucket'. Valitse eri säiliö tai määritä eri polku jokaiselle säiliölle."
       secure_uploads_requirements: "S3-lataukset täytyy ottaa käyttöön ennen suojattujen latausten käyttöönottoa."
       share_quote_facebook_requirements: "Facebook-sovellustunnus on määritettävä, jotta lainausten jakaminen Facebookiin on mahdollista."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Et voi pakottaa kaksivaiheista tunnistusta, jos paikallinen kirjautuminen on pois käytöstä."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Et voi pakottaa 2FA-asetusta käyttöön kun DiscourseConnect on aktiivisena."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Et voi poistaa paikallista kirjautumista käytöstä, jos kaksivaiheinen tunnistus on pakollinen. Kun poistat kaksivaiheisen tunnistuksen pakollisuuden, voit ottaa käyttöön paikallisen kirjautumisen."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Et voi ottaa S3-latauksia käyttöön, koska S3-lataukset ovat käytössä globaalisti, ja käyttöönotto sivustonlaajuisesti voi aiheuttaa kriittisiä latauksiin liittyviä ongelmia"
       cors_origins_should_not_have_trailing_slash: "CORS-poluissa ei tulisi olla kauttaviivaa (/) lopussa."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Käyttäjäagenttien täytyy sisältää vähintään kolme merkkiä aitojen käyttäjien pyyntöjen virheellisen rajoittamisen välttämiseksi."
@@ -1016,6 +1015,7 @@ fi:
       title: "Vahvista ylläpitäjätili"
       description: "Oletko varma, että haluat käyttäjästä <b>%{target_username} (%{target_email})</b> ylläpitäjän?"
       grant: "Myönnä ylläpitäjäoikeudet"
+      cancel: "Peruuta"
       complete: "<b>%{target_username}</b> on nyt ylläpitäjä."
       back_to: "Palaa kohteeseen %{title}"
   reviewable_score_types:
@@ -1177,7 +1177,6 @@ fi:
     otp_confirmation:
       confirm_title: Jatka sivustolle %{site_name}
       logging_in_as: Kirjaudutaan käyttäjänä %{username}
-      confirm_button: Kirjaudu
     no_trust_level: "Luottamustasosi ei ole riittävä käyttäjä-APIn käyttämiseen"
     generic_error: "Käyttäjä-API-avaimien luominen ei onnistunut, sivuston ylläpitäjä on saattanut poistaa ominaisuuden käytöstä"
     scopes:
@@ -4356,7 +4355,6 @@ fi:
     acknowledgement: "Jos ylläpitäjän tili sähköpostiosoitteella %{email} on olemassa, saat sähköpostitse linkin, jolla voit kirjautua."
     email_input: "Ylläpitäjän sähköpostiosoite"
     submit_button: "Lähetä sähköposti"
-    safe_mode: "Vikasietotila: poista kaikki teemat ja lisäosat käytöstä kirjautuessasi sisään"
   performance_report:
     initial_post_raw: Tämä ketju sisältää päivittäisiä suorituskykyrapotteja sivustoltasi
     initial_topic_title: Sivuston suorituskykyraportit
@@ -4423,7 +4421,6 @@ fi:
       dracula: "Dracula"
       grey_amber: "Harmaa ambra"
       latte: "Latte"
-      dark_rose: "Tumma ruusu"
   wizard:
     title: "Discoursen asennus"
     step:
@@ -4660,6 +4657,8 @@ fi:
       approve_post:
         title: "Kyllä"
         complete: "Viesti hyväksytty."
+      deny_and_delete_post:
+        complete: "Viesti poistettu."
       approve_post_closed:
         title: "Kyllä"
         confirm: "Tämä ketju on suljettu. Haluatko silti luoda viestin?"

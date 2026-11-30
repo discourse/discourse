@@ -337,7 +337,7 @@ module PageObjects
         end
 
         def double_click_node(index)
-          all(".workflow-rete-node")[index].double_click
+          all(".workflow-rete-node", minimum: index + 1)[index].double_click
           self
         end
 

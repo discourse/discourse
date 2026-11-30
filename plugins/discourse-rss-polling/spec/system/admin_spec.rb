@@ -50,6 +50,7 @@ RSpec.describe "Rss Polling - admin" do
 
     form.submit
 
+    expect(page).to have_content(I18n.t("js.admin.rss_polling.feeds.save_success"))
     expect(page).to have_css(".rss-polling-feed-form")
 
     expect(DiscourseRssPolling::RssFeed.last).to have_attributes(
@@ -66,7 +67,7 @@ RSpec.describe "Rss Polling - admin" do
 
     find(".rss-polling-feeds__add").click
 
-    expect(page).to have_no_css(".rss-polling-feed-form__test[disabled]")
+    expect(page).to have_css(".rss-polling-feed-form__test:not([disabled])")
 
     find(".rss-polling-feed-form__test").click
 
@@ -125,7 +126,7 @@ RSpec.describe "Rss Polling - admin" do
     visit("/admin/plugins/discourse-rss-polling/feeds/#{feed.id}/edit")
 
     expect(page).to have_css(".rss-polling-feed-form__poll")
-    expect(page).to have_no_css(".rss-polling-feed-form__poll[disabled]")
+    expect(page).to have_css(".rss-polling-feed-form__poll:not([disabled])")
 
     form = PageObjects::Components::FormKit.new(".rss-polling-feed-form")
     form.field("feed_category_filter").fill_in("changed")
@@ -134,7 +135,7 @@ RSpec.describe "Rss Polling - admin" do
 
     form.submit
 
-    expect(page).to have_no_css(".rss-polling-feed-form__poll[disabled]")
+    expect(page).to have_css(".rss-polling-feed-form__poll:not([disabled])")
     expect(feed.reload.category_filter).to eq("changed")
   end
 
@@ -147,7 +148,7 @@ RSpec.describe "Rss Polling - admin" do
 
     PageObjects::Components::DToggleSwitch.new(".rss-polling-feed-form__toggle").toggle
 
-    expect(page).to have_no_css(".rss-polling-feed-form__poll[disabled]")
+    expect(page).to have_css(".rss-polling-feed-form__poll:not([disabled])")
     try_until_success { expect(feed.reload.enabled).to eq(true) }
   end
 

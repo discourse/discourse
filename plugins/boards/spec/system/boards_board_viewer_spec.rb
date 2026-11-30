@@ -9,18 +9,21 @@ describe "Boards Board Viewer" do
   fab!(:manage_group, :group)
   fab!(:write_group, :group)
   fab!(:category)
+  fab!(:manager_membership, :group_user) do
+    Fabricate(:group_user, group: manage_group, user: manager)
+  end
+  fab!(:user_membership, :group_user) { Fabricate(:group_user, group: write_group, user: user) }
+  fab!(:admin_membership, :group_user) { Fabricate(:group_user, group: write_group, user: admin) }
   fab!(:tag1, :tag) { Fabricate(:tag, name: "priority") }
   fab!(:tag2, :tag) { Fabricate(:tag, name: "frontend") }
 
   let(:board_viewer) { PageObjects::Pages::BoardsBoardViewer.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
+  let(:toasts) { PageObjects::Components::Toasts.new }
 
   before do
     enable_current_plugin
     SiteSetting.boards_manage_board_allowed_groups = manage_group.id.to_s
-    manage_group.add(manager)
-    write_group.add(user)
-    write_group.add(admin)
   end
 
   class CreateBoardResult
@@ -355,17 +358,12 @@ describe "Boards Board Viewer" do
       board_viewer.click_floater_card(payload)
 
       expect(board_viewer).to have_card_detail_modal
-      expect(page).to have_css(
-        ".discourse-boards-card-detail-modal .discourse-boards-editable-title__text",
-        text: "Read this",
-      )
-      expect(page).to have_text(payload)
-      sleep 2
-      expect(page).to have_no_css(".discourse-boards-card-detail-modal img[onerror]")
+      expect(board_viewer).to have_read_only_card_title(payload)
+      expect(board_viewer).to have_no_image_with_error_handler_in_card_detail
       expect(page).to have_no_css("body[data-boards-xss='executed']")
     end
 
-    it "opens the card detail modal when clicking a floater card" do
+    it "opens a floater card from its menu and lets the user rename it by clicking the card" do
       result =
         create_board(
           {},
@@ -386,6 +384,13 @@ describe "Boards Board Viewer" do
 
       expect(board_viewer).to have_floater_card_in_column("To Do", "Old task name")
 
+      board_viewer.open_card_actions("Old task name")
+      expect(board_viewer).to have_edit_card_action
+      board_viewer.click_edit_card
+      expect(board_viewer).to have_card_detail_modal
+      board_viewer.cancel_card_detail
+      expect(board_viewer).to have_no_card_detail_modal
+
       board_viewer.click_floater_card("Old task name")
       expect(board_viewer).to have_card_detail_modal
       board_viewer.fill_card_detail_title("Updated task name")
@@ -393,32 +398,6 @@ describe "Boards Board Viewer" do
 
       expect(board_viewer).to have_floater_card_in_column("To Do", "Updated task name")
       expect(Boards::Card.find_by(title: "Updated task name")).to be_present
-    end
-
-    it "shows an edit action in the floater card menu" do
-      result =
-        create_board(
-          {},
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-      board.cards.create!(
-        card_type: :floater,
-        title: "Old task name",
-        column_id: result.column("To Do").id,
-        position: 0,
-        created_by_id: admin.id,
-      )
-
-      sign_in(admin)
-      board_viewer.visit_board(board)
-
-      board_viewer.open_card_actions("Old task name")
-      expect(board_viewer).to have_edit_card_action
-      board_viewer.click_edit_card
-      expect(board_viewer).to have_card_detail_modal
-      board_viewer.cancel_card_detail
     end
 
     it "adds tags to a card via the tag chooser" do
@@ -530,6 +509,95 @@ describe "Boards Board Viewer" do
       )
     end
 
+    it "keeps an unsaved card open while adding and editing a link in its notes" do
+      result =
+        create_board(
+          {},
+          write_groups: [write_group],
+          with_columns: [{ title: "To Do", position: 0 }],
+        )
+      upsert_hyperlink_modal =
+        PageObjects::Modals::UpsertHyperlink.new(
+          modal_selector: ".upsert-hyperlink-modal",
+          body_selector: ".upsert-hyperlink-modal",
+        )
+
+      sign_in(user)
+      board_viewer.visit_board(result.board)
+
+      board_viewer.click_add_card("To Do")
+      board_viewer.fill_card_title("Card with a link")
+
+      find(".discourse-boards-card-detail-modal .d-editor-button-bar button.link").click
+      expect(upsert_hyperlink_modal).to be_open
+      expect(board_viewer).to have_card_detail_modal
+
+      upsert_hyperlink_modal.fill_in_link_text("Example")
+      upsert_hyperlink_modal.fill_in_link_url("https://example.com")
+      upsert_hyperlink_modal.click_primary_button
+
+      expect(upsert_hyperlink_modal).to be_closed
+      expect(page).to have_css(
+        ".discourse-boards-card-detail-modal .ProseMirror a[href='https://example.com']",
+        text: "Example",
+      )
+
+      find(".discourse-boards-card-detail-modal .ProseMirror a", text: "Example").click
+      find("button.composer-link-toolbar__edit").click
+      expect(upsert_hyperlink_modal).to be_open
+      upsert_hyperlink_modal.close
+
+      expect(upsert_hyperlink_modal).to be_closed
+      expect(board_viewer).to have_card_detail_modal
+
+      board_viewer.submit_card
+
+      expect(board_viewer).to have_floater_card_in_column("To Do", "Card with a link")
+      expect(Boards::Card.find_by(title: "Card with a link").notes).to eq(
+        "[Example](https://example.com)",
+      )
+    end
+
+    it "applies headings and lists from the notes toolbar menus" do
+      result =
+        create_board(
+          {},
+          write_groups: [write_group],
+          with_columns: [{ title: "To Do", position: 0 }],
+        )
+
+      sign_in(user)
+      board_viewer.visit_board(result.board)
+
+      board_viewer.click_add_card("To Do")
+      board_viewer.fill_card_title("Formatted card")
+
+      editor = find(".discourse-boards-card-detail-modal .ProseMirror")
+      editor.click
+      editor.send_keys("hello")
+
+      heading_menu =
+        PageObjects::Components::DMenu.new(
+          find(".discourse-boards-card-detail-modal .d-editor-button-bar button.heading"),
+        )
+      heading_menu.expand
+      heading_menu.option("[data-name='heading-2']").click
+
+      expect(page).to have_css(".discourse-boards-card-detail-modal .ProseMirror h2", text: "hello")
+
+      list_menu =
+        PageObjects::Components::DMenu.new(
+          find(".discourse-boards-card-detail-modal .d-editor-button-bar button.list"),
+        )
+      list_menu.expand
+      list_menu.option("[data-name='list-bullet']").click
+
+      expect(page).to have_css(
+        ".discourse-boards-card-detail-modal .ProseMirror ul li",
+        text: "hello",
+      )
+    end
+
     it "does not show add card button for read-only users" do
       result = create_board(with_columns: [{ title: "To Do", position: 0 }])
 
@@ -606,7 +674,7 @@ describe "Boards Board Viewer" do
   end
 
   context "when adding a topic as card via URL" do
-    it "adds the topic as a card when pasting a URL and clicking submit" do
+    it "adds topic cards from local URLs by clicking Submit or pressing Enter" do
       result =
         create_board(
           { require_confirmation: false },
@@ -617,6 +685,8 @@ describe "Boards Board Viewer" do
 
       topic = Fabricate(:topic, title: "Add dark mode toggle", category: category)
       Fabricate(:post, topic: topic)
+      another_topic = Fabricate(:topic, title: "Ship onboarding tour", category: category)
+      Fabricate(:post, topic: another_topic)
 
       sign_in(user)
       board_viewer.visit_board(board)
@@ -628,30 +698,14 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_no_add_topic_as_card_modal
       expect(board_viewer).to have_card_in_column("To Do", "Add dark mode toggle")
       expect(board.cards.where(topic_id: topic.id)).to exist
-    end
-
-    it "adds the topic as a card when pasting a URL and pressing Enter" do
-      result =
-        create_board(
-          { require_confirmation: false },
-          write_groups: [write_group],
-          with_columns: [{ title: "To Do", position: 0 }],
-        )
-      board = result.board
-
-      topic = Fabricate(:topic, title: "Ship onboarding tour", category: category)
-      Fabricate(:post, topic: topic)
-
-      sign_in(user)
-      board_viewer.visit_board(board)
 
       board_viewer.click_add_topic_as_card("To Do")
-      board_viewer.fill_topic_search("/t/#{topic.slug}/#{topic.id}")
+      board_viewer.fill_topic_search("/t/#{another_topic.slug}/#{another_topic.id}")
       board_viewer.submit_topic_search_with_enter
 
       expect(board_viewer).to have_no_add_topic_as_card_modal
-      expect(board_viewer).to have_card_in_column("To Do", "Ship onboarding tour")
-      expect(board.cards.where(topic_id: topic.id)).to exist
+      expect(board_viewer).to have_card_in_column("To Do", another_topic.title)
+      expect(board.cards.where(topic_id: another_topic.id)).to exist
     end
 
     it "does not add a card when pasting an external URL that shares a local topic id" do
@@ -731,6 +785,9 @@ describe "Boards Board Viewer" do
       )
       expect(board_viewer).to have_no_add_card_button_in_column("To Do")
       expect(page).to have_css("[data-card-id='#{card.id}']:not([data-drag-source])")
+      expect(toasts).to have_success(I18n.t("js.boards.board.archived_successfully"))
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
       board_viewer.open_controls_menu
       expect(board_viewer).to have_no_board_settings_option

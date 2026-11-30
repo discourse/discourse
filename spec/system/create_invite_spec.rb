@@ -34,11 +34,14 @@ describe "Creating Invites" do
     sign_in(user)
   end
 
-  it "is possible to create an invite link without toggling the advanced options" do
+  it "lets a user create and copy a link from the new invite modal in simple mode" do
     visit_invites_page_and_open_modal
     cdp.allow_clipboard
 
+    expect(create_invite_modal.header).to have_text(I18n.t("js.user.invited.invite.new_title"))
+    expect(create_invite_modal).to have_footer
     create_invite_modal.save_button.click
+    expect(create_invite_modal).to have_no_footer
     create_invite_modal.copy_button.click
 
     invite_link = create_invite_modal.invite_link_input.value
@@ -64,20 +67,6 @@ describe "Creating Invites" do
     )
   end
 
-  it "has the correct modal title when creating a new invite" do
-    visit_invites_page_and_open_modal
-
-    expect(create_invite_modal.header).to have_text(I18n.t("js.user.invited.invite.new_title"))
-  end
-
-  it "hides the modal footer after creating an invite via simple mode" do
-    visit_invites_page_and_open_modal
-
-    expect(create_invite_modal).to have_footer
-    create_invite_modal.save_button.click
-    expect(create_invite_modal).to have_no_footer
-  end
-
   context "when editing an invite" do
     before do
       visit_invites_page_and_open_modal
@@ -89,18 +78,18 @@ describe "Creating Invites" do
       user_invited_pending_page.latest_invite.edit_button.click
     end
 
-    it "has the correct modal title" do
+    it "shows the edit title and lets the user copy the existing invite link" do
       expect(create_invite_modal.header).to have_text(I18n.t("js.user.invited.invite.edit_title"))
-    end
-
-    it "displays the invite link and a copy button" do
       expect(create_invite_modal).to have_copy_button
       expect(create_invite_modal).to have_invite_link_input
     end
   end
 
-  context "with the advanced options" do
+  context "with the advanced options as an admin" do
+    fab!(:another_group, :group)
+
     before do
+      user.update!(admin: true)
       visit_invites_page_and_open_modal
       display_advanced_options
     end
@@ -123,11 +112,6 @@ describe "Creating Invites" do
     end
 
     it "is possible to populate all the fields" do
-      user.update!(admin: true)
-      page.refresh
-      open_invite_modal
-      display_advanced_options
-
       create_invite_modal.form.field("description").fill_in("welcome")
       create_invite_modal.form.field("restrictTo").fill_in("discourse.org")
       create_invite_modal.form.field("maxRedemptions").fill_in("53")
@@ -162,11 +146,6 @@ describe "Creating Invites" do
 
     it "is possible to create an email invite and send email to the invited address" do
       Jobs.run_immediately!
-      another_group = Fabricate(:group)
-      user.update!(admin: true)
-      page.refresh
-      open_invite_modal
-      display_advanced_options
 
       create_invite_modal.form.field("restrictTo").fill_in("someone@discourse.org")
       create_invite_modal.form.field("expiresAfterDays").select(1)
@@ -204,6 +183,17 @@ describe "Creating Invites" do
       expect(sent_email.parts[0].body.raw_source).to include(invite_link)
     end
 
+    it "shows the inviteToGroups field for admins" do
+      expect(create_invite_modal.form).to have_field_with_name("inviteToGroups")
+    end
+  end
+
+  context "with the advanced options as a regular user" do
+    before do
+      visit_invites_page_and_open_modal
+      display_advanced_options
+    end
+
     it "is possible to create an email invite without sending an email to the invited address" do
       Jobs.run_immediately!
       create_invite_modal.form.field("restrictTo").fill_in("invitedperson@email.org")
@@ -227,15 +217,6 @@ describe "Creating Invites" do
       expect(create_invite_modal.form).to have_no_field_with_name("inviteToGroups")
 
       group.add_owner(user)
-      page.refresh
-      open_invite_modal
-      display_advanced_options
-
-      expect(create_invite_modal.form).to have_field_with_name("inviteToGroups")
-    end
-
-    it "shows the inviteToGroups field for admins" do
-      user.update!(admin: true)
       page.refresh
       open_invite_modal
       display_advanced_options

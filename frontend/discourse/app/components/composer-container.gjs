@@ -322,7 +322,7 @@ export default class ComposerContainer extends Component {
           <ComposerMessages
             @addLinkLookup={{this.composer.addLinkLookup}}
             @composer={{this.composer.model}}
-            @messageCount={{this.composer.messageCount}}
+            @setMessageCount={{fn (mut this.composer.messageCount)}}
           />
         {{/unless}}
 

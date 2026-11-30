@@ -93,12 +93,15 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
     return this.date && this.showTime ? this.date.minutes() : null;
   }
 
+  /** The time as the native input's "HH:mm" value. */
   get time() {
-    if (!this.date || !this.showTime) {
+    if (this.hours == null || this.minutes == null) {
       return null;
     }
-    const pad = (part: number) => String(part).padStart(2, "0");
-    return `${pad(this.date.hours())}:${pad(this.date.minutes())}`;
+
+    return [this.hours, this.minutes]
+      .map((part) => String(part).padStart(2, "0"))
+      .join(":");
   }
 
   get resolvedTimezone() {

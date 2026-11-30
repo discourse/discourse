@@ -6,7 +6,8 @@ module DiscourseAi
       def inject_into(plugin)
         sentiment_analysis_cb =
           Proc.new do |post|
-            if DiscourseAi::Sentiment::PostClassification.any_enabled?
+            if DiscourseAi::Sentiment::PostClassification.any_enabled? && post.topic &&
+                 !post.topic.private_message?
               Jobs.enqueue(:post_sentiment_analysis, post_id: post.id)
             end
           end

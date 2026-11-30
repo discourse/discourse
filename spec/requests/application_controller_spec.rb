@@ -20,19 +20,72 @@ RSpec.describe ApplicationController do
   describe "shared session key" do
     before { SiteSetting.long_polling_base_url = "https://mb.example.com/" }
 
-    it "renders the meta tag for a logged-in user" do
-      sign_in(user)
-
+    def rendered_shared_key
       get "/latest"
+      expect(response.status).to eq(200)
+      Nokogiri::HTML5.parse(response.body).at_css("meta[name='shared_session_key']")["content"]
+    end
 
-      expect(response.body).to match(/<meta name="shared_session_key" content="[^"]+">/)
+    def poll_as(key)
+      poller = open_session
+      poller.get "/session/current.json", headers: { "HTTP_X_SHARED_SESSION_KEY" => key }
+      poller.response
+    end
+
+    it "invalidates each previous polling key when switching, and the last one on ordinary logout" do
+      SiteSetting.allow_anonymous_mode = true
+      SiteSetting.anonymous_posting_allowed_groups = Group::AUTO_GROUPS[:trust_level_1].to_s
+      SiteSetting.log_out_strict = false
+      master = Fabricate(:user, trust_level: TrustLevel[1])
+      other_device = open_session
+      other_device.sign_in(master)
+      sign_in(master)
+      original_key = rendered_shared_key
+      expect(poll_as(original_key).parsed_body.dig("current_user", "id")).to eq(master.id)
+
+      post "/u/toggle-anon.json"
+      expect(response.status).to eq(200)
+      shadow_key = rendered_shared_key
+      shadow_id = master.reload.shadow_user.id
+      expect(poll_as(shadow_key).parsed_body.dig("current_user", "id")).to eq(shadow_id)
+      expect(poll_as(original_key).status).to eq(404)
+
+      post "/u/toggle-anon.json"
+      expect(response.status).to eq(200)
+      master_key = rendered_shared_key
+      expect(master_key).not_to eq(shadow_key)
+      expect(poll_as(master_key).parsed_body.dig("current_user", "id")).to eq(master.id)
+      expect(poll_as(shadow_key).status).to eq(404)
+
+      delete "/session/#{master.username}.json"
+      expect(response.status).to eq(302)
+      expect(poll_as(master_key).status).to eq(404)
+      expect(UserAuthToken.where(user_id: [master.id, shadow_id]).count).to eq(1)
+      other_device.get "/session/current.json"
+      expect(other_device.response.parsed_body.dig("current_user", "id")).to eq(master.id)
+    end
+
+    it "does not exchange polling identities when impersonation starts or stops" do
+      admin = Fabricate(:admin)
+      sign_in(admin)
+      admin_key = rendered_shared_key
+      post "/admin/impersonate.json", params: { username_or_email: user.username }
+      expect(response.status).to eq(200)
+      impersonated_key = rendered_shared_key
+      expect(poll_as(admin_key).status).to eq(404)
+      expect(poll_as(impersonated_key).parsed_body.dig("current_user", "id")).to eq(user.id)
+
+      delete "/admin/impersonate.json"
+      expect(response.status).to eq(200)
+      expect(poll_as(rendered_shared_key).parsed_body.dig("current_user", "id")).to eq(admin.id)
+      expect(poll_as(impersonated_key).status).to eq(404)
     end
 
     it "authenticates a login-required route via the header" do
       SiteSetting.login_required = true
-      token = UserAuthToken.generate!(user_id: user.id)
-      key = SecureRandom.hex
-      Auth::DefaultCurrentUserProvider.store_shared_session_key(key, token.id.to_s)
+      sign_in(user)
+      key = rendered_shared_key
+      reset!
 
       get "/latest.json"
       expect(response.status).to eq(403)
@@ -1507,10 +1560,10 @@ RSpec.describe ApplicationController do
         end
     end
 
-    context "with allow_user_locale disabled" do
+    context "with language selection disabled" do
       context "when accept-language header differs from default locale" do
         before do
-          SiteSetting.allow_user_locale = false
+          SiteSetting.allowed_user_locales = ""
           SiteSetting.default_locale = "en"
         end
 
@@ -1523,9 +1576,10 @@ RSpec.describe ApplicationController do
         end
 
         context "with a logged in user" do
+          fab!(:french_user) { Fabricate(:user, locale: :fr) }
+
           it "uses the default locale" do
-            user = Fabricate(:user, locale: :fr)
-            sign_in(user)
+            sign_in(french_user)
 
             get "/latest", headers: headers("fr")
             expect(response.status).to eq(200)
@@ -1538,7 +1592,7 @@ RSpec.describe ApplicationController do
     context "with set_locale_from_accept_language_header enabled" do
       context "when accept-language header differs from default locale" do
         before do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.set_locale_from_accept_language_header = true
           SiteSetting.default_locale = "en"
         end
@@ -1592,7 +1646,7 @@ RSpec.describe ApplicationController do
 
       context "when the preferred locale includes a region" do
         it "returns the locale and region separated by an underscore" do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.set_locale_from_accept_language_header = true
           SiteSetting.default_locale = "en"
 
@@ -1604,7 +1658,7 @@ RSpec.describe ApplicationController do
 
       context "when accept-language header is not set" do
         it "uses the site default locale" do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.default_locale = "en"
 
           get "/latest", headers: headers("")
@@ -1618,7 +1672,7 @@ RSpec.describe ApplicationController do
       let(:user) { Fabricate(:user, locale: :ja) }
 
       before do
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         SiteSetting.default_locale = "en"
         sign_in(user)
       end
@@ -1666,7 +1720,7 @@ RSpec.describe ApplicationController do
     context "with set_locale_from_cookie enabled" do
       context "when cookie locale differs from default locale" do
         before do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.set_locale_from_cookie = true
           SiteSetting.default_locale = "en"
         end
@@ -1691,7 +1745,7 @@ RSpec.describe ApplicationController do
 
       context "when locale cookie is not set" do
         it "uses the site default locale" do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.default_locale = "en"
 
           get "/latest", headers: { Cookie: "" }
@@ -1703,7 +1757,7 @@ RSpec.describe ApplicationController do
 
     context "with the language switcher enabled and set_locale_from_cookie disabled" do
       before do
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         SiteSetting.default_locale = "en"
         SiteSetting.set_locale_from_cookie = false
         SiteSetting.content_localization_supported_locales = "es|fr"
@@ -1751,7 +1805,7 @@ RSpec.describe ApplicationController do
     context "with set_locale_from_param" do
       context "when param locale differs from default locale" do
         before do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.default_locale = "en"
         end
 
@@ -1835,7 +1889,7 @@ RSpec.describe ApplicationController do
 
       context "when locale param is not set" do
         it "uses the site default locale" do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.default_locale = "en"
 
           get "/latest"
@@ -2021,7 +2075,7 @@ RSpec.describe ApplicationController do
       end
 
       before do
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         SiteSetting.set_locale_from_cookie = true
         SiteSetting.content_localization_enabled = true
         SiteSetting.login_required = false

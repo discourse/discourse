@@ -425,11 +425,12 @@ module(
     });
 
     module("user preferences", function () {
-      test("muted and allowed users write usernames and leave the current user out", async function (assert) {
+      test("muted and allowed users write usernames and leave the viewed user out", async function (assert) {
         stubUserSearch();
         const controller = {
           siteSettings: this.siteSettings,
           model: {
+            username: "eviltrout",
             can_mute_users: true,
             can_send_private_messages: true,
             user_option: {},
@@ -459,6 +460,43 @@ module(
 
         await allowed.search("evil");
         assert.dom("[role='option']").doesNotExist();
+      });
+
+      test("staff viewing another user's lists leave that user out, not themselves", async function (assert) {
+        stubUserSearch();
+        const controller = {
+          siteSettings: this.siteSettings,
+          model: {
+            username: "alice",
+            can_mute_users: true,
+            can_send_private_messages: true,
+            user_option: {},
+          },
+          allowPmUsersEnabled: true,
+          mutedUsernames: [],
+          allowedPmUsernames: [],
+          onChangeMutedUsernames: sinon.spy(),
+          onChangeAllowedPmUsernames: sinon.spy(),
+        };
+
+        await render(
+          <template><PreferencesUsers @controller={{controller}} /></template>
+        );
+
+        for (const list of [".user-mute", ".user-allow-pm"]) {
+          const select = new DSelect(`${list} .d-select`);
+          await select.open();
+          await select.search("al");
+          assert
+            .dom("[role='option']")
+            .doesNotExist(`${list} doesn't offer the viewed user`);
+
+          await select.search("evil");
+          assert
+            .dom("[role='option'][data-value='eviltrout']")
+            .exists(`${list} still offers the staff member viewing it`);
+          await select.close();
+        }
       });
     });
 

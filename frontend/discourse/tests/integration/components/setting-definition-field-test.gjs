@@ -1476,6 +1476,32 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       .doesNotExist("no typed entry is offered");
   });
 
+  test("compact_list names the query that matched no choice, with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await render(
+      <template>
+        <Form @data={{hash my_list="a"}} as |form|>
+          <SettingDefinitionField
+            @definition={{hash
+              key="my_list"
+              type="compact_list"
+              label="My list"
+              choices=(array "a" "b")
+              allow_any=false
+            }}
+            @form={{form}}
+          />
+        </Form>
+      </template>
+    );
+
+    await dSelect("[data-name='my_list'] .d-select").search("zzz");
+    assert
+      .dom(".d-select__empty")
+      .hasText(i18n("d_select.no_results_for", { query: "zzz" }));
+  });
+
   test("compact_list locks held mandatory values with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
 

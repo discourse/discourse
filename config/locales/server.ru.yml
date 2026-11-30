@@ -25,8 +25,11 @@ ru:
       topic_not_found: "Тема не найдена"
       user_not_found: "Пользователь не найден"
     oauth:
-      deny: "Отказать"
+      logged_in_as: "Вы вошли как"
+      permissions_header_html: 'Это позволит "%{client_name}:'
+      scope_ids: "Области действия ключа API"
       approve: "Разрешить"
+      cancel: "Нет"
   llms_txt:
     sections:
       optional: "Опционально"
@@ -425,9 +428,7 @@ ru:
       s3_bucket_reused: "Нельзя использовать одну и ту же корзину для «s3_upload_bucket» и «s3_backup_bucket». Выберите другую корзину или используйте различные пути для каждой корзины."
       secure_uploads_requirements: "Перед тем как ограничить доступ к загружаемому контенту, необходимо включить загрузку в S3"
       share_quote_facebook_requirements: "Вы должны установить идентификатор приложения, чтобы включить публикацию цитат для Фейсбука."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Применить двухфакторную аутентификацию нельзя, если локальный вход отключен."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Вы не можете применить двухфакторную аутентификацию, если используется технология единого входа DiscourseConnect."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Вы не можете отключить локальный вход в систему, если применяется двухфакторная аутентификация. Отключите её перед отключением возможности локального входа."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Вы не можете включить загрузку S3, потому что загрузка S3 уже включена глобально, и включение этого уровня сайта может вызвать критические проблемы с загрузками"
       cors_origins_should_not_have_trailing_slash: "Не следует добавлять завершающую косую черту (/) к источникам кросс-доменных запросов (CORS)."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Значение User agent должно содержать не менее 3 символов, чтобы избежать случайного ограничения скорости для полномочных пользователей."
@@ -1195,6 +1196,7 @@ ru:
       title: "Подтвердите аккаунт администратора"
       description: "Действительно сделать пользователя <b>%{target_username} (%{target_email})</b> администратором?"
       grant: "Предоставить права администратора"
+      cancel: "Нет"
       complete: "Пользователь <b>%{target_username}</b> теперь является администратором."
       back_to: "Вернуться: %{title}"
   reviewable_score_types:
@@ -1367,7 +1369,6 @@ ru:
     otp_confirmation:
       confirm_title: Перейти на сайт %{site_name}
       logging_in_as: Вход как %{username}
-      confirm_button: Завершить вход
     no_trust_level: "Вы не обладаете необходимым уровнем доверия для доступа к API пользователей"
     generic_error: "Не удалось предоставить API-ключи: возможно, эта функция отключена администратором сайта"
     scopes:
@@ -4994,7 +4995,6 @@ ru:
     acknowledgement: "Если существует аккаунт администратора с адресом электронной почты %{email}, вы получите письмо со ссылкой для входа."
     email_input: "Адрес эл. почты администратора"
     submit_button: "Отправить письмо"
-    safe_mode: "Безопасный режим: отключение всех тем и плагинов при входе в систему"
   performance_report:
     initial_post_raw: Эта тема содержит ежедневные отчёты активности форума.
     initial_topic_title: Отчёты активности форума
@@ -5090,7 +5090,6 @@ ru:
       dracula: "Дракула"
       grey_amber: "Серо-янтарная"
       latte: "Латте"
-      dark_rose: "Тёмная роза"
   wizard:
     title: "Настройка Discourse"
     step:
@@ -5353,6 +5352,8 @@ ru:
       approve_post:
         title: "Да"
         complete: "Публикация одобрена."
+      deny_and_delete_post:
+        complete: "Публикация удалена."
       approve_post_closed:
         title: "Да"
         confirm: "Эта тема закрыта. Всё равно создать публикацию?"

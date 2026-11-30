@@ -28,7 +28,7 @@ describe "Admin upcoming changes" do
     sign_in(current_user)
   end
 
-  it "shows a list of upcoming changes and their metadata" do
+  it "shows a list of upcoming changes, their metadata, and plugin changes" do
     upcoming_changes_page.visit
     expect(upcoming_changes_page).to have_change(:about_page_extra_groups_show_description)
     expect(upcoming_changes_page).to have_change(:enable_upload_debug_mode)
@@ -39,6 +39,11 @@ describe "Admin upcoming changes" do
     expect(
       upcoming_changes_page.change_item(:about_page_extra_groups_show_description),
     ).to have_impact_role(:all_members)
+
+    expect(upcoming_changes_page).to have_change(:enable_experimental_sample_plugin_feature)
+    expect(
+      upcoming_changes_page.change_item(:enable_experimental_sample_plugin_feature),
+    ).to have_plugin_name("Sample plugin")
   end
 
   it "does not show conceptual upcoming changes" do
@@ -97,7 +102,7 @@ describe "Admin upcoming changes" do
     before do
       mock_upcoming_change_metadata(
         {
-          set_locale_from_cookie: {
+          show_preview_for_form_templates: {
             impact: "feature,all_members",
             status: :experimental,
             impact_type: "feature",
@@ -114,16 +119,16 @@ describe "Admin upcoming changes" do
     end
 
     it "shows a warning notice with links when the dependencies are not met" do
-      SiteSetting.allow_user_locale = false
+      SiteSetting.enable_form_templates = false
       upcoming_changes_page.visit
 
-      change_item = upcoming_changes_page.change_item(:set_locale_from_cookie)
+      change_item = upcoming_changes_page.change_item(:show_preview_for_form_templates)
       expect(change_item).to have_depends_on_notice(
-        "This change requires Allow user locale to be enabled.",
+        "This change requires Enable form templates to be enabled.",
       )
-      expect(change_item.find_item(:set_locale_from_cookie)).to have_link(
-        "Allow user locale",
-        href: "/admin/site_settings/category/all_results?filter=allow_user_locale",
+      expect(change_item.find_item(:show_preview_for_form_templates)).to have_link(
+        "Enable form templates",
+        href: "/admin/site_settings/category/all_results?filter=enable_form_templates",
       )
       expect(
         upcoming_changes_page.change_item(:enable_upload_debug_mode),
@@ -131,11 +136,11 @@ describe "Admin upcoming changes" do
     end
 
     it "does not show the notice when the dependencies are met" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.enable_form_templates = true
       upcoming_changes_page.visit
 
       expect(
-        upcoming_changes_page.change_item(:set_locale_from_cookie),
+        upcoming_changes_page.change_item(:show_preview_for_form_templates),
       ).to have_no_depends_on_notice
     end
   end
@@ -154,14 +159,6 @@ describe "Admin upcoming changes" do
 
     upcoming_changes_page.visit
     expect(upcoming_changes_page).to have_no_change(:allow_uppercase_posts)
-  end
-
-  it "shows upcoming changes from plugins" do
-    upcoming_changes_page.visit
-    expect(upcoming_changes_page).to have_change(:enable_experimental_sample_plugin_feature)
-    expect(
-      upcoming_changes_page.change_item(:enable_experimental_sample_plugin_feature),
-    ).to have_plugin_name("Sample plugin")
   end
 
   it "lets an admin enable and disable an upcoming change with the toggle" do
@@ -206,9 +203,13 @@ describe "Admin upcoming changes" do
     expect(item).to be_enabled
   end
 
-  it "lets an admin refine the default audience by saving group changes" do
+  it "lets an admin refine the default audience starting from the affected role" do
     upcoming_changes_page.visit
     item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
+    expect(item).to be_disabled
+    expect(item).to have_groups("admins")
+    expect(item).to have_editable_audience
+
     item.toggle
     expect(upcoming_changes_page).to have_enabled_for_success_toast("everyone")
     expect(item).to have_groups("admins")
@@ -370,14 +371,6 @@ describe "Admin upcoming changes" do
       item.save_groups
       expect(upcoming_changes_page).to have_disabled_success_toast
       expect(item).to be_disabled
-    end
-
-    it "offers group refinement starting from the affected role when allow_enabled_for is omitted" do
-      upcoming_changes_page.visit
-      item = upcoming_changes_page.change_item(:enable_upload_debug_mode)
-      expect(item).to be_disabled
-      expect(item).to have_groups("admins")
-      expect(item).to have_editable_audience
     end
 
     it "shows auto-promoted changes as enabled before an admin configures their scope" do

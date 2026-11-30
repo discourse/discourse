@@ -1,3 +1,4 @@
+@use "lib/viewport";
 @import "colors";
 @import "typography";
 
@@ -1827,6 +1828,25 @@
     padding: var(--space-1) var(--space-2);
     border-radius: var(--d-input-border-radius);
     background: var(--primary-low);
+  }
+}
+
+.styleguide-horizontal-form {
+  .form-kit__section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__settings {
+    margin-top: var(--space-8);
+
+    @include viewport.until(sm) {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
   }
 }
 

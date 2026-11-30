@@ -1,11 +1,12 @@
 import { tracked } from "@glimmer/tracking";
 import { click, find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import SiteSettingTopic from "discourse/admin/components/site-settings/topic";
 import ChooseMessage from "discourse/components/choose-message";
 import ChooseTopic from "discourse/components/choose-topic";
 import CreateInvite from "discourse/components/modal/create-invite";
 import CreateInviteWithRoles from "discourse/components/modal/create-invite-with-roles";
+import SettingDefinitionField from "discourse/components/setting-definition-field";
+import Form from "discourse/form-kit/components/fk/form";
 import loadAccessibleName from "discourse/lib/load-accessible-name";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
@@ -84,21 +85,26 @@ module(
       test("names the held topic through one lookup and writes the picked id", async function (assert) {
         stubTopicSearch();
         const lookups = stubTopicLookup();
-        const held = tracked(3);
-        const writes = [];
-        const write = (value) => {
-          writes.push(value);
-          held.value = value;
+        const definition = {
+          key: "welcome_topic",
+          label: "Welcome topic",
+          type: "topic",
         };
+        const data = { welcome_topic: "3" };
         const accessibleName = await loadAccessibleName();
 
         await render(
           <template>
-            <SiteSettingTopic
-              @changeValueCallback={{write}}
-              @label="Welcome topic"
-              @value={{held.value}}
-            />
+            <Form @data={{data}} as |form formData|>
+              <SettingDefinitionField
+                @definition={{definition}}
+                @form={{form}}
+              />
+              <span
+                class="value-probe"
+                data-value={{formData.welcome_topic}}
+              ></span>
+            </Form>
           </template>
         );
 
@@ -113,18 +119,29 @@ module(
         await select.open();
         await select.search("cats");
         await click(optionNamed("Cats"));
-        await select.clear();
+        assert.dom(".value-probe").hasAttribute("data-value", "5");
 
-        assert.deepEqual(writes, [5, null]);
+        await select.clear();
+        assert.dom(".value-probe").hasAttribute("data-value", "");
       });
 
       test("an unset setting holds no topic", async function (assert) {
         const lookups = stubTopicLookup();
-        const write = () => {};
+        const definition = {
+          key: "welcome_topic",
+          label: "Welcome topic",
+          type: "topic",
+        };
+        const data = { welcome_topic: "" };
 
         await render(
           <template>
-            <SiteSettingTopic @changeValueCallback={{write}} @value="" />
+            <Form @data={{data}} as |form|>
+              <SettingDefinitionField
+                @definition={{definition}}
+                @form={{form}}
+              />
+            </Form>
           </template>
         );
 

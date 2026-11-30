@@ -11,7 +11,11 @@ module PageObjects
       # Not `has_title?`: Capybara already defines a `have_title` matcher for the document title,
       # and it would win over this one.
       def has_heading?(text)
-        has_css?(".styleguide-contents .d-page-header__title", text: text)
+        has_css?(".styleguide-contents .d-page-header__title", exact_text: text)
+      end
+
+      def has_section_body?(selector, text: nil)
+        within(".styleguide-section-contents") { has_css?(selector, exact_text: text) }
       end
 
       def has_no_heading?(text)

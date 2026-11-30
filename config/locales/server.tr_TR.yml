@@ -25,9 +25,13 @@ tr_TR:
       topic_not_found: "Konu bulunamadı."
       user_not_found: "Kullanıcı bulunamadı"
     oauth:
+      authorize_title_html: '"%{client_name}" için yetkilendirme'
+      logged_in_as: "olarak oturum açıldı"
+      permissions_header_html: 'Bu, "%{client_name}"in şunları yapmasına olanak tanıyacaktır:'
       resource: "MCP sunucusu"
-      deny: "Reddet"
+      scope_ids: "Kapsamlar"
       approve: "Yetkilendir"
+      cancel: "İptal et"
   llms_txt:
     sections:
       optional: "İsteğe bağlı"
@@ -373,9 +377,7 @@ tr_TR:
       s3_bucket_reused: "\"s3_upload_bucket\" ve \"s3_backup_bucket\" için aynı kovayı kullanamazsınız. Farklı bir kova seçin veya her kova için farklı bir yol kullanın."
       secure_uploads_requirements: "Güvenli yüklemeler etkinleştirilmeden önce S3 yüklemeleri etkinleştirilmeli."
       share_quote_facebook_requirements: "Facebook için alıntı paylaşımını etkinleştirmek üzere bir Facebook uygulama kimliği belirlemeniz gerekiyor."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Yerel girişler devre dışı bırakılmışsa 2 adımlı kimlik doğrulamayı zorlayamazsınız."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "DiscourseConnect etkinleştirilmişse 2 adımlı kimlik doğrulamayı zorlayamazsınız."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "2 adımlı kimlik doğrulama zorlanmışsa yerel girişi devre dışı bırakamazsınız. Yerel girişleri devre dışı bırakmadan önce zorunlu 2 adımlı kimlik doğrulamayı devre dışı bırakın."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "S3 yüklemelerini etkinleştiremezsiniz çünkü S3 yüklemeleri zaten genel olarak etkindir ve bu site seviyesini etkinleştirmek yüklemelerle ilgili kritik sorunlara neden olabilir"
       cors_origins_should_not_have_trailing_slash: "CORS kaynaklarına sondaki eğik çizgiyi (/) eklememelisiniz."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Kullanıcı aracıları, geçerli kullanıcıların yanlışlıkla sınırlandırılmasını önlemek için en az 3 karakter uzunluğunda olmalıdır."
@@ -1046,6 +1048,7 @@ tr_TR:
       title: "Yönetici Hesabını Onayla"
       description: "<b>%{target_username} (%{target_email})</b> adlı kullanıcının yönetici olmasını istediğinizden emin misiniz?"
       grant: "Yönetici Erişimi Ver"
+      cancel: "İptal et"
       complete: "<b>%{target_username}</b> artık bir yönetici."
       back_to: "%{title} başlığına dön"
   reviewable_score_types:
@@ -1218,7 +1221,6 @@ tr_TR:
     otp_confirmation:
       confirm_title: '%{site_name} adresine devam edin'
       logging_in_as: '%{username} olarak giriş yapılıyor'
-      confirm_button: Giriş yapmayı bitir
     no_trust_level: "Üzgünüz, kullanıcı API'sine erişmek için gerekli güven seviyesine sahip değilsiniz"
     generic_error: "Üzgünüz, kullanıcı API anahtarları veremiyoruz, bu özellik site yöneticisi tarafından devre dışı bırakılmış olabilir"
     scopes:
@@ -4755,7 +4757,6 @@ tr_TR:
     acknowledgement: "%{email} e-posta adresine sahip bir yönetici hesabı varsa giriş yapmanız için bir bağlantı içeren bir e-posta alacaksınız."
     email_input: "Yönetici e-postası"
     submit_button: "E-posta Gönder"
-    safe_mode: "Güvenli Mod: Giriş yaparken tüm temaları/eklentileri devre dışı bırakın"
   performance_report:
     initial_post_raw: Bu konu, siteniz için günlük performans raporlarını içerir.
     initial_topic_title: Web sitesi performans raporları
@@ -4842,7 +4843,6 @@ tr_TR:
       dracula: "Drakula"
       grey_amber: "Gri Kehribar"
       latte: "Latte"
-      dark_rose: "Kara Gül"
   wizard:
     title: "Discourse Kurulumu"
     step:
@@ -5102,6 +5102,8 @@ tr_TR:
       approve_post:
         title: "Evet"
         complete: "Gönderi onaylandı."
+      deny_and_delete_post:
+        complete: "Gönderi silindi."
       approve_post_closed:
         title: "Evet"
         confirm: "Bu konu kapalı. Yine de gönderiyi oluşturmak istiyor musunuz?"

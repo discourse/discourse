@@ -21,8 +21,12 @@ ja:
     errors:
       topic_not_found: "トピックが見つかりませんでした"
     oauth:
-      deny: "拒否"
+      authorize_title_html: '「%{client_name}」の承認'
+      logged_in_as: "ログイン中:"
+      permissions_header_html: 'これにより、「%{client_name}」で次を行えます:'
+      scope_ids: "スコープ"
       approve: "承認"
+      cancel: "キャンセル"
   llms_txt:
     sections:
       optional: "オプション"
@@ -339,9 +343,7 @@ ja:
       s3_bucket_reused: "'s3_upload_bucket' and 's3_backup_bucket' に同じバケットを使用することはできません。別のバケットを選択するか、バケットごとに異なるパスを使用してください。"
       secure_uploads_requirements: "安全なアップロードを有効にする前に、S3 アップロードを有効にする必要があります。"
       share_quote_facebook_requirements: "Facebook に引用を共有できるようにするには、Facebook アプリの ID を設定する必要があります。"
-      second_factor_cannot_be_enforced_with_disabled_local_login: "ログインが無効になっている場合、2FA を適用することはできません。"
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "DiscourseConnect が有効になっている場合、2FA を適用することはできません。"
-      local_login_cannot_be_disabled_if_second_factor_enforced: "2FA が適用されている場合、ローカルログインを無効にすることはできません。ローカルログインを無効にする前に、適用されている 2FA を無効にしてください。"
       cannot_enable_s3_uploads_when_s3_enabled_globally: "S3 アップロードはすでにグローバルに有効になっているため、S3 アップロードを有効にできません。サイトレベルでこれを有効にすると、アップロードで重大な問題が発生する可能性があります。"
       cors_origins_should_not_have_trailing_slash: "CORS オリジンに末尾のスラッシュ (/) を追加しないでください。"
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "ユーザーエージェントは、正当なユーザーを誤ってレート制限しないように、3 文字以上である必要があります。"
@@ -947,6 +949,7 @@ ja:
       title: "管理者アカウントの確認"
       description: "<b>%{target_username} (%{target_email})</b> を管理者にしてもよろしいですか？"
       grant: "管理者アクセスを付与"
+      cancel: "キャンセル"
       complete: "<b>%{target_username}</b> は管理者になりました。"
       back_to: "%{title} に戻る"
   reviewable_score_types:
@@ -1113,7 +1116,6 @@ ja:
     otp_confirmation:
       confirm_title: '%{site_name} に進む'
       logging_in_as: '%{username} としてログイン'
-      confirm_button: ログイン完了
     no_trust_level: "ユーザー API にアクセスするために必要な信頼レベルがありません。"
     generic_error: "ユーザー API キーを発行できませんでした。この機能はサイト管理者によって無効化されている可能性があります。"
     scopes:
@@ -4445,7 +4447,6 @@ ja:
     acknowledgement: "メールアドレス %{email} の管理者アカウントが存在する場合、ログイン用リンクが記載されたメールが届きます。"
     email_input: "管理者メール"
     submit_button: "メールを送信"
-    safe_mode: "セーフモード: ログイン時にすべてのテーマ/プラグインを無効にする"
   performance_report:
     initial_post_raw: このトピックには、サイトの毎日のパフォーマンスレポートが含まれています。
     initial_topic_title: ウェブサイトパフォーマンスレポート
@@ -4523,7 +4524,6 @@ ja:
       dracula: "Dracula"
       grey_amber: "グレーアンバー"
       latte: "ラテ"
-      dark_rose: "ダークローズ"
   wizard:
     title: "Discourse のセットアップ"
     step:
@@ -4779,6 +4779,8 @@ ja:
       approve_post:
         title: "はい"
         complete: "投稿は承認されました。"
+      deny_and_delete_post:
+        complete: "投稿は削除されました。"
       approve_post_closed:
         title: "はい"
         confirm: "このトピックはクローズされています。それでも投稿を作成しますか？"

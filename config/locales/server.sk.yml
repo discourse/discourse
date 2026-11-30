@@ -22,8 +22,9 @@ sk:
       draft_too_long: "Koncept je príliš dlhý"
       topic_not_found: "Téma sa nenašla"
     oauth:
-      deny: "Odmietnuť"
+      scope_ids: "Rozsahy"
       approve: "Autorizovať"
+      cancel: "Zrušiť"
   llms_txt:
     sections:
       optional: "Voliteľné"
@@ -417,9 +418,7 @@ sk:
       s3_backup_requires_s3_settings: "S3 nemôžete použiť ako umiestnenie zálohy, pokiaľ nezadáte '%{setting_name}'."
       s3_bucket_reused: "Nemôžete použiť rovnaký bucket pre 's3_upload_bucket' a 's3_backup_bucket'. Vyberte iný bucket alebo použite iné cesty pre každý bucket."
       share_quote_facebook_requirements: "Ak chcete povoliť zdieľanie citácií pre Facebook, musíte nastaviť id aplikácie Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Ak sú miestne prihlásenia zakázané, nie je možné vynútiť 2FA."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Ak je zapnutá funkcia DiscourseConnect, nie je možné vynútiť 2FA."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Ak je vynútené 2FA, nemôžete vypnúť miestne prihlásenie. Pred vypnutím miestneho prihlásenia vypnite vynútené 2FA."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Nemôžete povoliť odosielanie na server S3, pretože odosielanie na server S3 je už globálne povolené a povolenie tejto úrovne lokality by mohlo spôsobiť kritické problémy s odosielaním."
       cors_origins_should_not_have_trailing_slash: "Do pôvodu CORS by ste nemali pridávať koncové lomítko (/)."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Používateľské agendy musia mať dĺžku aspoň 3 znaky, aby nedošlo k náhodnému obmedzeniu rýchlosti legitímnych používateľov."
@@ -1167,6 +1166,7 @@ sk:
       title: "Potvrď admin účet"
       description: "Naozaj chcete, aby <b>%{target_username} (%{target_email})</b> bol správcom?"
       grant: "Udelenie prístupu administrátora"
+      cancel: "Zrušiť"
       complete: "<b>%{target_username}</b> je teraz administrátorom."
       back_to: "Vráť sa na %{title}"
   reviewable_score_types:
@@ -1328,7 +1328,6 @@ sk:
     otp_confirmation:
       confirm_title: Pokračujte na %{site_name}
       logging_in_as: Prihlásenie ako %{username}
-      confirm_button: Dokončiť prihlásenie
     no_trust_level: "Ľutujeme, nemáte dostatočný stupeň dôvery na prístup k používateľskému API"
     generic_error: "Ľutujeme, nie je možné vystaviť používateľský API kľúč, táto možnosť môže byť vypnutá administrátorom."
     scopes:
@@ -4659,7 +4658,6 @@ sk:
     acknowledgement: "Ak existuje konto správcu s e-mailovou adresou %{email} , dostanete e-mail s odkazom na prihlásenie."
     email_input: "Email administrátora"
     submit_button: "Poslať email"
-    safe_mode: "Bezpečný režim: pri prihlásení zakážte všetky témy/pluginy"
   performance_report:
     initial_post_raw: Táto téma obsahuje denné reporty rýchlosti Vašich stránok.
     initial_topic_title: Reporty rýchlosti stránok
@@ -4738,7 +4736,6 @@ sk:
       dracula: "Dracula"
       grey_amber: "Šedý jantár"
       latte: "Laté"
-      dark_rose: "Tmavá ruža"
   wizard:
     title: "Nastavenie Discourse"
     step:
@@ -4981,6 +4978,8 @@ sk:
       approve_post:
         title: "Áno"
         complete: "Príspevok schválený."
+      deny_and_delete_post:
+        complete: "Príspevok zmazaný."
       approve_post_closed:
         title: "Áno"
         confirm: "Táto téma je uzavretá. Chcete aj tak vytvoriť príspevok?"

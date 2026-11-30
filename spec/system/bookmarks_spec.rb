@@ -29,20 +29,18 @@ describe "Bookmarking posts and topics" do
     topic_page.click_post_action_button(post, :bookmark)
   end
 
-  it "creates a bookmark on the post as soon as the bookmark button is clicked" do
-    visit_topic_and_open_bookmark_menu(post)
+  it "bookmarks a post immediately, updates the footer, and lets the reader add a reminder" do
+    topic_page.visit_topic(topic)
+    expect(topic_page).to have_no_bookmarks(topic)
+    open_bookmark_menu(post)
 
     expect(bookmark_menu).to be_open
     expect(page).to have_content(I18n.t("js.bookmarks.bookmarked_success"))
     expect(topic_page).to have_post_bookmarked(post, with_reminder: false)
     expect(Bookmark.find_by(bookmarkable: post, user: current_user)).to be_truthy
-  end
-
-  it "updates the created bookmark with a selected reminder option from the bookmark menu" do
-    visit_topic_and_open_bookmark_menu(post)
-
-    expect(bookmark_menu).to be_open
-    expect(page).to have_content(I18n.t("js.bookmarks.bookmarked_success"))
+    expect(bookmark_menu).to have_topic_bookmark_button_label(
+      I18n.t("js.bookmarked.edit_bookmark", count: 1),
+    )
 
     bookmark_menu.click_menu_option("tomorrow")
 
@@ -151,19 +149,6 @@ describe "Bookmarking posts and topics" do
   end
 
   describe "topic footer bookmark button with post bookmarks" do
-    it "shows post bookmark with submenu for a single post bookmark" do
-      Fabricate(:bookmark, bookmarkable: post_2, user: current_user)
-      topic_page.visit_topic(topic)
-
-      expect(bookmark_menu).to have_topic_bookmark_button_label(
-        I18n.t("js.bookmarked.edit_bookmark", count: 1),
-      )
-
-      bookmark_menu.click_topic_bookmark_button
-      expect(bookmark_menu).to have_post_bookmark_option(post_2.post_number)
-      expect(bookmark_menu).to have_bookmark_topic_option
-    end
-
     it "shows plural label, correct tooltip, and grouped menu for multiple bookmarks" do
       Fabricate(:bookmark, bookmarkable: topic, user: current_user)
       Fabricate(:bookmark, bookmarkable: post_2, user: current_user)
@@ -183,11 +168,16 @@ describe "Bookmarking posts and topics" do
       expect(bookmark_menu).to have_clear_all_option
     end
 
-    it "navigates to the bookmarked post via submenu" do
+    it "shows the single post bookmark in the footer menu and lets the reader jump to it" do
       Fabricate(:bookmark, bookmarkable: post_2, user: current_user)
       topic_page.visit_topic(topic)
 
+      expect(bookmark_menu).to have_topic_bookmark_button_label(
+        I18n.t("js.bookmarked.edit_bookmark", count: 1),
+      )
       bookmark_menu.click_topic_bookmark_button
+      expect(bookmark_menu).to have_post_bookmark_option(post_2.post_number)
+      expect(bookmark_menu).to have_bookmark_topic_option
       bookmark_menu.click_post_bookmark(post_2.post_number)
       expect(bookmark_menu).to have_post_submenu
       bookmark_menu.click_post_submenu_option("jump")
@@ -206,19 +196,6 @@ describe "Bookmarking posts and topics" do
 
       expect(topic_page).to have_no_bookmarks(topic)
       expect(Bookmark.where(user: current_user, bookmarkable: post_2)).not_to exist
-    end
-
-    it "live updates footer button when bookmarking a post" do
-      topic_page.visit_topic(topic)
-      expect(topic_page).to have_no_bookmarks(topic)
-
-      topic_page.expand_post_actions(post)
-      topic_page.click_post_action_button(post, :bookmark)
-      expect(topic_page).to have_post_bookmarked(post, with_reminder: false)
-
-      expect(bookmark_menu).to have_topic_bookmark_button_label(
-        I18n.t("js.bookmarked.edit_bookmark", count: 1),
-      )
     end
   end
 

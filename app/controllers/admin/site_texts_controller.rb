@@ -78,15 +78,7 @@ class Admin::SiteTextsController < Admin::AdminController
         extras[:regex] = I18n::Backend::DiscourseI18n.create_search_regexp(query, as_string: true)
       end
 
-      results.sort! do |x, y|
-        if x[:value].casecmp(query) == 0
-          -1
-        elsif y[:value].casecmp(query) == 0
-          1
-        else
-          (x[:id].size + x[:value].size) <=> (y[:id].size + y[:value].size)
-        end
-      end
+      results.sort_by! { |result| result[:id] }
     end
 
     page = params[:page].to_i

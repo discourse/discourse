@@ -150,6 +150,10 @@ module PageObjects
 
       def share_conversation(topic)
         open_conversation_menu(topic)
+        click_conversation_share_menu_item
+      end
+
+      def click_conversation_share_menu_item
         page.find(".ai-conversation-sidebar-link-menu__share-conversation").click
       end
 

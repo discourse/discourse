@@ -2,6 +2,16 @@
 
 module Jobs
   class SuggestReviewableAction < ::Jobs::Base
+    FEATURE_NAME = "reviewable_action"
+
+    def self.enqueue_for(reviewable)
+      if reviewable.pending? && SiteSetting.discourse_ai_enabled &&
+           SiteSetting.ai_reviewable_action_suggestions_enabled &&
+           SiteSetting.ai_reviewable_action_decision_model.present?
+        Jobs.enqueue(self, reviewable_id: reviewable.id)
+      end
+    end
+
     def execute(args)
       unless SiteSetting.discourse_ai_enabled &&
                SiteSetting.ai_reviewable_action_suggestions_enabled
@@ -9,6 +19,7 @@ module Jobs
       end
       model = DecisionModel.find_by(id: SiteSetting.ai_reviewable_action_decision_model.presence)
       return unless model
+      return unless DecisionModelCreditAllocation.credits_available?(model, FEATURE_NAME)
 
       reviewable = Reviewable.find_by(id: args[:reviewable_id])
       return unless reviewable&.pending?
@@ -16,7 +27,10 @@ module Jobs
 
       user = Discourse.system_user
       actions = available_actions(reviewable, user)
-      return if actions.empty?
+      if actions.empty?
+        record_suggestion(reviewable, model:, action_name: nil, confidence: nil)
+        return
+      end
 
       question = {
         name: "action",
@@ -28,31 +42,33 @@ module Jobs
         model.decide(
           context_for(reviewable),
           questions: [question],
-          feature_name: "reviewable_action",
+          feature_name: FEATURE_NAME,
           user:,
         )
       answer = result["action"]
-      return if answer.refusal? || !actions.include?(answer.choice)
-      if answer.confidence.nil? ||
-           answer.confidence < SiteSetting.ai_reviewable_action_min_confidence
-        return
-      end
-
-      reviewable.with_lock do
-        next unless reviewable.pending?
-        next unless available_actions(reviewable, user).key?(answer.choice)
-
-        AiReviewableSuggestion.find_or_create_by!(reviewable_id: reviewable.id) do |suggestion|
-          suggestion.assign_attributes(
-            decision_model: model,
-            action_name: answer.choice,
-            confidence: answer.confidence,
-          )
+      action_name, confidence =
+        if !answer.refusal? && actions.include?(answer.choice) && !answer.confidence.nil?
+          [answer.choice, answer.confidence]
+        else
+          [nil, nil]
         end
-      end
+
+      record_suggestion(reviewable, model:, action_name:, confidence:, user:)
     end
 
     private
+
+    def record_suggestion(reviewable, model:, action_name:, confidence:, user: nil)
+      version = reviewable.version
+      reviewable.with_lock do
+        next unless reviewable.pending? && reviewable.version == version
+        next if action_name.present? && !available_actions(reviewable, user).key?(action_name)
+
+        AiReviewableSuggestion.find_or_create_by!(reviewable_id: reviewable.id) do |suggestion|
+          suggestion.assign_attributes(decision_model: model, action_name:, confidence:)
+        end
+      end
+    end
 
     def available_actions(reviewable, user)
       reviewable.actions_for(user.guardian).to_a.index_by(&:action_name)
@@ -135,7 +151,7 @@ module Jobs
         post: post&.raw&.truncate(8000),
         item: payload.transform_values { |value| value.to_s.truncate(8000) },
         flags:
-          reviewable.reviewable_scores.map do |score|
+          reviewable.scores_for_decision.map do |score|
             {
               type: ReviewableScore.types.key(score.reviewable_score_type),
               reason: score.reason,

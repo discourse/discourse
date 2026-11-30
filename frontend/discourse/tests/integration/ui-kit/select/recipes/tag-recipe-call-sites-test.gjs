@@ -4,7 +4,6 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import SchemaSettingField from "discourse/admin/components/schema-setting/field";
 import SiteSettingComponent from "discourse/admin/components/site-setting";
-import SiteSettingTagList from "discourse/admin/components/site-settings/tag-list";
 import SiteSetting from "discourse/admin/models/site-setting";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import Form from "discourse/components/form";
@@ -200,18 +199,28 @@ module(
 
         test("tag-list settings store original names from translated results", async function (assert) {
           stubSearch([{ id: 1, name: "戦略", original_name: "strategy" }]);
-          const change = sinon.spy();
+          const definition = { key: "tags", label: "Tags", type: "tag_list" };
+          const data = { tags: "" };
           await render(
             <template>
-              <SiteSettingTagList @changeValueCallback={{change}} @value="" />
+              <Form @data={{data}} as |form formData|>
+                <SettingDefinitionField
+                  @definition={{definition}}
+                  @form={{form}}
+                />
+                <span class="value-probe" data-value={{formData.tags}}></span>
+              </Form>
             </template>
           );
           await click(".d-select__trigger");
           await click(optionNamed("戦略"));
-          assert.true(
-            change.calledOnceWithExactly("strategy"),
-            "the setting stores its canonical name"
-          );
+          assert
+            .dom(".value-probe")
+            .hasAttribute(
+              "data-value",
+              "strategy",
+              "the setting stores its canonical name"
+            );
         });
 
         test("advanced search uses stored names from translated tags", async function (assert) {
