@@ -274,7 +274,7 @@ export default class ChatComposer extends Component {
   }
 
   @action
-  async toggleEditor() {
+  async toggleEditor({ refocus = true } = {}) {
     if (!this.canUseRichEditor) {
       return;
     }
@@ -293,7 +293,9 @@ export default class ChatComposer extends Component {
 
     setCompositionMode(this.currentUser, preference);
 
-    next(() => this.composer.focus({ ensureAtEnd: true }));
+    if (refocus) {
+      next(() => this.composer.focus({ ensureAtEnd: true }));
+    }
   }
 
   @action

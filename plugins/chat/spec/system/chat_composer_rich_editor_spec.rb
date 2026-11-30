@@ -87,6 +87,34 @@ RSpec.describe "Chat composer rich editor" do
     end
   end
 
+  it "keeps focus in the open menu after switching editors from it" do
+    current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
+    chat_page.visit_channel(channel_1)
+    channel_page.composer.open_dropdown
+    find(".chat-composer-dropdown__toggle.toggle-editor .d-toggle-switch__checkbox-slider").click
+
+    expect(channel_page.composer).to have_rich_editor
+
+    # a bounded wait, since the focus would move a moment after the switch
+    stolen = page.evaluate_async_script(<<~JS)
+      const done = arguments[0];
+      const started = Date.now();
+      const poll = () => {
+        if (document.activeElement?.closest(".chat-composer__input")) {
+          return done(true);
+        }
+        if (Date.now() - started > 1500) return done(false);
+        setTimeout(poll, 50);
+      };
+      poll();
+    JS
+    expect(stolen).to eq(false)
+
+    page.send_keys(:escape)
+
+    expect(page).to have_no_css(".chat-composer-dropdown__list")
+  end
+
   it "switches editors with the keyboard shortcut" do
     chat_page.visit_channel(channel_1)
     channel_page.composer.input.send_keys([:control, "m"])
