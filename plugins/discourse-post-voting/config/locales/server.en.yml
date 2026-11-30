@@ -84,7 +84,7 @@ en:
     comment:
       errors:
         post_voting_not_enabled: "Commenting on a post that is not in a Post Voting topic is not permitted."
-        requires_approval: "You cannot comment because your posts require moderator approval."
+        requires_approval: "This comment requires moderator approval and wasn’t submitted."
         not_permitted: "Commenting on associated post is not permitted."
         limit_exceeded: "Limit of %{limit} comments per post has been reached."
         perform: "Post Voting Comment flagged with score high enough to silence user."
