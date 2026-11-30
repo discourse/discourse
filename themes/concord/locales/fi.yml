@@ -1,0 +1,53 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fi:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Nimi"
+            channels:
+              label: "Kanavat"
+              schema:
+                properties:
+                  type:
+                    label: "Tyyppi"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "Luo kanava"
+    title: "Luo kanava"
+    types:
+      text:
+        title: "Teksti"
+      forum:
+        title: "Keskustelualuea"
+    name: "Kanavan nimi"
+    container_name: "Chat-kanavat"
+    submit: "Luo kanava"
+  channel_menu:
+    name: "Nimi"
+    move_up: "Siirrä ylös"
+    move_down: "Siirrä alas"
+    delete: "Poista"
+    notifications: "Ilmoitukset"
+    default: "Oletus"
+    mute: "Vaimenna"
+    copy_link: "Kopioi linkki"
+    link_copied: "Linkki kopioitu"
+    privacy: "Tietosuoja"
+  channel_header:
+    back: "Takaisin kohteeseen %{name}"
+    more: "Lisää"
+    threads: "Ketjut"
+    settings: "Kanavan asetukset"
+  member_list:
+    title: "Jäsenet"
+    online: "Online-tilassa"
+    offline: "Offline-tilassa"

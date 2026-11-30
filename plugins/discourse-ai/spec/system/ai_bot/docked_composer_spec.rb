@@ -44,7 +44,16 @@ RSpec.describe "AI Bot docked composer" do
   end
 
   fab!(:first_post) { Fabricate(:post, topic: pm, user: user, post_number: 1, raw: "Hello bot") }
-  fab!(:bot_post) { Fabricate(:post, topic: pm, user: bot_user, post_number: 2, raw: "Hello user") }
+  fab!(:regular_topic) { Fabricate(:topic, user: user) }
+  fab!(:bot_post) do
+    Fabricate(
+      :post,
+      topic: pm,
+      user: bot_user,
+      post_number: 2,
+      raw: "Hello user. [Read this forum topic](#{regular_topic.relative_url}).",
+    )
+  end
   fab!(:bot_post_with_new_topic_link) do
     Fabricate(
       :post,
@@ -55,7 +64,6 @@ RSpec.describe "AI Bot docked composer" do
     )
   end
 
-  fab!(:regular_topic) { Fabricate(:topic, user: user) }
   fab!(:regular_post) { Fabricate(:post, topic: regular_topic, user: user, raw: "Regular topic") }
 
   before do
@@ -72,7 +80,7 @@ RSpec.describe "AI Bot docked composer" do
     sign_in(user)
   end
 
-  it "renders the docked composer on an AI bot PM and hides the popup reply UI" do
+  it "shows the docked reply controls, lets the user reveal the toolbar, and clears a sent reply" do
     topic_page.visit_topic(pm)
 
     expect(page).to have_css(".ai-bot-docked-composer")
@@ -81,43 +89,6 @@ RSpec.describe "AI Bot docked composer" do
     # The docked composer replaces the topic footer entirely, so it is not
     # rendered (rather than hidden via CSS).
     expect(page).to have_no_css("#topic-footer-buttons")
-  end
-
-  it "sends a reply via the docked composer when pressing Enter" do
-    topic_page.visit_topic(pm)
-    expect(page).to have_css(".ai-bot-docked-composer")
-
-    DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply to docked message"]) do
-      find(".ai-bot-docked-composer .d-editor-input").fill_in(
-        with: "Message from the docked composer",
-      )
-      find(".ai-bot-docked-composer .d-editor-input").send_keys(:enter)
-
-      expect(page).to have_content("Message from the docked composer")
-    end
-  end
-
-  it "does not render the docked composer on regular topics" do
-    topic_page.visit_topic(regular_topic)
-
-    expect(page).to have_no_css(".ai-bot-docked-composer")
-    expect(page).to have_css("#topic-footer-buttons .create")
-  end
-
-  it "cleans up when navigating from a bot PM to a regular topic" do
-    topic_page.visit_topic(pm)
-    expect(page).to have_css(".ai-bot-docked-composer")
-    expect(page).to have_css("body.has-ai-bot-docked-composer")
-
-    topic_page.visit_topic(regular_topic)
-
-    expect(page).to have_no_css(".ai-bot-docked-composer")
-    expect(page).to have_no_css("body.has-ai-bot-docked-composer")
-    expect(page).to have_css("#topic-footer-buttons .create")
-  end
-
-  it "hides the toolbar by default and shows it when the toggle button is clicked" do
-    topic_page.visit_topic(pm)
 
     expect(page).to have_css(".ai-bot-docked-composer.docked-composer--toolbar-hidden")
     expect(page).to have_no_css(".d-editor-button-bar__wrap", visible: true)
@@ -125,19 +96,38 @@ RSpec.describe "AI Bot docked composer" do
     find(".ai-bot-docked-composer__toolbar-toggle").click
 
     expect(page).to have_no_css(".ai-bot-docked-composer.docked-composer--toolbar-hidden")
-  end
 
-  it "clears the reply field after a successful submit" do
-    topic_page.visit_topic(pm)
-
-    DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply"]) do
-      find(".ai-bot-docked-composer .d-editor-input").fill_in(with: "First message to the bot")
+    DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply to docked message"]) do
+      find(".ai-bot-docked-composer .d-editor-input").fill_in(
+        with: "Message from the docked composer",
+      )
       find(".ai-bot-docked-composer .d-editor-input").send_keys(:enter)
 
-      expect(page).to have_content("First message to the bot")
+      expect(page).to have_css(".cooked", text: "Message from the docked composer")
+      within(".ai-bot-docked-composer") do
+        expect(page).to have_field(class: "d-editor-input", with: "")
+      end
     end
+  end
 
-    expect(find(".ai-bot-docked-composer .d-editor-input").value).to eq("")
+  it "does not render the docked composer on regular topics" do
+    topic_page.visit_topic(regular_topic)
+
+    expect(page).to have_css("#topic-footer-buttons .create")
+    expect(page).to have_no_css(".ai-bot-docked-composer")
+  end
+
+  it "cleans up when navigating from a bot PM to a regular topic" do
+    topic_page.visit_topic(pm)
+    expect(page).to have_css(".ai-bot-docked-composer")
+    expect(page).to have_css("body.has-ai-bot-docked-composer")
+
+    find("#post_2 .cooked").click_link("Read this forum topic")
+
+    expect(topic_page).to have_topic_title(regular_topic.title)
+    expect(page).to have_css("#topic-footer-buttons .create")
+    expect(page).to have_no_css(".ai-bot-docked-composer")
+    expect(page).to have_no_css("body.has-ai-bot-docked-composer")
   end
 
   it "edits a post through the docked composer" do
@@ -160,8 +150,8 @@ RSpec.describe "AI Bot docked composer" do
     SiteSetting.ai_bot_enable_docked_composer = false
     topic_page.visit_topic(pm)
 
-    expect(page).to have_no_css(".ai-bot-docked-composer")
     expect(page).to have_css("#topic-footer-buttons .create")
+    expect(page).to have_no_css(".ai-bot-docked-composer")
   end
 
   it "navigates away to the homepage and opens the new-topic composer when a /new-topic link is clicked" do

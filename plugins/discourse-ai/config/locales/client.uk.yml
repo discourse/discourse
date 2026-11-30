@@ -1461,7 +1461,6 @@ uk:
           title: "Створити нові облікові дані"
       concepts:
         edit: "Редагувати"
-        clear_filters: "Очистити фільтри"
         seed:
           refresh: "Оновити"
         load_more: "Завантажити більше"
