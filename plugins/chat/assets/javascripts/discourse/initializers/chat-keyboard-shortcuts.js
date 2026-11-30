@@ -12,6 +12,7 @@ export default {
     }
 
     const router = container.lookup("service:router");
+    const siteSettings = container.lookup("service:site-settings");
     const appEvents = container.lookup("service:app-events");
     const modal = container.lookup("service:modal");
     const chatStateManager = container.lookup("service:chat-state-manager");
@@ -187,7 +188,9 @@ export default {
         [["meta", "i"], "composer_italic"],
         [["meta", "e"], "composer_code"],
         [["meta", "l"], "open_insert_link_modal"],
-        [["meta", "shift", "f"], "composer_formatting_bar"],
+        ...(siteSettings.enable_composer_picker_and_rich_chat
+          ? [[["meta", "shift", "f"], "composer_formatting_bar"]]
+          : []),
       ]) {
         api.addKeyboardShortcutHelp({
           category: "chat",
