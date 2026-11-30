@@ -241,11 +241,19 @@ RSpec.describe SessionController do
     end
 
     context "with valid token" do
-      it "returns success" do
+      it "returns success and grants fresh login session trust" do
+        freeze_time
         post "/session/email-login/#{email_token.token}.json"
 
         expect(response.parsed_body["success"]).to eq("OK")
         expect(session[:current_user_id]).to eq(user.id)
+
+        get "/u/trusted-session.json"
+        expect(response.parsed_body["success"]).to eq("OK")
+
+        freeze_time 6.minutes.from_now
+        get "/u/trusted-session.json"
+        expect(response.parsed_body["failed"]).to eq("FAILED")
       end
 
       it "fails when local logins via email is disabled" do
@@ -973,13 +981,21 @@ RSpec.describe SessionController do
       end
     end
 
-    it "logs in an existing user with a correct code" do
+    it "logs in an existing user with a correct code and grants fresh login trust" do
+      freeze_time
       post "/session/login-code/verify.json", params: { email: user.email, code: }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("user", "username")).to eq(user.username)
       expect(session[:current_user_id]).to eq(user.id)
       expect(EmailLoginCode.active.for_email(user.email)).to be_empty
+
+      get "/u/trusted-session.json"
+      expect(response.parsed_body["success"]).to eq("OK")
+
+      freeze_time 6.minutes.from_now
+      get "/u/trusted-session.json"
+      expect(response.parsed_body["failed"]).to eq("FAILED")
     end
 
     it "activates the address the code was sent to when the primary email was changed before verification" do
@@ -4120,6 +4136,9 @@ RSpec.describe SessionController do
           expect(UserAuthToken.hash_token(unhashed_token)).to eq(
             user.user_auth_tokens.first.auth_token,
           )
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
         end
 
         context "when timezone param is provided" do
@@ -5165,6 +5184,86 @@ RSpec.describe SessionController do
     describe "rate limiting" do
       before { RateLimiter.enable }
 
+      it "applies the same daily limit to known and unknown emails across IP addresses" do
+        SiteSetting.hide_email_address_taken = true
+        known_email = Fabricate(:user).email
+        freeze_time
+
+        7.times do |attempt|
+          responses =
+            [known_email, "unknown@example.com"].map do |login|
+              post "/session/forgot_password.json",
+                   params: {
+                     login: attempt.odd? ? login.upcase : login,
+                   },
+                   headers: {
+                     "REMOTE_ADDR" => "10.0.0.#{attempt + 1}",
+                   }
+              [response.status, response.parsed_body]
+            end
+
+          expect(responses.first).to eq(responses.last)
+          expect(responses.first.first).to eq(attempt < 6 ? 200 : 422)
+        end
+      end
+
+      it "silently limits account delivery through another login" do
+        SiteSetting.hide_email_address_taken = true
+        SiteSetting.enable_local_logins_via_code = true
+        secondary_email = Fabricate(:secondary_email, user: user).email
+        freeze_time
+
+        limit =
+          RateLimiter.new(
+            nil,
+            "forgot-password-login-day-#{user.username}",
+            SessionController::FORGOT_PASSWORD_EMAIL_LIMIT_PER_DAY,
+            1.day,
+          )
+        limit.max.times { limit.performed! }
+
+        responses =
+          [secondary_email, "unknown@example.com"].map do |login|
+            post "/session/forgot_password.json", params: { login: }
+            [response.status, response.parsed_body]
+          end
+
+        expect(responses.first).to eq(responses.last)
+        expect(response.status).to eq(200)
+        expect(Jobs::SendEmailLoginCode.jobs).to be_empty
+      end
+
+      it "delivers reset mail during Redis read-only failover" do
+        SiteSetting.hide_email_address_taken = true
+        SiteSetting.enable_local_logins_via_code = true
+        allow(RateLimiter::PERFORM_LUA).to receive(:eval).and_raise(Redis::ReadOnlyError)
+
+        expect_enqueued_with(job: :send_email_login_code) do
+          post "/session/forgot_password.json", params: { login: user.email }
+        end
+        expect(response.status).to eq(200)
+      end
+
+      it "reports the account delivery limit to staff when account existence is hidden" do
+        SiteSetting.hide_email_address_taken = true
+        sign_in(admin)
+        secondary_email = Fabricate(:secondary_email, user: user).email
+        freeze_time
+
+        limit =
+          RateLimiter.new(
+            nil,
+            "forgot-password-login-day-#{user.username}",
+            SessionController::FORGOT_PASSWORD_EMAIL_LIMIT_PER_DAY,
+            1.day,
+          )
+        limit.max.times { limit.performed! }
+
+        post "/session/forgot_password.json", params: { login: secondary_email }
+        expect(response.status).to eq(422)
+        expect(Jobs::CriticalUserEmail.jobs).to be_empty
+      end
+
       it "rate-limits repeated password-reset requests" do
         user = Fabricate(:user)
 
@@ -5192,7 +5291,7 @@ RSpec.describe SessionController do
 
         post "/session/forgot_password.json",
              params: {
-               login: user.username,
+               login: user.email,
              },
              headers: {
                "REMOTE_ADDR" => "100.1.1.1",
@@ -6182,7 +6281,7 @@ RSpec.describe SessionController do
           expect(response.status).to eq(403)
         end
 
-        it "logs the user in" do
+        it "logs the user in and grants fresh login trust" do
           simulate_localhost_passkey_challenge
           user.activate
           user.create_or_fetch_secure_identifier
@@ -6197,6 +6296,9 @@ RSpec.describe SessionController do
           expect(response.parsed_body["error"]).not_to be_present
 
           expect(session[:current_user_id]).to eq(user.id)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
         end
 
         it "does not log in a suspended user" do

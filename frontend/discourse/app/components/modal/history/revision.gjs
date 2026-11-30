@@ -75,7 +75,7 @@ export default class Revision extends Component {
 
             {{#if @model.reply_to_post_number_changes}}
               <span class="reply-to-changes">
-                {{dIcon "share"}}
+                {{dIcon "reply"}}
                 {{#if @model.reply_to_post_number_changes.previous}}
                   <span
                   >#{{@model.reply_to_post_number_changes.previous.post_number}}</span>

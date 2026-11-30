@@ -357,8 +357,6 @@ ar:
           other: "يجب أن يبلغ طول التعليق %{count} حرف أو أقل"
     share_ai:
       read_more: "قراءة النص الكامل"
-      onebox_title: "محادثة الذكاء الاصطناعي مع %{llm_name}"
-      formatted_excerpt: "محادثة الذكاء الاصطناعي مع %{llm_name}:\n %{excerpt}"
       title: "%{title} - محادثة الذكاء الاصطناعي - %{site_name}"
       errors:
         not_allowed: "غير مسموح لك بمشاركة هذا الموضوع"

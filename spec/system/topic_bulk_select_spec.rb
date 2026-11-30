@@ -341,7 +341,6 @@ describe "Topic bulk select" do
     it "closes single topic" do
       # Watch the topic as a user
       sign_in(user)
-      visit("/latest")
       topic = topics.third
       visit("/t/#{topic.slug}/#{topic.id}")
       topic_page.watch_topic
@@ -565,21 +564,17 @@ describe "Topic bulk select" do
   end
 
   context "when clicking on the row" do
-    it "selects it" do
+    it "lets the user select a row by clicking and open its topic in a new window with meta+Enter" do
       sign_in(admin)
       visit("/latest")
 
       topic_list_header.click_bulk_select_button
+
       topic_list.click_topic_title(topics.last)
-
       expect(topic_list).to have_checkbox_selected_on_row(1)
-    end
 
-    it "opens topic in new window when pressing meta+Enter" do
-      sign_in(admin)
-      visit("/latest")
-
-      topic_list_header.click_bulk_select_button
+      topic_list.click_topic_checkbox(topics.last)
+      expect(topic_list).to have_no_checkbox_selected_on_row(1)
 
       new_window =
         window_opened_by do

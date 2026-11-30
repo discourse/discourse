@@ -543,6 +543,7 @@ class SessionController < ApplicationController
       else
         user.update_timezone_if_missing(params[:timezone])
         log_on_user(user, replay_anonymous_action: true)
+        Auth::SessionConfirmation.mark_fresh_login!(request, user)
         return render json: success_json
       end
     end
@@ -589,7 +590,7 @@ class SessionController < ApplicationController
 
   def one_time_password
     user = one_time_password_user
-    @otp_username = user&.username
+    @otp_user = user
 
     if user
       if current_user&.id == user.id
@@ -748,6 +749,12 @@ class SessionController < ApplicationController
 
     RateLimiter.new(nil, "forgot-password-hr-#{request.remote_ip}", 6, 1.hour).performed!
     RateLimiter.new(nil, "forgot-password-min-#{request.remote_ip}", 3, 1.minute).performed!
+    RateLimiter.new(
+      nil,
+      "forgot-password-param-day-#{normalized_login_param}",
+      FORGOT_PASSWORD_EMAIL_LIMIT_PER_DAY,
+      1.day,
+    ).performed!
 
     user =
       if SiteSetting.hide_email_address_taken && !current_user&.staff?
@@ -763,12 +770,6 @@ class SessionController < ApplicationController
       raise Discourse::ReadOnly if @staff_writes_only_mode && !user.staff?
       enqueue_password_reset_for_user(user)
     else
-      RateLimiter.new(
-        nil,
-        "forgot-password-login-hour-#{normalized_login_param}",
-        5,
-        1.hour,
-      ).performed!
       server_session.delete(:password_reset_code)
     end
 
@@ -1229,6 +1230,7 @@ class SessionController < ApplicationController
       session.delete(ACTIVATE_USER_KEY)
       user.update_timezone_if_missing(params[:timezone])
       log_on_user(user, replay_anonymous_action: true)
+      Auth::SessionConfirmation.mark_fresh_login!(request, user)
       complete_login_code_authentication(user)
       render json:
                success_json.merge(
@@ -1553,6 +1555,7 @@ class SessionController < ApplicationController
     session.delete(ACTIVATE_USER_KEY)
     user.update_timezone_if_missing(params[:timezone])
     log_on_user(user, replay_anonymous_action: true)
+    Auth::SessionConfirmation.mark_fresh_login!(request, user)
 
     if payload = cookies.delete(:sso_payload)
       confirmed_2fa_during_login =
@@ -1659,12 +1662,19 @@ class SessionController < ApplicationController
   end
 
   def enqueue_password_reset_for_user(user)
-    RateLimiter.new(
-      nil,
-      "forgot-password-login-day-#{user.username}",
-      FORGOT_PASSWORD_EMAIL_LIMIT_PER_DAY,
-      1.day,
-    ).performed!
+    limited =
+      RateLimiter.new(
+        nil,
+        "forgot-password-login-day-#{user.username}",
+        FORGOT_PASSWORD_EMAIL_LIMIT_PER_DAY,
+        1.day,
+      ).performed!(raise_error: !SiteSetting.hide_email_address_taken || current_user&.staff?) ==
+        false
+
+    if limited
+      server_session.delete(:password_reset_code)
+      return
+    end
 
     if password_reset_via_code?(user)
       user

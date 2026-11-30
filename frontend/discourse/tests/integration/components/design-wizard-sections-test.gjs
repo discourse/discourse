@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { array } from "@ember/helper";
-import { click, render, settled } from "@ember/test-helpers";
+import { click, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ColorsSection from "discourse/components/design-wizard/colors-section";
 import HomepageSection from "discourse/components/design-wizard/homepage-section";
@@ -104,6 +104,28 @@ module(
           "--without-screenshot",
           "uses a compact card without a screenshot"
         );
+    });
+
+    test("prioritizes Horizon, Concord, and Foundation in theme choices", async function (assert) {
+      const themes = [
+        { id: 1, name: "Zebra" },
+        { id: -1, name: "Foundation" },
+        { id: -3, name: "Concord" },
+        { id: 2, name: "Alpine" },
+        { id: -2, name: "Horizon" },
+      ];
+
+      await render(
+        <template>
+          <ThemeSection @onSelect={{noop}} @themes={{themes}} />
+        </template>
+      );
+
+      assert.deepEqual(
+        findAll(".design-wizard__theme-name").map((name) => name.textContent),
+        ["Horizon", "Concord", "Foundation", "Alpine", "Zebra"],
+        "shows the prioritized themes first and the other themes alphabetically"
+      );
     });
 
     test("applying a theme locks the choices while the preview loads", async function (assert) {

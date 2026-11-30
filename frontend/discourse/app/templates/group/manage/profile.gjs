@@ -8,8 +8,8 @@ export default <template>
       @model={{@controller.model}}
     />
     <GroupManageSaveButton
+      @disabled={{@controller.saving}}
       @model={{@controller.model}}
-      @saving={{@controller.saving}}
     />
   </form>
 </template>

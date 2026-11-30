@@ -26,28 +26,29 @@ describe "Solved" do
     SiteSetting.display_name_on_posts = true
   end
 
-  it "accepts post as solution and shows in OP" do
+  it "shows and collapses the accepted solution in the opening post, then removes it" do
     sign_in(accepter)
     topic_page.visit_solution(topic:, post: solver_post)
 
     expect(topic_page).to have_unaccepted_solution(solver_post)
-    topic_page.accept_solution(solver_post)
+
+    # Let the HTTP response render first, then deliver the duplicate after the toggle.
+    channel = "/topic/#{topic.id}"
+    page.execute_script("window.MessageBus.pause()")
+    messages = MessageBus.track_publish(channel) { topic_page.accept_solution(solver_post) }
+    accepted_message = messages.find { |message| message.data[:type] == :accepted_solution }
+    expect(accepted_message).to be_present
     expect(topic_page).to have_accepted_solution(solver_post)
+    expect(topic_page).to have_solution_info
     expect(topic_page).to have_solution_content(solver_post, content: "The answer is 42")
     expect(topic_page).to have_solution_authors(post: solver_post, solver:, accepter:)
     expect(topic_page).to have_expanded_solution_excerpt(solver_post)
     topic_page.toggle_solution_excerpt(solver_post)
     expect(topic_page).to have_collapsed_solution_excerpt(solver_post)
-  end
 
-  it "accepts and unaccepts post as solution" do
-    sign_in(accepter)
-    topic_page.visit_solution(topic:, post: solver_post)
-
-    expect(topic_page).to have_unaccepted_solution(solver_post)
-    topic_page.accept_solution(solver_post)
-    expect(topic_page).to have_accepted_solution(solver_post)
-    expect(topic_page).to have_solution_info
+    page.execute_script("window.MessageBus.resume()")
+    topic_page.wait_for_solution_update(topic, accepted_message.message_id)
+    expect(topic_page).to have_collapsed_solution_excerpt(solver_post)
 
     topic_page.unaccept_solution(solver_post)
     expect(topic_page).to have_unaccepted_solution(solver_post)
@@ -125,43 +126,30 @@ describe "Solved" do
     expect(topic_page).to have_expanded_solution_excerpt(solver_post)
   end
 
-  describe "solution excerpt formatting" do
-    it "preserves code blocks in the solution excerpt" do
-      raw = <<~RAW
-        Here's the solution:
+  it "preserves code blocks and images in the solution excerpt" do
+    upload = Fabricate(:upload)
+    raw = <<~RAW
+      Here's the solution:
 
-        ```ruby
-        def hello
-          puts "world"
-        end
-        ```
-
-        Hope this helps!
-      RAW
-      code_solution_post = Fabricate(:post, topic:, user: admin, raw:)
-      solved_topic = Fabricate(:solved_topic, topic:)
-      Fabricate(:topic_answer, solved_topic:, post: code_solution_post, accepter:)
-      sign_in(accepter)
-      topic_page.visit_topic(topic)
-
-      within(ACCEPTED_ANSWER_CONTENT_SELECTOR) do
-        expect(page).to have_css("pre code.lang-ruby")
-        expect(page).to have_content("def hello")
-        expect(page).to have_content('puts "world"')
+      ```ruby
+      def hello
+        puts "world"
       end
-    end
+      ```
 
-    it "preserves images in the solution excerpt" do
-      upload = Fabricate(:upload)
-      raw = "Check this image: ![test image](#{upload.short_url})"
-      image_solution_post = Fabricate(:post, topic:, user: admin, raw:)
-      solved_topic = Fabricate(:solved_topic, topic:)
-      Fabricate(:topic_answer, solved_topic:, post: image_solution_post, accepter:)
+      Hope this helps! ![test image](#{upload.short_url})
+    RAW
+    formatted_solution = Fabricate(:post, topic:, user: admin, raw:)
+    solved_topic = Fabricate(:solved_topic, topic:)
+    Fabricate(:topic_answer, solved_topic:, post: formatted_solution, accepter:)
+    sign_in(accepter)
+    topic_page.visit_topic(topic)
 
-      sign_in(accepter)
-      topic_page.visit_topic(topic)
-
-      within(ACCEPTED_ANSWER_CONTENT_SELECTOR) { expect(page).to have_css("img") }
+    within(ACCEPTED_ANSWER_CONTENT_SELECTOR) do
+      expect(page).to have_css("pre code.lang-ruby")
+      expect(page).to have_content("def hello")
+      expect(page).to have_content('puts "world"')
+      expect(page).to have_css("img")
     end
   end
 
@@ -222,9 +210,14 @@ describe "Solved" do
       sign_in(accepter)
       topic_page.visit_solution(topic:, post: solver_post)
 
+      expect(topic_page).to have_unaccepted_solution(solver_post)
       expect(topic_page).to have_no_solution_info
 
       topic_page.accept_solution(solver_post)
+      expect(topic_page).to have_accepted_solution(solver_post)
+      # Drain the single-answer payload before changing the answer membership again.
+      topic_page.wait_for_solution_update(topic, MessageBus.last_id("/topic/#{topic.id}"))
+
       topic_page.accept_solution(solver_post2)
 
       expect(topic_page).to have_solution_info

@@ -33,7 +33,10 @@ describe "Topic page" do
 
       find("#toc-h2-testing .anchor", visible: :all).click
 
-      expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}#toc-h2-testing}, url: true)
+      expect(page).to have_current_path(
+        %r{/t/#{topic.slug}/#{topic.id}(/\d+)?#toc-h2-testing},
+        url: true,
+      )
     end
   end
 
@@ -221,10 +224,21 @@ describe "Topic page" do
           <div class="onebox-metadata"></div>
           <div style="clear: both"></div>
         </aside>
+        <aside class="onebox">
+          <article class="onebox-body user-onebox">
+            <img class="avatar" src="/images/avatar.png" width="144" height="144">
+          </article>
+        </aside>
+        <p><img class="avatar" src="/images/avatar.png" width="500" height="500"></p>
+        <p><a class="onebox"><img class="avatar" src="/images/avatar.png" width="500" height="500"></a></p>
         <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean eget ex id diam pulvinar tempor ut id nisi. Nam non nisl tellus. Cras sodales eu diam scelerisque molestie. Curabitur neque ante, feugiat sit amet nisl vitae, accumsan convallis lacus. Nam nec velit dolor. Morbi vulputate erat lorem, et semper ex sodales id. In non iaculis dui. Morbi dolor est, pulvinar vel gravida ut, feugiat sed mi. Praesent tincidunt dictum turpis.</p>
         HTML
 
       Fabricate(:post_with_rich_content, topic: topic2, user: admin)
+    end
+
+    def rendered_width(selector)
+      find("#post_1 .cooked #{selector}").evaluate_script("this.getBoundingClientRect().width")
     end
 
     it "renders all content types and scrolls to the last post" do
@@ -233,6 +247,9 @@ describe "Topic page" do
       expect(page).to have_css("h2", text: "Key Takeaways")
       expect(page).to have_css("blockquote")
       expect(page).to have_css(".emoji")
+      expect(rendered_width("p > img.avatar")).to eq(30)
+      expect(rendered_width("a.onebox img.avatar")).to eq(30)
+      expect(rendered_width(".user-onebox img.avatar")).to eq(144)
 
       screenshot_marker(label: "topic-rich-content")
 

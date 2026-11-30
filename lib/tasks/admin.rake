@@ -35,8 +35,60 @@ task "admin:invite", [:email] => [:environment] do |_, args|
   )
 end
 
-desc "Creates a forum administrator"
+def grant_admin_privileges(user)
+  user.grant_admin!
+  user.change_trust_level!(1) if user.trust_level < 1
+  user.email_tokens.update_all confirmed: true
+  user.activate
+end
+
+def create_admin_from_env
+  if !Rails.env.development?
+    puts "ERROR: ADMIN_EMAIL is only supported in development"
+    exit 1
+  end
+
+  email = ENV["ADMIN_EMAIL"]
+  user = User.find_by_email(email) || User.new(email: email)
+  existing_user = user.persisted?
+
+  if ENV["ADMIN_USERNAME"].present?
+    user.username = ENV["ADMIN_USERNAME"]
+  elsif !existing_user
+    user.username = UserNameSuggester.suggest(email)
+  end
+
+  if ENV["ADMIN_PASSWORD"].present?
+    user.password = ENV["ADMIN_PASSWORD"]
+  elsif !existing_user
+    user.password = SecureRandom.hex
+  end
+
+  user.name = ENV["ADMIN_NAME"] if ENV["ADMIN_NAME"].present?
+  if SiteSetting.full_name_requirement == "required_at_signup" && user.name.blank?
+    user.name = user.username
+  end
+
+  user.active = true
+  if !user.save
+    puts "ERROR: #{user.errors.full_messages.join(", ")}"
+    exit 1
+  end
+
+  grant_admin_privileges(user)
+
+  puts "Admin account #{existing_user ? "updated" : "created"} with username #{user.username}"
+end
+
+desc <<~DESC
+  Creates a forum administrator
+
+  In development, set ADMIN_EMAIL (and optionally ADMIN_USERNAME,
+  ADMIN_PASSWORD, ADMIN_NAME) to skip the prompts.
+DESC
 task "admin:create" => :environment do
+  next create_admin_from_env if ENV["ADMIN_EMAIL"].present?
+
   require "highline/import"
 
   begin
@@ -102,10 +154,7 @@ task "admin:create" => :environment do
   # grant admin privileges
   grant_admin = ask("Do you want to grant Admin privileges to this account? (Y/n)  ")
   if grant_admin == "" || grant_admin.downcase == "y"
-    admin.grant_admin!
-    admin.change_trust_level!(1) if admin.trust_level < 1
-    admin.email_tokens.update_all confirmed: true
-    admin.activate
+    grant_admin_privileges(admin)
 
     say("\nYour account now has Admin privileges!")
   end

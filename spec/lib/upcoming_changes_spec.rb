@@ -812,15 +812,17 @@ RSpec.describe UpcomingChanges do
     end
 
     it "returns false when a boolean dependency is disabled" do
-      SiteSetting.allow_user_locale = false
+      SiteSetting.enable_form_templates = false
 
-      expect(described_class.change_dependencies_met?(:set_locale_from_cookie)).to eq(false)
+      expect(described_class.change_dependencies_met?(:show_preview_for_form_templates)).to eq(
+        false,
+      )
     end
 
     it "returns true when all boolean dependencies are enabled" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.enable_form_templates = true
 
-      expect(described_class.change_dependencies_met?(:set_locale_from_cookie)).to eq(true)
+      expect(described_class.change_dependencies_met?(:show_preview_for_form_templates)).to eq(true)
     end
 
     context "with depends_on_values for a non-boolean dependency" do
@@ -938,6 +940,43 @@ RSpec.describe UpcomingChanges do
       SiteSetting.enable_upload_debug_mode = true
 
       expect(SiteSetting.hidden_settings).to include(*hidden_setting_names)
+    end
+  end
+
+  describe ".enabled_for_user? with a fixed logged-in audience" do
+    fab!(:user)
+
+    before do
+      mock_upcoming_change_metadata(
+        setting_name => {
+          status: :stable,
+          allow_enabled_for: [:logged_in_users],
+        },
+      )
+      Fabricate(
+        :site_setting_group,
+        name: setting_name,
+        group_ids: Group::AUTO_GROUPS[:anonymous_users].to_s,
+      )
+    end
+
+    it "applies the fixed audience when the change is auto-promoted" do
+      SiteSetting.promote_upcoming_changes_on_status = "stable"
+
+      expect(described_class.enabled_for_user?(setting_name, user)).to eq(true)
+      expect(described_class.enabled_for_user?(setting_name, nil)).to eq(false)
+    end
+
+    it "applies the fixed audience when the change becomes permanent" do
+      mock_upcoming_change_metadata(
+        setting_name => {
+          status: :permanent,
+          allow_enabled_for: [:logged_in_users],
+        },
+      )
+
+      expect(described_class.enabled_for_user?(setting_name, user)).to eq(true)
+      expect(described_class.enabled_for_user?(setting_name, nil)).to eq(false)
     end
   end
 

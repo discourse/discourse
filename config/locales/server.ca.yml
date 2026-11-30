@@ -20,8 +20,8 @@ ca:
       category_not_found: "Categoria no trobada"
       topic_not_found: "Tema no trobat"
     oauth:
-      deny: "Denega"
       approve: "Autoritza"
+      cancel: "Cancel·la"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -636,6 +636,7 @@ ca:
       title: "Confirma el compte d'administrador"
       description: "Esteu segur que voleu que <b>%{target_username}(%{target_email})</b> sigui administrador?"
       grant: "Atorga accés d'administrador"
+      cancel: "Cancel·la"
       complete: "<b>%{target_username}</b> és ara administrador."
       back_to: "Torna a %{title}"
   reviewable_score_types:
@@ -766,7 +767,6 @@ ca:
     otp_confirmation:
       confirm_title: Continua a %{site_name}
       logging_in_as: Iniciant sessió com a %{username}
-      confirm_button: Acaba l'inici de sessió
     no_trust_level: "No teniu el nivell de confiança necessari per a accedir a l'API d'usuari."
     generic_error: "No hem pogut emetre les claus API d'usuari. Aquesta característica pot haver estat desactivada per l'administració del lloc web."
     scopes:

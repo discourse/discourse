@@ -34,6 +34,7 @@ export default class extends Controller {
       this.newSidebarShowCountOfNewItems
     );
 
+    this.saved = false;
     this.model
       .save(this.saveAttrNames)
       .then(() => {

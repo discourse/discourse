@@ -51,12 +51,14 @@
 #                            An empty list means no audience; anonymous access requires anonymous_users.
 #                            Linked audience restrictions still apply after auto-promotion and permanent status.
 #                          - allow_enabled_for: (optional array) restricts the audience admins can pick.
-#                            Valid values: everyone, staff, specific_groups.
+#                            Valid values: everyone, logged_in_users, staff, specific_groups.
 #
 #                            `everyone` must be the only value and means the change can't be scoped to
 #                            groups; the admin UI then shows the impact role's groups as a locked audience,
-#                            so make the role match who the change affects. Omit the key to let admins
-#                            pick any groups, starting from the impact role's groups.
+#                            so make the role match who the change affects. `logged_in_users` must
+#                            also be the only value and restricts the change to signed-in users,
+#                            including after auto-promotion or when permanent. Omit the key to let
+#                            admins pick any groups, starting from the impact role's groups.
 # depends_on            - One or more boolean settings that must be true for this setting to take effect.
 # depends_on_values     - Optional hash of depends_on setting names to values that make this setting take effect.
 #                         Use this when the parent setting is not boolean, for example an enum setting.
@@ -1539,6 +1541,10 @@ posting:
   notify_users_after_responses_deleted_on_flagged_post:
     default: false
     area: "posts_and_topics"
+  enable_ai_content_labelling_in_composer:
+    client: true
+    default: true
+    area: "posts_and_topics"
   traditional_markdown_linebreaks:
     client: true
     default: false
@@ -1965,9 +1971,14 @@ posting:
     hidden: true
 
 content_localization:
-  allow_user_locale:
+  allowed_user_locales:
+    default: "all"
+    type: list
     client: true
-    default: true
+    list_type: locale
+    allow_any: false
+    enum: "AllowedUserLocaleSiteSetting"
+    requires_confirmation: "simple"
     area: "localization"
   content_localization_enabled:
     client: true
@@ -2022,24 +2033,24 @@ content_localization:
   set_locale_from_accept_language_header:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
   set_locale_from_cookie:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
   set_locale_from_param:
     default: false
     client: true
-    validator: "AllowUserLocaleEnabledValidator"
+    validator: "AllowedUserLocalesEnabledValidator"
     area: "localization"
     depends_on:
-      - "allow_user_locale"
+      - "allowed_user_locales"
 
 nested_replies:
   nested_replies_enabled:
@@ -2846,15 +2857,9 @@ files:
     client: true
     hidden: true
   composer_media_optimization_image_convert_enabled:
-    default: false
+    default: true
     hidden: true
     client: true
-    upcoming_change:
-      status: "alpha"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/402705"
-      allow_enabled_for:
-        - everyone
   composer_media_optimization_gif_conversion_threshold:
     default: 512000
     hidden: true
@@ -4504,7 +4509,7 @@ user_preferences:
 
 mcp:
   mcp_server_enabled:
-    default: false
+    default: true
     client: true
     area: "mcp"
     requires_confirmation: simple_on_enable
@@ -4531,6 +4536,16 @@ mcp:
     depends_on_values:
       mcp_oauth_client_id_metadata_policy:
         - approved_domains
+    depends_behavior: "hidden"
+    dependent_setting_display: "inline"
+  mcp_oauth_dynamic_client_registration:
+    default: true
+    area: "mcp"
+    depends_on:
+      - mcp_oauth_client_id_metadata_policy
+    depends_on_values:
+      mcp_oauth_client_id_metadata_policy:
+        - any_domain
     depends_behavior: "hidden"
     dependent_setting_display: "inline"
   mcp_access_token_lifetime_minutes:
@@ -4850,6 +4865,15 @@ experimental:
       impact: "other,all_members"
       body_class: true
       learn_more_url: "https://meta.discourse.org/t/-/414357"
+  flaggable_user_profiles:
+    default: false
+    client: true
+    hidden: true
+    area: "experimental"
+    upcoming_change:
+      status: "alpha"
+      impact: "feature,all_members"
+      learn_more_url: "https://meta.discourse.org/t/-/418513"
   review_queue_consistent_answers:
     default: false
     client: true

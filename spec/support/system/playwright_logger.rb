@@ -5,8 +5,17 @@
 class PlaywrightLogger
   attr_reader :logs
 
-  def initialize(page)
+  def self.for_example(page)
+    return new(page) unless PlaywrightPageReuse.enabled? && page.system_spec_landing_url
+
+    logger = page.system_spec_logger ||= new(page, reusable: true)
+    logger.logs.clear
+    logger
+  end
+
+  def initialize(page, reusable: false)
     @logs = []
+    listener_options = reusable ? { system_spec_internal: true } : {}
 
     page.on(
       "console",
@@ -18,6 +27,7 @@ class PlaywrightLogger
           source: "console-api",
         }
       end,
+      **listener_options,
     )
 
     page.on(
@@ -31,6 +41,7 @@ class PlaywrightLogger
           source: "pageerror-api",
         }
       end,
+      **listener_options,
     )
   end
 
