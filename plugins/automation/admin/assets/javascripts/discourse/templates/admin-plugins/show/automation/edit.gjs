@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import BackButton from "discourse/components/back-button";
 import withEventValue from "discourse/helpers/with-event-value";

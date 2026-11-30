@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import Editor from "discourse/admin/components/schema-setting/editor";
 import hasTranslatableFields from "discourse/admin/lib/has-translatable-fields";

@@ -1,4 +1,3 @@
-import { array, fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import EmailLogsList from "discourse/admin/components/email-logs-list";
 import DTooltip from "discourse/float-kit/components/d-tooltip";

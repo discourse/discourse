@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import type Owner from "@ember/owner";
 import { trackedSet } from "@ember/reactive/collections";

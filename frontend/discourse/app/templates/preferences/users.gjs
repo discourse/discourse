@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import AccessNotice from "discourse/components/access-notice";
 import IgnoredUserList from "discourse/components/ignored-user-list";
 import PluginOutlet from "discourse/components/plugin-outlet";

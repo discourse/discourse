@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";

@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";

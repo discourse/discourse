@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { concat, get } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import DInputTip from "discourse/ui-kit/d-input-tip";
 import { i18n } from "discourse-i18n";

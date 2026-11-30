@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import type { TOC } from "@ember/component/template-only";
-import { concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import withEventValue from "discourse/helpers/with-event-value";
 import DCharCounter from "discourse/ui-kit/d-char-counter";

@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import MultiSelect from "discourse/select-kit/components/multi-select";

@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { find, render, tab } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { forceMobile } from "discourse/lib/mobile";

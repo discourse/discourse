@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import DashboardDateRangePicker from "discourse/admin/components/dashboard/date-range-picker";
 import {

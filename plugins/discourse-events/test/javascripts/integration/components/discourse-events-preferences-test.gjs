@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import User, { addSaveableUserOptionField } from "discourse/models/user";

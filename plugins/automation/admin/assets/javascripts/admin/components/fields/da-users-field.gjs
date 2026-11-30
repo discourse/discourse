@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { isBlank } from "@ember/utils";
 import UserChooser from "discourse/select-kit/components/user-chooser";

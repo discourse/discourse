@@ -1,4 +1,4 @@
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { i18n } from "discourse-i18n";
 

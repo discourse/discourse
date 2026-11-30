@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import formatUsername from "discourse/helpers/format-username";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";

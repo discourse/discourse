@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";

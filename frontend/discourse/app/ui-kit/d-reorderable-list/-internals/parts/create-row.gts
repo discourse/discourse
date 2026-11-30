@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import type { ModifierLike } from "@glint/template";
 import { modifier } from "ember-modifier";

@@ -1,7 +1,5 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers */
 import Component from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import EmberObject, { action, computed } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { trustHTML } from "@ember/template";

@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import BaseField from "./da-base-field.gjs";
 import DAFieldDescription from "./da-field-description.gjs";

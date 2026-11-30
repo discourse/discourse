@@ -1,5 +1,3 @@
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import SiteTextSummary from "discourse/admin/components/site-text-summary";
 import SiteTextThemeSelector from "discourse/admin/components/site-text-theme-selector";
 import ComboBox from "discourse/select-kit/components/combo-box";

@@ -1,6 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import { tagName } from "@ember-decorators/component";

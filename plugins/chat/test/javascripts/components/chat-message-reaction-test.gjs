@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import { blur, click, focus, render, rerender } from "@ember/test-helpers";
 import { module, test } from "qunit";

@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import type { WithBoundArgs } from "@glint/template";
 import curryComponent from "ember-curry-component";

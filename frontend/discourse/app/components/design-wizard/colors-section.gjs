@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { LinkTo } from "@ember/routing";
 import DSegmentedControl from "discourse/components/d-segmented-control";
 import { swatchStyle } from "discourse/lib/design-wizard-preview";

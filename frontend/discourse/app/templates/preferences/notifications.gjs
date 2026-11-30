@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PreferenceCheckbox from "discourse/components/preference-checkbox";
 import PushNotificationSelect from "discourse/components/push-notification-select";

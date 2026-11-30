@@ -1,5 +1,3 @@
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import DatePickerPast from "discourse/components/date-picker-past";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";

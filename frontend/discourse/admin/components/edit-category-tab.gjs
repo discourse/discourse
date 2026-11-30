@@ -1,6 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { scheduleOnce } from "@ember/runloop";
 import { underscore } from "@ember/string";

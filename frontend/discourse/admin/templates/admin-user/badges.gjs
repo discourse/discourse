@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UserBadge from "discourse/components/user-badge";

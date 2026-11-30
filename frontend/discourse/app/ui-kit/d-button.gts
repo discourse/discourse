@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import type RouterService from "@ember/routing/router-service";
 import { next } from "@ember/runloop";

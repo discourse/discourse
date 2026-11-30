@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import EmberObject, { computed } from "@ember/object";
 import { service } from "@ember/service";
 import { isBlank } from "@ember/utils";

@@ -6,7 +6,6 @@ import {
   isDestroying,
   registerDestructor,
 } from "@ember/destroyable";
-import { hash } from "@ember/helper";
 import { action, get } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import type Owner from "@ember/owner";

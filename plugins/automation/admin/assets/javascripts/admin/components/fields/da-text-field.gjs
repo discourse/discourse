@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import PlaceholdersList from "../placeholders-list.gjs";
 import BaseField from "./da-base-field.gjs";

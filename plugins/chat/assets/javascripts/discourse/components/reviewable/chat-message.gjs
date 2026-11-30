@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { array } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { modifier } from "ember-modifier";
 import ReviewableCreatedBy from "discourse/components/reviewable/created-by";

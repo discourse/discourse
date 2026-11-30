@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import CloseDrawerButton from "./close-drawer-button.gjs";
 import ClosePinsButton from "./close-pins-button.gjs";
 import CloseThreadButton from "./close-thread-button.gjs";

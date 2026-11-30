@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import booleanString from "discourse/helpers/boolean-string";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";

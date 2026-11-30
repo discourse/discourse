@@ -1,6 +1,5 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers */
 import Component, { Input } from "@ember/component";
-import { fn } from "@ember/helper";
 import { action, computed } from "@ember/object";
 import { tagName } from "@ember-decorators/component";
 import { observes, on } from "@ember-decorators/object";

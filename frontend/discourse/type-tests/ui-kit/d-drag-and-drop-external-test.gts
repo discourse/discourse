@@ -1,6 +1,5 @@
 // Keep this file free of @glint-expect-error directives so broken positive
 // invocations cannot be masked by a negative assertion.
-import { array } from "@ember/helper";
 import dDragAndDropAutoScroll from "discourse/ui-kit/modifiers/d-drag-and-drop-auto-scroll";
 import dDragAndDropExternalTarget, {
   ExternalDropTargetEvent,

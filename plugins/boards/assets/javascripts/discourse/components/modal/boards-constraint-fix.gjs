@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { includes } from "discourse/truth-helpers";
 import DAsyncContent from "discourse/ui-kit/d-async-content";

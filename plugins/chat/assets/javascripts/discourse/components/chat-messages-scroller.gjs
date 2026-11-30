@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import ChatScrollableList from "../modifiers/chat/scrollable-list.js";
 

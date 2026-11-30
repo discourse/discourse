@@ -1,4 +1,4 @@
-import { concat, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import AdminReport from "discourse/admin/components/admin-report";
 import AdminReportRelatedItems from "discourse/admin/components/admin-report-related-items";

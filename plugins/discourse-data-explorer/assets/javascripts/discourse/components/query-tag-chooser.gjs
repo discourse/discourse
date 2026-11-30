@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import ListSetting from "discourse/select-kit/components/list-setting";
 import { i18n } from "discourse-i18n";
 

@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, get } from "@ember/helper";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { service } from "@ember/service";

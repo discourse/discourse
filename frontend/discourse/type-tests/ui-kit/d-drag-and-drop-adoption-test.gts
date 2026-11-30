@@ -1,7 +1,6 @@
 // Positive template invocations for native drag adoption, asserting the target
 // and auto-scroll Signatures resolve together. Keep this file free of Glint
 // directives: one expected error would suppress unrelated declaration failures.
-import { hash } from "@ember/helper";
 import dDragAndDropAutoScroll from "discourse/ui-kit/modifiers/d-drag-and-drop-auto-scroll";
 import dDragAndDropTarget, {
   type NativeDragAdoptionFeedback,

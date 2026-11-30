@@ -1,6 +1,5 @@
 import { tracked } from "@glimmer/tracking";
 import { get } from "@ember/helper";
-import { on } from "@ember/modifier";
 import {
   click,
   find,

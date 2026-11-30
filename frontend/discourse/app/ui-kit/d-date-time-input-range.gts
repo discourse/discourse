@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { adjustedRangeEnd } from "discourse/lib/time-utils";
 import DDateTimeInput, {

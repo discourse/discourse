@@ -1,6 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { array, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";

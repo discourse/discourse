@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import CategoryListItem from "discourse/components/category-list-item";

@@ -2,7 +2,6 @@
 // must compile. Keep this file free of Glint error directives, because one would
 // suppress reporting for the rest of the file. Negatives live in
 // d-button-action-errors-test.gts.
-import { hash } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 
 interface Topic {

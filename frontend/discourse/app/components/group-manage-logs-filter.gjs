@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 

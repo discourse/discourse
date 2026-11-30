@@ -1,7 +1,5 @@
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import { next } from "@ember/runloop";

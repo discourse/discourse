@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action, get } from "@ember/object";
 import UppyImageUploader from "discourse/components/uppy-image-uploader";
 import getURL from "discourse/lib/get-url";

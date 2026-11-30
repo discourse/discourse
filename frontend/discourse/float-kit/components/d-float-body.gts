@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { assert } from "@ember/debug";
-import { fn, hash } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import { modifier as modifierFn } from "ember-modifier";
 import DFloatPortal from "discourse/float-kit/components/d-float-portal";

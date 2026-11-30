@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array, fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import Form from "discourse/components/form";

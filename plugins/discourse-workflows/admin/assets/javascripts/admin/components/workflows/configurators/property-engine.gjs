@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { i18n } from "discourse-i18n";
 import CONTROL_REGISTRY from "../../../lib/workflows/control-registry.js";

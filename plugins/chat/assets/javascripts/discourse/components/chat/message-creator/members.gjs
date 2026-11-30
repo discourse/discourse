@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import dIcon from "discourse/ui-kit/helpers/d-icon";

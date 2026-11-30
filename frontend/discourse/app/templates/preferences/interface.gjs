@@ -1,5 +1,3 @@
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import PreferenceCheckbox from "discourse/components/preference-checkbox";
 import lazyHash from "discourse/helpers/lazy-hash";

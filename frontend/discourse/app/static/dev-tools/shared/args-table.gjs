@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { isDeprecatedOutletArgument } from "discourse/helpers/deprecated-outlet-argument";
 import { DEPRECATED_ARGS_KEY } from "discourse/lib/outlet-args";

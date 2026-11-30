@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import ComboBox from "discourse/select-kit/components/combo-box";
 
 const AiLlmSelector = <template>

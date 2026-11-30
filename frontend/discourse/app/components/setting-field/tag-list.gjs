@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { splitString } from "discourse/lib/utilities";
 import TagChooser from "discourse/select-kit/components/tag-chooser";

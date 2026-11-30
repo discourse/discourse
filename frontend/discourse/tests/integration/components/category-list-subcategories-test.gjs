@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import Service from "@ember/service";
 import { render } from "@ember/test-helpers";

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { array, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";

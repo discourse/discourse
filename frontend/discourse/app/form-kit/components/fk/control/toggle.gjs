@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";

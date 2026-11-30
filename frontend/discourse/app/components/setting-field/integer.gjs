@@ -1,5 +1,3 @@
-import { on } from "@ember/modifier";
-
 function preventDecimal(event) {
   if (event.key === "." || event.key === ",") {
     event.preventDefault();

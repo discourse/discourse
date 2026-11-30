@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import FKField from "discourse/form-kit/components/fk/field";
 import FKFieldset from "discourse/form-kit/components/fk/fieldset";
 

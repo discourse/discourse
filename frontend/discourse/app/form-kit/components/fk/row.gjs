@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import FKCol from "discourse/form-kit/components/fk/col";
 
 const FKRow = <template>

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
 import { get } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";

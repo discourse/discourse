@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";

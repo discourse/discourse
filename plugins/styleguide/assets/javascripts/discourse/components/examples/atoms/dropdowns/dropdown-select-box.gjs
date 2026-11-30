@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 
 const OPTIONS = [

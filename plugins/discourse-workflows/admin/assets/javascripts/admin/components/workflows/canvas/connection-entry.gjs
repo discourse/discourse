@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import ConnectionToolbar from "./connection-toolbar.gjs";

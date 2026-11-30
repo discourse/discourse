@@ -5,7 +5,6 @@ import type { TOC } from "@ember/component/template-only";
 import { assert } from "@ember/debug";
 import { isDestroying } from "@ember/destroyable";
 import { get } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { cancel, schedule } from "@ember/runloop";
 import type { ModifierLike } from "@glint/template";

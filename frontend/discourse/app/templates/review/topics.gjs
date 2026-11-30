@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import ReviewableNav from "discourse/components/reviewable/nav";
 import ReviewableClaimedTopic from "discourse/components/reviewable-claimed-topic";

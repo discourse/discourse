@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import DCookText from "discourse/ui-kit/d-cook-text";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
