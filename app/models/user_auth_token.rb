@@ -10,14 +10,26 @@ class UserAuthToken < ActiveRecord::Base
   # overriding `#user` later in the class definition.
   alias_method :acting_user, :user
 
-  scope :unexpired, -> { where("rotated_at > ?", SiteSetting.maximum_session_age.hours.ago) }
+  # A bind attribute rather than a SQL fragment, so the lookup can compile it with a placeholder.
+  scope :unexpired,
+        ->(cutoff = SiteSetting.maximum_session_age.hours.ago) do
+          where(
+            arel_table[:rotated_at].gt(
+              predicate_builder.build_bind_attribute("rotated_at", cutoff),
+            ),
+          )
+        end
 
   # A switch can retire the cookie while this request is running. Its login ID
   # must come from the same snapshot as authentication, not from cookie history.
   scope :with_login_id,
         -> do
           left_joins(:anonymous_mode_session).select(
-            "user_auth_tokens.*, COALESCE(anonymous_mode_sessions.id, user_auth_tokens.id) AS login_id",
+            # A static projection, so marking it retryable keeps the lookup retryable.
+            Arel.sql(
+              "user_auth_tokens.*, COALESCE(anonymous_mode_sessions.id, user_auth_tokens.id) AS login_id",
+              retryable: true,
+            ),
           )
         end
 
@@ -52,7 +64,7 @@ class UserAuthToken < ActiveRecord::Base
     return if impersonation_expires_at.blank? || impersonation_expires_at.past?
 
     guardian = Guardian.new(acting_user)
-    puppet = User.find_by(id: impersonated_user_id)
+    puppet = User.eager_load(:user_option).find_by(id: impersonated_user_id)
 
     return if !guardian.can_impersonate?(puppet)
 
@@ -185,21 +197,36 @@ class UserAuthToken < ActiveRecord::Base
     end
   end
 
-  def self.matching_token_hash(token_hash)
-    unexpired.where("auth_token = :token OR prev_auth_token = :token", token: token_hash)
+  def self.matching_token_hash(token_hash, cutoff = SiteSetting.maximum_session_age.hours.ago)
+    where(auth_token: token_hash).or(where(prev_auth_token: token_hash)).unexpired(cutoff)
   end
+
+  def self.lookup_relation(token_hash, cutoff)
+    matching_token_hash(token_hash, cutoff).with_login_id.order(:id)
+  end
+  private_class_method :lookup_relation
+
+  LOOKUP_LOADER =
+    JoinLoader.compile(self, { user: :user_option }) do |params|
+      lookup_relation(params.bind, params.bind)
+    end
+  private_constant :LOOKUP_LOADER
+
+  # Verbose logging annotates each lookup with its path, which a compiled statement cannot carry.
+  ANNOTATED_LOOKUP_LOADER = JoinLoader.new(self, { user: :user_option })
+  private_constant :ANNOTATED_LOOKUP_LOADER
 
   def self.lookup(unhashed_token, opts = nil)
     mark_seen = opts && opts[:seen]
 
     token = hash_token(unhashed_token)
-    user_token = matching_token_hash(token).with_login_id
-
-    if SiteSetting.verbose_auth_token_logging && path = opts&.dig(:path)
-      user_token = user_token.annotate("path:#{path}")
-    end
-
-    user_token = user_token.first
+    cutoff = SiteSetting.maximum_session_age.hours.ago
+    user_token =
+      if SiteSetting.verbose_auth_token_logging && path = opts&.dig(:path)
+        ANNOTATED_LOOKUP_LOADER.take(lookup_relation(token, cutoff).annotate("path:#{path}"))
+      else
+        LOOKUP_LOADER.take(token, cutoff)
+      end
 
     if !user_token
       log_verbose(

@@ -18,7 +18,7 @@ describe "Image Carousel" do
 
   before { sign_in(current_user) }
 
-  it "renders a carousel in the post stream" do
+  it "shows the carousel and wraps around using its controls" do
     post = create_post(raw: <<~MD)
       [grid mode=carousel]
       ![logo|100x100](#{upload1.short_url})
@@ -33,19 +33,6 @@ describe "Image Carousel" do
     expect(carousel).to have_mode("carousel")
     expect(carousel).to have_track
     expect(carousel).to have_slides(count: 2)
-  end
-
-  it "wraps around in carousel mode" do
-    post = create_post(raw: <<~MD)
-      [grid mode=carousel]
-      ![logo|100x100](#{upload1.short_url})
-      ![logo|100x100](#{upload2.short_url})
-      [/grid]
-    MD
-
-    topic_page.visit_topic(post.topic, post_number: post.post_number)
-    carousel = PageObjects::Components::ImageCarousel.new(post.post_number)
-
     expect(carousel).to have_active_slide_index(0)
 
     carousel.click_prev

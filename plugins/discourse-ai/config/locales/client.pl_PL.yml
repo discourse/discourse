@@ -1487,7 +1487,6 @@ pl_PL:
         disabled_notice_link: "Funkcje AI"
         filter_placeholder: "Filtruj według nazwy, opisu lub aliasu..."
         no_results: "Żadne koncepcje nie pasują do tych filtrów."
-        clear_filters: "Wyczyść filtry"
         empty: "Brak jeszcze wywnioskowanych koncepcji"
         empty_description: "Wywnioskowane koncepcje automatycznie odkrywają powtarzające się tematy z dyskusji w Twojej społeczności. Rozpocznij analizę wstępną, aby przeanalizować próbkę popularnych tematów w różnych kategoriach i zbudować swoją pierwszą taksonomię lub twórz koncepcje ręcznie."
         seed:

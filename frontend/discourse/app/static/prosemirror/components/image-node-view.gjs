@@ -519,6 +519,7 @@ export default class ImageNodeView extends Component {
   @action
   updateImageLoaded() {
     this.imageLoaded = true;
+    this.#setDimensionsForScale();
   }
 
   @action
@@ -568,6 +569,27 @@ export default class ImageNodeView extends Component {
         this.args.view.dispatch(tr);
       }
     }
+  }
+
+  // Scaling before the image loads can't read its natural size, and the
+  // markdown only keeps a scale alongside width and height.
+  #setDimensionsForScale() {
+    const { scale, width, height } = this.args.node.attrs;
+    if (!scale || (width && height)) {
+      return;
+    }
+
+    const pos = this.args.getPos();
+    const dimensions = this.maxDimensions;
+    if (pos === undefined || !dimensions) {
+      return;
+    }
+
+    const tr = this.args.view.state.tr;
+    tr.setNodeAttribute(pos, "width", dimensions.width);
+    tr.setNodeAttribute(pos, "height", dimensions.height);
+    tr.setMeta("addToHistory", false);
+    this.args.view.dispatch(tr);
   }
 
   #addToExistingGrid(existingGrid, pos, imageNode, state, view) {

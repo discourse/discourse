@@ -108,6 +108,10 @@ module PageObjects
         body.all(".-tag-revisions .discourse-tag.diff-del").map(&:text)
       end
 
+      def has_deleted_tag?(name)
+        body.has_css?(".-tag-revisions .discourse-tag.diff-del", exact_text: name)
+      end
+
       def inserted_tags
         body.all(".-tag-revisions .discourse-tag.diff-ins").map(&:text)
       end

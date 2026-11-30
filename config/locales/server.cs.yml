@@ -23,8 +23,12 @@ cs:
       draft_too_long: "Koncept je příliš dlouhý"
       topic_not_found: "Téma nenalezeno"
     oauth:
-      deny: "Odmítnout"
+      authorize_title_html: 'Autorizovat „%{client_name}“'
+      logged_in_as: "Přihlášen jako"
+      permissions_header_html: 'Toto povolí přístup „%{client_name}“:'
+      scope_ids: "Rozsah"
       approve: "Autorizovat"
+      cancel: "Zrušit"
   llms_txt:
     sections:
       optional: "Volitelné"
@@ -1174,6 +1178,7 @@ cs:
       title: "Potvrďte účet správce"
       description: "Jste si jisti, že chcete, aby <b>%{target_username} (%{target_email})</b> byl správcem?"
       grant: "Udělení přístupu správce"
+      cancel: "Zrušit"
       complete: "<b>%{target_username}</b> je nyní správcem."
       back_to: "Zpět na %{title}"
   reviewable_score_types:
@@ -1339,7 +1344,6 @@ cs:
     otp_confirmation:
       confirm_title: Pokračovat na %{site_name}
       logging_in_as: Přihlášení jako %{username}
-      confirm_button: Dokončit přihlášení
     no_trust_level: "Je nám líto, ale pro přístup k uživatelskému API nemáte požadovanou úroveň důvěry."
     generic_error: "Omlouváme se, ale nemůžeme vydávat uživatelské API klíče, tato funkce mohla být zakázána administrátorem webu."
     scopes:
@@ -3746,7 +3750,6 @@ cs:
 
         Toto je automatická zpráva od %{site_name} , která vás informuje, že [váš příspěvek](%{base_url}%{post_url}) byl schválen.
   page_forbidden:
-    page_title: "Přístup zamítnut"
     title: "Jejda! Tato stránka je soukromá."
   site_setting_missing: "Musí být nastaveno nastavení webu `%{name}`."
   page_not_found:
@@ -4194,7 +4197,6 @@ cs:
     acknowledgement: "Pokud existuje administrátorský účet s e-mailovou adresou %{email} , obdržíte e-mail s odkazem pro přihlášení."
     email_input: "E-mail správce"
     submit_button: "Odeslat e-mail"
-    safe_mode: "Nouzový režim: při přihlášení zakázat všechny motivy/pluginy"
   performance_report:
     initial_post_raw: Toto téma zahrnuje denní přehledy výkonu vašeho webu.
     initial_topic_title: Zprávy o výkonu webových stránek
