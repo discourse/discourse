@@ -48,6 +48,15 @@
           "type": "array",
           "items": { "type": "integer" }
         },
+        "pending_profile_flag_id": {
+          "type": "integer"
+        },
+        "pending_profile_report_id": {
+          "type": "integer"
+        },
+        "pending_profile_report_flag_count": {
+          "type": "integer"
+        },
         "can_report_profile_by_email": {
           "type": "boolean"
         },

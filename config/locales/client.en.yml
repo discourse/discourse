@@ -5934,7 +5934,16 @@ en:
     flagging_profile:
       action: "Flag"
       anonymous_description: 'To report illegal content on this profile, email <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
-      submitted: "Your profile flag has been sent to the moderators."
+      by_you:
+        spam: "You flagged this profile as spam, moderators have been notified."
+        inappropriate: "You flagged this profile as inappropriate, moderators have been notified."
+        illegal: "You flagged this profile as illegal, moderators have been notified."
+        notify_moderators: "You flagged this profile for moderator attention, moderators have been notified."
+        custom: "You flagged this profile as %{custom}, moderators have been notified."
+        generic: "You flagged this profile, moderators have been notified."
+      pending_review:
+        one: "This profile has %{count} pending flag. <a href='%{url}'>Review</a>"
+        other: "This profile has %{count} pending flags. <a href='%{url}'>Review</a>"
       description:
         spam: "This profile advertises or links to spam."
         inappropriate: "This profile contains abusive or inappropriate content."
@@ -10194,6 +10203,7 @@ en:
         post_edits: "Post Edits"
         view_edits: "View Edits"
         penalty_post_actions: "What would you like to do with the associated post?"
+        penalty_remove_profile_content: "Also remove public profile content, including their name, bio, and avatar"
         penalty_post_delete: "Delete the post"
         penalty_post_delete_replies: "Delete the post + any replies"
         penalty_post_delete_all: "Delete all topics by user + any replies"

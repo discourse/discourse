@@ -137,6 +137,10 @@
   background: var(--d-content-background);
   padding-bottom: 60px;
 
+  .user-profile-flagged-notice {
+    display: block;
+  }
+
   .about {
     width: 100%;
     margin-bottom: 0;
