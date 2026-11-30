@@ -452,6 +452,11 @@ module("Unit | Static | CodeMirror | liquid", function () {
       labels(complete("{% ")).includes("if"),
       "before a name is started"
     );
+    assert.deepEqual(
+      labels(complete("{% ", { tags: ["assign", "#"] })),
+      ["assign"],
+      "not the inline comment marker"
+    );
   });
 
   test("offers the filters a caller allows", function (assert) {

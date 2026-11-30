@@ -97,10 +97,11 @@ const ENVIRONMENT_ALIASES = {
   $vars: "vars",
 };
 
-// Paths only: `$json.a + 1` has no Liquid equivalent.
+// Paths only: `$json.a + 1` has no Liquid equivalent. Liquid strings have no
+// escapes, so a key that needs one cannot be written.
 const PATH_ROOT_RE = /^\$?[A-Za-z_]\w*/;
 const PATH_REST_RE =
-  /^(?:\.[A-Za-z_]\w*|\[\d+\]|\["(?:[^"\\]|\\.)*"\]|\['(?:[^'\\]|\\.)*'\])*$/;
+  /^(?:\.[A-Za-z_]\w*|\[\d+\]|\["[^"\\]*"\]|\['[^'\\]*'\])*$/;
 
 // The renderer sets these over an item's own fields, which stay under
 // `item.json`.

@@ -266,5 +266,14 @@ module("Unit | lib | discourse-workflows | liquid-context", function () {
       );
       assert.strictEqual(liquidPathForVariable("$json.a + 1", []), null);
     });
+
+    test("declines keys a Liquid string cannot hold", function (assert) {
+      assert.strictEqual(liquidPathForVariable('$json["a\\"b"]', []), null);
+      assert.strictEqual(liquidPathForVariable('$json["a\\\\b"]', []), null);
+      assert.strictEqual(
+        liquidPathForVariable('$json["a\'b"]', []),
+        'items[0]["a\'b"]'
+      );
+    });
   });
 });

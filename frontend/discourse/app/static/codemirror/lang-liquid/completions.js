@@ -47,6 +47,8 @@ function tagOptions(names, section) {
   const labels = new Set(
     names.flatMap((name) => [name, ...(TAG_BLOCKS[name] ?? [])])
   );
+  // The inline comment marker is a tag to the renderer, not a keyword.
+  labels.delete("#");
 
   return [...labels].map((label) => {
     const args = TAG_ARGUMENTS[label];
