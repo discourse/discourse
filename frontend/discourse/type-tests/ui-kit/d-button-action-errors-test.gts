@@ -1,8 +1,3 @@
-// Negative type assertions for DButton's `@action` typing: every invocation below
-// must fail to compile. They are quarantined here because a Glint error directive
-// suppresses reporting elsewhere in its file, which would let a positive pass
-// against a broken declaration. Positives live in d-button-action-test.gts.
-//
 // Each case stays on one line, hence the short names, so the directive above it
 // covers the whole invocation.
 import DButton from "discourse/ui-kit/d-button";

@@ -1,8 +1,3 @@
-// Negative type assertions for DResizeSeparator: every invocation below must
-// fail to compile. They are quarantined here because a Glint error directive
-// suppresses reporting elsewhere in its file, which would let a positive
-// assertion pass against a broken declaration. Positives live in
-// d-resize-separator-test.gts.
 import DResizeSeparator from "discourse/ui-kit/d-resize-separator";
 
 declare const px: number;

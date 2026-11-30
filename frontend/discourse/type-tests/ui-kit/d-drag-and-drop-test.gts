@@ -1,5 +1,3 @@
-// Keep this file free of @glint-expect-error directives so broken positive
-// invocations cannot be masked by a negative assertion.
 import { hash } from "@ember/helper";
 import dDragAndDropMonitor from "discourse/ui-kit/modifiers/d-drag-and-drop-monitor";
 import dDragAndDropSource from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
