@@ -6,7 +6,6 @@ module ::Blog
   # embedding host, because another origin may not frame the community without one.
   module DiscussionEmbedding
     HOST_IDS_KEY = "discussion_embeddable_host_ids"
-    FULL_APP_KEY = "discussion_full_app_enabled"
     MUTEX_KEY = "blog_discussion_embedding"
 
     def self.embeddable?(blog)
@@ -31,18 +30,14 @@ module ::Blog
     # Brings the site's embedding in step with its blogs.
     def self.sync
       DistributedMutex.synchronize(MUTEX_KEY) do
-        on_domains = blogs_on_domains
+        on_domains =
+          Instance.where(show_discussion: true).select { |blog| Configuration.custom_domain?(blog) }
         added = on_domains.filter_map { |blog| add_host(blog) if needs_host?(blog) }
         kept = remove_own_hosts(except: on_domains.map { |blog| host(blog) })
         PluginStore.set(PLUGIN_NAME, HOST_IDS_KEY, kept + added)
         enable_full_app if Instance.exists?(show_discussion: true) && full_app_awaits_blogs?
       end
     end
-
-    def self.blogs_on_domains
-      Instance.where(show_discussion: true).select { |blog| Configuration.custom_domain?(blog) }
-    end
-    private_class_method :blogs_on_domains
 
     # The frame sends only its origin to another site, so the host must allow every path.
     def self.host_allowed?(blog)
@@ -73,7 +68,7 @@ module ::Blog
     # are deleted without callbacks, because core resets the site's embedding
     # settings when the last host is destroyed.
     def self.remove_own_hosts(except:)
-      own = EmbeddableHost.where(id: PluginStore.get(PLUGIN_NAME, HOST_IDS_KEY) || [])
+      own = EmbeddableHost.where(id: own_host_ids)
       stale, kept = own.partition { |embeddable_host| except.exclude?(embeddable_host.host) }
       stale.each(&:delete)
       EmbeddableHost.clear_cache! if stale.present?
@@ -81,18 +76,25 @@ module ::Blog
     end
     private_class_method :remove_own_hosts
 
-    # The full app embed reaches every embedding host, so it waits until they all
-    # belong to a blog. It is turned on once, so an admin can turn it off again.
+    def self.own_host_ids
+      PluginStore.get(PLUGIN_NAME, HOST_IDS_KEY) || []
+    end
+    private_class_method :own_host_ids
+
+    # The full app embed reaches every embedding host, so it waits until the blog
+    # added them all. Once anybody has changed the setting, it is left to the admin.
     def self.full_app_awaits_blogs?
-      return false if SiteSetting.embed_full_app || PluginStore.get(PLUGIN_NAME, FULL_APP_KEY)
-      return false if SiteSetting.embed_any_origin
-      !EmbeddableHost.where.not(host: blogs_on_domains.map { |blog| host(blog) }).exists?
+      return false if SiteSetting.embed_full_app || SiteSetting.embed_any_origin
+      return false if EmbeddableHost.where.not(id: own_host_ids).exists?
+      !UserHistory.exists?(
+        action: UserHistory.actions[:change_site_setting],
+        subject: "embed_full_app",
+      )
     end
     private_class_method :full_app_awaits_blogs?
 
     def self.enable_full_app
       SiteSetting.set_and_log(:embed_full_app, true, Discourse.system_user)
-      PluginStore.set(PLUGIN_NAME, FULL_APP_KEY, true)
     end
     private_class_method :enable_full_app
   end

@@ -62,8 +62,14 @@ RSpec.describe Blog::DiscussionEmbedding do
       expect(EmbeddableHost.all).to contain_exactly(admin_host)
     end
 
-    it "leaves the full app embed off while it would reach an embedding host that is not a blog's" do
-      partner_host = Fabricate(:embeddable_host, host: "partner.example.net", category:)
+    it "leaves the full app embed off while it would reach an embedding host the blog did not add" do
+      partner_host =
+        Fabricate(
+          :embeddable_host,
+          host: "blog.example.com",
+          allowed_paths: "^/partner/",
+          category:,
+        )
       update_default_blog(url: "https://blog.example.com")
 
       expect { described_class.sync }.not_to change { SiteSetting.embed_full_app }.from(false)
@@ -78,9 +84,9 @@ RSpec.describe Blog::DiscussionEmbedding do
       expect { described_class.sync }.to change { SiteSetting.embed_full_app }.to(true)
     end
 
-    it "leaves the full app embed off once an admin turns it off again" do
-      described_class.sync
-      SiteSetting.embed_full_app = false
+    it "leaves the full app embed off once an admin has turned it off" do
+      SiteSetting.embed_full_app = true
+      SiteSetting.set_and_log(:embed_full_app, false, Fabricate(:admin))
 
       expect { described_class.sync }.not_to change { SiteSetting.embed_full_app }.from(false)
       expect(described_class.needs_full_app?(Blog::Instance.default_blog)).to eq(true)
