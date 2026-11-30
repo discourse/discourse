@@ -87,6 +87,11 @@ class UploadCreator
       return @upload
     end
 
+    if @opts[:type] == "avatar" && !FileHelper.is_supported_image?("avatar.#{@image_info&.type}")
+      @upload.errors.add(:base, I18n.t("upload.unsupported_avatar_format"))
+      return @upload
+    end
+
     is_image = FileHelper.is_supported_image?(@filename)
     is_image ||= @image_info && FileHelper.is_supported_image?("test.#{@image_info.type}")
     is_image = false if @opts[:for_theme]

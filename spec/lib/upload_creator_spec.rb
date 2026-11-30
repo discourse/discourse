@@ -743,6 +743,15 @@ RSpec.describe UploadCreator do
       let(:filename) { "should_be_jpeg.heic" }
       let(:file) { file_from_fixtures(filename, "images") }
 
+      it "rejects them as avatars" do
+        upload = described_class.new(file, filename, type: "avatar").create_for(user.id)
+
+        expect(upload).not_to be_persisted
+        expect(upload.errors.full_messages).to contain_exactly(
+          I18n.t("upload.unsupported_avatar_format"),
+        )
+      end
+
       it "stores them unconverted as attachments" do
         upload = described_class.new(file, filename, force_optimize: true).create_for(user.id)
 
