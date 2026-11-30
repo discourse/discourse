@@ -2,6 +2,7 @@ import Controller from "@ember/controller";
 import EmberObject, { action, computed, set } from "@ember/object";
 import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
+import { trustHTML } from "@ember/template";
 import { compare, isEmpty } from "@ember/utils";
 import AnonymousFlagModal from "discourse/components/modal/anonymous-flag";
 import FlagModal from "discourse/components/modal/flag";
@@ -343,6 +344,38 @@ export default class UserController extends Controller {
     };
   }
 
+  @computed(
+    "model.pending_profile_flag_id",
+    "model.pending_profile_report_id",
+    "model.pending_profile_report_flag_count"
+  )
+  get pendingProfileFlagNotice() {
+    const reportId = this.model?.pending_profile_report_id;
+    if (reportId) {
+      return trustHTML(
+        i18n("flagging_profile.pending_review", {
+          count: this.model.pending_profile_report_flag_count,
+          url: getURL(`/review/${reportId}`),
+        })
+      );
+    }
+
+    const flagId = this.model?.pending_profile_flag_id;
+    if (!flagId) {
+      return;
+    }
+
+    // A flag disabled after it was raised is no longer listed.
+    const flag = this.site.flagTypes.find((type) => type.id === flagId);
+    if (!flag) {
+      return i18n("flagging_profile.by_you.generic");
+    }
+    if (!flag.system) {
+      return i18n("flagging_profile.by_you.custom", { custom: flag.name });
+    }
+    return i18n(`flagging_profile.by_you.${flag.name_key}`);
+  }
+
   get adminDeleteOptions() {
     return this.adminTools?.deleteUserOptions ?? [];
   }
@@ -373,8 +406,9 @@ export default class UserController extends Controller {
         contentPath,
         flagModel: user,
         flagTarget: new ProfileFlag(flags),
-        onFlagged: () => {
+        onFlagged: (flagId) => {
           user.set("available_profile_flag_ids", []);
+          user.set("pending_profile_flag_id", flagId);
           this.toasts.success({
             data: { message: i18n("flagging_profile.submitted") },
           });

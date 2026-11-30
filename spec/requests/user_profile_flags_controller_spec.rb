@@ -111,6 +111,49 @@ RSpec.describe UserProfileFlagsController do
         expect(response).to have_http_status(:not_found)
       end
 
+      it "tells only the reporter which flag they have pending until the report is resolved" do
+        get "/u/#{target.username}.json"
+        expect(response.parsed_body["user"]).not_to have_key("pending_profile_flag_id")
+
+        post path, params: { flag_type_id: spam }
+        get "/u/#{target.username}.json"
+        expect(response.parsed_body.dig("user", "pending_profile_flag_id")).to eq(spam)
+        expect(response.parsed_body.dig("user", "available_profile_flag_ids")).to be_blank
+
+        sign_in(Fabricate(:trust_level_1, refresh_auto_groups: true))
+        get "/u/#{target.username}.json"
+        expect(response.parsed_body["user"]).not_to have_key("pending_profile_flag_id")
+
+        ReviewableFlaggedProfile.sole.perform(Fabricate(:moderator), :ignore)
+        sign_in(reporter)
+        get "/u/#{target.username}.json"
+        expect(response.parsed_body["user"]).not_to have_key("pending_profile_flag_id")
+        expect(response.parsed_body.dig("user", "available_profile_flag_ids")).to include(spam)
+      end
+
+      it "points reviewers to the profile's open report" do
+        post path, params: { flag_type_id: spam }
+        sign_in(Fabricate(:trust_level_1, refresh_auto_groups: true))
+        post path, params: { flag_type_id: spam }
+        reviewable = ReviewableFlaggedProfile.sole
+
+        get "/u/#{target.username}.json"
+        expect(response.parsed_body["user"]).not_to have_key("pending_profile_report_id")
+        expect(response.parsed_body["user"]).not_to have_key("pending_profile_report_flag_count")
+
+        moderator = Fabricate(:moderator)
+        sign_in(moderator)
+        get "/u/#{target.username}.json"
+        expect(response.parsed_body["user"]).to include(
+          "pending_profile_report_id" => reviewable.id,
+          "pending_profile_report_flag_count" => 2,
+        )
+
+        reviewable.perform(moderator, :ignore)
+        get "/u/#{target.username}.json"
+        expect(response.parsed_body["user"]).not_to have_key("pending_profile_report_id")
+      end
+
       it "requires a visible profile, a different user, and flagging privileges" do
         post "/u/#{reporter.username}/profile-flags.json", params: { flag_type_id: spam }
         expect(response).to have_http_status(:not_found)

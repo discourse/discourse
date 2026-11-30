@@ -251,6 +251,11 @@ export interface UserFields {
   can_edit_username?: boolean;
   can_embed_media?: boolean;
   available_profile_flag_ids?: number[];
+  /** Present only to the viewer who has a pending flag on this profile. */
+  pending_profile_flag_id?: number;
+  /** Present only to reviewers who can see the profile's open report. */
+  pending_profile_report_id?: number;
+  pending_profile_report_flag_count?: number;
   can_report_profile_by_email?: boolean;
   can_submit_profile_dsa_notice?: boolean;
   can_ignore_user?: boolean;

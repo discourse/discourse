@@ -164,6 +164,19 @@ RSpec.describe "Flagging a user profile" do
     expect(target.user_profile.reload.bio_raw).to be_nil
   end
 
+  it "shows moderators the pending report on the profile and links to it" do
+    report =
+      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
+    sign_in(moderator)
+
+    PageObjects::Pages::User.new.visit(target)
+    notice = find(".user-profile-flagged-notice")
+    expect(notice).to have_text("This profile has 1 pending flag.")
+    notice.click_link("Review")
+
+    expect(page).to have_current_path("/review/#{report.id}")
+  end
+
   it "lets a moderator delete the profile owner from the Yes menu" do
     report =
       Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
@@ -187,6 +200,11 @@ RSpec.describe "Flagging a user profile" do
     flag_modal.choose_type(:spam)
     flag_modal.confirm_flag
     expect(toasts).to have_success(I18n.t("js.flagging_profile.submitted"))
+    notice = I18n.t("js.flagging_profile.by_you.spam")
+    expect(page).to have_css(".user-profile-flagged-notice", text: notice)
+    expect(page).to have_no_button(I18n.t("js.flagging_profile.action"))
+    page.refresh
+    expect(page).to have_css(".user-profile-flagged-notice", text: notice)
 
     sign_in(moderator)
     reviewable = ReviewableFlaggedProfile.sole

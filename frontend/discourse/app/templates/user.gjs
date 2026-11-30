@@ -11,6 +11,7 @@ import routeAction from "discourse/helpers/route-action";
 import userStatus from "discourse/helpers/user-status";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
 import DButton from "discourse/ui-kit/d-button";
+import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import DHtmlWithLinks from "discourse/ui-kit/d-html-with-links";
 import DUserStatusMessage from "discourse/ui-kit/d-user-status-message";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -42,6 +43,13 @@ export default <template>
       >
         {{i18n "skip_user_nav"}}
       </a>
+      {{#if @controller.siteSettings.flaggable_user_profiles}}
+        <DFlashMessage
+          class="user-profile-flagged-notice"
+          @flash={{@controller.pendingProfileFlagNotice}}
+          @type="info"
+        />
+      {{/if}}
       <section
         class="{{if @controller.collapsedInfo 'collapsed-info'}}
           about
