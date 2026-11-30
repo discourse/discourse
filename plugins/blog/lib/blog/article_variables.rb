@@ -45,13 +45,15 @@ module ::Blog
       revision: publication.article,
       topic: publication.discussion_topic,
       preview_token: nil,
-      co_author_users: nil
+      co_author_users: nil,
+      visible_tags: nil
     )
       @publication = publication
       @revision = revision
       @topic = topic
       @preview_token = preview_token
       @co_author_users = co_author_users
+      @visible_tags = visible_tags
     end
 
     def summary(index: 0)
@@ -77,16 +79,13 @@ module ::Blog
         "replies_label" => I18n.t("blog.replies", count: replies),
         "index" => format("%02d", index + 1),
         "updated_label" => updated_label,
+        "tags" => tags,
       }
     end
 
     def to_h
       summary.merge(
         "body_html" => TemplateRenderer::Html.new(ArticleHtml.render(@revision.cooked)),
-        "tags" =>
-          @revision.public_tags.map do |tag|
-            { "name" => tag.name, "url" => url("/tag/#{tag.slug}") }
-          end,
         "cover_url" => (@revision.absolute_image_url if @revision.cover?),
         "cover_alt" => cover_alt,
         "cover_width" => (@revision.data["cover_width"] if @revision.cover?),
@@ -95,6 +94,15 @@ module ::Blog
     end
 
     private
+
+    # In the order they were published with; listings pass one lookup for every card.
+    def tags
+      tags_by_name = @visible_tags || @revision.public_tags.index_by(&:name)
+      Array(@revision.data["tags"]).filter_map do |name|
+        tag = tags_by_name[name]
+        { "name" => tag.name, "url" => url("/tag/#{tag.slug}") } if tag
+      end
+    end
 
     def authors
       @authors ||=
