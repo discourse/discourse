@@ -228,6 +228,7 @@ Discourse::Application.routes.draw do
         put "unsilence"
         put "trust_level"
         put "trust_level_lock"
+        put "interactive_bot", constraints: AdminConstraint.new
         put "primary_group"
         post "groups" => "users#add_group", :constraints => AdminConstraint.new
         delete "groups/:group_id" => "users#remove_group", :constraints => AdminConstraint.new
@@ -1422,6 +1423,8 @@ Discourse::Application.routes.draw do
     end
 
     match "/auth/failure", to: "users/omniauth_callbacks#failure", via: %i[get post]
+    post "/auth/second-factor" => "users/omniauth_callbacks#complete_second_factor",
+         :as => :omniauth_second_factor
     get "/auth/:provider", to: "users/omniauth_callbacks#confirm_request"
     post "/auth/discourse_id/revoke" => "users/discourse_id#revoke"
     match "/auth/:provider/callback", to: "users/omniauth_callbacks#complete", via: %i[get post]
@@ -2009,6 +2012,7 @@ Discourse::Application.routes.draw do
 
     get "/oauth2/mcp/authorize" => "mcp_oauth_authorizations#show", :as => :oauth2_mcp_authorize
     post "/oauth2/mcp/authorize" => "mcp_oauth_authorizations#create"
+    post "/oauth2/mcp/register" => "mcp_oauth_registrations#create"
     post "/oauth2/mcp/token" => "mcp_oauth_tokens#create"
     post "/oauth2/mcp/revoke" => "mcp_oauth_tokens#revoke"
 

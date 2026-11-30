@@ -58,10 +58,12 @@ RSpec.describe "Admin viewing email logs" do
   end
 
   describe "when viewing bounced email logs" do
-    fab!(:bounced_email_log) { Fabricate(:email_log, bounced: true, email_type: "signup") }
+    fab!(:bounced_email_log) do
+      Fabricate(:email_log, bounced: true, email_type: "signup", bounce_key: nil)
+    end
     fab!(:bounced_email_log_2) { Fabricate(:email_log, bounced: true, email_type: "digest") }
 
-    it "allows an admin to view a list of bounced email logs" do
+    it "lists bounced emails and omits the details button for a bounce without a key" do
       admin_email_logs_page.visit_bounced
 
       [bounced_email_log, bounced_email_log_2].each do |email_log|
@@ -71,6 +73,8 @@ RSpec.describe "Admin viewing email logs" do
         expect(row).to have_to_address(email_log.to_address)
         expect(row).to have_email_type(email_log.email_type)
       end
+
+      expect(admin_email_logs_page.row_for(bounced_email_log)).to have_no_info_button
     end
 
     context "when bounced email has bounce key" do
@@ -97,20 +101,6 @@ RSpec.describe "Admin viewing email logs" do
 
         expect(details_modal).to be_open
         expect(details_modal).to have_error_message(incoming_email.error)
-      end
-    end
-
-    context "when bounced email does not have bounce key" do
-      fab!(:bounced_email_log_without_key) do
-        Fabricate(:email_log, bounced: true, email_type: "signup", bounce_key: nil)
-      end
-
-      it "does not display info button" do
-        admin_email_logs_page.visit_bounced
-
-        row = admin_email_logs_page.row_for(bounced_email_log_without_key)
-
-        expect(row).to have_no_info_button
       end
     end
   end

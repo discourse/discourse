@@ -2429,6 +2429,8 @@ ca:
       title: "Notificació d'inici de sessió nou"
     post_approved:
       title: "La vostra publicació ha estat aprovada"
+  page_forbidden:
+    page_title: "Accés denegat"
   page_not_found:
     page_title: "Pàgina no trobada"
     title: "Ai! Aquesta pàgina no existeix o és privada."
@@ -2784,7 +2786,6 @@ ca:
       summer: "Estiu"
       grey_amber: "Gris ambre"
       latte: "Latte"
-      dark_rose: "Rosa fosc"
   wizard:
     title: "Instal·lació de Discourse"
     step:
@@ -2896,6 +2897,8 @@ ca:
         title: "Sí"
       approve_post:
         title: "Sí"
+      deny_and_delete_post:
+        complete: "Publicació suprimida."
       approve_post_closed:
         title: "Sí"
         confirm: "Aquest tema és tancat. Voleu crear la publicació de totes maneres?"

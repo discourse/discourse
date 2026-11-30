@@ -4,6 +4,11 @@ import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import {
+  CONCORD_THEME_ID,
+  FOUNDATION_THEME_ID,
+  HORIZON_THEME_ID,
+} from "discourse/lib/theme-selector";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -11,9 +16,22 @@ import { i18n } from "discourse-i18n";
 const SCREENSHOT_WIDTH = 800;
 const SCREENSHOT_HEIGHT = 500;
 
+const THEME_PRIORITY = new Map([
+  [HORIZON_THEME_ID, 0],
+  [CONCORD_THEME_ID, 1],
+  [FOUNDATION_THEME_ID, 2],
+]);
+
+function sortThemes(themes) {
+  return (themes || []).slice().sort((a, b) => {
+    const aPriority = THEME_PRIORITY.get(a.id) ?? THEME_PRIORITY.size;
+    const bPriority = THEME_PRIORITY.get(b.id) ?? THEME_PRIORITY.size;
+    return aPriority - bPriority || a.name.localeCompare(b.name);
+  });
+}
+
 class ThemeCard extends Component {
-  @service interfaceColor;
-  @service session;
+  @service designWizard;
 
   @tracked screenshotLoaded = false;
 
@@ -33,11 +51,7 @@ class ThemeCard extends Component {
   }
 
   get #showDarkScreenshot() {
-    return (
-      this.interfaceColor?.colorModeIsDark ||
-      window.matchMedia("(prefers-color-scheme: dark)").matches ||
-      this.session?.defaultColorSchemeIsDark
-    );
+    return this.designWizard.colorMode === "dark";
   }
 
   // a broken screenshot should still clear the skeleton
@@ -116,7 +130,7 @@ const DesignWizardThemeSection = <template>
     <legend class="sr-only">
       {{i18n "design_wizard.steps.theme.title"}}
     </legend>
-    {{#each @themes as |theme|}}
+    {{#each (sortThemes @themes) as |theme|}}
       <ThemeCard
         @applying={{@applying}}
         @onSelect={{@onSelect}}

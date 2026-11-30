@@ -373,9 +373,7 @@ nl:
       s3_bucket_reused: "Je kunt niet dezelfde bucket voor 's3_upload_bucket' en 's3_backup_bucket' gebruiken. Kies een andere bucket of gebruik een ander pad voor elke bucket."
       secure_uploads_requirements: "S3-uploads moeten zijn ingeschakeld voordat beveiligde uploads worden ingeschakeld."
       share_quote_facebook_requirements: "Je moet een Facebook-app-ID instellen om het delen van citaten in te schakelen voor Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Je kunt geen 2FA afdwingen als lokale aanmeldingen zijn uitgeschakeld."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Je kunt 2FA niet afdwingen als DiscourseConnect is ingeschakeld."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Je kunt lokale aanmelding niet uitschakelen als 2FA wordt afgedwongen. Schakel afgedwongen 2FA uit voordat je lokale aanmeldingen uitschakelt."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Je kunt geen S3-uploads inschakelen, omdat S3-uploads al globaal zijn ingeschakeld, en inschakelen hiervan op websiteniveau kan kritieke problemen met uploads veroorzaken"
       cors_origins_should_not_have_trailing_slash: "Voeg geen schuine streep (/) toe aan CORS-oorsprongen."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "User agents moeten minimaal 3 tekens lang zijn om te voorkomen dat de snelheid van legitieme gebruikers per ongeluk wordt beperkt."
@@ -4324,6 +4322,7 @@ nl:
 
         Dit is een automatisch bericht van %{site_name} om je te laten weten dat [je bericht](%{base_url}%{post_url}) is goedgekeurd.
   page_forbidden:
+    page_title: "Toegang geweigerd"
     title: "Oeps! Die pagina is privé."
   site_setting_missing: "Website-instelling '%{name}' moet worden ingesteld."
   page_not_found:
@@ -4882,7 +4881,6 @@ nl:
       dracula: "Dracula"
       grey_amber: "Grijsgeel"
       latte: "Latte"
-      dark_rose: "Donkerroze"
   wizard:
     title: "Discourse instellen"
     step:
@@ -5097,6 +5095,7 @@ nl:
       delete_and_ignore_replies:
         title: "Bericht en antwoorden verwijderen, markering negeren"
         description: "Verwijder het bericht en alle antwoorden, negeer vervolgens de markering door het uit de wachtrij te verwijderen Als het het eerste bericht is, verwijder dan ook het topic."
+        confirm_title: "Bericht en antwoorden verwijderen, markering negeren?"
         confirm: "Weet je zeker dat je de antwoorden op het bericht ook wilt verwijderen?"
         complete: "Berichten en reacties verwijderd."
       delete_and_agree:
@@ -5106,6 +5105,7 @@ nl:
       delete_and_agree_replies:
         title: "Bericht en antwoorden verwijderen"
         description: "Ga akkoord met de markering en verwijder dit bericht en alle antwoorden. Als dit het eerste bericht is, wordt ook het topic verwijderd."
+        confirm_title: "Bericht en antwoorden verwijderen?"
         confirm: "Weet je zeker dat je de antwoorden op het bericht ook wilt verwijderen?"
         complete: "Berichten en reacties verwijderd."
       disagree_and_restore:
@@ -5140,6 +5140,8 @@ nl:
       approve_post:
         title: "Ja"
         complete: "Bericht goedgekeurd."
+      deny_and_delete_post:
+        complete: "Bericht verwijderd."
       approve_post_closed:
         title: "Ja"
         confirm: "Dit topic is gesloten. Wil je het bericht toch maken?"
