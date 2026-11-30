@@ -221,7 +221,7 @@ a.holiday {
       ) - var(--below-topic-margin)
   );
 
-  &.--agenda {
+  &:has(.upcoming-events-agenda) {
     height: auto;
   }
 }

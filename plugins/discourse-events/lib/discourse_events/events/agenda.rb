@@ -50,19 +50,18 @@ module DiscourseEvents
       end
 
       def search
-        single_rsvps =
-          Invitee
-            .unscoped
-            .with_status(:going)
-            .where(
-              user_id:
-                User.where(username_lower: @params[:attending_user].to_s.downcase).select(:id),
-              recurring: false,
-            )
-            .select(:post_id)
         singles = @events.where(recurrence: nil)
         recurring = recurring_scope
         if @params[:attending_user].present?
+          single_rsvps =
+            Invitee
+              .unscoped
+              .with_status(:going)
+              .where(
+                user_id: User.where(username_lower: @params[:attending_user].downcase).select(:id),
+                recurring: false,
+              )
+              .select(:post_id)
           singles = singles.or(@events.where(id: single_rsvps))
           recurring = recurring.where.not(id: single_rsvps)
         end

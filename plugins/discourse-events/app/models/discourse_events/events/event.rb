@@ -685,47 +685,23 @@ module DiscourseEvents
       end
 
       def recurring_occurrences(after:, limit:, before: nil)
-        return [] if recurrence.blank? || limit <= 0
+        return [] if limit <= 0
 
-        occurrences = []
-        if original_starts_at > after
-          return [] if before && original_starts_at >= before
-
-          occurrences << { starts_at: original_starts_at, ends_at: original_ends_at }
-          return occurrences if limit == 1
-
-          after = original_starts_at + 1.second
-        end
-
-        after_in_tz = after.in_time_zone(timezone)
-        before_in_tz = before&.in_time_zone(timezone)
-
-        dates =
-          recurrence_rule
-            .each(floor_date: after_in_tz)
-            .lazy
-            .drop_while { |starts_at| starts_at < after_in_tz }
-            .take_while { |starts_at| before_in_tz.nil? || starts_at < before_in_tz }
-
-        occurrences.concat(
-          dates
-            .first(limit - occurrences.size)
-            .map { |starts_at| { starts_at:, ends_at: derive_next_ends_at(starts_at) } },
-        )
+        each_recurring_occurrence(after:, before:).first(limit)
       end
 
-      def each_recurring_occurrence(after:, before:)
+      def each_recurring_occurrence(after:, before: nil)
         return enum_for(__method__, after:, before:) unless block_given?
         return if recurrence.blank?
 
         if original_starts_at > after
-          return if original_starts_at >= before
+          return if before && original_starts_at >= before
           yield({ starts_at: original_starts_at, ends_at: original_ends_at })
           after = original_starts_at + 1.second
         end
 
         after_in_tz = after.in_time_zone(timezone)
-        before_in_tz = before.in_time_zone(timezone)
+        before_in_tz = before&.in_time_zone(timezone)
         rule = recurrence_rule
         interval_days = { "every_two_weeks" => 14, "every_four_weeks" => 28 }[recurrence]
         if interval_days
@@ -751,7 +727,7 @@ module DiscourseEvents
         end
         rule.each(floor_date: after_in_tz) do |starts_at|
           next if starts_at < after_in_tz
-          break if starts_at >= before_in_tz
+          break if before_in_tz && starts_at >= before_in_tz
           yield({ starts_at:, ends_at: derive_next_ends_at(starts_at) })
         end
       end

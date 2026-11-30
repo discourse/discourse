@@ -35,6 +35,10 @@ export default class UpcomingEventsAgenda extends Component {
     super.willDestroy(...arguments);
   }
 
+  get #timezone() {
+    return this.currentUser?.user_option?.timezone || moment.tz.guess();
+  }
+
   @action
   loadEvents() {
     return this.events;
@@ -45,9 +49,7 @@ export default class UpcomingEventsAgenda extends Component {
     this.#calendar = info.view.calendar;
     if (info.view.type === "listYear" && this.#range?.after !== info.startStr) {
       this.#range = { after: info.startStr, before: info.endStr };
-      const today = moment()
-        .tz(this.currentUser?.user_option?.timezone || moment.tz.guess())
-        .startOf("day");
+      const today = moment().tz(this.#timezone).startOf("day");
       this.#anchor = today.isBetween(info.start, info.end, undefined, "[)")
         ? today.format()
         : info.startStr;
@@ -108,8 +110,7 @@ export default class UpcomingEventsAgenda extends Component {
         data: {
           ...this.#range,
           anchor: this.#anchor,
-          timezone:
-            this.currentUser?.user_option?.timezone || moment.tz.guess(),
+          timezone: this.#timezone,
           direction,
           cursor_time: cursor?.time,
           cursor_id: cursor?.id,
@@ -199,21 +200,23 @@ export default class UpcomingEventsAgenda extends Component {
         @onLoadEvents={{this.loadEvents}}
         @rightHeaderToolbar={{@rightHeaderToolbar}}
       >
-        {{#if this.hasEarlier}}
-          <div class="upcoming-events-agenda__pagination">
-            <DButton
-              class="upcoming-events-agenda__earlier btn-default"
-              @action={{this.showEarlier}}
-              @disabled={{this.loading}}
-              @icon="chevron-up"
-              @label={{if
-                this.loading
-                "loading"
-                "discourse_post_event.upcoming_events.agenda.show_earlier"
-              }}
-            />
-          </div>
-        {{/if}}
+        <:beforeEvents>
+          {{#if this.hasEarlier}}
+            <div class="upcoming-events-agenda__pagination">
+              <DButton
+                class="upcoming-events-agenda__earlier btn-default"
+                @action={{this.showEarlier}}
+                @disabled={{this.loading}}
+                @icon="chevron-up"
+                @label={{if
+                  (eq this.loading "earlier")
+                  "loading"
+                  "discourse_post_event.upcoming_events.agenda.show_earlier"
+                }}
+              />
+            </div>
+          {{/if}}
+        </:beforeEvents>
       </FullCalendar>
       {{#if this.hasLater}}
         <div class="upcoming-events-agenda__pagination">
@@ -223,7 +226,7 @@ export default class UpcomingEventsAgenda extends Component {
             @disabled={{this.loading}}
             @icon="chevron-down"
             @label={{if
-              this.loading
+              (eq this.loading "later")
               "loading"
               "discourse_post_event.upcoming_events.agenda.show_later"
             }}

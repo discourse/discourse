@@ -9,6 +9,17 @@ RSpec.describe DiscourseEvents::Events::Event do
   end
 
   describe "#each_recurring_occurrence" do
+    def occurrences_from_series_start(event, after, before)
+      event
+        .send(:recurrence_rule)
+        .each(floor_date: after)
+        .lazy
+        .drop_while { |starts_at| starts_at < after }
+        .take_while { |starts_at| starts_at < before }
+        .map { |starts_at| { starts_at:, ends_at: event.send(:derive_next_ends_at, starts_at) } }
+        .to_a
+    end
+
     it "preserves wall times when a seek lands in a skipped local hour or date" do
       [
         ["America/New_York", [2026, 2, 22, 2, 30], [2026, 3, 8], [2026, 4, 1]],
@@ -25,7 +36,7 @@ RSpec.describe DiscourseEvents::Events::Event do
         before = zone.local(*upper)
 
         expect(event.each_recurring_occurrence(after:, before:).to_a).to eq(
-          event.recurring_occurrences(after:, before:, limit: 50),
+          occurrences_from_series_start(event, after, before),
         )
       end
     end
@@ -46,7 +57,7 @@ RSpec.describe DiscourseEvents::Events::Event do
           before = zone.local(2027, 1, 1)
 
           expect(event.each_recurring_occurrence(after:, before:).to_a).to eq(
-            event.recurring_occurrences(after:, before:, limit: 367),
+            occurrences_from_series_start(event, after, before),
           )
         end
       end

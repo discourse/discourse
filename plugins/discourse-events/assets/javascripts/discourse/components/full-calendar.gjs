@@ -105,7 +105,7 @@ export default class FullCalendar extends Component {
   }
 
   @action
-  async setupCalendar(element, [hasBlock]) {
+  async setupCalendar(element, [hasBeforeEvents]) {
     const calendarModule = await loadFullCalendar();
 
     this.calendar = new calendarModule.Calendar(element, {
@@ -215,7 +215,7 @@ export default class FullCalendar extends Component {
     });
 
     this.calendar.render();
-    if (hasBlock) {
+    if (hasBeforeEvents) {
       const slot = document.createElement("div");
       this.calendar.el.insertBefore(
         slot,
@@ -237,7 +237,7 @@ export default class FullCalendar extends Component {
   <template>
     {{#if this.beforeEventsElement}}
       {{#in-element this.beforeEventsElement insertBefore=null}}
-        {{yield}}
+        {{yield to="beforeEvents"}}
       {{/in-element}}
     {{/if}}
     {{#if this.showPlaceholder}}
@@ -250,7 +250,7 @@ export default class FullCalendar extends Component {
     <div
       aria-busy={{if this.showPlaceholder "true"}}
       ...attributes
-      {{didInsert this.setupCalendar (has-block)}}
+      {{didInsert this.setupCalendar (has-block "beforeEvents")}}
       {{didUpdate
         this.updateCalendar
         @events
