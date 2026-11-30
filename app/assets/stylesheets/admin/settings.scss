@@ -41,6 +41,11 @@
             justify-content: end;
           }
         }
+
+        // probably at some point this should be extended with the grid the new formkit horizontal layout is using on mobile – for future Charlie
+        @include viewport.until(sm) {
+          padding-block-end: var(--space-4);
+        }
       }
     }
 
