@@ -4872,7 +4872,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "beta"
+      status: "stable"
       impact: "other,moderators"
       learn_more_url: "https://meta.discourse.org/t/-/417015"
   enable_composer_toolbar_customization:
