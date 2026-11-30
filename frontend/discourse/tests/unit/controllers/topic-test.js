@@ -74,17 +74,8 @@ module("Unit | Controller | topic", function (hooks) {
 
   test("editTopic", function (assert) {
     const controller = getOwner(this).lookup("controller:topic");
-    const model = this.store.createRecord("topic", {
-      title: "Original title",
-      category_id: 1,
-    });
+    const model = this.store.createRecord("topic", { category_id: 1 });
     controller.setProperties({ model });
-    // `_titleChanged` sends `refreshTitle` after teardown
-    sinon
-      .stub(controller, "send")
-      .callThrough()
-      .withArgs("refreshTitle")
-      .returns();
     assert.false(controller.editingTopic, "we are not editing by default");
 
     controller.set("model.details.can_edit", false);
@@ -102,10 +93,9 @@ module("Unit | Controller | topic", function (hooks) {
       controller.editingTopic,
       "calling editTopic enables editing if the user can edit"
     );
-    assert.strictEqual(controller.buffered.title, "Original title");
     assert.strictEqual(controller.buffered.category_id, 1);
 
-    controller.buffered.title = "Edited title";
+    controller.buffered.category_id = 2;
     controller.send("cancelEditingTopic");
 
     assert.false(
@@ -113,8 +103,8 @@ module("Unit | Controller | topic", function (hooks) {
       "cancelling edit mode reverts the property value"
     );
     assert.strictEqual(
-      controller.buffered.title,
-      "Original title",
+      controller.buffered.category_id,
+      1,
       "cancelling edit mode discards buffered changes"
     );
   });
