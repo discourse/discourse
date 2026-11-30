@@ -16,6 +16,10 @@ module DiscourseAssign
             global_group_ids | scoped_group_ids_for_user(assigner)
           end
 
+        if group_ids.include?(Group::AUTO_GROUPS[:logged_in_users])
+          return User.human_users.select(:id)
+        end
+
         admin_ids = User.human_users.admins.select(:id)
         member_ids = GroupUser.where(group_id: group_ids).select(:user_id)
         User.from("(#{admin_ids.to_sql} UNION #{member_ids.to_sql}) AS users").select(:id)
@@ -23,9 +27,11 @@ module DiscourseAssign
 
       def assignable_groups(target, assigner:)
         groups = Group.assignable(assigner)
-        return groups if !target
-
-        groups.or(Group.where(id: scoped_group_ids_for_category(category_id_for(target))))
+        if target
+          groups =
+            groups.or(Group.where(id: scoped_group_ids_for_category(category_id_for(target))))
+        end
+        groups.where.not(id: Group::AUTO_GROUPS[:logged_in_users])
       end
 
       def all_assign_allowed_group_ids
@@ -58,7 +64,7 @@ module DiscourseAssign
       def scoped_group_ids_for_user(user)
         return [] if user.blank?
 
-        all_scoped_group_ids & user.group_ids
+        all_scoped_group_ids.select { |group_id| user.in_any_groups?([group_id]) }
       end
 
       def scoped_group_ids_for_category(category_id)

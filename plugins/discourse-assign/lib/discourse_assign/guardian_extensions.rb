@@ -16,7 +16,7 @@ module DiscourseAssign
           true
         else
           allowed_group_ids = DiscourseAssign::AssignmentPermissions.global_group_ids
-          allowed_group_ids.present? && (allowed_group_ids & user.group_ids).present?
+          user.in_any_groups?(allowed_group_ids)
         end
     end
 
@@ -28,7 +28,7 @@ module DiscourseAssign
       category_id = DiscourseAssign::AssignmentPermissions.category_id_for(target)
       return false if category_id.blank?
 
-      (scoped_assign_group_ids_for_category(category_id) & user.group_ids).present?
+      user.in_any_groups?(scoped_assign_group_ids_for_category(category_id))
     end
 
     def scoped_assign_group_ids_for_user

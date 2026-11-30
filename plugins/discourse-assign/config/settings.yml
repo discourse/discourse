@@ -46,6 +46,7 @@ discourse_assign:
     default: "3"
     allow_any: false
     refresh: true
+    disallowed_groups: "4"
   enable_assign_status:
     default: false
     client: true

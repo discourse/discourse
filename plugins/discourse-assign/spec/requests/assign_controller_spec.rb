@@ -85,6 +85,26 @@ RSpec.describe DiscourseAssign::AssignController do
       sign_in(admin)
     end
 
+    it "allows logged-in users to assign multiple users without explicit group memberships" do
+      SiteSetting.assign_allowed_on_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      sign_in(user_in_non_allowed_group)
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            expected_version: Assignment.version_for(post.topic),
+            assignments: [
+              { username: allowed_user.username },
+              { username: user_in_non_allowed_group.username },
+            ],
+          }
+
+      expect(response.status).to eq(200)
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(
+        allowed_user,
+        user_in_non_allowed_group,
+      )
+    end
+
     it "replaces the complete direct set and returns its canonical representation" do
       put "/assign/topics/#{post.topic_id}/assignments.json",
           params: {
@@ -369,6 +389,31 @@ RSpec.describe DiscourseAssign::AssignController do
       response.parsed_body["groups"].map { |group| group["name"] }
     end
 
+    it "finds users without explicit group memberships when logged_in_users is allowed" do
+      SiteSetting.assign_allowed_on_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      sign_in(target_carol)
+
+      [topic, post, nil].each do |target|
+        search(target_carol.username, target)
+
+        expect(response.status).to eq(200)
+        expect(usernames).to contain_exactly(target_carol.username)
+      end
+    end
+
+    it "retains account eligibility filters when logged_in_users is allowed" do
+      SiteSetting.assign_allowed_on_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      SiteSetting.must_approve_users = true
+      target_carol.update!(approved: false)
+      target_alice.update!(active: false)
+      sign_in(assigner)
+
+      search("target")
+
+      expect(response.status).to eq(200)
+      expect(usernames).to contain_exactly(target_bob.username, target_admin.username)
+    end
+
     it "finds assignable users, even in groups whose members the assigner cannot see" do
       sign_in(assigner)
       search("target")
@@ -542,6 +587,23 @@ RSpec.describe DiscourseAssign::AssignController do
     before do
       sign_in(admin)
       SiteSetting.enable_assign_status = true
+    end
+
+    it "allows logged-in users to assign topics and posts without explicit group memberships" do
+      SiteSetting.assign_allowed_on_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      sign_in(user_in_non_allowed_group)
+
+      [post.topic, post].each do |target|
+        put "/assign/assign.json",
+            params: {
+              target_id: target.id,
+              target_type: target.class.name,
+              username: allowed_user.username,
+            }
+
+        expect(response.status).to eq(200)
+        expect(Assignment.active.find_by(target:).assigned_to).to eq(allowed_user)
+      end
     end
 
     it "replaces all direct assignees through the legacy endpoint" do
