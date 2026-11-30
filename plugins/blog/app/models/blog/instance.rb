@@ -173,21 +173,22 @@ end
 #
 # Table name: blog_instances
 #
-#  id             :bigint           not null, primary key
-#  about          :text             default(""), not null
-#  active_theme   :jsonb
-#  description    :text             default(""), not null
-#  is_default     :boolean          default(FALSE), not null
-#  name           :string           not null
-#  path_format    :string           default("/{slug}"), not null
-#  position       :integer          default(0), not null
-#  posts_per_page :integer          default(10), not null
-#  published      :boolean          default(TRUE), not null
-#  slug           :string           not null
-#  url            :string
-#  created_at     :datetime         not null
-#  updated_at     :datetime         not null
-#  category_id    :integer
+#  id              :bigint           not null, primary key
+#  about           :text             default(""), not null
+#  active_theme    :jsonb
+#  description     :text             default(""), not null
+#  is_default      :boolean          default(FALSE), not null
+#  name            :string           not null
+#  path_format     :string           default("/{slug}"), not null
+#  position        :integer          default(0), not null
+#  posts_per_page  :integer          default(10), not null
+#  published       :boolean          default(TRUE), not null
+#  show_discussion :boolean          default(TRUE), not null
+#  slug            :string           not null
+#  url             :string
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  category_id     :integer
 #
 # Indexes
 #

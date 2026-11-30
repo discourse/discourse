@@ -26,6 +26,7 @@ function blogFixture(overrides = {}) {
     category_id: null,
     path_format: "/{slug}",
     posts_per_page: 10,
+    show_discussion: true,
     is_default: true,
     published: true,
     base_url: "https://blog.example.com",
@@ -183,6 +184,22 @@ acceptance("Blog admin with one blog", function (needs) {
       ["/{year}/{month}/{slug}", "/news/{slug}"],
       "presets and custom formats are saved as templates"
     );
+  });
+
+  test("saves whether the blog's articles show the discussion", async function (assert) {
+    let saved;
+    pretender.put("/admin/plugins/blog/blogs/1.json", (request) => {
+      saved = new URLSearchParams(request.requestBody).get(
+        "blog[show_discussion]"
+      );
+      return response(blog);
+    });
+
+    await visit("/admin/plugins/blog/blogs/1/settings");
+    await formKit(".blog-settings").field("show_discussion").toggle();
+    await formKit(".blog-settings").submit();
+
+    assert.strictEqual(saved, "false", "the toggle starts on");
   });
 
   test("offers a custom domain only where the site allows it", async function (assert) {

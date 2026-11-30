@@ -2306,7 +2306,8 @@ CREATE TABLE public.blog_instances (
     "position" integer DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    published boolean DEFAULT true NOT NULL
+    published boolean DEFAULT true NOT NULL,
+    show_discussion boolean DEFAULT true NOT NULL
 );
 
 
@@ -26961,6 +26962,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261127101356'),
 ('20261127042422'),
 ('20261126120000'),
 ('20261125161827'),

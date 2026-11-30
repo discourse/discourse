@@ -11,6 +11,7 @@ module ::Blog
                :category_id,
                :path_format,
                :posts_per_page,
+               :show_discussion,
                :is_default,
                :published,
                :base_url,

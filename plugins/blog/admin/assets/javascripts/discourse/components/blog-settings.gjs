@@ -39,6 +39,7 @@ export default class BlogSettings extends Component {
       url: blog.url || "",
       category_id: blog.category_id,
       posts_per_page: blog.posts_per_page,
+      show_discussion: blog.show_discussion,
       path_format: preset || "custom",
       custom_path_format: preset ? "" : format,
     };
@@ -203,6 +204,15 @@ export default class BlogSettings extends Component {
           @title={{i18n "blog.admin.posts_per_page"}}
           @type="input-number"
           @validation="required|between:1,30"
+          as |field|
+        ><field.Control /></form.Field>
+        <form.Field
+          @description={{i18n "blog.admin.show_discussion_description"}}
+          @format="full"
+          @name="show_discussion"
+          @showOptional={{false}}
+          @title={{i18n "blog.admin.show_discussion"}}
+          @type="toggle"
           as |field|
         ><field.Control /></form.Field>
         <div class="blog-settings__path-formats --radio-cards">

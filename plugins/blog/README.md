@@ -156,11 +156,11 @@ setting is hidden, so it can only be turned on from the Rails console (step 3).
    "Needs attention" until a category is chosen on its Settings tab. A chosen
    category must be public; the drafts category is refused. Use a different
    category from core's shared drafts feature.
-6. In **Admin → Customize → Embedding**, add an embedding host for the blog. Under
-   `/blog`, that is the community's own hostname with the allowed paths `^/blog(/|$)`; on a
-   dedicated hostname, it is that exact hostname. Enable `embed_full_app` and
-   `embed_full_app_signin_flow`. Do not enable embedding from every origin merely
-   to make this plugin work.
+6. Leave embedding to the plugin too. Publishing an article turns on `embed_full_app`
+   and, for a blog on a dedicated hostname, adds that hostname as an embedding host, so
+   each article can show its discussion. A blog's **Show discussion on articles** setting
+   turns this off for that blog. Do not enable embedding from every origin merely to make
+   this plugin work.
 7. Visit `/blog-editor` on the community and create your first draft.
 
 On a dedicated hostname, also make sure a proxy's existing `/robots.txt` or
@@ -198,8 +198,7 @@ bin/dev
 
 Frame-ancestors
 protection is turned off because core only allows `https://` embedding hosts to
-frame the community, which would otherwise block the discussion. Add
-`blog.dev.localhost:3000` as an embedding host, then sign in at
+frame the community, which would otherwise block the discussion. Sign in at
 `http://community.dev.localhost:3000`.
 
 To test closer to production, put a local TLS proxy such as Caddy in front of Rails

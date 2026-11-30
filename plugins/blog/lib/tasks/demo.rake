@@ -50,18 +50,8 @@ namespace :blog do
     )
     SiteSetting.blog_enabled = true
     Blog::Readiness.ensure!
-    SiteSetting.embed_full_app = true
     SiteSetting.embed_full_app_signin_flow = true
-    blog_uri = URI(Blog::Configuration.origin)
-    embed_host =
-      blog_uri.port == blog_uri.default_port ? blog_uri.host : "#{blog_uri.host}:#{blog_uri.port}"
-    EmbeddableHost.find_or_create_by!(host: embed_host) do |host|
-      host.category_id = blog.id
-      # Under /blog the embedding host is the forum itself, so only blog pages may embed.
-      if !Blog::Configuration.custom_domain?
-        host.allowed_paths = "^#{Discourse.base_path}#{Blog::Configuration::PATH_PREFIX}(/|$)"
-      end
-    end
+    Blog::DiscussionEmbedding.sync
 
     examples = [
       {
