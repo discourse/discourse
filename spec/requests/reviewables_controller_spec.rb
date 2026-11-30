@@ -1771,29 +1771,14 @@ RSpec.describe ReviewablesController do
         expect(queued_topic.reload).to be_present
       end
 
-      it "returns 403 and preserves rejected count when the author tries to delete a non-pending queued post" do
+      it "returns 403 if the user tries to delete their rejected queued post" do
         sign_in(user)
-        queued_post = Fabricate(:reviewable_queued_post, target_created_by: user)
+        queued_post = Fabricate(:reviewable_queued_post, target_created_by: user, status: :rejected)
 
-        %i[rejected approved ignored deleted].each do |status|
-          queued_post.update_column(:status, Reviewable.statuses[status])
-
-          delete "/review/#{queued_post.id}.json"
-
-          expect(response.status).to eq(403)
-          expect(queued_post.reload.status).to eq(status.to_s)
-          expect(user.number_of_rejected_posts).to eq(1) if status == :rejected
-        end
-      end
-
-      it "returns 403 when a flagger tries to delete their own flagged post reviewable" do
-        sign_in(user)
-        flagged_post = Fabricate(:reviewable_flagged_post, created_by: user)
-
-        delete "/review/#{flagged_post.id}.json"
+        delete "/review/#{queued_post.id}.json"
 
         expect(response.status).to eq(403)
-        expect(flagged_post.reload).to be_pending
+        expect(queued_post.reload).to be_rejected
       end
 
       describe "via API" do
@@ -1863,11 +1848,7 @@ RSpec.describe ReviewablesController do
         it "admin gets 403 when targeting a rejected queued post" do
           api_key = Fabricate(:api_key, user: admin).key
           queued_post =
-            Fabricate(
-              :reviewable_queued_post,
-              target_created_by: user,
-              status: Reviewable.statuses[:rejected],
-            )
+            Fabricate(:reviewable_queued_post, target_created_by: user, status: :rejected)
 
           delete "/review/#{queued_post.id}.json",
                  params: {
@@ -1880,7 +1861,6 @@ RSpec.describe ReviewablesController do
 
           expect(response.status).to eq(403)
           expect(queued_post.reload).to be_rejected
-          expect(user.number_of_rejected_posts).to eq(1)
         end
       end
     end

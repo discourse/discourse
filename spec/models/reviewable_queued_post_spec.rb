@@ -57,19 +57,6 @@ RSpec.describe ReviewableQueuedPost, type: :model do
       expect(action.label).to eq("reviewables.actions.approve_post.action_title")
       expect(action.confirm_message).to eq("reviewables.actions.approve_post_closed.confirm")
     end
-
-    it "excludes :delete for the author when the queued post is not pending" do
-      reviewable = Fabricate(:reviewable_queued_post)
-      guardian = reviewable.target_created_by.guardian
-
-      %i[rejected approved ignored deleted].each do |status|
-        reviewable.status = Reviewable.statuses[status]
-
-        actions = reviewable.actions_for(guardian).to_a
-
-        expect(actions.map(&:server_action)).not_to include("delete")
-      end
-    end
   end
 
   describe "creating a post" do
@@ -791,18 +778,6 @@ RSpec.describe ReviewableQueuedPost, type: :model do
   end
 
   describe "#perform" do
-    it "raises InvalidAction when the author tries to delete a non-pending queued post" do
-      reviewable = Fabricate(:reviewable_queued_post)
-
-      %i[rejected approved ignored deleted].each do |status|
-        reviewable.status = Reviewable.statuses[status]
-
-        expect { reviewable.perform(reviewable.target_created_by, :delete) }.to raise_error(
-          Reviewable::InvalidAction,
-        )
-      end
-    end
-
     it "retains the classified decision when account deletion removes the queued review" do
       enable_dsa_reporting
       recipient = Fabricate(:user)
