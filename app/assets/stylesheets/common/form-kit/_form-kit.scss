@@ -14,7 +14,6 @@
   &.--horizontal {
     @include viewport.from(sm) {
       gap: 0;
-      box-sizing: border-box;
       display: grid;
       grid-template-columns:
         clamp(8rem, 30%, 14rem)
@@ -23,9 +22,13 @@
       grid-template-areas:
         "title content ."
         "title description .";
+      align-content: center;
       width: 100%;
       column-gap: var(--space-4);
       padding-block: var(--space-4);
+      min-height: var(
+        --space-9
+      ); // to make sure action buttons won't make the row height jump
       border-top: 0.5px solid var(--content-border-color);
 
       &:has(.form-kit__field-checkbox) {
