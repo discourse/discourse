@@ -100,10 +100,12 @@ class SubscribeUserNotificationsInit {
               this.desktopNotifications.setIsEnabledBrowser(true);
             }
           });
-        } else {
-          // the stored subscription can no longer display anything, so turn
-          // push off and let the consent banner ask again
-          this.desktopNotifications.disable();
+        } else if (
+          pushNotificationKeyValueStore.getItem(consentPromptDismissedKey) ===
+          "true"
+        ) {
+          // The stored choice is kept so push returns with the permission.
+          // Enabling from the consent banner hid it; a dismissal still stands.
           pushNotificationKeyValueStore.remove(consentPromptDismissedKey);
         }
       } else if (!this.currentUser.isInDoNotDisturb()) {
