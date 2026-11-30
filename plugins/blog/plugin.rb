@@ -142,4 +142,5 @@ after_initialize do
   Discourse::Application.routes.prepend(&Blog::Routes::DRAW)
 
   reloadable_patch { ::TopicView.prepend(Blog::TopicViewExtension) }
+  reloadable_patch { ::TopicEmbed.singleton_class.prepend(Blog::TopicEmbedExtension) }
 end
