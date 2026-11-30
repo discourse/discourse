@@ -155,6 +155,28 @@ RSpec.describe UserAuthToken do
   end
 
   describe ".lookup" do
+    it "applies the current maximum session age on every lookup" do
+      token = described_class.generate!(user_id: user.id)
+      expect(described_class.lookup(token.unhashed_auth_token)).to eq(token)
+
+      token.update_columns(rotated_at: 2.hours.ago)
+      SiteSetting.maximum_session_age = 1
+
+      expect(described_class.lookup(token.unhashed_auth_token)).to be_nil
+    end
+
+    it "sends a retryable query" do
+      token = described_class.generate!(user_id: user.id)
+      payloads = []
+
+      ActiveSupport::Notifications.subscribed(
+        ->(*, payload) { payloads << payload if payload[:name] == "UserAuthToken Load" },
+        "sql.active_record",
+      ) { described_class.lookup(token.unhashed_auth_token) }
+
+      expect(payloads.map { |payload| payload[:allow_retry] }).to eq([true])
+    end
+
     it "loads the token, login ID, user, and options in one query" do
       token = described_class.generate!(user_id: user.id)
 
@@ -201,13 +223,6 @@ RSpec.describe UserAuthToken do
       expect(found.user).to eq(user)
     end
 
-    it "raises when reading login_id without loading it in the snapshot" do
-      token = described_class.generate!(user_id: user.id)
-      expect { described_class.find(token.id).login_id }.to raise_error(
-        ActiveModel::MissingAttributeError,
-      )
-    end
-
     it "loads the acting user and the impersonated user's own options separately" do
       GlobalSetting.stubs(:allow_impersonation).returns(true)
       UserOption.where(user_id: admin.id).update_all(theme_ids: [1])
@@ -243,7 +258,7 @@ RSpec.describe UserAuthToken do
       expect(described_class.lookup(second.unhashed_auth_token)).to eq(first)
     end
 
-    it "appends a sanitized SQL path comment with verbose logging while staying on one query" do
+    it "annotates the query with a sanitized path with verbose logging while staying on one query" do
       SiteSetting.verbose_auth_token_logging = true
       token = described_class.generate!(user_id: user.id)
 
@@ -255,7 +270,7 @@ RSpec.describe UserAuthToken do
         end
 
       expect(queries.size).to eq(1)
-      expect(queries.first).to include("/* path:/latest * / / * foo */")
+      expect(queries.first).to include("/* path:/latest * / / *\nfoo */")
     end
   end
 

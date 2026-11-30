@@ -1647,12 +1647,15 @@ RSpec.describe TopicView do
       expect(queries.size).to eq(1)
     end
 
-    it "handles non-numeric, blank, and out-of-range topic IDs without database errors" do
+    it "casts topic IDs like find_by and handles invalid ones without database errors" do
       tv = TopicView.allocate
+      expect(tv.send(:find_topic, "#{topic.id}-some-slug")).to eq(topic)
       expect(tv.send(:find_topic, nil)).to be_nil
       expect(tv.send(:find_topic, "")).to be_nil
       expect(tv.send(:find_topic, "not-an-id")).to be_nil
-      expect(tv.send(:find_topic, "999999999999999999999")).to be_nil
+      expect(
+        track_sql_queries { expect(tv.send(:find_topic, "999999999999999999999")).to be_nil },
+      ).to be_empty
     end
   end
 end

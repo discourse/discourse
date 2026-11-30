@@ -4,6 +4,12 @@ class TopicView
   MEGA_TOPIC_POSTS_COUNT = 10_000
   MIN_POST_READ_TIME = 4.0
 
+  TOPIC_LOADER =
+    JoinLoader.compile(Topic, %i[category shared_draft user last_poster nested_topic]) do |params|
+      Topic.with_deleted.where(id: params.bind)
+    end
+  private_constant :TOPIC_LOADER
+
   include PostDependentCache
 
   memoize_for_posts :all_post_actions
@@ -129,13 +135,6 @@ class TopicView
   # For testing
   def self.reset_custom_default_scopes
     @custom_default_scopes = nil
-  end
-
-  def self.find_topic_query
-    @find_topic_query ||=
-      SingularJoin.compile(Topic, with: %i[category shared_draft user last_poster nested_topic]) do
-        with_deleted.where("id = :id").limit(1)
-      end
   end
 
   def initialize(topic_or_topic_id, user = nil, options = {})
@@ -1093,16 +1092,7 @@ class TopicView
     end
 
     # with_deleted covered in #check_and_raise_exceptions
-    id_type = Topic.type_for_attribute("id")
-    topic_id =
-      begin
-        id_type.serialize(id_type.cast(topic_or_topic_id))
-      rescue ActiveModel::RangeError
-        return nil
-      end
-    return nil if topic_id.nil?
-
-    topic = TopicView.find_topic_query.first(id: topic_id)
+    topic = TOPIC_LOADER.take(topic_or_topic_id)
     return nil if !topic
 
     preloads = []
