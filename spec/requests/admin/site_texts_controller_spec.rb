@@ -15,7 +15,28 @@ RSpec.describe Admin::SiteTextsController do
       it "returns json" do
         get "/admin/customize/site_texts.json", params: { q: "title", locale: }
         expect(response.status).to eq(200)
-        expect(response.parsed_body["site_texts"]).to include(include("id" => "title"))
+        expect(response.parsed_body["site_texts"]).to include(
+          include("id" => "activation.admin_confirm.title"),
+        )
+      end
+
+      it "orders search results alphabetically by key rather than text value" do
+        I18n.backend.store_translations(
+          :en,
+          {
+            site_text_order: {
+              zebra: "site_text_order",
+              alpha: "A longer site_text_order value",
+              middle: "site_text_order 猫",
+            },
+          },
+        )
+
+        get "/admin/customize/site_texts.json", params: { q: "site_text_order", locale: "en" }
+
+        expect(response.parsed_body["site_texts"].map { |text| text["id"] }).to eq(
+          %w[site_text_order.alpha site_text_order.middle site_text_order.zebra],
+        )
       end
 
       it "sets has_more to true if more than 50 results were found" do
