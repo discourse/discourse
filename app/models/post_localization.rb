@@ -24,10 +24,11 @@ class PostLocalization < ActiveRecord::Base
     return if post.nil?
 
     localizer = User.find_by(id: localizer_user_id)
-    return if localizer && post.embedded_media_limit(localizer) != 0
+    limit = localizer ? post.embedded_media_limit(localizer) : 0
+    return if limit.nil?
 
     media = PostAnalyzer.new(raw, post.topic_id).embedded_media_keys
-    return if media.empty?
+    return if media.size <= limit
 
     post_media = PostAnalyzer.new(post.raw, post.topic_id).embedded_media_keys
     errors.add(:base, I18n.t(:localization_adds_media)) if (media - post_media).any?

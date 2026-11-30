@@ -52,6 +52,21 @@ RSpec.describe PostLocalization do
       expect(localization).to be_valid
     end
 
+    it "rejects new media beyond a new user's limit" do
+      localizer.update!(trust_level: TrustLevel[0])
+      SiteSetting.newuser_max_embedded_media = 1
+      localization.raw = "![traduit](#{original_image}) ![new](https://example.com/new.png)"
+
+      expect(localization).not_to be_valid
+    end
+
+    it "allows new media within a new user's limit" do
+      localizer.update!(trust_level: TrustLevel[0])
+      SiteSetting.newuser_max_embedded_media = 1
+
+      expect(localization).to be_valid
+    end
+
     it "skips the check when the raw is unchanged" do
       localization.save!(validate: false)
       SiteSetting.skip_review_media_groups = restricted_group
