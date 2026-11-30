@@ -17,10 +17,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadArtifact do
     )
   end
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_bot_enabled = true
-  end
+  include_context "with AI bot enabled"
 
   describe "#invoke" do
     it "successfully reads a local artifact" do
@@ -59,6 +56,46 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadArtifact do
           bot_user: bot_user,
           llm: llm_model.to_llm,
           context: context,
+        )
+
+      expect(tool.invoke {}).to eq(status: "error", error: "Access denied")
+    end
+
+    it "lets a non-participant clone an artifact from a shared conversation" do
+      sharing_bot = Fabricate(:ai_agent, default_llm: llm_model).ensure_user!
+      toggle_enabled_bots(bots: [llm_model])
+      SiteSetting.ai_bot_public_sharing_allowed_groups = "10"
+      Group.user_trust_level_change!(post.user_id, post.user.trust_level)
+      private_topic = Fabricate(:private_message_topic, user: post.user, recipient: sharing_bot)
+      private_post = Fabricate(:post, topic: private_topic, user: post.user)
+      artifact.update!(post: private_post)
+      private_post.update!(raw: "[ai-artifact id=\"#{artifact.id}\"]")
+      conversation = SharedAiConversation.share_conversation(post.user, private_topic)
+      expect(conversation.publicly_visible?).to eq(true)
+      executor_post = Fabricate(:post)
+      expect(executor_post.user.guardian.can_see?(private_post)).to eq(false)
+      tool =
+        described_class.new(
+          { url: artifact.url },
+          bot_user: bot_user,
+          llm: llm_model.to_llm,
+          context: DiscourseAi::Agents::BotContext.new(post: executor_post),
+        )
+
+      expect(tool.invoke {}).to include(status: "success")
+      expect(AiArtifact.last.html).to eq(artifact.html)
+    end
+
+    it "does not clone a private artifact with a stale public flag" do
+      private_topic = Fabricate(:private_message_topic)
+      private_post = Fabricate(:post, topic: private_topic, user: private_topic.user)
+      private_artifact = Fabricate(:ai_artifact, post: private_post, metadata: { public: true })
+      tool =
+        described_class.new(
+          { url: private_artifact.url },
+          bot_user: bot_user,
+          llm: llm_model.to_llm,
+          context: DiscourseAi::Agents::BotContext.new(post: post),
         )
 
       expect(tool.invoke {}).to eq(status: "error", error: "Access denied")
@@ -128,6 +165,30 @@ RSpec.describe DiscourseAi::Agents::Tools::ReadArtifact do
       expect(new_artifact.css).to include(".external { color: red; }")
       expect(new_artifact.js).to include("console.log('test');")
       expect(new_artifact.metadata["imported_from"]).to eq("https://example.com")
+    end
+
+    it "skips stylesheets on URLs FinalDestination rejects" do
+      css_url = "https://example.com:8443/style.css"
+      css_request = stub_request(:get, css_url)
+      stub_request(:get, "https://example.com").to_return(status: 200, body: <<~HTML)
+        <html>
+          <head><link rel="stylesheet" href="#{css_url}"></head>
+          <body><div>External Content</div></body>
+        </html>
+      HTML
+      tool =
+        described_class.new(
+          { url: "https://example.com" },
+          bot_user: bot_user,
+          llm: llm_model.to_llm,
+          context: DiscourseAi::Agents::BotContext.new(post: post),
+        )
+
+      result = tool.invoke {}
+
+      expect(result[:status]).to eq("success")
+      expect(AiArtifact.last.html).to include("<div>External Content</div>")
+      expect(css_request).not_to have_been_requested
     end
 
     it "respects MAX_HTML_SIZE limit" do

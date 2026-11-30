@@ -1,9 +1,11 @@
+import { run } from "@ember/runloop";
 import Service from "@ember/service";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 import {
   setLivekitReconnectDelaysForTesting,
   setLivekitSdkLoaderForTesting,
@@ -121,6 +123,10 @@ class FakeRTCPeerConnection {
 
   constructor() {
     FakeRTCPeerConnection.created++;
+  }
+
+  createDataChannel() {
+    return { readyState: "open", close() {} };
   }
 
   addTrack() {
@@ -746,6 +752,38 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       publication.track.replaceCalls,
       [this.processedTrack],
       "moves the live publication onto the processed track"
+    );
+  });
+
+  test("unmuting undoes a mute applied to the publication by the SFU", async function (assert) {
+    await this.subject.join(this.room);
+    await wait(50);
+
+    const publication =
+      this.FakeLivekitRoom.instances[0].localParticipant.published[0];
+    let unmuteCalls = 0;
+    publication.isMuted = false;
+    publication.unmute = async () => {
+      unmuteCalls++;
+      publication.isMuted = false;
+    };
+
+    this.subject.toggleMute();
+    publication.isMuted = true;
+    this.subject.toggleMute();
+    await wait(0);
+
+    assert.true(this.subject.audioEnabled, "the local microphone is on");
+    assert.strictEqual(unmuteCalls, 1, "unmutes the publication once");
+
+    this.subject.toggleMute();
+    this.subject.toggleMute();
+    await wait(0);
+
+    assert.strictEqual(
+      unmuteCalls,
+      1,
+      "leaves a publication that is not muted alone"
     );
   });
 
@@ -1742,6 +1780,360 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       reconnectedRoom.localParticipant.published[1].track.mediaStreamTrack,
       this.cameraTrack,
       "the same capture track is republished"
+    );
+  });
+
+  module("acquireVideoWatch ownership", function (nested) {
+    nested.beforeEach(async function () {
+      await this.subject.join(this.room);
+      await wait(50);
+
+      const lkRoom = this.FakeLivekitRoom.instances[0];
+      this.mic = createFakeRemotePublication("microphone", "audio");
+      this.camera = createFakeRemotePublication("camera", "video");
+      this.screen = createFakeRemotePublication("screen_share", "video");
+      this.screenAudio = createFakeRemotePublication(
+        "screen_share_audio",
+        "audio"
+      );
+      lkRoom.remoteParticipants.set("2", {
+        identity: "2",
+        trackPublications: new Map([
+          ["mic-sid", this.mic],
+          ["camera-sid", this.camera],
+          ["screen-sid", this.screen],
+          ["screen-audio-sid", this.screenAudio],
+        ]),
+      });
+
+      // Let the join-time watch bookkeeping finish before counting anything.
+      await wait(20);
+      this.stateBaseline = this.stateRequests.length;
+      this.watchPosts = () =>
+        this.stateRequests
+          .slice(this.stateBaseline)
+          .map((request) => request.watching);
+      this.assertNotUnsubscribed = (assert, message) => {
+        assert.false(
+          this.camera.subscribedCalls.includes(false),
+          `${message}: camera stays subscribed`
+        );
+        assert.false(
+          this.screen.subscribedCalls.includes(false),
+          `${message}: screen video stays subscribed`
+        );
+        assert.false(
+          this.screenAudio.subscribedCalls.includes(false),
+          `${message}: screen audio stays subscribed`
+        );
+        assert.deepEqual(
+          this.mic.subscribedCalls,
+          [],
+          `${message}: microphone is never gated`
+        );
+      };
+    });
+
+    test("page to widget handoff with late page teardown keeps the subscription", async function (assert) {
+      const releasePage = this.subject.acquireVideoWatch(1);
+      await wait(20);
+      assert.deepEqual(this.camera.subscribedCalls, [true], "page subscribes");
+      assert.deepEqual(this.screenAudio.subscribedCalls, [true]);
+      assert.deepEqual(this.watchPosts(), ["true"], "one watching POST");
+
+      // The widget renders before the page tears down.
+      const releaseWidget = this.subject.acquireVideoWatch(1);
+      await wait(20);
+      releasePage();
+      await wait(20);
+
+      assert.true(this.subject.isWatchingRoom(1), "still watching");
+      assert.strictEqual(this.subject.watchingRoomId, 1);
+      this.assertNotUnsubscribed(assert, "after late page teardown");
+      assert.false(
+        this.watchPosts().includes("false"),
+        "no false watching POST while the widget owns the watch"
+      );
+
+      releaseWidget();
+      await wait(20);
+
+      assert.deepEqual(
+        this.camera.subscribedCalls,
+        [true, false],
+        "the last release unsubscribes the camera"
+      );
+      assert.deepEqual(
+        this.screenAudio.subscribedCalls,
+        [true, false],
+        "the last release unsubscribes screen audio"
+      );
+      assert.deepEqual(this.screen.subscribedCalls, [true, false]);
+      assert.deepEqual(this.mic.subscribedCalls, [], "microphone unaffected");
+      assert.strictEqual(this.watchPosts().at(-1), "false", "final POST");
+      assert.strictEqual(this.subject.watchingRoomId, null);
+    });
+
+    test("widget to page handoff with late widget teardown keeps the subscription", async function (assert) {
+      const releaseWidget = this.subject.acquireVideoWatch(1);
+      await wait(20);
+      const releasePage = this.subject.acquireVideoWatch(1);
+      await wait(20);
+      releaseWidget();
+      await wait(20);
+
+      assert.true(this.subject.isWatchingRoom(1));
+      this.assertNotUnsubscribed(assert, "after late widget teardown");
+      assert.false(this.watchPosts().includes("false"), "no false POST");
+
+      releasePage();
+      await wait(20);
+
+      assert.deepEqual(this.camera.subscribedCalls, [true, false]);
+      assert.deepEqual(this.screenAudio.subscribedCalls, [true, false]);
+      assert.deepEqual(this.screen.subscribedCalls, [true, false]);
+      assert.deepEqual(this.mic.subscribedCalls, []);
+      assert.strictEqual(this.watchPosts().at(-1), "false");
+    });
+
+    test("release before acquire in the same turn coalesces to no change", async function (assert) {
+      const releasePage = this.subject.acquireVideoWatch(1);
+      await wait(20);
+      const postsBefore = this.watchPosts().length;
+
+      releasePage();
+      const releaseWidget = this.subject.acquireVideoWatch(1);
+      await wait(20);
+
+      assert.strictEqual(
+        this.watchPosts().length,
+        postsBefore + 1,
+        "only the coalesced watching=true update is sent"
+      );
+      assert.strictEqual(this.watchPosts().at(-1), "true");
+      this.assertNotUnsubscribed(assert, "release-before-acquire");
+      assert.true(this.subject.isWatchingRoom(1));
+
+      releaseWidget();
+      await wait(20);
+      assert.false(this.camera.subscribedCalls.at(-1));
+    });
+
+    test("release functions are idempotent and cannot release another owner", async function (assert) {
+      const releasePage = this.subject.acquireVideoWatch(1);
+      const releaseWidget = this.subject.acquireVideoWatch(1);
+      await wait(20);
+
+      releasePage();
+      releasePage();
+      releasePage();
+      await wait(20);
+
+      assert.true(this.subject.isWatchingRoom(1), "widget still owns it");
+      this.assertNotUnsubscribed(assert, "after repeated page release");
+      assert.false(this.watchPosts().includes("false"));
+
+      releaseWidget();
+      releaseWidget();
+      await wait(20);
+
+      assert.deepEqual(this.camera.subscribedCalls, [true, false]);
+      assert.strictEqual(
+        this.watchPosts().filter((value) => value === "false").length,
+        1,
+        "exactly one false POST"
+      );
+    });
+
+    test("a release in another room does not affect this room and falls back for watchingRoomId", async function (assert) {
+      // Room 2 is not joined: its ownership bookkeeping must still be
+      // independent and never touch room 1's SFU subscriptions.
+      const releaseRoom1 = this.subject.acquireVideoWatch(1);
+      await wait(20);
+      const releaseRoom2 = this.subject.acquireVideoWatch(2);
+      await wait(20);
+      assert.strictEqual(this.subject.watchingRoomId, 2, "latest acquire");
+
+      releaseRoom2();
+      await wait(20);
+
+      assert.true(this.subject.isWatchingRoom(1), "room 1 still watched");
+      assert.false(this.subject.isWatchingRoom(2), "room 2 released");
+      assert.strictEqual(
+        this.subject.watchingRoomId,
+        1,
+        "watchingRoomId falls back to the remaining watched room"
+      );
+      this.assertNotUnsubscribed(assert, "after releasing room 2");
+      assert.false(this.watchPosts().includes("false"), "no room 1 POST");
+
+      releaseRoom1();
+      await wait(20);
+
+      assert.strictEqual(this.subject.watchingRoomId, null);
+      assert.deepEqual(this.camera.subscribedCalls, [true, false]);
+    });
+
+    test("releasing the older room keeps watchingRoomId on the current one", async function (assert) {
+      const releaseRoom1 = this.subject.acquireVideoWatch(1);
+      this.subject.acquireVideoWatch(2);
+      await wait(20);
+
+      releaseRoom1();
+      await wait(20);
+
+      assert.strictEqual(this.subject.watchingRoomId, 2);
+      assert.false(this.subject.isWatchingRoom(1));
+      assert.false(
+        this.camera.subscribedCalls.at(-1),
+        "room 1 had its own last owner released"
+      );
+    });
+
+    test("destroying the service cancels a pending watch update", async function (assert) {
+      const release = this.subject.acquireVideoWatch(1);
+      await wait(20);
+      release();
+
+      const subject = this.subject;
+      this.subject = null;
+      run(() => subject.destroy());
+      const postsAfterDestroy = this.stateRequests.length;
+      const cameraCallsAfterDestroy = [...this.camera.subscribedCalls];
+      await wait(30);
+
+      assert.strictEqual(
+        this.stateRequests.length,
+        postsAfterDestroy,
+        "no watch POST is sent after destruction"
+      );
+      assert.deepEqual(
+        this.camera.subscribedCalls,
+        cameraCallsAfterDestroy,
+        "no subscription change after destruction"
+      );
+    });
+  });
+
+  test("livekit join connects muted without a microphone, receives audio, and publishes on later unmute", async function (assert) {
+    let allowMic = false;
+    const rawTrack = createFakeTrack("late-lk-mic");
+    const rawStream = createFakeStream("late-lk-raw", rawTrack);
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (!allowMic) {
+        throw new DOMException("Permission denied", "NotAllowedError");
+      }
+      return rawStream;
+    };
+
+    const muteRequests = [];
+    pretender.post("/live/rooms/1/toggle_mute", (request) => {
+      muteRequests.push(request.requestBody);
+      return response(204, {});
+    });
+
+    await this.subject.join(this.room);
+
+    assert.strictEqual(
+      this.leaveRequests,
+      0,
+      "does not leave the LiveKit room when microphone permission is denied"
+    );
+    assert.strictEqual(
+      this.subject.connectionStateFor(1),
+      "connected",
+      "connects to the LiveKit room muted"
+    );
+    assert.false(this.subject.audioEnabled, "starts muted");
+    assert.strictEqual(
+      this.toasts.defaults[0]?.data?.message,
+      i18n("live.room.joined_without_mic_permission"),
+      "shows the listen-only permission notice"
+    );
+    assert.strictEqual(this.toasts.errors.length, 0, "no error toast on join");
+    assert.true(
+      muteRequests.some((body) => body.includes("muted=true")),
+      "broadcasts muted=true to the server"
+    );
+
+    const lkRoom = this.FakeLivekitRoom.instances[0];
+    assert.strictEqual(
+      lkRoom.localParticipant.published.length,
+      0,
+      "publishes no microphone track while mic-less"
+    );
+
+    // Remote speaker audio still flows through the SFU.
+    const remoteTrack = createFakeTrack("lk-peer-2-mic");
+    lkRoom.emit(
+      this.sdk.RoomEvent.TrackSubscribed,
+      {
+        kind: "audio",
+        mediaStreamTrack: remoteTrack,
+        mediaStream: createFakeStream("lk-peer-2-stream", remoteTrack),
+      },
+      { source: this.sdk.Track.Source.Microphone },
+      { identity: "2" }
+    );
+
+    assert.true(
+      this.subject
+        .remoteStreamsFor(1)
+        .some((stream) =>
+          stream.getTracks().some((track) => track.id === "lk-peer-2-mic")
+        ),
+      "receives remote microphone audio from LiveKit while joined without a mic"
+    );
+
+    // Granting permission later and clicking unmute publishes without reconnecting.
+    allowMic = true;
+    muteRequests.length = 0;
+
+    await this.subject.toggleMute();
+
+    assert.strictEqual(
+      this.FakeLivekitRoom.instances.length,
+      1,
+      "publishes on the existing LiveKit connection without reconnecting"
+    );
+    assert.strictEqual(
+      lkRoom.localParticipant.published.length,
+      1,
+      "publishes the newly acquired microphone track"
+    );
+    assert.strictEqual(
+      lkRoom.localParticipant.published[0].options.source,
+      this.sdk.Track.Source.Microphone
+    );
+    assert.true(this.subject.audioEnabled, "unmutes locally");
+    assert.true(
+      muteRequests.some((body) => body.includes("muted=false")),
+      "broadcasts muted=false to the server"
+    );
+  });
+
+  test("livekit connect failure after mic denial does not show a joined-without-mic toast", async function (assert) {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Permission denied", "NotAllowedError");
+    };
+    this.FakeLivekitRoom.connectErrors.push(new Error("SFU unreachable"));
+
+    await this.subject.join(this.room);
+
+    assert.strictEqual(
+      this.subject.connectionStateFor(1),
+      "idle",
+      "unwinds the failed LiveKit join"
+    );
+    assert.strictEqual(
+      this.toasts.defaults.length,
+      0,
+      "does not claim the user joined muted when SFU connect failed"
+    );
+    assert.strictEqual(
+      this.toasts.errors.length,
+      1,
+      "reports the LiveKit connection error"
     );
   });
 });

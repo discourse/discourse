@@ -19,7 +19,7 @@ bs_BA:
     errors:
       topic_not_found: "Tema nije pronađena"
     oauth:
-      deny: "odbiti"
+      cancel: "Odustani"
   llms_txt:
     sections:
       optional: "Opcionalno"
@@ -357,6 +357,8 @@ bs_BA:
   activation:
     already_done: "Link za konfirmaciju nije validan. Možda ste već aktivirani?"
     approval_required: "A moderator must manually approve your new account before you can access this forum. You'll get an email when your account is approved!"
+    admin_confirm:
+      cancel: "Odustani"
   reviewable_score_types:
     needs_approval:
       title: "Potrebno odobrenje"
@@ -429,7 +431,6 @@ bs_BA:
     otp_confirmation:
       confirm_title: Nastavi ka %{site_name}
       logging_in_as: Prijavite se kao %{username}
-      confirm_button: Završi prijavu
     device:
       code: "Šifra"
       continue: "Nastavi"
@@ -837,6 +838,8 @@ bs_BA:
       regex_mismatch: "Value doesn't match the required format."
       invalid_string: "Invalid value."
       invalid_string_min_max: "Must be between %{min} and %{max} characters."
+    keywords:
+      company_url: "web stranica"
   search:
     within_post: "#%{post_number} od %{username}"
     types:
@@ -1177,6 +1180,8 @@ bs_BA:
         title: "Da"
       approve_post:
         title: "Da"
+      deny_and_delete_post:
+        complete: "Post izbrisan."
       approve_post_closed:
         title: "Da"
       reject_post_bundle:

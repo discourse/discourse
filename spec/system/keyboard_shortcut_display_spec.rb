@@ -34,7 +34,7 @@ RSpec.describe "Keyboard shortcut display" do
     expect(margin).not_to eq("0px")
   end
 
-  it "draws the shortcut of a composer menu option as keycaps" do
+  it "shows composer menu shortcuts as keycaps and spaces menu icons from their labels" do
     visit "/"
     find("#create-topic").click
     expect(composer).to be_opened
@@ -47,12 +47,7 @@ RSpec.describe "Keyboard shortcut display" do
     expect(row["aria-keyshortcuts"]).to match(/(Command|Ctrl)\+/)
 
     screenshot_marker(label: "shortcut-composer-menu", only: :desktop)
-  end
-
-  it "keeps the gap between an option icon and its label" do
-    visit "/"
-    find("#create-topic").click
-    expect(composer).to be_opened
+    find(".toolbar-menu__heading-trigger").click
 
     find(".toolbar-menu__options-trigger").click
     icon = find(".toolbar-menu__options-content [data-name='toggle-spreadsheet'] .d-icon")

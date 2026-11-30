@@ -66,12 +66,13 @@ describe "Viewing sidebar" do
       let(:more_trigger_selector) do
         ".sidebar-section[data-section-name='community'] .sidebar-more-section-trigger"
       end
-      let(:more_links_selector) do
-        ".sidebar-section[data-section-name='community'] .sidebar-more-section-content"
-      end
+      let(:more_links_selector) { ".sidebar-more-section-content" }
 
-      it "toggles the more menu and handles click outside to close it" do
+      it "shows the headerless sidebar and lets users open and dismiss community links" do
         visit("/latest")
+
+        expect(sidebar).to be_visible
+        expect(sidebar).to have_no_panel_header
 
         find(more_trigger_selector).click
 
@@ -215,20 +216,13 @@ describe "Viewing sidebar" do
         it "removes the unread icon after every message is read" do
           sign_in(admin)
           user_private_messages_page.visit(admin)
-          user_private_messages_page.click_unseen_private_message(private_message.id)
           expect(sidebar).to have_my_messages_link_with_unread_icon
 
-          try_until_success(reason: "Liking relying on messagebus updates") do
-            expect(sidebar).to have_my_messages_link_without_unread_icon
-          end
+          user_private_messages_page.click_unseen_private_message(private_message.id)
+
+          expect(sidebar).to have_my_messages_link_without_unread_icon
         end
       end
-    end
-
-    it "hides the panel header in the main sidebar" do
-      visit("/latest")
-      expect(sidebar).to be_visible
-      expect(sidebar).to have_no_panel_header
     end
   end
 

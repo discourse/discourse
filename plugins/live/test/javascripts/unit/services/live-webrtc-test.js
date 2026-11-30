@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 import { setPeerTimingForTesting } from "discourse/plugins/live/discourse/lib/live/peer-manager";
 
 // Park the service's wall-clock timers far outside any test's window so a
@@ -99,6 +100,7 @@ class LiveRoomsStub extends Service {
 }
 
 class ToastsStub extends Service {
+  defaults = [];
   errors = [];
 
   error(options) {
@@ -106,7 +108,10 @@ class ToastsStub extends Service {
   }
 
   success() {}
-  default() {}
+
+  default(options) {
+    this.defaults.push(options);
+  }
 }
 
 class FakeRTCPeerConnection {
@@ -127,6 +132,11 @@ class FakeRTCPeerConnection {
   constructor() {
     FakeRTCPeerConnection.created++;
     FakeRTCPeerConnection.instances.push(this);
+  }
+
+  createDataChannel() {
+    this.fileChannel = { readyState: "open", close() {} };
+    return this.fileChannel;
   }
 
   addTrack(track) {
@@ -555,6 +565,7 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
 
   hooks.afterEach(function () {
     this.subject?.leave({ id: 1 }, { keepLocalStream: true });
+    this.subject.site.live_file_transfers_available = false;
     this.keyValueStore.remove(this.cameraPreferenceKey);
 
     setPeerTimingForTesting(null);
@@ -562,6 +573,299 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     globalThis.RTCIceCandidate = this.originalRTCIceCandidate;
     globalThis.RTCSessionDescription = this.originalRTCSessionDescription;
     globalThis.MediaStream = this.originalMediaStream;
+  });
+
+  test("notifies call participants when the private chat is disconnected", async function (assert) {
+    await this.subject.join(this.room);
+    const toasts = this.owner.lookup("service:toasts");
+
+    this.rooms.emit(this.room.id, { type: "chat_disabled" });
+    await waitUntil(() => toasts.defaults.length === 1);
+
+    assert.strictEqual(
+      toasts.defaults[0].data.message,
+      i18n("live.chat.disabled_for_group_call"),
+      "explains why chat disappeared and that DMs remain private"
+    );
+
+    this.subject.leave(this.room, { keepLocalStream: true });
+    this.rooms.emit(this.room.id, { type: "chat_disabled" });
+    await wait(0);
+
+    assert.strictEqual(
+      toasts.defaults.length,
+      1,
+      "participants who have left the call receive no further notice"
+    );
+  });
+
+  test("a quick rejoin survives the previous leave's deferred teardown", async function (assert) {
+    await this.subject.join(this.room);
+    this.subject.leave(this.room);
+    await this.subject.join(this.room);
+    await wait(600);
+
+    const toasts = this.owner.lookup("service:toasts");
+    this.rooms.emit(this.room.id, { type: "chat_disabled" });
+    await waitUntil(() => toasts.defaults.length === 1).catch(() => {});
+    assert.strictEqual(toasts.defaults.length, 1, "keeps the room handler");
+  });
+
+  test("file transfer size follows the current site setting in binary MiB", function (assert) {
+    this.subject.siteSettings.live_file_transfer_max_size_mb = 256;
+    assert.strictEqual(
+      this.subject.maxFileTransferSize,
+      256 * 1024 * 1024,
+      "custom maximum is in bytes"
+    );
+    this.subject.siteSettings.live_file_transfer_max_size_mb = 1;
+    assert.strictEqual(
+      this.subject.maxFileTransferSize,
+      1024 * 1024,
+      "getter is not a cached startup value"
+    );
+    this.subject.siteSettings.live_file_transfer_max_size_mb = NaN;
+    assert.strictEqual(
+      this.subject.maxFileTransferSize,
+      100 * 1024 * 1024,
+      "invalid settings use the safe default"
+    );
+  });
+
+  test("file transfer API requires enabled setting, active room and remote participant", async function (assert) {
+    this.subject.site.live_file_transfers_available = false;
+    assert.false(this.subject.canSendFile(1, 2));
+    assert.throws(() => this.subject.sendFile(1, 2, new File(["x"], "x.txt")));
+    this.subject.site.live_file_transfers_available = true;
+    assert.false(this.subject.canSendFile(1, 2), "not joined");
+    await this.subject.join(this.room);
+    assert.false(this.subject.canSendFile(1, this.currentUser.id), "not self");
+    assert.false(
+      this.subject.canSendFile(1, 9999),
+      "not an active participant"
+    );
+    assert.false(
+      this.subject.canSendFile(1, 2),
+      "recipient cannot initiate without permission"
+    );
+    this.currentUser.live_can_send_files = true;
+    assert.true(
+      this.subject.canSendFile(1, 2),
+      "recipient need not have sender permission"
+    );
+    const self = this.rooms
+      .roomById(1)
+      .active_participants.find((user) => user.id === this.currentUser.id);
+    self.can_send_files = false;
+    assert.false(
+      this.subject.canSendFile(1, 2),
+      "a later roster revokes a stale page-load permission"
+    );
+    self.can_send_files = true;
+    const id = this.subject.sendFile(1, 2, new File(["x"], "x.txt"));
+    assert.strictEqual(
+      this.subject.fileTransfers[0].status,
+      "failed",
+      "fake channel cannot send"
+    );
+    this.subject.dismissFileTransfer(id);
+    assert.deepEqual(this.subject.fileTransfers, []);
+    this.subject.leave(this.room, { keepLocalStream: true });
+    assert.false(this.subject.canSendFile(1, 2));
+  });
+
+  test("incoming files require attested sender permission, not recipient group membership", async function (assert) {
+    this.subject.site.live_file_transfers_available = true;
+    this.currentUser.live_can_send_files = false;
+    await this.subject.join(this.room);
+    assert.false(
+      this.subject.canReceiveFile(1, 2),
+      "missing attestation fails closed"
+    );
+    const peer = this.rooms
+      .roomById(1)
+      .active_participants.find((user) => user.id === 2);
+    peer.can_send_files = true;
+    assert.true(
+      this.subject.canReceiveFile(1, 2),
+      "non-sender recipient may receive"
+    );
+    assert.false(this.subject.canSendFile(1, 2));
+    peer.can_send_files = false;
+    assert.false(
+      this.subject.canReceiveFile(1, 2),
+      "unprivileged sender rejected"
+    );
+    peer.can_send_files = true;
+    this.subject.site.live_file_transfers_available = false;
+    assert.false(
+      this.subject.canReceiveFile(1, 2),
+      "empty setting disables incoming too"
+    );
+    this.currentUser.live_can_send_files = true;
+    assert.false(
+      this.subject.canSendFile(1, 2),
+      "empty setting disables outgoing too"
+    );
+    this.subject.site.live_file_transfers_available = true;
+    this.subject.leave(this.room, { keepLocalStream: true });
+    assert.false(this.subject.canReceiveFile(1, 2), "must remain joined");
+  });
+
+  test("the real transfer manager rechecks sender permission before sending accepted bytes", async function (assert) {
+    this.subject.site.live_file_transfers_available = true;
+    this.currentUser.live_can_send_files = true;
+    await this.subject.join(this.room);
+    const channel = FakeRTCPeerConnection.instances.find(
+      (pc) => pc.fileChannel
+    )?.fileChannel;
+    const sent = [];
+    channel.send = (data) => sent.push(data);
+    const id = this.subject.sendFile(1, 2, new File(["secret"], "test.txt"));
+    this.currentUser.live_can_send_files = false;
+    channel.onmessage({ data: JSON.stringify({ type: "accept", id }) });
+    await waitUntil(() => this.subject.fileTransfers[0].status === "cancelled");
+    assert.true(
+      sent.every((data) => typeof data === "string"),
+      "revoked sender never transmits file bytes"
+    );
+  });
+
+  test("file types follow the sender's authorized extensions on both ends", async function (assert) {
+    const settings = this.subject.siteSettings;
+    const original = {
+      authorized_extensions: settings.authorized_extensions,
+      authorized_extensions_for_staff: settings.authorized_extensions_for_staff,
+    };
+    const { admin, moderator } = this.currentUser;
+    const setStaff = (staff) =>
+      this.currentUser.setProperties({ admin: staff, moderator: false });
+    settings.authorized_extensions = "txt";
+    settings.authorized_extensions_for_staff = "zip";
+    try {
+      this.subject.site.live_file_transfers_available = true;
+      this.currentUser.live_can_send_files = true;
+      setStaff(false);
+      assert.true(this.subject.canSendFileType("notes.txt"));
+      assert.false(this.subject.canSendFileType("archive.zip"));
+      setStaff(true);
+      assert.true(
+        this.subject.canSendFileType("archive.zip"),
+        "staff may send staff extensions"
+      );
+      setStaff(false);
+
+      await this.subject.join(this.room);
+      const channel = FakeRTCPeerConnection.instances.find(
+        (pc) => pc.fileChannel
+      )?.fileChannel;
+      channel.send = () => {};
+      const peer = this.rooms
+        .roomById(1)
+        .active_participants.find((user) => user.id === 2);
+      peer.can_send_files = true;
+      const offer = (id) =>
+        channel.onmessage({
+          data: JSON.stringify({
+            type: "offer",
+            id,
+            name: "a.zip",
+            size: 1,
+            chunkSize: 65500,
+          }),
+        });
+
+      offer("55555555-5555-4555-8555-555555555555");
+      assert.deepEqual(
+        this.subject.fileTransfers,
+        [],
+        "non-staff sender cannot offer staff extensions"
+      );
+      peer.can_send_staff_file_types = true;
+      offer("66666666-6666-4666-8666-666666666666");
+      assert.strictEqual(
+        this.subject.fileTransfers[0]?.status,
+        "pending",
+        "a non-staff recipient accepts staff extensions from staff senders"
+      );
+    } finally {
+      Object.assign(settings, original);
+      this.currentUser.setProperties({ admin, moderator });
+    }
+  });
+
+  test("hides file sending when no extensions are authorized", async function (assert) {
+    const settings = this.subject.siteSettings;
+    const original = {
+      authorized_extensions: settings.authorized_extensions,
+      authorized_extensions_for_staff: settings.authorized_extensions_for_staff,
+    };
+    try {
+      this.subject.site.live_file_transfers_available = true;
+      this.currentUser.live_can_send_files = true;
+      await this.subject.join(this.room);
+      assert.true(this.subject.canSendFile(1, 2));
+      settings.authorized_extensions = "";
+      settings.authorized_extensions_for_staff = "";
+      assert.false(this.subject.canSendFile(1, 2));
+    } finally {
+      Object.assign(settings, original);
+    }
+  });
+
+  test("the real transfer manager rejects unprivileged incoming offers but allows non-sender recipients", async function (assert) {
+    this.subject.site.live_file_transfers_available = true;
+    this.currentUser.live_can_send_files = false;
+    await this.subject.join(this.room);
+    const channel = FakeRTCPeerConnection.instances.find(
+      (pc) => pc.fileChannel
+    )?.fileChannel;
+    assert.true(!!channel?.onmessage, "real manager owns the RTC channel");
+    // Permit protocol rejects without changing the existing fake-channel send failure tests.
+    channel.send = () => {};
+    const offer = (id) =>
+      channel.onmessage({
+        data: JSON.stringify({
+          type: "offer",
+          id,
+          name: "test.txt",
+          size: 1,
+          chunkSize: 65500,
+        }),
+      });
+    offer("11111111-1111-4111-8111-111111111111");
+    assert.deepEqual(
+      this.subject.fileTransfers,
+      [],
+      "missing sender attestation rejects offer"
+    );
+    const peer = this.rooms
+      .roomById(1)
+      .active_participants.find((user) => user.id === 2);
+    peer.can_send_files = true;
+    offer("22222222-2222-4222-8222-222222222222");
+    assert.strictEqual(
+      this.subject.fileTransfers[0]?.status,
+      "pending",
+      "recipient outside sender groups may receive"
+    );
+    this.subject.rejectFileTransfer(this.subject.fileTransfers[0].id);
+    this.subject.dismissFileTransfer(this.subject.fileTransfers[0].id);
+    peer.can_send_files = false;
+    offer("33333333-3333-4333-8333-333333333333");
+    assert.deepEqual(
+      this.subject.fileTransfers,
+      [],
+      "explicitly unauthorized sender rejected"
+    );
+    peer.can_send_files = true;
+    this.subject.site.live_file_transfers_available = false;
+    offer("44444444-4444-4444-8444-444444444444");
+    assert.deepEqual(
+      this.subject.fileTransfers,
+      [],
+      "empty groups disables incoming at manager boundary"
+    );
   });
 
   test("ICE configuration defaults to no servers and policy 'all' before any join", function (assert) {
@@ -3589,6 +3893,337 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     } finally {
       audioEnvironment.restore();
       localStorage.removeItem("voice_audio_input_device");
+    }
+  });
+
+  test("stage listener joins muted, ignores toggleMute, and undeafening never sends muted=false", async function (assert) {
+    const muteRequests = [];
+    const stageRoom = {
+      id: 42,
+      slug: "stage-test",
+      name: "Stage Test",
+      room_type: "stage",
+      public: true,
+      active_participants: [
+        {
+          id: this.currentUser.id,
+          username: this.currentUser.username,
+          role: "participant",
+          is_muted: true,
+        },
+      ],
+    };
+
+    pretender.post("/live/rooms/42/join", () =>
+      response({
+        transport: "mesh",
+        participant_session_id: "stage-session",
+        ice: { iceServers: [] },
+        room: stageRoom,
+      })
+    );
+    pretender.post("/live/rooms/42/toggle_mute", (request) => {
+      muteRequests.push(request.requestBody);
+      return response(204, {});
+    });
+    pretender.delete("/live/rooms/42/leave", () => response(204, {}));
+
+    this.owner.lookup("service:live-rooms").seedRoom(stageRoom);
+    await this.subject.join(stageRoom);
+
+    assert.false(
+      this.subject.audioEnabled,
+      "stage listener starts with audioEnabled false"
+    );
+
+    this.subject.toggleMute();
+    assert.false(
+      this.subject.audioEnabled,
+      "toggleMute is a no-op for a stage listener"
+    );
+    assert.strictEqual(
+      muteRequests.length,
+      0,
+      "toggleMute sends no server state request for a stage listener"
+    );
+
+    this.subject.toggleDeafen();
+    this.subject.toggleDeafen();
+    assert.false(this.subject.deafened, "undeafens locally");
+    assert.false(
+      this.subject.audioEnabled,
+      "undeafening does not unmute a stage listener"
+    );
+    assert.strictEqual(muteRequests.length, 2, "sends both deafen transitions");
+    assert.true(
+      muteRequests.every((body) => body.includes("muted=true")),
+      "every toggle_mute payload keeps muted=true for a stage listener"
+    );
+  });
+
+  test("joins an open mesh room muted when microphone permission is denied and allows unmuting once granted", async function (assert) {
+    assert.timeout(2000);
+
+    const rawTrack = createFakeTrack("late-raw-track");
+    const rawStream = createFakeStream("late-raw-stream", rawTrack);
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "late-processed-stream",
+        createFakeTrack("late-processed-track")
+      ),
+    });
+
+    let allowMic = false;
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (!allowMic) {
+        throw new DOMException("Permission denied", "NotAllowedError");
+      }
+      return rawStream;
+    };
+
+    const modalCalls = [];
+    const modalService = this.owner.lookup("service:modal");
+    const originalModalShow = modalService.show;
+    modalService.show = async (component) => {
+      modalCalls.push(component);
+    };
+
+    const muteRequests = [];
+    const signalRequests = [];
+    let leaveRequests = 0;
+
+    this.currentUser.id = 50;
+    this.room.room_type = "open";
+    this.room.membership = { role_name: "participant" };
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant", is_muted: false },
+      { id: 2, role: "participant", is_muted: false },
+    ];
+
+    pretender.post("/live/rooms/1/toggle_mute", (request) => {
+      muteRequests.push(request.requestBody);
+      return response(204, {});
+    });
+    pretender.post("/live/rooms/1/signal", (request) => {
+      signalRequests.push(...signalsFrom(request));
+      return response({});
+    });
+    pretender.delete("/live/rooms/1/leave", () => {
+      leaveRequests++;
+      return response(204, {});
+    });
+
+    try {
+      await this.subject.join(this.room);
+
+      assert.strictEqual(
+        leaveRequests,
+        0,
+        "does not leave the room when microphone permission is denied"
+      );
+      assert.strictEqual(
+        this.subject.connectionStateFor(1),
+        "connected",
+        "connects to the room without a microphone"
+      );
+      assert.strictEqual(this.subject.activeRoomId, 1, "sets the active room");
+      assert.strictEqual(
+        this.subject.localStream,
+        null,
+        "has no local microphone stream"
+      );
+      assert.false(this.subject.audioEnabled, "starts muted");
+      assert.strictEqual(
+        modalCalls.length,
+        0,
+        "does not block joining with the permission help modal"
+      );
+
+      const toasts = this.owner.lookup("service:toasts");
+      assert.strictEqual(
+        toasts.errors.length,
+        0,
+        "does not show an error toast on join"
+      );
+      assert.strictEqual(
+        toasts.defaults.length,
+        1,
+        "shows a non-blocking listen-only notice on join"
+      );
+      assert.strictEqual(
+        toasts.defaults[0].data.message,
+        i18n("live.room.joined_without_mic_permission")
+      );
+      assert.true(
+        muteRequests.some((body) => body.includes("muted=true")),
+        "reports muted=true to the server on join"
+      );
+
+      // Receives and plays remote speaker audio while mic-less.
+      const pc = await answerRemoteOffer(this, 2);
+      const remoteTrack = createFakeTrack("peer-2-mic");
+      pc.ontrack({
+        streams: [createFakeStream("peer-2-stream", remoteTrack)],
+        track: remoteTrack,
+      });
+      await wait(10);
+      assert.true(
+        this.subject
+          .remoteStreamsFor(1)
+          .some((stream) =>
+            stream.getTracks().some((track) => track.id === "peer-2-mic")
+          ),
+        "receives remote peer audio while joined without a mic"
+      );
+
+      // Deafen + undeafen keeps the user muted.
+      this.subject.toggleDeafen();
+      this.subject.toggleDeafen();
+      assert.false(this.subject.deafened, "undeafens locally");
+      assert.false(
+        this.subject.audioEnabled,
+        "undeafening does not unmute without a microphone"
+      );
+
+      // Clicking unmute while permission is still denied opens the help modal
+      // and leaves the peer connection and remote stream intact.
+      const pcsBeforeUnmute = FakeRTCPeerConnection.created;
+      await this.subject.toggleMute();
+      assert.strictEqual(
+        modalCalls.length,
+        1,
+        "opens the permission help modal when explicitly unmuting while blocked"
+      );
+      assert.false(this.subject.audioEnabled, "remains muted");
+      assert.strictEqual(
+        FakeRTCPeerConnection.created,
+        pcsBeforeUnmute,
+        "does not tear down peers when unmute capture fails"
+      );
+      assert.true(
+        this.subject
+          .remoteStreamsFor(1)
+          .some((stream) =>
+            stream.getTracks().some((track) => track.id === "peer-2-mic")
+          ),
+        "keeps remote peer audio playing after a failed unmute attempt"
+      );
+
+      // Once permission is granted, clicking unmute captures the mic and
+      // sends it over the existing connection, which keeps its data channel.
+      allowMic = true;
+      muteRequests.length = 0;
+      signalRequests.length = 0;
+
+      await this.subject.toggleMute();
+
+      assert.true(this.subject.audioEnabled, "unmutes once the mic is granted");
+      assert.notStrictEqual(
+        this.subject.localStream,
+        null,
+        "stores the newly acquired microphone stream"
+      );
+      assert.strictEqual(
+        FakeRTCPeerConnection.created,
+        pcsBeforeUnmute,
+        "keeps the existing peer connection"
+      );
+      assert.false(
+        signalRequests.some((s) => s.type === "offer"),
+        "does not renegotiate"
+      );
+      assert.strictEqual(
+        pc.transceivers[0].sender.track,
+        this.subject.localStream.getAudioTracks()[0],
+        "attaches the microphone to the idle microphone sender"
+      );
+      assert.true(
+        muteRequests.some((body) => body.includes("muted=false")),
+        "broadcasts muted=false to the server"
+      );
+    } finally {
+      modalService.show = originalModalShow;
+      audioEnvironment.restore();
+    }
+  });
+
+  test("joins an open mesh room muted when no microphone device is available", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream(
+      "unused-raw",
+      createFakeTrack("unused-raw-track")
+    );
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "unused-proc",
+        createFakeTrack("unused-proc-track")
+      ),
+    });
+
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Requested device not found", "NotFoundError");
+    };
+
+    const modalCalls = [];
+    const modalService = this.owner.lookup("service:modal");
+    const originalModalShow = modalService.show;
+    modalService.show = async (component) => {
+      modalCalls.push(component);
+    };
+
+    this.room.room_type = "open";
+    this.room.membership = { role_name: "participant" };
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant", is_muted: false },
+      { id: 2, role: "participant", is_muted: false },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+
+      assert.strictEqual(
+        this.subject.connectionStateFor(1),
+        "connected",
+        "joins the room even when no microphone hardware exists"
+      );
+      assert.false(this.subject.audioEnabled, "starts muted");
+
+      const toasts = this.owner.lookup("service:toasts");
+      assert.strictEqual(
+        toasts.defaults[0]?.data?.message,
+        i18n("live.room.joined_without_mic"),
+        "shows the missing-microphone listen-only notice"
+      );
+      assert.strictEqual(
+        toasts.errors.length,
+        0,
+        "does not show an error toast on join"
+      );
+
+      // Explicitly unmuting without hardware shows the mic_unavailable error
+      // toast without leaving the room.
+      await this.subject.toggleMute();
+      assert.strictEqual(
+        modalCalls.length,
+        0,
+        "does not show the permission modal for missing hardware"
+      );
+      assert.strictEqual(
+        toasts.errors[0]?.data?.message,
+        i18n("live.room.mic_unavailable"),
+        "explains that no microphone could be accessed on explicit unmute"
+      );
+      assert.strictEqual(
+        this.subject.connectionStateFor(1),
+        "connected",
+        "stays connected to the room"
+      );
+    } finally {
+      modalService.show = originalModalShow;
+      audioEnvironment.restore();
     }
   });
 });

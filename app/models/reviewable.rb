@@ -72,8 +72,6 @@ class Reviewable < ActiveRecord::Base
     types.select(&:approval_style?)
   end
 
-  # Whether the reviewer sees approval-style questions framed so "Yes" confirms
-  # a problem, matching flag-style ones.
   def self.consistent_answers_for?(guardian)
     !!guardian.user&.upcoming_change_enabled?(:review_queue_consistent_answers)
   end
@@ -592,24 +590,27 @@ class Reviewable < ActiveRecord::Base
           )
           .includes(reviewable_scores: { user: :user_stat, meta_topic: :posts })
           .includes(reviewable_notes: { user: :user_stat })
+      result = DiscoursePluginRegistry.apply_modifier(:reviewable_preload_relation, result, user)
     end
     return result if user.admin?
 
     group_ids =
       SiteSetting.enable_category_group_moderation? ? user.group_users.pluck(:group_id) : []
 
+    result = result.where(<<~SQL, moderator: user.moderator?, group_ids: group_ids)
+      (reviewables.reviewable_by_moderator AND :moderator) OR EXISTS (
+        SELECT 1
+        FROM category_moderation_groups
+        WHERE category_moderation_groups.category_id = reviewables.category_id
+          AND category_moderation_groups.group_id IN (:group_ids)
+      )
+    SQL
+
     result =
-      result
-        .left_joins(category: :category_moderation_groups)
-        .where(
-          "(reviewables.reviewable_by_moderator AND :moderator) OR (category_moderation_groups.group_id IN (:group_ids))",
-          moderator: user.moderator?,
-          group_ids: group_ids,
-        )
-        .where(
-          "reviewables.category_id IS NULL OR reviewables.category_id IN (?)",
-          user.guardian.allowed_category_ids,
-        )
+      result.where(
+        "reviewables.category_id IS NULL OR reviewables.category_id IN (?)",
+        user.guardian.allowed_category_ids,
+      )
 
     result = exclude_private_messages_hidden_from(result, user)
     visible_target =
@@ -989,6 +990,7 @@ class Reviewable < ActiveRecord::Base
       a.description = "reviewables.actions.reject_user.delete.description"
       a.require_reject_reason = require_reject_reason
       if confirmable
+        a.confirm_title = "reviewables.actions.reject_user.delete.confirm_title"
         a.confirm_message = "reviewables.actions.reject_user.delete.confirm"
         a.confirm_message_args = { username: username }
         a.confirm_destructive = true
@@ -1001,6 +1003,7 @@ class Reviewable < ActiveRecord::Base
       a.require_reject_reason = require_reject_reason
       a.description = "reviewables.actions.reject_user.block.description"
       if confirmable
+        a.confirm_title = "reviewables.actions.reject_user.block.confirm_title"
         a.confirm_message = "reviewables.actions.reject_user.block.confirm"
         a.confirm_message_args = { username: username }
         a.confirm_destructive = true

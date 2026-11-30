@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
 describe "Edit AI post image captions" do
-  fab!(:admin)
+  fab!(:admin) { Fabricate(:admin, composition_mode: UserOption.composition_mode_types[:markdown]) }
   fab!(:first_cat_upload) { create_image_upload("100x100.jpg", "first-cat.jpg") }
   fab!(:second_cat_upload) do
     create_image_upload("An image of discobot in action.png", "second-cat.png")
   end
-  fab!(:dog_upload) { create_image_upload("1x1.jpg", "dog.jpg") }
+
+  fab!(:caption_model) { Fabricate(:fake_model, vision_enabled: true) }
 
   fab!(:cat_topic) { Fabricate(:topic, title: "A topic about cats", user: admin, locale: "en") }
-  fab!(:other_topic) { Fabricate(:topic, title: "A topic about dogs", user: admin, locale: "en") }
 
   fab!(:first_post) do
     Fabricate(
@@ -19,7 +19,7 @@ describe "Edit AI post image captions" do
       post_number: 1,
       locale: "en",
       raw: "No image in this post",
-    )
+    ).tap { |post| prepare_post(post) }
   end
 
   fab!(:second_post) do
@@ -33,7 +33,7 @@ describe "Edit AI post image captions" do
         "Two cats here\n\n" \
           "![first cat|200x200](#{first_cat_upload.short_url})\n\n" \
           "![second cat|200x200](#{second_cat_upload.short_url})",
-    )
+    ).tap { |post| prepare_post(post, image_upload: first_cat_upload) }
   end
 
   fab!(:third_post) do
@@ -44,17 +44,7 @@ describe "Edit AI post image captions" do
       post_number: 3,
       locale: "en",
       raw: "The same second cat\n\n![second cat again|200x200](#{second_cat_upload.short_url})",
-    )
-  end
-
-  fab!(:other_post) do
-    Fabricate(
-      :post,
-      topic: other_topic,
-      user: admin,
-      locale: "en",
-      raw: "A dog post\n\n![dog|200x200](#{dog_upload.short_url})",
-    )
+    ).tap { |post| prepare_post(post, image_upload: second_cat_upload) }
   end
 
   let(:topic_page) { PageObjects::Pages::Topic.new }
@@ -65,30 +55,21 @@ describe "Edit AI post image captions" do
 
   let(:first_cat_caption) { "An old caption for the first cat" }
   let(:second_cat_caption) { "An old caption for the shared second cat" }
-  let(:dog_caption) { "An old caption for the dog" }
   let(:edited_second_cat_caption) { "An edited caption for only the second post cat" }
   let(:japanese_first_cat_caption) { "一匹目の猫の古い説明" }
   let(:japanese_second_cat_caption) { "共有された二匹目の猫の古い説明" }
 
-  around { |example| Jobs.with_immediate_jobs { example.run } }
-
   before do
     enable_current_plugin
     SiteSetting.default_locale = "en"
+    SiteSetting.content_localization_enabled = false
     configure_valid_caption_agent
     SiteSetting.ai_post_image_captions_enabled = true
     SearchIndexer.enable
-
-    prepare_post(first_post)
-    prepare_post(second_post, image_upload: first_cat_upload)
-    prepare_post(third_post, image_upload: second_cat_upload)
-    prepare_post(other_post, image_upload: dog_upload)
+    Jobs.run_immediately!
   end
 
-  after { SearchIndexer.disable }
-
   it "lets the user edit one reused cat caption", :aggregate_failures do
-    SiteSetting.content_localization_enabled = false
     seed_english_descriptions
 
     sign_in(admin)
@@ -100,13 +81,11 @@ describe "Edit AI post image captions" do
     expect(captions).to have_image_caption(second_post, image: 2, description: second_cat_caption)
     expect(captions).to have_image_caption(third_post, image: 1, description: second_cat_caption)
 
-    topic_page.expand_post_actions(second_post)
-    topic_page.click_post_action_button(second_post, :edit)
-    expect(composer).to be_opened
-    expect(captions).to have_editor_button_count(count: 2)
+    edit_post_in_composer
+    expect(composer).to have_markdown_editor_active
+    expect(captions).to have_preview_caption_buttons(count: 2)
 
-    captions.edit_preview_image_caption(image: 2, description: edited_second_cat_caption)
-    process_description_cooked(post_id: second_post.id, locale: "en")
+    captions.edit_preview_image_caption(alt: "second cat", description: edited_second_cat_caption)
     composer.close
     expect(composer).to be_closed
 
@@ -118,6 +97,81 @@ describe "Edit AI post image captions" do
       description: edited_second_cat_caption,
     )
     expect(captions).to have_image_caption(third_post, image: 1, description: second_cat_caption)
+  end
+
+  it "keeps rich-text alt edits in the draft and saves AI edits separately" do
+    seed_english_descriptions
+    admin.user_option.update!(composition_mode: UserOption.composition_mode_types[:rich])
+    sign_in(admin)
+    topic_page.visit_topic(cat_topic)
+    edit_post_in_composer
+    expect(composer).to have_rich_editor_active
+
+    captions.select_rich_image(alt: "second cat", upload: second_cat_upload)
+    expect(captions).to have_rich_image_toolbar
+    captions.zoom_out_rich_image
+    expect(captions).to have_rich_image(alt: "second cat", scale: 75)
+    captions.open_rich_image_descriptions(alt: "second cat")
+    expect(captions).to have_descriptions(alt: "second cat", description: second_cat_caption)
+    captions.fill_in_alt_text("A new second cat alt text")
+    captions.fill_in_description(edited_second_cat_caption)
+    captions.apply_descriptions
+
+    expect(captions).to have_rich_image(alt: "A new second cat alt text")
+    expect(captions).to have_post_image_with_alt(second_post, alt: "second cat")
+
+    captions.open_rich_image_descriptions(alt: "A new second cat alt text")
+    expect(captions).to have_descriptions(description: edited_second_cat_caption)
+    captions.cancel_descriptions
+
+    composer.submit
+    expect(composer).to be_closed
+    topic_page.visit_topic(cat_topic)
+    expect(captions).to have_post_image_with_alt(second_post, alt: "A new second cat alt text")
+    expect(captions).to have_image_caption(
+      second_post,
+      image: 2,
+      description: edited_second_cat_caption,
+    )
+  end
+
+  it "explains the pending state and keeps Markdown resize and remove actions inline" do
+    sign_in(admin)
+    topic_page.visit_topic(cat_topic)
+    edit_post_in_composer
+    expect(composer).to have_markdown_editor_active
+
+    composer.toggle_rich_editor
+    expect(captions).to have_rich_image(alt: "first cat")
+    composer.toggle_rich_editor
+
+    expect(captions).to have_preview_image_controls(alt: "first cat")
+    captions.open_preview_image_descriptions(alt: "first cat")
+    expect(captions).to have_pending_description
+    captions.fill_in_alt_text("Draft cat description")
+    captions.apply_descriptions
+
+    expect(captions).to have_preview_image(alt: "Draft cat description")
+    captions.resize_preview_image(alt: "Draft cat description", scale: 75)
+    expect(captions).to have_preview_image(alt: "Draft cat description", scale: 75)
+
+    captions.remove_preview_image(alt: "Draft cat description")
+    expect(captions).to have_no_preview_image(alt: "Draft cat description")
+    expect(captions).to have_preview_image(alt: "second cat")
+  end
+
+  it "keeps the original controls in both editors when AI captions are disabled" do
+    SiteSetting.ai_post_image_captions_enabled = false
+    sign_in(admin)
+    topic_page.visit_topic(cat_topic)
+    edit_post_in_composer
+    expect(composer).to have_markdown_editor_active
+
+    expect(captions).to have_original_preview_alt_text_controls(count: 2)
+
+    composer.toggle_rich_editor
+    captions.select_rich_image(alt: "first cat", upload: first_cat_upload)
+    expect(captions).to have_original_rich_image_controls(alt: "first cat")
   end
 
   it "shows locale-specific captions and original-locale fallback", :aggregate_failures do
@@ -180,21 +234,35 @@ describe "Edit AI post image captions" do
 
     translation_preview.click_translation_tab
     expect(translation_preview).to have_rendered_preview_image(alt: "二匹目の猫")
-    expect(captions).to have_editor_button_count(count: 2)
+    expect(captions).to have_preview_caption_buttons(count: 2, translated: true)
 
-    captions.edit_preview_image_caption(image: 2, description: "翻訳された二匹目の猫だけの新しい説明")
-    process_description_cooked(post_id: second_post.id, locale: "ja")
+    edited_japanese_caption = "翻訳された二匹目の猫だけの新しい説明"
+    captions.edit_preview_image_caption(
+      alt: "二匹目の猫",
+      description: edited_japanese_caption,
+      translated: true,
+    )
     composer.close
     expect(composer).to be_closed
 
     topic_page.visit_topic(cat_topic)
 
-    expect(captions).to have_image_caption(second_post, image: 2, description: "翻訳された二匹目の猫だけの新しい説明")
+    expect(captions).to have_image_caption(
+      second_post,
+      image: 2,
+      description: edited_japanese_caption,
+    )
 
     admin.user_option.update!(automatically_translate: false)
     topic_page.visit_topic(cat_topic)
 
     expect(captions).to have_image_caption(second_post, image: 2, description: second_cat_caption)
+  end
+
+  def edit_post_in_composer
+    topic_page.expand_post_actions(second_post)
+    topic_page.click_post_action_button(second_post, :edit)
+    expect(composer).to be_opened
   end
 
   def create_image_upload(filename, original_filename)
@@ -215,23 +283,20 @@ describe "Edit AI post image captions" do
   end
 
   def configure_valid_caption_agent
-    llm_model = assign_fake_provider_to(:ai_default_llm_model)
-    llm_model.update!(vision_enabled: true)
+    SiteSetting.ai_default_llm_model = caption_model.id
     caption_agent =
       AiAgent.find_by(id: SiteSetting.ai_image_caption_agent.to_i) ||
         Fabricate(:ai_agent, id: SiteSetting.ai_image_caption_agent.to_i)
-    caption_agent.update!(enabled: true, vision_enabled: true, default_llm_id: llm_model.id)
+    caption_agent.update!(enabled: true, vision_enabled: true, default_llm_id: caption_model.id)
   end
 
   def seed_english_descriptions
     seed_image_caption(second_post, first_cat_upload, first_cat_caption)
     seed_image_caption(second_post, second_cat_upload, second_cat_caption)
     seed_image_caption(third_post, second_cat_upload, second_cat_caption)
-    seed_image_caption(other_post, dog_upload, dog_caption)
 
     process_description_cooked(post_id: second_post.id, locale: "en")
     process_description_cooked(post_id: third_post.id, locale: "en")
-    process_description_cooked(post_id: other_post.id, locale: "en")
   end
 
   def seed_image_caption(post, upload, description, locale: "en")

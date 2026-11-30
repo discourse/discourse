@@ -2,6 +2,7 @@
 
 RSpec.describe "AI Composer helper" do
   fab!(:user) { Fabricate(:admin, refresh_auto_groups: true) }
+  fab!(:fake_model)
   fab!(:non_member_group, :group)
   fab!(:embedding_definition)
 
@@ -11,10 +12,8 @@ RSpec.describe "AI Composer helper" do
 
   before do
     enable_current_plugin
-    Group.find_by(id: Group::AUTO_GROUPS[:admins]).add(user)
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = fake_model.id
     SiteSetting.ai_helper_custom_prompt_agent = custom_prompts_agent.id
-    DiscourseAi::AiHelper::Assistant.clear_prompt_cache!
     SiteSetting.ai_helper_enabled = true
     DiscourseAi::AiHelper::Assistant.clear_prompt_cache!
     Jobs.run_immediately!
@@ -56,49 +55,29 @@ RSpec.describe "AI Composer helper" do
   end
 
   context "when triggering composer AI helper" do
-    it "shows the context menu when clicking the AI button in the composer toolbar" do
-      trigger_composer_helper(input)
-      expect(ai_helper_menu).to have_context_menu
-    end
-
     it "shows a toast error when clicking the AI button without content" do
       trigger_composer_helper("")
       expect(ai_helper_menu).to have_no_context_menu
       expect(toasts).to have_error(I18n.t("js.discourse_ai.ai_helper.no_content_error"))
     end
 
-    it "shows prompt options in menu when AI button is clicked" do
-      trigger_composer_helper(input)
-      expect(ai_helper_menu).to be_showing_options
-    end
-
     context "when using custom prompt" do
-      let(:mode) { DiscourseAi::AiHelper::Assistant::CUSTOM_PROMPT }
-
       let(:custom_prompt_input) { "Translate to French" }
       let(:custom_prompt_response) { "La pluie en Espagne reste principalement dans l'avion." }
 
-      it "shows custom prompt option" do
+      it "offers prompt options and lets the author submit a custom prompt" do
         trigger_composer_helper(input)
+        expect(ai_helper_menu).to have_context_menu
+        expect(ai_helper_menu).to be_showing_options
         expect(ai_helper_menu).to have_custom_prompt
-      end
-
-      it "enables the custom prompt button when input is filled" do
-        trigger_composer_helper(input)
         expect(ai_helper_menu).to have_custom_prompt_button_disabled
         ai_helper_menu.fill_custom_prompt(custom_prompt_input)
         expect(ai_helper_menu).to have_custom_prompt_button_enabled
-      end
-
-      it "replaces the composed message with AI generated content" do
-        trigger_composer_helper(input)
-        ai_helper_menu.fill_custom_prompt(custom_prompt_input)
 
         DiscourseAi::Completions::Llm.with_prepared_responses([custom_prompt_response]) do
           ai_helper_menu.click_custom_prompt_button
           diff_modal.confirm_changes
-          wait_for { composer.composer_input.value == custom_prompt_response }
-          expect(composer.composer_input.value).to eq(custom_prompt_response)
+          expect(composer).to have_value(custom_prompt_response)
         end
       end
     end
@@ -110,6 +89,7 @@ RSpec.describe "AI Composer helper" do
 
       it "does not show custom prompt option" do
         trigger_composer_helper(input)
+        expect(ai_helper_menu).to have_context_menu
         expect(ai_helper_menu).to have_no_custom_prompt
       end
     end
@@ -119,30 +99,7 @@ RSpec.describe "AI Composer helper" do
 
       let(:spanish_input) { "La lluvia en España se queda principalmente en el avión." }
 
-      it "replaces the composed message with AI generated content" do
-        trigger_composer_helper(spanish_input)
-
-        DiscourseAi::Completions::Llm.with_prepared_responses([input]) do
-          ai_helper_menu.select_helper_model(mode)
-          diff_modal.confirm_changes
-          wait_for { composer.composer_input.value == input }
-          expect(composer.composer_input.value).to eq(input)
-        end
-      end
-
-      it "reverts results when Ctrl/Cmd + Z is pressed on the keyboard" do
-        trigger_composer_helper(spanish_input)
-
-        DiscourseAi::Completions::Llm.with_prepared_responses([input]) do
-          ai_helper_menu.select_helper_model(mode)
-          diff_modal.confirm_changes
-          wait_for { composer.composer_input.value == input }
-          ai_helper_menu.press_undo_keys
-          expect(composer.composer_input.value).to eq(spanish_input)
-        end
-      end
-
-      it "shows the changes in a modal" do
+      it "previews the translation, applies it on confirmation, and supports keyboard undo" do
         trigger_composer_helper(spanish_input)
 
         DiscourseAi::Completions::Llm.with_prepared_responses([input]) do
@@ -155,6 +112,10 @@ RSpec.describe "AI Composer helper" do
           )
           diff_modal.confirm_changes
           expect(ai_helper_menu).to have_no_context_menu
+          expect(composer).to have_value(input)
+
+          ai_helper_menu.press_undo_keys
+          expect(composer).to have_value(spanish_input)
         end
       end
 
@@ -165,7 +126,7 @@ RSpec.describe "AI Composer helper" do
           expect(diff_modal).to be_visible
           diff_modal.discard_changes
           expect(ai_helper_menu).to have_no_context_menu
-          expect(composer.composer_input.value).to eq(spanish_input)
+          expect(composer).to have_value(spanish_input)
         end
       end
     end
@@ -181,8 +142,7 @@ RSpec.describe "AI Composer helper" do
         DiscourseAi::Completions::Llm.with_prepared_responses([proofread_text]) do
           ai_helper_menu.select_helper_model(mode)
           diff_modal.confirm_changes
-          wait_for { composer.composer_input.value == proofread_text }
-          expect(composer.composer_input.value).to eq(proofread_text)
+          expect(composer).to have_value(proofread_text)
         end
       end
 
@@ -210,8 +170,7 @@ RSpec.describe "AI Composer helper" do
           composer.toggle_rich_editor
           expect(composer).to have_no_rich_editor_active
 
-          wait_for { composer.composer_input.value == proofread_text }
-          expect(composer.composer_input.value).to eq(proofread_text)
+          expect(composer).to have_value(proofread_text)
         end
       end
 
@@ -254,58 +213,39 @@ RSpec.describe "AI Composer helper" do
       }
     end
 
-    it "opens a dropdown with title suggestions" do
-      trigger_composer_helper(input)
-      DiscourseAi::Completions::Llm.with_prepared_responses([titles]) do
-        ai_helper_menu.select_helper_model(mode)
-
-        wait_for { ai_suggestion_dropdown.has_dropdown? }
-
-        expect(ai_suggestion_dropdown).to have_dropdown
-      end
-    end
-
-    it "replaces the topic title with the selected title" do
-      trigger_composer_helper(input)
-      DiscourseAi::Completions::Llm.with_prepared_responses([titles]) do
-        ai_helper_menu.select_helper_model(mode)
-        wait_for { ai_suggestion_dropdown.has_dropdown? }
-        ai_suggestion_dropdown.select_suggestion_by_value(1)
-
-        expect(page).to have_field("reply-title", with: "Plane-Bound Delights")
-      end
-    end
-
-    it "closes the dropdown when clicking outside" do
-      trigger_composer_helper(input)
-      DiscourseAi::Completions::Llm.with_prepared_responses([titles]) do
-        ai_helper_menu.select_helper_model(mode)
-
-        wait_for { ai_suggestion_dropdown.has_dropdown? }
-
-        find(".d-editor-preview").click
-
-        expect(ai_suggestion_dropdown).to have_no_dropdown
-      end
-    end
-
-    it "only offers title suggestions when there is sufficient content in the composer" do
+    it "offers titles only for enough text and lets the author dismiss or apply suggestions" do
       trigger_composer_helper("abc")
-
       expect(ai_helper_menu).to have_context_menu
       expect(ai_helper_menu).to have_no_option(mode)
 
       ai_helper_menu.press_escape_key
       composer.fill_content(input)
       composer.click_toolbar_button("ai-helper-trigger")
-
       expect(ai_helper_menu).to have_option(mode)
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([titles, titles]) do
+        ai_helper_menu.select_helper_model(mode)
+        expect(ai_suggestion_dropdown).to have_dropdown
+        find(".d-editor-preview").click
+        expect(ai_suggestion_dropdown).to have_no_dropdown
+
+        composer.click_toolbar_button("ai-helper-trigger")
+        ai_helper_menu.select_helper_model(mode)
+        expect(ai_suggestion_dropdown).to have_dropdown
+        ai_suggestion_dropdown.select_suggestion_by_value(1)
+
+        expect(page).to have_field("reply-title", with: "Plane-Bound Delights")
+      end
     end
   end
 
-  context "when suggesting a category inline when editing a topic" do
+  context "when suggesting categories and tags inline when editing a topic" do
     let(:edit_category_chooser) do
       PageObjects::Components::SelectKit.new(".edit-category__wrapper .category-chooser")
+    end
+
+    let(:edit_tag_chooser) do
+      PageObjects::Components::SelectKit.new(".edit-tags__wrapper .mini-tag-chooser")
     end
 
     before do
@@ -340,37 +280,11 @@ RSpec.describe "AI Composer helper" do
       expect(page).to have_no_css(".edit-category__wrapper .category-chooser.is-expanded")
     end
 
-    it "does not offer a suggestion when embeddings are disabled" do
-      SiteSetting.ai_embeddings_enabled = false
-
-      topic_page.visit_topic(topic)
-      page.find(".edit-topic", visible: false).click
-
-      edit_category_chooser.expand
-
-      expect(page).to have_no_css(
-        ".edit-category__wrapper .category-chooser .select-kit-row[data-value='ai-category-suggest']",
-      )
-    end
-  end
-
-  context "when suggesting tags inline when editing a topic" do
-    let(:edit_tag_chooser) do
-      PageObjects::Components::SelectKit.new(".edit-tags__wrapper .mini-tag-chooser")
-    end
-
-    before do
-      SiteSetting.ai_embeddings_selected_model = embedding_definition.id
-      SiteSetting.ai_embeddings_enabled = true
-      stub_request(:post, embedding_definition.url).to_return(
-        status: 200,
-        body: JSON.dump([[0.0038493] * embedding_definition.dimensions]),
-      )
-    end
-
-    it "does not suggest tags that are already on the topic" do
+    it "offers only new tags and stops offering a tag once added" do
       response =
-        [cloud, feedback, review, video, music].map { |t| { id: t.id, name: t.name, count: 1 } }
+        [cloud, feedback, review, video, music].map do |tag|
+          { id: tag.id, name: tag.name, count: 1 }
+        end
       DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
 
       topic_page.visit_topic(topic)
@@ -378,21 +292,10 @@ RSpec.describe "AI Composer helper" do
 
       edit_tag_chooser.expand
       edit_tag_chooser.select_row_by_value("ai-tag-suggest")
-
       expect(edit_tag_chooser).to have_option_name(cloud.name)
       expect(edit_tag_chooser).to have_no_option_name(video.name)
       expect(edit_tag_chooser).to have_no_option_name(music.name)
-    end
 
-    it "applies a suggested tag and stops offering it once added" do
-      response = [cloud, feedback].map { |t| { id: t.id, name: t.name, count: 1 } }
-      DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
-
-      topic_page.visit_topic(topic)
-      page.find(".edit-topic", visible: false).click
-
-      edit_tag_chooser.expand
-      edit_tag_chooser.select_row_by_value("ai-tag-suggest")
       edit_tag_chooser.select_row_by_name(cloud.name)
 
       expect(edit_tag_chooser).to have_selected_choice_name(cloud.name)
@@ -400,27 +303,32 @@ RSpec.describe "AI Composer helper" do
       expect(edit_tag_chooser).to have_option_name(feedback.name)
     end
 
-    it "does not offer a suggestion when embeddings are disabled" do
+    it "offers neither category nor tag suggestions when embeddings are disabled" do
       SiteSetting.ai_embeddings_enabled = false
 
       topic_page.visit_topic(topic)
       page.find(".edit-topic", visible: false).click
 
-      edit_tag_chooser.expand
+      edit_category_chooser.expand
+      expect(edit_category_chooser).to be_expanded
+      expect(edit_category_chooser).to have_no_option_value("ai-category-suggest")
+      edit_category_chooser.collapse
 
-      expect(page).to have_no_css(
-        ".edit-tags__wrapper .mini-tag-chooser .select-kit-row[data-value='ai-tag-suggest']",
-      )
+      edit_tag_chooser.expand
+      expect(edit_tag_chooser).to be_expanded
+      expect(edit_tag_chooser).to have_no_option_value("ai-tag-suggest")
     end
   end
 
-  context "when suggesting a category inline in the composer" do
+  context "when suggesting categories and tags inline in the composer" do
+    let(:tag_chooser) { PageObjects::Components::SelectKit.new(".mini-tag-chooser") }
+
     before do
       SiteSetting.ai_embeddings_selected_model = embedding_definition.id
       SiteSetting.ai_embeddings_enabled = true
     end
 
-    it "applies the best suggestion and closes the dropdown" do
+    it "applies the best category when the composer has enough content" do
       response = [
         {
           id: category.id,
@@ -443,8 +351,13 @@ RSpec.describe "AI Composer helper" do
 
       visit("/latest")
       page.find("#create-topic").click
-      composer.fill_content(input)
+      composer.fill_content("Too short")
+      composer.category_chooser.expand
+      expect(composer.category_chooser).to be_expanded
+      expect(composer.category_chooser).to have_no_option_value("ai-category-suggest")
+      composer.category_chooser.collapse
 
+      composer.fill_content(input)
       composer.category_chooser.expand
       composer.category_chooser.select_row_by_value("ai-category-suggest")
 
@@ -452,43 +365,7 @@ RSpec.describe "AI Composer helper" do
       expect(page).to have_no_css(".category-chooser.is-expanded")
     end
 
-    it "shows a toast when no category suggestions are returned" do
-      DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:categories).returns([])
-
-      visit("/latest")
-      page.find("#create-topic").click
-      composer.fill_content(input)
-
-      composer.category_chooser.expand
-      composer.category_chooser.select_row_by_value("ai-category-suggest")
-
-      expect(toasts).to have_error(
-        I18n.t("js.discourse_ai.ai_helper.suggest_errors.no_suggestions"),
-      )
-    end
-
-    it "does not offer a suggestion without enough content" do
-      visit("/latest")
-      page.find("#create-topic").click
-      composer.fill_content("Too short")
-
-      composer.category_chooser.expand
-
-      expect(page).to have_no_css(
-        ".category-chooser .select-kit-row[data-value='ai-category-suggest']",
-      )
-    end
-  end
-
-  context "when suggesting tags inline in the composer" do
-    let(:tag_chooser) { PageObjects::Components::SelectKit.new(".mini-tag-chooser") }
-
-    before do
-      SiteSetting.ai_embeddings_selected_model = embedding_definition.id
-      SiteSetting.ai_embeddings_enabled = true
-    end
-
-    it "suggests tags and applies the selected one" do
+    it "lets the author apply a suggested tag without choosing a category first" do
       response = [{ id: cloud.id, name: cloud.name, count: 1 }]
       DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
 
@@ -503,12 +380,22 @@ RSpec.describe "AI Composer helper" do
       expect(page).to have_css(".mini-tag-chooser .formatted-selection", text: cloud.name)
     end
 
-    it "shows a toast when no tag suggestions are returned" do
+    it "shows a separate error for empty category and tag suggestions" do
+      DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:categories).returns([])
       DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns([])
 
       visit("/latest")
       page.find("#create-topic").click
       composer.fill_content(input)
+
+      composer.category_chooser.expand
+      composer.category_chooser.select_row_by_value("ai-category-suggest")
+
+      expect(toasts).to have_error(
+        I18n.t("js.discourse_ai.ai_helper.suggest_errors.no_suggestions"),
+      )
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
       tag_chooser.expand
       tag_chooser.select_row_by_value("ai-tag-suggest")
@@ -526,6 +413,7 @@ RSpec.describe "AI Composer helper" do
       visit("/latest")
       page.find("#create-topic").click
       composer.fill_content(input)
+      expect(composer).to have_visible_toolbar
       expect(page).to have_no_css(".d-editor-button-bar button.ai-helper-trigger")
     end
   end
@@ -537,6 +425,7 @@ RSpec.describe "AI Composer helper" do
       visit("/latest")
       page.find("#create-topic").click
       composer.fill_content(input)
+      expect(composer).to have_visible_toolbar
       expect(page).to have_no_css(".d-editor-button-bar button.ai-helper-trigger")
     end
   end
@@ -560,6 +449,7 @@ RSpec.describe "AI Composer helper" do
       visit("/latest")
       page.find("#create-topic").click
       composer.fill_content(input)
+      expect(composer).to have_visible_toolbar
       expect(page).to have_no_css(".d-editor-button-bar button.ai-helper-trigger")
     end
   end

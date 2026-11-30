@@ -13,6 +13,8 @@ export default class ChatChannelSubscriptionManager {
 
   @tracked channel;
 
+  #pendingThreadPreviews = new WeakMap();
+
   constructor(context, channel, { onNewMessage, onRemoveMessage } = {}) {
     setOwner(this, getOwner(context));
 
@@ -107,7 +109,12 @@ export default class ChatChannelSubscriptionManager {
     const message = ChatMessage.create(this.channel, data.chat_message);
     message.manager = this.channel.messagesManager;
     this.onNewMessage?.(message);
-    this.channel.lastMessage = message;
+    if (
+      !this.channel.lastMessage?.id ||
+      message.id > this.channel.lastMessage.id
+    ) {
+      this.channel.lastMessage = message;
+    }
   }
 
   handleStagedMessage(channel, messagesManager, data) {
@@ -164,6 +171,7 @@ export default class ChatChannelSubscriptionManager {
       message.aiLlmName = data.chat_message.ai_llm_name;
       message.blocks = data.chat_message.blocks;
       message.isAction = data.chat_message.is_action;
+      message.broadcasted = data.chat_message.broadcasted ?? false;
     }
   }
 
@@ -192,9 +200,10 @@ export default class ChatChannelSubscriptionManager {
     }
 
     if (
-      this.currentUser?.staff ||
-      this.channel.canModerate ||
-      this.currentUser?.id === targetMsg.user.id
+      !data.broadcast_removed &&
+      (this.currentUser?.staff ||
+        this.channel.canModerate ||
+        this.currentUser?.id === targetMsg.user.id)
     ) {
       targetMsg.deletedAt = data.deleted_at;
       targetMsg.deletedById = data.deleted_by_id;
@@ -250,8 +259,21 @@ export default class ChatChannelSubscriptionManager {
           thread.originalMessage.id
         );
 
-        if (channelOriginalMessage) {
+        if (!channelOriginalMessage) {
+          return;
+        }
+
+        if (channelOriginalMessage.thread?.id !== thread.id) {
           channelOriginalMessage.thread = thread;
+        }
+
+        const pending = this.#pendingThreadPreviews.get(channelOriginalMessage);
+        if (pending?.threadId === thread.id) {
+          this.#pendingThreadPreviews.delete(channelOriginalMessage);
+          this.#updateThreadPreview(
+            channelOriginalMessage.thread,
+            pending.preview
+          );
         }
       });
   }
@@ -261,14 +283,27 @@ export default class ChatChannelSubscriptionManager {
   }
 
   handleThreadOriginalMessageUpdate(data) {
-    const message = this.messagesManager.findMessage(data.original_message_id);
-    if (message?.thread) {
-      if (message.thread.preview) {
-        message.thread.preview.update(data.preview);
+    const threadId = parseInt(data.thread_id, 10);
+    const originalMessage = this.messagesManager.findMessage(
+      data.original_message_id
+    );
+    // A preview can arrive before thread_created has associated the original.
+    if (originalMessage) {
+      if (originalMessage.thread?.id === threadId) {
+        this.#pendingThreadPreviews.delete(originalMessage);
       } else {
-        message.thread.preview = ChatThreadPreview.create(data.preview);
+        this.#pendingThreadPreviews.set(originalMessage, {
+          threadId,
+          preview: data.preview,
+        });
       }
     }
+
+    this.messagesManager.messages
+      .filter((message) => message.thread?.id === threadId)
+      .forEach((message) =>
+        this.#updateThreadPreview(message.thread, data.preview)
+      );
   }
 
   handlePinMessage(data) {
@@ -302,6 +337,14 @@ export default class ChatChannelSubscriptionManager {
     }
 
     this.#syncPinnedMessagesCount(data, alreadyApplied, -1);
+  }
+
+  #updateThreadPreview(thread, preview) {
+    if (thread.preview) {
+      thread.preview.update(preview);
+    } else {
+      thread.preview = ChatThreadPreview.create(preview);
+    }
   }
 
   // assign the authoritative count (idempotent under replayed/duplicate

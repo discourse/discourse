@@ -14,6 +14,7 @@ import {
   restoreColorSchemeLinks,
 } from "discourse/admin/lib/color-scheme-manager";
 import { AUTO_GROUPS } from "discourse/lib/constants";
+import { CONCORD_THEME_ID } from "discourse/lib/theme-selector";
 import DiscourseURL from "discourse/lib/url";
 import DesignWizardService from "discourse/services/design-wizard";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -60,8 +61,6 @@ const designWizardData = () => ({
 acceptance("Design wizard - admin launch", function (needs) {
   let savedPayloads = [];
   let wizardData;
-  let importRequests;
-  let importFails;
   let docked;
 
   needs.user({
@@ -73,8 +72,6 @@ acceptance("Design wizard - admin launch", function (needs) {
   needs.hooks.beforeEach(function () {
     savedPayloads = [];
     wizardData = designWizardData();
-    importRequests = [];
-    importFails = false;
     this.originalSchemeLinks = captureColorSchemeLinks();
 
     // docking follows the viewport, which the test runner doesn't control
@@ -95,13 +92,6 @@ acceptance("Design wizard - admin launch", function (needs) {
     server.get("/admin/config/design-wizard.json", () =>
       helper.response(200, wizardData)
     );
-
-    server.post("/admin/themes/import", (request) => {
-      importRequests.push(helper.parsePostData(request.requestBody));
-      return importFails
-        ? helper.response(422, { errors: ["Unable to install theme"] })
-        : helper.response(201, { theme: { id: 42, name: "Concord" } });
-    });
 
     server.put("/admin/config/design-wizard.json", (request) => {
       savedPayloads.push(helper.parsePostData(request.requestBody));
@@ -133,9 +123,7 @@ acceptance("Design wizard - admin launch", function (needs) {
     await visit("/admin");
     await click(APPEARANCE_LAUNCH_BUTTON);
     await click(".design-wizard__next");
-    await click(
-      ".design-wizard__palette-row[data-mode='dark'] [data-pair-key='default']"
-    );
+    await click(".design-wizard__palette-card[data-pair-key='default']");
 
     const previewLinks = captureColorSchemeLinks();
     const sections = find(".design-wizard__sections");
@@ -195,9 +183,7 @@ acceptance("Design wizard - admin launch", function (needs) {
       .dom(".design-wizard__minimize")
       .isFocused("returns focus to the panel");
     assert
-      .dom(
-        ".design-wizard__palette-row[data-mode='dark'] [data-pair-key='default']"
-      )
+      .dom(".design-wizard__palette-card[data-pair-key='default']")
       .hasAria("pressed", "true", "preserves the palette selection");
     assert.strictEqual(
       find(".design-wizard__sections"),
@@ -406,7 +392,7 @@ acceptance("Design wizard - admin launch", function (needs) {
       .hasText("Choose your fonts and what members see first.");
   });
 
-  test("a single color mode uses its palette for both", async function (assert) {
+  test("offers one palette for the chosen color modes", async function (assert) {
     wizardData.themes[0].palette_pairs.push(
       {
         key: "wcag",
@@ -433,8 +419,8 @@ acceptance("Design wizard - admin launch", function (needs) {
         },
       }
     );
-    const LIGHT_ROW = ".design-wizard__palette-row[data-mode='light']";
-    const DARK_ROW = ".design-wizard__palette-row[data-mode='dark']";
+    const CARD = (key) =>
+      `.design-wizard__palette-card[data-pair-key='${key}']`;
     const MODE = (value) =>
       `.design-wizard__palette-modes input[value='${value}']`;
 
@@ -444,25 +430,36 @@ acceptance("Design wizard - admin launch", function (needs) {
 
     assert.dom(MODE("both")).isChecked("starts with both modes");
     assert
-      .dom(`${LIGHT_ROW} [data-pair-key='dracula']`)
-      .doesNotExist("a dark-only palette is not offered for light mode");
-    assert
-      .dom(LIGHT_ROW)
+      .dom(".design-wizard__palette-row")
+      .exists({ count: 1 }, "shows a single palette row")
       .hasAttribute("role", "group")
-      .hasAria("label", "Light palette", "labels the light row");
+      .hasAria("label", "Palette", "labels the row");
     assert
-      .dom(DARK_ROW)
-      .hasAria("label", "Dark palette", "labels the dark row");
+      .dom(CARD("dracula"))
+      .doesNotExist("a palette without a light pair is not offered for both");
 
-    await click(`${LIGHT_ROW} [data-pair-key='wcag']`);
-    await click(`${DARK_ROW} [data-pair-key='dracula']`);
+    await click(CARD("wcag"));
+    await click(".design-wizard__next");
+
+    assert.strictEqual(
+      savedPayloads.at(-1).light_palette_id,
+      "-3",
+      "saves the pair's light palette"
+    );
+    assert.strictEqual(
+      savedPayloads.at(-1).dark_palette_id,
+      "-10",
+      "saves the pair's dark palette"
+    );
+
+    await click(".design-wizard__back");
     await click(MODE("dark"));
 
-    assert.dom(LIGHT_ROW).doesNotExist("hides the light row");
     assert
-      .dom(`${DARK_ROW} [data-pair-key='dracula']`)
-      .hasAria("pressed", "true");
+      .dom(CARD("dracula"))
+      .exists("a dark-only palette is offered for dark only");
 
+    await click(CARD("dracula"));
     await click(".design-wizard__next");
 
     assert.strictEqual(
@@ -475,11 +472,11 @@ acceptance("Design wizard - admin launch", function (needs) {
     await click(".design-wizard__back");
     await click(MODE("light"));
 
-    assert.dom(DARK_ROW).doesNotExist("hides the dark row");
     assert
-      .dom(`${LIGHT_ROW} [data-pair-key='wcag']`)
-      .hasAria("pressed", "true", "keeps the light palette picked earlier");
+      .dom(CARD("dracula"))
+      .doesNotExist("a dark-only palette is not offered for light only");
 
+    await click(CARD("wcag"));
     await click(".design-wizard__next");
 
     assert.strictEqual(
@@ -497,8 +494,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     await click(MODE("both"));
 
     assert
-      .dom(`${DARK_ROW} [data-pair-key='dracula']`)
-      .hasAria("pressed", "true", "restores the dark palette picked earlier");
+      .dom(CARD("wcag"))
+      .hasAria("pressed", "true", "keeps the pair picked in light only");
   });
 
   test("a site using one palette for both modes is dark only", async function (assert) {
@@ -520,14 +517,14 @@ acceptance("Design wizard - admin launch", function (needs) {
     await click(".design-wizard__next");
 
     assert
-      .dom(
-        ".design-wizard__palette-row[data-mode='dark'] [data-pair-key='dracula']"
-      )
+      .dom(".design-wizard__palette-card[data-pair-key='dracula']")
       .hasAria("pressed", "true", "reflects the saved dark palette");
     assert
       .dom(".design-wizard__palette-modes input[value='dark']")
       .isChecked("the same palette in both modes is dark only");
-    assert.dom(".design-wizard__palette-row[data-mode='light']").doesNotExist();
+    assert
+      .dom(".design-wizard__palette-row")
+      .hasAttribute("data-mode", "dark", "renders the dark swatches");
   });
 
   test("a theme without a dark palette is light only", async function (assert) {
@@ -540,56 +537,72 @@ acceptance("Design wizard - admin launch", function (needs) {
     assert
       .dom(".design-wizard__palette-modes input[value='light']")
       .isChecked();
-    assert.dom(".design-wizard__palette-row[data-mode='dark']").doesNotExist();
     assert
-      .dom(
-        ".design-wizard__palette-row[data-mode='light'] [data-pair-key='default']"
-      )
+      .dom(".design-wizard__palette-row")
+      .hasAttribute("data-mode", "light", "renders the light swatches");
+    assert
+      .dom(".design-wizard__palette-card[data-pair-key='default']")
       .hasAria("pressed", "true");
   });
 
-  test("installs a remote theme before navigating to its preview", async function (assert) {
-    const remoteUrl = "https://github.com/discourse/discourse-concord-theme";
-    wizardData.themes.push({
-      id: "concord",
-      name: "Concord",
-      remote_url: remoteUrl,
-      palette_pairs: [],
+  test("follows a system color mode switch while open", async function (assert) {
+    let systemDark = false;
+    const systemDarkQuery = new EventTarget();
+    Object.defineProperty(systemDarkQuery, "matches", {
+      get: () => systemDark,
     });
-    const redirect = sinon.stub(DiscourseURL, "redirectTo");
+    const matchMedia = window.matchMedia.bind(window);
+    sinon.stub(window, "matchMedia").callsFake((query) => {
+      if (query === "(prefers-color-scheme: dark)") {
+        return systemDarkQuery;
+      }
+      if (query === "(prefers-color-scheme: light)") {
+        return { matches: !systemDark };
+      }
+      return matchMedia(query);
+    });
 
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
-    await click('[data-theme-id="concord"] input');
+    const lightLink = document.createElement("link");
+    lightLink.rel = "stylesheet";
+    lightLink.className = "light-scheme";
+    lightLink.media = "(prefers-color-scheme: light)";
+    const darkLink = document.createElement("link");
+    darkLink.rel = "stylesheet";
+    darkLink.className = "dark-scheme";
+    darkLink.media = "(prefers-color-scheme: dark)";
+    document.head.prepend(lightLink, darkLink);
 
-    assert.deepEqual(
-      importRequests,
-      [{ remote: remoteUrl }],
-      "imports the offered repository once"
-    );
-    assert.true(
-      redirect.calledWith("/?preview_theme_id=42"),
-      "previews the installed theme ID"
-    );
-    const stored = JSON.parse(
-      this.owner
-        .lookup("service:key-value-store")
-        .get("design_wizard_panel_state")
-    );
-    assert.strictEqual(
-      stored.themeId,
-      42,
-      "the installed ID survives the preview reload"
-    );
-    await click(".design-wizard__close");
+    try {
+      await visit("/admin");
+      await click(APPEARANCE_LAUNCH_BUTTON);
+      await click(".design-wizard__next");
+
+      assert
+        .dom(".design-wizard__palette-row")
+        .hasAttribute("data-mode", "light", "starts in the system's mode");
+
+      systemDark = true;
+      systemDarkQuery.dispatchEvent(new Event("change"));
+      await waitUntil(() => darkLink.media === "all");
+
+      assert
+        .dom(".design-wizard__palette-row")
+        .hasAttribute("data-mode", "dark", "switches the swatches");
+      assert.strictEqual(
+        lightLink.media,
+        "none",
+        "stops rendering the light stylesheet"
+      );
+    } finally {
+      lightLink.remove();
+      darkLink.remove();
+    }
   });
 
   test("switches to Concord's default chat homepage", async function (assert) {
-    const remoteUrl = "https://github.com/discourse/discourse-concord-theme";
     wizardData.themes.push({
-      id: "concord",
+      id: CONCORD_THEME_ID,
       name: "Concord",
-      remote_url: remoteUrl,
       default_homepage: "chat",
       palette_pairs: [],
     });
@@ -606,11 +619,11 @@ acceptance("Design wizard - admin launch", function (needs) {
 
     await visit("/admin");
     await click(APPEARANCE_LAUNCH_BUTTON);
-    await click('[data-theme-id="concord"] input');
+    await click('[data-theme-id="-3"] input');
 
     assert.true(
-      redirect.calledWith("/chat?preview_theme_id=42"),
-      "previews the installed theme on the chat homepage"
+      redirect.calledWith("/chat?preview_theme_id=-3"),
+      "previews the bundled theme on the chat homepage"
     );
     const stored = JSON.parse(
       this.owner
@@ -624,13 +637,6 @@ acceptance("Design wizard - admin launch", function (needs) {
       "uses the General channel"
     );
 
-    // the preview reload now reports the installed theme
-    wizardData.themes[1] = {
-      id: 42,
-      name: "Concord",
-      default_homepage: "chat",
-      palette_pairs: [],
-    };
     const wizard = this.owner.lookup("service:design-wizard");
     wizard.applyingTheme = false;
     await wizard.start({ resuming: true });
@@ -660,8 +666,8 @@ acceptance("Design wizard - admin launch", function (needs) {
     );
     assert.strictEqual(
       savedPayloads.at(-1).theme_id,
-      "42",
-      "saves the installed theme"
+      "-3",
+      "saves the bundled theme"
     );
     await click(".design-wizard__close");
     await click(".dialog-footer .btn-primary");
@@ -768,41 +774,6 @@ acceptance("Design wizard - admin launch", function (needs) {
     );
     await click(".design-wizard__close");
     await click(".dialog-footer .btn-primary");
-  });
-
-  test("a failed theme install restores the selection and allows retrying", async function (assert) {
-    wizardData.themes.push({
-      id: "concord",
-      name: "Concord",
-      remote_url: "https://github.com/discourse/discourse-concord-theme",
-      palette_pairs: [],
-    });
-    importFails = true;
-    const redirect = sinon.stub(DiscourseURL, "redirectTo");
-
-    await visit("/admin");
-    await click(APPEARANCE_LAUNCH_BUTTON);
-    await click('[data-theme-id="concord"] input');
-
-    assert
-      .dom(".dialog-body")
-      .includesText("Unable to install theme", "shows the installation error");
-    assert
-      .dom('[data-theme-id="-1"] input')
-      .isChecked("restores the previous selection");
-    assert
-      .dom('[data-theme-id="concord"] input')
-      .isNotDisabled("allows another attempt");
-    assert.false(redirect.called, "does not navigate to a missing theme");
-
-    await click(".dialog-footer .btn-primary");
-    importFails = false;
-    await click('[data-theme-id="concord"] input');
-    assert.true(
-      redirect.calledWith("/?preview_theme_id=42"),
-      "a successful retry opens the preview"
-    );
-    await click(".design-wizard__close");
   });
 
   test("previews and saves an additional homepage without a destination picker", async function (assert) {
