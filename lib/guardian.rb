@@ -302,6 +302,7 @@ class Guardian
   def can_delete_reviewable_queued_post?(reviewable)
     return false if reviewable.blank?
     return false if !authenticated?
+    return false if !reviewable.pending?
     return true if is_api? && is_admin?
 
     reviewable.target_created_by_id == @user.id

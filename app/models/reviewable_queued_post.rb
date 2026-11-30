@@ -84,7 +84,7 @@ class ReviewableQueuedPost < Reviewable
 
     build_approve_action(actions, consistent_answers:) if consistent_answers
 
-    build_action(actions, :delete) if guardian.can_delete?(self)
+    build_action(actions, :delete) if pending? && guardian.can_delete?(self)
   end
 
   def build_editable_fields(fields, guardian, args)
