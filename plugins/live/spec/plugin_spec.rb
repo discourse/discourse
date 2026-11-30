@@ -67,5 +67,19 @@ RSpec.describe Live do
       expect(user.reload.user_status.description).to eq("In a live room")
       expect(user.user_status.description).not_to include(room.name)
     end
+
+    it "clears Live-owned statuses when enable_user_status is re-enabled without touching manual statuses" do
+      manual_user = Fabricate(:user)
+      Live::UserStatusManager.set_live_status(user, room)
+      manual_user.set_status!("Sleeping", "zzz")
+      expect(user.reload.user_status.description).to eq("In #{room.name}")
+
+      SiteSetting.enable_user_status = false
+      room.update!(public: false)
+      SiteSetting.enable_user_status = true
+
+      expect(user.reload.user_status).to be_nil
+      expect(manual_user.reload.user_status.description).to eq("Sleeping")
+    end
   end
 end

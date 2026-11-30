@@ -236,6 +236,7 @@ after_initialize do
     end
 
     clear_all_live_statuses if name.to_sym == :live_auto_status_enabled && !new_value
+    Live::UserStatusManager.clear_owned_statuses if name.to_sym == :enable_user_status && new_value
     if %i[live_allowed_groups login_required].include?(name.to_sym)
       Live::UserStatusManager.refresh_active_room_statuses
     end

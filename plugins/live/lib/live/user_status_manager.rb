@@ -46,6 +46,21 @@ module Live
       user.clear_status!
     end
 
+    def self.clear_owned_statuses
+      owner_ids = Discourse.redis.smembers(OWNERS_KEY).map(&:to_i)
+      return if owner_ids.empty?
+
+      User
+        .where(id: owner_ids)
+        .includes(:user_status, :user_option)
+        .each do |user|
+          status = user.user_status
+          user.clear_status! if status && live_emoji?(status.emoji)
+        end
+
+      Discourse.redis.srem(OWNERS_KEY, owner_ids)
+    end
+
     # Reaps owned statuses whose user is no longer live in any room — the
     # backstop for exits that never hit leave/kick (crashed client, dead
     # network, sleeping laptop). Only statuses we set are candidates.
