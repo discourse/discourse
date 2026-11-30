@@ -38,6 +38,7 @@ import { clearHTMLCache } from "discourse/helpers/custom-html";
 import { resetUsernameDecorators } from "discourse/helpers/decorate-username-selector";
 import { resetBeforeAuthCompleteCallbacks } from "discourse/instance-initializers/auth-complete";
 import { resetDragAdoptionForTesting } from "discourse/lib/-internals/drag-and-drop/native-drag-adoption";
+import { resetEscapeLayersForTesting } from "discourse/lib/-internals/escape-layer";
 import { resetAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { clearPluginHeaderActionComponents } from "discourse/lib/admin-plugin-header-actions";
 import { resetAdditionalReportModes } from "discourse/lib/admin-report-additional-modes";
@@ -218,6 +219,7 @@ export function testCleanup(app) {
 
   User.resetCurrent();
   resetMobile();
+  resetEscapeLayersForTesting();
   noteKeyboardEvidence();
   resetAdditionalReportModes();
   resetAdminReportRelatedItemsRenderers();
