@@ -12,14 +12,6 @@ describe "Topic page" do
     <p id="test-last-cooked-paragraph">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc convallis volutpat risus. Nulla ac faucibus quam, quis cursus lorem. Sed rutrum eget nunc sed accumsan. Vestibulum feugiat mi vitae turpis tempor dignissim.</p>
     HTML
 
-  it "allows TOC anchor navigation" do
-    visit("/t/#{topic.slug}/#{topic.id}")
-
-    find("#toc-h2-testing .anchor", visible: :all).click
-
-    expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}#toc-h2-testing}, url: true)
-  end
-
   context "with participants and a code block" do
     fab!(:participant, :user)
 
@@ -30,7 +22,7 @@ describe "Topic page" do
       Fabricate(:post, topic:, raw: "```\necho \"hello world\"\n```")
     end
 
-    it "decorates the topic" do
+    it "decorates the topic and allows TOC anchor navigation" do
       visit("/t/#{topic.slug}/#{topic.id}")
 
       expect(page).to have_css(".codeblock-button-wrapper")
@@ -38,6 +30,13 @@ describe "Topic page" do
       page.send_keys(:tab)
       topic_map.focus_first_summary_avatar
       expect(topic_map).to have_inset_summary_avatar_focus_outline
+
+      find("#toc-h2-testing .anchor", visible: :all).click
+
+      expect(page).to have_current_path(
+        %r{/t/#{topic.slug}/#{topic.id}(/\d+)?#toc-h2-testing},
+        url: true,
+      )
     end
   end
 
