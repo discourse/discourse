@@ -24,9 +24,13 @@ ar:
       topic_not_found: "الموضوع غير موجود"
       user_not_found: "المستخدم غير موجود"
     oauth:
+      authorize_title_html: 'تفويض "%{client_name}"'
+      logged_in_as: "مُسجَّل الدخول باسم"
+      permissions_header_html: 'سيسمح هذا لتطبيق "%{client_name}" بما يلي:'
       resource: "خادم MCP"
-      deny: "الرفض"
+      scope_ids: "النطاقات"
       approve: "تفويض"
+      cancel: "ألغِ"
   llms_txt:
     sections:
       optional: "اختياري"
@@ -1395,6 +1399,7 @@ ar:
       title: "تأكيد حساب المسؤول"
       description: "هل تريد بالتأكيد أن يصبح <b>%{target_username} (%{target_email})</b> مسؤولًا؟"
       grant: "منح إذن وصول المسؤول"
+      cancel: "ألغِ"
       complete: "أصبح المستخدم <b>%{target_username}</b> مسؤولًا الآن."
       back_to: "الرجوع إلي %{title}"
   reviewable_score_types:
@@ -1569,7 +1574,6 @@ ar:
     otp_confirmation:
       confirm_title: المتابعة إلى %{site_name}
       logging_in_as: تسجيل الدخول باسم %{username}
-      confirm_button: إنهاء تسجيل الدخول
     no_trust_level: "عذرًا، ليس لديك مستوى الثقة المطلوب للوصول إلى API للمستخدم"
     generic_error: "عذرًا، لا يمكننا إصدار مفاتيح API للمستخدمين؛ ربما يكون مسؤول الموقع قد أوقف هذه الميزة"
     scopes:
@@ -5042,7 +5046,6 @@ ar:
 
         هذه رسالة تلقائية من %{site_name} لإعلامك بأنه قد تمت الموافقة على [منشورك](%{base_url}%{post_url}).
   page_forbidden:
-    page_title: "تم رفض الوصول"
     title: "عذرًا! هذه الصفحة خاصة."
   site_setting_missing: "يجب تعيين إعداد الموقع `%{name}`."
   page_not_found:
@@ -5518,7 +5521,6 @@ ar:
     acknowledgement: "إذا كان هناك حساب مسؤول مرتبط بعنوان البريد الإلكتروني %{email}، ستتلقى رسالة بريد إلكتروني تحتوي على رابط لتسجيل الدخول."
     email_input: "البريد الإلكتروني للمسؤول"
     submit_button: "إرسال رسالة إلكترونية"
-    safe_mode: "الوضع الآمن: إيقاف كل السمات المكوِّنات الإضافية عند تسجيل الدخول"
   performance_report:
     initial_post_raw: يتضمَّن هذا الموضوع تقارير الأداء اليومية لموقعك.
     initial_topic_title: تقارير أداء الموقع

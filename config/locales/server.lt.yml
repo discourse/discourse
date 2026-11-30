@@ -79,8 +79,12 @@ lt:
       user_create_failed: "Vartotojo sukurti nepavyko"
       user_deactivation_pending_review: "Prieš deaktyvuodami paskyrą, peržiūrėkite šio vartotojo patvirtinimo laukiančią paraišką."
     oauth:
-      deny: "Atsisakyti"
+      authorize_title_html: 'Suteikti leidimą "%{client_name}"'
+      logged_in_as: "Prisijungta kaip"
+      permissions_header_html: 'Tai leis „%{client_name}“:'
+      scope_ids: "Apimtis"
       approve: "Leisti"
+      cancel: "Atšaukti"
   llms_txt:
     sections:
       optional: "Pasirinktinai"
@@ -796,6 +800,7 @@ lt:
     admin_confirm:
       title: "Patvirtinkite administratoriaus paskyrą"
       grant: "Svetainės valdytojo priėjimas"
+      cancel: "Atšaukti"
       complete: "<b>%{target_username}</b>dabar administratorius."
       back_to: "Grįžti į %{title}"
   reviewable_score_types:
@@ -927,7 +932,6 @@ lt:
     otp_confirmation:
       confirm_title: Tęsti į %{site_name}
       logging_in_as: Prisijungiama kaip %{username}
-      confirm_button: Baigti prisijungimą
     no_trust_level: "Atsiprašome, jūs neturite reikiamo patikimumo lygio, kad galėtumėte pasiekti vartotojo API"
     generic_error: "Atsiprašome, negalime išduoti vartotojo API raktų, šią funkciją gali išjungti svetainės administratorius"
     scopes:
@@ -2313,7 +2317,6 @@ lt:
 
         Tai yra automatinis pranešimas nuo %{site_name} , informuojantis, kad [jūsų pranešimas] (%{base_url}%{post_url}) buvo patvirtintas.
   page_forbidden:
-    page_title: "Nėra Teisių"
     title: "Oi! Šis puslapis yra privatus."
   page_not_found:
     page_title: "Puslapis nerastas"

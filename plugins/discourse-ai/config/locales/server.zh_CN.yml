@@ -475,8 +475,6 @@ zh_CN:
           other: "说明包含的字符数不得超过 %{count}。"
     share_ai:
       read_more: "阅读完整语音稿"
-      onebox_title: "与 %{llm_name} 的 AI 对话"
-      formatted_excerpt: "与 %{llm_name} 的 AI 对话：\n %{excerpt}"
       title: "%{title} - AI 对话 - %{site_name}"
       errors:
         not_allowed: "您无权分享此话题"

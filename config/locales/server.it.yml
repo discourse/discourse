@@ -22,8 +22,9 @@ it:
       draft_too_long: "La bozza è troppo lunga"
       topic_not_found: "Argomento non trovato"
     oauth:
-      deny: "Nega"
+      scope_ids: "Ambiti"
       approve: "Autorizza"
+      cancel: "Annulla"
   llms_txt:
     sections:
       optional: "Facoltativo"
@@ -1014,6 +1015,7 @@ it:
       title: "Conferma Account Amministratore"
       description: "Sei sicuro di voler <b>%{target_username} (%{target_email})</b> come amministratore?"
       grant: "Assegna Accesso Amministratore"
+      cancel: "Annulla"
       complete: "<b>%{target_username}</b> è ora un amministratore."
       back_to: "Torna a %{title}"
   reviewable_score_types:
@@ -1175,7 +1177,6 @@ it:
     otp_confirmation:
       confirm_title: Procedi su %{site_name}.
       logging_in_as: Accedi come %{username}
-      confirm_button: Completa l'accesso
     no_trust_level: "Spiacenti, non hai il livello di attendibilità richiesto per accedere alle API utente"
     generic_error: "Spiacenti, non siamo in grado di produrre user API keys, questa caratteristica potrebbe essere stata disabilitata dall'amministratore di sistema"
     scopes:
@@ -3851,7 +3852,6 @@ it:
 
         Questo è un messaggio automatico da %{site_name} per farti sapere che [il tuo messaggio](%{base_url}%{post_url}) è stato approvato.
   page_forbidden:
-    page_title: "Accesso Negato"
     title: "Ops! Quella pagina è privata."
   site_setting_missing: "L'impostazione del sito `%{name}` deve essere definita."
   page_not_found:
@@ -4308,7 +4308,6 @@ it:
     acknowledgement: "Se esiste un account amministratore con indirizzo e-mail %{email}, riceverai un'e-mail con un link per accedere."
     email_input: "Email Amministratore"
     submit_button: "Invia Email"
-    safe_mode: "Modalità sicura: disabilita tutti i temi/plugin quando accedi"
   performance_report:
     initial_post_raw: Questo argomento include rapporti di rendimento giornalieri per il tuo sito.
     initial_topic_title: Rapporti sul rendimento del sito web

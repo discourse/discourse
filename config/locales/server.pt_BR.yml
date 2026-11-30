@@ -23,8 +23,12 @@ pt_BR:
       draft_too_long: "O rascunho é muito longo"
       topic_not_found: "Tópico não encontrado"
     oauth:
-      deny: "Negar"
+      authorize_title_html: 'Autorizar "%{client_name}"'
+      logged_in_as: "Logado(a) como"
+      permissions_header_html: 'Isso permitirá que "%{client_name}":'
+      scope_ids: "Escopos"
       approve: "Autorizar"
+      cancel: "Cancelar"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -1028,6 +1032,7 @@ pt_BR:
       title: "Confirmar conta de administrador(a)"
       description: "Tem certeza de que deseja que <b>%{target_username} (%{target_email})</b> seja administrador(a)?"
       grant: "Conceder acesso de administrador(a)"
+      cancel: "Cancelar"
       complete: "<b>%{target_username}</b> agora é administrador(a)."
       back_to: "Retornar para %{title}"
   reviewable_score_types:
@@ -1198,7 +1203,6 @@ pt_BR:
     otp_confirmation:
       confirm_title: Continuar para %{site_name}
       logging_in_as: Entrando como %{username}
-      confirm_button: Terminar de entrar
     no_trust_level: "Desculpe, você não tem o nível de confiança necessário para acessar a API de usuário(a)."
     generic_error: "Desculpe, não foi possível emitir as chaves de API de usuário(a). Esse recurso pode ter sido desativado pelo(a) administrador(a) do site."
     scopes:
@@ -4145,7 +4149,6 @@ pt_BR:
 
         Esta é uma mensagem automática de %{site_name} para avisar que [sua postagem](%{base_url}%{post_url}) foi aprovada.
   page_forbidden:
-    page_title: "Acesso negado"
     title: "Ops! Essa página é privada."
   site_setting_missing: "O site %{name} precisa ser configurado."
   page_not_found:
@@ -4617,7 +4620,6 @@ pt_BR:
     acknowledgement: "Se existir uma conta da administração com o endereço de e-mail %{email}, você receberá um e-mail com um link para fazer login."
     email_input: "E-mail do(a) administrador(a)"
     submit_button: "Enviar e-mail"
-    safe_mode: "Modo de segurança: desativa todos os temas/plugins ao fazer login"
   performance_report:
     initial_post_raw: Este tópico inclui relatórios de desempenho diários do seu site.
     initial_topic_title: Relatórios de desempenho do site

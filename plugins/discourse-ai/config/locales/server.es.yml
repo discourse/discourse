@@ -296,8 +296,6 @@ es:
         replace_dates: "Fechas inteligentes"
     share_ai:
       read_more: "Leer la transcripción completa"
-      onebox_title: "Conversación de IA con %{llm_name}"
-      formatted_excerpt: "Conversación de IA con %{llm_name}:\n %{excerpt}"
       title: "%{title} - Conversación IA - %{site_name}"
       errors:
         not_allowed: "No tienes permiso para compartir este tema."

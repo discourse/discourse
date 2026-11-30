@@ -26,9 +26,13 @@ de:
       topic_not_found: "Thema nicht gefunden"
       user_not_found: "Benutzer nicht gefunden"
     oauth:
+      authorize_title_html: '„%{client_name}“ autorisieren'
+      logged_in_as: "Angemeldet als"
+      permissions_header_html: 'Dies erlaubt „%{client_name}“:'
       resource: "MCP-Server"
-      deny: "ablehnen"
+      scope_ids: "Bereiche"
       approve: "Autorisieren"
+      cancel: "Abbrechen"
   llms_txt:
     sections:
       optional: "Optional"
@@ -1081,6 +1085,7 @@ de:
       title: "Administrator-Konto bestätigen"
       description: "Soll <b>%{target_username} (%{target_email})</b> wirklich ein Administrator werden?"
       grant: "Administrationsrechte vergeben"
+      cancel: "Abbrechen"
       complete: "<b>%{target_username}</b> ist jetzt ein Administrator."
       back_to: "Zurück zu %{title}"
   reviewable_score_types:
@@ -1256,7 +1261,6 @@ de:
     otp_confirmation:
       confirm_title: Weiter zu %{site_name}
       logging_in_as: Anmeldung als %{username}
-      confirm_button: Anmeldung fertigstellen
     no_trust_level: "Entschuldige, du hast nicht die erforderliche Vertrauensstufe, um die Benutzer-API zu nutzen."
     generic_error: "Entschuldige, leider können wir keine Benutzer-API-Schlüssel ausgeben. Diese Funktion wurde unter Umständen vom Website-Administrator deaktiviert."
     scopes:
@@ -4614,7 +4618,6 @@ de:
 
         dies ist eine automatisierte Nachricht von %{site_name}, um dich darüber zu informieren, dass [dein Beitrag](%{base_url}%{post_url}) genehmigt wurde.
   page_forbidden:
-    page_title: "Zugriff verweigert"
     title: "Hoppla! Diese Seite ist privat."
   site_setting_missing: "Website-Einstellung `%{name}` muss festgelegt werden."
   page_not_found:
@@ -5087,7 +5090,6 @@ de:
     acknowledgement: "Wenn ein Admin-Konto mit der E-Mail-Adresse %{email} existiert, erhältst du eine E-Mail mit einem Link zum Einloggen."
     email_input: "Administrator-E-Mail"
     submit_button: "E-Mail senden"
-    safe_mode: "Abgesicherter Modus: Alle Themes/Plug-ins beim Anmelden deaktivieren"
   performance_report:
     initial_post_raw: Dieses Thema enthält tägliche Leistungsberichte für deine Website.
     initial_topic_title: Berichte zur Website-Leistung

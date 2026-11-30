@@ -19,3 +19,7 @@ sv:
       description: "Visa lista med de senaste reaktionerna."
       labels:
         day: "Dag"
+  mcp:
+    oauth:
+      scopes:
+        discourse_reactions_write: "Reagera på inlägg"
