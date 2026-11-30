@@ -319,6 +319,7 @@ module Chat
     def can_broadcast_chat_message?(message)
       return false if !@user&.upcoming_change_enabled?(:chat_thread_improvements)
       return false if !can_preview_chat_channel?(message.chat_channel)
+      return false if !can_see_chat_message_thread?(message)
 
       can_post_in_chatable?(message.chat_channel.chatable) &&
         (can_edit_chat?(message) || can_moderate_chat?(message.chat_channel.chatable))

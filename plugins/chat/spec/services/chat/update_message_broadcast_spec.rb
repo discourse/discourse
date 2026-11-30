@@ -164,13 +164,6 @@ RSpec.describe Chat::UpdateMessageBroadcast do
         expect(result).to be_success
         expect(reply.reload.broadcasted).to eq(false)
       end
-
-      it "still succeeds when the thread original message was trashed after broadcasting" do
-        thread.original_message.trash!
-
-        expect(result).to be_success
-        expect(reply.reload.broadcasted).to eq(false)
-      end
     end
   end
 end

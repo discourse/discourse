@@ -42,12 +42,8 @@ module Chat
         .find_by(id: params.message_id, chat_channel_id: channel.id)
     end
 
-    def can_manage_broadcast(guardian:, message:, params:)
-      return false if !guardian.can_broadcast_chat_message?(message)
-
-      # Undo must work even after the thread was hidden, so the
-      # channel copy can still be withdrawn.
-      !params.broadcast || guardian.can_see_chat_message_thread?(message)
+    def can_manage_broadcast(guardian:, message:)
+      guardian.can_broadcast_chat_message?(message)
     end
 
     def broadcastable_message(message:, channel:, params:)
