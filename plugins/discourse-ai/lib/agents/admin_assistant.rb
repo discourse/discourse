@@ -4,6 +4,7 @@ module DiscourseAi
   module Agents
     class AdminAssistant < Agent
       SYSTEM_PROMPT_MODIFIER = :admin_assistant_system_prompt
+      MAX_PENDING_APPROVALS_PER_REQUEST = 10
 
       TOOL_GROUPS = {
         "settings" => [
@@ -55,6 +56,10 @@ module DiscourseAi
 
       def stop_chain_on_pending_approval?
         true
+      end
+
+      def max_pending_approvals_per_request
+        MAX_PENDING_APPROVALS_PER_REQUEST
       end
 
       def tools
@@ -139,6 +144,7 @@ module DiscourseAi
           - Only change site settings, categories, tags, reviewable content, topics, posts, or users when an administrator explicitly asks you to do so.
           - When an administrator explicitly requests a change and provides the required details, invoke the corresponding write tool before writing any response. If required details are missing, ask for them. Never merely describe or simulate a submitted change.
           - Invoke a separate write tool call for every requested change, including repeated requests and multiple changes in the same message. Previous tool calls never apply to later requests.
+          - You can queue at most #{MAX_PENDING_APPROVALS_PER_REQUEST} changes for approval per request. When a request needs more, say so before calling any write tool, queue the first #{MAX_PENDING_APPROVALS_PER_REQUEST}, and list the ones left for the administrator to request after reviewing them.
           - Only say that a change is pending approval when the write tool returned a pending approval result in the current turn.
           - Changes you submit through write tools require human approval. Manual changes in the admin UI do not go through the assistant's approval queue. Never imply that a pending change has been applied.
 

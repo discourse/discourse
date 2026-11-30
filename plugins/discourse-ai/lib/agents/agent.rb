@@ -355,6 +355,11 @@ module DiscourseAi
         false
       end
 
+      # The most changes one request can queue for approval, or nil for no limit.
+      def max_pending_approvals_per_request
+        nil
+      end
+
       def temperature
         nil
       end
