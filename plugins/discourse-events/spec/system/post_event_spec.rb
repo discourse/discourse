@@ -311,6 +311,7 @@ describe "Post event" do
       post_event_page.leave_recurring_event
       expect(post_event_page).to have_no_selected_status(:going)
       expect(invitees).to be_empty
+      wait_for_message_bus_catch_up
 
       post_event_page.going_this_event
 

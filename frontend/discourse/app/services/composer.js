@@ -2167,10 +2167,13 @@ export default class ComposerService extends Service {
       ) {
         this._saveDraft();
       } else {
+        // Opt in only when waiting for autosave, not when testing explicit save or draft counts.
         this._saveDraftDebounce = discourseDebounce(
           this,
           this._saveDraft,
-          2000
+          isRailsTesting() && globalThis.__discourseSystemTestFastDraftAutosave
+            ? 100
+            : 2000
         );
       }
     }

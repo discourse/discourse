@@ -95,6 +95,13 @@ module SystemHelpers
     end
   end
 
+  # Waits until the browser has handled every MessageBus message published so
+  # far, so a late re-render can't replace the UI the next action targets.
+  def wait_for_message_bus_catch_up(timeout: Capybara.default_max_wait_time)
+    behind = MessageBusTestSync.flush!(page, timeout:)
+    expect(behind).to be_blank, "MessageBus client is still behind: #{behind.inspect}"
+  end
+
   def try_until_success(timeout: Capybara.default_max_wait_time, frequency: 0.01, reason: nil)
     start ||= Time.zone.now
     backoff ||= frequency
