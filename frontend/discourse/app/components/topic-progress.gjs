@@ -1,29 +1,22 @@
-/* eslint-disable ember/no-classic-components, ember/require-tagless-components */
-import Component from "@ember/component";
-import { action, computed, set } from "@ember/object";
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { on } from "@ember/modifier";
+import { action, get } from "@ember/object";
 import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
-import {
-  attributeBindings,
-  classNameBindings,
-} from "@ember-decorators/component";
 import { modifier } from "ember-modifier";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
-@attributeBindings("ariaLabel:aria-label")
-@classNameBindings("docked")
 export default class TopicProgress extends Component {
+  @service appEvents;
   @service mobileTabBar;
-
-  elementId = "topic-progress-wrapper";
-  docked = false;
-  showNavigation = true;
+  @service site;
 
   /** @type {number | null} */
-  progressPosition = null;
+  @tracked progressPosition = null;
 
   /**
    * Written straight to the element: the fill moves on every scroll event,
@@ -46,41 +39,60 @@ export default class TopicProgress extends Component {
   /** @type {number | string} */
   #streamPercentage = 0;
 
-  @computed("topic.postStream")
+  constructor() {
+    super(...arguments);
+
+    this.appEvents.on("topic:current-post-scrolled", this, this.#topicScrolled);
+
+    if (this.args.prevEvent) {
+      scheduleOnce(
+        "afterRender",
+        this,
+        this.#topicScrolled,
+        this.args.prevEvent
+      );
+    }
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.appEvents.off(
+      "topic:current-post-scrolled",
+      this,
+      this.#topicScrolled
+    );
+  }
+
+  get topic() {
+    return this.args.topic;
+  }
+
   get postStream() {
     return this.topic?.postStream;
   }
 
-  set postStream(value) {
-    set(this, "topic.postStream", value);
+  get showNavigation() {
+    return this.args.showNavigation ?? true;
   }
 
-  @computed(
-    "postStream.loaded",
-    "topic.currentPost",
-    "postStream.filteredPostsCount"
-  )
   get hideProgress() {
     const hideOnShortStream =
       this.site.desktopView && this.postStream?.filteredPostsCount < 2;
     return (
-      !this.postStream?.loaded || !this.topic?.currentPost || hideOnShortStream
+      !this.postStream?.loaded ||
+      !get(this, "topic.currentPost") ||
+      hideOnShortStream
     );
   }
 
-  @computed(
-    "progressPosition",
-    "topic.last_read_post_id",
-    "topic.last_read_post_number",
-    "postStream.filteredPostsCount"
-  )
   get showBackButton() {
-    if (!this.topic?.last_read_post_id) {
+    const lastReadPostId = get(this, "topic.last_read_post_id");
+    if (!lastReadPostId) {
       return;
     }
 
     const readPos = this.postStream.progressIndexOfPostId({
-      id: this.topic.last_read_post_id,
+      id: lastReadPostId,
       post_number: this.topic.last_read_post_number,
     });
 
@@ -104,7 +116,6 @@ export default class TopicProgress extends Component {
     return this.ariaRole ? i18n("topic.progress.title") : null;
   }
 
-  @computed("progressPosition", "postStream.filteredPostsCount")
   get progressLabel() {
     const total = this.postStream?.filteredPostsCount;
     if (!this.progressPosition || !total) {
@@ -117,34 +128,16 @@ export default class TopicProgress extends Component {
     });
   }
 
-  didInsertElement() {
-    super.didInsertElement(...arguments);
-
-    this.appEvents.on("topic:current-post-scrolled", this, this._topicScrolled);
-
-    if (this.prevEvent) {
-      scheduleOnce("afterRender", this, this._topicScrolled, this.prevEvent);
-    }
-  }
-
-  willDestroyElement() {
-    super.willDestroyElement(...arguments);
-    this.appEvents.off(
-      "topic:current-post-scrolled",
-      this,
-      this._topicScrolled
-    );
-  }
-
-  click(e) {
-    if (!this.mobileTabBar.enabled && e.target.closest("#topic-progress")) {
-      this.onExpandToggle?.();
+  @action
+  click(event) {
+    if (!this.mobileTabBar.enabled && event.target.closest("#topic-progress")) {
+      this.args.onExpandToggle?.();
     }
   }
 
   @action
   goBack() {
-    this.jumpToPost(this.get("topic.last_read_post_number"));
+    this.args.jumpToPost(this.topic.last_read_post_number);
   }
 
   #writeProgressWidth() {
@@ -154,13 +147,12 @@ export default class TopicProgress extends Component {
     );
   }
 
-  _topicScrolled(event) {
-    const docked = this.docked && !this.mobileTabBar.enabled;
+  #topicScrolled(event) {
+    const docked = this.args.docked && !this.mobileTabBar.enabled;
 
-    this.set(
-      "progressPosition",
-      docked ? this.get("postStream.filteredPostsCount") : event.postIndex
-    );
+    this.progressPosition = docked
+      ? this.postStream?.filteredPostsCount
+      : event.postIndex;
 
     const percentage = docked ? 100 : (event.percent * 100).toFixed(2);
     if (this.#streamPercentage !== percentage) {
@@ -170,72 +162,82 @@ export default class TopicProgress extends Component {
   }
 
   <template>
-    {{#unless this.hideProgress}}
-      {{yield}}
-    {{/unless}}
+    {{! eslint-disable-next-line ember/template-no-invalid-interactive }}
+    <div
+      ...attributes
+      aria-label={{this.ariaLabel}}
+      class={{if @docked "docked"}}
+      id="topic-progress-wrapper"
+      role={{this.ariaRole}}
+      {{on "click" this.click}}
+    >
+      {{#unless this.hideProgress}}
+        {{yield}}
+      {{/unless}}
 
-    {{#if this.mobileTabBar.enabled}}
-      {{#if this.showNavigation}}
+      {{#if this.mobileTabBar.enabled}}
+        {{#if this.showNavigation}}
+          {{#if this.showBackButton}}
+            <div class="progress-back-container">
+              <DButton
+                class={{dConcatClass
+                  "btn-small progress-back"
+                  (if @footerSlot "btn-default" "btn-primary")
+                }}
+                @action={{this.goBack}}
+                @ariaLabel={{if @footerSlot "topic.timeline.back"}}
+                @icon="arrow-down"
+                @label={{unless @footerSlot "topic.timeline.back"}}
+                @title="topic.timeline.back_description"
+              />
+            </div>
+          {{/if}}
+
+          <DButton
+            class="btn-transparent {{if this.hideProgress 'hidden'}}"
+            id="topic-progress"
+            @action={{@onExpandToggle}}
+            @title="topic.progress.title"
+            @translatedAriaLabel={{this.progressLabel}}
+            {{this.syncProgressWidth}}
+          >
+            <span class="nums">
+              <span>{{this.progressPosition}}</span>
+              <span>/</span>
+              <span>{{this.postStream.filteredPostsCount}}</span>
+            </span>
+            <span class="bg"></span>
+          </DButton>
+        {{/if}}
+      {{else}}
         {{#if this.showBackButton}}
           <div class="progress-back-container">
             <DButton
-              class={{dConcatClass
-                "btn-small progress-back"
-                (if this.footerSlot "btn-default" "btn-primary")
-              }}
+              class="btn-primary btn-small progress-back"
               @action={{this.goBack}}
-              @ariaLabel={{if this.footerSlot "topic.timeline.back"}}
               @icon="arrow-down"
-              @label={{unless this.footerSlot "topic.timeline.back"}}
-              @title="topic.timeline.back_description"
+              @label="topic.timeline.back"
             />
           </div>
         {{/if}}
 
-        <DButton
-          class="btn-transparent {{if this.hideProgress 'hidden'}}"
+        <nav
+          aria-label={{i18n "topic.progress.title"}}
+          class={{if this.hideProgress "hidden"}}
           id="topic-progress"
-          @action={{this.onExpandToggle}}
-          @title="topic.progress.title"
-          @translatedAriaLabel={{this.progressLabel}}
+          title={{i18n "topic.progress.title"}}
           {{this.syncProgressWidth}}
         >
-          <span class="nums">
+          <div class="nums">
             <span>{{this.progressPosition}}</span>
             <span>/</span>
             <span>{{this.postStream.filteredPostsCount}}</span>
-          </span>
-          <span class="bg"></span>
-        </DButton>
-      {{/if}}
-    {{else}}
-      {{#if this.showBackButton}}
-        <div class="progress-back-container">
-          <DButton
-            class="btn-primary btn-small progress-back"
-            @action={{this.goBack}}
-            @icon="arrow-down"
-            @label="topic.timeline.back"
-          />
-        </div>
+          </div>
+          <div class="bg"></div>
+        </nav>
       {{/if}}
 
-      <nav
-        aria-label={{i18n "topic.progress.title"}}
-        class={{if this.hideProgress "hidden"}}
-        id="topic-progress"
-        title={{i18n "topic.progress.title"}}
-        {{this.syncProgressWidth}}
-      >
-        <div class="nums">
-          <span>{{this.progressPosition}}</span>
-          <span>/</span>
-          <span>{{this.postStream.filteredPostsCount}}</span>
-        </div>
-        <div class="bg"></div>
-      </nav>
-    {{/if}}
-
-    <PluginOutlet @connectorTagName="div" @name="after-topic-progress" />
+      <PluginOutlet @connectorTagName="div" @name="after-topic-progress" />
+    </div>
   </template>
 }
