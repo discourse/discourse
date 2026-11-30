@@ -6540,8 +6540,8 @@ en:
         complete: "Profile kept unchanged."
       remove_profile_content:
         title: "Remove profile content"
-        description: "Agree with the flag and remove the current bio, website, avatar, profile header, user card background, and public profile fields."
-        confirm: "Clear the current bio, website, profile header, user card background, and public profile fields, and reset the avatar to the default? This includes edits made after the report. The member keeps their name, title, and location."
+        description: "Agree with the flag and remove public profile content, including the bio and avatar."
+        confirm: "Clear the current name, bio, location, website, profile header, user card background, and public profile fields, and reset the avatar to the default? This includes edits made after the report. The member keeps their username and title."
         complete: "Profile content cleared."
         note: "Removed public profile content."
       dismiss_profile_flag:

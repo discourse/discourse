@@ -7,6 +7,10 @@ class ReviewableFlaggedProfile < Reviewable
     ReviewableActionBuilder.penalty_args(params)
   end
 
+  def self.action_aliases
+    { delete_user_block: :delete_and_block_user }
+  end
+
   def capture_profile!(profile, potentially_illegal: potentially_illegal?)
     user = profile.user
     avatar = user.uploaded_avatar
@@ -96,6 +100,9 @@ class ReviewableFlaggedProfile < Reviewable
       },
       dsa_classification_required: true,
     )
+    if guardian.can_delete_user?(target_user)
+      delete_user_actions(actions, agree, dsa_classification_required: true)
+    end
     agree.actions.first.label = agree.label if agree.actions.one?
 
     disagree =
@@ -118,8 +125,10 @@ class ReviewableFlaggedProfile < Reviewable
     owner = profile.user.lock!("FOR UPDATE NOWAIT")
     performed_by.guardian.ensure_can_remove_profile_content!(owner)
 
-    # Profile text belongs to the profile created at signup and has no separate timestamp.
-    profile_date = owner.created_at if profile.bio_raw.present? || profile.website.present?
+    name_removed = clear_public_name!(owner)
+    profile_text = profile.bio_raw.present? || profile.website.present? || profile.location.present?
+    # Names and profile text have no separate timestamp, so they date from signup.
+    profile_date = owner.created_at if profile_text || name_removed
     field_date = owner.clear_public_profile_fields!
     removed_content = {
       "CONTENT_TYPE_TEXT" => [profile_date, field_date].compact.max,
@@ -129,7 +138,7 @@ class ReviewableFlaggedProfile < Reviewable
         profile.card_background_upload&.created_at,
       ].compact.max,
     }.compact
-    if profile_date || profile.profile_background_upload_id? || profile.card_background_upload_id?
+    if profile_text || profile.profile_background_upload_id? || profile.card_background_upload_id?
       profile.clear_reported_content!
     end
     owner.remove_avatar!(performed_by) if owner.uploaded_avatar_id?
@@ -159,6 +168,14 @@ class ReviewableFlaggedProfile < Reviewable
     result.success? ? resolve_flag(:approved) : result
   end
 
+  def perform_delete_user(performed_by, args)
+    delete_profile_owner(performed_by) { super }
+  end
+
+  def perform_delete_and_block_user(performed_by, args)
+    delete_profile_owner(performed_by) { super }
+  end
+
   def perform_dismiss_profile_flag(_performed_by, _args)
     resolve_flag(:rejected)
   end
@@ -168,6 +185,28 @@ class ReviewableFlaggedProfile < Reviewable
   end
 
   private
+
+  def clear_public_name!(owner)
+    return false if !SiteSetting.enable_names? || owner.name.blank?
+
+    replacement = (owner.username if SiteSetting.full_name_requirement == "required_at_signup")
+    return false if owner.name == replacement
+
+    # Skips validation like the other removals, but keeps callbacks that update the display name.
+    owner.update_attribute(:name, replacement)
+  end
+
+  def delete_profile_owner(performed_by)
+    flag_result = resolve_flag(:approved)
+    # Resolved first, otherwise the profile's destroy callback would ignore this report.
+    transition_to(flag_result.transition_to, performed_by)
+
+    yield.tap do |result|
+      result.transition_to = nil
+      result.update_flag_stats = flag_result.update_flag_stats
+      result.recalculate_score = true
+    end
+  end
 
   def clear_mention_titles!
     # A mention can outlive both its note and its recipient's staff role.
@@ -200,6 +239,19 @@ class ReviewableFlaggedProfile < Reviewable
           decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],
           content_type: result.removed_profile_content.keys,
           content_date: result.removed_profile_content.values.max.to_date.iso8601,
+          automated_detection:,
+          automated_decision:,
+        }
+      )
+    end
+    if delete_user_action?(action_id)
+      return(
+        {
+          decision_facts: "The owner of the reported profile had their account deleted.",
+          decision_account: "DECISION_ACCOUNT_TERMINATED",
+          content_type: ["CONTENT_TYPE_OTHER"],
+          content_type_other: "User account",
+          content_date: result.deleted_user.created_at.to_date.iso8601,
           automated_detection:,
           automated_decision:,
         }

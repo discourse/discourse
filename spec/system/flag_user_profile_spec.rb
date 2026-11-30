@@ -146,6 +146,21 @@ RSpec.describe "Flagging a user profile" do
     expect(page).to have_no_content(edited_bio)
   end
 
+  it "lets a moderator delete the profile owner from the Yes menu" do
+    report =
+      Fabricate(:reviewable_flagged_profile, target: target.user_profile, created_by: reporter)
+    sign_in(moderator)
+
+    review_page.visit_reviewable(report)
+    review_page.select_bundled_action(report, "user_profile-delete_user", bundle_index: 1)
+    dialog = PageObjects::Components::Dialog.new
+    expect(dialog).to have_content(target.username)
+    dialog.click_danger
+
+    expect(review_page).to have_reviewable_with_problem_confirmed_status(report)
+    expect(User.exists?(target.id)).to eq(false)
+  end
+
   it "asks whether the profile is spam and lets a moderator dismiss the flag under No" do
     SiteSetting.review_queue_consistent_answers = true
     sign_in(reporter)

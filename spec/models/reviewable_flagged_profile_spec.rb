@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe ReviewableFlaggedProfile do
-  fab!(:owner, :user)
+  fab!(:owner) { Fabricate(:user, name: nil) }
   fab!(:reporter, :user)
   fab!(:moderator)
   fab!(:reviewable) do
@@ -48,14 +48,12 @@ RSpec.describe ReviewableFlaggedProfile do
       owner.set_user_field(private_field.id, "Private value")
       owner.custom_fields["plugin_preference"] = "kept"
       owner.save_custom_fields
-      Fabricate(:watched_word, word: profile.location.downcase)
-
       reviewable.perform(moderator, :remove_profile_content)
 
       expect(profile.reload).to have_attributes(
         bio_raw: nil,
         bio_cooked: nil,
-        location: "Sydney",
+        location: nil,
         website: nil,
         profile_background_upload_id: nil,
         card_background_upload_id: nil,
@@ -63,7 +61,7 @@ RSpec.describe ReviewableFlaggedProfile do
       expect(profile.upload_references).to be_empty
       expect(owner.reload).to have_attributes(
         uploaded_avatar_id: nil,
-        name: "Profile owner",
+        name: nil,
         title: "Contributor",
       )
       expect(owner.user_avatar.custom_upload_id).to be_nil
@@ -226,6 +224,81 @@ RSpec.describe ReviewableFlaggedProfile do
       expect(reviewable.reviewable_scores).to all(be_ignored)
       expect(reporter.user_stat.reload.flags_ignored).to eq(1)
       expect(owner.user_stat.reload.flags_ignored).to eq(0)
+    end
+
+    it "records a text restriction when only the name and location are removed" do
+      enable_dsa_reporting
+      owner.update!(name: "Reported name")
+      owner.user_profile.update!(location: "Reported place")
+
+      reviewable.perform(moderator, :remove_profile_content)
+
+      expect(owner.reload.name).to be_nil
+      expect(owner.user_profile.reload.location).to be_nil
+      expect(reviewable.dsa_statement_of_records.sole.payload).to include(
+        "content_type" => ["CONTENT_TYPE_TEXT"],
+        "content_date" => owner.created_at.to_date.iso8601,
+      )
+    end
+
+    it "resets a required name to the username" do
+      SiteSetting.full_name_requirement = "required_at_signup"
+      owner.update!(name: "Reported name")
+
+      reviewable.perform(moderator, :remove_profile_content)
+
+      expect(owner.reload.name).to eq(owner.username)
+    end
+
+    it "keeps the name when names are not shown" do
+      enable_dsa_reporting
+      owner.update!(name: "Hidden name")
+      SiteSetting.enable_names = false
+
+      reviewable.perform(moderator, :remove_profile_content)
+
+      expect(owner.reload.name).to eq("Hidden name")
+      expect(reviewable.dsa_statement_of_records).to be_empty
+    end
+
+    it "offers to delete the profile owner only when the moderator can delete them" do
+      actions = reviewable.actions_for(moderator.guardian)
+      expect(actions.has?(:delete_user)).to eq(true)
+      expect(actions.has?(:delete_user_block)).to eq(true)
+
+      owner.user_stat.update!(
+        first_post_created_at: 1.year.ago,
+        post_count: User::MAX_STAFF_DELETE_POST_COUNT + 1,
+      )
+      actions = reviewable.reload.actions_for(moderator.guardian)
+      expect(actions.has?(:delete_user)).to eq(false)
+      expect(actions.has?(:delete_user_block)).to eq(false)
+    end
+
+    it "confirms the report when deleting the profile owner" do
+      enable_dsa_reporting
+      owner_created_at = owner.created_at
+
+      expect(reviewable.perform(moderator, :delete_user)).to be_success
+
+      expect(User.exists?(owner.id)).to eq(false)
+      expect(reviewable.reload).to be_approved
+      expect(reviewable.payload).to eq({})
+      expect(reviewable.reviewable_scores).to all(be_agreed)
+      expect(reporter.user_stat.reload.flags_agreed).to eq(1)
+      expect(reviewable.dsa_statement_of_records.sole.payload).to include(
+        "decision_account" => "DECISION_ACCOUNT_TERMINATED",
+        "content_date" => owner_created_at.to_date.iso8601,
+      )
+    end
+
+    it "confirms the report when deleting and blocking the profile owner" do
+      owner_id = owner.id
+
+      expect(reviewable.perform(moderator, :delete_user_block)).to be_success
+
+      expect(User.exists?(owner_id)).to eq(false)
+      expect(reviewable.reload).to be_approved
     end
 
     it "withholds account penalties when the moderator cannot apply them to the profile owner" do
