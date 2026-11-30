@@ -57,14 +57,19 @@
     width: auto;
   }
 
-  // As tall as the name's line, so the field keeps its height when its search replaces it.
+  // As tall as the name's line in any font, so the field keeps its height when its search
+  // replaces it.
   &.--mini {
     border: 1px solid var(--content-border-color);
     border-radius: var(--d-border-radius);
+    box-sizing: border-box;
+    height: 1lh;
+    line-height: normal;
     padding: 1px;
 
     svg {
-      height: 1em;
+      display: block;
+      height: 100%;
     }
   }
 }

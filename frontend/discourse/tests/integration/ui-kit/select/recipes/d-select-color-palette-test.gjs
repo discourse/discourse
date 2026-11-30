@@ -219,25 +219,37 @@ module(
       assert.dom("[role='combobox']").hasAria("label", "Color palette");
     });
 
-    test("color palettes: a held palette leaves the field as tall as an empty one", async function (assert) {
+    test("color palettes: a held palette leaves the field as tall as an empty one, in any font", async function (assert) {
       const palettes = [fullPalette(7, "Solarized Light")];
 
       await render(
         <template>
-          <DSelectColorPalette
-            class="--held"
-            @palettes={{palettes}}
-            @value={{7}}
-          />
-          <DSelectColorPalette class="--empty" @palettes={{palettes}} />
+          <div class="palette-fields">
+            <DSelectColorPalette
+              class="--held"
+              @palettes={{palettes}}
+              @value={{7}}
+            />
+            <DSelectColorPalette class="--empty" @palettes={{palettes}} />
+          </div>
         </template>
       );
 
-      assert.strictEqual(
-        find(".--held[data-trigger]").offsetHeight,
-        find(".--empty[data-trigger]").offsetHeight,
-        "so the field keeps its height when its search replaces the palette"
-      );
+      // A line's height comes from the font, so one font can hide a mismatch another shows.
+      for (const font of ["sans-serif", "serif", "'Courier New', monospace"]) {
+        find(".palette-fields").style.fontFamily = font;
+
+        assert.strictEqual(
+          find(".--held[data-trigger]").offsetHeight,
+          find(".--empty[data-trigger]").offsetHeight,
+          `in ${font}, so the field keeps its height when its search replaces the palette`
+        );
+        assert.strictEqual(
+          find(".--held .d-select-color-palette__preview").offsetHeight,
+          find(".--held .d-select-color-palette__name").offsetHeight,
+          `in ${font}, the preview is as tall as the palette's name`
+        );
+      }
     });
 
     test("color palettes: each row's strip shows its background, text, accent and selected colors", async function (assert) {
