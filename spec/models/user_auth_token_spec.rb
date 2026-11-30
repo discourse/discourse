@@ -165,32 +165,28 @@ RSpec.describe UserAuthToken do
       expect(described_class.lookup(token.unhashed_auth_token)).to be_nil
     end
 
-    it "sends a retryable query" do
+    it "loads the token, login ID, user, and options in one retryable query" do
       token = described_class.generate!(user_id: user.id)
       payloads = []
+      queries = nil
 
       ActiveSupport::Notifications.subscribed(
         ->(*, payload) { payloads << payload if payload[:name] == "UserAuthToken Load" },
         "sql.active_record",
-      ) { described_class.lookup(token.unhashed_auth_token) }
-
-      expect(payloads.map { |payload| payload[:allow_retry] }).to eq([true])
-    end
-
-    it "loads the token, login ID, user, and options in one query" do
-      token = described_class.generate!(user_id: user.id)
-
-      queries =
-        track_sql_queries do
-          found = described_class.lookup(token.unhashed_auth_token)
-          expect(found).to eq(token)
-          expect(found.login_id).to eq(token.id)
-          expect(found.user).to eq(user)
-          expect(found.user.user_option.user_id).to eq(user.id)
-          expect(found.user.user_option.user).to equal(found.user)
-        end
+      ) do
+        queries =
+          track_sql_queries do
+            found = described_class.lookup(token.unhashed_auth_token)
+            expect(found).to eq(token)
+            expect(found.login_id).to eq(token.id)
+            expect(found.user).to eq(user)
+            expect(found.user.user_option.user_id).to eq(user.id)
+            expect(found.user.user_option.user).to equal(found.user)
+          end
+      end
 
       expect(queries.size).to eq(1)
+      expect(payloads.map { |payload| payload[:allow_retry] }).to eq([true])
     end
 
     it "preserves the anonymous login ID and user from the lookup snapshot after another exchange" do

@@ -240,16 +240,6 @@ RSpec.describe JoinLoader do
   end
 
   describe "#take with a compiled query" do
-    it "requires .compile for a query block and a block for .compile" do
-      expect {
-        described_class.new(User, :user_option) { |params| User.where(id: params.bind) }
-      }.to raise_error(ArgumentError, /JoinLoader.compile/)
-      expect { described_class.compile(User, :user_option) }.to raise_error(
-        ArgumentError,
-        /block is required/,
-      )
-    end
-
     def payloads_named(name)
       payloads = []
       ActiveSupport::Notifications.subscribed(
@@ -259,23 +249,23 @@ RSpec.describe JoinLoader do
       payloads
     end
 
-    it "compiles the query once and binds values in params.bind creation order" do
+    it "compiles the query once and binds each value to every use of its placeholder" do
       other = Fabricate(:user, active: false)
       compiles = 0
       loader =
         described_class.compile(User, :user_option, query_name: "JoinLoader Compiled") do |params|
           compiles += 1
-          # Created in the reverse of the order the SQL uses them.
+          # Created in a different order from the one the SQL uses them in.
           active = params.bind
-          id = params.bind
-          User.where(id:).where(active:)
+          name = params.bind
+          User.where(username: name).or(User.where(username_lower: name)).where(active:)
         end
 
       payloads =
         payloads_named("JoinLoader Compiled") do
-          expect(loader.take(true, user.id)).to eq(user)
-          expect(loader.take(true, other.id)).to be_nil
-          found = loader.take(false, other.id)
+          expect(loader.take(true, user.username)).to eq(user)
+          expect(loader.take(true, other.username_lower)).to be_nil
+          found = loader.take(false, other.username_lower)
           expect(found).to eq(other)
           expect(
             track_sql_queries { expect(found.user_option.user_id).to eq(other.id) },
@@ -284,17 +274,6 @@ RSpec.describe JoinLoader do
 
       expect(compiles).to eq(1)
       expect(payloads.map { |payload| payload[:allow_retry] }).to eq([true, true, true])
-    end
-
-    it "uses one value for a bind that appears several times" do
-      loader =
-        described_class.compile(User, :user_option) do |params|
-          name = params.bind
-          User.where(username: name).or(User.where(username_lower: name))
-        end
-
-      expect(loader.take(user.username)).to eq(user)
-      expect(loader.take(user.username_lower)).to eq(user)
     end
 
     it "casts values like find_by and returns nil for out-of-range values without querying" do
@@ -366,7 +345,15 @@ RSpec.describe JoinLoader do
       )
     end
 
-    it "rejects a wrong number of values and binds the relation does not use" do
+    it "rejects a block on .new, .compile without a block, a wrong number of values, and unused binds" do
+      expect {
+        described_class.new(User, :user_option) { |params| User.where(id: params.bind) }
+      }.to raise_error(ArgumentError, /JoinLoader.compile/)
+      expect { described_class.compile(User, :user_option) }.to raise_error(
+        ArgumentError,
+        /block is required/,
+      )
+
       loader = described_class.compile(User, :user_option) { |params| User.where(id: params.bind) }
       unused =
         described_class.compile(User, :user_option) do |params|
