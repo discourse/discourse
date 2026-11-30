@@ -210,9 +210,11 @@ class UserAuthToken < ActiveRecord::Base
     JoinLoader.compile(self, { user: :user_option }) do |params|
       lookup_relation(params.bind, params.bind)
     end
+  private_constant :LOOKUP_LOADER
+
   # Verbose logging annotates each lookup with its path, which a compiled statement cannot carry.
   ANNOTATED_LOOKUP_LOADER = JoinLoader.new(self, { user: :user_option })
-  private_constant :LOOKUP_LOADER, :ANNOTATED_LOOKUP_LOADER
+  private_constant :ANNOTATED_LOOKUP_LOADER
 
   def self.lookup(unhashed_token, opts = nil)
     mark_seen = opts && opts[:seen]

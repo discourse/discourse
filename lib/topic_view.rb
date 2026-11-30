@@ -4,12 +4,6 @@ class TopicView
   MEGA_TOPIC_POSTS_COUNT = 10_000
   MIN_POST_READ_TIME = 4.0
 
-  TOPIC_LOADER =
-    JoinLoader.compile(Topic, %i[category shared_draft user last_poster nested_topic]) do |params|
-      Topic.with_deleted.where(id: params.bind)
-    end
-  private_constant :TOPIC_LOADER
-
   include PostDependentCache
 
   memoize_for_posts :all_post_actions
@@ -1077,6 +1071,12 @@ class TopicView
     @posts = @posts.with_deleted if @guardian.can_see_deleted_posts?(@topic.category)
     @posts
   end
+
+  TOPIC_LOADER =
+    JoinLoader.compile(Topic, %i[category shared_draft user last_poster nested_topic]) do |params|
+      Topic.with_deleted.where(id: params.bind)
+    end
+  private_constant :TOPIC_LOADER
 
   def find_topic(topic_or_topic_id)
     if topic_or_topic_id.is_a?(Topic)
