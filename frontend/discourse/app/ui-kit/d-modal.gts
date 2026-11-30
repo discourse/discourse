@@ -553,15 +553,17 @@ export default class DModal extends Component<DModalSignature> {
   }
 
   /**
-   * A search field that holds text clears it on Escape, as browsers do, so the first Escape
-   * empties the search and only the next one closes the modal.
+   * A search field in this modal that holds text clears it on Escape, as browsers do, so the
+   * first Escape empties the search and only the next one closes the modal. A field in a layer
+   * below does not hold this modal open.
    */
   #focusedSearchClaimsEscape() {
     const field = document.activeElement;
     return (
       field instanceof HTMLInputElement &&
       field.type === "search" &&
-      field.value !== ""
+      field.value !== "" &&
+      !!this._wrapperElement?.contains(field)
     );
   }
 

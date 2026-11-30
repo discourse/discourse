@@ -1476,5 +1476,32 @@ module("Integration | ui-kit | DModal", function (hooks) {
       assert.strictEqual(this.closed.upper, 1, "the shown modal closes");
       assert.strictEqual(this.closed.lower, 1, "the one below stays open");
     });
+
+    test("Escape closes a top modal while a search field below it holds text", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeLower}} @inline={{true}}>
+            <:body><input class="lower-search" type="search" /></:body>
+          </DModal>
+          {{#if this.upperOpen.value}}
+            <DModal
+              @autofocus={{false}}
+              @closeModal={{this.closeUpper}}
+              @inline={{true}}
+            />
+          {{/if}}
+        </template>
+      );
+      await fillIn(".lower-search", "app");
+      this.upperOpen.value = true;
+      await settled();
+
+      assert.dom(".lower-search").isFocused("focus stays in the field below");
+
+      await triggerKeyEvent(".lower-search", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the top modal closes");
+      assert.strictEqual(this.closed.lower, 0, "the modal below stays open");
+    });
   });
 });
