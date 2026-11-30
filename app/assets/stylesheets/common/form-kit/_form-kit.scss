@@ -12,13 +12,14 @@
   }
 
   &.--horizontal {
+    display: grid;
+
     @include viewport.from(sm) {
       gap: 0;
-      display: grid;
       grid-template-columns:
         clamp(8rem, 30%, 14rem)
         minmax(0, 1fr)
-        calc(2 * (2.3em + 2px) + 0.5rem);
+        calc(2 * (2.3em + 2px) + var(--space-2));
       grid-template-areas:
         "title content ."
         "title description .";
@@ -37,8 +38,43 @@
     }
 
     @include viewport.until(sm) {
+      grid-template-areas:
+        "title title"
+        "content actions"
+        "description description";
+      grid-template-columns: minmax(0, 1fr) calc(
+          2 * (2.3em + 2px) + var(--space-2)
+        );
       padding-inline-start: var(--space-4);
       gap: var(--space-1);
+      column-gap: var(--space-2);
+      padding-block: var(--space-2);
+
+      .form-kit__container {
+        display: contents;
+      }
+
+      .form-kit__container-title {
+        grid-area: title;
+      }
+
+      .form-kit__container-content {
+        grid-area: content;
+      }
+
+      .form-kit__actions {
+        grid-area: actions;
+
+        .setting-controls {
+          display: flex;
+          flex-direction: row;
+          gap: var(--space-2);
+        }
+      }
+
+      .form-kit__container-description {
+        grid-area: description;
+      }
     }
   }
 }
