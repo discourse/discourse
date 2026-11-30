@@ -51,7 +51,7 @@ RSpec.describe DiscourseAssign::AssignController do
       sign_in(admin)
     end
 
-    it "returns assignment IDs and the editor version" do
+    it "returns assignment IDs and editor options" do
       assignment =
         Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user, note: "Review")
 
@@ -61,7 +61,6 @@ RSpec.describe DiscourseAssign::AssignController do
       expect(response.parsed_body["topic_assignments"]).to contain_exactly(
         hash_including("id" => assignment.id, "note" => assignment.note),
       )
-      expect(response.parsed_body["version"]).to eq(Assignment.version_for(post.topic))
       expect(response.parsed_body["max_assignments"]).to eq(20)
     end
 
@@ -115,7 +114,6 @@ RSpec.describe DiscourseAssign::AssignController do
 
       put "/assign/topics/#{post.topic_id}/assignments.json",
           params: {
-            expected_version: Assignment.version_for(post.topic),
             assignments: [{ username: replacement.username, note: "New responsibility" }],
           }
 
@@ -134,7 +132,6 @@ RSpec.describe DiscourseAssign::AssignController do
 
       put "/assign/topics/#{post.topic_id}/assignments.json",
           params: {
-            expected_version: Assignment.version_for(post.topic),
             assignments: [
               { id: first.id, username: admin.username },
               { username: replacement.username },
@@ -151,7 +148,6 @@ RSpec.describe DiscourseAssign::AssignController do
 
       put "/assign/topics/#{post.topic_id}/assignments.json",
           params: {
-            expected_version: Assignment.version_for(post.topic),
             assignments: [
               { username: allowed_user.username },
               { username: user_in_non_allowed_group.username },
@@ -168,7 +164,6 @@ RSpec.describe DiscourseAssign::AssignController do
     it "replaces the complete direct set and returns its canonical representation" do
       put "/assign/topics/#{post.topic_id}/assignments.json",
           params: {
-            expected_version: Assignment.version_for(post.topic),
             assignments: [{ username: admin.username }, { username: allowed_user.username }],
           }
 
@@ -178,18 +173,16 @@ RSpec.describe DiscourseAssign::AssignController do
       ).to contain_exactly(admin.username, allowed_user.username)
     end
 
-    it "rejects a stale save without removing another assignee" do
-      version = Assignment.version_for(post.topic)
-      assignment = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+    it "replaces existing assignments with the submitted set" do
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
 
       put "/assign/topics/#{post.topic_id}/assignments.json",
           params: {
-            expected_version: version,
             assignments: [{ username: admin.username }],
           }
 
-      expect(response.status).to eq(409)
-      expect(assignment.reload).to be_active
+      expect(response.status).to eq(200)
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(admin)
     end
 
     it "rejects multiple assignments when the setting is disabled" do
@@ -197,7 +190,6 @@ RSpec.describe DiscourseAssign::AssignController do
 
       put "/assign/topics/#{post.topic_id}/assignments.json",
           params: {
-            expected_version: Assignment.version_for(post.topic),
             assignments: [{ username: admin.username }, { username: allowed_user.username }],
           }
 
@@ -210,7 +202,6 @@ RSpec.describe DiscourseAssign::AssignController do
 
       put "/assign/topics/#{post.topic_id}/assignments.json",
           params: {
-            expected_version: Assignment.version_for(post.topic),
             assignments: [
               { username: admin.username },
               { username: user_in_non_allowed_group.username },
@@ -225,12 +216,7 @@ RSpec.describe DiscourseAssign::AssignController do
       Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
       post_assignment = Fabricate(:post_assignment, topic: post.topic, assigned_to: admin)
 
-      put "/assign/topics/#{post.topic_id}/assignments.json",
-          params: {
-            expected_version: Assignment.version_for(post.topic),
-            assignments: [],
-          },
-          as: :json
+      put "/assign/topics/#{post.topic_id}/assignments.json", params: { assignments: [] }, as: :json
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["topic_assignments"]).to be_empty

@@ -105,7 +105,7 @@ acceptance("Topic level assign menu | Avatar overflow", function (needs) {
       })
     );
     server.get("/assign/topics/:topic_id/assignments", () =>
-      helper.response({ topic_assignments: assignments, version: "version" })
+      helper.response({ topic_assignments: assignments })
     );
     server.delete("/assign/assignments/:id", (request) => {
       assignments = assignments.filter(

@@ -69,8 +69,7 @@ export default class EditTopicAssignments extends Component {
     try {
       await this.taskActions.replaceTopicAssignments(
         this.topic,
-        data.assignments,
-        this.editor.version
+        data.assignments
       );
       this.args.model.onSuccess?.();
       this.args.closeModal();

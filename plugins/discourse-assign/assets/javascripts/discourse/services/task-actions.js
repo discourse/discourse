@@ -60,14 +60,13 @@ export default class TaskActions extends Service {
     return result;
   }
 
-  async replaceTopicAssignments(topic, assignments, version) {
+  async replaceTopicAssignments(topic, assignments) {
     const revision = (this.#refreshVersions.get(topic.id) || 0) + 1;
     this.#refreshVersions.set(topic.id, revision);
     const result = await ajax(`/assign/topics/${topic.id}/assignments`, {
       type: "PUT",
       contentType: "application/json",
       data: JSON.stringify({
-        expected_version: version,
         assignments: assignments.map((assignment) => ({
           id: assignment.id,
           ...assignmentPayload(assignment),

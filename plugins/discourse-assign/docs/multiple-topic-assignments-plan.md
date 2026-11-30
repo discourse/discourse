@@ -8,7 +8,7 @@ The implementation uses the four OP mockup states as its display baseline: one o
 
 The feature setting is `assign_allow_multiple_topic_assignees`, disabled by default. The hidden combined limit is `assign_max_assignments_per_topic`, defaulting to 20. Post targets remain singular. When the feature is off, single-assignee topics keep the existing editor; topics retaining multiple assignments remain visible and can be edited or reduced. Additions to those multi-assignee topics are blocked. This preserves data while the final disabling policy remains open for later review.
 
-`DiscourseAssign::Assignments::Replace` implements the collection mutation service. The add, per-assignment edit, and per-assignment removal controller actions build versioned desired sets and use that service; existing `Assigner` entry points retain singleton replacement and target-clearing semantics. Full-list saves require the editor version and reject stale updates with 409. Empty JSON assignment arrays clear only direct topic assignments. Existing inactive user rows are retained for lifecycle restoration.
+`DiscourseAssign::Assignments::Replace` implements the collection mutation service. The add, per-assignment edit, and per-assignment removal controller actions build desired sets and use that service; existing `Assigner` entry points retain singleton replacement and target-clearing semantics. Full-list saves apply the submitted set under the topic lock; the last successful save wins. Empty JSON assignment arrays clear only direct topic assignments. Existing inactive user rows are retained for lifecycle restoration.
 
 The new routes are the GET/PUT/POST topic collection and PATCH/DELETE assignment routes described below, and are included in the existing assign API-key scope. Editor snapshots and mutations synchronize on the topic; affected users are locked in ID order for workload checks. Collection reads preload assignees. Legacy scalar readers use a stable representative, while new UI reads use the full collection.
 
@@ -102,7 +102,7 @@ Service flow:
 
 1. Validate payload shape, lengths, target and assignee types, and required fields. Obtain the acting user through a Guardian dependency, not request-supplied actor IDs.
 2. Load the visible target and verify assignment permissions. Resolve visible users/groups and check target visibility for every recipient, including all group members and PM participation rules.
-3. Serialize mutations on the owning topic, including legacy calls and post writes. Reload current rows inside the lock, check an optional expected-version token, and compute the desired final set and actual changes.
+3. Serialize mutations on the owning topic, including legacy calls and post writes. Reload current rows inside the lock and compute the desired final set and actual changes.
 4. Validate the final state: unique assignees, no more than one group, post cardinality, feature setting, total active cap, workload limits, note/status validity, and retained inactive slots. Details edits/removals must remain possible when an existing assignee later loses eligibility.
 5. Apply the change in a transaction. Preserve IDs, assigners, creation timestamps, notes, and statuses for retained assignments unless explicitly edited. Treat an empty string as clearing a note; distinguish omitted values from explicit null/empty values. Reject the whole collection save when any entry is invalid.
 6. After commit and outside the mutation lock, dispatch notifications, emails, MessageBus refreshes, moderator activity, webhooks, and events from the committed changes. No side effect should be sent for a failed transaction. Make async reconciliation retry-safe and tolerate rows removed before a queued job executes.
@@ -119,7 +119,7 @@ Proposed collection routes under the assignment engine:
 
 | Route | Purpose |
 | --- | --- |
-| `GET /assign/topics/:topic_id/assignments` | Load authorized editor data, assignments, capabilities, effective cap, and version |
+| `GET /assign/topics/:topic_id/assignments` | Load authorized editor data, assignments, capabilities and effective cap |
 | `PUT /assign/topics/:topic_id/assignments` | Atomically replace the complete direct topic set |
 | `POST /assign/topics/:topic_id/assignments` | Explicitly add one direct topic assignee |
 | `PATCH /assign/assignments/:id` | Edit one record's note/status |
@@ -127,7 +127,7 @@ Proposed collection routes under the assignment engine:
 
 Use explicit nested parameter whitelists. Verify assignment IDs belong to the authorized topic/target. Never authorize solely from possession of an assignment ID. Allow only topic targets in the add/set contract; post operations retain the existing single-assignee behavior.
 
-The collection save carries an expected-version token derived from the editor state. Compare under the topic lock and return 409 for a stale full-list save rather than silently erasing another user's additions. Return canonical assignments and a fresh token on successful add/update/set operations. Serialize 201 for creation and 200 when returning updated data.
+The collection save applies the submitted direct-assignee set under the topic lock. The last successful save wins. Return canonical assignments on successful add/update/set operations. Serialize 201 for creation and 200 when returning updated data.
 
 Scope the new full-set save to direct topic assignments. It must never delete post assignments because they were omitted. Retain existing post editing as a separate target flow; if final design combines topic and post edits under one Save button, extend the aggregate request with explicit post changes and commit them together rather than reinstating sequential partial saves.
 
@@ -139,7 +139,7 @@ Expose a `topic_assignments` array for direct topic assignments. Keep `indirectl
 
 Update batch preloading for topic views, topic lists, search, bookmarks, suggested/flagged topics, admin assigned listings, and Boards. Group direct rows by target instead of `find`/`index_by` selecting one. Avoid per-assignment N+1 queries by preloading assignees and targets. Do not load assignment details for viewers who cannot access them.
 
-For live updates, prefer one authorized topic-assignment refresh after a committed operation, returning a canonical snapshot/version rather than letting each event overwrite scalar fields. Coalesce batch refreshes and ignore older responses. Keep legacy MessageBus behavior available for singular clients during rollout; avoid putting an ambiguous multi-assignee payload on the old event contract. Individual removal must identify the assignment, not just the target.
+For live updates, prefer one authorized topic-assignment refresh after a committed operation, returning a canonical snapshot rather than letting each event overwrite scalar fields. Coalesce batch refreshes and ignore older responses. Keep legacy MessageBus behavior available for singular clients during rollout; avoid putting an ambiguous multi-assignee payload on the old event contract. Individual removal must identify the assignment, not just the target.
 
 ## Notifications and activity
 
@@ -190,14 +190,14 @@ Workflow assignment checks should test collection membership, not the representa
 | Change set | Scope | Completion evidence |
 | --- | --- | --- |
 | 1. Foundation | Partial indexes, collection reads, stable compatibility projection, hidden cap, centralized legacy writes | Existing single-assignee behavior passes; fresh/upgrade schema checks pass; multiple writes still unavailable |
-| 2. Mutation APIs | Services, cardinality/cap policies, atomic set operations, expected versions, real assignment IDs | Request/service/model tests for permissions, stale saves, rollback and concurrency |
+| 2. Mutation APIs | Services, cardinality/cap policies, atomic set operations, real assignment IDs | Request/service/model tests for permissions, full-set saves, rollback and concurrency |
 | 3. Notifications and lifecycle | Recipient reconciliation, silent assignments, deferred effects, close/reopen and group/post events | No duplicate alerts, no dropped surviving responsibility, no effects on rollback; lifecycle regression tests pass |
 | 4. UI and integrations | Collection editor/display, list actions, Boards, serializers/types, workflow/AI/bulk compatibility | UI tests and cross-plugin specs pass; design review and theme/mobile checks complete |
 | 5. Activation | Post-deploy index removal, final disabling policy, capability checks and documentation | Safe staged upgrade verified; feature off/on behavior verified; explicit production enablement possible |
 
 Index preparation and removal may ship in different releases. Do not enable before all change sets are complete. The old unique index can remain during backend/UI development; multi-row test fixtures require a database with the replacement schema.
 
-Required behavioral coverage includes setting-off single assignment; multiple users plus one group; rejection of duplicate users/second group; singular posts; 20/21 combined assignments; configurable limits; replacements at capacity; concurrent additions and user workload limits; stale set saves; notes/status edits and clearing; failed batch rollback; private/category-scoped access; group PM invitations; all notification overlap cases; lifecycle reactivation; topic-list deduplication/pagination; unchanged legacy replacement/clear semantics; and Boards individual removal.
+Required behavioral coverage includes setting-off single assignment; multiple users plus one group; rejection of duplicate users/second group; singular posts; 20/21 combined assignments; configurable limits; replacements at capacity; concurrent additions and user workload limits; full-set saves; notes/status edits and clearing; failed batch rollback; private/category-scoped access; group PM invitations; all notification overlap cases; lifecycle reactivation; topic-list deduplication/pagination; unchanged legacy replacement/clear semantics; and Boards individual removal.
 
 Use focused `LOAD_PLUGINS=1 bin/rspec` runs while developing, then the assignment plugin suite and affected Boards, AI, workflow, and automation specs. Run relevant `bin/qunit` component/acceptance tests, type checks when model types change, and schema dump checks. Follow the RSpec/JS test skills during implementation and the service skill's delegated service-spec workflow where applicable. Run `bin/lint --fix` once on the completed changed-file set before handoff.
 

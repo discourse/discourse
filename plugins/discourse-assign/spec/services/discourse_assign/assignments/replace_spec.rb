@@ -77,12 +77,6 @@ RSpec.describe DiscourseAssign::Assignments::Replace do
       it { is_expected.to fail_a_step(:replace_assignments) }
     end
 
-    context "with a stale editor version" do
-      let(:params) { super().merge(expected_version: "outdated") }
-
-      it { is_expected.to fail_a_step(:replace_assignments) }
-    end
-
     context "with duplicate assignees" do
       let(:assignments) do
         [{ username: first_assignee.username }, { username: first_assignee.username }]

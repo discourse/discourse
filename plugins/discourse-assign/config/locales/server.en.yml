@@ -34,7 +34,6 @@ en:
     multiple_assignments_not_ready: "The assignment database upgrade must finish before multiple assignments can be added."
     duplicate_assignee: "Each user or group can only be assigned to a topic once."
     multiple_groups: "Only one group can be assigned to a topic."
-    stale_assignments: "The assignments have changed. Reload them before saving your changes."
     invalid_assignment: "An assignment does not belong to this topic."
     invalid_assignment_status: "Choose a valid assignment status."
     assigned_to: "Topic assigned to @%{username}"

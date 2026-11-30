@@ -8,7 +8,6 @@ module DiscourseAssign
       params do
         attribute :topic_id, :integer
         attribute :assignments
-        attribute :expected_version, :string
 
         validates :topic_id, presence: true
 
@@ -50,11 +49,6 @@ module DiscourseAssign
           unless guardian.can_see?(topic) && guardian.can_assign?(topic)
             fail!(reason: :forbidden_assigner_not_allowed)
           end
-          if params.expected_version.present? &&
-               params.expected_version != Assignment.version_for(topic)
-            fail!(reason: :stale_assignments)
-          end
-
           existing = topic.assignments.includes(:assigned_to).to_a
           desired = params.assignments.map(&:symbolize_keys)
           retained_ids = existing.map(&:id)

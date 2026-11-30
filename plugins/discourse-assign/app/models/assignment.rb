@@ -26,12 +26,6 @@ class Assignment < ActiveRecord::Base
   validate :validate_status, if: -> { SiteSetting.enable_assign_status }
 
   class << self
-    def version_for(topic)
-      Digest::SHA256.hexdigest(
-        where(topic:).order(:id).pluck(:id, :updated_at, :active, :note, :status).to_json,
-      )
-    end
-
     def multiple_assignments_ready?
       !connection.index_exists?(
         :assignments,

@@ -18,15 +18,14 @@ module DiscourseAssign
       topic = assignment_topic
       entries = params.permit(assignments: %i[id username group_name note status])[:assignments]
       raise Discourse::InvalidParameters.new(:assignments) unless entries.is_a?(Array)
-      replace_assignments(topic, entries.map(&:to_h), params.require(:expected_version))
+      replace_assignments(topic, entries.map(&:to_h))
     end
 
     def add_topic_assignment
       topic = assignment_topic
-      version = Assignment.version_for(topic)
       entries = assignment_entries(topic)
       entries << params.permit(:username, :group_name, :note, :status).to_h
-      replace_assignments(topic, entries, version, status: :created)
+      replace_assignments(topic, entries, status: :created)
     end
 
     def update_assignment
@@ -35,12 +34,11 @@ module DiscourseAssign
       topic = assignment.topic
       raise Discourse::NotFound unless guardian.can_see?(topic)
       guardian.ensure_can_assign!(topic)
-      version = Assignment.version_for(topic)
       entries = assignment_entries(topic)
       entry = entries.find { |row| row[:id] == assignment.id }
       raise Discourse::NotFound unless entry
       entry.merge!(params.permit(:note, :status).to_h.symbolize_keys)
-      replace_assignments(topic, entries, version)
+      replace_assignments(topic, entries)
     end
 
     def remove_assignment
@@ -52,9 +50,8 @@ module DiscourseAssign
         Assigner.new(target, current_user, assignment:).unassign
         head :no_content
       else
-        version = Assignment.version_for(target)
         entries = assignment_entries(target).reject { |row| row[:id] == assignment.id }
-        replace_assignments(target, entries, version, status: :no_content)
+        replace_assignments(target, entries, status: :no_content)
       end
     end
 
@@ -229,7 +226,6 @@ module DiscourseAssign
         )
         {
           topic_assignments: serialize_data(topic.active_topic_assignments, AssignmentSerializer),
-          version: Assignment.version_for(topic),
           max_assignments: SiteSetting.assign_max_assignments_per_topic,
           active_post_assignments: Assignment.active.where(topic:, target_type: "Post").count,
           can_add_multiple:
@@ -239,15 +235,9 @@ module DiscourseAssign
       end
     end
 
-    def replace_assignments(topic, entries, version, status: :ok)
+    def replace_assignments(topic, entries, status: :ok)
       Assignments::Replace.call(
-        **service_params.deep_merge(
-          params: {
-            topic_id: topic.id,
-            assignments: entries,
-            expected_version: version,
-          },
-        ),
+        **service_params.deep_merge(params: { topic_id: topic.id, assignments: entries }),
       ) do
         on_success do
           if status == :no_content
@@ -264,7 +254,7 @@ module DiscourseAssign
           render json: {
                    error: Assigner.failure_message(failure[:reason], failure[:assignee]),
                  },
-                 status: failure[:reason] == :stale_assignments ? :conflict : :bad_request
+                 status: :bad_request
         end
       end
     end

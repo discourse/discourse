@@ -58,7 +58,6 @@ acceptance("Multiple topic assignments", function (needs) {
     server.get("/assign/topics/:topic_id/assignments", () =>
       helper.response({
         topic_assignments: assignments,
-        version: "version",
         max_assignments: 20,
         active_post_assignments: 2,
         can_add_multiple: canAddMultiple,
@@ -72,7 +71,6 @@ acceptance("Multiple topic assignments", function (needs) {
       }));
       return helper.response({
         topic_assignments: assignments,
-        version: "next-version",
       });
     });
     server.delete("/assign/assignments/:id", (request) => {
@@ -197,11 +195,6 @@ acceptance("Multiple topic assignments", function (needs) {
       .exists({ count: 2 }, "the existing modal shows one row per assignment");
     await formKit().field("assignments.0.note").fillIn("Updated reading notes");
     await click(".d-modal__footer .btn-primary");
-    assert.strictEqual(
-      saved.expected_version,
-      "version",
-      "the save includes the editor version"
-    );
     assert.strictEqual(
       saved.assignments.length,
       2,
