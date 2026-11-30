@@ -182,6 +182,28 @@ module("Unit | lib | discourse-workflows | liquid-context", function () {
       assert.strictEqual(liquidPathForVariable("$itemIndex.x", loops), null);
     });
 
+    test("reads fields the item metadata shadows from the input", function (assert) {
+      const prefix = '$("Right").all(0)[$itemIndex].json';
+      assert.strictEqual(
+        liquidPathForVariable("$json.item_index", []),
+        "items[0].item.json.item_index"
+      );
+      assert.strictEqual(
+        liquidPathForVariable('$json["item"].id', [], { perItem: true }),
+        'item.item.json["item"].id'
+      );
+      assert.strictEqual(
+        liquidPathForVariable("item_index", [{ name: "row", path: "items" }]),
+        "row.item.json.item_index"
+      );
+      assert.strictEqual(
+        liquidPathForVariable(`${prefix}.item`, [], {
+          secondaryInputs: [{ prefix, inputIndex: 1 }],
+        }),
+        "inputs[1][0].item.json.item"
+      );
+    });
+
     test("maps only environment symbols exposed by the renderer", function (assert) {
       assert.strictEqual(
         liquidPathForVariable("$vars.token", []),

@@ -102,6 +102,16 @@ const PATH_ROOT_RE = /^\$?[A-Za-z_]\w*/;
 const PATH_REST_RE =
   /^(?:\.[A-Za-z_]\w*|\[\d+\]|\["(?:[^"\\]|\\.)*"\]|\['(?:[^'\\]|\\.)*'\])*$/;
 
+// The renderer sets these over an item's own fields, which stay under
+// `item.json`.
+const ITEM_METADATA_RE = /^(?:\.|\[["'])(item|item_index)(?:["']\])?(?![\w"'])/;
+
+function itemField(itemPath, rest) {
+  return ITEM_METADATA_RE.test(rest)
+    ? `${itemPath}.item.json${rest}`
+    : `${itemPath}${rest}`;
+}
+
 // Innermost loop over `collection` in `loops`.
 function itemLoop(loops, collection) {
   const paths = collection === "items" ? ["items", "inputs[0]"] : [collection];
@@ -198,7 +208,9 @@ export function liquidPathForVariable(
       perItem,
       collection: `inputs[${inputIndex}]`,
     });
-    return itemPath && PATH_REST_RE.test(rest) ? `${itemPath}${rest}` : null;
+    return itemPath && PATH_REST_RE.test(rest)
+      ? itemField(itemPath, rest)
+      : null;
   }
 
   const root = PATH_ROOT_RE.exec(id)?.[0];
@@ -215,7 +227,7 @@ export function liquidPathForVariable(
     if (!itemPath) {
       return null;
     }
-    return root === "$json" ? `${itemPath}${rest}` : `${itemPath}.${id}`;
+    return itemField(itemPath, root === "$json" ? rest : `.${id}`);
   }
   if (root === "$itemIndex") {
     return rest ? null : itemIndex(loops);
