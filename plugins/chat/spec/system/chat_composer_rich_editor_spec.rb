@@ -47,8 +47,30 @@ RSpec.describe "Chat composer rich editor" do
     expect(channel_page.composer).to have_markdown_editor
     channel_page.open_action_menu
     expect(page).to have_css(".chat-composer-dropdown__item")
-    expect(page).to have_no_css(".chat-composer-dropdown__item.toggle-editor")
-    expect(page).to have_no_css(".chat-composer-dropdown__item.toggle-formatting")
+    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-editor")
+    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-formatting")
+  end
+
+  it "lists the formatting bar shortcut only while the upcoming change is on" do
+    formatting_bar =
+      I18n.t(
+        "js.keyboard_shortcuts_help.chat.keyboard_shortcuts.composer_formatting_bar",
+        shortcut: "",
+      )
+
+    chat_page.visit_channel(channel_1)
+    find(".chat-composer__input").send_keys(:escape)
+    page.send_keys("?")
+
+    expect(page).to have_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
+
+    SiteSetting.enable_composer_picker_and_rich_chat = false
+    chat_page.visit_channel(channel_1)
+    find(".chat-composer__input").send_keys(:escape)
+    page.send_keys("?")
+
+    expect(page).to have_css(".keyboard-shortcuts-modal")
+    expect(page).to have_no_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
   end
 
   it "uses the editor the user prefers" do
@@ -213,13 +235,13 @@ RSpec.describe "Chat composer rich editor" do
 
   it "keeps markup chat doesn't render as plain text" do
     chat_page.visit_channel(channel_1)
-    channel_page.composer.input.send_keys("[ ] not a checkbox")
+    channel_page.composer.input.send_keys("# not a heading")
 
-    expect(channel_page.composer.component).to have_no_css(".chcklst-box")
+    expect(channel_page.composer.component).to have_no_css("h1")
 
     channel_page.composer.enter_shortcut
 
-    expect(channel_page.messages).to have_message(text: "[ ] not a checkbox")
+    expect(channel_page.messages).to have_message(text: "# not a heading")
   end
 
   it "adds a line break on Enter when sending needs Mod+Enter" do
