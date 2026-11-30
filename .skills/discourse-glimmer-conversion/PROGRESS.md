@@ -180,7 +180,7 @@
   - group-flair-inputs
   - plugins/discourse-ai/ai-bot-conversations
   - plugins/discourse-gamification/gamification-leaderboard
-- [#46763](https://github.com/discourse/discourse/pull/46763)
+- [#46763](https://github.com/discourse/discourse/pull/46763) ✅
   - category-list-item
   - discovery-topics-list
   - modal/share-topic
@@ -197,6 +197,8 @@
   - plugins/poll/poll-breakdown-chart
 - [#46801](https://github.com/discourse/discourse/pull/46801)
   - ui-kit/d-future-date-input
-- [#47049](https://github.com/discourse/discourse/pull/47049)
+- [#47049](https://github.com/discourse/discourse/pull/47049) ✅
   - composer-messages
   - topic-timer-info
+- [#47050](https://github.com/discourse/discourse/pull/47050)
+  - topic-progress

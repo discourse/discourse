@@ -38,7 +38,6 @@ BLOCKED = {
     "frontend/discourse/app/ui-kit/d-time-shortcut-picker.gjs": "observers turn <Input>-written customDate/customTime into selectShortcut, and the options getter writes state the template reads",
     "frontend/discourse/app/components/topic-timer-info.gjs": "patched by modifyClass in the live-topic-timer theme; needs a ship-or-wait decision",
     "frontend/discourse/app/components/composer-messages.gjs": "patched by modifyClass in the discourse-upload-warning theme; needs a ship-or-wait decision",
-    "frontend/discourse/app/components/topic-progress.gjs": "patched by modifyClass in discourse-journal and discourse-question-answer; needs a ship-or-wait decision",
 }
 MUTATING_ARGS =r"value|values|checked|selection|tags|content|status|topicTitle|categoryId|postAction|reason|capsLockOn"
 HOOKS = ["didInsertElement", "willDestroyElement", "didDestroyElement", "didReceiveAttrs", "didUpdateAttrs",
