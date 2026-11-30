@@ -154,8 +154,8 @@ module SiteSettingExtension
     @units ||= {}
   end
 
-  def formats
-    @formats ||= {}
+  def field_formats
+    @field_formats ||= {}
   end
 
   def mandatory_values
@@ -582,7 +582,7 @@ module SiteSettingExtension
         opts[:plugin] = plugins[s] if plugins[s]
         opts[:section] = sections[s] if sections[s]
         opts[:unit] = units[s] if units[s]
-        opts[:format] = formats[s] if formats[s]
+        opts[:field_format] = field_formats[s] if field_formats[s]
         opts[:upload] = upload_metadata if upload_metadata
 
         DiscoursePluginRegistry.apply_modifier(:site_setting_result, opts)
@@ -1477,10 +1477,10 @@ module SiteSettingExtension
         units.delete(name)
       end
 
-      if opts[:format]
-        formats[name] = opts[:format].to_s
+      if opts[:field_format]
+        field_formats[name] = opts[:field_format].to_s
       else
-        formats.delete(name)
+        field_formats.delete(name)
       end
 
       hidden_settings_provider.add_hidden(name) if opts[:hidden]

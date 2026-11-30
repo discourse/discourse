@@ -78,9 +78,9 @@ remove settings, use `discourse-migration`.
 - `unit`: a label shown after a number input, such as `seconds` or `users`. It is translated by
   `admin.site_settings.units.<unit>`; core provides `characters`, `days`, `minutes` and `seconds`,
   and a plugin adds its own under `admin_js.admin.site_settings.units` in its `client.en.yml`.
-- `format`: the FormKit size of this setting's field (`small`, `medium`, `large`, `max` or
+- `field_format`: the FormKit size of this setting's field (`small`, `medium`, `large`, `max` or
   `full`). Setting field types have no default size, because the same field renders in stacked
-  forms and in horizontal rows where the grid sizes the control. Leave `format` unset so the field
+  forms and in horizontal rows where the grid sizes the control. Leave `field_format` unset so the field
   takes FormKit's natural width, and only add it to a specific setting that needs a different
   size. Never reintroduce per-type format defaults in `setting-field-registry.js`, and never pass
   a blanket or derived `@format` (for example by type or unit) from a shared row template. A page
