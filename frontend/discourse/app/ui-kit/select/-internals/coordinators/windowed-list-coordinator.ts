@@ -244,34 +244,34 @@ export default class WindowedListCoordinator {
   }
 
   /**
-   * Static in the mobile modal: on open, move DOM focus onto the first (or the roving-`0`)
-   * option, since the list lives in an `aria-modal` dialog the out-of-modal trigger can't
-   * control. A no-op for every other variant/surface, which keep focus on their controller.
+   * Static in the mobile modal: moves DOM focus onto the list's tab stop (the selected option,
+   * or the first), since the list lives in an `aria-modal` dialog the out-of-modal trigger can't
+   * control. Each option offers this as it mounts, because a windowed list mounts its rows only
+   * once its viewport has a size, after the list itself. Only an offer made while focus is still
+   * outside the modal acts, so it happens once per open. A no-op for every other variant and
+   * surface, which keep focus on their controller.
    */
   @action
-  focusListboxIfSimple(element: HTMLElement): void {
+  focusModalEntry(option: HTMLElement): void {
     if (!this.#isStaticModal()) {
       return;
     }
     schedule("afterRender", () => {
-      // Resolve the target inside the flush: `dRovingFocus` stamps `tabindex="0"` on the
-      // selected (or first) option during this same afterRender, so reading it earlier could
-      // capture the fallback first option before roving has chosen the real tab stop.
+      const roving = this.#listboxRoving;
+      const modal = option.closest("[aria-modal='true']");
+      if (!roving || !modal || modal.contains(document.activeElement)) {
+        return;
+      }
+      // Rows that mount after the roving seed carry no tab stop yet, so fall back to the
+      // selected option, then the first. Moving the cursor stamps the tab stop, focuses it and
+      // reports it through `trackActiveOption`, which keeps the row mounted.
+      const items = roving.items();
       const target =
-        element.querySelector<HTMLElement>('[role="option"][tabindex="0"]') ??
-        element.querySelector<HTMLElement>('[role="option"]');
-      if (target?.isConnected) {
-        target.focus({ preventScroll: true });
-        // Focus is placed directly here, not through the roving modifier's `#setActive`, so
-        // `onActiveChange` never fires to seed the kept row. Seed it now: a Home/End/Page jump
-        // before the first arrow keypress would otherwise scroll with nothing kept mounted, unmount
-        // the focused row, and drop focus to `<body>`.
-        this.activeOptionKey = target.dataset.optionKey ?? null;
-        this.#activeMountedKey = this.activeOptionKey;
-        this._activeMountedIndex =
-          target.dataset.index == null
-            ? undefined
-            : Number(target.dataset.index);
+        roving.currentItem() ??
+        items.find((item) => item.getAttribute("aria-selected") === "true") ??
+        items[0];
+      if (target) {
+        roving.focusElement(target);
       }
     });
   }

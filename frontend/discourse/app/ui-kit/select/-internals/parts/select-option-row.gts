@@ -2,6 +2,7 @@ import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import { assert } from "@ember/debug";
 import { hash } from "@ember/helper";
 import { on } from "@ember/modifier";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import type { ModifierLike } from "@glint/template";
 import DSkeleton from "discourse/ui-kit/d-skeleton";
 import type { OptionsPresenter } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
@@ -165,6 +166,8 @@ const SelectOptionRow: TemplateOnlyComponent<SelectOptionRowSignature> =
             @stickyLast={{@listbox.isLastSticky @items @index}}
             {{@place}}
             {{@measure}}
+            {{! Static in the mobile modal moves DOM focus into the list once its rows mount. }}
+            {{didInsert @listbox.focusModalEntry}}
             {{! Keep focus in the trigger input on pointer-select so the input
                 does not blur-close the menu before the click resolves (needed for
                 action rows, which keep the menu open). mousedown is required:

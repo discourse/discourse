@@ -33,8 +33,13 @@ import {
   DefaultHost,
   Host,
   ITEMS,
+  optionWithText,
 } from "discourse/tests/helpers/d-select-hosts";
 import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
+import {
+  disableVirtualization,
+  enableVirtualization,
+} from "discourse/ui-kit/-internals/windowing/virtualizer";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import DSelect from "discourse/ui-kit/select/d-select";
 import SelectEngine, {
@@ -2056,38 +2061,42 @@ module(
 
     hooks.beforeEach(function () {
       forceMobile();
+      // Window the list as production does; tests otherwise render every row at once.
+      enableVirtualization();
     });
 
-    test("opening moves DOM focus into the modal's roving option list", async function (assert) {
-      await render(<template><Host @variant="static" /></template>);
+    hooks.afterEach(function () {
+      disableVirtualization();
+    });
 
-      await focus(".d-select__trigger");
-      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
-
+    /**
+     * Checks that the open modal list put focus on `entry`, that ArrowDown moves it to `next`,
+     * and that Escape closes only the modal.
+     */
+    async function assertModalListFocus(assert, entry, next) {
       assert
         .dom(".fk-d-menu-modal")
         .exists("the static select renders in a mobile modal");
+      assert
+        .dom(".fk-d-menu-modal input")
+        .doesNotExist("the modal has no search input to hold focus");
 
-      const options = findAll(".fk-d-menu-modal [role='option']");
+      const entryOption = optionWithText(entry);
       assert.strictEqual(
         document.activeElement,
-        options[0],
-        "real DOM focus moves to the first option inside the modal"
+        entryOption,
+        `real DOM focus moves to ${entry} inside the modal`
       );
       assert
-        .dom(options[0])
+        .dom(entryOption)
         .hasAttribute(
           "tabindex",
           "0",
           "the focused option is the roving tab stop"
         );
       assert
-        .dom(options[1])
-        .hasAttribute(
-          "tabindex",
-          "-1",
-          "the remaining options are not tab stops"
-        );
+        .dom(".fk-d-menu-modal [role='option'][tabindex='0']")
+        .exists({ count: 1 }, "the other options are not tab stops");
       assert
         .dom(".d-select__trigger")
         .isNotFocused("focus is not stranded on the trigger outside the modal")
@@ -2095,6 +2104,110 @@ module(
           "aria-activedescendant",
           "focus mode does not use the out-of-modal trigger as a controller"
         );
+
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
+
+      assert.strictEqual(
+        document.activeElement,
+        optionWithText(next),
+        `ArrowDown moves focus to ${next}`
+      );
+
+      await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+      assert.dom(".fk-d-menu-modal").doesNotExist("Escape closes the modal");
+      assert
+        .dom(".d-select__trigger")
+        .isFocused("focus returns to the trigger");
+    }
+
+    const scenarios = [
+      {
+        name: "with nothing selected",
+        entry: "Apple",
+        next: "Banana",
+        Select: <template><Host @variant="static" /></template>,
+      },
+      {
+        name: "with a value selected",
+        entry: "Banana",
+        next: "Cherry pie",
+        Select: <template><Host @value={{2}} @variant="static" /></template>,
+      },
+    ];
+
+    for (const { name, entry, next, Select } of scenarios) {
+      test(`the modal list ${name} takes focus, roves it and closes alone`, async function (assert) {
+        await render(<template><Select /></template>);
+        await focus(".d-select__trigger");
+        await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+
+        await assertModalListFocus(assert, entry, next);
+      });
+    }
+
+    test("the modal list whose options load after it opens takes focus, roves it and closes alone", async function (assert) {
+      const pending = deferredLoad();
+      let loadCalls = 0;
+      const load = () => {
+        loadCalls++;
+        return pending.promise;
+      };
+      const resolveValue = (value) => ITEMS.find((item) => item.id === value);
+
+      await render(
+        <template>
+          <DSelect
+            @identifier="test-select"
+            @load={{load}}
+            @resolveValue={{resolveValue}}
+            @value={{2}}
+            @variant="static"
+          />
+        </template>
+      );
+      assert.strictEqual(loadCalls, 0, "nothing loads before the list opens");
+
+      await focus(".d-select__trigger");
+      const opening = triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+      try {
+        await waitFor(".fk-d-menu-modal .d-select__skeleton");
+        assert.strictEqual(
+          loadCalls,
+          1,
+          "the list mounts before its options arrive"
+        );
+      } finally {
+        pending.resolve(ITEMS);
+      }
+      await opening;
+
+      await assertModalListFocus(assert, "Banana", "Cherry pie");
+    });
+
+    test("rows that mount later leave focus where it is in the modal", async function (assert) {
+      const options = tracked(ITEMS);
+
+      await render(
+        <template>
+          <DSelect @options={{options.value}} @variant="static" />
+        </template>
+      );
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+      assert
+        .dom(optionWithText("Apple"))
+        .isFocused("opening focuses the first option");
+
+      const body = find(".fk-d-menu-modal .d-modal__body");
+      body.focus();
+      options.value = [...ITEMS, { id: 4, name: "Date" }];
+      await settled();
+
+      assert.dom(optionWithText("Date")).exists("a new row mounts");
+      assert
+        .dom(body)
+        .isFocused("the new row does not pull focus back into the list");
     });
   }
 );

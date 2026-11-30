@@ -1,5 +1,4 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
-import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import DVirtualList from "discourse/ui-kit/d-virtual-list";
 import type SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
@@ -135,9 +134,6 @@ const WindowedOptionList: TemplateOnlyComponent<WindowedOptionListSignature> =
         @announcer.revealDue
       }}
       {{didUpdate @listbox.rearmEndAfterPage @engine.serverPending}}
-      {{! Static in the mobile modal moves DOM focus into the listbox; every other
-          surface keeps focus on its controller (no-op there). }}
-      {{didInsert @listbox.focusListboxIfSimple}}
       {{@modifiers.roving}}
       as |descriptor row|
     >

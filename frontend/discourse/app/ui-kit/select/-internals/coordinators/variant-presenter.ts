@@ -477,7 +477,7 @@ export default class VariantPresenter
    * Whether to auto-highlight the first option on open. True for `typeahead`
    * (match-as-you-type) and desktop `static` (a select-only combobox — APG expects the
    * first/selected option active on open); static in the mobile modal instead moves DOM focus
-   * onto the first option (see `focusListboxIfSimple`), and `button` waits for the user to
+   * onto the selected or first option (see `focusModalEntry`), and `button` waits for the user to
    * filter or arrow.
    *
    * Suppressed at the cap: every unselected option is disabled, so only selected rows could seed
