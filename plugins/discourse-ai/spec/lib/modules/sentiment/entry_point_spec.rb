@@ -34,6 +34,29 @@ RSpec.describe DiscourseAi::Sentiment::EntryPoint do
         ).by(1)
       end
 
+      context "with sentiment analysis enabled" do
+        before { SiteSetting.ai_sentiment_enabled = true }
+
+        it "does not queue analysis when a private message is edited" do
+          private_post = Fabricate(:private_message_post)
+
+          expect {
+            PostRevisor.new(private_post).revise!(private_post.user, raw: "Edited private content")
+          }.not_to change(Jobs::PostSentimentAnalysis.jobs, :size)
+        end
+
+        it "does not queue analysis when the edited post has no topic" do
+          revisor.revise!(user, raw: "Edited public content")
+          post.update_column(:topic_id, -1)
+          post.reload
+
+          expect { DiscourseEvent.trigger(:post_edited, post, false, revisor) }.not_to change(
+            Jobs::PostSentimentAnalysis.jobs,
+            :size,
+          )
+        end
+      end
+
       it "does nothing if sentiment analysis is disabled" do
         SiteSetting.ai_sentiment_enabled = false
 
