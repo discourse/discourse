@@ -14,6 +14,7 @@ module BulkImport::DiscourseMerge
         "SELECT e.id,e.name,e.upload_id,e.user_id,u.sha1,u.url FROM custom_emojis e LEFT JOIN uploads u ON u.id=e.upload_id",
       "category_moderation_groups" =>
         "SELECT id,category_id,group_id FROM category_moderation_groups",
+      "badges" => "SELECT id,name,enabled,listable FROM badges",
       "tags" => "SELECT id,name,slug FROM tags",
       "category_localizations" => "SELECT id,category_id,locale FROM category_localizations",
       "tag_localizations" => "SELECT id,tag_id,locale FROM tag_localizations",
@@ -74,7 +75,7 @@ module BulkImport::DiscourseMerge
         .map(&:to_i)
       if side == "source"
         data["source_settings"] = connection.exec(<<~SQL).values.to_h
-          SELECT name,value FROM site_settings WHERE name IN ('shared_drafts_category','shared_drafts_allowed_groups','enable_page_publishing','secure_uploads','show_published_pages_login_required','suppress_secured_categories_from_admin','granular_anonymous_and_logged_in_groups_permissions')
+          SELECT name,value FROM site_settings WHERE name IN ('shared_drafts_category','shared_drafts_allowed_groups','enable_page_publishing','secure_uploads','show_published_pages_login_required','suppress_secured_categories_from_admin','granular_anonymous_and_logged_in_groups_permissions','enable_badges','tagging_enabled','default_homepage','top_menu')
         SQL
         data["historical_users"] = connection.exec(
           "SELECT id FROM users WHERE id < -2 ORDER BY id",

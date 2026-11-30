@@ -59,6 +59,7 @@ module BulkImport::DiscourseMerge
       begin
         current = planner.build
         review_references(current, inventory, source_connection)
+        review_redirects(current, inventory, source_connection)
       rescue Error, Errno::ENOENT
         ensure_reviewed_inputs!(plan)
         raise
@@ -66,6 +67,7 @@ module BulkImport::DiscourseMerge
       unless current == plan
         raise Error, "Plan inputs or database evidence changed; regenerate and review the plan"
       end
+      check_redirect_conflicts!(plan)
       validate_preflight!(plan, inventory, planner)
       @progress.start("baseline fingerprints and run checkpoint")
       run = @directory.join("runs", Time.now.utc.strftime("%Y%m%dT%H%M%S%6NZ"))
@@ -94,6 +96,11 @@ module BulkImport::DiscourseMerge
         | Matched member Summary | | Visits and reading totals agree with activity and recorded exceptions | Pending |
         | Restricted topic as allowed member | | Content visible | Pending |
         | Same topic signed out | | Content hidden | Pending |
+        | Old slugged and slugless bookmark | | Same reviewed native target | Pending |
+        | Old reply and short post link | | Both open the mapped reply; browser retains fragment | Pending |
+        | Restricted old reply, signed out and as an allowed member | | Only the allowed reader reaches the reply | Pending |
+        | Original destination URL and existing alias | | Both still reach their original targets | Pending |
+        | Old-domain cutover | | Check the public last-reply view, landing and attachment exceptions in the handoff | Pending |
       MARKDOWN
       Configuration.write(run.join("baseline.json"), fingerprints)
       Configuration.write(run.join("source-baseline.json"), source_fingerprints(source_connection))
@@ -220,10 +227,12 @@ module BulkImport::DiscourseMerge
         @progress.say("Using mapping decisions from #{planner.mapping_input}")
         plan = planner.build
         review_references(plan, inventory, source)
+        review_redirects(plan, inventory, source)
         report["coverage"] = plan.fetch("coverage", {})
         report["content"] = ContentPolicy.summary(plan.fetch("content", {}))
         validate_preflight!(plan, inventory, planner)
         planner.write(plan) if write_plan
+        check_redirect_conflicts!(plan)
         report.merge!(
           "inventory_sha256" => plan.fetch("inventory_sha256"),
           "file_bytes_verified" => !@configuration.preserve_remote?,
@@ -249,6 +258,18 @@ module BulkImport::DiscourseMerge
       source&.close
       destination&.close
       lock&.close
+    end
+
+    def review_redirects(plan, inventory, source)
+      require_relative "redirect_review"
+      @progress.start("permalink targets and normalization review")
+      plan["redirects"] = RedirectReview.build(plan, inventory, source, @configuration)
+    end
+
+    def check_redirect_conflicts!(plan)
+      if Array(plan.dig("redirects", "blocked")).any?
+        raise Error, "Resolve redirect conflicts in preview.md and rerun plan"
+      end
     end
 
     def review_references(plan, inventory, connection)
@@ -588,6 +609,9 @@ module BulkImport::DiscourseMerge
       ledger = run.join("ledger.json").binread
       importer = VerificationContext.new(source, JSON.parse(ledger))
       evidence = { "plan.json" => plan_sha256, "ledger.json" => Digest::SHA256.hexdigest(ledger) }
+      evidence["redirects.json"] = Digest::SHA256.file(
+        run.join("redirects.json"),
+      ).hexdigest if plan.data.key?("redirects")
       Verifier
         .new(importer, plan, run, progress: @progress)
         .run!(evidence_sha256: evidence) do |verifier|

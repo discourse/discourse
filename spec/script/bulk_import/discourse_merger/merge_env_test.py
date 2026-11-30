@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import sys
 import subprocess
 import tarfile
 import tempfile
@@ -17,6 +18,7 @@ import unittest
 from unittest.mock import patch
 
 ENTRY = Path(__file__).resolve().parents[4] / "script/bulk_import/discourse_merger/docker/merge-env"
+sys.path.insert(0, str(ENTRY.parent))
 loader = importlib.machinery.SourceFileLoader("merge_env", str(ENTRY))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 env = importlib.util.module_from_spec(spec)
@@ -122,6 +124,114 @@ class HostEnvironmentTest(unittest.TestCase):
             self.assertEqual((backups / "unrelated.sql.gz").read_bytes(), b"preserve")
             target.write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                run.export()
+
+    def test_export_routes_are_bound_to_backup_and_verified_run(self):
+        with patch.object(env, "free_port", return_value=5000):
+            run = self.start()
+        evidence = run.project / "runs/fixture"
+        evidence.mkdir(parents=True)
+        policy = dict(namespace="incoming", source_url="https://source.test", destination_url="http://review.test:5000")
+        plan = evidence / "plan.json"
+        plan.write_text(json.dumps(dict(redirects={"landing_paths": {"/": "/categories"}}, policy=policy, upload_policy=dict(mode="preuploaded"))))
+        (run.project / "active-run.json").write_text(json.dumps(dict(
+            status="verified", run_dir="/shared/merge-project/runs/fixture", plan_sha256=env.file_hash(plan))))
+        redirects = evidence / "redirects.json"
+        redirects.write_text(json.dumps(dict(
+            version=2, namespace="incoming", source_host="source.test", destination_host="review.test:5000",
+            topics={"3": 81, "4": 82}, rows=[
+                dict(key="incoming/t/3", kind="topic", source_id=3, topic_id=81, restricted=False),
+                dict(key="incoming/t/4", kind="topic", source_id=4, topic_id=82, restricted=True),
+                dict(key="incoming/t/3/5", kind="post", source_id=6, post_id=93),
+                dict(key="incoming/tag/7", kind="tag", source_name="help", source_id=7, tag_id=12),
+                dict(key="incoming/tag/8", kind="tag", source_name="7", source_id=8, tag_id=19),
+                dict(key="incoming/tag/9", kind="tag", source_name="70", source_id=9, tag_id=20),
+                dict(key="incoming/tag/10", kind="tag", source_name="85", source_id=10, tag_id=21),
+                dict(key="incoming/c/2", kind="category", source_id=2, category_id=14),
+                dict(key="incoming/u/JaNe", kind="user", source_id=99, user_id=120),
+                dict(key="incoming/g/Help", kind="group", source_id=11, external_url="/g/team"),
+            ], legacy_aliases=[
+                dict(key="news", source_path="/news", url="news", action="copied", source_id=1),
+                dict(key="old-share", source_path="/p/6?u=saved", url="old-share", action="reused", source_id=2),
+            ],
+            media={"/uploads/image.png": "http://review.test:5000/uploads/dest.png",
+                   "/uploads/stay.png": "https://source.test:443/uploads/stay.png",
+                   "/uploads/moved.png": "https://source.test/stored.png",
+                   "/uploads/cdn.jpg": "https://cdn.test/img.jpg"},
+            review={"occupied_tag_ids": [7, 8, 9, 10, 85], "collisions": [{"key": "incoming/tag/85", "decision": "keep_destination"}],
+                    "legacy_exceptions": [
+                        {"source_path": "/p/6?u=old", "reason": "kept destination alias"},
+                        {"source_path": "/p/6", "reason": "skipped reserved, ambiguous or unresolved alias"},
+                    ]})))
+        checks = dict(status="passed", evidence_sha256={"plan.json": env.file_hash(plan), "redirects.json": env.file_hash(redirects)})
+        (evidence / "verification.json").write_text(json.dumps(checks))
+        backups = run.runtime / "destination/backups/default"
+        backups.mkdir(parents=True)
+        native = backups / "fixture-v20261101000000.sql.gz"
+        def backup(*args, stdout, stderr):
+            native.write_bytes(gzip.compress(b"forum"))
+            stdout.write("Output file is in: /shared/backups/default/" + native.name + "\n")
+        with patch.object(run, "destination_cli", return_value=["docker"]), patch.object(env, "call", side_effect=backup) as perform:
+            run.export()
+            run.export()
+            directory = run.path / "exports/redirects-fixture"
+            self.assertTrue(directory.is_dir())
+            self.assertEqual(directory.stat().st_mode & 0o077, 0)
+            self.assertIn("python3 resolve.py https://source.test/p/6 --destination http://review.test:5000",
+                          (directory / "README.md").read_text())
+            binding = json.loads((directory / "handoff.json").read_text())
+            routes = json.loads((directory / "routes.json").read_text())
+            self.assertNotIn("/p/6", routes["paths"])
+            self.assertNotIn("/tag/help", routes["paths"])
+            self.assertEqual(routes["short_posts"], {"6": "/t/3/5"})
+            self.assertEqual(binding["run"], "fixture")
+            self.assertEqual(binding["plan_sha256"], env.file_hash(plan))
+            self.assertEqual(binding["backup_sha256"], env.file_hash(directory.parent / native.name))
+            self.assertEqual(binding["redirects_sha256"], env.file_hash(redirects))
+            subprocess.run(["sha256sum", "--quiet", "-c", "SHA256SUMS"], cwd=directory, check=True)
+            def resolve(path):
+                return subprocess.check_output([
+                    sys.executable, str(directory / "resolve.py"), "https://source.test" + path,
+                    "--destination", "https://new.test"], text=True).strip()
+            for path, target in {
+                "/t/old-slug/3/last#first": "https://new.test/t/81/last",
+                "/t/4/last": "unmapped", "/t/unknown/3/5": "https://new.test/incoming/t/3/5",
+                "/t/3/777": "unmapped", "/p/6": "https://new.test/incoming/t/3/5",
+                "/tag/help": "https://new.test/incoming/tag/7",
+                "/tag/7": "https://new.test/incoming/tag/7", "/tag/stale/7": "https://new.test/incoming/tag/7",
+                "/tag/0007": "https://new.test/incoming/tag/7",
+                "/tag/stale/007": "https://new.test/incoming/tag/7",
+                "/tag/70": "https://new.test/incoming/tag/9", "/tag/anything/70": "unmapped",
+                "/tag/85": "unmapped", "/tag/85/10": "https://new.test/incoming/tag/10",
+                "/p/6?u=saved": "https://new.test/old-share", "/p/6?u=old": "unmapped", "/p/999": "unmapped",
+                "/users/JANE": "https://new.test/incoming/u/JaNe", "/tag/help/l/latest": "unmapped",
+                "/t/3.rss": "unmapped", "/u/admin/preferences": "unmapped", "/news": "https://new.test/news",
+                "/uploads/image.png": "https://new.test/uploads/dest.png", "/uploads/stay.png": "keep-origin",
+                "/uploads/cdn.jpg": "https://cdn.test/img.jpg", "/uploads/moved.png": "unmapped",
+                "/": "https://new.test/categories", "/categories": "unmapped",
+                "/p/6/23?u=jane": "https://new.test/incoming/t/3/5",
+                "/t/old/3/5/?u=alex": "https://new.test/incoming/t/3/5",
+                "/users/jane/": "https://new.test/incoming/u/JaNe",
+                "/groups/help": "https://new.test/incoming/g/Help",
+                "/c/parent/new-slug/2/": "https://new.test/incoming/c/2",
+                "/c/parent/2/l/latest/2": "unmapped", "/t/external_id/3": "unmapped",
+                "/t/3?filter=summary": "unmapped",
+            }.items():
+                with self.subTest(path=path):
+                    self.assertEqual(resolve(path), target)
+            self.assertEqual(perform.call_count, 1)
+            private = self.tmp / "private"
+            private.mkdir(mode=0o700)
+            copy = private / native.name
+            copy.write_bytes((directory.parent / native.name).read_bytes())
+            subprocess.run([str(ENTRY), "redirect-handoff", "--project", str(run.project), "--backup", str(copy)],
+                           check=True, capture_output=True)
+            self.assertEqual((private / directory.name / "SHA256SUMS").read_bytes(), (directory / "SHA256SUMS").read_bytes())
+            (directory / "routes.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                run.export()
+            redirects.write_text("{}")
+            with self.assertRaisesRegex(ValueError, "redirects.json"):
                 run.export()
 
     def backup_archive(self, role, entries):
@@ -295,6 +405,23 @@ class HostEnvironmentTest(unittest.TestCase):
         self.assertTrue(configs[0]["preserve_destination_uploads"])
         self.assertNotIn("private settings fixture", (run.path / "state.json").read_text())
 
+    def test_blocked_redirect_plan_resumes_at_review_and_refuses_snapshot(self):
+        run = self.start()
+        self.runtime(run, "destination")
+        run.data["done"].append("workbook")
+        (run.project / "mappings.xlsx").touch()
+        plan = run.project / "plan.json"
+        plan.write_text(json.dumps({"redirects": {"blocked": [{"key": "incoming/tag/8"}]}}))
+        digest = env.file_hash(plan)
+        for action in (run.review, lambda: run.show_apply(digest)):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                action()
+            self.assertIn("redirect_decisions", out.getvalue())
+            self.assertNotIn("--plan-sha256", out.getvalue())
+        with self.assertRaisesRegex(ValueError, "redirect conflicts"):
+            run.baseline(digest)
+        self.assertFalse((run.path / ("snapshot-" + digest)).exists())
+
     def test_recovery_uses_both_cold_copies_and_preserves_failed_storage(self):
         run = self.start()
         self.runtime(run, "destination")
@@ -303,9 +430,9 @@ class HostEnvironmentTest(unittest.TestCase):
         root = run.runtime / "destination"
         markers = [root / "postgres", root / "redis", root / "media", run.project / "plan.json"]
         for path in markers:
-            path.write_bytes(b"reviewed")
+            path.write_bytes(b'{"reviewed":true}')
         (run.project / "workflow.lock").touch()
-        digest = env.hashlib.sha256(b"reviewed").hexdigest()
+        digest = env.file_hash(run.project / "plan.json")
         calls = []
         def simulated(*args, **kwargs):
             if args[0] == "cp":
@@ -317,7 +444,7 @@ class HostEnvironmentTest(unittest.TestCase):
                 path.write_bytes(b"failed")
             run.baseline(digest, recover=True)
         for path in markers:
-            self.assertEqual(path.read_bytes(), b"reviewed")
+            self.assertEqual(path.read_bytes(), b'{"reviewed":true}')
         previous = next(run.path.glob("before-recovery-*"))
         self.assertEqual((previous / "project/plan.json").read_bytes(), b"failed")
         self.assertIn(("docker", "stop", "destination"), calls)

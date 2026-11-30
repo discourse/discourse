@@ -40,6 +40,11 @@ sudo -HEu discourse bundle exec ruby -rcsv -e '
   File.write(path, rows.to_csv)
 ' "$project/mappings/categories.csv"
 cli plan
+sudo -HEu discourse bundle exec ruby -rjson -e '
+  topic, post = JSON.parse(File.read("/tmp/fixture-source-reply.json"))
+  keys = JSON.parse(File.read(ARGV.fetch(0))).fetch("redirects").fetch("rows").to_h { |row| [row.fetch("key"), row.fetch("source_id")] }
+  abort "Expected one canonical reply lookup in preview" unless keys["fixture/t/#{topic}/7"] == post && !keys.key?("fixture/p/#{post}")
+' "$project/plan.json"
 reviewed=$(sha256sum "$project/plan.json" | cut -d" " -f1)
 cli apply --plan-sha256 "$reviewed"
 cli verify

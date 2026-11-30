@@ -257,6 +257,7 @@ RSpec.describe BulkImport::DiscourseMerge::Runner, "#apply" do
       allow(runner).to receive(:open_source).and_return(connection)
       allow(runner).to receive(:validate_setup!)
       allow(runner).to receive(:validate_preflight!)
+      allow(runner).to receive(:review_redirects)
       allow(runner).to receive(:fingerprints).and_return({})
       allow(runner).to receive(:source_fingerprints).and_return({})
       allow(BulkImport::DiscourseMerge::Environment).to receive(:check!)

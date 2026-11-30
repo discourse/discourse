@@ -27,7 +27,7 @@ flowchart TD
 | Tags and activity | Tags and topic associations can be imported. For matched members the merger combines visit history, accounts for overlapping days and updates activity summaries. | Decide whether to import tags. Check a matched member’s Summary on the restored site. |
 | Attachments and thumbnails | Upload references follow the mapped posts and files. The upload mode determines where the bytes are served. | Test an incoming image and thumbnail, a retained download and access to private media. |
 | Profile fields, translations, emoji and published pages | Compatible fields and translations are carried over. A custom emoji name collision keeps the destination artwork. Published pages can keep available paths. | Review skipped values and path conflicts in the plan. |
-| Links and plugin data | Supported links are rewritten for the destination. The merger produces a topic redirect map for the old host. Features with explicit support, such as solved answers and polls, follow their discussions. | Forwarding old bookmarks requires deploying the map on the old domain. Read the preview for omitted content. Preflight stops on known unsupported active data that needs an adapter. |
+| Links and plugin data | Supported links are rewritten for the destination. The merger installs reviewed, namespaced Discourse permalinks and exports forwarding rules for bookmarks on the old host. Features with explicit support, such as solved answers and polls, follow their discussions. | Review skipped paths, collisions and section landings in the preview. The old-domain operator activates forwarding after testing. Read the preview for omitted content. Preflight stops on known unsupported active data that needs an adapter. |
 
 ## Where will uploads live?
 
@@ -40,6 +40,8 @@ flowchart TD
 ## What you get
 
 The **workbook** records your choices. The **preview** shows what those choices will do before you approve a plan. After a verified apply, the **reports** summarize the merge and account outcomes. Restoring the **exported backup** lets you check what members will see before deciding on production cutover.
+
+The **private redirect handoff** pairs the backup with its verified run, route maps, checksums and a local URL tester. Use it to rehearse old bookmarks against the restored site. The handoff looks up short post links by the original post ID and tag links by the original name or ID. Each lookup leads to the single stored permalink for that post or tag. [Old-domain forwarding instructions](REDIRECTS.md)
 
 Start with [automated Docker setup](MERGE-DOCKER.md#1-set-up-the-merge-environment) or [bring your own environment](MERGE-DOCKER.md#bring-your-own-environment). Both paths use the same workbook and merger CLI.
 

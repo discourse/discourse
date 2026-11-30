@@ -42,6 +42,8 @@ module BulkImport
           preserved_broken_post_uploads
           preserved_broken_revision_uploads
           import_tags
+          redirect_decisions
+          redirect_landings
         ]
         unless (data.keys - known).empty?
           raise Error, "Unknown configuration options: #{data.keys - known}"

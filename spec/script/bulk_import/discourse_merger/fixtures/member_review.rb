@@ -11,6 +11,7 @@ module MemberReviewFixture
   end
 
   def destination
+    SiteSetting.permalink_normalizations = "/^prior-bookmark$/kept-bookmark"
     SiteSetting.external_system_avatars_url = ""
     user = member("FinalName", "first@example.test")
     UserEmail.create!(user: user, email: "second@example.test", primary: false)
@@ -69,10 +70,40 @@ module MemberReviewFixture
         },
       ],
     )
+    reply =
+      Post
+        .insert_all!(
+          [
+            {
+              topic_id: topic.id,
+              user_id: author.id,
+              post_number: 7,
+              raw: "Reply fixture",
+              cooked: "<p>Reply fixture</p>",
+              last_version_at: Time.current,
+            },
+          ],
+          returning: %w[id],
+        )
+        .rows
+        .first
+        .first
+    File.write("/tmp/fixture-source-reply.json", JSON.generate([topic.id, reply]))
   end
 
   def verify
     member = User.find_by!(username: "FinalName")
+    topic_id, = JSON.parse(File.read("/tmp/fixture-source-reply.json"))
+    reply = Post.find_by!(raw: "Reply fixture")
+    ["/fixture/t/#{topic_id}/7", "/fixture/t/stale/#{topic_id}/7/?u=Before"].each do |url|
+      raise "Wrong restored reply at #{url}" unless Permalink.find_by_url(url)&.post_id == reply.id
+    end
+    unless Permalink.find_by_url("/fixture/users/Before")&.user_id == member.id
+      raise "Lost renamed user redirect"
+    end
+    unless Permalink.normalize_url("/prior-bookmark") == "kept-bookmark"
+      raise "Lost existing normalization"
+    end
     summary = UserSummary.new(member, Guardian.new(member))
     unless [
              summary.days_visited,

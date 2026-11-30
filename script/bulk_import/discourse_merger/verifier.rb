@@ -5,6 +5,7 @@ require_relative "runner"
 require_relative "customer_report"
 require_relative "content_transfer"
 require_relative "matched_activity"
+require_relative "redirect_transfer"
 
 module BulkImport::DiscourseMerge
   class Verifier
@@ -27,6 +28,16 @@ module BulkImport::DiscourseMerge
     end
 
     def run!(evidence_sha256: nil)
+      if @plan.data.key?("redirects")
+        check("reviewed_redirect_targets_and_handoff") do
+          transfer = RedirectTransfer.new(@plan.data, @maps, @keys, @importer.content_ids)
+          manifest = JSON.parse(@run_dir.join("redirects.json").binread)
+          rows = manifest.fetch("rows")
+          transfer.verify_rows!(rows) &&
+            manifest ==
+              transfer.manifest(rows, @importer.source_raw_connection, @importer.media_urls)
+        end
+      end
       check("account_outcomes") { account_outcomes_match? } if @importer.account_outcomes
       if @plan.data["merge_member_activity"]
         check("matched_member_visit_dates") do
@@ -900,6 +911,9 @@ module BulkImport::DiscourseMerge
             end,
           ]
         end
+      @maps[:badges] = ledger
+        .fetch("badges")
+        .to_h { |id, target| [Integer(id), Integer(target)] } if ledger.key?("badges")
       if ledger.key?("post_revisions")
         @maps[:post_revisions] = ledger
           .fetch("post_revisions")

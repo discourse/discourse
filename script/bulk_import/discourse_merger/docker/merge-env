@@ -21,6 +21,8 @@ import zlib
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from resolve import canonical_path, host_key, safe_path, web_origin
+
 LABEL = "org.discourse.merge.run"
 PROJECT = "/shared/merge-project"
 SETTINGS = "/shared/private/hosted-review-uploads.yml"
@@ -127,6 +129,220 @@ def file_hash(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def verified_export_inputs(project):
+    state = json.loads((project / "active-run.json").read_text())
+    require(state["status"] == "verified", "Verify apply before exporting")
+    run_id = Path(state["run_dir"]).name
+    require(re.fullmatch(r"[A-Za-z0-9_-]+", run_id), "Unexpected verified run name")
+    run = project / "runs" / run_id
+    require(run.resolve() == run, "Unexpected run evidence path")
+    raw = (run / "plan.json").read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    require(digest == state["plan_sha256"], "Verified plan changed")
+    verification = json.loads((run / "verification.json").read_text())
+    hashes = verification.get("evidence_sha256", {})
+    require(verification.get("status") == "passed" and hashes.get("plan.json") == digest,
+            "Verification evidence does not match the frozen plan")
+    plan = json.loads(raw)
+    redirects = None
+    if "redirects" in plan or "redirects.json" in hashes:
+        path = run / "redirects.json"
+        require(path.is_file() and path.resolve() == path, "Missing verified redirects.json")
+        redirects = path.read_bytes()
+        require(hashlib.sha256(redirects).hexdigest() == hashes.get("redirects.json"),
+                "Verified redirects.json checksum mismatch")
+    return run, digest, plan, redirects
+
+
+def edge_routes(manifest, plan):
+    policy = plan["policy"]
+    namespace = manifest["namespace"]
+    require(manifest.get("version") == 2 and namespace == policy["namespace"]
+            and re.fullmatch(r"[a-z][a-z0-9_]*", namespace), "Unexpected redirect format or namespace")
+    source = urlsplit(web_origin(policy["source_url"]))
+    destination = urlsplit(web_origin(policy["destination_url"]))
+    paths, exact, last = set(), {}, {}
+    short_posts, tag_names = {}, {}
+    review = manifest["review"]
+    occupied_tag_ids = {str(i) for i in review["occupied_tag_ids"]}
+
+    def exception(path, target, *, retained_alias=False):
+        require(safe_path(path), "Invalid redirect exception path")
+        if not retained_alias and path in paths and target != "/" + namespace + path:
+            exact[path] = "unmapped"
+        elif path in exact and exact[path] != target:
+            exact[path] = "unmapped"
+        else:
+            exact[path] = target
+
+    prefix = namespace + "/"
+    for row in manifest["rows"]:
+        require(row["key"].startswith(prefix), "Unexpected redirect key namespace")
+        path = "/" + row["key"][len(prefix):]
+        require(safe_path(path), "Invalid namespaced redirect path")
+        paths.add(path)
+        if row["kind"] == "post":
+            short_posts[str(row["source_id"])] = path
+        elif row["kind"] == "tag":
+            name = row["source_name"]
+            require(safe_path("/" + name) and "/" not in name and "?" not in name, "Invalid source tag name")
+            tag_names[name] = path
+        elif row["kind"] == "topic" and row.get("restricted") is False:
+            old_id = str(row["source_id"])
+            mapped = manifest["topics"][old_id]
+            require(isinstance(mapped, int) and mapped > 0 and mapped == row["topic_id"],
+                    "Unexpected dynamic topic target")
+            last[old_id] = mapped
+    for row in manifest["rows"]:
+        if row.get("example"):
+            example = row["example"]
+            if safe_path(example) and row["key"] != namespace + canonical_path(example):
+                exception(example, "/" + row["key"])
+
+    manual = {}
+    for row in manifest["legacy_aliases"]:
+        if row["action"] in ("copied", "reused"):
+            path = row.get("source_path") or "/" + row["key"].lstrip("/")
+            target = "/" + (row.get("url") or row["key"]).lstrip("/")
+            if safe_path(path) and safe_path(target):
+                exception(path, target, retained_alias=True)
+            else:
+                manual[path] = "Alias needs review of its request path or destination encoding"
+
+    for row in review.get("legacy_exceptions", []):
+        path = row["source_path"]
+        manual[path] = row["reason"]
+        if safe_path(path) and row["reason"] != "skipped reserved, ambiguous or unresolved alias":
+            exception(path, "unmapped")
+
+    for entry in review.get("collisions", []):
+        if entry["decision"] in ("keep_destination", "skip") and entry["key"].startswith(prefix):
+            path = "/" + entry["key"][len(prefix):]
+            if safe_path(path):
+                exception(path, "unmapped")
+
+    for path, target in plan["redirects"].get("landing_paths", {}).items():
+        require(safe_path(target), "Invalid destination landing")
+        exception(path, target)
+
+    for old, new in manifest["media"].items():
+        old_url = urlsplit(old)
+        if old_url.scheme not in ("", "http", "https") or (
+            old_url.netloc and host_key(old_url._replace(scheme=old_url.scheme or source.scheme)) != host_key(source)
+        ):
+            continue  # Another origin's requests never reach this host.
+        path = old_url.path + ("?" + old_url.query if old_url.query else "")
+        if not safe_path(path) or old_url.fragment:
+            continue
+        new_url = urlsplit(new)
+        if new_url.netloc and not new_url.scheme and new.startswith("//"):
+            new = source.scheme + ":" + new
+            new_url = urlsplit(new)
+        if safe_path(new):
+            exception(path, new)
+        elif (new_url.scheme in ("http", "https") and new_url.netloc and new_url.username is None
+              and new_url.password is None and not new_url.fragment and safe_path(new_url.path)
+              and not any(c.isspace() or c == "\\" for c in new)):
+            relative = new_url.path + ("?" + new_url.query if new_url.query else "")
+            if host_key(new_url) == host_key(source):
+                if path == relative:
+                    exception(path, "keep-origin")
+                else:
+                    manual[path] = "Retained file moved on the old host; confirm origin routing"
+                    exception(path, "unmapped")
+            elif host_key(new_url) == host_key(destination):
+                exception(path, relative)
+            else:
+                exception(path, new)
+    return dict(namespace=namespace, source_origin=policy["source_url"], destination_origin=policy["destination_url"],
+                paths=sorted(paths), last_topics=last, exact=exact, manual_review=manual,
+                short_posts=short_posts, tag_names=tag_names, occupied_tag_ids=sorted(occupied_tag_ids))
+
+
+def publish_redirects(inputs, backup, backup_hash, expected_hash=None):
+    run, plan_hash, plan, raw = inputs
+    if raw is None:
+        print("Retained plan predates verified redirect handoffs. Use its original topic map.")
+        return
+    dest = backup.parent / ("redirects-" + run.name)
+    require(dest.resolve() == dest, "Unexpected redirect handoff path")
+    binding = dict(run=run.name, plan_sha256=plan_hash, backup=backup.name, backup_sha256=backup_hash,
+                   redirects_sha256=hashlib.sha256(raw).hexdigest())
+    if expected_hash:
+        require((dest / "SHA256SUMS").is_file() and file_hash(dest / "SHA256SUMS") == expected_hash,
+                "Published redirect handoff checksum mismatch")
+    if dest.exists():
+        require(json.loads((dest / "handoff.json").read_text()) == binding, "Existing redirect handoff differs")
+        # A retry may use updated operator tools. Verify exactly what the first export published.
+        entries = {}
+        for line in (dest / "SHA256SUMS").read_text().splitlines():
+            digest, _, name = line.partition("  ")
+            require(re.fullmatch(r"[0-9a-f]{64}", digest) and name not in entries, "Invalid handoff checksums")
+            entries[name] = digest
+        require(entries.pop("../" + backup.name, None) == backup_hash
+                and entries.get("redirects.json") == binding["redirects_sha256"]
+                and set(entries) == {"handoff.json", "redirects.json", "routes.json", "resolve.py", "README.md"},
+                "Existing redirect handoff checksum list differs")
+        for name, digest in entries.items():
+            path = dest / name
+            require(path.is_file() and path.resolve() == path and file_hash(path) == digest,
+                    f"Existing redirect handoff checksum mismatch: {name}")
+    else:
+        manifest = json.loads(raw)
+        routes = edge_routes(manifest, plan)
+        with tempfile.TemporaryDirectory(dir=backup.parent, prefix=".redirects-") as tmp:
+            stage = Path(tmp) / "bundle"
+            stage.mkdir(mode=0o700)
+            (stage / "redirects.json").write_bytes(raw)
+            write_json(stage / "routes.json", routes)
+            write_json(stage / "handoff.json", binding)
+            for source, name in ((Path(__file__).with_name("resolve.py"), "resolve.py"),
+                                 (Path(__file__).resolve().parents[1] / "REDIRECTS.md", "README.md")):
+                shutil.copyfile(source, stage / name)
+            examples = {}
+            for row in manifest["rows"]:
+                path = row.get("example") or "/" + row["key"].split("/", 1)[1]
+                if safe_path(path):
+                    label = row["kind"], path.startswith("/p/"), row.get("restricted", False)
+                    examples.setdefault(label, path)
+            if routes["short_posts"]:
+                examples["post short link"] = "/p/" + next(iter(routes["short_posts"]))
+            for name in routes["tag_names"]:
+                if not name.isdecimal():
+                    examples["tag name"] = "/tag/" + name
+                    break
+            if routes["last_topics"]:
+                examples["last"] = "/t/" + next(iter(routes["last_topics"])) + "/last"
+            for label, values in (("alias", manifest["legacy_aliases"]), ("media", manifest["media"])):
+                paths = (row.get("source_path") for row in values) if label == "alias" else values.keys()
+                sample = next((p for p in paths if p in routes["exact"]), None)
+                if sample:
+                    examples[label] = sample
+            with (stage / "README.md").open("a") as instructions:
+                instructions.write(f"\n## Samples from verified run `{run.name}`\n\n")
+                source_origin = routes["source_origin"].rstrip("/")
+                sample_destination = routes["destination_origin"].rstrip("/")
+                if host_key(urlsplit(source_origin)) == host_key(urlsplit(sample_destination)):
+                    sample_destination = "https://restored.example.test"
+                instructions.write(f"The source origin is `{source_origin}`. Set the ordinary rule's destination "
+                                   f"base to `{sample_destination}/{routes['namespace']}` with path preservation.\n\n")
+                instructions.write("From this directory, run these lookups. Replace the destination origin "
+                                   "with your restored site's origin for rehearsal.\n\n```sh\n")
+                for path in dict.fromkeys(examples.values()):
+                    instructions.write(shlex.join(["python3", "resolve.py", source_origin + path,
+                                                   "--destination", sample_destination]) + "\n")
+                instructions.write("```\n")
+            sums = [f"{file_hash(p)}  {p.name}\n" for p in sorted(stage.iterdir())]
+            sums.append(f"{backup_hash}  ../{backup.name}\n")
+            (stage / "SHA256SUMS").write_text("".join(sums))
+            for path in stage.iterdir():
+                path.chmod(0o600)
+            stage.rename(dest)
+    checks_hash = file_hash(dest / "SHA256SUMS")
+    print(f"Private old-domain redirect handoff: {dest}\nSHA-256 (SHA256SUMS): {checks_hash}")
+    return checks_hash
 
 
 def inspect_backup(value):
@@ -465,16 +681,17 @@ class Run:
             return
         plan = self.project / "plan.json"
         if plan.is_file():
-            inputs = json.loads(plan.read_text()).get("inputs_sha256", {})
+            planned = json.loads(plan.read_text())
+            inputs = planned.get("inputs_sha256", {})
             if "mappings.xlsx" in inputs and file_hash(workbook) != inputs["mappings.xlsx"]:
                 self.show_command("Continue with the changed workbook", self.after_workbook)
                 return
             digest = file_hash(plan)
             snapshot = self.path / ("snapshot-" + digest) / "project/plan.json"
             if snapshot.is_file() and file_hash(snapshot) == digest:
-                self.show_apply(digest)
+                self.show_apply(digest, planned)
             else:
-                self.show_snapshot(digest)
+                self.show_snapshot(digest, planned)
             return
         if self.data["mode"] == "preuploaded":
             receipts = "prepared-incoming-uploads.sqlite3" if self.data.get("decisions", {}).get(
@@ -497,8 +714,19 @@ class Run:
             print(f"Stage the private uploader settings at {SETTINGS} (see Prepare hosted uploads).")
         self.show_command("Continue with the reviewed workbook", self.after_workbook)
 
-    def show_apply(self, digest):
-        plan = json.loads((self.project / "plan.json").read_text())
+    def show_pending_redirects(self, plan):
+        if plan.get("redirects", {}).get("blocked"):
+            print(f"Review redirect conflicts in {self.project / 'preview.md'}. "
+                  f"Enter redirect_decisions in {self.project / 'merge.yml'}.")
+            self.show_command("After resolving the conflicts, generate a new plan", "plan")
+            return True
+        return False
+
+    def show_apply(self, digest, plan=None):
+        if plan is None:
+            plan = json.loads((self.project / "plan.json").read_text())
+        if self.show_pending_redirects(plan):
+            return
         access = plan.get("group_access", {}).get("expansions")
         options = [["--plan-sha256", digest]]
         if access:
@@ -512,7 +740,11 @@ class Run:
         self.show_command("Import the reviewed workbook (adjust the path for a returned copy)",
                           "import-media-review", [str(workbook)])
 
-    def show_snapshot(self, digest):
+    def show_snapshot(self, digest, plan=None):
+        if plan is None:
+            plan = json.loads((self.project / "plan.json").read_text())
+        if self.show_pending_redirects(plan):
+            return
         print(f"Review {self.project / 'preview.md'}")
         self.show_command("After reviewing the plan, take the recovery snapshot",
                           "snapshot", ["--plan-sha256", digest])
@@ -679,7 +911,10 @@ test -d /shared/tmp/backups || install -d -m 0700 -o discourse /shared/tmp/backu
             require(not snapshot.exists(), "Snapshot already exists for this reviewed plan")
             require(not (self.project / "active-run.json").exists(), "Snapshot must precede apply")
         plan = (snapshot / "project" if recover else self.project) / "plan.json"
-        require(hashlib.sha256(plan.read_bytes()).hexdigest() == digest, "Snapshot plan checksum mismatch")
+        raw = plan.read_bytes()
+        require(hashlib.sha256(raw).hexdigest() == digest, "Snapshot plan checksum mismatch")
+        if not recover:
+            require(not self.show_pending_redirects(json.loads(raw)), "Resolve redirect conflicts before snapshot")
         if recover and self.data.get("recovery_work"):
             self.recover_baseline(snapshot, sources, cid)
             return
@@ -755,17 +990,9 @@ test -d /shared/tmp/backups || install -d -m 0700 -o discourse /shared/tmp/backu
 
     def export(self):
         cli = self.destination_cli()
-        state = json.loads((self.project / "active-run.json").read_text())
-        require(state["status"] == "verified", "Verify apply before exporting")
-        evidence = self.project / "runs" / Path(state["run_dir"]).name
-        plan = (evidence / "plan.json").read_bytes()
-        digest = hashlib.sha256(plan).hexdigest()
-        require(digest == state["plan_sha256"], "Verified plan changed")
-        verification = json.loads((evidence / "verification.json").read_text())
-        require(verification.get("status") == "passed" and
-                verification.get("evidence_sha256", {}).get("plan.json") == digest,
-                "Verification evidence does not match the frozen plan")
-        policy = json.loads(plan)["upload_policy"]
+        inputs = verified_export_inputs(self.project)
+        evidence, digest, plan, _ = inputs
+        policy = plan["upload_policy"]
         sql = policy["mode"] == "preuploaded" or (
             policy["mode"] == "preserve_remote" and not policy["destination_has_local_uploads"])
         exports = self.path / "exports"
@@ -812,6 +1039,10 @@ test -d /shared/tmp/backups || install -d -m 0700 -o discourse /shared/tmp/backu
                 require(file_hash(Path(tmp.name)) == record["sha256"], "Export checksum mismatch")
                 os.link(tmp.name, target)
         require(file_hash(target) == record["sha256"], "Existing export checksum mismatch")
+        handoff_hash = publish_redirects(inputs, target, record["sha256"], record.get("redirect_handoff_sha256"))
+        if handoff_hash and "redirect_handoff_sha256" not in record:
+            record["redirect_handoff_sha256"] = handoff_hash
+            self.save()
         if source.exists():
             require(file_hash(source) == record["sha256"], "Source backup changed")
             source.unlink()
@@ -973,6 +1204,9 @@ def main():
     setup.add_argument("--space-gib", type=int, default=10, help="Minimum free run storage in GiB")
     setup.add_argument("--exclude-pms", action="store_true")
     setup.add_argument("--exclude-tags", action="store_true")
+    handoff = subs.add_parser("redirect-handoff", help="Create private routing files beside a custom environment's verified backup")
+    handoff.add_argument("--project", type=Path, required=True)
+    handoff.add_argument("--backup", type=Path, required=True)
     subs.add_parser("list", help="List run IDs and stages")
     subs.add_parser("resume").add_argument("run")
     actions = {
@@ -1003,6 +1237,11 @@ def main():
     cleanup.add_argument("--yes", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
+    if args.command == "redirect-handoff":
+        backup = Path(inspect_backup(args.backup)["path"])
+        inputs = verified_export_inputs(args.project.resolve(strict=True))
+        publish_redirects(inputs, backup, file_hash(backup))
+        return
     root = args.root.absolute()
     require(root.resolve() == root, "Use a canonical run root")
     if args.command == "setup":
@@ -1063,6 +1302,8 @@ def main():
                     raise
             elif args.command == "apply":
                 require(re.fullmatch(r"[0-9a-f]{64}", args.plan_sha256), "Supply the reviewed plan SHA-256")
+                planned = json.loads((run.project / "plan.json").read_text())
+                require(not run.show_pending_redirects(planned), "Resolve redirect conflicts before apply")
                 snapshot = run.path / ("snapshot-" + args.plan_sha256) / "project/plan.json"
                 require(snapshot.is_file() and file_hash(snapshot) == args.plan_sha256,
                         "Take the reviewed snapshot before apply")
@@ -1077,6 +1318,14 @@ def main():
                             run.show_recover(state)
                     raise
                 run.show_command("Generate the customer report", "report")
+            elif args.command == "plan":
+                try:
+                    call(*cli)
+                except subprocess.CalledProcessError:
+                    plan = run.project / "plan.json"
+                    if plan.is_file():
+                        run.show_pending_redirects(json.loads(plan.read_text()))
+                    raise
             else:
                 call(*cli)
             if args.command == "plan":

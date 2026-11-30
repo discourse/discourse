@@ -64,6 +64,12 @@ module BulkImport::DiscourseMerge
           "plan.json" => plan_hash,
           "ledger.json" => Digest::SHA256.hexdigest(frozen_ledger),
         }
+        if @plan.data.key?("redirects")
+          unless checks["reviewed_redirect_targets_and_handoff"]
+            raise Error, "Redirect verification must pass before handoff"
+          end
+          hashes["redirects.json"] = Digest::SHA256.file(run.join("redirects.json")).hexdigest
+        end
         unless checks["evidence_sha256"] == hashes
           raise Error, "The frozen plan and ledger must match the passing verification evidence"
         end
@@ -75,6 +81,17 @@ module BulkImport::DiscourseMerge
       summary = checks.fetch("report_summary") { legacy_summary(ledger, checks, bound) }
       path = @directory.join("customer-report.md")
       lines = render(summary)
+      if (redirects = @plan.data["redirects"])
+        lines << "" << "## Old bookmarks" << ""
+        redirects
+          .fetch("rows")
+          .group_by { |r| r.fetch("kind") }
+          .each { |kind, rows| lines << "- #{kind}: #{rows.size} verified lookup keys." }
+        redirects
+          .fetch("skipped")
+          .each { |reason, count| lines << "- #{count} skipped: #{reason}." }
+        lines << "The private redirect handoff records hosting exceptions and the old-domain checks to run at cutover."
+      end
       csv = account_outcomes(ledger) if bound
       if csv
         @account_csv_path = @directory.join("account-outcomes.csv")

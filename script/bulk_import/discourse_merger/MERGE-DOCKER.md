@@ -118,6 +118,15 @@ Run `merge_cli prepare-uploads --settings /private/uploads_importer.yml`. For re
 
 Run **plan** and open the printed `preview.md`. Review routing, account and group access changes, prepared and retained media, unavailable attachments, and existing broken references in posts and edit history. The frozen plan identifies the affected records. If you change an input, generate and review a new plan.
 
+Read **Old-host redirect review** in the preview. Check generated permalink counts, destination collisions and the existing normalization rules. The merger appends its reviewed namespace rules to the destination setting. For an unresolved collision, enter one of the listed choices in the project's `merge.yml` under `redirect_decisions`. To send an old landing page to a specific new public section, set exact paths under `redirect_landings`. For example, the following maps the old homepage to the destination category list.
+
+```yaml
+redirect_landings:
+  "/": "/categories"
+```
+
+Rerun **plan** and review the new digest after each change. Leave unselected landings, unrecognized plugin routes, filters and feeds for the old-host operator to disposition.
+
 Freeze the source and run the **snapshot** command printed with that plan's SHA-256. The host temporarily stops PostgreSQL and Redis, copies the destination database, Redis, local storage and project, checks the snapshot and restarts the database services. Web and workers stay stopped.
 
 For custom environments, run `merge_cli plan`, review the preview, and take a cold recovery snapshot of the same four components before applying.
@@ -132,7 +141,7 @@ For custom environments, use the apply command printed by planning. Restore all 
 
 ## 6. Export and hand off the backup
 
-Run the printed **report** command, then **export** on the host. Export runs the native Discourse backup for the verified plan, publishes the file in the run's private `exports/` directory and prints its absolute host path and SHA-256. Repeating export checks the published file. The customer report and account outcomes CSV are in the project directory.
+Run the printed **report** command, then **export** on the host. Export runs the native Discourse backup for the verified plan, publishes the file in the run's private `exports/` directory and prints its absolute host path and SHA-256. The adjacent private `exports/redirects-<run>/` directory contains the verified manifest, forwarding maps, instructions and a local lookup tool. The printed handoff checksum covers both the routing files and the exact backup. Repeating export checks those files. Older verified projects retain their original topic map and can still export their backup. The customer report and account outcomes CSV are in the project directory.
 
 From a new host shell, the equivalent export command from the checkout uses the run ID printed by setup.
 
@@ -151,9 +160,16 @@ Run `merge_cli report` and use the exact native backup command printed by apply 
 RAILS_ENV=production DISCOURSE_BACKUP_LOCATION=local bundle exec ruby script/discourse backup --sql-only
 ```
 
-Use the exact path in **Output file is in** to copy the backup to your private handoff directory. Run `sha256sum` on both files and check that the checksums match.
+Use the exact path in **Output file is in** to copy the backup to your private handoff directory. Run `sha256sum` on both files and check that the checksums match. From the checkout with read access to the verified project, build the routing directory beside that copy. Supply the actual backup filename produced for this run.
+
+```bash
+script/bulk_import/discourse_merger/docker/merge-env redirect-handoff \
+  --project "$PROJECT" --backup /private/handoff/merged-v20260201000000.sql.gz
+```
 
 </details>
+
+Hand the backup and adjacent routing directory to the old-domain operator through a private channel. Configure the old host’s CNAME, TLS and path-preserving rule for reviewed ordinary links. Give the exported resolver or equivalent service rules priority for short post links, name-only tag links, user and group case variants, last-post links and exact exceptions. Test each route family against the restored backup with a staging origin override. At cutover, use the final verified run's files and the reviewed production destination origin. Keep control of the old domain, TLS and retained media origins. [Old-domain deployment and smoke tests](REDIRECTS.md)
 
 ## 7. Retire a Docker run
 

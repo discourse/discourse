@@ -6,6 +6,7 @@ require_relative "group_mapping"
 require_relative "prepared_uploads"
 require_relative "audience"
 require_relative "content_policy"
+require_relative "redirect_review"
 
 module BulkImport::DiscourseMerge
   class Planner
@@ -796,6 +797,7 @@ module BulkImport::DiscourseMerge
       Array(plan.dig("upload_policy", "omitted_source_uploads")).each do |entry|
         lines << "Approved unavailable attachment: source #{entry.fetch("id")} — #{entry.fetch("uses").join(", ")}"
       end
+      lines.concat(RedirectReview.preview(plan.fetch("redirects"))) if plan.key?("redirects")
       lines += group_access_preview(plan)
       lines += [
         "",

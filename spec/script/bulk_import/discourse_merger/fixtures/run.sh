@@ -92,6 +92,17 @@ sudo -HEu discourse env DISCOURSE_DB_NAME=fixture_restored DISCOURSE_BACKUP_LOCA
   bundle exec ruby script/discourse backup --sql-only > /tmp/fixture-backup.log
 backup=$(sed -n 's/^Output file is in: //p' /tmp/fixture-backup.log)
 test -f "$backup" && [[ "$backup" == *.sql.gz ]]
+handoff=/tmp/fixture-redirect-handoff
+install -d -m 0700 "$handoff"
+cp "$backup" "$handoff/"
+script/bulk_import/discourse_merger/docker/merge-env redirect-handoff \
+  --project /tmp/member-review-project --backup "$handoff/$(basename "$backup")"
+(
+  cd "$handoff"/redirects-*
+  sha256sum --quiet -c SHA256SUMS
+  post=$(python3 -c 'import json; print(json.load(open("/tmp/fixture-source-reply.json"))[1])')
+  python3 resolve.py "https://merge.example.test/p/$post/55" --destination https://restore.example.test > /tmp/fixture-short-post-location
+)
 sudo -u postgres createdb -T discourse -O discourse fixture_handoff
 restore_cli=(sudo -HEu discourse env DISCOURSE_DB_NAME=fixture_handoff DISCOURSE_BACKUP_LOCATION=local bundle exec ruby script/discourse)
 "${restore_cli[@]}" enable_restore
@@ -103,4 +114,13 @@ for site in incoming retained; do
   url=$(sudo -u discourse psql -XAt fixture_handoff -c "SELECT u.url FROM uploads u JOIN upload_references r ON r.upload_id=u.id AND r.target_type='Post' JOIN posts p ON p.id=r.target_id WHERE u.original_filename='fixture-$site'")
   curl --silent --show-error --fail "$url" | cmp - "$hosted/$site/photo.png"
 done
+sudo -HEu discourse env DISCOURSE_DB_NAME=fixture_handoff bundle exec rails runner '
+  topic, = JSON.parse(File.read("/tmp/fixture-source-reply.json"))
+  reply = Post.find_by!(raw: "Reply fixture")
+  forwarded = URI(File.read("/tmp/fixture-short-post-location").strip)
+  raise "Old short link lost its mapped reply" unless forwarded.host == "restore.example.test" && forwarded.path == "/fixture/t/#{topic}/7"
+  [forwarded.path, "/fixture/t/stale/#{topic}/7"].each do |url|
+    raise "SQL-only restore lost #{url}" unless Permalink.find_by_url(url)&.post_id == reply.id
+  end
+'
 echo "SQL-only restore verified both hosted media prefixes."

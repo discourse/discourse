@@ -10,7 +10,7 @@ require_relative "reviewed_revision_uploads"
 module BulkImport::DiscourseMerge
   class Inventory
     CATEGORY_SQL =
-      "SELECT id,name,parent_category_id,topic_id,read_restricted FROM categories ORDER BY id"
+      "SELECT id,name,slug,parent_category_id,topic_id,read_restricted FROM categories ORDER BY id"
 
     def initialize(configuration, progress: nil)
       @configuration = configuration
@@ -65,7 +65,7 @@ module BulkImport::DiscourseMerge
             "categories" => CATEGORY_SQL,
             "grants" =>
               "SELECT category_id,group_id,permission_type FROM category_groups ORDER BY category_id,group_id",
-            "groups" => "SELECT id,name,automatic FROM groups ORDER BY id",
+            "groups" => "SELECT id,name,automatic,visibility_level FROM groups ORDER BY id",
             "uploads" => "SELECT id,url,sha1,filesize,secure FROM uploads ORDER BY id",
             "optimized_images" => "SELECT * FROM optimized_images ORDER BY id",
           }
@@ -114,7 +114,7 @@ module BulkImport::DiscourseMerge
               ORDER BY cf.id
             SQL
             tables["topics"] = <<~SQL
-              SELECT id, category_id, archetype, CASE WHEN archetype='regular' THEN title END AS title,
+              SELECT id, category_id, archetype, slug, CASE WHEN archetype='regular' THEN title END AS title,
                      deleted_at, visible, closed, archived, created_at, updated_at, bumped_at, last_posted_at,
                      EXISTS(SELECT 1 FROM shared_drafts WHERE topic_id=topics.id) AS shared_draft
               FROM topics ORDER BY id

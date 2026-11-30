@@ -5,6 +5,7 @@ require_relative "support"
 require_relative "matched_activity"
 require_relative "content_transfer"
 require_relative "group_mapping"
+require_relative "redirect_transfer"
 require_relative "topic_link_rows"
 require_relative "../base"
 require_relative "verifier"
@@ -1605,57 +1606,16 @@ module BulkImport::DiscourseMerge
     end
 
     def build_permalinks
-      topic_redirects = {}
-      source_raw_connection
-        .exec("SELECT id, slug, archetype, deleted_at FROM topics ORDER BY id")
-        .each do |row|
-          original = row["id"].to_i
-          next unless row["archetype"] == "regular" && @topics[original] && row["deleted_at"].nil?
-          Permalink.insert_all!(
-            [
-              {
-                url: "#{@configuration.namespace}/t/#{original}",
-                topic_id: @topics.fetch(original),
-              },
-            ],
-          )
-          topic_redirects[original] = @topics.fetch(original)
-        end
-      @plan
-        .data
-        .fetch("source_category_actions")
-        .each do |row|
-          if row["operation"] == "dissolve_after_routing"
-            tag = Tag.find_by!(name: row.fetch("tag"))
-            Permalink.insert_all!(
-              [
-                {
-                  url: "#{@configuration.namespace}/c/#{row.fetch("source_category_id")}",
-                  tag_id: tag.id,
-                },
-              ],
-            )
-          elsif row["destination_key"]
-            Permalink.insert_all!(
-              [
-                {
-                  url: "#{@configuration.namespace}/c/#{row.fetch("source_category_id")}",
-                  category_id: @category_keys.fetch(row.fetch("destination_key")),
-                },
-              ],
-            )
-          end
-        end
-      Artifacts.write(
-        @run_dir.join("redirects.json"),
-        JSON.pretty_generate(
-          source_host: @plan.data.dig("policy", "source_host"),
-          destination_host: @plan.data.dig("policy", "destination_host"),
-          topics: topic_redirects,
-          routing:
-            "On the old host, extract the original topic ID before any destination lookup, map it using topics, preserve /post-number suffix and fragment. Do not redirect old /t paths unchanged.",
-        ),
-      )
+      transfer =
+        RedirectTransfer.new(
+          @plan.data,
+          maps.merge(tags: @tags, badges: @badges),
+          @category_keys,
+          @content_ids || {},
+        )
+      rows = transfer.install!
+      manifest = transfer.manifest(rows, source_raw_connection, @media_urls || {})
+      Artifacts.write(@run_dir.join("redirects.json"), JSON.pretty_generate(manifest))
     end
 
     def incoming_category_ids
