@@ -80,6 +80,10 @@ RSpec.describe PostValidator do
       expect(edit("hello approve", to: "hello world, Approve")).to be_empty
     end
 
+    it "rejects edits repeating existing watched words" do
+      expect(edit("hello approve", to: "hello approve approve")).to be_present
+    end
+
     it "rejects edits adding zero-width watched regexps" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, word: "(?=blocked)", action: WatchedWord.actions[:require_approval])
