@@ -177,6 +177,71 @@ RSpec.describe "Delegated recurring Event editing" do
     expect(source_post.reload.event.recurrence).to be_nil
   end
 
+  it "requires renewed authorization to reactivate a completed recurring series" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.post_edit_time_limit = 0
+
+    submit_edit(editor, event_raw)
+    expect(response).to have_http_status(:ok)
+
+    job = Jobs::DiscourseCalendar::MonitorEventDates.new
+    occurrence = source_post.reload.event.event_dates.pending.sole
+
+    freeze_time(occurrence.ends_at + 1.hour)
+    job.execute({})
+
+    SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
+
+    occurrence = source_post.reload.event.event_dates.pending.sole
+    freeze_time(occurrence.ends_at + 1.hour)
+
+    expect { job.execute({}) }.to change(Topic, :count).by(1)
+
+    source_post.reload
+
+    expect(source_post.event.recurrence).to eq("every_week")
+    expect(source_post.event).to be_expired
+    expect(source_post.event.event_dates.pending).to be_empty
+
+    category.set_permissions(everyone: :create_post, staff: :full)
+    category.save!
+
+    expect(editor.guardian.can_edit_post?(source_post)).to eq(true)
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+
+    edited_raw = source_post.raw.sub("Shared meeting notes.", "Archived meeting notes.")
+
+    submit_edit(editor, edited_raw)
+    expect(response).to have_http_status(:ok)
+
+    archived_raw = source_post.reload.raw
+    expect(source_post.event.event_dates.pending).to be_empty
+
+    reactivated_raw =
+      archived_raw.gsub(/\s+(?:recurrenceUntil|recurrence-until)=(?:"[^"]*"|[^\s\]]+)/, "")
+
+    expect(reactivated_raw).not_to eq(archived_raw)
+
+    submit_edit(editor, reactivated_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.raw).to eq(archived_raw)
+    expect(source_post.event.event_dates.pending).to be_empty
+
+    extended_raw =
+      archived_raw.sub(
+        /(?:recurrenceUntil|recurrence-until)=(?:"[^"]*"|[^\s\]]+)/,
+        "recurrence-until=#{1.month.from_now.iso8601}",
+      )
+
+    expect(extended_raw).not_to eq(archived_raw)
+
+    submit_edit(editor, extended_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.raw).to eq(archived_raw)
+  end
+
   it "rejects enabling recurrence on a standalone Event without topic-create permission" do
     category.set_permissions(everyone: :create_post, staff: :full)
     category.save!

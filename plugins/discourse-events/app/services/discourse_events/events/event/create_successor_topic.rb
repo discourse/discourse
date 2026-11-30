@@ -161,37 +161,52 @@ module DiscourseEvents
         archived_start = format_date(event_date.starts_at)
         archived_end = formatted_end(event_date.ends_at, starts_at: event_date.starts_at)
 
-        archived_raw =
-          rewriter.rewrite(
-            "start" => archived_start,
-            "end" => archived_end,
-            "recurrence" => nil,
-            "recurrence-until" => nil,
-            "recurrenceUntil" => nil,
-            "hosts" => archived_hostnames.presence&.join(","),
-          )
+        preserve_series = event.original_starts_at < event_date.starts_at
 
-        # SyncFromPost runs on post_edited. Persist the archived attributes
-        # without callbacks so it does not reschedule the completed occurrence
-        # or reset RSVPs. Keep the in-memory recurrence for the event-ended
-        # workflow. The surrounding service transaction rolls back on failure.
-        # Date-only all-day BBCode is parsed at midnight UTC, with an
-        # explicit end date parsed at the end of that UTC day. Persist the
-        # same values to avoid a post-edit EventDate resync after rollover.
-        archived_starts_at =
-          event.all_day ? Date.iso8601(archived_start).to_time(:utc) : event_date.starts_at
-
-        archived_ends_at =
-          if event.original_ends_at && event_date.ends_at
-            event.all_day ? Date.iso8601(archived_end).to_time(:utc).end_of_day : event_date.ends_at
+        archived_attributes =
+          if preserve_series
+            # Keep the native recurrence definition for a topic that
+            # previously represented multiple calendar occurrences.
+            { "recurrenceUntil" => event_date.starts_at.iso8601(6) }
+          else
+            {
+              "start" => archived_start,
+              "end" => archived_end,
+              "recurrence" => nil,
+              "recurrence-until" => nil,
+              "recurrenceUntil" => nil,
+            }
           end
 
-        Event.where(id: event.id).update_all(
-          original_starts_at: archived_starts_at,
-          original_ends_at: archived_ends_at,
-          recurrence: nil,
-          recurrence_until: nil,
-        )
+        archived_raw =
+          rewriter.rewrite(
+            archived_attributes.merge("hosts" => archived_hostnames.presence&.join(",")),
+          )
+
+        # Persist the archival schedule without rescheduling completed
+        # EventDates or resetting attendance through post-edit callbacks.
+        if preserve_series
+          Event.where(id: event.id).update_all(recurrence_until: event_date.starts_at)
+        else
+          archived_starts_at =
+            event.all_day ? Date.iso8601(archived_start).to_time(:utc) : event_date.starts_at
+
+          archived_ends_at =
+            if event.original_ends_at && event_date.ends_at
+              if event.all_day
+                Date.iso8601(archived_end).to_time(:utc).end_of_day
+              else
+                event_date.ends_at
+              end
+            end
+
+          Event.where(id: event.id).update_all(
+            original_starts_at: archived_starts_at,
+            original_ends_at: archived_ends_at,
+            recurrence: nil,
+            recurrence_until: nil,
+          )
+        end
 
         post.association(:event).reset
         generated_length_overhead =

@@ -1367,9 +1367,14 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
         occurrence.reload
         invitee.reload
 
-        expect(event.recurrence).to be_blank
-        expect(event.original_starts_at).to eq_time(occurrence_starts_at)
-        expect(event.original_ends_at).to eq_time(occurrence_ends_at)
+        expect(event.recurrence).to eq("every_week")
+        expect(event.recurrence_until).to eq_time(occurrence_starts_at)
+        expect(event).to be_expired
+        expect(event.event_dates.pending).to be_empty
+        expect(event.original_starts_at).to eq_time(starts_at)
+        expect(event.starts_at).to eq_time(occurrence_starts_at)
+        expect(event.original_ends_at).to eq_time(ends_at)
+        expect(event.ends_at).to eq_time(occurrence_ends_at)
 
         expect(event.event_dates.pluck(:id)).to contain_exactly(original_occurrence_id)
         expect(occurrence.finished_at).to eq_time(Time.current)
@@ -1416,8 +1421,12 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
         invitee.reload
         post.reload
 
-        expect(event.recurrence).to be_blank
-        expect(event.original_starts_at).to eq_time(occurrence_starts_at)
+        expect(event.recurrence).to eq("every_week")
+        expect(event.recurrence_until).to eq_time(occurrence_starts_at)
+        expect(event).to be_expired
+        expect(event.event_dates.pending).to be_empty
+        expect(event.original_starts_at).to eq_time(starts_at)
+        expect(event.starts_at).to eq_time(occurrence_starts_at)
         expect(event.original_ends_at).to be_nil
 
         expect(event.event_dates.pluck(:id)).to contain_exactly(occurrence_id)
@@ -1533,13 +1542,17 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
         archived_event = event.reload
         archived_post = post.reload
 
-        expect(archived_event.recurrence).to be_nil
+        expect(archived_event.recurrence).to eq("every_week")
+        expect(archived_event.recurrence_until).to eq_time(occurrence.starts_at)
+        expect(archived_event).to be_expired
         expect(archived_event.original_ends_at).to be_nil
-        expect(archived_post.raw).to include("start=2026-04-04")
+        expect(archived_post.raw).to include('start="2026-03-21"')
+        expect(archived_post.raw).to include("recurrence-until=")
 
         # The archived BBCode reparses to midnight UTC. Persisted Event
         # attributes must match, or SyncFromPost can reschedule the Event.
-        expect(archived_event.original_starts_at).to eq_time(Time.utc(2026, 4, 4))
+        expect(archived_event.original_starts_at).to eq_time(Time.utc(2026, 3, 21))
+        expect(archived_event.starts_at).to eq_time(occurrence.starts_at)
 
         # No replacement EventDate or RSVP reset is permitted.
         expect(archived_event.event_dates.pluck(:id).sort).to eq(event_date_ids_before)

@@ -188,7 +188,7 @@ module DiscourseEvents
       end
 
       def create_or_update_event_date
-        return unless dates_changed?
+        return unless dates_changed? || completed_recurrence_reactivated?
         return set_next_recurrent_event_date if advancing_recurrence?
         return unless sync_event_date
 
@@ -870,6 +870,13 @@ module DiscourseEvents
 
       def dates_changed?
         saved_change_to_original_starts_at || saved_change_to_original_ends_at
+      end
+
+      def completed_recurrence_reactivated?
+        recurring? && saved_change_to_recurrence_until? &&
+          recurrence_until_before_last_save.present? &&
+          recurrence_until_before_last_save < Time.current && !expired? &&
+          !event_dates.pending.exists?
       end
 
       def advancing_recurrence?

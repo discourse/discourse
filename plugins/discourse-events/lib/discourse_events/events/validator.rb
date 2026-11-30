@@ -60,7 +60,7 @@ module DiscourseEvents
           end
         end
 
-        if !can_establish_recurrence?(extracted_event)
+        if !can_establish_recurrence?(extracted_event, attributes)
           add_error("acting_user_not_allowed_to_establish_recurring_topic")
           return
         end
@@ -154,10 +154,34 @@ module DiscourseEvents
         @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.#{key}", **args))
       end
 
-      def can_establish_recurrence?(event)
+      def can_establish_recurrence?(event, attributes)
         return true if SiteSetting.discourse_post_event_recurring_topic_mode != "create_next_topic"
-        return true if event[:recurrence].blank? || @post.event&.recurrence.present?
+        return true if event[:recurrence].blank?
         return true if @authorization_user.is_system_user?
+
+        existing = @post.event
+
+        if existing&.recurrence.present?
+          # Established series retain their authorization while active,
+          # including while their final occurrence awaits completion.
+          return true if !existing.expired? || existing.event_dates.pending.exists?
+
+          # Editing historical content must not require topic-create
+          # permission, but changing a completed series' schedule does.
+          proposed_start = parse_date { attributes.starts_at }
+          proposed_end = parse_date { attributes.ends_at }
+          proposed_until = parse_date { attributes.recurrence_until }
+
+          if existing.recurrence == event[:recurrence] &&
+               existing.original_starts_at == proposed_start &&
+               existing.original_ends_at == proposed_end &&
+               existing.recurrence_until == proposed_until &&
+               existing.timezone == event[:timezone] &&
+               existing.all_day == (event[:"all-day"] == "true") &&
+               existing.show_local_time == (event[:"show-local-time"] == "true")
+            return true
+          end
+        end
 
         topic = @post.topic
         return true if topic&.archetype != Archetype.default || topic.shared_draft?
