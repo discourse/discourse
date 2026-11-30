@@ -5643,6 +5643,7 @@ en:
     empty: "Sorry, but the file you provided is empty."
     failed: "Sorry, but your upload failed. Please try again."
     ico_as_avatar: "Sorry, ICO images cannot be used as avatars."
+    unsupported_avatar_format: "Sorry, this file format cannot be used as an avatar."
     png_to_jpg_conversion_failure_message: "An error happened when converting from PNG to JPG."
     optimize_failure_message: "An error occurred while optimizing the uploaded image."
     download_failure: "Downloading the file from the external provider failed."
