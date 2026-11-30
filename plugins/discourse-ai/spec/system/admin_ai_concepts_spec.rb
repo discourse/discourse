@@ -61,36 +61,47 @@ describe "Admin AI concepts" do
   fab!(:helm_topic) { Fabricate(:topic, title: "Zero-downtime Helm rollouts in production") }
   fab!(:k8s_post) { Fabricate(:post, topic: k8s_topic) }
 
-  before do
-    enable_current_plugin
-    SiteSetting.ai_embeddings_selected_model = vector_def.id
-    SiteSetting.ai_embeddings_enabled = true
-    SiteSetting.inferred_concepts_enabled = true
-
+  fab!(:primary_topic_concept) do
     InferredConceptTopic.create!(
       inferred_concept: kubernetes,
       topic: k8s_topic,
       relevance: 0.95,
       primary: true,
     )
+  end
+
+  fab!(:secondary_topic_concept) do
     InferredConceptTopic.create!(
       inferred_concept: kubernetes,
       topic: helm_topic,
       relevance: 0.82,
       primary: false,
     )
+  end
+
+  fab!(:helm_topic_concept) do
     InferredConceptTopic.create!(
       inferred_concept: helm,
       topic: helm_topic,
       relevance: 0.91,
       primary: true,
     )
+  end
+
+  fab!(:post_concept) do
     InferredConceptPost.create!(
       inferred_concept: kubernetes,
       post: k8s_post,
       relevance: 0.88,
       primary: false,
     )
+  end
+
+  before do
+    enable_current_plugin
+    SiteSetting.ai_embeddings_selected_model = vector_def.id
+    SiteSetting.ai_embeddings_enabled = true
+    SiteSetting.inferred_concepts_enabled = true
 
     sign_in(admin)
   end
@@ -148,6 +159,29 @@ describe "Admin AI concepts" do
     )
     expect(k8s_dup.reload).to be_retired
     expect(kubernetes.reload.aliases).to include("k8s")
+  end
+
+  it "filters concepts without reloading the page or losing search focus" do
+    visit "/admin/plugins/discourse-ai/ai-concepts"
+
+    expect(page).to have_css("[data-concept-id='#{kubernetes.id}']")
+    expect(page).to have_css("[data-concept-id='#{service_mesh.id}']")
+
+    search_input = find(".d-filter-controls__input")
+    search_input.click
+    search_input.send_keys("kuber")
+
+    expect(page).to have_css("[data-concept-id='#{kubernetes.id}']")
+    expect(page).to have_no_css("[data-concept-id='#{service_mesh.id}']")
+    expect(page).to have_current_path(/filter=kuber/)
+    expect(
+      page.evaluate_script("document.activeElement.matches('.d-filter-controls__input')"),
+    ).to eq(true)
+
+    find(".d-filter-controls__reset").click
+
+    expect(page).to have_css("[data-concept-id='#{service_mesh.id}']")
+    expect(page).to have_no_current_path(/filter=/)
   end
 
   it "explains and starts initial concept seeding from the empty state" do

@@ -22,6 +22,8 @@ module SystemDrivers
     @schemas_preloaded = true
   end
 
+  UNTHROTTLED_FRAMES_ARG = "--disable-frame-rate-limit"
+
   MOBILE_USER_AGENT =
     "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1"
 
@@ -77,7 +79,10 @@ module SystemDrivers
       base_options[:url] = ENV["CAPYBARA_REMOTE_DRIVER_URL"]
     end
 
-    chrome_args = { use_script_cache: use_shell }
+    chrome_args = {
+      use_script_cache: use_shell,
+      unthrottled_frames: use_shell && ENV["DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES"] == "1",
+    }
     register_chrome(
       use_shell ? :playwright_mobile_headless_shell : :playwright_mobile_chrome,
       **base_options,
@@ -150,7 +155,12 @@ module SystemDrivers
     )
   end
 
-  def self.apply_base_chrome_args(args = [], allow_network: [], use_script_cache: false)
+  def self.apply_base_chrome_args(
+    args = [],
+    allow_network: [],
+    use_script_cache: false,
+    unthrottled_frames: false
+  )
     # A custom --disable-features replaces the generated list. Keep the browser
     # safeguards relevant to Chromium in our Linux test image alongside our flags.
     disabled_features = [
@@ -196,6 +206,11 @@ module SystemDrivers
       --disable-smooth-scrolling
       --js-flags=--no-enable-lazy-source-positions
     ]
+
+    if unthrottled_frames
+      # Avoid waiting for display refresh ticks in local headless interaction tests.
+      base_args.push("--disable-gpu-vsync", UNTHROTTLED_FRAMES_ARG)
+    end
 
     if ENV["PLAYWRIGHT_DEVTOOLS"].presence == "1" || ENV["SELENIUM_DEVTOOLS"].presence == "1"
       base_args << "--auto-open-devtools-for-tabs"

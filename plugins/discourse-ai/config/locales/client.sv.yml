@@ -51,6 +51,19 @@ sv:
         type: "Typ"
         error: "Fel"
         response: "Svar"
+      post_image_captions:
+        image_descriptions:
+          title: "Bildbeskrivningar"
+          alt: "Alt-text"
+          alt_updated: "Alt-texten har uppdaterats i utkastet."
+          alt_read_only: "Alt-text går inte att redigera i den här förhandsvisningen."
+          alt_not_updated: "Alt-texten uppdaterades inte eftersom bilden ändrades. Öppna dialogrutan Bildbeskrivningar igen och försök igen."
+          ai: "AI-beskrivning"
+          loading: "Läser in AI-beskrivningen…"
+          load_failed: "Det gick inte att läsa in AI-beskrivningen."
+          not_supported: "Det finns ingen AI-beskrivning för den här bilden."
+          pending: "Inte tillgänglig ännu. AI-beskrivningar skapas när inlägget har publicerats."
+          apply: "Tillämpa"
       discourse_workflows:
         ai_tool:
           list_item: "Listobjekt"
@@ -92,6 +105,9 @@ sv:
           enabled: "Aktiverad"
         search:
           name: "Sök"
+        inference:
+          setting_groups:
+            seeding_and_backfill: "Skapa begrepp och märk äldre ämnen"
         review_queue:
           setting_groups:
             settings: "Inställningar"
@@ -161,6 +177,8 @@ sv:
           spam: "Skräppost"
       usage:
         summary: "Sammanfattning"
+        workflows_breakdown: "Användning per arbetsflöde"
+        workflow: "Arbetsflöde"
         username: "Användarnamn"
         total_requests: "Totalt antal efterfrågningar"
         total: "Totalt"
@@ -182,6 +200,8 @@ sv:
         topic: "Ämne"
         post: "Inlägg"
         post_short: "Inlägg %{id}"
+        workflow: "Arbetsflöde"
+        workflow_link: "Arbetsflöde: %{name}"
         duration: "Varaktighet"
         actions: "Åtgärder"
         view_details: "Detaljer"
@@ -249,24 +269,95 @@ sv:
         delete: "Radera"
         embedding: "Inbäddning"
       concepts:
+        short_title: "Begrepp"
+        description: "Granska, rensa och ordna upptäckta begrepp från forumet"
+        chooser_placeholder: "Sök begrepp..."
+        new: "Nytt begrepp"
         edit: "Redigera"
+        edit_heading: "Redigera begrepp"
+        back: "Tillbaka till begreppslistan"
+        run_curation: "Rensa och ordna begrepp"
+        curation_enqueued: "Rensning och sortering av begrepp har lagts i kö för bakgrundskörning."
+        disabled_notice: "Generering av upptäckta begrepp är inaktiverad. Befintliga poster kan fortfarande redigeras nedan. Du kan också aktivera funktionen under"
+        disabled_notice_link: "AI-funktioner"
+        filter_placeholder: "Filtrera efter namn, beskrivning eller alias..."
+        no_results: "Inga begrepp matchar de här filtren."
+        empty: "Inga upptäckta begrepp ännu"
+        empty_description: "Upptäckta begrepp visar återkommande teman i forumdiskussionerna. Skapa en första uppsättning genom att analysera ett urval populära ämnen i olika kategorier, eller skapa begrepp manuellt."
+        seed:
+          action: "Skapa begrepp"
+          enqueued: "Den första begreppsanalysen har lagts i kö för bakgrundskörning."
+          queued: "Skapandet av begrepp har lagts i kö för bakgrundskörning."
+          running_progress: "Skapar begrepp i bakgrunden (%{processed} / %{total} ämnen behandlade)."
+          failed: "Det gick inte att skapa den första uppsättningen begrepp. Du kan försöka igen."
+          refresh: "Uppdatera"
+        load_more: "Läs in fler"
+        saved: "Begreppet har sparats"
+        confirm_delete: "Ta bort ”%{name}”? Kopplingarna till ämnen och inlägg tas bort."
+        deleted: "Begreppet har tagits bort"
+        promoted: "Begreppet har markerats som aktivt"
+        retired: "Begreppet har markerats som inaktivt"
+        reactivated: "Begreppet har återaktiverats"
+        promote: "Aktivera"
+        retire: "Inaktivera"
+        reactivate: "Återaktivera"
         delete: "Radera"
+        open_actions: "Begreppsåtgärder"
+        parent_label: "Överordnat begrepp: %{name}"
         columns:
+          name: "Begrepp"
           status: "Status"
           topics: "Ämnen"
           posts: "Inlägg"
         statuses:
+          all: "Alla statusar"
           active: "Aktiv"
+          candidate: "Föreslaget"
+          retired: "Inaktivt"
+          active_count: "Aktivt (%{count})"
+          candidate_count: "Föreslaget (%{count})"
+          retired_count: "Inaktivt (%{count})"
+        sort:
+          usage: "Mest använda"
+          name: "Namn (A–Ö)"
+          created_at: "Senaste"
         form:
           name: "Namn"
           description: "Beskrivning"
+          description_help: "Kort beskrivning av vad som hör till det här begreppet. Används när begreppens vektorrepresentationer skapas och när klassificeraren instrueras."
+          aliases: "Alternativa namn"
+          aliases_help: "Alternativa namn eller förkortningar, separerade med kommatecken (t.ex. k8s, orkestrering av behållare)."
           status: "Status"
+          parent: "Överordnat begrepp"
+          parent_none: "Inget (på översta nivån)"
+        children: "Underordnade begrepp"
+        neighbor_concepts: "Liknande begrepp"
+        neighbor_concepts_description: "Begrepp som ligger närmast varandra enligt inbäddningslikhet."
+        no_neighbor_concepts: "Inga liknande begrepp hittades ännu. Inbäddningar kan fortfarande skapas."
+        co_occurring_concepts: "Begrepp som förekommer tillsammans"
+        co_occurring_concepts_description: "Begrepp som delar flest ämnen med det här begreppet."
+        no_co_occurring_concepts: "Inga andra begrepp delar ämnen med det här begreppet ännu."
+        shared_topics_count:
+          one: "%{count} ämne"
+          other: "%{count} ämnen"
         tagged_topics: "Taggade ämnen"
+        tagged_topics_count: "Märkta ämnen (%{count})"
+        showing_top_topics: "Visar de %{shown} mest relevanta av %{total} synliga ämnen."
+        no_tagged_topics: "Inga offentliga ämnen som du kan se har kopplats till det här begreppet ännu."
         topic_columns:
           topic: "Ämne"
           primary: "Primär"
           relevance: "Relevans"
         primary_badge: "Primär"
+        secondary_badge: "Sekundärt"
+        merge:
+          action: "Slå ihop med..."
+          title: "Slå ihop ”%{name}”"
+          description: "Flyttar alla kopplingar till ämnen och inlägg, alternativa namn och underordnade begrepp till målbegreppet och inaktiverar sedan det här begreppet."
+          target_label: "Målbegrepp"
+          target_placeholder: "Välj ett begrepp..."
+          submit: "Slå ihop begrepp"
+          success: "Slogs ihop med ”%{target}”."
       decision_models:
         no_preset: "Ingen"
         display_name: "Namn"
@@ -355,6 +446,7 @@ sv:
           google: "Google"
           fake: "Anpassad"
       ai_artifact:
+        move_warning: "Om du flyttar ett inlägg med en aktiv artefakt blir artefakten inte längre tillgänglig via den offentliga delningen av den här konversationen. Dela konversationen dit inlägget flyttades eller uppdatera dess delning för att göra artefakten offentlig igen. Separata delade ögonblicksbilder påverkas inte."
         editor:
           version: "Version"
           default: "Standard"
@@ -413,3 +505,7 @@ sv:
               disable: "Inaktivera"
         search_all_topics: "Alla ämnen"
         search_messages: "Meddelanden"
+    review:
+      types:
+        reviewable_ai_tool_action:
+          approval_heading: "Godkännande av AI-åtgärd"

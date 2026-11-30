@@ -115,7 +115,8 @@ describe "AI combined search" do
       search.fill_query(query)
       search.expect_no_search
       expect(requests).to be_empty
-      ask(query)
+      search.submit
+      wait_for_request(query, after: 0)
 
       search.expect_tab("ask")
       expect_opening(query, tab: "ask", reason: "question")
@@ -680,7 +681,7 @@ describe "AI combined search" do
       search.expect_recent("account recovery")
     end
 
-    it "lists a search just run once, ahead of older ones" do
+    it "lists both answered and deferred searches once, newest first" do
       visit "/about"
       search.open_header
       ask("login help", header: true)
@@ -688,17 +689,13 @@ describe "AI combined search" do
       search.fill_query("", header: true)
 
       search.expect_recent("login help", "account recovery")
-    end
 
-    it "lists a search whose answer was deferred" do
-      visit "/about"
-      search.open_header
       search.search('"login help"', header: true)
       expect(page).to have_css(".ai-search-tabs")
 
       search.fill_query("", header: true)
 
-      search.expect_recent('"login help"', "account recovery")
+      search.expect_recent('"login help"', "login help", "account recovery")
     end
   end
 end

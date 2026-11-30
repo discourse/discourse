@@ -20,8 +20,11 @@ ro:
     errors:
       topic_not_found: "Subiectul nu a fost găsit"
     oauth:
-      deny: "Respinge"
+      authorize_title_html: 'Autorizează „%{client_name}”'
+      logged_in_as: "Autentificat ca"
+      permissions_header_html: 'Aceasta va permite „%{client_name}” să:'
       approve: "Autorizează"
+      cancel: "Anulează"
   llms_txt:
     sections:
       optional: "Opțional"
@@ -602,6 +605,7 @@ ro:
     admin_confirm:
       title: "Confirmă contul de Administrator"
       grant: "Acordă titlu de admin"
+      cancel: "Anulează"
       complete: "<b>%{target_username}</b> este administrator."
       back_to: "Întoarce-te la %{title}"
   reviewable_score_types:
@@ -696,7 +700,6 @@ ro:
     otp_confirmation:
       confirm_title: Continuă la %{site_name}
       logging_in_as: Autentificare ca %{username}
-      confirm_button: Finalizează autentificarea
     no_trust_level: "Ne pare rău, nu ai nivelul de încredere necesar pentru a accesa API utilizator"
     generic_error: "Ne pare rău, nu putem să emitem chei API utilizator: această funcționalitate este probabil dezactivată din administrarea site-ului"
     scopes:

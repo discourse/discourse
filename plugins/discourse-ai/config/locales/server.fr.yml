@@ -345,8 +345,6 @@ fr:
           other: "La légende doit comporter au maximum %{count} caractères."
     share_ai:
       read_more: "Lire la transcription complète"
-      onebox_title: "Conversation IA avec %{llm_name}"
-      formatted_excerpt: "Conversation IA avec %{llm_name} :\n %{excerpt}"
       title: "%{title} - Conversation IA - %{site_name}"
       errors:
         not_allowed: "Vous n'avez pas l'autorisation de partager ce sujet"

@@ -185,7 +185,7 @@ describe "User preferences | Interface" do
         expect(user_preferences_interface_page).to have_dark_scheme_css(color_scheme_dark_3)
       end
 
-      it "can change the color mode for the current device only" do
+      it "syncs the preferences with sidebar changes and can save a mode for this device only" do
         user_preferences_interface_page.visit(user)
 
         expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
@@ -196,6 +196,47 @@ describe "User preferences | Interface" do
           I18n.t("js.user.color_schemes.interface_modes.auto"),
         ),
         "the default value should be auto mode"
+
+        mode_selector_in_sidebar.expand
+        mode_selector_in_sidebar.dark_option.click
+
+        expect(interface_color_mode).to have_dark_mode_forced, "the interface switches to dark mode"
+        expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
+        "the selector in the sidebar should show dark mode as selected"
+
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
+          UserOption::DARK_MODE,
+        ),
+        "the dropdown should now have dark mode selected"
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
+          I18n.t("js.user.color_schemes.interface_modes.dark"),
+        ),
+        "the dropdown should now have dark mode selected"
+
+        page.refresh
+
+        expect(interface_color_mode).to have_dark_mode_forced,
+        "the interface should still be in dark mode after a page refresh"
+        expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
+        "the selector in the sidebar should still show dark mode as selected after a page refresh"
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
+          UserOption::DARK_MODE,
+        ),
+        "the dropdown should still have dark mode selected after a page refresh"
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
+          I18n.t("js.user.color_schemes.interface_modes.dark"),
+        ),
+        "the dropdown should still have dark mode selected after a page refresh"
+
+        mode_selector_in_sidebar.expand
+        mode_selector_in_sidebar.auto_option.click
+        expect(mode_selector_in_sidebar).to have_auto_as_current_mode
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
+          UserOption::AUTO_MODE,
+        )
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
+          I18n.t("js.user.color_schemes.interface_modes.auto"),
+        )
 
         user_preferences_interface_page.color_mode_dropdown.expand
         user_preferences_interface_page.color_mode_dropdown.select_row_by_value(
@@ -254,50 +295,6 @@ describe "User preferences | Interface" do
         "the interface should still be in dark mode after a page refresh"
         expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
         "the selector in the sidebar should still show dark mode as selected"
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
-          UserOption::DARK_MODE,
-        ),
-        "the dropdown should still have dark mode selected after a page refresh"
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
-          I18n.t("js.user.color_schemes.interface_modes.dark"),
-        ),
-        "the dropdown should still have dark mode selected after a page refresh"
-      end
-
-      it "updates the selected color mode in preferences when the color mode is changed in the sidebar" do
-        user_preferences_interface_page.visit(user)
-
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
-          UserOption::AUTO_MODE,
-        ),
-        "the default value should be auto mode"
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
-          I18n.t("js.user.color_schemes.interface_modes.auto"),
-        ),
-        "the default value should be auto mode"
-
-        mode_selector_in_sidebar.expand
-        mode_selector_in_sidebar.dark_option.click
-
-        expect(interface_color_mode).to have_dark_mode_forced, "the interface switches to dark mode"
-        expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
-        "the selector in the sidebar should show dark mode as selected"
-
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
-          UserOption::DARK_MODE,
-        ),
-        "the dropdown should now have dark mode selected"
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
-          I18n.t("js.user.color_schemes.interface_modes.dark"),
-        ),
-        "the dropdown should now have dark mode selected"
-
-        page.refresh
-
-        expect(interface_color_mode).to have_dark_mode_forced,
-        "the interface should still be in dark mode after a page refresh"
-        expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
-        "the selector in the sidebar should still show dark mode as selected after a page refresh"
         expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
           UserOption::DARK_MODE,
         ),
