@@ -298,20 +298,18 @@ RSpec.describe Reviewable, type: :model do
         expect(Reviewable.list_for(user, status: :pending)).to eq([reviewable])
       end
 
-      it "works with the reviewable by group" do
+      it "lists a reviewable once for a member of multiple category moderation groups" do
         SiteSetting.enable_category_group_moderation = true
-        group = Fabricate(:group)
-        category = Fabricate(:category)
-        Fabricate(:category_moderation_group, category:, group:)
-        reviewable.category_id = category.id
-        reviewable.save!
+        groups = Fabricate.times(2, :group)
+        category = Fabricate(:category, moderating_groups: groups)
+        reviewable.update!(category:)
 
         expect(Reviewable.list_for(user, status: :pending)).to be_empty
-        gu = GroupUser.create!(group_id: group.id, user_id: user.id)
+        groups.each { |group| group.add(user) }
         expect(Reviewable.list_for(user, status: :pending)).to eq([reviewable])
 
         # Admins can review everything
-        gu.destroy
+        groups.each { |group| group.remove(user) }
         user.update_columns(moderator: false, admin: true)
         expect(Reviewable.list_for(user, status: :pending)).to eq([reviewable])
       end
