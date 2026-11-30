@@ -30,7 +30,7 @@ class PostAnalyzer
   def self.embedded_media_keys(fragment)
     embedded_media(fragment).map do |node|
       node = node.parent if node.parent&.name == "picture"
-      node = node.parent if node.parent&.name == "a" && node.parent.classes.include?("onebox")
+      node = node.ancestors("a.onebox").first || node
       node = node.dup
       node
         .xpath("descendant-or-self::*")
