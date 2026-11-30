@@ -12,7 +12,7 @@ import UserAutocompleteResults from "discourse/components/user-autocomplete-resu
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
-import { INPUT_DELAY, isRailsTesting } from "discourse/lib/environment";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import KeyValueStore from "discourse/lib/key-value-store";
 import { TextareaAutocompleteHandler } from "discourse/lib/textarea-text-manipulation";
 import DiscourseURL from "discourse/lib/url";
@@ -571,7 +571,7 @@ export default class AiLogs extends Component {
       this,
       this.performLiveSearch,
       ++this._searchSequence,
-      isRailsTesting() ? 25 : INPUT_DELAY
+      INPUT_DELAY
     );
   }
 

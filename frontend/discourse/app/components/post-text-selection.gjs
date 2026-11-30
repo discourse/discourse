@@ -8,7 +8,7 @@ import PostTextSelectionToolbar from "discourse/components/post-text-selection-t
 import { ajax } from "discourse/lib/ajax";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
-import { INPUT_DELAY, isRailsTesting } from "discourse/lib/environment";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import escapeRegExp from "discourse/lib/escape-regexp";
 import isElementInViewport from "discourse/lib/is-element-in-viewport";
 import {
@@ -241,7 +241,7 @@ export default class PostTextSelection extends Component {
     await this.hideToolbar();
     this.debouncedSelectionChangeHandler = discourseDebounce(
       this.selectionChangeHandler,
-      isRailsTesting() ? 25 : INPUT_DELAY
+      INPUT_DELAY
     );
   }
 
