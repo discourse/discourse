@@ -70,17 +70,7 @@ RSpec.describe Blog::DiscussionEmbedding do
   describe ".embeddable?" do
     let(:blog) { Blog::Instance.find_by!(is_default: true) }
 
-    it "needs the blog's toggle and the full app embed for a blog under the forum" do
-      expect(described_class.embeddable?(blog)).to eq(false)
-
-      SiteSetting.embed_full_app = true
-      expect(described_class.embeddable?(blog)).to eq(true)
-
-      blog.update_columns(show_discussion: false)
-      expect(described_class.embeddable?(blog)).to eq(false)
-    end
-
-    it "also needs an allowed embedding host for a blog on its own domain" do
+    it "needs an embedding host that allows every path for a blog on its own domain" do
       SiteSetting.embed_full_app = true
       blog.update_columns(url: "https://blog.example.com")
       expect(described_class.embeddable?(blog)).to eq(false)

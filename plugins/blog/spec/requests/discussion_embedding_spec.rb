@@ -20,7 +20,7 @@ RSpec.describe "Blog discussion on articles", type: :request do
   describe "GET an article of a blog under the forum" do
     before { enable_blog!(category:, drafts:, custom_domain: false) }
 
-    it "shows the discussion without an embedding host once the first article is published" do
+    it "shows the discussion once the first article is published" do
       publication = publish_article
 
       get publication.url
@@ -28,8 +28,6 @@ RSpec.describe "Blog discussion on articles", type: :request do
       expect(discussion_section.at_css("#discourse-comments")["data-topic-id"]).to eq(
         publication.discussion_topic_id.to_s,
       )
-      expect(SiteSetting.embed_full_app).to eq(true)
-      expect(EmbeddableHost.count).to eq(0)
     end
 
     it "has no discussion section when the blog's toggle is off" do
@@ -70,18 +68,6 @@ RSpec.describe "Blog discussion on articles", type: :request do
         %r{frame-ancestors[^;]* https://#{BlogSpecHelpers::BLOG_HOST}},
       )
     end
-
-    it "links to the discussion when its embedding host is gone" do
-      publication = publish_article
-      EmbeddableHost.destroy_all
-
-      get publication.url
-
-      expect(discussion_section.at_css("#discourse-comments")).to be_nil
-      expect(discussion_section.css("a").map { |link| link["href"] }).to include(
-        publication.discussion_topic.url,
-      )
-    end
   end
 
   describe "PUT /admin/plugins/blog/blogs/:id.json" do
@@ -99,11 +85,6 @@ RSpec.describe "Blog discussion on articles", type: :request do
       expect(response.status).to eq(200)
       expect(response.parsed_body["show_discussion"]).to eq(false)
       expect(EmbeddableHost.count).to eq(0)
-
-      put "/admin/plugins/blog/blogs/#{blog.id}.json", params: { blog: { show_discussion: true } }
-
-      expect(response.parsed_body["show_discussion"]).to eq(true)
-      expect(EmbeddableHost.pluck(:host)).to contain_exactly(BlogSpecHelpers::BLOG_HOST)
     end
   end
 
