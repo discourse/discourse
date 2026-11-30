@@ -162,4 +162,23 @@ module("Unit | Lib | buildChatPickerSelectHandler", function () {
     assert.true(threadDraft.resetDraft.calledOnce);
     assert.true(composer.onSelectEmoji.notCalled);
   });
+
+  test("hands other tabs' values to a composer that sends picked media itself", async function (assert) {
+    const api = { sendChatMessage: sinon.stub().resolves() };
+    const composer = {
+      context: "thread",
+      draft: { channel: { id: 7 } },
+      onSelectEmoji: sinon.spy(),
+      sendPickedGif: sinon.stub().resolves(),
+    };
+
+    await buildChatPickerSelectHandler({
+      api,
+      composer,
+      currentUser: { id: 1 },
+    })("![g](u)", { id: "gifs" });
+
+    assert.true(composer.sendPickedGif.calledOnceWith("![g](u)"));
+    assert.true(api.sendChatMessage.notCalled);
+  });
 });
