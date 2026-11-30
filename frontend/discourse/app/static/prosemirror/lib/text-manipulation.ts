@@ -1194,10 +1194,12 @@ class ProsemirrorAutocompleteHandler implements AutocompleteHandler {
    * The textual value of the selected text block
    */
   getValue(): string {
-    return (
-      (this.view.state.selection.$head.nodeBefore?.textContent ?? "") +
-        (this.view.state.selection.$head.nodeAfter?.textContent ?? "") || " "
-    );
+    // leaf nodes carry text for copying, which isn't part of the typed term
+    const typed = (node: Node | null) =>
+      !node || (node.isLeaf && !node.isText) ? "" : node.textContent;
+    const { nodeBefore, nodeAfter } = this.view.state.selection.$head;
+
+    return typed(nodeBefore) + typed(nodeAfter) || " ";
   }
 
   /**

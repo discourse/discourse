@@ -547,4 +547,31 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
       .dom(".ProseMirror br:not(.ProseMirror-trailingBreak)")
       .doesNotExist("the spaces before the selection stay as typed");
   });
+
+  test("autocomplete reads no text from a leaf node after the caret", async function (assert) {
+    withPluginApi((api) => api.registerRichEditorExtension(emoji));
+
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+
+    await render(
+      <template>
+        <ProsemirrorEditor @onSetup={{handleSetup}} @value="hi :smile:" />
+      </template>
+    );
+
+    const { view, autocompleteHandler } = textManipulation;
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 4))
+    );
+
+    assert.strictEqual(view.state.selection.$head.nodeAfter.type.name, "emoji");
+    assert.strictEqual(
+      autocompleteHandler.getValue()[autocompleteHandler.getCaretPosition()],
+      undefined,
+      "the term ends at the caret, so the menu stays open"
+    );
+  });
 });
