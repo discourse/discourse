@@ -10,6 +10,7 @@ import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import discourseLater from "discourse/lib/later";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
@@ -354,7 +355,9 @@ export default class ChatThread extends Component {
       return;
     }
 
-    this._debouncedFillPaneAttemptHandler = discourseDebounce(
+    // Waits for the initial scroll to settle, so it must not be shortened.
+    cancel(this._debouncedFillPaneAttemptHandler);
+    this._debouncedFillPaneAttemptHandler = discourseLater(
       this,
       this.fillPaneAttempt,
       500

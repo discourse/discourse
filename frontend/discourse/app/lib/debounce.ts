@@ -3,9 +3,9 @@ import { debounce, type Timer } from "@ember/runloop";
 import { isRailsTesting, isTesting } from "discourse/lib/environment";
 
 const QUNIT_WAIT_MS = 10;
-// Keep rapid browser-driven keystrokes in one debounce window even when input
-// events arrive in separate turns, rather than issuing requests for prefixes.
-const RAILS_TESTING_WAIT_MS = 50;
+// Long enough to merge browser-driven keystrokes and to let a slow CI browser
+// finish rendering before a debounced callback reads the layout.
+const RAILS_TESTING_WAIT_MS = 100;
 
 /**
  * Debounces a function on the run loop, exactly like Ember's `debounce`.
