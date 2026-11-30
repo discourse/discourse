@@ -524,4 +524,27 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
       "the host handler consumed the key"
     );
   });
+
+  test("Enter replaces a selection that follows two spaces", async function (assert) {
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+
+    await render(
+      <template><ProsemirrorEditor @onSetup={{handleSetup}} /></template>
+    );
+
+    const { view } = textManipulation;
+    view.dispatch(view.state.tr.insertText("a  foo b", 1));
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 4, 7))
+    );
+    await triggerKeyEvent(".ProseMirror", "keydown", "Enter");
+
+    assert.dom(".ProseMirror").doesNotIncludeText("foo");
+    assert
+      .dom(".ProseMirror br:not(.ProseMirror-trailingBreak)")
+      .doesNotExist("the spaces before the selection stay as typed");
+  });
 });
