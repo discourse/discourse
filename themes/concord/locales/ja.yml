@@ -1,0 +1,53 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ja:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "名前"
+            channels:
+              label: "チャンネル"
+              schema:
+                properties:
+                  type:
+                    label: "タイプ"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "チャンネルを作成"
+    title: "チャンネルを作成"
+    types:
+      text:
+        title: "テキスト"
+      forum:
+        title: "フォーラム"
+    name: "チャンネル名"
+    container_name: "チャットチャンネル"
+    submit: "チャンネルを作成"
+  channel_menu:
+    name: "名前"
+    move_up: "上に移動"
+    move_down: "下に移動"
+    delete: "削除"
+    notifications: "通知"
+    default: "デフォルト"
+    mute: "ミュート"
+    copy_link: "リンクをコピー"
+    link_copied: "リンクがコピーされました"
+    privacy: "プライバシー"
+  channel_header:
+    back: "%{name} に戻る"
+    more: "もっと"
+    threads: "スレッド"
+    settings: "チャンネルの設定"
+  member_list:
+    title: "メンバー"
+    online: "オンライン"
+    offline: "オフライン"

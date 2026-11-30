@@ -31,15 +31,6 @@ RSpec.describe "Pricing Table", allow_network: ["js.stripe.com"] do
     ::Stripe::Price.stubs(:list).returns({ data: [] })
   end
 
-  it "Links to the pricing table page" do
-    sign_in(admin)
-    visit("/")
-
-    link = find("li.nav-item_subscribe a")
-    uri = URI.parse(link[:href])
-    expect(uri.path).to eq("/s/subscriptions")
-  end
-
   it "Links to the pricing table page from the campaign banner" do
     sign_in(admin)
     SiteSetting.discourse_subscriptions_campaign_enabled = true
@@ -48,16 +39,6 @@ RSpec.describe "Pricing Table", allow_network: ["js.stripe.com"] do
     link = find(".campaign-banner-info-button")
     uri = URI.parse(link[:href])
     expect(uri.path).to eq("/s/subscriptions")
-  end
-
-  it "Links to the old page when disabled" do
-    sign_in(admin)
-    SiteSetting.discourse_subscriptions_pricing_table_enabled = false
-    visit("/")
-
-    link = find("li.nav-item_subscribe a")
-    uri = URI.parse(link[:href])
-    expect(uri.path).to eq("/s")
   end
 
   it "Links to the old page from the campaign banner when disabled" do
@@ -71,19 +52,21 @@ RSpec.describe "Pricing Table", allow_network: ["js.stripe.com"] do
     expect(uri.path).to eq("/s")
   end
 
-  it "Old subscribe page still works when disabled" do
+  it "links to and opens the old subscribe page when pricing tables are disabled" do
     sign_in(admin)
     SiteSetting.discourse_subscriptions_pricing_table_enabled = false
     visit("/")
 
+    expect(page).to have_css("li.nav-item_subscribe a[href='/s']")
     find("li.nav-item_subscribe a").click
     expect(page).to have_selector("div.title-wrapper h1", text: "Subscribe")
   end
 
-  it "Shows a message when not setup yet" do
+  it "links to the pricing table and shows a message when it is not set up" do
     sign_in(admin)
     visit("/")
 
+    expect(page).to have_css("li.nav-item_subscribe a[href='/s/subscriptions']")
     find("li.nav-item_subscribe a").click
 
     expect(page).to have_selector(

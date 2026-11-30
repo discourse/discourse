@@ -1,0 +1,36 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+bs_BA:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Ime"
+            channels:
+              schema:
+                properties:
+                  type:
+                    label: "Tip"
+                  id:
+                    label: "ID"
+  create_channel:
+    types:
+      text:
+        title: "Poruka"
+  channel_menu:
+    name: "Ime"
+    delete: "Delete"
+    notifications: "Obavijest"
+    default: "Uobičajen"
+    mute: "Utišaj"
+    privacy: "Privatnost"
+  channel_header:
+    more: "Više"
+  member_list:
+    title: "Članovi"

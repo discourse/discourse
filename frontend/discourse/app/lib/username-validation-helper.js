@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { isEmpty } from "@ember/utils";
 import discourseDebounce from "discourse/lib/debounce";
+import { isRailsTesting } from "discourse/lib/environment";
 import User from "discourse/models/user";
 import { i18n } from "discourse-i18n";
 
@@ -23,6 +24,8 @@ export default class UsernameValidationHelper {
 
   /** @type {string | null | undefined} */
   checkedUsername = null;
+
+  #usernameCheckSequence = 0;
 
   constructor({
     getAccountEmail,
@@ -58,7 +61,11 @@ export default class UsernameValidationHelper {
     const result = this.basicUsernameValidation(accountUsername);
 
     if (result.shouldCheck) {
-      discourseDebounce(this, this.checkUsernameAvailability, 500);
+      discourseDebounce(
+        this,
+        this.checkUsernameAvailability,
+        isRailsTesting() ? 10 : 500
+      );
     }
 
     return result;
@@ -107,12 +114,17 @@ export default class UsernameValidationHelper {
 
   async checkUsernameAvailability() {
     const accountUsername = this.getAccountUsername();
+    const sequence = ++this.#usernameCheckSequence;
     const result = await User.checkUsername(
       accountUsername,
       this.getAccountEmail()
     );
 
-    if (this.isInvalid()) {
+    if (
+      this.isInvalid() ||
+      sequence !== this.#usernameCheckSequence ||
+      accountUsername !== this.getAccountUsername()
+    ) {
       return;
     }
 

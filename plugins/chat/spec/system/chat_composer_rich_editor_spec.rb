@@ -57,17 +57,21 @@ RSpec.describe "Chat composer rich editor" do
         "js.keyboard_shortcuts_help.chat.keyboard_shortcuts.composer_formatting_bar",
         shortcut: "",
       )
+    # typed into the page, so the composer must not hold focus
+    open_shortcuts_help = -> do
+      expect(page).to have_css(".chat-composer__input")
+      page.execute_script("document.activeElement.blur()")
+      page.send_keys("?")
+    end
 
     chat_page.visit_channel(channel_1)
-    find(".chat-composer__input").send_keys(:escape)
-    page.send_keys("?")
+    open_shortcuts_help.call
 
     expect(page).to have_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
 
     SiteSetting.enable_composer_picker_and_rich_chat = false
     chat_page.visit_channel(channel_1)
-    find(".chat-composer__input").send_keys(:escape)
-    page.send_keys("?")
+    open_shortcuts_help.call
 
     expect(page).to have_css(".keyboard-shortcuts-modal")
     expect(page).to have_no_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)

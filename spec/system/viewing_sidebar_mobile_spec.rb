@@ -3,12 +3,11 @@
 describe "Viewing sidebar mobile", mobile: true do
   fab!(:user)
   let(:sidebar_dropdown) { PageObjects::Components::SidebarHeaderDropdown.new }
-  let(:composer) { PageObjects::Components::Composer.new }
   let(:edit_categories_modal) { PageObjects::Modals::SidebarEditCategories.new }
 
   before { sign_in(user) }
 
-  it "lets the user open the initially hidden sidebar and dismiss it by tapping outside" do
+  it "lets users dismiss the sidebar by tapping outside or using a menu item" do
     visit("/latest")
 
     expect(sidebar_dropdown).to be_hidden
@@ -19,6 +18,20 @@ describe "Viewing sidebar mobile", mobile: true do
     expect(sidebar_dropdown).to have_no_keyboard_shortcuts_button
 
     sidebar_dropdown.click_outside
+
+    expect(sidebar_dropdown).to be_hidden
+
+    sidebar_dropdown.click
+    expect(sidebar_dropdown).to be_visible
+
+    sidebar_dropdown.click_topics_link
+
+    expect(sidebar_dropdown).to be_hidden
+
+    sidebar_dropdown.click
+    expect(sidebar_dropdown).to be_visible
+
+    sidebar_dropdown.click_categories_header_button
 
     expect(sidebar_dropdown).to be_hidden
   end
@@ -34,29 +47,5 @@ describe "Viewing sidebar mobile", mobile: true do
     expect(edit_categories_modal).to have_right_title(
       I18n.t("js.sidebar.categories_form_modal.title"),
     )
-  end
-
-  it "collapses the sidebar when clicking on a link in the sidebar" do
-    visit("/latest")
-
-    sidebar_dropdown.click
-
-    expect(sidebar_dropdown).to be_visible
-
-    sidebar_dropdown.click_topics_link
-
-    expect(sidebar_dropdown).to be_hidden
-  end
-
-  it "collapses the sidebar when clicking on a button in the sidebar" do
-    visit("/latest")
-
-    sidebar_dropdown.click
-
-    expect(sidebar_dropdown).to be_visible
-
-    sidebar_dropdown.click_categories_header_button
-
-    expect(sidebar_dropdown).to be_hidden
   end
 end

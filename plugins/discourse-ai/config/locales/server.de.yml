@@ -345,8 +345,6 @@ de:
           other: "Die Bildunterschrift darf maximal %{count} Zeichen lang sein."
     share_ai:
       read_more: "Vollständiges Transkript lesen"
-      onebox_title: "KI-Unterhaltung mit %{llm_name}"
-      formatted_excerpt: "KI-Unterhaltung mit %{llm_name}:\n %{excerpt}"
       title: "%{title} – KI-Unterhaltung – %{site_name}"
       errors:
         not_allowed: "Du darfst dieses Thema nicht teilen"

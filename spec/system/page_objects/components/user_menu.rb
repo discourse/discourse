@@ -57,6 +57,10 @@ module PageObjects
         self
       end
 
+      def click_summary
+        find("#quick-access-profile .summary a").click
+      end
+
       def click_logout_button
         find("#quick-access-profile .logout .btn").click
         has_css?(".d-header .login-button")

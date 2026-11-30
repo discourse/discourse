@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+zh_CN:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "名称"
+            channels:
+              label: "频道"
+              schema:
+                properties:
+                  type:
+                    label: "类型"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "创建频道"
+    title: "创建频道"
+    types:
+      text:
+        title: "文本"
+      forum:
+        title: "论坛"
+    name: "频道名称"
+    container_name: "聊天频道"
+    submit: "创建频道"
+  channel_menu:
+    name: "名称"
+    move_up: "上移"
+    move_down: "下移"
+    delete: "删除"
+    notifications: "通知"
+    default: "默认"
+    mute: "免打扰"
+    copy_link: "复制链接"
+    link_copied: "链接已复制"
+    privacy: "隐私"
+  channel_header:
+    back: "返回 %{name}"
+    more: "更多"
+    threads: "消息串"
+    pins: "置顶消息"
+    settings: "频道设置"
+  member_list:
+    title: "成员"
+    online: "在线"
+    offline: "离线"

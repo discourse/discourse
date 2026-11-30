@@ -4,10 +4,7 @@ RSpec.describe "Categories Page" do
   fab!(:admin)
   fab!(:category)
   fab!(:subcategory) { Fabricate(:category, parent_category: category) }
-  fab!(:topics) { Fabricate.times(3, :topic_with_op, category: subcategory) }
   let(:category_page) { PageObjects::Pages::Category.new }
-
-  before { CategoryFeaturedTopic.feature_topics }
 
   describe "hashtag icons in category descriptions" do
     fab!(:tag) { Fabricate(:tag, name: "important") }
@@ -30,7 +27,12 @@ RSpec.describe "Categories Page" do
   end
 
   describe "subcategories_with_featured_topics" do
-    before { SiteSetting.desktop_category_page_style = "subcategories_with_featured_topics" }
+    fab!(:topics) { Fabricate.times(3, :topic_with_op, category: subcategory) }
+
+    before do
+      SiteSetting.desktop_category_page_style = "subcategories_with_featured_topics"
+      CategoryFeaturedTopic.feature_topics
+    end
 
     it "displays subcategories and topics" do
       category_page.visit_categories
@@ -54,7 +56,9 @@ RSpec.describe "Categories Page" do
       expect(category_selector).to have_selected_name(category.name)
       expect(subcategory_selector).to have_selected_name(subcategory.name)
 
-      category_page.visit_general(category, subcategory)
+      category_page.click_edit_category
+      expect(page).to have_current_path("/c/#{category.slug}/#{subcategory.slug}/edit/general")
+
       category_page.back_to_category
       expect(category_selector).to have_selected_name(category.name)
       expect(subcategory_selector).to have_selected_name(subcategory.name)

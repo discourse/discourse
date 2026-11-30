@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+el:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Όνομα"
+            channels:
+              label: "Κανάλια"
+              schema:
+                properties:
+                  type:
+                    label: "Τύπος"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "Δημιουργία καναλιού"
+    title: "Δημιουργία καναλιού"
+    types:
+      text:
+        title: "Κείμενο"
+      forum:
+        title: "Φόρουμ"
+    name: "Όνομα καναλιού"
+    container_name: "Κανάλια συνομιλίας"
+    submit: "Δημιουργία καναλιού"
+  channel_menu:
+    name: "Όνομα"
+    move_up: "Μετακίνηση πάνω"
+    move_down: "Μετακίνηση κάτω"
+    delete: "Σβήσιμο"
+    notifications: "Ειδοποιήσεις"
+    default: "Προεπιλογή"
+    mute: "Σίγαση"
+    copy_link: "Αντιγραφή συνδέσμου"
+    link_copied: "Ο σύνδεσμος αντιγράφηκε"
+    privacy: "Ιδιωτικότητα"
+  channel_header:
+    back: "Πίσω σε %{name}"
+    more: "Περισσότερα"
+    threads: "Νήματα"
+    pins: "Καρφιτσωμένα μηνύματα"
+    settings: "Ρυθμίσεις καναλιού"
+  member_list:
+    title: "Μέλη"
+    online: "Σε σύνδεση"
+    offline: "Εκτός σύνδεσης"
