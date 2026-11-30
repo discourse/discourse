@@ -4,10 +4,11 @@ include SystemHelpers
 
 RSpec.describe "AI Composer Proofreading Features" do
   fab!(:admin) { Fabricate(:admin, refresh_auto_groups: true) }
+  fab!(:fake_model)
 
   before do
     enable_current_plugin
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = fake_model.id
     SiteSetting.ai_helper_enabled = true
 
     # This needs to be done because the streaming suggestions for composer
@@ -104,18 +105,7 @@ RSpec.describe "AI Composer Proofreading Features" do
       end
     end
 
-    it "focuses the confirm button when streaming completes" do
-      visit "/new-topic"
-      composer.fill_content("hello worrld")
-
-      DiscourseAi::Completions::Llm.with_prepared_responses(["hello world"]) do
-        composer.composer_input.send_keys(keyboard_shortcut)
-        expect(diff_modal).to have_diff("worrld", "world")
-        expect(diff_modal).to have_confirm_button_focused
-      end
-    end
-
-    it "confirms changes when pressing Enter" do
+    it "focuses Confirm when streaming completes and applies the change with Enter" do
       visit "/new-topic"
       composer.fill_content("hello worrld")
 

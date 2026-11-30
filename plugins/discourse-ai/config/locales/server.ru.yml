@@ -233,8 +233,6 @@ ru:
         replace_dates: "Умные даты"
     share_ai:
       read_more: "Прочитать полное содержимое"
-      onebox_title: "Разговор AI с пользователем %{llm_name}"
-      formatted_excerpt: "Разговор AI с пользователем %{llm_name}:\n %{excerpt}"
       title: "%{title} — разговор AI — %{site_name}"
       errors:
         not_allowed: "Вы не можете поделиться этой темой"
