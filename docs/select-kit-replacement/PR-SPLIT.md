@@ -56,6 +56,13 @@ Still open:
   test, and the value only reaches private state, so no QUnit test can observe it.
 - The dev-tools a11y inspector (#42289) misreads combined announcements as problems. Confirmed on a
   temp merge 2026-10-08; the planned fix is in `A11Y-ANNOUNCEMENT-HISTORY.md`.
+- `main`'s live-regions test "a message superseded in the same turn never reaches the region" (from
+  #46770) pins newest-wins, which combining contradicts: on this branch it reads "2 results. 3
+  results". The 2026-11-30 merge kept this branch's test file, so the test is absent here. When
+  combining goes to `main`, replace it in that PR with tests that pin combining, and say why in the
+  description. Don't make the service guess which messages are stale: `announce` carries no kind or
+  caller, and matching text breaks under translation. A caller that replaces its own message cancels
+  the pending one itself, as the select announcer does with its result count.
 - #42377's description overstated the change: only an empty message supersedes a pending buffer, an
   empty message still waits a tick, and two of the tests it listed predate it. Don't carry that text
   into a new PR.
