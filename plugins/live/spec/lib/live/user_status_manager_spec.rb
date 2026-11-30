@@ -47,6 +47,78 @@ RSpec.describe Live::UserStatusManager do
       expect(user.user_status.description).not_to include(private_room.name)
     end
 
+    it "does not leak a public room name on a public site when anonymous users are excluded" do
+      SiteSetting.login_required = false
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+
+      described_class.set_live_status(user, room)
+
+      user.reload
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+    end
+
+    it "does not leak a public room name when live_allowed_groups is restricted on a public site" do
+      SiteSetting.login_required = false
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+      described_class.set_live_status(user, room)
+
+      user.reload
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+    end
+
+    it "shows a public room name when login_required is true and all logged-in users can access Live" do
+      SiteSetting.login_required = true
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+
+      described_class.set_live_status(user, room)
+
+      expect(user.reload.user_status.description).to eq("In #{room.name}")
+    end
+
+    it "shows a public room name when login_required is true and trust_level_0 can access Live" do
+      SiteSetting.login_required = true
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
+
+      described_class.set_live_status(user, room)
+
+      expect(user.reload.user_status.description).to eq("In #{room.name}")
+    end
+
+    it "does not leak a public room name when login_required is true and live_allowed_groups is restricted" do
+      SiteSetting.login_required = true
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:trust_level_2].to_s
+
+      described_class.set_live_status(user, room)
+
+      user.reload
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+    end
+
+    it "does not leak the name of a public ephemeral room" do
+      ephemeral_room = Fabricate(:live_room, public: true, ephemeral: true)
+
+      described_class.set_live_status(user, ephemeral_room)
+
+      user.reload
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(ephemeral_room.name)
+    end
+
+    it "handles granular anonymous and logged-in group permissions without leaking room names" do
+      SiteSetting.granular_anonymous_and_logged_in_groups_permissions = true
+      SiteSetting.login_required = false
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:everyone].to_s
+
+      described_class.set_live_status(user, room)
+
+      expect(user.reload.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+    end
+
     it "skips when user already has a non-Live status" do
       user.set_status!("On vacation", "palm_tree")
 
@@ -108,6 +180,29 @@ RSpec.describe Live::UserStatusManager do
       user.reload
       expect(user.user_status.description).to eq("AFK in a live room")
       expect(user.user_status.description).not_to include(private_room.name)
+    end
+
+    it "does not leak a public room name in AFK status when anonymous users are excluded on a public site" do
+      SiteSetting.login_required = false
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+
+      described_class.set_live_status(user, room)
+      described_class.set_afk_status(user, room)
+
+      user.reload
+      expect(user.user_status.description).to eq("AFK in a live room")
+      expect(user.user_status.description).not_to include(room.name)
+    end
+
+    it "does not leak a public ephemeral room name in AFK status" do
+      ephemeral_room = Fabricate(:live_room, public: true, ephemeral: true)
+
+      described_class.set_live_status(user, ephemeral_room)
+      described_class.set_afk_status(user, ephemeral_room)
+
+      user.reload
+      expect(user.user_status.description).to eq("AFK in a live room")
+      expect(user.user_status.description).not_to include(ephemeral_room.name)
     end
 
     it "skips when the user has a non-Live status" do
@@ -266,6 +361,46 @@ RSpec.describe Live::UserStatusManager do
       user.set_status!("In Room", "studio_microphone", 1.minute.from_now)
       freeze_time(2.minutes.from_now)
       expect(described_class.live_status_active?(user)).to eq(false)
+    end
+  end
+
+  describe ".refresh_room_statuses" do
+    fab!(:afk_user, :user)
+    fab!(:manual_status_user, :user)
+
+    it "updates active and AFK live statuses when room visibility tightens and leaves non-Live statuses alone" do
+      described_class.set_live_status(user, room)
+      described_class.set_live_status(afk_user, room)
+      described_class.set_afk_status(afk_user, room)
+      manual_status_user.set_status!("On vacation", "palm_tree")
+
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, afk_user.id)
+      Live::ParticipantTracker.add(room.id, manual_status_user.id)
+
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      described_class.refresh_room_statuses(room)
+
+      expect(user.reload.user_status.emoji).to eq("studio_microphone")
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+
+      expect(afk_user.reload.user_status.emoji).to eq("zzz")
+      expect(afk_user.user_status.description).to eq("AFK in a live room")
+      expect(afk_user.user_status.description).not_to include(room.name)
+
+      expect(manual_status_user.reload.user_status.emoji).to eq("palm_tree")
+      expect(manual_status_user.user_status.description).to eq("On vacation")
+    end
+
+    it "does not overwrite a manual status using a Live emoji" do
+      user.set_status!("Sleeping", "zzz")
+      Live::ParticipantTracker.add(room.id, user.id)
+
+      described_class.refresh_room_statuses(room)
+
+      expect(user.reload.user_status.emoji).to eq("zzz")
+      expect(user.user_status.description).to eq("Sleeping")
     end
   end
 end

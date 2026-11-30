@@ -82,11 +82,59 @@ module Live
       status && !status.expired? && live_emoji?(status.emoji)
     end
 
-    # Statuses are visible site-wide, so a non-public room's name must not
-    # appear in them — even room members get the generic description.
+    def self.refresh_room_statuses(room)
+      return unless SiteSetting.enable_user_status && SiteSetting.live_auto_status_enabled
+
+      user_ids = Live::ParticipantTracker.user_ids(room.id)
+      return if user_ids.empty?
+
+      owned_ids = Discourse.redis.smembers(OWNERS_KEY).map(&:to_i)
+      target_ids = user_ids & owned_ids
+      return if target_ids.empty?
+
+      User
+        .where(id: target_ids)
+        .includes(:user_status, :user_option)
+        .each do |user|
+          next unless live_status_active?(user)
+
+          if user.user_status.emoji == AFK_EMOJI
+            set_afk_status(user, room)
+          else
+            set_live_status(user, room)
+          end
+        end
+    end
+
+    def self.refresh_active_room_statuses
+      return unless SiteSetting.enable_user_status && SiteSetting.live_auto_status_enabled
+
+      room_ids = Live::ParticipantTracker.recently_active_room_ids
+      return if room_ids.empty?
+
+      Live::Room.where(id: room_ids).find_each { |room| refresh_room_statuses(room) }
+    end
+
+    # Statuses are visible site-wide, so a room's name only appears when every
+    # potential status viewer can also see the room.
+    private_class_method def self.room_name_visible_site_wide?(room)
+      return false unless room.public? && !room.ephemeral? && SiteSetting.live_enabled?
+
+      if SiteSetting.login_required
+        all_logged_in_groups = [
+          Group::AUTO_GROUPS[:everyone],
+          Group::AUTO_GROUPS[:logged_in_users],
+          Group::AUTO_GROUPS[:trust_level_0],
+        ]
+        SiteSetting.live_allowed_groups_map.intersect?(all_logged_in_groups)
+      else
+        Guardian.new.can_see_live_room?(room)
+      end
+    end
+
     private_class_method def self.status_description(room, afk: false)
       prefix = afk ? "afk_" : ""
-      if room.public?
+      if room_name_visible_site_wide?(room)
         I18n.t("live.user_status.#{prefix}in_room", room_name: room.name)
       else
         I18n.t("live.user_status.#{prefix}in_private_room")

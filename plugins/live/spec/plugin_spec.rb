@@ -35,3 +35,40 @@ RSpec.describe UserDestroyer do
     end
   end
 end
+
+RSpec.describe Live do
+  describe "live status visibility on site setting changes" do
+    fab!(:user)
+    fab!(:room) { Fabricate(:live_room, public: true) }
+
+    before do
+      SiteSetting.live_enabled = true
+      SiteSetting.enable_user_status = true
+      SiteSetting.live_auto_status_enabled = true
+    end
+
+    it "hides room names on active live statuses when live_allowed_groups tightens" do
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::UserStatusManager.set_live_status(user, room)
+      expect(user.reload.user_status.description).to eq("In #{room.name}")
+
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+      expect(user.reload.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+    end
+
+    it "hides room names on active live statuses when login_required becomes false without anonymous access" do
+      SiteSetting.login_required = true
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::UserStatusManager.set_live_status(user, room)
+      expect(user.reload.user_status.description).to eq("In #{room.name}")
+
+      SiteSetting.login_required = false
+
+      expect(user.reload.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+    end
+  end
+end
