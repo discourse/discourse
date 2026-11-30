@@ -1,7 +1,7 @@
 import { on } from "@ember/modifier";
 import { i18n } from "discourse-i18n";
 
-export function preventDecimal(event) {
+function preventDecimal(event) {
   if (event.key === "." || event.key === ",") {
     event.preventDefault();
   }

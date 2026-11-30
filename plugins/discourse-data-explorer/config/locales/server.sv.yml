@@ -7,3 +7,7 @@
 sv:
   data_explorer:
     admin_dashboard_label: "Datautforskaren"
+  mcp:
+    oauth:
+      scopes:
+        mcp_data_explorer_read: "Visa och köra frågor i Data Explorer"

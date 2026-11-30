@@ -1,0 +1,32 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+id:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Nama"
+            channels:
+              label: "Kanal"
+              schema:
+                properties:
+                  type:
+                    label: "Tipe"
+  channel_menu:
+    name: "Nama"
+    delete: "Hapus"
+    notifications: "Pemberitahuan"
+    default: "Asal"
+    mute: "Bisu"
+    privacy: "Privasi"
+  channel_header:
+    more: "Selengkapnya"
+    settings: "Pengaturan kanal"
+  member_list:
+    title: "Anggota"

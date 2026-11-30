@@ -26,7 +26,7 @@ export function registerSettingFieldType(type, entry) {
 }
 
 export function resolveSettingFieldType(definition) {
-  return REGISTRY[typeKeyFor(definition)] ?? REGISTRY.default;
+  return REGISTRY[typeKeyFor(definition)];
 }
 
 export function settingFieldValidation(definition) {
@@ -60,28 +60,18 @@ function typeKeyFor({ type, subtype, list_type }) {
   return "default";
 }
 
-const TEXT_INPUT = { type: "input", adminReady: true };
-export const CUSTOM_CONTROL = { type: "custom", adminReady: true };
+export const CUSTOM_CONTROL = { type: "custom" };
 
 registerSettingFieldType("default", { type: "input" });
-registerSettingFieldType("string", TEXT_INPUT);
-registerSettingFieldType("float", TEXT_INPUT);
-registerSettingFieldType("username", TEXT_INPUT);
 registerSettingFieldType("textarea", {
   type: "textarea",
-  adminReady: true,
 });
 registerSettingFieldType("email", {
   type: "input-email",
-  adminReady: true,
 });
-registerSettingFieldType("date", {
-  type: "input-date",
-  adminReady: true,
-});
+registerSettingFieldType("date", { type: "input-date" });
 registerSettingFieldType("password", {
   type: "password",
-  adminReady: true,
 });
 registerSettingFieldType("radio-group", {
   type: "radio-group",
@@ -89,22 +79,18 @@ registerSettingFieldType("radio-group", {
 });
 registerSettingFieldType("enum", {
   type: "select",
-  adminReady: true,
   renderer: EnumControl,
 });
 registerSettingFieldType("locale_enum", {
   type: "select",
-  adminReady: true,
   renderer: LocaleEnumControl,
 });
 registerSettingFieldType("icon", {
   type: "icon",
-  adminReady: true,
   renderer: IconControl,
 });
 registerSettingFieldType("color", {
   type: "color",
-  adminReady: true,
   renderer: ColorControl,
 });
 registerSettingFieldType("category", {
@@ -158,12 +144,10 @@ registerSettingFieldType("datetime", {
 registerSettingFieldType("bool", {
   type: "checkbox",
   includeDescription: false,
-  adminReady: true,
   renderer: BoolControl,
 });
 registerSettingFieldType("integer", {
   type: "input-number",
-  adminReady: true,
   renderer: IntegerControl,
 });
 registerSettingFieldType("duration", {

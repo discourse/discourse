@@ -197,8 +197,6 @@ sk:
         replace_dates: "Inteligentné dátumy"
     share_ai:
       read_more: "Prečítať celý prepis"
-      onebox_title: "Konverzácia AI s %{llm_name}"
-      formatted_excerpt: "Konverzácia AI s %{llm_name}:\n %{excerpt}"
       title: "%{title} - Konverzácia AI - %{site_name}"
       errors:
         not_allowed: "Nemáte povolené zdieľať túto tému"

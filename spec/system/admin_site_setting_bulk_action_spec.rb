@@ -27,37 +27,7 @@ describe "Admin Site Setting Bulk Action" do
     expect(settings_page).to have_overridden_setting("site_description", value: "A cool place")
   end
 
-  it "shows a confirmation message for settings that require it" do
-    settings_page.visit("min_password")
-    settings_page.fill_setting("min_password_length", 12)
-    settings_page.fill_setting("min_admin_password_length", 13)
-
-    expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
-
-    banner.click_save
-
-    expect(dialog).to be_open
-    expect(dialog).to have_content(
-      I18n.t(
-        "admin_js.admin.site_settings.requires_confirmation_messages.min_password_length.prompt",
-      ),
-    )
-    dialog.click_yes
-
-    expect(dialog).to be_open
-    expect(dialog).to have_content(
-      I18n.t(
-        "admin_js.admin.site_settings.requires_confirmation_messages.min_admin_password_length.prompt",
-      ),
-    )
-    dialog.click_yes
-
-    expect(settings_page).to have_overridden_setting("min_password_length", value: 12)
-    expect(settings_page).to have_overridden_setting("min_admin_password_length", value: 13)
-  end
-
-  it "cancels saving if rejecting a confirmation" do
+  it "lets the admin cancel a bulk save and then confirm each setting on the next attempt" do
     settings_page.visit("min_password")
     settings_page.fill_setting("min_password_length", 12)
     settings_page.fill_setting("min_admin_password_length", 13)
@@ -85,6 +55,27 @@ describe "Admin Site Setting Bulk Action" do
 
     expect(banner).to be_visible
     expect(banner.element).to have_text("You have 2 unsaved changes")
+
+    banner.click_save
+
+    expect(dialog).to be_open
+    expect(dialog).to have_content(
+      I18n.t(
+        "admin_js.admin.site_settings.requires_confirmation_messages.min_password_length.prompt",
+      ),
+    )
+    dialog.click_yes
+
+    expect(dialog).to be_open
+    expect(dialog).to have_content(
+      I18n.t(
+        "admin_js.admin.site_settings.requires_confirmation_messages.min_admin_password_length.prompt",
+      ),
+    )
+    dialog.click_yes
+
+    expect(settings_page).to have_overridden_setting("min_password_length", value: 12)
+    expect(settings_page).to have_overridden_setting("min_admin_password_length", value: 13)
   end
 
   it "pops up an error when saving invalid settings" do
@@ -107,7 +98,7 @@ describe "Admin Site Setting Bulk Action" do
     expect(banner.element).to have_text("You have 2 unsaved changes")
   end
 
-  it "persists unsaved settings when browsing categories" do
+  it "keeps unsaved settings across categories and asks before leaving the settings page" do
     settings_page.visit
 
     settings_page.fill_setting("title", "The Shell")
@@ -128,16 +119,6 @@ describe "Admin Site Setting Bulk Action" do
 
     expect(settings_page).to have_overridden_setting("title", value: "The Shell")
     expect(settings_page).to have_overridden_setting("site_description", value: "A cool place")
-  end
-
-  it "prompts about unsaved settings when navigating away" do
-    settings_page.visit
-
-    settings_page.fill_setting("title", "The Shell")
-    settings_page.fill_setting("site_description", "A cool place")
-
-    expect(banner).to be_visible
-    expect(banner.element).to have_text("You have 2 unsaved changes")
 
     settings_page.find(".admin-sidebar-nav-link", text: "Dashboard").click
 
