@@ -31,7 +31,8 @@ RSpec.describe Blog::DiscussionEmbedding do
       )
     end
 
-    it "removes only its own hosts once a blog stops needing them, and leaves the full app embed on" do
+    it "removes only its own hosts once a blog stops needing them, and leaves the site's embedding settings alone" do
+      SiteSetting.embed_post_limit = 50
       update_default_blog(url: "https://blog.example.com")
       engineering = add_engineering_blog(url: "https://engineering.example.com")
       described_class.sync
@@ -47,6 +48,7 @@ RSpec.describe Blog::DiscussionEmbedding do
 
       expect(EmbeddableHost.count).to eq(0)
       expect(SiteSetting.embed_full_app).to eq(true)
+      expect(SiteSetting.embed_post_limit).to eq(50)
     end
 
     it "uses an embedding host an admin already added, and never removes it" do
@@ -82,6 +84,13 @@ RSpec.describe Blog::DiscussionEmbedding do
 
       expect { described_class.sync }.not_to change { SiteSetting.embed_full_app }.from(false)
       expect(described_class.needs_full_app?(Blog::Instance.default_blog)).to eq(true)
+    end
+
+    it "adds no embedding host while every origin may embed" do
+      SiteSetting.embed_any_origin = true
+      update_default_blog(url: "https://blog.example.com")
+
+      expect { described_class.sync }.not_to change { EmbeddableHost.count }
     end
 
     it "waits for a blog on its own domain to have a category" do

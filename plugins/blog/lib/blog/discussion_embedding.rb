@@ -20,13 +20,19 @@ module ::Blog
       blog.show_discussion && !SiteSetting.embed_full_app && !full_app_awaits_blogs?
     end
 
-    # Brings the site's embedding in step with its blogs. Hosts are added before
-    # stale ones go, because core resets its embedding settings when the last
-    # host is removed.
+    # A blog's embedding host is only there so its articles can frame their
+    # discussion. Its pages are never imported as topics.
+    def self.blog_page?(url)
+      embeddable_host = EmbeddableHost.record_for_url(url)
+      return false if embeddable_host.blank?
+      Instance.where.not(url: nil).any? { |blog| host(blog).casecmp?(embeddable_host.host) }
+    end
+
+    # Brings the site's embedding in step with its blogs.
     def self.sync
       DistributedMutex.synchronize(MUTEX_KEY) do
         on_domains = blogs_on_domains
-        added = on_domains.filter_map { |blog| add_host(blog) if !host_allowed?(blog) }
+        added = on_domains.filter_map { |blog| add_host(blog) if needs_host?(blog) }
         kept = remove_own_hosts(except: on_domains.map { |blog| host(blog) })
         PluginStore.set(PLUGIN_NAME, HOST_IDS_KEY, kept + added)
         enable_full_app if Instance.exists?(show_discussion: true) && full_app_awaits_blogs?
@@ -44,6 +50,11 @@ module ::Blog
     end
     private_class_method :host_allowed?
 
+    def self.needs_host?(blog)
+      !SiteSetting.embed_any_origin && !host_allowed?(blog)
+    end
+    private_class_method :needs_host?
+
     def self.host(blog)
       uri = URI(blog.url)
       uri.port == uri.default_port ? uri.host : "#{uri.host}:#{uri.port}"
@@ -58,11 +69,14 @@ module ::Blog
     end
     private_class_method :add_host
 
-    # Only hosts added here are removed, so an admin's own embedding hosts stay.
+    # Only hosts added here are removed, so an admin's own embedding hosts stay. They
+    # are deleted without callbacks, because core resets the site's embedding
+    # settings when the last host is destroyed.
     def self.remove_own_hosts(except:)
       own = EmbeddableHost.where(id: PluginStore.get(PLUGIN_NAME, HOST_IDS_KEY) || [])
       stale, kept = own.partition { |embeddable_host| except.exclude?(embeddable_host.host) }
-      stale.each(&:destroy!)
+      stale.each(&:delete)
+      EmbeddableHost.clear_cache! if stale.present?
       kept.map(&:id)
     end
     private_class_method :remove_own_hosts

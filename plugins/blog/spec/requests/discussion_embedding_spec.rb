@@ -70,6 +70,25 @@ RSpec.describe "Blog discussion on articles", type: :request do
     end
   end
 
+  describe "GET /embed/comments" do
+    before { enable_blog!(category:, drafts:) }
+
+    it "does not import a page of the blog as a topic" do
+      publication = publish_article
+      stub_request(:any, /#{BlogSpecHelpers::BLOG_HOST}/).to_return(
+        body: "<html><title>A page of the blog</title><body>#{"A long story. " * 30}</body></html>",
+        headers: {
+          "Content-Type" => "text/html",
+        },
+      )
+      Jobs.run_immediately!
+
+      expect { get "/embed/comments", params: { embed_url: publication.url } }.not_to change {
+        Topic.count
+      }
+    end
+  end
+
   describe "PUT /admin/plugins/blog/blogs/:id.json" do
     before do
       enable_blog!(category:, drafts:)
