@@ -219,7 +219,7 @@ module(
       assert.dom("[role='combobox']").hasAria("label", "Color palette");
     });
 
-    test("color palettes: a held palette leaves the field as tall as an empty one, in any font", async function (assert) {
+    test("color palettes: a held palette leaves the field as tall as an empty one, in any font or size", async function (assert) {
       const palettes = [fullPalette(7, "Solarized Light")];
 
       await render(
@@ -235,20 +235,25 @@ module(
         </template>
       );
 
-      // A line's height comes from the font, so one font can hide a mismatch another shows.
+      // A line's height comes from the font and the text size, so one can hide a mismatch another
+      // shows.
       for (const font of ["sans-serif", "serif", "'Courier New', monospace"]) {
-        find(".palette-fields").style.fontFamily = font;
+        for (const size of ["13px", "16px", "20px"]) {
+          const fields = find(".palette-fields");
+          fields.style.fontFamily = font;
+          fields.style.fontSize = size;
 
-        assert.strictEqual(
-          find(".--held[data-trigger]").offsetHeight,
-          find(".--empty[data-trigger]").offsetHeight,
-          `in ${font}, so the field keeps its height when its search replaces the palette`
-        );
-        assert.strictEqual(
-          find(".--held .d-select-color-palette__preview").offsetHeight,
-          find(".--held .d-select-color-palette__name").offsetHeight,
-          `in ${font}, the preview is as tall as the palette's name`
-        );
+          assert.strictEqual(
+            find(".--held[data-trigger]").offsetHeight,
+            find(".--empty[data-trigger]").offsetHeight,
+            `in ${size} ${font}, so the field keeps its height when its search replaces the palette`
+          );
+          assert.strictEqual(
+            find(".--held .d-select-color-palette__preview").offsetHeight,
+            find(".--held .d-select-color-palette__name").offsetHeight,
+            `in ${size} ${font}, the preview is as tall as the palette's name`
+          );
+        }
       }
     });
 

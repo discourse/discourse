@@ -35,6 +35,12 @@
 .d-select-color-palette__swatch {
   height: 1rem;
   width: 1rem;
+
+  // In the field, the strip with its border is one line tall, like the preview.
+  .d-select-color-palette__selection & {
+    height: calc(1lh - 2px);
+    width: calc(1lh - 2px);
+  }
 }
 
 .d-select-color-palette__name {
