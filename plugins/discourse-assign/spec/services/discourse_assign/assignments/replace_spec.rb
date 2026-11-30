@@ -26,6 +26,33 @@ RSpec.describe DiscourseAssign::Assignments::Replace do
       SiteSetting.assign_allow_multiple_topic_assignees = true
     end
 
+    it "records added users and groups as assignments while retaining existing assignees" do
+      Fabricate(:topic_assignment, topic:, assigned_to: first_assignee)
+      group = Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone])
+      params[:assignments] << { group_name: group.name }
+
+      expect(result).to run_successfully
+      expect(topic.posts.where.not(action_code: nil).order(:id).pluck(:action_code)).to eq(
+        %w[assigned assigned_group],
+      )
+      expect(topic.assignments.active.map(&:assigned_to)).to contain_exactly(
+        first_assignee,
+        second_assignee,
+        group,
+      )
+    end
+
+    it "records a bulk replacement as an unassignment followed by an assignment" do
+      removed_assignee = Fabricate(:moderator)
+      Fabricate(:topic_assignment, topic:, assigned_to: first_assignee)
+      Fabricate(:topic_assignment, topic:, assigned_to: removed_assignee)
+
+      expect(result).to run_successfully
+      expect(topic.posts.where.not(action_code: nil).order(:id).pluck(:action_code)).to eq(
+        %w[unassigned assigned],
+      )
+    end
+
     context "when the contract is invalid" do
       let(:params) { { topic_id: nil, assignments: [] } }
 

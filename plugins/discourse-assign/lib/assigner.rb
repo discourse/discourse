@@ -306,6 +306,7 @@ class ::Assigner
           status:,
           allow_self_reassign:,
           should_notify:,
+          replace:,
         )
       raise ActiveRecord::Rollback unless result[:success]
     end
@@ -318,7 +319,8 @@ class ::Assigner
     skip_small_action_post:,
     status:,
     allow_self_reassign:,
-    should_notify:
+    should_notify:,
+    replace:
   )
     return { success: false, reason: :no_assignee } if assign_to.blank?
 
@@ -372,8 +374,10 @@ class ::Assigner
     end
 
     action_code = {}
-    action_code[:user] = topic.assignment.present? ? "reassigned" : "assigned"
-    action_code[:group] = topic.assignment.present? ? "reassigned_group" : "assigned_group"
+    reassignment =
+      topic.assignment.present? && (replace || !SiteSetting.assign_allow_multiple_topic_assignees)
+    action_code[:user] = reassignment ? "reassigned" : "assigned"
+    action_code[:group] = reassignment ? "reassigned_group" : "assigned_group"
 
     skip_small_action_post =
       skip_small_action_post || (!allow_self_reassign && no_assignee_change?(assign_to))

@@ -106,6 +106,24 @@ RSpec.describe Assigner do
       }.by(1).and not_change { topic.posts.where(action_code: "unassigned").count }
     end
 
+    it "retains singleton reassignment activity with multiple topic assignments enabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      described_class.new(topic, admin).assign(moderator)
+
+      expect { described_class.new(topic, admin).assign(moderator_2) }.to change {
+        topic.posts.where(action_code: "reassigned").count
+      }.by(1).and not_change { topic.posts.where(action_code: "unassigned").count }
+    end
+
+    it "retains legacy activity wording for additive calls when multiple assignments are disabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+      described_class.new(topic, admin).assign(moderator)
+
+      expect do
+        described_class.new(topic, admin).assign(moderator_2, replace: false)
+      end.to change { topic.posts.where(action_code: "reassigned").count }.by(1)
+    end
+
     it "can assign with note" do
       assigner.assign(moderator, note: "tomtom best mom")
 
