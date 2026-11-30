@@ -5921,7 +5921,6 @@ en:
     flagging_profile:
       action: "Flag"
       anonymous_description: 'To report illegal content on this profile, email <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
-      submitted: "Your profile flag has been sent to the moderators."
       by_you:
         spam: "You flagged this profile as spam, moderators have been notified."
         inappropriate: "You flagged this profile as inappropriate, moderators have been notified."

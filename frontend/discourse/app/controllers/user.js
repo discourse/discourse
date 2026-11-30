@@ -18,7 +18,6 @@ export default class UserController extends Controller {
   @service currentUser;
   @service modal;
   @service router;
-  @service toasts;
   @service userNavSidebarStateManager;
   @optionalService adminTools;
 
@@ -409,9 +408,6 @@ export default class UserController extends Controller {
         onFlagged: (flagId) => {
           user.set("available_profile_flag_ids", []);
           user.set("pending_profile_flag_id", flagId);
-          this.toasts.success({
-            data: { message: i18n("flagging_profile.submitted") },
-          });
         },
       },
     });

@@ -7,7 +7,6 @@ RSpec.describe "Flagging a user profile" do
 
   let(:flag_modal) { PageObjects::Modals::Flag.new }
   let(:review_page) { PageObjects::Pages::Review.new }
-  let(:toasts) { PageObjects::Components::Toasts.new }
 
   before { SiteSetting.flaggable_user_profiles = true }
 
@@ -84,7 +83,10 @@ RSpec.describe "Flagging a user profile" do
     expect(flag_modal).to have_css(".flag-modal__create-flag:disabled")
     flag_modal.check_confirmation
     flag_modal.confirm_flag
-    expect(toasts).to have_success(I18n.t("js.flagging_profile.submitted"))
+    expect(page).to have_css(
+      ".user-profile-flagged-notice",
+      text: I18n.t("js.flagging_profile.by_you.illegal"),
+    )
 
     target.user_profile.update!(bio_raw: "Updated bio", card_background_upload: nil)
     sign_in(moderator)
@@ -126,7 +128,10 @@ RSpec.describe "Flagging a user profile" do
     click_button(I18n.t("js.flagging_profile.action"))
     flag_modal.choose_type(:spam)
     flag_modal.confirm_flag
-    expect(toasts).to have_success(I18n.t("js.flagging_profile.submitted"))
+    expect(page).to have_css(
+      ".user-profile-flagged-notice",
+      text: I18n.t("js.flagging_profile.by_you.spam"),
+    )
 
     edited_bio = "Biography edited after the report"
     target.user_profile.update!(bio_raw: edited_bio)
@@ -199,7 +204,6 @@ RSpec.describe "Flagging a user profile" do
     click_button(I18n.t("js.flagging_profile.action"))
     flag_modal.choose_type(:spam)
     flag_modal.confirm_flag
-    expect(toasts).to have_success(I18n.t("js.flagging_profile.submitted"))
     notice = I18n.t("js.flagging_profile.by_you.spam")
     expect(page).to have_css(".user-profile-flagged-notice", text: notice)
     expect(page).to have_no_button(I18n.t("js.flagging_profile.action"))
