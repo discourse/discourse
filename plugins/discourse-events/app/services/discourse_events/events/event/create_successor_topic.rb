@@ -53,6 +53,24 @@ module DiscourseEvents
           return false
         end
 
+        # The human responsible for the current raw must also be eligible
+        # for automated republication, independently of displayed authorship.
+        rendering_user_id = current_human_rendering_user_id(source_post, source_topic)
+
+        if rendering_user_id && rendering_user_id != author.id
+          rendering_user = User.find_by(id: rendering_user_id)
+
+          return false if rendering_user.nil?
+          # Deactivation of a delegated editor does not revoke an
+          # established recurrence, but staged accounts and explicit
+          # posting restrictions must not permit automated republication.
+          return false if rendering_user.staged?
+
+          if rendering_user.suspended? || SpamRule::AutoSilence.prevent_posting?(rendering_user)
+            return false
+          end
+        end
+
         true
       end
 
