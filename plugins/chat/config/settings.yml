@@ -48,6 +48,7 @@ chat:
     client: true
     refresh: true
     area: "group_permissions"
+    field_format: "full"
   chat_max_direct_message_users:
     section: "chat_access"
     unit: "users"
@@ -63,6 +64,7 @@ chat:
     refresh: true
     validator: "Chat::DirectMessageEnabledGroupsValidator"
     area: "group_permissions"
+    field_format: "full"
   chat_pinning_messages_allowed_groups:
     section: "chat_access"
     default: "1|2" # @admins, @moderators
@@ -72,6 +74,7 @@ chat:
     allow_any: false
     refresh: true
     area: "group_permissions"
+    field_format: "full"
   allow_chat_in_anonymous_mode:
     section: "chat_access"
     default: false
@@ -161,6 +164,7 @@ chat:
     allow_any: false
     refresh: true
     area: "flags|group_permissions"
+    field_format: "full"
   chat_channel_retention_days:
     section: "chat_retention"
     unit: "days"
