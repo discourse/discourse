@@ -221,6 +221,71 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
     end
   end
 
+  context "with a core theme" do
+    let(:tool) { build_tool("horizon") }
+    let(:horizon) { Theme.horizon_theme }
+    let(:plugin) { Plugin::Instance.new }
+    let(:modifier) do
+      proc do |decision, request|
+        decision.deny!("No new themes here.") if request.feature == :theme_authoring
+        decision
+      end
+    end
+
+    before do
+      SystemThemesManager.sync_theme!("horizon")
+      plugin.register_modifier(:admin_assistant_feature_access, &modifier)
+    end
+
+    after do
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin,
+        :admin_assistant_feature_access,
+        &modifier
+      )
+    end
+
+    it "offers the core themes" do
+      parameter = described_class.signature[:parameters].sole
+
+      expect(parameter[:enum]).to include("foundation", "horizon")
+      expect(described_class.signature[:description]).to include("- horizon: Horizon.")
+    end
+
+    it "switches to one without installing anything, even when new themes aren't allowed" do
+      expect(tool.validation_error).to be_nil
+      expect(tool.approval_title).to eq("Use theme: #{horizon.name}")
+
+      result = approve_as(other_admin, build_reviewable("horizon"))
+
+      appearance_change = AppearanceChange.last
+      expect(RemoteTheme).not_to have_received(:import_theme)
+      expect(appearance_change).to have_attributes(kind: "existing_theme", theme: horizon)
+      expect(result).to include(status: "success", appearance_change_id: appearance_change.id)
+      expect(
+        AppearanceChange::Activate.call(
+          params: {
+            appearance_change_id: appearance_change.id,
+          },
+          guardian: admin.guardian,
+        ),
+      ).to run_successfully
+      expect(horizon.reload).to be_default
+    end
+
+    it "says when it's already the default theme" do
+      horizon.set_default!
+
+      expect(tool.validation_error).to eq(error(:already_default, name: horizon.name))
+    end
+
+    it "refuses a core theme the site doesn't have" do
+      Theme.where(id: horizon.id).delete_all
+
+      expect(build_tool("horizon").validation_error).to eq(error(:not_popular))
+    end
+  end
+
   it "says when the theme can't be installed" do
     allow(RemoteTheme).to receive(:import_theme).and_raise(RemoteTheme::ImportError, "gone")
 

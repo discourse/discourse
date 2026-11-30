@@ -232,6 +232,87 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
     end
   end
 
+  describe "appearance options" do
+    let(:plugin) { Plugin::Instance.new }
+    let(:restricted) { %i[palette_authoring theme_authoring style_authoring mcp_theme_access] }
+    let(:modifier) do
+      proc do |decision, request|
+        if restricted.include?(request.feature)
+          decision.deny!("#{request.feature} needs an upgrade.")
+        end
+        decision
+      end
+    end
+
+    before do
+      SystemThemesManager.sync_theme!("horizon")
+      plugin.register_modifier(:admin_assistant_feature_access, &modifier)
+    end
+
+    after do
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin,
+        :admin_assistant_feature_access,
+        &modifier
+      )
+    end
+
+    def appearance_options(prompt)
+      prompt.messages.first[:content][/Appearance options for this administrator.*/m]
+    end
+
+    it "lists them in the same reply the appearance group is loaded" do
+      prompt = assistant.craft_prompt(context)
+      expect(appearance_options(prompt)).to be_nil
+
+      load_groups(["appearance"])
+      assistant.prepare_next_completion(prompt: prompt, context: context, llm: nil)
+
+      expect(appearance_options(prompt)).to be_present
+    end
+
+    it "offers only what the site allows, with the reasons for the rest" do
+      load_groups(["appearance"])
+      options = appearance_options(assistant.craft_prompt(context))
+
+      expect(options).to include(
+        "Colors: only the palettes the site already has",
+        "palette_authoring needs an upgrade.",
+        "Fonts: available",
+        "font sizes, spacing or hiding elements: not available: style_authoring needs an upgrade.",
+        "Core themes: can switch the site to #{Theme.horizon_theme.name}",
+        "Ready-made themes: installing them isn't available: theme_authoring needs an upgrade.",
+        "own AI app: not available: mcp_theme_access needs an upgrade.",
+      )
+    end
+
+    it "follows a plan change in the next reply" do
+      load_groups(["appearance"])
+      expect(appearance_options(assistant.craft_prompt(context))).to include(
+        "only the palettes the site already has",
+      )
+
+      restricted.clear
+      options = appearance_options(assistant.craft_prompt(context))
+
+      expect(options).to include(
+        "new light and dark palettes",
+        "font sizes, spacing or hiding elements: available.",
+        "Ready-made themes: can install",
+      )
+      expect(options).not_to include("needs an upgrade")
+      expect(options.scan("Appearance options for this administrator").size).to eq(1)
+    end
+
+    it "says when no appearance changes are available" do
+      restricted << :appearance_authoring
+
+      expect(DiscourseAi::Agents::AppearanceAuthoring.access_summary(admin)).to include(
+        "No appearance changes are available: appearance_authoring needs an upgrade.",
+      )
+    end
+  end
+
   describe "completion chaining" do
     fab!(:model) { Fabricate(:llm_model, name: "fake", provider: "fake") }
 
