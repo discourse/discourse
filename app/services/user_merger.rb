@@ -389,6 +389,7 @@ class UserMerger
     ReviewableHistory.where(created_by_id: @source_user.id).update_all(
       created_by_id: @target_user.id,
     )
+    ReviewableNote.where(user_id: @source_user.id).update_all(user_id: @target_user.id)
 
     SearchLog.where(user_id: @source_user.id).update_all(user_id: @target_user.id)
 

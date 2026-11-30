@@ -179,6 +179,7 @@ RSpec.describe UserDestroyer do
 
       it "keeps the reviewable with the other flags and notes" do
         Fabricate(:reviewable_note, reviewable: reviewable)
+        Fabricate(:reviewable_note, reviewable: reviewable, user: user)
 
         UserDestroyer.new(admin).destroy(user)
 
