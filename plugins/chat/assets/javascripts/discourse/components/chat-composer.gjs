@@ -102,6 +102,15 @@ export default class ChatComposer extends Component {
     return this.siteSettings.enable_composer_picker_and_rich_chat;
   }
 
+  // the same limits chat cooks with, so the editor can't author more
+  get markdownOptions() {
+    const chat = this.site.markdown_additional_options?.chat;
+    return {
+      featuresOverride: chat?.limited_pretty_text_features,
+      markdownItRules: chat?.limited_pretty_text_markdown_rules,
+    };
+  }
+
   get useRichEditor() {
     return this.canUseRichEditor && !!this.currentUser?.useRichEditor;
   }
@@ -1052,6 +1061,7 @@ export default class ChatComposer extends Component {
                     @focusIn={{this.onTextareaFocusIn}}
                     @focusOut={{this.onTextareaFocusOut}}
                     @keymap={{this.richEditorKeymap}}
+                    @markdownOptions={{this.markdownOptions}}
                     @onSetup={{this.setupRichEditor}}
                     @placeholder={{this.placeholder}}
                     @replaceToolbar={{this.replaceToolbar}}
