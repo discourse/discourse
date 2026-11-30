@@ -131,15 +131,17 @@ RSpec.describe ExternalUploadManager do
       context "when the upload does get changed by the UploadCreator" do
         subject(:manager) { ExternalUploadManager.new(external_upload_stub, force_optimize: true) }
 
-        let(:object_file) { file_from_fixtures("should_be_jpeg.heic", "images") }
+        let(:object_file) { file_from_fixtures("large_and_unoptimized.png", "images") }
         let(:object_size) { 1.megabyte }
         let(:external_upload_stub) do
           Fabricate(
             :image_external_upload_stub,
-            original_filename: "should_be_jpeg.heic",
+            original_filename: "large_and_unoptimized.png",
             filesize: object_size,
           )
         end
+
+        before { SiteSetting.png_to_jpg_quality = 1 }
 
         it "creates a new upload in s3 (not copy) and deletes the original stubbed upload" do
           upload = manager.transform!

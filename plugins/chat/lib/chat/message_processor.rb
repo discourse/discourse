@@ -3,7 +3,7 @@
 module Chat
   class MessageProcessor
     include ::CookedProcessorMixin
-    IMG_FILETYPES = %w[jpg jpeg gif png heic heif webp]
+    IMG_FILETYPES = %w[jpg jpeg gif png webp]
 
     attr_reader :stale_hotlinked_media_ids
 
