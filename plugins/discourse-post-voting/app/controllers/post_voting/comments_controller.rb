@@ -30,6 +30,12 @@ module PostVoting
 
       raise Discourse::InvalidAccess if !@guardian.can_create_post_on_topic?(@post.topic)
 
+      if comment_requires_approval?
+        return(
+          render_json_error(I18n.t("post_voting.comment.errors.requires_approval"), status: 403)
+        )
+      end
+
       comment =
         PostVoting::CommentCreator.create(
           user: current_user,
@@ -122,6 +128,12 @@ module PostVoting
     def comments_params
       params.require(:post_id)
       params.permit(:post_id, :last_comment_id, :raw)
+    end
+
+    def comment_requires_approval?
+      manager =
+        NewPostManager.new(current_user, raw: comments_params[:raw], topic_id: @post.topic_id)
+      NewPostManager.post_needs_approval?(manager) != :skip
     end
 
     def find_comment(comment_id)
