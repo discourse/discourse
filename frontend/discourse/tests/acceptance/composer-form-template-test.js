@@ -154,7 +154,7 @@ acceptance("Composer Form Template", function (needs) {
     });
   });
 
-  test("Composer Form Template is shrank and reopened", async function (assert) {
+  test("Composer Form Template is shrank and reopened after the template fails to load", async function (assert) {
     await visit("/");
     await click("#create-topic");
 
@@ -183,6 +183,12 @@ acceptance("Composer Form Template", function (needs) {
       .dom("#reply-control")
       .hasClass("draft", "reply control is minimized into draft mode");
 
+    pretender.get("/form-templates/1.json", () => response(504, {}));
+    await click("#reply-control");
+    await click(".toggle-minimize");
+    pretender.get("/form-templates/1.json", () =>
+      response({ form_template: FORM_TEMPLATES[0] })
+    );
     await click("#reply-control");
 
     assert
