@@ -244,7 +244,7 @@ export default class TopicAssignments extends Component {
                 @id={{field.id}}
                 @onChange={{this.addAssignee}}
                 @options={{hash
-                  mobilePlacementStrategy="absolute"
+                  mobilePlacementStrategy="fixed"
                   maximum=1
                   searchUrl=this.searchUrl
                   customSearchOptions=(hash

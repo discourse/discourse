@@ -559,9 +559,21 @@ function customizePost(api, siteSettings) {
   api.addPostSmallActionClassesCallback((post) => {
     const actionCode = post.action_code;
 
-    if (actionCode.includes("assigned") && !siteSettings.assigns_public) {
-      return ["private-assign"];
+    if (isAssignSmallAction(actionCode)) {
+      const classes = [`assign__${actionCode.replaceAll("_", "-")}`];
+
+      if (actionCode.includes("reassigned")) {
+        classes.push("reassigned");
+      }
+
+      if (actionCode.includes("assigned") && !siteSettings.assigns_public) {
+        classes.push("private-assign");
+      }
+
+      return classes;
     }
+
+    return [];
   });
 
   api.addPostSmallActionIcon("assigned", "user-plus");

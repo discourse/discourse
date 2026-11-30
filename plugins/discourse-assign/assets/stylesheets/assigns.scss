@@ -131,17 +131,6 @@
       outline: 0 !important;
     }
 
-    .select-kit-body {
-      position: absolute !important;
-      transform: none !important;
-      max-width: 100%;
-    }
-
-    &.is-placed-above .select-kit-body {
-      top: auto !important;
-      bottom: 0;
-    }
-
     &-filter.is-expanded {
       border: 1px solid var(--tertiary);
     }
