@@ -8,28 +8,6 @@ import {
 
 const EXECUTION = Object.freeze({ id: 0, workflow_id: 0, workflow_name: "" });
 
-// What the template node renders. `render` and `include` stay out: the
-// server parses with no file system.
-export const TEMPLATE_TAGS = [
-  "assign",
-  "break",
-  "capture",
-  "case",
-  "comment",
-  "continue",
-  "cycle",
-  "decrement",
-  "echo",
-  "for",
-  "if",
-  "ifchanged",
-  "increment",
-  "liquid",
-  "raw",
-  "tablerow",
-  "unless",
-];
-
 // Surfaced first, since they are what a template is usually built around.
 const BOOSTED_ROOTS = { item: 10, items: 10, item_index: 5 };
 

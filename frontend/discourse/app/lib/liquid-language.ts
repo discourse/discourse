@@ -21,7 +21,10 @@ export interface LiquidOptions {
    * Array elements supply their shape; an empty array has no known properties.
    */
   scope?: object | (() => object);
-  /** Accepted opening tags; omitted uses standard Liquid, an empty list offers none. */
+  /**
+   * Accepted opening tags; omitted uses standard Liquid, an empty list offers none.
+   * Statements in `{% liquid %}` are commented with `#` only when omitted or listed.
+   */
   tags?: readonly string[];
   /** Accepted filters; omitted uses standard Liquid, an empty list offers none. */
   filters?: readonly string[];

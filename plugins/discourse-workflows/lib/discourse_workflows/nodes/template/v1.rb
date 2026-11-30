@@ -20,6 +20,12 @@ module DiscourseWorkflows
         RENDER_SCORE_LIMIT = 200_000
         ASSIGN_SCORE_LIMIT = 1.megabyte
 
+        # `render` and `include` need a file system, which templates are parsed
+        # without. `doc` stays out because the editor's grammar reads its body
+        # as Liquid. `liquid` is parsed as a block rather than registered.
+        TAGS =
+          (Liquid::Environment.default.tags.keys - %w[render include doc] + %w[liquid]).sort.freeze
+
         OUTPUT_SCHEMA = {
           "$schema" => Schema::DRAFT_URI,
           "type" => "object",
@@ -69,6 +75,7 @@ module DiscourseWorkflows
               },
               control_options: {
                 height: 240,
+                tags: TAGS,
               },
             },
           },

@@ -45,7 +45,7 @@ export default function liquidLanguage(cmParams, options) {
       commentTokens: LIQUID_COMMENT,
       closeBrackets: { brackets: ["(", "[", "'", '"'] },
     }),
-    liquidStatementComments,
+    liquidStatementComments(options?.tags?.includes("#") ?? true),
     liquidDelimiters,
   ]);
 }
