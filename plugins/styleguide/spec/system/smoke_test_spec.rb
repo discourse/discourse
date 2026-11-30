@@ -6,67 +6,249 @@ RSpec.describe "Styleguide Smoke Test" do
   fab!(:admin)
 
   let(:styleguide) { PageObjects::Pages::Styleguide.new }
+  let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
 
   # keep this hash updated when adding, removing or renaming components
   sections = {
-    "syntax" => [{ href: "/syntax/bem", title: "BEM" }],
+    "syntax" => [
+      {
+        href: "/syntax/bem",
+        title: "BEM",
+        body: ".section-description h3",
+        body_text: "Modifiers",
+      },
+    ],
     "atoms" => [
-      { href: "/atoms/typography", title: "Typography" },
-      { href: "/atoms/font-scale", title: "Font System" },
-      { href: "/atoms/buttons", title: "Buttons" },
-      { href: "/atoms/colors", title: "Colors" },
-      { href: "/atoms/icons", title: "Icons" },
-      { href: "/atoms/forms", title: "Forms" },
-      { href: "/atoms/spinners", title: "Spinners" },
-      { href: "/atoms/otp", title: "OTP" },
-      { href: "/atoms/date-time-inputs", title: "Date/Time inputs" },
-      { href: "/atoms/dropdowns", title: "Dropdowns" },
-      { href: "/atoms/topic-link", title: "Topic Link and Status" },
-      { href: "/atoms/segmented-control", title: "Segmented Control (Button toggle group)" },
-      { href: "/atoms/shortcut", title: "Shortcut" },
-      { href: "/atoms/design-variables", title: "Design variables" },
+      {
+        href: "/atoms/typography",
+        title: "Typography",
+        body: ".styleguide-example__body h1",
+        body_text: "Welcome to Discourse",
+      },
+      { href: "/atoms/font-scale", title: "Font System", body: ".font-up-6" },
+      { href: "/atoms/buttons", title: "Buttons", body: "button.btn-primary.btn-large" },
+      { href: "/atoms/colors", title: "Colors", body: ".color-name", body_text: "var(--primary)" },
+      { href: "/atoms/icons", title: "Icons", body: ".styleguide-icon" },
+      { href: "/atoms/forms", title: "Forms", body: "form.form-kit #control-username" },
+      { href: "/atoms/spinners", title: "Spinners", body: ".spinner.small" },
+      { href: "/atoms/otp", title: "OTP", body: ".d-otp .d-otp-slot" },
+      {
+        href: "/atoms/date-time-inputs",
+        title: "Date/Time inputs",
+        body: ".calendar-date-time-input .date-picker .pika-table",
+      },
+      {
+        href: "/atoms/dropdowns",
+        title: "Dropdowns",
+        body: ".select-kit.combo-box summary .name",
+        body_text: "Orange",
+      },
+      { href: "/atoms/topic-link", title: "Topic Link and Status", body: ".topic-status.--closed" },
+      {
+        href: "/atoms/segmented-control",
+        title: "Segmented Control (Button toggle group)",
+        body: ".d-segmented-control__text",
+        body_text: "Week",
+      },
+      {
+        href: "/atoms/shortcut",
+        title: "Shortcut",
+        body: "kbd.d-shortcut__key",
+        body_text: "Enter",
+      },
+      {
+        href: "/atoms/design-variables",
+        title: "Design variables",
+        body: ".styleguide-design-variables__row[data-variable='--d-border-radius-large']",
+      },
     ],
     "molecules" => [
-      { href: "/molecules/bread-crumbs", title: "Bread Crumbs" },
-      { href: "/molecules/categories", title: "Categories" },
-      { href: "/molecules/char-counter", title: "Character Counter" },
-      { href: "/molecules/combo-button", title: "Combo Button" },
-      { href: "/molecules/context-menu", title: "Context menu" },
-      { href: "/molecules/empty-state", title: "Empty State" },
-      { href: "/molecules/menus", title: "Menus" },
-      { href: "/molecules/navigation-bar", title: "Navigation Bar" },
-      { href: "/molecules/navigation-stacked", title: "Navigation Stacked" },
-      { href: "/molecules/post-menu", title: "Post Menu" },
-      { href: "/molecules/reorderable-list", title: "Reorderable list" },
-      { href: "/molecules/roving-focus", title: "Roving focus" },
-      { href: "/molecules/signup-cta", title: "Signup CTA" },
-      { href: "/molecules/multi-select", title: "Multi select" },
-      { href: "/molecules/toasts", title: "Toasts" },
-      { href: "/molecules/dialog", title: "Dialog" },
-      { href: "/molecules/drag-and-drop", title: "Drag and drop" },
-      { href: "/molecules/tooltips", title: "Tooltips" },
-      { href: "/molecules/topic-list-item", title: "Topic List Item" },
-      { href: "/molecules/topic-notifications", title: "Topic Notifications" },
-      { href: "/molecules/topic-timer-info", title: "Topic Timers" },
-      { href: "/molecules/virtual-list", title: "Virtual list" },
-      { href: "/molecules/tabs", title: "Tabs" },
-      { href: "/molecules/overflow-controls", title: "Overflow controls" },
+      {
+        href: "/molecules/bread-crumbs",
+        title: "Bread Crumbs",
+        body: ".category-breadcrumb .category-breadcrumb__category-selector",
+      },
+      {
+        href: "/molecules/categories",
+        title: "Categories",
+        body: ".badge-category__name",
+        body_text: "Fruit",
+      },
+      {
+        href: "/molecules/char-counter",
+        title: "Character Counter",
+        body: ".char-counter__ratio",
+        body_text: "0/50",
+      },
+      {
+        href: "/molecules/combo-button",
+        title: "Combo Button",
+        body: "button.d-combo-button-menu",
+      },
+      {
+        href: "/molecules/context-menu",
+        title: "Context menu",
+        body: ".context-menu-demo__label",
+        body_text: "Inner surface",
+      },
+      { href: "/molecules/empty-state", title: "Empty State", body: ".empty-state__title" },
+      {
+        href: "/molecules/menus",
+        title: "Menus",
+        body: "button#menu-instance",
+        body_text: "What is this?",
+      },
+      {
+        href: "/molecules/navigation-bar",
+        title: "Navigation Bar",
+        body: ".horizontal-overflow-nav .nav-pills[data-d-scroll-overflow]",
+      },
+      {
+        href: "/molecules/navigation-stacked",
+        title: "Navigation Stacked",
+        body: ".nav-stacked a",
+        body_text: "Categories",
+      },
+      { href: "/molecules/post-menu", title: "Post Menu", body: ".post-controls button" },
+      {
+        href: "/molecules/reorderable-list",
+        title: "Reorderable list",
+        body: "button.d-reorderable-list__handle",
+      },
+      {
+        href: "/molecules/roving-focus",
+        title: "Roving focus",
+        body: ".roving-demo__toolbar[role='toolbar'] button",
+      },
+      {
+        href: "/molecules/signup-cta",
+        title: "Signup CTA",
+        body: ".signup-cta button",
+        body_text: "Sign Up",
+      },
+      {
+        href: "/molecules/multi-select",
+        title: "Multi select",
+        body: ".d-multi-select-trigger__selection-label",
+        body_text: "foo",
+      },
+      {
+        href: "/molecules/toasts",
+        title: "Toasts",
+        body: ".styleguide__component-actions button",
+        body_text: "Show default toast",
+      },
+      {
+        href: "/molecules/dialog",
+        title: "Dialog",
+        body: ".styleguide__component-actions button",
+        body_text: "Trigger",
+      },
+      {
+        href: "/molecules/drag-and-drop",
+        title: "Drag and drop",
+        body: ".styleguide-drag-and-drop__swatches",
+      },
+      {
+        href: "/molecules/tooltips",
+        title: "Tooltips",
+        body: ".fk-d-tooltip__label",
+        body_text: "What is this?",
+      },
+      {
+        href: "/molecules/topic-list-item",
+        title: "Topic List Item",
+        body: ".topic-list-item .raw-topic-link",
+        body_text: "Example Topic Title 2000001",
+      },
+      {
+        href: "/molecules/topic-notifications",
+        title: "Topic Notifications",
+        body: "button.topic-notifications-tracking",
+        body_text: "Normal",
+      },
+      {
+        href: "/molecules/topic-timer-info",
+        title: "Topic Timers",
+        body: ".topic-timer-info .topic-timer-heading",
+      },
+      {
+        href: "/molecules/virtual-list",
+        title: "Virtual list",
+        body: ".styleguide-virtual-list__row[role='option']",
+      },
+      {
+        href: "/molecules/tabs",
+        title: "Tabs",
+        body: ".d-tabs [role='tab']",
+        body_text: "Overview",
+      },
+      {
+        href: "/molecules/overflow-controls",
+        title: "Overflow controls",
+        body: ".styleguide-overflow-controls__chip",
+        body_text: "Overview",
+      },
     ],
     "organisms" => [
-      { href: "/organisms/post", title: "Post" },
-      { href: "/organisms/post-list", title: "Post List" },
-      { href: "/organisms/post-oneboxes", title: "Post Oneboxes" },
-      { href: "/organisms/topic-map", title: "Topic Map" },
-      { href: "/organisms/topic-footer-buttons", title: "Topic Footer Buttons" },
-      { href: "/organisms/topic-list", title: "Topic List" },
-      { href: "/organisms/basic-topic-list", title: "Basic Topic List" },
-      { href: "/organisms/categories-list", title: "Categories List" },
-      { href: "/organisms/chat", title: "Chat" },
-      { href: "/organisms/docked-composer", title: "Docked Composer" },
-      { href: "/organisms/modal", title: "Modal" },
-      { href: "/organisms/navigation", title: "Navigation" },
-      { href: "/organisms/site-header", title: "Site Header" },
-      { href: "/organisms/more-topics", title: "More Topics" },
+      { href: "/organisms/post", title: "Post", body: "article.boxed .cooked" },
+      {
+        href: "/organisms/post-list",
+        title: "Post List",
+        body: ".styleguide-post-list-item .post-list-item__details",
+      },
+      {
+        href: "/organisms/post-oneboxes",
+        title: "Post Oneboxes",
+        body: "aside.onebox.githubpullrequest",
+      },
+      { href: "/organisms/topic-map", title: "Topic Map", body: ".topic-map__views-trigger" },
+      {
+        href: "/organisms/topic-footer-buttons",
+        title: "Topic Footer Buttons",
+        body: "#topic-footer-button-share-and-invite",
+      },
+      { href: "/organisms/topic-list", title: "Topic List", body: "th.topic-list-data.posters" },
+      {
+        href: "/organisms/basic-topic-list",
+        title: "Basic Topic List",
+        body: ".topic-list-body .raw-topic-link",
+        body_text: "Example Topic Title 2000001",
+      },
+      {
+        href: "/organisms/categories-list",
+        title: "Categories List",
+        body: ".category-list a.category-title-link",
+      },
+      { href: "/organisms/chat", title: "Chat", body: "textarea.chat-composer__input" },
+      {
+        href: "/organisms/docked-composer",
+        title: "Docked Composer",
+        body: ".docked-composer button.docked-composer__submit-btn",
+      },
+      {
+        href: "/organisms/modal",
+        title: "Modal",
+        body: ".styleguide__component-sample button",
+        body_text: "Open modal",
+      },
+      {
+        href: "/organisms/navigation",
+        title: "Navigation",
+        body: ".navigation-container .category-breadcrumb",
+      },
+      {
+        href: "/organisms/site-header",
+        title: "Site Header",
+        body: "header.d-header a.topic-link",
+        body_text: "Example Topic Title 2000001",
+      },
+      {
+        href: "/organisms/more-topics",
+        title: "More Topics",
+        body: ".more-topics__list .raw-topic-link",
+        body_text: "Suggested Topic 1",
+      },
     ],
   }
 
@@ -147,22 +329,30 @@ RSpec.describe "Styleguide Smoke Test" do
   # Asserting on each group's own markup, not just its wrapper: the wrapper
   # renders before a broken example inside it throws, so a wrapper-only check
   # passes for a group whose examples never mounted.
-  it "renders each drag and drop group's examples" do
-    {
-      "basics" => ".styleguide-drag-and-drop__swatches",
-      "sources" => ".styleguide-drag-and-drop__grip",
-      "targets" => ".styleguide-drag-and-drop__zone.--inner",
-      "outside" => ".styleguide-drag-and-drop__zone",
-      "reacting" => %w[.styleguide-drag-and-drop__panel .styleguide-drag-and-drop__folder],
-      "resize" => ".styleguide-drag-and-drop__resizable",
-      "gestures" => ".styleguide-drag-and-drop__knob",
-    }.each do |group, selectors|
-      visit "/styleguide/molecules/drag-and-drop?group=#{group}"
+  # rubocop:disable Discourse/NoIterationOverRSpecDefinitions
+  {
+    "basics" => ".styleguide-drag-and-drop__swatches",
+    "sources" => ".styleguide-drag-and-drop__grip",
+    "targets" => ".styleguide-drag-and-drop__zone.--inner",
+    "outside" => ".styleguide-drag-and-drop__zone",
+    "reacting" => %w[.styleguide-drag-and-drop__panel .styleguide-drag-and-drop__folder],
+    "resize" => ".styleguide-drag-and-drop__resizable",
+    "gestures" => ".styleguide-drag-and-drop__knob",
+  }.each_slice(4) do |groups|
+    it "renders the #{groups.map(&:first).join(", ")} drag and drop examples" do
+      first_group = groups.first.first
+      visit "/styleguide/molecules/drag-and-drop?group=#{first_group}"
 
-      expect(page).to have_css("[data-test-styleguide-group='#{group}']")
-      Array(selectors).each { |selector| expect(page).to have_css(selector) }
+      groups.each do |group, selectors|
+        find("[data-test-styleguide-subnav-link='#{group}']").click if group != first_group
+        expect(page).to have_current_path("/styleguide/molecules/drag-and-drop?group=#{group}")
+        expect(page).to have_css("[data-test-styleguide-group='#{group}']")
+        Array(selectors).each { |selector| expect(page).to have_css(selector) }
+      end
     end
   end
+
+  # rubocop:enable Discourse/NoIterationOverRSpecDefinitions
 
   it "labels each drag and drop example with what it demonstrates" do
     visit "/styleguide/molecules/drag-and-drop?group=resize"
@@ -231,25 +421,52 @@ RSpec.describe "Styleguide Smoke Test" do
     expect(styleguide).to have_no_color_selector
   end
 
-  # uses the sections hash to generate a test for each page and check if it renders correctly
-  context "when testing the available pages" do
-    before do
-      SiteSetting.styleguide_enabled = true
-      sign_in(admin)
-    end
+  def expect_no_render_errors_since(log_offset, section:)
+    errors =
+      $playwright_logger
+        .logs
+        .drop(log_offset)
+        .filter_map do |log|
+          next if log[:level] != "error" || failed_demo_resource?(log)
 
-    # rubocop:disable Discourse/NoIterationOverRSpecDefinitions
-    sections.each do |section, items|
-      items.each do |item|
-        it "renders the #{section}: #{item[:title]} page correctly" do
-          visit "/styleguide/#{item[:href]}"
+          log[:stack] || log[:message]
+        end
+    expect(errors).to be_empty, "#{section}: #{errors.join("\n")}"
+  end
 
+  def failed_demo_resource?(log)
+    # Network failures from demo media aren't render exceptions.
+    log[:source] == "console-api" && log[:message].start_with?("Failed to load resource:")
+  end
+
+  # Sample direct section URLs and exercise the same section renderer through the sidebar
+  # for the remaining entries. Each tour stays within a single sidebar category.
+  # rubocop:disable Discourse/NoIterationOverRSpecDefinitions
+  sections.each do |section, items|
+    items.each_slice(5) do |items_in_tour|
+      titles = items_in_tour.pluck(:title).join(", ")
+      it "renders #{section} sections: #{titles}" do
+        items_in_tour.each_with_index do |item, index|
+          path = "/styleguide#{item[:href]}"
+          log_offset = $playwright_logger.logs.size
+          if index.zero?
+            visit path
+          else
+            sidebar.click_link_in_section(
+              "styleguide-category-#{section}",
+              "styleguide-section-#{File.basename(item[:href])}",
+            )
+          end
+
+          expect(page).to have_current_path(path)
           expect(styleguide).to have_heading(item[:title])
+          expect(styleguide).to have_section_body(item[:body], text: item[:body_text])
+          expect_no_render_errors_since(log_offset, section: item[:href])
         end
       end
     end
-    # rubocop:enable Discourse/NoIterationOverRSpecDefinitions
   end
+  # rubocop:enable Discourse/NoIterationOverRSpecDefinitions
 
   context "when the styleguide is enabled for everyone" do
     before do

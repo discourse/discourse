@@ -1,5 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { cancel, later } from "@ember/runloop";
+import { isRailsTesting } from "discourse/lib/environment";
 import loadJSDiff from "discourse/lib/load-js-diff";
 import { escapeExpression } from "discourse/lib/utilities";
 
@@ -261,7 +262,8 @@ export default class DiffStreamer {
         this.isDone = true;
       }
     } else {
-      const delay = this.rushMode ? RUSH_TICK_INTERVAL : this.typingDelay;
+      const rushTickInterval = isRailsTesting() ? 10 : RUSH_TICK_INTERVAL;
+      const delay = this.rushMode ? rushTickInterval : this.typingDelay;
       this.typingTimer = later(this, this.#streamNextChar, delay);
     }
   }
