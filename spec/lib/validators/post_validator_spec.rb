@@ -80,6 +80,13 @@ RSpec.describe PostValidator do
       expect(edit("hello approve", to: "hello world, Approve")).to be_empty
     end
 
+    it "rejects edits adding zero-width watched regexps" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, word: "(?=blocked)", action: WatchedWord.actions[:require_approval])
+
+      expect(edit("hello world", to: "hello blocked")).to be_present
+    end
+
     it "accepts new posts, and edits from staff, bots, and in personal messages" do
       raw = "hello world"
       edited = "hello world approve"

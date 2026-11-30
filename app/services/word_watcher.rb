@@ -276,7 +276,10 @@ class WordWatcher
   def adds_words_requiring_approval?(previous_text)
     return false if !requires_approval?
 
-    (words_requiring_approval - self.class.new(previous_text).words_requiring_approval).any?
+    previous = self.class.new(previous_text)
+    return true if !previous.requires_approval?
+
+    (words_requiring_approval - previous.words_requiring_approval).any?
   end
 
   def words_requiring_approval
