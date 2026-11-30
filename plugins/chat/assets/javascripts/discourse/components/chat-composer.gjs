@@ -605,6 +605,7 @@ export default class ChatComposer extends Component {
     if (
       event.key === "Escape" &&
       !event.shiftKey &&
+      !event.isComposing &&
       !this.capabilities.isMobileDevice &&
       !this.#isAutocompleteDisplayed()
     ) {
