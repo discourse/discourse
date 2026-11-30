@@ -656,6 +656,9 @@ en:
         unknown_post: "post"
       tool_errors:
         invocation_limit_reached: "This tool has reached its configured invocation limit. Use the evidence already gathered."
+        approval_limit_reached:
+          one: "This change was not queued, because only %{count} change can be queued for approval per request. Tell the administrator which requested changes are left, and ask them to request those again after reviewing the queued ones."
+          other: "This change was not queued, because only %{count} changes can be queued for approval per request. Tell the administrator which requested changes are left, and ask them to request those again after reviewing the queued ones."
       subagent_errors:
         invalid_agent: "The requested subagent is invalid."
         invalid_prompt: "The delegated prompt is required."

@@ -793,6 +793,16 @@ module DiscourseAi
           if (error = tool.validation_error)
             return error
           end
+          if (limit = @agent.max_pending_approvals_per_request) &&
+               !context.reserve_pending_approval(limit:)
+            return(
+              {
+                status: "error",
+                error:
+                  I18n.t("discourse_ai.ai_bot.tool_errors.approval_limit_reached", count: limit),
+              }
+            )
+          end
           return enqueue_tool_for_approval(tool, context, &update_blk)
         end
 

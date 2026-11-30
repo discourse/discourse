@@ -117,6 +117,7 @@ module DiscourseAi
         @current_agent_id = current_agent_id
         @turn_token_budget = turn_token_budget
         @tool_invocation_counts = Hash.new(0)
+        @pending_approval_count = 0
         @authorized_image_upload_ids = Set.new
         @view_image_invocations = 0
 
@@ -142,6 +143,15 @@ module DiscourseAi
         return false if tool_invocation_limit_reached?(tool_name, limit: limit)
 
         tool_invocation_counts[tool_name.to_s] += 1
+        true
+      end
+
+      # Counts the changes queued for approval while answering one request, so
+      # an agent can limit how many a single request queues.
+      def reserve_pending_approval(limit:)
+        return false if @pending_approval_count >= limit
+
+        @pending_approval_count += 1
         true
       end
 
