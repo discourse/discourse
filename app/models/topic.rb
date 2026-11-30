@@ -2356,7 +2356,10 @@ class Topic < ActiveRecord::Base
 
   def title_edit_adds_words_needing_approval
     return if acting_user.nil? || acting_user.staff? || acting_user.bot? || private_message?
-    return if !WordWatcher.new(title).adds_words_requiring_approval?(title_was)
+
+    raw = Post.where(topic_id: id, post_number: 1).pick(:raw)
+    watcher = WordWatcher.new("#{title} #{raw}")
+    return if !watcher.adds_words_requiring_approval?("#{title_was} #{raw}")
 
     errors.add(:base, I18n.t(:edit_adds_words_needing_approval))
   end

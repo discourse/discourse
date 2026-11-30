@@ -141,7 +141,10 @@ class PostValidator < ActiveModel::Validator
 
   def watched_words_approval_edit_validator(post)
     return if !regular_user_edit?(post)
-    return if !WordWatcher.new(post.raw).adds_words_requiring_approval?(post.raw_was)
+
+    topic = post.topic if post.is_first_post?
+    watcher = WordWatcher.new("#{topic&.title} #{post.raw}")
+    return if !watcher.adds_words_requiring_approval?("#{topic&.title_was} #{post.raw_was}")
 
     post.errors.add(:base, I18n.t(:edit_adds_words_needing_approval))
   end
