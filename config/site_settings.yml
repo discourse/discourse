@@ -2857,15 +2857,9 @@ files:
     client: true
     hidden: true
   composer_media_optimization_image_convert_enabled:
-    default: false
+    default: true
     hidden: true
     client: true
-    upcoming_change:
-      status: "alpha"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/402705"
-      allow_enabled_for:
-        - everyone
   composer_media_optimization_gif_conversion_threshold:
     default: 512000
     hidden: true
