@@ -10,15 +10,14 @@ import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import UpcomingChangeBadges from "discourse/admin/components/admin-config-areas/upcoming-change-badges";
 import UpcomingChangeGroupControl from "discourse/admin/components/admin-config-areas/upcoming-change-group-control";
+import settingDependencyLinks from "discourse/admin/lib/setting-dependency-links";
 import AdminSiteSetting from "discourse/admin/models/site-setting";
 import linkifySettingLinks from "discourse/admin/modifiers/linkify-setting-links";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import lightbox from "discourse/lib/lightbox";
-import { sanitize } from "discourse/lib/text";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
-import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -32,6 +31,7 @@ const ROLE_GROUPS = {
 
 export default class UpcomingChangeItem extends Component {
   @service site;
+  @service siteSettings;
   @service toasts;
   @service siteSettingChangeTracker;
 
@@ -175,16 +175,10 @@ export default class UpcomingChangeItem extends Component {
   }
 
   get dependsOnNoticeText() {
-    const path = dBasePath();
-    const links = this.args.change.depends_on
-      .map((name, index) => {
-        const label = sanitize(
-          this.args.change.depends_on_humanized_names?.[index] ||
-            name.replaceAll("_", " ")
-        );
-        return `<a href="${path}/admin/site_settings/category/all_results?filter=${encodeURIComponent(name)}">${label}</a>`;
-      })
-      .join(", ");
+    const links = settingDependencyLinks(
+      this.args.change,
+      this.siteSettings.currentUserUpcomingChanges
+    );
 
     return trustHTML(
       i18n("admin.upcoming_changes.depends_on_notice", {

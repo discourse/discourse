@@ -1079,6 +1079,25 @@ module(
         .hasText("Parent setting");
     });
 
+    test("links to Upcoming changes when a dependency is a disabled upcoming change", async function (assert) {
+      this.siteSettings.currentUserUpcomingChanges = { parent_feature: false };
+
+      await renderSetting({
+        setting: "dependent_setting",
+        value: "1",
+        type: "integer",
+        depends_on: ["parent_feature"],
+      });
+
+      assert
+        .dom(".setting-depends-on-notice__text a")
+        .hasAttribute(
+          "href",
+          "/admin/config/upcoming-changes?changeNamesFilter=parent_feature",
+          "opens the filtered Upcoming changes page"
+        );
+    });
+
     test("uses value-based copy for settings that depend on another setting's value", async function (assert) {
       await renderSetting({
         setting: "dependent_setting",

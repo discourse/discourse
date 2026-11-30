@@ -16,6 +16,7 @@ import SettingValidationMessage from "discourse/admin/components/setting-validat
 import Description from "discourse/admin/components/site-settings/description";
 import JobStatus from "discourse/admin/components/site-settings/job-status";
 import { settingAnchorId } from "discourse/admin/lib/setting-anchor";
+import settingDependencyLinks from "discourse/admin/lib/setting-dependency-links";
 import SiteSetting, {
   isSettingValueTrue,
 } from "discourse/admin/models/site-setting";
@@ -46,6 +47,7 @@ export default class SiteSettingComponent extends Component {
   @service siteSettingChangeTracker;
   @service messageBus;
   @service site;
+  @service siteSettings;
 
   /** @type {"enqueued" | "completed" | null} */
   @tracked status = null;
@@ -152,16 +154,10 @@ export default class SiteSettingComponent extends Component {
   }
 
   get dependsOnNoticeText() {
-    const path = dBasePath();
-    const links = this.setting.depends_on
-      .map((name, index) => {
-        const label = sanitize(
-          this.setting.depends_on_humanized_names?.[index] ||
-            name.replaceAll("_", " ")
-        );
-        return `<a href="${path}/admin/site_settings/category/all_results?filter=${encodeURIComponent(name)}">${label}</a>`;
-      })
-      .join(", ");
+    const links = settingDependencyLinks(
+      this.setting,
+      this.siteSettings.currentUserUpcomingChanges
+    );
     const translationKey =
       Object.keys(this.setting.depends_on_values ?? {}).length > 0
         ? "admin.site_settings.depends_on_values_notice"
