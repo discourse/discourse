@@ -25,9 +25,13 @@ fr:
       topic_not_found: "Sujet non trouvé"
       user_not_found: "Utilisateur introuvable"
     oauth:
+      authorize_title_html: 'Autoriser « %{client_name} »'
+      logged_in_as: "Connecté en tant que"
+      permissions_header_html: 'Cela permettra à « %{client_name} » de :'
       resource: "Serveur MCP"
-      deny: "Refuser"
+      scope_ids: "Permissions"
       approve: "Autoriser"
+      cancel: "Annuler"
   llms_txt:
     sections:
       optional: "Facultatif"
@@ -1081,6 +1085,7 @@ fr:
       title: "Confirmer le compte administrateur"
       description: "Voulez-vous vraiment que <b>%{target_username} (%{target_email})</b> ait le statut d'administrateur ?"
       grant: "Accorder l'accès d'administrateur"
+      cancel: "Annuler"
       complete: "<b>%{target_username}</b> a désormais le statut d'administrateur."
       back_to: "Retourner à %{title}"
   reviewable_score_types:
@@ -1255,7 +1260,6 @@ fr:
     otp_confirmation:
       confirm_title: Continuer vers %{site_name}
       logging_in_as: Connexion en tant que %{username}
-      confirm_button: Terminer la connexion
     no_trust_level: "Nous sommes désolés, vous n'avez pas le niveau de confiance requis pour accéder à l'API utilisateur"
     generic_error: "Nous sommes désolés, nous n'avons pu générer de clés pour l'API utilisateur. Cette fonctionnalité a peut-être été désactivée par l'administrateur"
     scopes:
@@ -4625,7 +4629,6 @@ fr:
 
         Ce message vous est envoyé automatiquement par %{site_name} pour vous informer que la publication de [votre message](%{base_url}%{post_url}) a été autorisée.
   page_forbidden:
-    page_title: "Accès refusé"
     title: "Oups ! Cette page est privée."
   site_setting_missing: "Le paramètre « %{name} » doit être défini."
   page_not_found:
@@ -5097,7 +5100,6 @@ fr:
     acknowledgement: "S'il existe un compte administrateur avec l'adresse e-mail %{email}, vous recevrez un e-mail contenant un lien pour vous connecter."
     email_input: "E-mail de l'administrateur"
     submit_button: "Envoyer un e-mail"
-    safe_mode: "Mode sans échec : désactivez tous les thèmes ou extensions lors de la connexion"
   performance_report:
     initial_post_raw: Ce sujet comprend des rapports de performance journaliers concernant votre site.
     initial_topic_title: Rapports de performances du site

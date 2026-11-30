@@ -10,28 +10,22 @@ describe "Admin WebHook Events" do
 
   before { sign_in(admin) }
 
-  it "shows all webhook events when filter is on 'All Events'" do
+  it "shows all events by default and switches between delivered and failed events" do
     admin_web_hooks_page.visit(web_hook.id)
 
     expect(admin_web_hooks_page).to have_web_hook_event(web_hook_event1.id)
     expect(admin_web_hooks_page).to have_web_hook_event(web_hook_event2.id)
-  end
 
-  it "shows only successfully delivered webhook events when filter is on 'Delivered'" do
-    admin_web_hooks_page.visit(web_hook.id)
     admin_web_hooks_page.click_filter_all
     admin_web_hooks_page.click_filter_delivered
 
     expect(admin_web_hooks_page).to have_web_hook_event(web_hook_event1.id)
     expect(admin_web_hooks_page).to have_no_web_hook_event(web_hook_event2.id)
-  end
 
-  it "shows only webhook events that are failed to deliver when filter is on 'Failed'" do
-    admin_web_hooks_page.visit(web_hook.id)
-    admin_web_hooks_page.click_filter_all
+    admin_web_hooks_page.open_filter("Delivered")
     admin_web_hooks_page.click_filter_failed
 
-    expect(admin_web_hooks_page).to have_no_web_hook_event(web_hook_event1.id)
     expect(admin_web_hooks_page).to have_web_hook_event(web_hook_event2.id)
+    expect(admin_web_hooks_page).to have_no_web_hook_event(web_hook_event1.id)
   end
 end

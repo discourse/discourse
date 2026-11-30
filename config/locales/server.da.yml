@@ -21,8 +21,9 @@ da:
       category_not_found: "Denne kategori blev ikke fundet"
       topic_not_found: "Emne ikke fundet"
     oauth:
-      deny: "Nægt"
+      scope_ids: "Anvendelsesområder"
       approve: "Autoriser"
+      cancel: "Annuller"
   llms_txt:
     sections:
       optional: "Valgfri"
@@ -753,6 +754,7 @@ da:
       title: "Bekræft Admin Konto"
       description: "Er du sikker på, at du vil have <b>%{target_username} (%{target_email})</b> til at være administrator?"
       grant: "Tildel Admin Adgang"
+      cancel: "Annuller"
       complete: "<b>%{target_username}</b> er nu administrator."
       back_to: "Gå tilbage til %{title}"
   reviewable_score_types:
@@ -899,7 +901,6 @@ da:
     otp_confirmation:
       confirm_title: Fortsæt til %{site_name}
       logging_in_as: Logger ind som %{username}
-      confirm_button: Afslut login
     no_trust_level: "Beklager, du har ikke det krævede tillidsniveau for at få adgang til bruger-API'en"
     generic_error: "Beklager, vi er ikke i stand til at udstede bruger-API-nøgler. Denne funktion kan muligvis være deaktiveret af webstedsadministratoren"
     scopes:
@@ -2737,8 +2738,6 @@ da:
         Hvis ovenstående link ikke kan klikkes på, kan du prøve at kopiere og indsætte det i adresselinjen i din webbrowser.
     post_approved:
       title: "Dit indlæg blev godkendt"
-  page_forbidden:
-    page_title: "Adgang nægtet"
   page_not_found:
     page_title: "Side ikke fundet"
     title: "Ups! Den side eksisterer ikke eller også er den privat."

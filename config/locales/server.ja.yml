@@ -21,8 +21,12 @@ ja:
     errors:
       topic_not_found: "トピックが見つかりませんでした"
     oauth:
-      deny: "拒否"
+      authorize_title_html: '「%{client_name}」の承認'
+      logged_in_as: "ログイン中:"
+      permissions_header_html: 'これにより、「%{client_name}」で次を行えます:'
+      scope_ids: "スコープ"
       approve: "承認"
+      cancel: "キャンセル"
   llms_txt:
     sections:
       optional: "オプション"
@@ -945,6 +949,7 @@ ja:
       title: "管理者アカウントの確認"
       description: "<b>%{target_username} (%{target_email})</b> を管理者にしてもよろしいですか？"
       grant: "管理者アクセスを付与"
+      cancel: "キャンセル"
       complete: "<b>%{target_username}</b> は管理者になりました。"
       back_to: "%{title} に戻る"
   reviewable_score_types:
@@ -1111,7 +1116,6 @@ ja:
     otp_confirmation:
       confirm_title: '%{site_name} に進む'
       logging_in_as: '%{username} としてログイン'
-      confirm_button: ログイン完了
     no_trust_level: "ユーザー API にアクセスするために必要な信頼レベルがありません。"
     generic_error: "ユーザー API キーを発行できませんでした。この機能はサイト管理者によって無効化されている可能性があります。"
     scopes:
@@ -3973,7 +3977,6 @@ ja:
 
         これは、%{site_name} からの自動メッセージです。[あなたの投稿](%{base_url}%{post_url})が承認されたことをお知らせします。
   page_forbidden:
-    page_title: "アクセス拒否"
     title: "おっとっと！そのページは非公開です。"
   site_setting_missing: "`%{name}` サイト設定は、設定されている必要があります。"
   page_not_found:
@@ -4444,7 +4447,6 @@ ja:
     acknowledgement: "メールアドレス %{email} の管理者アカウントが存在する場合、ログイン用リンクが記載されたメールが届きます。"
     email_input: "管理者メール"
     submit_button: "メールを送信"
-    safe_mode: "セーフモード: ログイン時にすべてのテーマ/プラグインを無効にする"
   performance_report:
     initial_post_raw: このトピックには、サイトの毎日のパフォーマンスレポートが含まれています。
     initial_topic_title: ウェブサイトパフォーマンスレポート

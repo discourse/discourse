@@ -19,8 +19,9 @@ te:
     errors:
       topic_not_found: "విషయం కనిపించలేదు"
     oauth:
-      deny: "తిరస్కరించండి"
+      scope_ids: "పరిధులు"
       approve: "అధికారం ఇవ్వండి"
+      cancel: "రద్దుచేయండి"
   llms_txt:
     sections:
       optional: "ఐచ్ఛికం"
@@ -560,6 +561,7 @@ te:
     approval_required: "ఈ ఫోరమ్ మీరు వాడేముందు ఒక నిర్వాహకుడు మీ ఖాతాను అంగీకరించాలి. మీ ఖాతా అంగీకరించగానే మీకు ఒక ఈమెయిల్ వస్తుంది."
     admin_confirm:
       grant: "అడ్మిన్ యాక్సెస్ మంజూరు చేయండి"
+      cancel: "రద్దుచేయండి"
       back_to: "%{title}కి తిరిగి వెళ్ళండి"
   reviewable_score_types:
     needs_approval:
@@ -667,7 +669,6 @@ te:
     otp_confirmation:
       confirm_title: '%{site_name} కు కొనసాగండి'
       logging_in_as: '%{username} గా లాగిన్ అవుతోంది'
-      confirm_button: లాగిన్ ముగించండి
     scopes:
       message_bus: "ప్రత్యక్ష నవీకరణలు"
       push: "బాహ్య సేవలకు నోటిఫికేషన్‌లను పుష్ చేయండి"
@@ -2099,8 +2100,6 @@ te:
     post_approved:
       title: "మీ పోస్ట్ ఆమోదించబడింది"
       subject_template: "[%{site_name}] మీ పోస్ట్ ఆమోదించబడింది"
-  page_forbidden:
-    page_title: "అనుమతి నిరాకరించబడింది"
   site_setting_missing: "`%{name}` సైట్ సెట్టింగ్‌ని సెట్ చేయాలి."
   page_not_found:
     page_title: "పేజీ కనుగొనబడలేదు"

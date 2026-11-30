@@ -55,3 +55,7 @@ sv:
       - Lösningen inte fungerar för dig
 
       Om du har ett orelaterat problem ber vi dig [starta ett nytt ämne](%{base_url}/new-topic) istället.
+  mcp:
+    oauth:
+      scopes:
+        discourse_solved_write: "Markera och avmarkera lösningar"

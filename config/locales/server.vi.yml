@@ -21,7 +21,8 @@ vi:
       category_not_found: "Không tìm thấy chuyên mục"
       topic_not_found: "Không tìm thấy chủ đề"
     oauth:
-      deny: "Từ chối"
+      scope_ids: "Phạm vi"
+      cancel: "Hủy"
   llms_txt:
     sections:
       optional: "Không bắt buộc"
@@ -657,6 +658,7 @@ vi:
     already_done: "Xin lỗi, liên kết để xác nhận tài khoản này không còn hợp lệ. Có thể tài khoản của bạn được kích hoạt?"
     approval_required: "Một điều hành viên phải duyệt tài khoản của bạn trước khi bạn có thể đăng nhập diễn đàn này. Bạn sẽ nhận được email khi tài khoản của bạn được duyệt!"
     admin_confirm:
+      cancel: "Hủy"
       back_to: "Trở về %{title}"
   reviewable_score_types:
     needs_approval:
@@ -766,7 +768,6 @@ vi:
     otp_confirmation:
       confirm_title: Tiếp tục tới %{site_name}
       logging_in_as: Đăng nhập bằng %{username}
-      confirm_button: Kết thúc đăng nhập
     scopes:
       message_bus: "Cập nhật trực tiếp"
       one_time_password: "Tạo mã token đăng nhập một lần"
@@ -2130,8 +2131,6 @@ vi:
     post_approved:
       title: "Tút của bạn đã được phê duyệt"
       subject_template: "[%{site_name}] Tút của bạn đã được phê duyệt"
-  page_forbidden:
-    page_title: "Bạn không thể xem được"
   page_not_found:
     page_title: "Không Tìm Thấy Trang"
     title: "Rất tiếc! Địa chỉ này không tồn tại hoặc riêng tư."

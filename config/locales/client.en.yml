@@ -2974,11 +2974,11 @@ en:
     errors:
       prev_page: "while trying to load"
       reasons:
-        network: "Network Error"
-        server: "Server Error"
-        forbidden: "Access Denied"
+        network: "Network error"
+        server: "Server error"
+        forbidden: "Access denied"
         unknown: "Error"
-        not_found: "Page Not Found"
+        not_found: "Page not found"
       desc:
         network: "Please check your connection."
         network_fixed: "Looks like it's back."
@@ -3413,6 +3413,8 @@ en:
       disabled: "Do not display"
       sidebar_footer: "Display in sidebar footer"
       header: "Display in header"
+    allowed_user_locales:
+      all: "All languages"
     category_scope:
       all: "All public and private categories"
       public: "Public categories"
@@ -7235,8 +7237,10 @@ en:
             management: "Registration updates"
             manual: "Managed by admins"
             automatic: "Automatic"
+            dynamic: "Registered by client"
             manual_description: "Admins manage this client's name and redirect URIs. Metadata refreshes will not change them, so keep them up to date."
             automatic_description: "The name and redirect URIs update from published client metadata. Changing either switches both to admin management."
+            dynamic_description: "This client registered itself when it connected. Editing its name or redirect URIs switches it to admin management and keeps it even if nobody has authorized it yet."
             create: "Add client"
             created: "OAuth client added."
             edit: "Edit OAuth client"
@@ -7288,6 +7292,7 @@ en:
             registration_type:
               pre_registered: "Pre-registered"
               cimd: "Client ID metadata"
+              dcr: "Dynamic registration"
             authorization_status:
               active: "Active"
               server_disabled: "Server disabled"

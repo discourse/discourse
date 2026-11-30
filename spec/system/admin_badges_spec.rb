@@ -109,7 +109,7 @@ describe "Admin Badges Page" do
   end
 
   context "when filtering badges" do
-    it "filters badges by name" do
+    it "filters badges by name and shows an empty state when none match" do
       badges_page.visit_page
 
       autobiographer = Badge.find(Badge::Autobiographer)
@@ -122,10 +122,7 @@ describe "Admin Badges Page" do
 
       expect(badges_page).to have_badge_in_list(editor.display_name)
       expect(badges_page).to have_no_badge_in_list(autobiographer.display_name)
-    end
 
-    it "shows no results message when no badges match" do
-      badges_page.visit_page
       badges_page.filter_badges("nonexistent")
 
       expect(badges_page).to have_no_badges_found_message

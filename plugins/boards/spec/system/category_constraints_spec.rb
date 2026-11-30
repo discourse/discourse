@@ -29,17 +29,14 @@ describe "Board Category Constraints" do
 
     after { SearchIndexer.disable }
 
-    it "allows topics in the category to be added to the board" do
+    it "adds a matching topic directly and prompts to move an out-of-category topic before adding it" do
       board_viewer.visit_board(board)
       board_viewer.click_add_topic_as_card("To Do")
       board_viewer.fill_topic_search(topic.title)
       board_viewer.select_topic_search_result(topic.id)
 
       expect(board_viewer).to have_card_in_column("To Do", topic.title)
-    end
 
-    it "prompts to move the topic to the correct constraint category if it's not in the category" do
-      board_viewer.visit_board(board)
       board_viewer.click_add_topic_as_card("To Do")
       board_viewer.fill_topic_search(topic_2.title)
       board_viewer.select_topic_search_result(topic_2.id)
