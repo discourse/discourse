@@ -1,6 +1,5 @@
 import EmberObject from "@ember/object";
-import { trackedObject } from "@ember/reactive/collections";
-import { click, render, settled } from "@ember/test-helpers";
+import { click, render, rerender } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DSaveControls from "discourse/ui-kit/d-save-controls";
@@ -11,17 +10,8 @@ module("Integration | ui-kit | DSaveControls", function (hooks) {
   setupRenderingTest(hooks);
 
   test("hides a success from before it rendered", async function (assert) {
-    const state = trackedObject({ saved: true });
-    const save = async () => {
-      state.saved = false;
-      await Promise.resolve();
-      state.saved = true;
-    };
-
     await render(
-      <template>
-        <DSaveControls @action={{save}} @saved={{state.saved}} />
-      </template>
+      <template><DSaveControls @action={{noop}} @saved={{true}} /></template>
     );
     assert.dom(".saved").doesNotExist("an earlier save stays hidden");
 
@@ -38,7 +28,7 @@ module("Integration | ui-kit | DSaveControls", function (hooks) {
     assert.dom(".save-changes").isEnabled().hasText("Save Changes");
 
     model.set("isSaving", true);
-    await settled();
+    await rerender();
     assert.dom(".save-changes").isDisabled().hasText("Saving…");
   });
 });

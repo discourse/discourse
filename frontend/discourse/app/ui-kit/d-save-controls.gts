@@ -43,7 +43,7 @@ export default class DSaveControls extends Component<DSaveControlsSignature> {
   @action
   save() {
     this.#hideSaved.value = false;
-    return this.args.action();
+    this.args.action();
   }
 
   <template>
