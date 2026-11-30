@@ -78,7 +78,8 @@ export default class ConfirmSession extends Component {
 
     return (
       this.siteSettings.enable_local_logins &&
-      this.siteSettings.enable_local_logins_via_email
+      this.siteSettings.enable_local_logins_via_email &&
+      !this.currentUser?.second_factor_enabled
     );
   }
 

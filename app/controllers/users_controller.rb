@@ -2510,7 +2510,7 @@ class UsersController < ApplicationController
   def email_code_confirmation_allowed?
     !SiteSetting.enable_discourse_connect && SiteSetting.enable_local_logins &&
       SiteSetting.enable_local_logins_via_email && current_user&.active? &&
-      current_user.email_confirmed?
+      current_user.email_confirmed? && !current_user.requires_second_factor_for_login?
   end
 
   def confirm_session_methods(webauthn_supported: true)

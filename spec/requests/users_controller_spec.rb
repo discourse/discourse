@@ -10040,15 +10040,45 @@ RSpec.describe UsersController do
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
-        it "confirms a session without requiring a second factor challenge even when 2FA is enabled" do
-          Fabricate(:user_second_factor_totp, user: user1)
+        it "does not offer or send email confirmation codes when 2FA is enabled" do
+          [
+            -> { Fabricate(:user_second_factor_totp, user: user1) },
+            -> do
+              Fabricate(
+                :user_security_key,
+                user: user1,
+                factor_type: UserSecurityKey.factor_types[:second_factor],
+              )
+            end,
+            -> { Fabricate(:user_second_factor_backup, user: user1) },
+          ].each do |enable_factor|
+            user1.user_second_factors.destroy_all
+            user1.security_keys.destroy_all
+            enable_factor.call
 
+            get "/u/trusted-session.json"
+            expect(response.status).to eq(200)
+            expect(response.parsed_body.dig("methods", "email_code")).to eq(false)
+
+            expect { post "/u/confirm-session/email-code.json" }.not_to change {
+              Jobs::SendSessionConfirmationCode.jobs.size
+            }
+            expect(response.status).to eq(404)
+          end
+        end
+
+        it "rejects email code verification with 404 if 2FA was enabled after the code was issued" do
           post "/u/confirm-session/email-code.json"
+          expect(response.status).to eq(200)
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
+          Fabricate(:user_second_factor_totp, user: user1)
+
           post "/u/confirm-session.json", params: { email_code: code }
-          expect(response.status).to eq(200)
-          expect(response.parsed_body["success"]).to eq("OK")
+          expect(response.status).to eq(404)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
         end
 
         it "rejects wrong codes, expires after MAX_ATTEMPTS, and rejects login/password-reset codes" do

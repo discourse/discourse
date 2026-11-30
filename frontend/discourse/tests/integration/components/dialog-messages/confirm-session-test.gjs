@@ -240,5 +240,16 @@ module(
         "calls LoginMethod#doLogin with confirmSession and current origin"
       );
     });
+
+    test("hides email code fallback when currentUser has second factor enabled and model methods are omitted", async function (assert) {
+      this.siteSettings.enable_local_logins = true;
+      this.siteSettings.enable_local_logins_via_email = true;
+      this.currentUser.set("second_factor_enabled", true);
+
+      await render(<template><ConfirmSession /></template>);
+
+      assert.dom(".confirm-session #password").exists();
+      assert.dom(".confirm-session__email-code").doesNotExist();
+    });
   }
 );

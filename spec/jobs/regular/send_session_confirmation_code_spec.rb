@@ -40,6 +40,13 @@ RSpec.describe Jobs::SendSessionConfirmationCode do
     expect(ActionMailer::Base.deliveries).to be_empty
   end
 
+  it "does not send an email when the user has 2FA enabled" do
+    Fabricate(:user_second_factor_totp, user: user)
+
+    described_class.new.execute(user_id: user.id, to_address: user.email, code: "123456")
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
   it "sends an email using the session_confirmation_code_mailer template" do
     described_class.new.execute(user_id: user.id, to_address: user.email, code: "123456")
 

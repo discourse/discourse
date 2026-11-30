@@ -3,12 +3,15 @@
 class Users::OmniauthCallbacksController < ApplicationController
   include LoginSecondFactor
 
+  requires_login only: [:complete_confirm_session_second_factor]
+
   skip_before_action :redirect_to_login_if_required, :redirect_to_profile_if_required
 
   layout "no_ember"
 
   # need to be able to call this
-  skip_before_action :check_xhr, except: :complete_second_factor
+  skip_before_action :check_xhr,
+                     except: %i[complete_second_factor complete_confirm_session_second_factor]
 
   # this is the only spot where we allow CSRF, our openid / oauth redirect
   # will not have a CSRF token, however the payload is all validated so its safe
@@ -16,9 +19,10 @@ class Users::OmniauthCallbacksController < ApplicationController
 
   # These are usually GET requests but some providers use POST requests
   allow_in_staff_writes_only_mode :complete, :complete_second_factor
-  allow_when_archived :complete, :complete_second_factor
+  allow_when_archived :complete, :complete_second_factor, :complete_confirm_session_second_factor
 
   SECOND_FACTOR_FLOW = "omniauth"
+  CONFIRM_SESSION_SECOND_FACTOR_FLOW = "omniauth_confirm_session"
 
   def confirm_request
     self.class.find_authenticator(params[:provider])
@@ -147,6 +151,36 @@ class Users::OmniauthCallbacksController < ApplicationController
 
     set_authentication_data
     render json: { redirect_url: @origin, reload: true }
+  end
+
+  def complete_confirm_session_second_factor
+    user, payload, = complete_login_second_factor!(flow: CONFIRM_SESSION_SECOND_FACTOR_FLOW)
+    raise Discourse::NotFound if user.staged?
+    raise Discourse::ReadOnly if @staff_writes_only_mode && !user.staff?
+
+    token = Auth::SessionConfirmation.browser_token(request, current_user)
+    if !current_user || current_user.id != user.id || token&.id != payload[:token_id]
+      raise Discourse::InvalidAccess
+    end
+
+    authenticator = self.class.find_authenticator(payload.fetch(:provider))
+    raise Discourse::InvalidAccess if authenticator.description_for_user(user).blank?
+
+    if login_account_snapshot(user) != payload[:account_snapshot] ||
+         !valid_provider_identity?(user, payload[:provider_identity])
+      raise Discourse::InvalidAccess
+    end
+
+    @auth_result = Auth::Result.new
+    if message = pre_activation_blocked_message(user) || access_blocked_message(user)
+      return render_json_error(message, status: :forbidden)
+    end
+
+    unless Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: false)
+      raise Discourse::InvalidAccess
+    end
+
+    render json: { redirect_url: payload.fetch(:origin), reload: true }
   end
 
   def valid_origin?(uri)
@@ -286,6 +320,24 @@ class Users::OmniauthCallbacksController < ApplicationController
          pre_activation_blocked_message(current_user) || access_blocked_message(current_user)
       flash[:error] = message
       return render("failure")
+    end
+
+    if SiteSetting.enforce_second_factor_on_external_auth &&
+         current_user.requires_second_factor_for_login?
+      start_login_second_factor!(
+        flow: CONFIRM_SESSION_SECOND_FACTOR_FLOW,
+        target_user: current_user,
+        callback_path: omniauth_confirm_session_second_factor_path,
+      ) do
+        {
+          origin: @origin,
+          provider: authenticator.name,
+          token_id: token.id,
+          account_snapshot: login_account_snapshot(current_user),
+          provider_identity: provider_identity(authenticator, auth, current_user),
+        }
+      end
+      return
     end
 
     Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: false)
