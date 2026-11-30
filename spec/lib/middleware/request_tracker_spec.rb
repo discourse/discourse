@@ -79,6 +79,36 @@ RSpec.describe Middleware::RequestTracker do
         ).to eq(1)
       }.not_to raise_error
     end
+
+    it "truncates oversized crawler user agents so they fit in the database index" do
+      rng = Random.new(123)
+      alphabet = [*"a".."z", *"A".."Z", *"0".."9"]
+      agent = "BadBot/" + Array.new(3000) { alphabet[rng.rand(alphabet.length)] }.join
+
+      middleware =
+        Middleware::RequestTracker.new(->(env) { ["200", { "Content-Type" => "text/html" }, [""]] })
+      middleware.call(env("HTTP_USER_AGENT" => agent))
+
+      CachedCounting.flush
+
+      expected = agent.byteslice(0, WebCrawlerRequest::MAX_USER_AGENT_BYTES)
+      expect(WebCrawlerRequest.where(user_agent: expected).count).to eq(1)
+    end
+
+    it "truncates multi-byte crawler user agents by byte size" do
+      agent = "Bot/" + (0x1F300..0x1F6FF).map { |cp| cp.chr(Encoding::UTF_8) }.join
+
+      middleware =
+        Middleware::RequestTracker.new(->(env) { ["200", { "Content-Type" => "text/html" }, [""]] })
+      middleware.call(env("HTTP_USER_AGENT" => agent))
+
+      CachedCounting.flush
+
+      record = WebCrawlerRequest.last
+      expect(record).to be_present
+      expect(record.user_agent).to be_valid_encoding
+      expect(record.user_agent.bytesize).to be <= WebCrawlerRequest::MAX_USER_AGENT_BYTES
+    end
   end
 
   describe "log_request" do
