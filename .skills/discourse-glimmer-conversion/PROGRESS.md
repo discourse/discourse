@@ -206,3 +206,5 @@
   - tag-groups-form
 - [#47053](https://github.com/discourse/discourse/pull/47053)
   - ui-kit/d-save-controls
+- [#47066](https://github.com/discourse/discourse/pull/47066)
+  - group-manage-save-button
