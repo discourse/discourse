@@ -21,7 +21,10 @@
           width: 100%;
           column-gap: var(--space-4);
           padding-block: var(--space-4);
-          border-top: 0.5px solid var(--content-border-color);
+
+          &:not(:first-child) {
+            border-top: 0.5px solid var(--content-border-color);
+          }
 
           // for the old overridden
           &::before,

@@ -272,7 +272,6 @@ discourse_ai:
     default: 0
     min: 0
     area: "ai-features/image_caption"
-    unit: "posts"
   ai_post_image_captions_backfill_max_age_days:
     default: 30
     min: 1
