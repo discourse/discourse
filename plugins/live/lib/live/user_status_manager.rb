@@ -85,12 +85,14 @@ module Live
     def self.refresh_room_statuses(room)
       return unless SiteSetting.enable_user_status && SiteSetting.live_auto_status_enabled
 
-      user_ids = Live::ParticipantTracker.user_ids(room.id)
+      user_ids = Live::ParticipantTracker.human_user_ids(room.id)
       return if user_ids.empty?
 
-      owned_ids = Discourse.redis.smembers(OWNERS_KEY).map(&:to_i)
-      target_ids = user_ids & owned_ids
+      target_ids = owned_user_ids(user_ids)
       return if target_ids.empty?
+
+      live_description = status_description(room)
+      afk_description = status_description(room, afk: true)
 
       User
         .where(id: target_ids)
@@ -98,21 +100,71 @@ module Live
         .each do |user|
           next unless live_status_active?(user)
 
-          if user.user_status.emoji == AFK_EMOJI
-            set_afk_status(user, room)
-          else
-            set_live_status(user, room)
-          end
+          update_owned_status(user, live_description, afk_description)
         end
     end
 
     def self.refresh_active_room_statuses
       return unless SiteSetting.enable_user_status && SiteSetting.live_auto_status_enabled
 
+      owned_ids = Discourse.redis.smembers(OWNERS_KEY).map(&:to_i)
+      return if owned_ids.empty?
+
       room_ids = Live::ParticipantTracker.recently_active_room_ids
       return if room_ids.empty?
 
-      Live::Room.where(id: room_ids).find_each { |room| refresh_room_statuses(room) }
+      rooms = Live::Room.public_rooms.persistent.where(id: room_ids).to_a
+      return if rooms.empty?
+
+      owned_set = owned_ids.to_set
+      states = Live::ParticipantTracker.room_states(rooms.map(&:id))
+      descriptions_by_user_id = {}
+
+      rooms.each do |room|
+        state = states[room.id]
+        next unless state
+
+        target_ids =
+          state.participant_ids.select do |user_id|
+            user_id.positive? && owned_set.include?(user_id)
+          end
+        next if target_ids.empty?
+
+        descriptions = [status_description(room), status_description(room, afk: true)]
+        target_ids.each { |user_id| descriptions_by_user_id[user_id] = descriptions }
+      end
+
+      return if descriptions_by_user_id.empty?
+
+      User
+        .where(id: descriptions_by_user_id.keys)
+        .includes(:user_status, :user_option)
+        .each do |user|
+          next unless live_status_active?(user)
+
+          live_description, afk_description = descriptions_by_user_id[user.id]
+          update_owned_status(user, live_description, afk_description)
+        end
+    end
+
+    private_class_method def self.owned_user_ids(user_ids)
+      membership =
+        Discourse.redis.pipelined do |pipeline|
+          user_ids.each { |user_id| pipeline.sismember(OWNERS_KEY, user_id) }
+        end
+      return [] if membership.nil?
+
+      user_ids
+        .zip(membership)
+        .filter_map { |user_id, owned| user_id if owned == true || owned == 1 }
+    end
+
+    private_class_method def self.update_owned_status(user, live_description, afk_description)
+      status = user.user_status
+      description = status.emoji == AFK_EMOJI ? afk_description : live_description
+      if status.ends_at.present? || status.description != description
+        user.set_status!(description, status.emoji)
+      end
     end
 
     # Statuses are visible site-wide, so a room's name only appears when every
@@ -121,15 +173,18 @@ module Live
       return false unless room.public? && !room.ephemeral? && SiteSetting.live_enabled?
 
       if SiteSetting.login_required
-        all_logged_in_groups = [
-          Group::AUTO_GROUPS[:everyone],
-          Group::AUTO_GROUPS[:logged_in_users],
-          Group::AUTO_GROUPS[:trust_level_0],
-        ]
         SiteSetting.live_allowed_groups_map.intersect?(all_logged_in_groups)
       else
-        Guardian.new.can_see_live_room?(room)
+        SiteSetting.live_allowed_groups_map.include?(Group::AUTO_GROUPS[:anonymous_users])
       end
+    end
+
+    private_class_method def self.all_logged_in_groups
+      @all_logged_in_groups ||= [
+        Group::AUTO_GROUPS[:everyone],
+        Group::AUTO_GROUPS[:logged_in_users],
+        Group::AUTO_GROUPS[:trust_level_0],
+      ].freeze
     end
 
     private_class_method def self.status_description(room, afk: false)

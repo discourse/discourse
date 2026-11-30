@@ -47,7 +47,7 @@ RSpec.describe Live do
       SiteSetting.live_auto_status_enabled = true
     end
 
-    it "hides room names on active live statuses when live_allowed_groups tightens" do
+    it "hides room names on active live statuses when live_allowed_groups or login_required tightens" do
       Live::ParticipantTracker.add(room.id, user.id)
       Live::UserStatusManager.set_live_status(user, room)
       expect(user.reload.user_status.description).to eq("In #{room.name}")
@@ -56,12 +56,9 @@ RSpec.describe Live do
 
       expect(user.reload.user_status.description).to eq("In a live room")
       expect(user.user_status.description).not_to include(room.name)
-    end
 
-    it "hides room names on active live statuses when login_required becomes false without anonymous access" do
       SiteSetting.login_required = true
       SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
-      Live::ParticipantTracker.add(room.id, user.id)
       Live::UserStatusManager.set_live_status(user, room)
       expect(user.reload.user_status.description).to eq("In #{room.name}")
 

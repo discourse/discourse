@@ -35,7 +35,8 @@ module Live
           Live::DirectoryBroadcaster.broadcast(action: :updated, room: room)
         end
         Live::ParticipantEvictor.evict_unauthorized!(room)
-        if room.saved_change_to_name? || room.saved_change_to_public?
+        if room.saved_change_to_public? ||
+             (room.saved_change_to_name? && room.public? && !room.ephemeral?)
           Live::UserStatusManager.refresh_room_statuses(room)
         end
         render_serialized room, AdminRoomSerializer, root: :room

@@ -119,7 +119,8 @@ module Live
         Live::StageRoles.sync_room_type_change!(@room) if @room.saved_change_to_room_type?
         Live::DirectoryBroadcaster.broadcast(action: :updated, room: @room)
         Live::ParticipantEvictor.evict_unauthorized!(@room)
-        if @room.saved_change_to_name? || @room.saved_change_to_public?
+        if @room.saved_change_to_public? ||
+             (@room.saved_change_to_name? && @room.public? && !@room.ephemeral?)
           Live::UserStatusManager.refresh_room_statuses(@room)
         end
         render_serialized @room, Live::RoomSerializer, root: :room
