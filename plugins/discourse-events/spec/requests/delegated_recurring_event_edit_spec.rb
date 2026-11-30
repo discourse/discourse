@@ -54,6 +54,176 @@ RSpec.describe "Delegated recurring Event editing" do
     expect(source_post.user_id).to eq(author.id)
   end
 
+  it "rejects establishing successor-topic recurrence by a wiki editor in a reply-only category" do
+    category.set_permissions(everyone: :create_post, staff: :full)
+    category.save!
+
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(true)
+    expect(editor.guardian.can_create_discourse_post_event?).to eq(true)
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+
+    original_raw = source_post.raw
+
+    submit_edit(editor, event_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.raw).to eq(original_raw)
+    expect(source_post.event).to be_nil
+  end
+
+  it "requires topic-create permission from the initiating editor rather than the displayed author" do
+    topic_creators = Fabricate(:group)
+    topic_creators.add(author)
+
+    category.set_permissions(
+      "everyone" => :create_post,
+      "staff" => :full,
+      topic_creators.name => :full,
+    )
+    category.save!
+
+    expect(author.guardian.can_create_topic_on_category?(category)).to eq(true)
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(true)
+    expect(editor.guardian.can_create_discourse_post_event?).to eq(true)
+
+    submit_edit(editor, event_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.event).to be_nil
+  end
+
+  it "preserves established recurrence after the editor loses topic-create permission" do
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(true)
+
+    submit_edit(editor, event_raw)
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurrence).to eq("every_week")
+
+    category.set_permissions(everyone: :create_post, staff: :full)
+    category.save!
+
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(true)
+
+    edited_raw = source_post.raw.sub("Shared meeting notes.", "Updated meeting notes.")
+
+    submit_edit(editor, edited_raw)
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurrence).to eq("every_week")
+    expect(source_post.raw).to include("Updated meeting notes.")
+
+    event_date = source_post.event.event_dates.pending.first
+    freeze_time(event_date.ends_at + 1.hour)
+
+    expect do Jobs::DiscourseCalendar::MonitorEventDates.new.execute({}) end.to change(
+      Topic,
+      :count,
+    ).by(1)
+
+    expect(event_date.reload.finished_at).to be_present
+  end
+
+  it "allows recurrence under reuse_topic in a reply-only category" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+
+    category.set_permissions(everyone: :create_post, staff: :full)
+    category.save!
+
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(true)
+
+    submit_edit(editor, event_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurrence).to eq("every_week")
+  end
+
+  it "allows existing recurrence to create successors after an administrator enables successor-topic mode" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+
+    category.set_permissions(everyone: :create_post, staff: :full)
+    category.save!
+
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(true)
+    expect(editor.guardian.can_create_discourse_post_event?).to eq(true)
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+
+    submit_edit(editor, event_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurrence).to eq("every_week")
+
+    original_topic_id = source_post.topic_id
+    original_title = source_post.topic.title
+    event_date = source_post.event.event_dates.pending.first
+
+    SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
+
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+
+    freeze_time(event_date.ends_at + 1.hour)
+
+    expect do Jobs::DiscourseCalendar::MonitorEventDates.new.execute({}) end.to change(
+      Topic,
+      :count,
+    ).by(1)
+
+    successor = Topic.where(title: original_title).where.not(id: original_topic_id).sole
+
+    expect(successor.first_post.user_id).to eq(author.id)
+    expect(successor.first_post.event.recurrence).to eq("every_week")
+    expect(event_date.reload.finished_at).to be_present
+    expect(source_post.reload.event.recurrence).to be_nil
+  end
+
+  it "rejects enabling recurrence on a standalone Event without topic-create permission" do
+    category.set_permissions(everyone: :create_post, staff: :full)
+    category.save!
+
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(true)
+    expect(editor.guardian.can_create_discourse_post_event?).to eq(true)
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+
+    standalone_raw = event_raw.sub(' recurrence="every_week"', "")
+
+    submit_edit(editor, standalone_raw)
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurrence).to be_nil
+
+    submit_edit(editor, event_raw)
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    expect(source_post.reload.raw).to eq(standalone_raw)
+    expect(source_post.event.recurrence).to be_nil
+  end
+
+  it "requires renewed authorization when recurrence is disabled and re-enabled" do
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(true)
+
+    submit_edit(editor, event_raw)
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurrence).to eq("every_week")
+
+    category.set_permissions(everyone: :create_post, staff: :full)
+    category.save!
+
+    expect(editor.guardian.can_create_topic_on_category?(category)).to eq(false)
+    expect(editor.guardian.can_edit_post?(source_post.reload)).to eq(true)
+
+    standalone_raw = event_raw.sub(' recurrence="every_week"', "")
+
+    submit_edit(editor, standalone_raw)
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurrence).to be_nil
+
+    submit_edit(editor, event_raw)
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    expect(source_post.reload.raw).to eq(standalone_raw)
+    expect(source_post.event.recurrence).to be_nil
+  end
+
   it "allows the author to enable recurrence on an editor's standalone Event" do
     standalone_raw = event_raw.sub(' recurrence="every_week"', "")
 

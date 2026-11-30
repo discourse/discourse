@@ -60,6 +60,11 @@ module DiscourseEvents
           end
         end
 
+        if !can_establish_recurrence?(extracted_event)
+          add_error("acting_user_not_allowed_to_establish_recurring_topic")
+          return
+        end
+
         if extracted_event[:timezone].present? &&
              ActiveSupport::TimeZone[extracted_event[:timezone]].nil?
           add_error("invalid_timezone", timezone: extracted_event[:timezone])
@@ -147,6 +152,17 @@ module DiscourseEvents
 
       def add_error(key, **args)
         @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.#{key}", **args))
+      end
+
+      def can_establish_recurrence?(event)
+        return true if SiteSetting.discourse_post_event_recurring_topic_mode != "create_next_topic"
+        return true if event[:recurrence].blank? || @post.event&.recurrence.present?
+        return true if @authorization_user.is_system_user?
+
+        topic = @post.topic
+        return true if topic&.archetype != Archetype.default || topic.shared_draft?
+
+        @authorization_user.guardian.can_create_topic_on_category?(topic.category)
       end
 
       def valid_hosts?(event)
