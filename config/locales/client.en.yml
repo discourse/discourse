@@ -2396,7 +2396,7 @@ en:
         never_used: "Never Used"
         not_allowed_error: "The passkey registration process either timed out, was cancelled or is not allowed."
         already_added_error: "You have already registered this passkey. You don’t have to register it again."
-        confirm_button: "or use a passkey"
+        confirm_button: "Confirm with passkey"
         external_login_required: "To confirm your identity before managing passkeys, please log out and log in again."
 
       change_about:

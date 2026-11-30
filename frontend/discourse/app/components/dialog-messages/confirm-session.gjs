@@ -12,6 +12,7 @@ import ForgotPassword from "discourse/components/modal/forgot-password";
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import escape from "discourse/lib/escape";
+import getURL from "discourse/lib/get-url";
 import discourseLater from "discourse/lib/later";
 import {
   getPasskeyCredential,
@@ -39,6 +40,7 @@ export default class ConfirmSession extends Component {
   @service currentUser;
   @service dialog;
   @service modal;
+  @service router;
   @service siteSettings;
 
   /** @type {string | null} */
@@ -78,8 +80,7 @@ export default class ConfirmSession extends Component {
 
     return (
       this.siteSettings.enable_local_logins &&
-      this.siteSettings.enable_local_logins_via_email &&
-      !this.currentUser?.second_factor_enabled
+      this.siteSettings.enable_local_logins_via_email
     );
   }
 
@@ -219,7 +220,10 @@ export default class ConfirmSession extends Component {
 
       const result = await ajax("/u/confirm-session.json", {
         type: "POST",
-        data: { email_code: this.#emailCode },
+        data: {
+          email_code: this.#emailCode,
+          origin: this.#currentOrigin(),
+        },
       });
 
       if (this.isDestroying) {
@@ -236,6 +240,15 @@ export default class ConfirmSession extends Component {
       }
     } catch (e) {
       if (!this.isDestroying) {
+        const nonce = e?.jqXHR?.responseJSON?.second_factor_challenge_nonce;
+        if (nonce) {
+          this.dialog.cancel();
+          this.router.transitionTo("second-factor-auth", {
+            queryParams: { nonce },
+          });
+          return;
+        }
+
         this.errorMessage = extractError(
           e,
           i18n("user.confirm_access.incorrect_code")
@@ -280,7 +293,7 @@ export default class ConfirmSession extends Component {
     provider.doLogin({
       confirmSession: true,
       params: {
-        origin: window.location.pathname + window.location.search,
+        origin: this.#currentOrigin(),
       },
     });
   }
@@ -446,6 +459,12 @@ export default class ConfirmSession extends Component {
     this.errorMessage = null;
     this.codeNotice = null;
     this.#emailCode = "";
+  }
+
+  #currentOrigin() {
+    return this.router?.currentURL
+      ? getURL(this.router.currentURL)
+      : window.location.pathname + window.location.search;
   }
 
   #startResendCooldown() {

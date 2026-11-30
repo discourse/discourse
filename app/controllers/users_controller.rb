@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class UsersController < ApplicationController
+  include LoginSecondFactor
+
   skip_before_action :authorize_mini_profiler, only: [:avatar]
 
   requires_login only: %i[
@@ -18,6 +20,7 @@ class UsersController < ApplicationController
                    disable_second_factor
                    list_second_factors
                    confirm_session
+                   complete_confirm_session_second_factor
                    send_confirm_session_email_code
                    trusted_session
                    update_second_factor
@@ -129,6 +132,7 @@ class UsersController < ApplicationController
                       :send_activation_email
 
   MAX_RECENT_SEARCHES = 5
+  CONFIRM_SESSION_EMAIL_CODE_SECOND_FACTOR_FLOW = "confirm_session_email_code"
 
   def index
   end
@@ -1761,6 +1765,30 @@ class UsersController < ApplicationController
     render_json_error(err.message, status: 401)
   end
 
+  def complete_confirm_session_second_factor
+    if current_user.anonymous? || current_user.is_impersonating || is_api? || is_user_api?
+      raise Discourse::InvalidAccess
+    end
+    raise Discourse::NotFound unless email_code_confirmation_allowed?
+
+    user, payload, =
+      complete_login_second_factor!(flow: CONFIRM_SESSION_EMAIL_CODE_SECOND_FACTOR_FLOW)
+    raise Discourse::NotFound if user.staged?
+    raise Discourse::ReadOnly if @staff_writes_only_mode && !user.staff?
+
+    token = Auth::SessionConfirmation.browser_token(request, current_user)
+    if current_user.id != user.id || token&.id != payload[:token_id] ||
+         !current_user.email.casecmp?(payload[:email].to_s) || user.suspended?
+      raise Discourse::InvalidAccess
+    end
+
+    unless Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: true)
+      raise Discourse::InvalidAccess
+    end
+
+    render json: { redirect_url: payload.fetch(:origin) }
+  end
+
   def trusted_session
     if session_is_trusted?
       render json: success_json
@@ -2492,11 +2520,25 @@ class UsersController < ApplicationController
                request,
                current_user,
                params[:email_code],
+               mark_confirmed: false,
              )
         @confirm_session_error = I18n.t("email_login_code.invalid_code")
         return false
       end
-      return true
+
+      if !params[:password].present? && !params[:publicKeyCredential].present? &&
+           current_user.requires_second_factor_for_login?
+        token = Auth::SessionConfirmation.browser_token(request, current_user)
+        return false if !token
+
+        start_login_second_factor!(
+          flow: CONFIRM_SESSION_EMAIL_CODE_SECOND_FACTOR_FLOW,
+          target_user: current_user,
+          callback_path: confirm_session_second_factor_path,
+          description: I18n.t("second_factor_auth.actions.confirm_session.description"),
+        ) { { origin: confirm_session_origin, token_id: token.id, email: current_user.email } }
+        return false
+      end
     end
 
     Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: true)
@@ -2523,7 +2565,7 @@ class UsersController < ApplicationController
   def email_code_confirmation_allowed?
     !SiteSetting.enable_discourse_connect && SiteSetting.enable_local_logins &&
       SiteSetting.enable_local_logins_via_email && current_user&.active? &&
-      current_user.email_confirmed? && !current_user.requires_second_factor_for_login?
+      current_user.email_confirmed?
   end
 
   def confirm_session_methods(webauthn_supported: true)
@@ -2608,5 +2650,40 @@ class UsersController < ApplicationController
         include_status: true,
       )
     { users: serializer.as_json }
+  end
+
+  def confirm_session_origin
+    raw_origin = params[:origin].to_s.strip
+    if raw_origin.present?
+      parsed =
+        begin
+          URI.parse(raw_origin)
+        rescue URI::Error
+        end
+
+      if valid_confirm_session_origin?(parsed)
+        origin = +"#{parsed.path}"
+        origin << "?#{parsed.query}" if parsed.query
+        return origin
+      end
+    end
+
+    Discourse.base_path("/")
+  end
+
+  def valid_confirm_session_origin?(uri)
+    return false if uri.nil?
+    return false if uri.scheme.present? || uri.host.present?
+    if !uri.path&.start_with?("/") || uri.path.start_with?("//") || uri.path.include?("\\")
+      return false
+    end
+    if Discourse.base_path.present? && uri.path != Discourse.base_path &&
+         !uri.path.start_with?("#{Discourse.base_path}/")
+      return false
+    end
+    return false if uri.path.start_with?("#{Discourse.base_path}/auth/")
+    return false if uri.path.start_with?("#{Discourse.base_path}/login")
+    return false if uri.path.start_with?("#{Discourse.base_path}/session/2fa")
+    true
   end
 end

@@ -10192,7 +10192,7 @@ RSpec.describe UsersController do
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
-        it "does not offer or send email confirmation codes when 2FA is enabled" do
+        it "offers email code and requires 2FA challenge before confirming when 2FA is enabled" do
           [
             -> { Fabricate(:user_second_factor_totp, user: user1) },
             -> do
@@ -10210,27 +10210,447 @@ RSpec.describe UsersController do
 
             get "/u/trusted-session.json"
             expect(response.status).to eq(200)
-            expect(response.parsed_body.dig("methods", "email_code")).to eq(false)
+            expect(response.parsed_body.dig("methods", "email_code")).to eq(true)
 
-            expect { post "/u/confirm-session/email-code.json" }.not_to change {
-              Jobs::SendSessionConfirmationCode.jobs.size
-            }
-            expect(response.status).to eq(404)
+            post "/u/confirm-session/email-code.json"
+            expect(response.status).to eq(200)
+            code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+            post "/u/confirm-session.json",
+                 params: {
+                   email_code: code,
+                   origin: "/u/#{user1.username}/preferences/security",
+                 },
+                 xhr: true
+            expect(response.status).to eq(403)
+            nonce = response.parsed_body["second_factor_challenge_nonce"]
+            expect(nonce).to be_present
+
+            get "/u/trusted-session.json"
+            expect(response.parsed_body["failed"]).to eq("FAILED")
+
+            # Email code was consumed and cannot be reused.
+            post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+
+            get "/session/2fa.json", params: { nonce: }
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["description"]).to eq(
+              I18n.t("second_factor_auth.actions.confirm_session.description"),
+            )
           end
         end
 
-        it "rejects email code verification with 404 if 2FA was enabled after the code was issued" do
+        it "confirms the session after email code verification and TOTP 2FA completion" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+          origin = "/u/#{user1.username}/preferences/security?tab=all"
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+          post "/u/confirm-session.json", params: { email_code: code, origin: }, xhr: true
+          expect(response.status).to eq(403)
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to include(
+            "callback_method" => "POST",
+            "callback_path" => "/u/confirm-session/second-factor",
+          )
+
+          post response.parsed_body.fetch("callback_path"),
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq("redirect_url" => origin)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+
+          # Replay of the consumed nonce is rejected.
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(404)
+        end
+
+        it "confirms the session after email code verification and backup code 2FA completion" do
+          Fabricate(:user_second_factor_backup, user: user1)
+          origin = "/u/#{user1.username}/preferences/second-factor"
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+          post "/u/confirm-session.json", params: { email_code: code, origin: }, xhr: true
+          expect(response.status).to eq(403)
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:backup_codes],
+                 second_factor_token: "iAmValidBackupCode",
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to include(
+            "callback_method" => "POST",
+            "callback_path" => "/u/confirm-session/second-factor",
+          )
+
+          post response.parsed_body.fetch("callback_path"),
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq("redirect_url" => origin)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+        end
+
+        it "requires 2FA completion if 2FA was enabled after the code was issued" do
           post "/u/confirm-session/email-code.json"
           expect(response.status).to eq(200)
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          expect(response.status).to eq(403)
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+        end
+
+        it "rejects unverified 2FA nonces on confirm-session second-factor completion" do
           Fabricate(:user_second_factor_totp, user: user1)
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(401)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "rejects nonces from another flow or browser session on confirm-session second-factor completion" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          # Cross-flow: challenge started for omniauth external session confirmation cannot complete on email-code endpoint.
+          OmniAuth.config.test_mode = true
+          begin
+            enable_auth_provider(:google_oauth2)
+            UserAssociatedAccount.create!(
+              provider_name: "google_oauth2",
+              provider_uid: "12345",
+              user_id: user1.id,
+            )
+            OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
+              provider: "google_oauth2",
+              uid: "12345",
+              info: {
+                email: user1.email,
+              },
+              extra: {
+                raw_info: {
+                  email_verified: true,
+                },
+              },
+            )
+            Rails.application.env_config["omniauth.auth"] = OmniAuth.config.mock_auth[
+              :google_oauth2
+            ]
+
+            SiteSetting.enforce_second_factor_on_external_auth = true
+            post "/auth/google_oauth2", params: { confirm_session: true }
+            get "/auth/google_oauth2/callback"
+            oauth_nonce = Rack::Utils.parse_query(URI(response.location).query).fetch("nonce")
+
+            post "/session/2fa.json",
+                 params: {
+                   nonce: oauth_nonce,
+                   second_factor_method: UserSecondFactor.methods[:totp],
+                   second_factor_token: totp.totp_object.now,
+                 },
+                 xhr: true
+            expect(response.status).to eq(200)
+
+            post "/u/confirm-session/second-factor.json",
+                 params: {
+                   second_factor_nonce: oauth_nonce,
+                 },
+                 xhr: true
+            expect(response.status).to eq(404)
+
+            get "/u/trusted-session.json"
+            expect(response.parsed_body["failed"]).to eq("FAILED")
+          ensure
+            Rails.application.env_config["omniauth.auth"] = nil
+            OmniAuth.config.mock_auth[:google_oauth2] = nil
+            OmniAuth.config.test_mode = false
+          end
+
+          # Cross-session: nonce started in this browser cannot be completed from another browser token.
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          email_nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          freeze_time 1.minute.from_now
+          post "/session/2fa.json",
+               params: {
+                 nonce: email_nonce,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          another_browser = open_session
+          another_browser.post(
+            "/u/confirm-session/second-factor.json",
+            params: {
+              second_factor_nonce: email_nonce,
+            },
+            xhr: true,
+          )
+          expect(another_browser.response.status).to eq(403)
+        end
+
+        it "rejects completion across different browser tokens for the same user" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          another_browser = open_session
+          another_browser.sign_in(user1)
+          another_browser.post(
+            "/u/confirm-session/second-factor.json",
+            params: {
+              second_factor_nonce: nonce,
+            },
+            xhr: true,
+          )
+          expect(another_browser.response.status).to eq(404)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "rejects completion if the user's email changed or email logins were disabled" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          user1.primary_email.update!(email: "changed-#{SecureRandom.hex(4)}@example.com")
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(403)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+
+          freeze_time 1.minute.from_now
+          post "/u/confirm-session/email-code.json"
+          code2 = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json", params: { email_code: code2 }, xhr: true
+          nonce2 = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          post "/session/2fa.json",
+               params: {
+                 nonce: nonce2,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          SiteSetting.enable_local_logins_via_email = false
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce2,
+               },
+               xhr: true
           expect(response.status).to eq(404)
 
           get "/u/trusted-session.json"
           expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "ignores unsafe origin redirects and handles subfolders" do
+          totp = Fabricate(:user_second_factor_totp, user: user1)
+
+          %w[https://evil.com/x //evil.com /login /session/2fa].each do |unsafe_origin|
+            post "/u/confirm-session/email-code.json"
+            code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+            post "/u/confirm-session.json",
+                 params: {
+                   email_code: code,
+                   origin: unsafe_origin,
+                 },
+                 xhr: true
+            nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+            freeze_time 1.minute.from_now
+            post "/session/2fa.json",
+                 params: {
+                   nonce:,
+                   second_factor_method: UserSecondFactor.methods[:totp],
+                   second_factor_token: totp.totp_object.now,
+                 },
+                 xhr: true
+            expect(response.status).to eq(200)
+
+            post "/u/confirm-session/second-factor.json",
+                 params: {
+                   second_factor_nonce: nonce,
+                 },
+                 xhr: true
+            expect(response.status).to eq(200)
+            expect(response.parsed_body["redirect_url"]).to eq("/")
+          end
+
+          set_subfolder "/forum"
+
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json",
+               params: {
+                 email_code: code,
+                 origin: "/forum/u/#{user1.username}/preferences/security",
+               },
+               env: {
+                 "SCRIPT_NAME" => "/forum",
+               },
+               xhr: true
+          nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          freeze_time 1.minute.from_now
+          post "/session/2fa.json",
+               params: {
+                 nonce:,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["callback_path"]).to eq(
+            "/forum/u/confirm-session/second-factor",
+          )
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["redirect_url"]).to eq(
+            "/forum/u/#{user1.username}/preferences/security",
+          )
+
+          post "/u/confirm-session/email-code.json"
+          code2 = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          post "/u/confirm-session.json",
+               params: {
+                 email_code: code2,
+                 origin: "/u/#{user1.username}/preferences/security",
+               },
+               env: {
+                 "SCRIPT_NAME" => "/forum",
+               },
+               xhr: true
+          nonce2 = response.parsed_body.fetch("second_factor_challenge_nonce")
+
+          freeze_time 1.minute.from_now
+          post "/session/2fa.json",
+               params: {
+                 nonce: nonce2,
+                 second_factor_method: UserSecondFactor.methods[:totp],
+                 second_factor_token: totp.totp_object.now,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+
+          post "/u/confirm-session/second-factor.json",
+               params: {
+                 second_factor_nonce: nonce2,
+               },
+               xhr: true
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["redirect_url"]).to eq("/forum")
         end
 
         it "rejects wrong codes, expires after MAX_ATTEMPTS, and rejects login/password-reset codes" do
