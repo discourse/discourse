@@ -138,6 +138,7 @@ export default class AdminSiteTextEdit extends Controller {
 
   @action
   saveChanges() {
+    this.set("saved", false);
     const attrs = this.buffered.getProperties("value");
     attrs.locale = this.locale;
 
