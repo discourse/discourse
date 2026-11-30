@@ -328,6 +328,7 @@ class Users::OmniauthCallbacksController < ApplicationController
         flow: CONFIRM_SESSION_SECOND_FACTOR_FLOW,
         target_user: current_user,
         callback_path: omniauth_confirm_session_second_factor_path,
+        description: I18n.t("second_factor_auth.actions.confirm_session.description"),
       ) do
         {
           origin: @origin,

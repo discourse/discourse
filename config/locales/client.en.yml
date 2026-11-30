@@ -2325,7 +2325,7 @@ en:
         use: "Use Authenticator app"
         enforced_with_oauth_notice: "You are required to enable two-factor authentication. You will only be prompted to use this when logging in with a password, not with external authentication or social login methods."
         enforced_notice: "You are required to enable two-factor authentication before accessing this site."
-        external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again with your external account."
+        external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again."
         disable: "Disable"
         disable_confirm: "Are you sure you want to disable two-factor authentication?"
         delete: "Delete"
@@ -2376,7 +2376,7 @@ en:
         not_allowed_error: "The passkey registration process either timed out, was cancelled or is not allowed."
         already_added_error: "You have already registered this passkey. You don’t have to register it again."
         confirm_button: "or use a passkey"
-        external_login_required: "To confirm your identity before managing passkeys, please log out and log in again with your external account."
+        external_login_required: "To confirm your identity before managing passkeys, please log out and log in again."
 
       change_about:
         title: "Change About Me"
@@ -2834,7 +2834,7 @@ en:
         use_another_method: "Use another method"
         confirm_with_provider: "Confirm with %{provider}"
         cannot_send_email_code: "Could not send verification code."
-        external_login_required: "To confirm your identity, please log out and log in again with your external account."
+        external_login_required: "To confirm your identity, please log out and log in again."
       password:
         title: "Password"
         too_short:

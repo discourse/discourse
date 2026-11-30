@@ -1846,6 +1846,12 @@ RSpec.describe Users::OmniauthCallbacksController do
 
           nonce = start_external_confirm_challenge
 
+          get "/session/2fa.json", params: { nonce: }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["description"]).to eq(
+            I18n.t("second_factor_auth.actions.confirm_session.description"),
+          )
+
           get "/u/trusted-session.json"
           expect(response.parsed_body["failed"]).to eq("FAILED")
 
