@@ -12,21 +12,17 @@ require_relative "../support/live_fake_media"
 describe "Live mesh file transfers", allow_network: ["*.local"] do
   fab!(:alice) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:bob) { Fabricate(:user, trust_level: TrustLevel[2]) }
-  fab!(:sender_group, :group)
+  fab!(:sender_group) { Fabricate(:group).tap { |group| group.add(alice) } }
   fab!(:room) { Fabricate(:live_room, name: "File transfer room", creator: alice, public: true) }
 
   let(:menu) { ".fk-d-menu[data-identifier='live-participant-menu']" }
   let(:send_button) { ".live-participant-sidebar-context-menu__send-file-btn" }
 
   before do
-    alice.activate
-    bob.activate
-    Group.refresh_automatic_groups!
     SiteSetting.live_enabled = true
     SiteSetting.live_mesh_privacy_warning_enabled = false
     SiteSetting.live_stun_servers = ""
     SiteSetting.authorized_extensions = "*"
-    sender_group.add(alice)
     SiteSetting.live_file_transfer_allowed_groups = sender_group.id.to_s
     SiteSetting.live_allowed_groups =
       "#{Group::AUTO_GROUPS[:anonymous_users]}|#{Group::AUTO_GROUPS[:logged_in_users]}"
@@ -199,7 +195,11 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
   end
 
   def wait_for_browser(expression)
-    try_until_success(timeout: 15) { expect(page.evaluate_script(expression)).to eq(true) }
+    page.driver.with_playwright_page do |browser|
+      browser.wait_for_function("() => (#{expression}) === true", timeout: 15_000).dispose
+    end
+  rescue Playwright::TimeoutError
+    raise RSpec::Expectations::ExpectationNotMetError, "Timed out waiting for #{expression}"
   end
 
   def transfers
@@ -581,7 +581,8 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
   end
 
   def abort_accepted_transfer(action)
-    join_both
+    previous_received_bytes =
+      using_session(:bob) { page.evaluate_script("window.__fileChannelEvidence.binaryReceived") }
     existing_paths = using_session(:bob) { opfs_files.map { |file| file.fetch("path") } }
     # Large enough to remain in progress while native handles are inspected and
     # the first frame triggers the UI action. No large WebDriver JSON arguments.
@@ -596,7 +597,7 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
         "window.__fileAbortOnBinary = #{(action == "leave" ? "leave" : id).to_json}",
       )
       transfer_action("acceptFileTransfer", id)
-      wait_for_browser("window.__fileChannelEvidence.binaryReceived > 0")
+      wait_for_browser("window.__fileChannelEvidence.binaryReceived > #{previous_received_bytes}")
       if action == "cancel"
         expect_status(id, "cancelled")
       else
@@ -626,15 +627,13 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
     end
   end
 
-  it "deletes an accepted disk-backed transfer on cancellation" do
+  it "deletes accepted disk-backed transfers on cancellation and on leaving" do
+    join_both
     abort_accepted_transfer("cancel")
-  end
-
-  it "deletes an accepted disk-backed transfer when leaving" do
     abort_accepted_transfer("leave")
   end
 
-  it "deletes a completed disk-backed transfer on dismissal without exporting" do
+  it "deletes completed disk-backed transfers on dismissal and on leaving without exporting" do
     join_both
     existing_paths = using_session(:bob) { opfs_files.map { |file| file.fetch("path") } }
     id = using_session(:alice) { send_file("dismiss-completed.dat", [0, 255, 128, 42]) }
@@ -653,11 +652,7 @@ describe "Live mesh file transfers", allow_network: ["*.local"] do
       wait_for_browser("!#{transfers}.some(t => t.id === #{id.to_json})")
       expect_no_opfs_files(existing_paths)
     end
-  end
 
-  it "deletes a completed disk-backed transfer when leaving without saving" do
-    join_both
-    existing_paths = using_session(:bob) { opfs_files.map { |file| file.fetch("path") } }
     id = using_session(:alice) { send_file("leave-completed.dat", [0, 255, 128, 42]) }
     using_session(:bob) do
       expect_status(id, "pending")

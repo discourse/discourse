@@ -23,25 +23,21 @@ module PageObjects
         def open_year_view
           find(".fc-listYear-button").click
           expect(page).to have_css(".fc-listYear-view")
-          wait_for_timeout
         end
 
         def open_day_view
           find(".fc-timeGridDay-button").click
           expect(page).to have_css(".fc-timeGridDay-view")
-          wait_for_timeout
         end
 
         def open_week_view
           find(".fc-timeGridWeek-button").click
           expect(page).to have_css(".fc-timeGridWeek-view")
-          wait_for_timeout
         end
 
         def open_month_view
           find(".fc-dayGridMonth-button").click
           expect(page).to have_css(".fc-dayGridMonth-view")
-          wait_for_timeout
         end
 
         def open_mine_events
@@ -137,9 +133,20 @@ module PageObjects
           find(".fc-event", text: title)
         end
 
-        def has_event_with_time?(title, time)
-          event = find_event_by_title(title)
-          event.has_css?(".fc-list-event-time", text: time)
+        def has_event_with_time?(title, time, occurrences: 1)
+          list_event_links(title, minimum: occurrences)
+            .first(occurrences)
+            .all? do |link|
+              link.ancestor("tr.fc-list-event").has_css?(
+                ".fc-list-event-time",
+                text: time,
+                exact_text: true,
+              )
+            end
+        end
+
+        def open_list_occurrence(title, index: 0)
+          list_event_links(title, minimum: index + 1)[index].click
         end
 
         def get_event_height(title)
@@ -169,6 +176,12 @@ module PageObjects
 
         def has_first_column_as_monday?
           has_css?(".fc-daygrid-body tr td:nth-child(1).fc-day-mon", minimum: 1)
+        end
+
+        private
+
+        def list_event_links(title, minimum:)
+          all(".fc-list-event-title a", text: title, exact_text: true, minimum:)
         end
       end
     end

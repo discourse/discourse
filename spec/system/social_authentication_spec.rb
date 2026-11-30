@@ -135,7 +135,7 @@ shared_examples "social authentication scenarios" do
       before { enable_auth_provider(:twitter) }
       after { reset_omniauth_config(:twitter) }
 
-      it "fills the signup form" do
+      it "asks for an email and requires verification when the provider does not supply one" do
         mock_twitter_auth
         signup_page.open.click_social_button("twitter")
         expect(signup_page).to be_open
@@ -146,20 +146,6 @@ shared_examples "social authentication scenarios" do
         expect(signup_page).to have_no_right_side_column
         signup_page.click_create_account
         expect(page).to have_css(".account-created")
-      end
-
-      context "when the email is not verified" do
-        it "needs to verify email" do
-          mock_twitter_auth(verified: false)
-          signup_page.open.click_social_button("twitter")
-          expect(signup_page).to be_open
-          expect(signup_page).to have_no_password_input
-          signup_page.fill_email(OmniauthHelpers::EMAIL)
-          expect(signup_page).to have_valid_username
-          expect(signup_page).to have_valid_email
-          signup_page.click_create_account
-          expect(page).to have_css(".account-created")
-        end
       end
     end
 
@@ -205,7 +191,7 @@ shared_examples "social authentication scenarios" do
 
       it "fills the signup form" do
         mock_google_auth
-        signup_page.open.click_social_button("google_oauth2")
+        login_page.open.click_social_button("google_oauth2")
         expect(signup_page).to be_open
         expect(signup_page).to have_no_password_input
         expect(signup_page).to have_valid_username
@@ -419,8 +405,6 @@ shared_examples "social authentication scenarios" do
 
       it "removes destination_url cookie if present after setting up redirect" do
         mock_facebook_auth
-        visit("/")
-
         category = Fabricate(:category)
 
         signup_page.open
