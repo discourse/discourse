@@ -1781,6 +1781,19 @@ RSpec.describe ReviewablesController do
         expect(queued_post.reload).to be_rejected
       end
 
+      it "returns 409 if the queued post is rejected while the user deletes it" do
+        sign_in(user)
+        queued_post = Fabricate(:reviewable_queued_post, target_created_by: user)
+        stale_queued_post = Reviewable.find(queued_post.id)
+        queued_post.perform(admin, :reject_post)
+        Reviewable.stubs(:find_by_flagger_or_queued_post_creator).returns(stale_queued_post)
+
+        delete "/review/#{queued_post.id}.json"
+
+        expect(response.status).to eq(409)
+        expect(queued_post.reload).to be_rejected
+      end
+
       describe "via API" do
         it "admin can target another user with `username` param" do
           api_key = Fabricate(:api_key, user: admin).key
