@@ -10,9 +10,13 @@ import {
   focus,
   render,
   settled,
+  triggerEvent,
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import DMenu from "discourse/float-kit/components/d-menu";
+import DTooltip from "discourse/float-kit/components/d-tooltip";
+import FloatKitCloseOnEscape from "discourse/float-kit/modifiers/close-on-escape";
 import noop from "discourse/helpers/noop";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -1226,5 +1230,251 @@ module("Integration | ui-kit | DModal", function (hooks) {
       "third",
       "the third modal takes its own taps"
     );
+  });
+
+  module("Escape with stacked layers", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.upperOpen = tracked(false);
+      this.closed = { lower: 0, upper: 0 };
+      this.closeLower = () => this.closed.lower++;
+      this.closeUpper = () => {
+        this.closed.upper++;
+        this.upperOpen.value = false;
+      };
+    });
+
+    for (const [where, focusUpper] of [
+      ["focus in it", true],
+      ["focus on the page", false],
+    ]) {
+      test(`Escape closes only the modal opened last, ${where}`, async function (assert) {
+        await render(
+          <template>
+            <DModal
+              class="lower-modal"
+              @closeModal={{this.closeLower}}
+              @inline={{true}}
+            />
+            {{#if this.upperOpen.value}}
+              <DModal
+                class="upper-modal"
+                @closeModal={{this.closeUpper}}
+                @inline={{true}}
+              >
+                <:body><input class="upper-input" type="text" /></:body>
+              </DModal>
+            {{/if}}
+          </template>
+        );
+        this.upperOpen.value = true;
+        await settled();
+
+        if (focusUpper) {
+          await focus(".upper-input");
+        } else {
+          document.activeElement.blur();
+        }
+        await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+        assert.strictEqual(this.closed.upper, 1, "the upper modal closes");
+        assert.strictEqual(this.closed.lower, 0, "the lower modal stays open");
+
+        await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+        assert.strictEqual(
+          this.closed.lower,
+          1,
+          "the next Escape closes the lower modal"
+        );
+      });
+    }
+
+    test("Escape on a top modal that can't be dismissed leaves the one below open", async function (assert) {
+      await render(
+        <template>
+          <DModal
+            class="lower-modal"
+            @closeModal={{this.closeLower}}
+            @inline={{true}}
+          />
+          {{#if this.upperOpen.value}}
+            <DModal
+              class="upper-modal"
+              @closeModal={{this.closeUpper}}
+              @dismissable={{false}}
+              @inline={{true}}
+            >
+              <:body><input class="upper-input" type="text" /></:body>
+            </DModal>
+          {{/if}}
+        </template>
+      );
+      this.upperOpen.value = true;
+      await settled();
+      await focus(".upper-input");
+      await triggerKeyEvent(".upper-input", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 0, "the upper modal stays open");
+      assert.strictEqual(this.closed.lower, 0, "the lower modal stays open");
+    });
+
+    test("Escape on a top modal that vetoes closing leaves the one below open", async function (assert) {
+      const veto = async () => false;
+
+      await render(
+        <template>
+          <DModal
+            class="lower-modal"
+            @closeModal={{this.closeLower}}
+            @inline={{true}}
+          />
+          {{#if this.upperOpen.value}}
+            <DModal
+              class="upper-modal"
+              @beforeClose={{veto}}
+              @closeModal={{this.closeUpper}}
+              @inline={{true}}
+            >
+              <:body><input class="upper-input" type="text" /></:body>
+            </DModal>
+          {{/if}}
+        </template>
+      );
+      this.upperOpen.value = true;
+      await settled();
+      await focus(".upper-input");
+      await triggerKeyEvent(".upper-input", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 0, "the upper modal stays open");
+      assert.strictEqual(this.closed.lower, 0, "the lower modal stays open");
+    });
+
+    test("Escape closes a modal nested in another before its parent", async function (assert) {
+      await render(
+        <template>
+          <DModal
+            class="lower-modal"
+            @closeModal={{this.closeLower}}
+            @inline={{true}}
+          >
+            <:body>
+              <DModal
+                class="upper-modal"
+                @closeModal={{this.closeUpper}}
+                @inline={{true}}
+              >
+                <:body><input class="upper-input" type="text" /></:body>
+              </DModal>
+            </:body>
+          </DModal>
+        </template>
+      );
+      await focus(".upper-input");
+      await triggerKeyEvent(".upper-input", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the nested modal closes");
+      assert.strictEqual(this.closed.lower, 0, "its parent stays open");
+    });
+
+    test("Escape closes a modal opened over a menu that is still open, and leaves the menu", async function (assert) {
+      await render(
+        <template>
+          <DMenu
+            @contentClass="under-menu"
+            @inline={{true}}
+            @label="Options"
+            @triggerClass="under-menu-trigger"
+          />
+          {{#if this.upperOpen.value}}
+            <DModal
+              class="upper-modal"
+              @closeModal={{this.closeUpper}}
+              @inline={{true}}
+            >
+              <:body><input class="upper-input" type="text" /></:body>
+            </DModal>
+          {{/if}}
+        </template>
+      );
+      await click(".under-menu-trigger");
+      this.upperOpen.value = true;
+      await settled();
+      await focus(".upper-input");
+
+      assert
+        .dom(".under-menu")
+        .exists("the menu is still open under the modal");
+
+      await triggerKeyEvent(".upper-input", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the modal closes");
+      assert.dom(".under-menu").exists("the menu under it stays open");
+    });
+
+    test("Escape closes a modal rendered inside an element that closes on Escape", async function (assert) {
+      let closedFloat = 0;
+      const closeFloat = () => closedFloat++;
+
+      await render(
+        <template>
+          <div {{FloatKitCloseOnEscape closeFloat}}>
+            <DModal @closeModal={{this.closeUpper}} @inline={{true}} />
+          </div>
+        </template>
+      );
+      await triggerKeyEvent(document.body, "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the modal inside closes");
+      assert.strictEqual(closedFloat, 0, "the element around it stays open");
+    });
+
+    test("Escape closes a modal under a tooltip that doesn't close on Escape", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeLower}} @inline={{true}}>
+            <DTooltip
+              @closeOnEscape={{false}}
+              @content="Tip"
+              @inline={{true}}
+              @label="Help"
+            />
+          </DModal>
+        </template>
+      );
+      await triggerEvent(".fk-d-tooltip__trigger", "pointermove");
+
+      assert.dom(".fk-d-tooltip__content").exists("the tooltip is open");
+
+      await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+      assert.strictEqual(this.closed.lower, 1, "the modal closes");
+      assert.dom(".fk-d-tooltip__content").exists("the tooltip stays open");
+    });
+
+    test("Escape skips a hidden modal until it is shown again", async function (assert) {
+      const hidden = tracked(true);
+
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeLower}} @inline={{true}} />
+          <DModal
+            @closeModal={{this.closeUpper}}
+            @hidden={{hidden.value}}
+            @inline={{true}}
+          />
+        </template>
+      );
+      await triggerKeyEvent(document.body, "keydown", "Escape");
+
+      assert.strictEqual(this.closed.lower, 1, "the visible modal closes");
+      assert.strictEqual(this.closed.upper, 0, "the hidden modal ignores it");
+
+      hidden.value = false;
+      await settled();
+      await triggerKeyEvent(document.body, "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the shown modal closes");
+      assert.strictEqual(this.closed.lower, 1, "the one below stays open");
+    });
   });
 });

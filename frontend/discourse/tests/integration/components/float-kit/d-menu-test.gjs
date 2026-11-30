@@ -698,6 +698,79 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".outer-content").doesNotExist("the next Escape closes it");
   });
 
+  test("Escape closes only a mobile sheet opened from a menu", async function (assert) {
+    forceMobile();
+
+    await render(
+      <template>
+        <DMenu
+          @contentClass="outer-content"
+          @inline={{true}}
+          @label="outer"
+          @triggerClass="outer-trigger"
+        >
+          <DMenu
+            @contentClass="sheet-content"
+            @inline={{true}}
+            @label="inner"
+            @modalForMobile={{true}}
+            @triggerClass="sheet-trigger"
+          />
+        </DMenu>
+      </template>
+    );
+    await click(".outer-trigger");
+    await click(".sheet-trigger");
+
+    assert.dom(".fk-d-menu-modal.sheet-content").exists("the sheet is open");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".sheet-content").doesNotExist("the sheet closes");
+    assert.dom(".outer-content").exists("the menu under it stays open");
+    assert
+      .dom(".sheet-trigger")
+      .isFocused("focus returns to the sheet's trigger");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert
+      .dom(".outer-content")
+      .doesNotExist("the next Escape closes the menu");
+  });
+
+  test("Escape closes only a mobile sheet opened from a modal", async function (assert) {
+    forceMobile();
+    let closed = 0;
+    const closeModal = () => closed++;
+
+    await render(
+      <template>
+        <DModal @closeModal={{closeModal}} @inline={{true}}>
+          <DMenu
+            @contentClass="sheet-content"
+            @inline={{true}}
+            @label="inner"
+            @modalForMobile={{true}}
+            @triggerClass="sheet-trigger"
+          />
+        </DModal>
+      </template>
+    );
+    await click(".sheet-trigger");
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".sheet-content").doesNotExist("the sheet closes");
+    assert.strictEqual(closed, 0, "the modal under it stays open");
+    assert
+      .dom(".sheet-trigger")
+      .isFocused("focus returns to the sheet's trigger");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.strictEqual(closed, 1, "the next Escape closes the modal");
+  });
+
   test("@closeOnClickOutside", async function (assert) {
     await render(
       <template>
