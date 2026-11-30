@@ -429,6 +429,12 @@ RSpec.describe PostValidator do
       expect(edit(url, to: "#{url}\n\n![](#{url})")).to be_present
     end
 
+    it "rejects wrapping existing media in a media onebox link" do
+      edited = "<a class='onebox' href='https://example.com/new.png'><img src='/a.png'></a>"
+
+      expect(edit("<img src='/a.png'>", to: edited)).to be_present
+    end
+
     it "accepts edits keeping the existing media" do
       raw = "hello world #{image}"
       edited = "hello world, how are you? #{image.sub("image|690x400", "photo|345x200")}"
