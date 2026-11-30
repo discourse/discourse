@@ -107,10 +107,72 @@ hr() { printf '\n== %s\n' "$1"; }
 prefix() { awk -v p="$1" '{print "  " p $0}'; }
 strip_root() { sed -e "s#^$core_dir/##" -e "s#^$target_repo/##" -e "s#^$all_the/##"; }
 
+# Old module paths that core's loader shims still map to this module. External code keeps
+# importing them, often under the old class name, and resolves the old component name.
+alias_paths=()
+shim_files="$(SEARCH_EXT=js search -l 'loaderShim\(' frontend/discourse/app)" || exit $?
+if [[ -n "$shim_files" ]]; then
+  while IFS= read -r p; do [[ -n "$p" ]] && alias_paths+=("$p"); done < <(
+    printf '%s\n' "$shim_files" | python3 -c '
+import re, sys
+target = sys.argv[1]
+shim = re.compile(r"loaderShim\(\s*\"([^\"]+)\"\s*,\s*\(\)\s*=>\s*importSync\(\s*\"([^\"]+)\"\s*\)")
+for path in sys.stdin.read().split():
+    for old, new in shim.findall(open(path).read()):
+        if new == target:
+            print(old)
+' "$import_path") || exit $?
+fi
+alias_alt="" alias_resolver_alt="" alias_resolvers=()
+for p in ${alias_paths[@]+"${alias_paths[@]}"}; do
+  alias_alt="${alias_alt:+$alias_alt|}$p"
+  if [[ "$p" == */components/* && "${p#*/components/}" != "$resolver_name" ]]; then
+    alias_resolvers+=("${p#*/components/}")
+    alias_resolver_alt="${alias_resolver_alt:+$alias_resolver_alt|}${p#*/components/}"
+  fi
+done
+resolver_alt="$resolver_name${alias_resolver_alt:+|$alias_resolver_alt}"
+
+# Lines rendering an alias under the default-import name its importer gave it, limited to the
+# files that import the alias (another component may share the old name).
+alias_usages() {
+  [[ -n "$alias_alt" ]] || return 0
+  local files names f status=0
+  local -a importers=()
+  files="$(search -l "from \"(${alias_alt})(\.g?[jt]s)?\"" "$@")" || return $?
+  while IFS= read -r f; do [[ -n "$f" ]] && importers+=("$f"); done <<<"$files"
+  [[ ${#importers[@]} -gt 0 ]] || return 0
+  names="$(grep -hoE "import[[:space:]]+[A-Za-z_\$][A-Za-z0-9_\$]*[[:space:]]+from[[:space:]]+\"(${alias_alt})(\.g?[jt]s)?\"" "${importers[@]}" \
+    | sed -E 's/^import[[:space:]]+//; s/[[:space:]].*$//' | sort -u | paste -sd'|' -)" || true
+  [[ -n "$names" ]] || return 0
+  grep -HnE "<(${names})([^A-Za-z0-9_]|\$)" "${importers[@]}" || status=$?
+  (( status > 1 )) && { echo "Alias usage search failed (status $status)" >&2; return "$status"; }
+  return 0
+}
+
+# Merge path:line:text hits from several searches: files keep their first-seen order, lines
+# sort within a file, duplicates drop.
+merge_hits() {
+  python3 -c '
+import sys
+files = {}
+for line in sys.stdin.read().splitlines():
+    path, _, rest = line.partition(":")
+    num = rest.partition(":")[0]
+    if line and num.isdigit():
+        files.setdefault(path, {})[line] = int(num)
+for hits in files.values():
+    for line in sorted(hits, key=hits.get):
+        print(line)
+'
+}
+
 echo "component : $rel (${kind}, repo $target_repo)"
 echo "class     : ${class_name:-<none: template-only or non-class export>}"
 echo "import    : $import_path"
+for p in ${alias_paths[@]+"${alias_paths[@]}"}; do echo "alias     : $p (loader shim; external code may still import it)"; done
 echo "resolver  : component:$resolver_name"
+for r in ${alias_resolvers[@]+"${alias_resolvers[@]}"}; do echo "resolver  : component:$r (via the alias)"; done
 [[ $in_core -eq 0 ]] && echo "note      : target is outside core; call sites are scanned in the target repo and in $core_dir"
 
 hr "classic features (line: match)"
@@ -179,9 +241,12 @@ echo "  -- this.* reads in template"
 printf '%s\n' "$template_part" | grep -oE 'this\.[A-Za-z_][A-Za-z0-9_]*' | sort | uniq -c | sort -rn | prefix "" || true
 
 hr "call sites (angle-bracket, absolute and relative imports, string lookups)"
-site_re="from \"${import_path}(\.g?[jt]s)?\"|from \"\.{1,2}/([^\"]*/)?${base_name}(\.g?[jt]s)?\"|component:${resolver_name}([^A-Za-z0-9/_-]|\$)|\{\{component \"${resolver_name}\"|\{\{${resolver_name}[ }]"
+site_re="from \"${import_path}(\.g?[jt]s)?\"|from \"\.{1,2}/([^\"]*/)?${base_name}(\.g?[jt]s)?\"|component:(${resolver_alt})([^A-Za-z0-9/_-]|\$)|\{\{component \"(${resolver_alt})\"|\{\{(${resolver_alt})[ }]"
+[[ -n "$alias_alt" ]] && site_re="${site_re}|from \"(${alias_alt})(\.g?[jt]s)?\""
 [[ -n "$class_name" ]] && site_re="<${class_name}([^A-Za-z0-9_]|\$)|<\/${class_name}>|${site_re}"
 call_sites="$(search "$site_re" ${src_dirs[@]+"${src_dirs[@]}"})" || exit $?
+alias_sites="$(alias_usages ${src_dirs[@]+"${src_dirs[@]}"})" || exit $?
+call_sites="$(printf '%s\n%s\n' "$call_sites" "$alias_sites" | merge_hits)" || exit $?
 call_sites="$(printf '%s\n' "$call_sites" | grep -v "^$file:" | grep -v "^${rel}\.[a-z]*:" || true)"
 printf '%s\n' "$call_sites" | grep -v '^$' | strip_root | prefix "" || true
 # A component nothing renders is dead code: delete it instead of converting it. Connectors are
@@ -228,15 +293,18 @@ if [[ -n "$class_name" ]]; then
 fi
 
 hr "modifyClass targets (core, bundled plugins, target repo)"
-patches="$(search "modifyClass\(\s*[\"'\`]component:${resolver_name}[\"'\`]" ${src_dirs[@]+"${src_dirs[@]}"})" || exit $?
+patches="$(search "modifyClass\(\s*[\"'\`]component:(${resolver_alt})[\"'\`]" ${src_dirs[@]+"${src_dirs[@]}"})" || exit $?
 printf '%s\n' "$patches" | grep -v '^$' | strip_root | prefix "" || true
 
 if [[ ${#external_dirs[@]} -gt 0 ]]; then
   hr "external checkouts under $all_the (flag, do not edit; single pass, about ten seconds)"
-  ext_re="modifyClass\(\s*[\"'\`]component:${resolver_name}[\"'\`]|\{\{component \"${resolver_name}\""
+  ext_re="modifyClass\(\s*[\"'\`]component:(${resolver_alt})[\"'\`]|\{\{component \"(${resolver_alt})\""
   [[ "$kind" == "core" || "$kind" == "plugin" ]] && ext_re="${ext_re}|\"${import_path}(\.g?[jt]s)?\""
+  [[ -n "$alias_alt" ]] && ext_re="${ext_re}|\"(${alias_alt})(\.g?[jt]s)?\"|\{\{(${alias_resolver_alt:-$resolver_name})[ }]"
   [[ -n "$class_name" ]] && ext_re="${ext_re}|<${class_name}([^A-Za-z0-9_]|\$)|extends ${class_name}([^A-Za-z0-9_]|\$)|${class_name}\.extend\("
   external_hits="$(search "$ext_re" "${external_dirs[@]}")" || exit $?
+  alias_hits="$(alias_usages "${external_dirs[@]}")" || exit $?
+  external_hits="$(printf '%s\n%s\n' "$external_hits" "$alias_hits" | merge_hits)" || exit $?
   printf '%s\n' "$external_hits" | grep -v -e '^$' -e "^$file:" | strip_root | prefix "" || true
 else
   hr "external checkouts not found at $all_the (set ALL_THE_DIR to override)"

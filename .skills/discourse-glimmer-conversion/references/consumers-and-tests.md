@@ -3,12 +3,14 @@
 ## Discovery
 
 Use `scripts/analyze.sh` as an index. Verify imports, angle-bracket and curly invocations,
-subclasses, and `component:<name>` registry or `modifyClass` lookups. Check aliases,
-component maps, and `curryComponent` when an import leads to an indirect caller. Scan
-bundled plugins and the available external checkouts. Themes can override a core resolver
-name with a non-colocated `templates/components/*.hbs` backed by a classic class
-(`instance-initializers/component-templates.js`, `8f52b81efa7`). Keep the module path and
-resolver name stable.
+subclasses, and `component:<name>` registry or `modifyClass` lookups. It also follows
+core's loader shims: external code still imports a moved component by its old path
+(`discourse/components/save-controls` as `SaveControls`) and old resolver name. Check
+other aliases, component maps, and `curryComponent` when an import leads to an indirect
+caller. Scan bundled plugins and the available external checkouts. Themes can override a
+core resolver name with a non-colocated `templates/components/*.hbs` backed by a classic
+class (`instance-initializers/component-templates.js`, `8f52b81efa7`). Keep the module
+path and resolver name stable.
 
 Inspect functions that receive the component instance. For example,
 `getTopicFooterButtons(this)` gives plugin callbacks the component as their receiver and
