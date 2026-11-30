@@ -21,6 +21,8 @@ import TopicControl from "discourse/components/setting-field/topic";
 
 const REGISTRY = {};
 
+export const CUSTOM_CONTROL = { type: "custom" };
+
 export function registerSettingFieldType(type, entry) {
   REGISTRY[type] = entry;
 }
@@ -59,8 +61,6 @@ function typeKeyFor({ type, subtype, list_type }) {
 
   return "default";
 }
-
-export const CUSTOM_CONTROL = { type: "custom" };
 
 registerSettingFieldType("default", { type: "input" });
 registerSettingFieldType("textarea", {

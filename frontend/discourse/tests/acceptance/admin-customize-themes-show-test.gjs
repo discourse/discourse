@@ -456,7 +456,7 @@ acceptance(
       await click(".customize-show-schema__back");
 
       assert.dom(".theme-translation textarea").hasValue("Unsaved greeting");
-      assert.dom(".theme-translation .setting-controls .ok").exists();
+      assert.dom(".theme-translation .setting-controls .btn-success").exists();
     });
 
     test("a delayed response cannot populate another theme after navigation", async function (assert) {
