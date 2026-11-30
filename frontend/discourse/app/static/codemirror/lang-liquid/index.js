@@ -26,34 +26,38 @@ function liquidTagAt(state, pos, side) {
   return null;
 }
 
-// Each line of `{% liquid %}` is a statement, which `#` comments out. The
-// lines with the tag's own delimiters break if commented on their own, so
-// they are only commented along with the whole tag, as a block.
-export const liquidStatementComments = Prec.highest(
-  EditorState.languageData.of((state, pos, side) => {
-    const tag = liquidTagAt(state, pos, side);
-    if (!tag) {
-      return [];
-    }
+// Each line of `{% liquid %}` is a statement, which `#` comments out where the
+// renderer accepts that tag. The lines with the tag's own delimiters break if
+// commented on their own, so they are only commented along with the whole
+// tag, as a block.
+export function liquidStatementComments(lineComments) {
+  return Prec.highest(
+    EditorState.languageData.of((state, pos, side) => {
+      const tag = liquidTagAt(state, pos, side);
+      if (!tag) {
+        return [];
+      }
 
-    const { doc } = state;
-    const first = doc.lineAt(tag.from).number;
-    const last = doc.lineAt(tag.to).number;
-    const range = state.selection.ranges.find(
-      ({ from, to }) => doc.lineAt(from).from <= pos && pos <= doc.lineAt(to).to
-    ) ?? { from: pos, to: pos };
-    const start = doc.lineAt(range.from).number;
-    const end = doc.lineAt(range.to).number;
+      const { doc } = state;
+      const first = doc.lineAt(tag.from).number;
+      const last = doc.lineAt(tag.to).number;
+      const range = state.selection.ranges.find(
+        ({ from, to }) =>
+          doc.lineAt(from).from <= pos && pos <= doc.lineAt(to).to
+      ) ?? { from: pos, to: pos };
+      const start = doc.lineAt(range.from).number;
+      const end = doc.lineAt(range.to).number;
 
-    if (start <= first && end >= last) {
-      return [];
-    }
-    if (start > first && end < last) {
-      return [{ commentTokens: { line: "#" } }];
-    }
-    return [{ commentTokens: {} }];
-  })
-);
+      if (start <= first && end >= last) {
+        return [];
+      }
+      if (start > first && end < last && lineComments) {
+        return [{ commentTokens: { line: "#" } }];
+      }
+      return [{ commentTokens: {} }];
+    })
+  );
+}
 
 // The parser doesn't read whitespace control, so it sees each trim dash as a
 // space. Swapping one character for one keeps every offset in the document.

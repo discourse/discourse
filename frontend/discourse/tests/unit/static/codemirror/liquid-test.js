@@ -475,8 +475,8 @@ module("Unit | Static | CodeMirror | liquid", function () {
   });
 
   test("comments out a line as Liquid", function (assert) {
-    const toggled = (doc, line, base, lastLine = line) => {
-      const view = editor(doc, liquidLanguage({}, { base }));
+    const toggled = (doc, line, base, lastLine = line, options = {}) => {
+      const view = editor(doc, liquidLanguage({}, { base, ...options }));
       view.dispatch({
         selection: {
           anchor: view.state.doc.line(line).from,
@@ -527,6 +527,11 @@ module("Unit | Static | CodeMirror | liquid", function () {
       toggled(liquidTag, 2, "html", 3),
       liquidTag,
       "nor a statement selected with it"
+    );
+    assert.strictEqual(
+      toggled(liquidTag, 2, "html", 2, { tags: ["liquid", "assign"] }),
+      liquidTag,
+      "nor a statement where the renderer has no # tag"
     );
     assert.strictEqual(
       toggled(liquidTag, 1, "html", 3),

@@ -93,6 +93,7 @@ module DiscourseWorkflows
       set_from_option
       resets
       signature_parameters
+      tags
       value_property
     ].freeze
 

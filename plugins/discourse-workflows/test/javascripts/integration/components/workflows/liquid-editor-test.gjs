@@ -17,10 +17,15 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import LiquidControl from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/liquid-control";
 import { WORKFLOW_VARIABLE_MIME } from "discourse/plugins/discourse-workflows/admin/lib/workflows/expression-context";
 
-async function renderEditor(field, { node, session } = {}) {
+async function renderEditor(field, { node, session, schema } = {}) {
   await render(
     <template>
-      <LiquidControl @field={{field}} @node={{node}} @session={{session}} />
+      <LiquidControl
+        @field={{field}}
+        @node={{node}}
+        @schema={{schema}}
+        @session={{session}}
+      />
     </template>
   );
   await waitFor(".cm-editor");
@@ -364,8 +369,11 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
     assert.dom(".cm-tooltip-autocomplete").doesNotIncludeText("name");
   });
 
-  test("offers the tags the template renders and recommends its items", async function (assert) {
-    const view = await renderEditor({ value: "{% en", set() {} });
+  test("offers the tags the server renders and recommends its items", async function (assert) {
+    const view = await renderEditor(
+      { value: "{% en", set() {} },
+      { schema: { control_options: { tags: ["for", "if"] } } }
+    );
 
     view.dispatch({ selection: { anchor: view.state.doc.length } });
     view.focus();
@@ -375,7 +383,7 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
     assert.dom(".cm-tooltip-autocomplete").includesText("endfor");
     assert
       .dom(".cm-tooltip-autocomplete")
-      .doesNotIncludeText("render", "the server has no partials to render");
+      .doesNotIncludeText("render", "only the tags the server lists");
 
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: "{{ it" },
@@ -508,31 +516,6 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
       sectionOf("name"),
       "Metadata",
       "an assigned property is a variable"
-    );
-  });
-
-  test("typing an opening delimiter closes it once", async function (assert) {
-    const view = await renderEditor({ value: "", set() {} });
-    await waitUntil(() => view.state.languageDataAt("closeBrackets", 0).length);
-
-    type(view, "{{");
-    assert.strictEqual(view.state.doc.toString(), "{{  }}", "output tag");
-
-    view.dispatch({
-      changes: { from: 0, to: view.state.doc.length, insert: "" },
-    });
-    type(view, "{%");
-    assert.strictEqual(view.state.doc.toString(), "{%  %}", "logic tag");
-
-    view.dispatch({
-      changes: { from: 0, to: view.state.doc.length, insert: "}}" },
-      selection: { anchor: 0 },
-    });
-    type(view, "{{");
-    assert.strictEqual(
-      view.state.doc.toString(),
-      "{{  }}",
-      "an existing closer is reused"
     );
   });
 

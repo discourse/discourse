@@ -126,8 +126,9 @@ export function liquidDropContext(state, pos, cmLanguage) {
     });
   }
 
-  // A prior write may replace a renderer collection or an active loop alias.
-  // Decline that context instead of evaluating assignments or capture bodies.
+  // A prior write replaces a renderer collection. One to a loop alias leaves
+  // the loop's binding in place, but the template then reads as if it changed.
+  // Both are declined rather than evaluated.
   const protectedNames = new Set([
     "items",
     "inputs",

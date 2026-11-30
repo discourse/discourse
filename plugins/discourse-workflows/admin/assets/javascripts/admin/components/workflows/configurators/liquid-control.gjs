@@ -15,7 +15,6 @@ import {
 import {
   buildLiquidScope,
   describeScopePath,
-  TEMPLATE_TAGS,
 } from "../../../lib/workflows/liquid-context.js";
 import { buildLiquidDragDrop } from "../../../lib/workflows/liquid-extensions/drag-drop.js";
 import {
@@ -85,7 +84,7 @@ export default class LiquidControl extends Component {
       };
       this.languageOptions = {
         base: "text",
-        tags: TEMPLATE_TAGS,
+        tags: this.args.schema?.control_options?.tags,
         // Read per completion: the mode is a sibling field.
         scope: () =>
           buildLiquidScope({
