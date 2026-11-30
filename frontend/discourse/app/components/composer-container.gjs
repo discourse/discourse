@@ -319,7 +319,7 @@ export default class ComposerContainer extends Component {
           <ComposerMessages
             @addLinkLookup={{this.composer.addLinkLookup}}
             @composer={{this.composer.model}}
-            @messageCount={{this.composer.messageCount}}
+            @setMessageCount={{fn (mut this.composer.messageCount)}}
           />
         {{/unless}}
 
@@ -790,7 +790,7 @@ export default class ComposerContainer extends Component {
 
           <div class="draft-text">
             {{#if this.composer.model.topic}}
-              {{dIcon "share"}}
+              {{dIcon "reply"}}
               {{trustHTML this.composer.draftTitle}}
             {{else}}
               {{i18n "composer.saved_draft"}}

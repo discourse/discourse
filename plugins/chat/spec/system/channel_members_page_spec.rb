@@ -9,7 +9,7 @@ RSpec.describe "Channel - Info - Members page" do
   before do
     SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
     SiteSetting.direct_message_enabled_groups = Group::AUTO_GROUPS[:everyone]
-    chat_system_bootstrap
+    chat_system_bootstrap(current_user)
     sign_in(current_user)
   end
 
@@ -33,33 +33,36 @@ RSpec.describe "Channel - Info - Members page" do
     end
 
     context "with members" do
+      fab!(:cat) { Fabricate(:user, username: "cat") }
+
       before do
         channel_1.add(current_user)
-        channel_1.add(Fabricate(:user, username: "cat"))
-        98.times { channel_1.add(Fabricate(:user)) }
-        Jobs.run_immediately!
-        channel_1.update!(user_count_stale: true)
-        Jobs::Chat::UpdateChannelUserCount.new.execute(chat_channel_id: channel_1.id)
+        channel_1.add(cat)
       end
 
       it "loads more members on scroll" do
-        chat_page.visit_channel_members(channel_1)
+        19.times { channel_1.add(Fabricate(:user)) }
+        Jobs::Chat::UpdateChannelUserCount.new.execute(chat_channel_id: channel_1.id)
 
-        expect(page).to have_css("li.c-channel-members__list-item", minimum: 20)
-        initial_count = page.all("li.c-channel-members__list-item").count
+        # short enough that the first page overflows and doesn't trigger a fill load
+        resize_window(height: 600) do
+          chat_page.visit_channel_members(channel_1)
 
-        page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+          expect(page).to have_css("li.c-channel-members__list-item", count: 20)
 
-        expect(page).to have_css("li.c-channel-members__list-item", minimum: initial_count + 1)
+          page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
+
+          expect(page).to have_css("li.c-channel-members__list-item", count: 21)
+        end
       end
 
-      context "with filter" do
-        it "filters members" do
-          chat_page.visit_channel_members(channel_1)
-          find(".c-channel-members__filter").fill_in(with: "cat")
+      it "filters members" do
+        chat_page.visit_channel_members(channel_1)
+        expect(page).to have_selector(".c-channel-members__list-item", count: 2)
+        find(".c-channel-members__filter").fill_in(with: "cat")
 
-          expect(page).to have_selector(".c-channel-members__list-item", count: 1, text: "cat")
-        end
+        expect(page).to have_selector(".c-channel-members__list-item", count: 1)
+        expect(page).to have_selector(".c-channel-members__list-item", text: "cat")
       end
 
       context "with user status" do
@@ -156,7 +159,6 @@ RSpec.describe "Channel - Info - Members page" do
     it "hides add member option when group chats are disabled for members" do
       SiteSetting.chat_max_direct_message_users = 1
 
-      visit("/")
       chat_page.visit_channel_members(channel_1)
 
       expect(chat_page).to have_no_add_member_button
@@ -166,7 +168,6 @@ RSpec.describe "Channel - Info - Members page" do
       SiteSetting.chat_max_direct_message_users = 1
       current_user.update!(admin: true)
 
-      visit("/")
       chat_page.visit_channel_members(channel_1)
 
       expect(chat_page).to have_add_member_button
@@ -175,8 +176,9 @@ RSpec.describe "Channel - Info - Members page" do
 
   describe "removing members" do
     fab!(:current_user, :admin)
+    fab!(:extra_member, :user)
 
-    before { channel_1.add(Fabricate(:user)) }
+    before { channel_1.add(extra_member) }
 
     context "when the channel is a category channel" do
       it "allows removing members" do
@@ -204,11 +206,12 @@ RSpec.describe "Channel - Info - Members page" do
     end
 
     context "when the channel is a one-on-one DM" do
+      fab!(:other_participant, :user)
       fab!(:channel_1) do
         Fabricate(
           :direct_message_channel,
           slug: "test-channel",
-          users: [current_user, Fabricate(:user)],
+          users: [current_user, other_participant],
           group: false,
         )
       end
@@ -216,6 +219,10 @@ RSpec.describe "Channel - Info - Members page" do
       it "does not allow removing members" do
         chat_page.visit_channel_members(channel_1)
 
+        expect(chat_page).to have_css(
+          ".c-channel-members__list-item",
+          text: other_participant.username,
+        )
         expect(chat_page).to have_no_css(".c-channel-members__list-item .remove-member")
       end
     end

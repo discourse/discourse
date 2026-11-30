@@ -937,6 +937,11 @@ class Plugin::Instance
     seed_data[key] = value
   end
 
+  # The callback receives the first admin after moderation has been granted.
+  def register_first_admin_bootstrap(&block)
+    DiscoursePluginRegistry.register_first_admin_bootstrap(block, self)
+  end
+
   def register_seed_path_builder(&block)
     DiscoursePluginRegistry.register_seed_path_builder(&block)
   end
@@ -1193,7 +1198,8 @@ class Plugin::Instance
   end
 
   # Register a primitive exposed through Discourse's MCP server. Registered
-  # primitives remain disabled until an admin enables them.
+  # primitives remain disabled until an admin enables them, unless they pass
+  # `default_enabled: true`, which enables them on new sites.
   def register_mcp_tool(identifier, **attributes)
     register_mcp_primitive(:tool, identifier, **attributes)
   end

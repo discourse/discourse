@@ -177,6 +177,8 @@ theme.color_scheme_id = 5;
 theme.dark_color_scheme_id = null;
 // The translations panel stores what it loads.
 theme.translations = [{ key: "greeting", value: "Hello", default: "Hello" }];
+expectTypeOf(theme.translations_locale).toEqualTypeOf<string | undefined>();
+theme.translations_locale = "en";
 
 /* Subclassing, schema-route values and partial payloads. */
 
@@ -191,15 +193,9 @@ expectTypeOf(themeSiteSetting.value).toEqualTypeOf<string>();
 expectTypeOf(setting.value).not.toBeAny();
 setting.value = { sections: [{ visible: true, id: 1 }] };
 setting.overridden = false;
-setting.computedValueProperty = "value";
-setting.computedNameProperty = null;
-expectTypeOf<SiteSetting["computedNameProperty"]>().toEqualTypeOf<
-  string | null
->();
 setting.validValues = ["one", { name: "Two", value: 2 }];
 expectTypeOf(setting.validValues).not.toBeAny();
 setting.allowsNone = "admin.settings.none";
-setting.anyValue = true;
 expectTypeOf(setting.buffered.get("value")).toEqualTypeOf<
   SiteSetting["value"]
 >();

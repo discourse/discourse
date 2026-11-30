@@ -298,20 +298,18 @@ RSpec.describe Reviewable, type: :model do
         expect(Reviewable.list_for(user, status: :pending)).to eq([reviewable])
       end
 
-      it "works with the reviewable by group" do
+      it "lists a reviewable once for a member of multiple category moderation groups" do
         SiteSetting.enable_category_group_moderation = true
-        group = Fabricate(:group)
-        category = Fabricate(:category)
-        Fabricate(:category_moderation_group, category:, group:)
-        reviewable.category_id = category.id
-        reviewable.save!
+        groups = Fabricate.times(2, :group)
+        category = Fabricate(:category, moderating_groups: groups)
+        reviewable.update!(category:)
 
         expect(Reviewable.list_for(user, status: :pending)).to be_empty
-        gu = GroupUser.create!(group_id: group.id, user_id: user.id)
+        groups.each { |group| group.add(user) }
         expect(Reviewable.list_for(user, status: :pending)).to eq([reviewable])
 
         # Admins can review everything
-        gu.destroy
+        groups.each { |group| group.remove(user) }
         user.update_columns(moderator: false, admin: true)
         expect(Reviewable.list_for(user, status: :pending)).to eq([reviewable])
       end
@@ -808,6 +806,7 @@ RSpec.describe Reviewable, type: :model do
           created_post_id: perform_result.created_post.id,
           created_post_topic_id: perform_result.created_post_topic.id,
           remove_reviewable_ids: [reviewable.id],
+          reviewable_id: reviewable.id,
           version: 1,
           reviewable_count: 0,
           unseen_reviewable_count: 0,
@@ -835,6 +834,7 @@ RSpec.describe Reviewable, type: :model do
         {
           success: true,
           remove_reviewable_ids: [reviewable.id],
+          reviewable_id: reviewable.id,
           version: 1,
           reviewable_count: 0,
           unseen_reviewable_count: 0,
@@ -947,6 +947,17 @@ RSpec.describe Reviewable, type: :model do
       self_flag = PostActionCreator.spam(user, user_post).reviewable
       self_flag.perform(Discourse.system_user, :agree_and_keep)
       expect(user.user_stat.reload.flags_agreed).to eq(0)
+    end
+
+    it "counts a flag when the deleted post no longer identifies its author" do
+      user_post = Fabricate(:post, user: user)
+      flag = PostActionCreator.spam(user, user_post).reviewable
+      user_post.trash!
+      user_post.update_column(:user_id, nil)
+
+      described_class.find(flag.id).perform(Discourse.system_user, :ignore_and_do_nothing)
+
+      expect(user.user_stat.reload.flags_ignored).to eq(1)
     end
   end
 
@@ -1080,7 +1091,13 @@ RSpec.describe Reviewable, type: :model do
   end
 
   describe "custom filters" do
-    after { Reviewable.clear_custom_filters! }
+    around do |example|
+      registered_filters = Reviewable.custom_filters.dup
+      example.run
+    ensure
+      Reviewable.clear_custom_filters!
+      Reviewable.custom_filters.concat(registered_filters)
+    end
 
     it "correctly add a new filter" do
       custom_filter = [:assigned_to, Proc.new { |results, value| results }]
@@ -1238,7 +1255,7 @@ RSpec.describe Reviewable, type: :model do
       ).to eq(%w[reject_post revise_and_reject_post])
     end
 
-    it "offers the rejection as \"Yes\" before the approval as \"No\" with consistent answers" do
+    it "offers Deny post before Approve post with consistent answers" do
       SiteSetting.review_queue_consistent_answers = true
 
       actions = reviewable.actions_for(user.guardian)
@@ -1246,9 +1263,9 @@ RSpec.describe Reviewable, type: :model do
       expect(actions.bundles.map(&:id)).to eq(
         ["#{reviewable.id}-reject-post", "#{reviewable.id}-approve_post"],
       )
-      expect(actions.bundles.first.label).to eq("reviewables.actions.answer_yes.title")
+      expect(actions.bundles.first.label).to eq("reviewables.actions.deny_post.title")
       expect(actions.bundles.last.actions.map(&:label)).to eq(
-        ["reviewables.actions.answer_no.title"],
+        ["reviewables.actions.approve_post.action_title"],
       )
     end
 

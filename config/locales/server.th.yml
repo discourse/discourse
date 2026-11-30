@@ -19,7 +19,7 @@ th:
     errors:
       topic_not_found: "ไม่พบกระทู้"
     oauth:
-      deny: "ปฏิเสธ"
+      cancel: "ยกเลิก"
   llms_txt:
     sections:
       optional: "ทางเลือก"
@@ -200,6 +200,9 @@ th:
     unknown: "ไม่ทราบ"
     traffic_types:
       anonymous: "ไม่ระบุชื่อ"
+  activation:
+    admin_confirm:
+      cancel: "ยกเลิก"
   reviewable_score_types:
     needs_approval:
       title: "ต้องการอนุมัติ"
@@ -234,7 +237,6 @@ th:
     otp_confirmation:
       confirm_title: ดำเนินการต่อไปยัง %{site_name}
       logging_in_as: กำลังเข้าสู่ระบบด้วย %{username}
-      confirm_button: เสร็จสิ้นการเข้าสู่ระบบ
     device:
       continue: "ดำเนินการต่อ"
   reports:
@@ -378,6 +380,8 @@ th:
   site_settings:
     disabled: "ปิดใช้งานแล้ว"
     dark_mode_none: "ไม่มี"
+    keywords:
+      company_url: "เว็บไซต์"
   search:
     within_post: "#%{post_number} ด้วย %{username}"
     types:
@@ -629,6 +633,10 @@ th:
       medium: "ปานกลาง"
       high: "สูง"
     actions:
+      answer_yes:
+        title: "ใช่"
+      answer_no:
+        title: "ไม่ใช่"
       agree:
         title: "ใช่"
       delete:
@@ -646,6 +654,8 @@ th:
         title: "ใช่"
       approve_post:
         title: "ใช่"
+      deny_and_delete_post:
+        complete: "โพสต์ถูกลบ."
       approve_post_closed:
         title: "ใช่"
       reject_post_bundle:

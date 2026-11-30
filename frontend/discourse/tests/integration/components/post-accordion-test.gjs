@@ -1,5 +1,8 @@
-import { click, render, waitFor } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import { click, find, render, rerender, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import DPostAccordion from "discourse/ui-kit/d-post-accordion";
@@ -31,6 +34,100 @@ module("Integration | Component | DPostAccordion", function (hooks) {
       created_at: "2024-01-02T00:00:00Z",
     },
   ];
+
+  test("preserves expansion for the same posts and resets it when the ordered IDs change", async function (assert) {
+    const currentPosts = tracked(posts);
+    const item = ".d-post-accordion-item";
+    const first = `${item}[data-post='2']`;
+    const second = `${item}[data-post='3']`;
+
+    await render(
+      <template><DPostAccordion @posts={{currentPosts.value}} /></template>
+    );
+
+    await click(`${first} .d-post-accordion-item__toggle`);
+    assert
+      .dom(first)
+      .doesNotHaveAttribute("data-expanded", "first post is collapsed");
+
+    currentPosts.value = [
+      {
+        ...posts[0],
+        name: "Updated user",
+        username: "updated-user",
+        cooked: "<p>Updated excerpt</p>",
+      },
+      { ...posts[1] },
+    ];
+    await rerender();
+    assert
+      .dom(first)
+      .doesNotHaveAttribute(
+        "data-expanded",
+        "a new payload does not expand the post"
+      );
+    assert
+      .dom(first)
+      .hasAttribute("data-username", "updated-user", "metadata still updates");
+    await click(`${first} .d-post-accordion-item__toggle`);
+    assert
+      .dom(`${first} .d-post-accordion-item__content`)
+      .hasText("Updated excerpt", "content still updates");
+
+    currentPosts.value = [...currentPosts.value].reverse();
+    await rerender();
+    assert
+      .dom(second)
+      .hasAttribute(
+        "data-expanded",
+        "",
+        "the new first post expands after reordering"
+      );
+    assert
+      .dom(first)
+      .doesNotHaveAttribute("data-expanded", "the former first post collapses");
+
+    currentPosts.value = [currentPosts.value[1]];
+    await rerender();
+    assert
+      .dom(first)
+      .hasAttribute(
+        "data-expanded",
+        "",
+        "the remaining post expands when the first post is removed"
+      );
+
+    await click(`${first} .d-post-accordion-item__toggle`);
+    currentPosts.value = [...currentPosts.value, posts[1]];
+    await rerender();
+    assert
+      .dom(first)
+      .hasAttribute(
+        "data-expanded",
+        "",
+        "adding a post restores default expansion"
+      );
+    assert
+      .dom(second)
+      .doesNotHaveAttribute("data-expanded", "the added post starts collapsed");
+
+    await click(`${first} .d-post-accordion-item__toggle`);
+    currentPosts.value = [];
+    await rerender();
+    assert
+      .dom(item)
+      .doesNotExist("no posts are rendered when the list is empty");
+
+    currentPosts.value = posts;
+    await rerender();
+    assert
+      .dom(first)
+      .hasAttribute(
+        "data-expanded",
+        "",
+        "default expansion also resets after an empty list"
+      );
+  });
 
   test("renders posts with default metadata section", async function (assert) {
     await render(<template><DPostAccordion @posts={{posts}} /></template>);
@@ -218,6 +315,56 @@ module("Integration | Component | DPostAccordion", function (hooks) {
       .hasAttribute("data-overflowing", "true");
   });
 
+  test("remeasures overflow when a same-ID excerpt grows in a capped box", async function (assert) {
+    const shortPost = {
+      ...posts[0],
+      cooked: '<div style="height: 48px">Short</div>',
+    };
+    const currentPosts = tracked([shortPost]);
+    const item = ".d-post-accordion-item";
+    const excerpt = ".d-post-accordion-item__content";
+
+    await render(
+      <template>
+        {{! This cap makes the content height change without a box resize. }}
+        {{! eslint-disable ember/template-no-forbidden-elements }}
+        <style>
+          .fixed-excerpt .d-post-accordion-item__content {
+            box-sizing: border-box;
+            padding: 0;
+            max-height: 48px;
+          }
+        </style>
+        {{! eslint-enable ember/template-no-forbidden-elements }}
+        <DPostAccordion class="fixed-excerpt" @posts={{currentPosts.value}} />
+      </template>
+    );
+    await waitFor(`${item}[data-overflowing='false']`);
+    assert.strictEqual(
+      find(excerpt).clientHeight,
+      48,
+      "the short excerpt fits the cap"
+    );
+
+    currentPosts.value = [
+      { ...shortPost, cooked: '<div style="height: 96px">Long</div>' },
+    ];
+    await rerender();
+    await waitFor(`${item}[data-overflowing='true']`);
+    assert.strictEqual(
+      find(excerpt).clientHeight,
+      48,
+      "the capped box did not grow"
+    );
+    assert
+      .dom(item)
+      .hasAttribute(
+        "data-overflowing",
+        "true",
+        "the longer excerpt gets a fade"
+      );
+  });
+
   test("post is not truncated if shorter than linesDisplayed", async function (assert) {
     await render(
       <template>
@@ -230,5 +377,49 @@ module("Integration | Component | DPostAccordion", function (hooks) {
     assert
       .dom(".d-post-accordion-item")
       .hasAttribute("data-overflowing", "false");
+  });
+
+  test("@defaultExpanded can expand every post or none", async function (assert) {
+    await render(
+      <template>
+        <div class="all">
+          <DPostAccordion @defaultExpanded="all" @posts={{posts}} />
+        </div>
+        <div class="none">
+          <DPostAccordion @defaultExpanded="none" @posts={{posts}} />
+        </div>
+      </template>
+    );
+
+    assert
+      .dom(".all .d-post-accordion-item[data-expanded]")
+      .exists({ count: 2 }, "all expands every post");
+    assert
+      .dom(".none .d-post-accordion-item[data-expanded]")
+      .doesNotExist("none collapses every post");
+  });
+
+  test("clicking the header toggles the post", async function (assert) {
+    await render(<template><DPostAccordion @posts={{posts}} /></template>);
+
+    const secondItem = ":nth-child(2 of .d-post-accordion-item)";
+    await click(`${secondItem} .d-post-accordion-item__controls`);
+
+    assert.dom(secondItem).hasAttribute("data-expanded");
+  });
+
+  test("clicking the header of a post without content opens the post", async function (assert) {
+    const routeTo = sinon.stub(DiscourseURL, "routeTo");
+    const postsWithoutContent = [{ ...posts[0], cooked: null }];
+
+    await render(
+      <template><DPostAccordion @posts={{postsWithoutContent}} /></template>
+    );
+    await click(".d-post-accordion-item__metadata .dot-separator");
+
+    assert.true(
+      routeTo.calledOnceWith(posts[0].url),
+      "the header routes to the post"
+    );
   });
 });

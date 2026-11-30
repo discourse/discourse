@@ -579,6 +579,19 @@ RSpec.describe Live::RoomsController do
         user.reload
         expect(user.user_status).to be_nil
       end
+
+      it "hides the public room name when live_allowed_groups excludes anonymous users on a public site" do
+        SiteSetting.login_required = false
+        SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+        sign_in(user)
+
+        post "/live/rooms/#{room.id}/join.json"
+
+        user.reload
+        expect(user.user_status.emoji).to eq("studio_microphone")
+        expect(user.user_status.description).to eq("In a live room")
+        expect(user.user_status.description).not_to include(room.name)
+      end
     end
   end
 
@@ -1371,6 +1384,31 @@ RSpec.describe Live::RoomsController do
       expect(response.parsed_body["room"]["max_quality_profile"]).to eq("high")
     end
 
+    it "kicks participants who no longer qualify when the room is made private" do
+      resuming_user = Fabricate(:user)
+      room.update!(creator: room_owner)
+      room.room_memberships.create!(user: other_participant)
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::ParticipantTracker.add(room.id, resuming_user.id)
+      Live::ParticipantTracker.update_metadata(room.id, resuming_user.id, { role: "participant" })
+      Live::ParticipantTracker.create_participant_session!(room.id, resuming_user.id)
+      Live::ParticipantTracker.expire_presence(room.id, resuming_user.id)
+      sign_in(room_owner)
+
+      messages =
+        MessageBus.track_publish(Live.room_channel(room.id)) do
+          put "/live/rooms/#{room.id}.json", params: { room: { public: false } }
+        end
+
+      expect(response.status).to eq(200)
+      expect(
+        messages.select { |m| m.data[:type] == "kicked" }.flat_map(&:user_ids),
+      ).to contain_exactly(user.id, resuming_user.id)
+      expect(Live::ParticipantTracker.user_ids(room.id)).to contain_exactly(other_participant.id)
+      expect(Live::ParticipantTracker.participant_session?(room.id, resuming_user.id)).to eq(false)
+    end
+
     it "clears the room-level quality cap when set to site_default" do
       private_room.update!(max_quality_profile: Live::Room::QUALITY_PROFILES["standard"])
       sign_in(room_owner)
@@ -1384,6 +1422,30 @@ RSpec.describe Live::RoomsController do
 
       expect(response.status).to eq(200)
       expect(private_room.reload.max_quality_profile).to be_nil
+    end
+
+    it "downgrades remaining members' live and AFK statuses when a public room becomes private" do
+      SiteSetting.enable_user_status = true
+      SiteSetting.live_auto_status_enabled = true
+      room.update!(creator: room_owner)
+      room.room_memberships.create!(user: user)
+      room.room_memberships.create!(user: other_participant)
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::UserStatusManager.set_live_status(user, room)
+      Live::UserStatusManager.set_live_status(other_participant, room)
+      Live::UserStatusManager.set_afk_status(other_participant, room)
+      sign_in(room_owner)
+
+      put "/live/rooms/#{room.id}.json", params: { room: { public: false } }
+
+      expect(response.status).to eq(200)
+      expect(user.reload.user_status.emoji).to eq("studio_microphone")
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+      expect(other_participant.reload.user_status.emoji).to eq("zzz")
+      expect(other_participant.user_status.description).to eq("AFK in a live room")
+      expect(other_participant.user_status.description).not_to include(room.name)
     end
   end
 
@@ -2258,6 +2320,30 @@ RSpec.describe Live::RoomsController do
     end
 
     describe "#chat_message" do
+      it "accepts attachments without text and returns the accepted message ID" do
+        SiteSetting.chat_allow_uploads = true
+        upload = Fabricate(:upload, user: user)
+        sign_in(user)
+        join_room!(user)
+
+        post "/live/rooms/#{room.id}/chat_message.json", params: { upload_ids: [upload.id] }
+
+        expect(response.status).to eq(200)
+        thread = Chat::Thread.find(response.parsed_body["thread_id"])
+        expect(response.parsed_body["message_id"]).to eq(thread.original_message_id)
+        expect(thread.original_message.uploads).to contain_exactly(upload)
+      end
+
+      it "rejects requests without content instead of creating an automatic opener" do
+        sign_in(user)
+        join_room!(user)
+
+        post "/live/rooms/#{room.id}/chat_message.json", params: { message: " " }
+
+        expect(response.status).to eq(422)
+        expect(channel.chat_messages).to be_empty
+      end
+
       it "requires authentication" do
         post "/live/rooms/#{room.id}/chat_message.json", params: { message: "hi" }
 

@@ -4,6 +4,15 @@
 module UserGuardian
   AVATAR_TYPES_WITH_UPLOAD = %w[uploaded custom gravatar current]
 
+  def can_update_bot_interactivity?(target_user)
+    is_admin? && target_user.bot? && !target_user.is_system_user?
+  end
+
+  # A shadow can enter a session only through its master's anonymous-mode exchange.
+  def can_issue_independent_credentials?
+    authenticated? && !user.anonymous_shadow?
+  end
+
   def can_edit_avatar?(target_user)
     can_edit?(target_user) && !SiteSetting.auth_overrides_avatar &&
       !SiteSetting.discourse_connect_overrides_avatar
@@ -203,6 +212,33 @@ module UserGuardian
     !SiteSetting.hide_user_profiles_from_public || !anonymous?
   end
 
+  def can_flag_profile?(target)
+    authenticated? && profile_reporting_available?(target) &&
+      (SiteSetting.allow_flagging_staff? || !target.staff?) &&
+      (can_use_standard_profile_flags? || SiteSetting.allow_all_users_to_flag_illegal_content?)
+  end
+
+  def can_remove_profile_content?(target)
+    target&.human? && can_moderate?(target) && (!target.staff? || is_admin?)
+  end
+
+  def can_report_profile_by_email?(target)
+    anonymous? && SiteSetting.allow_all_users_to_flag_illegal_content? &&
+      !SiteSetting.dsa_reporting_enabled? && profile_reporting_available?(target)
+  end
+
+  def can_submit_profile_dsa_notice?(target)
+    SiteSetting.dsa_reporting_enabled? && profile_reporting_available?(target)
+  end
+
+  def allowed_profile_flags
+    flags = Flag.enabled.applicable_to("UserProfile")
+    flags = flags.where.not(name_key: "illegal") if SiteSetting.dsa_reporting_enabled?
+    return flags if can_use_standard_profile_flags?
+    return flags.where(name_key: "illegal") if SiteSetting.allow_all_users_to_flag_illegal_content?
+    Flag.none
+  end
+
   def can_see_profile?(user)
     return false if user.blank?
     return false unless public_can_see_profiles?
@@ -225,6 +261,52 @@ module UserGuardian
     end
 
     !profile_hidden
+  end
+
+  # SQL counterpart of #can_see_profile? for filtering many users in one query.
+  # Must be kept in sync with #can_see_profile?. The returned condition is a
+  # self-contained parenthesized expression over the `users` table, so callers
+  # have to join that table and can embed the condition in a larger query.
+  def can_see_profile_sql
+    return "(1 = 1)" if is_staff?
+    return "(1 = 0)" unless public_can_see_profiles?
+
+    conditions = []
+
+    if SiteSetting.allow_users_to_hide_profile
+      not_hidden_sql = <<~SQL.squish
+        NOT EXISTS (
+          SELECT 1 FROM user_options
+          WHERE user_options.user_id = users.id AND user_options.hide_profile
+        )
+      SQL
+      conditions << not_hidden_sql
+    end
+
+    if SiteSetting.hide_new_user_profiles && !SiteSetting.invite_only &&
+         !SiteSetting.must_approve_users
+      staff_exempt = "users.admin OR users.moderator OR users.staged"
+
+      unless @user.has_trust_level?(TrustLevel[2])
+        enough_activity_sql = <<~SQL.squish
+          (#{staff_exempt} OR users.trust_level >= 2 OR EXISTS (
+            SELECT 1 FROM user_stats
+            WHERE user_stats.user_id = users.id AND user_stats.post_count > 0
+          ))
+        SQL
+        conditions << enough_activity_sql
+      end
+
+      unless @user.has_trust_level?(TrustLevel[1])
+        conditions << "(#{staff_exempt} OR users.trust_level >= 1)"
+      end
+    end
+
+    sql = conditions.map { |condition| "(#{condition})" }.join(" AND ")
+    sql = "1 = 1" if sql.blank?
+    sql = "(#{sql}) OR users.id = #{@user.id}" if authenticated?
+
+    "(#{sql})"
   end
 
   def can_see_user_actions?(user, action_types = [])
@@ -342,6 +424,16 @@ module UserGuardian
   end
 
   private
+
+  def profile_reporting_available?(target)
+    UpcomingChanges.enabled_for_user?(:flaggable_user_profiles, user) && !user&.anonymous? &&
+      !is_me?(target) && target.active? && target.human? && can_see_profile?(target)
+  end
+
+  def can_use_standard_profile_flags?
+    authenticated? && !@user.silenced? &&
+      @user.in_any_groups?(SiteSetting.flag_post_allowed_groups_map)
+  end
 
   def changed_theme_ids(current_ids, new_ids)
     new_ids = Array(new_ids).map(&:to_i)

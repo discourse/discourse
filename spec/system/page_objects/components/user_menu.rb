@@ -57,6 +57,10 @@ module PageObjects
         self
       end
 
+      def click_summary
+        find("#quick-access-profile .summary a").click
+      end
+
       def click_logout_button
         find("#quick-access-profile .logout .btn").click
         has_css?(".d-header .login-button")
@@ -65,6 +69,11 @@ module PageObjects
 
       def click_bookmark(bookmark)
         find("#quick-access-bookmarks .bookmark a[href='#{bookmark.bookmarkable.url}']").click
+        self
+      end
+
+      def click_topic_bookmark(topic)
+        find("#quick-access-bookmarks .bookmark a", text: topic.title).click
         self
       end
 

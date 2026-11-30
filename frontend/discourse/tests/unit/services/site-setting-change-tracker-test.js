@@ -35,6 +35,40 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     this.tracker = getOwner(this).lookup("service:site-setting-change-tracker");
   });
 
+  for (const [saved, pending, warns] of [
+    ["all", "fr", true],
+    ["fr|ja", "fr", true],
+    ["fr", "", true],
+    ["fr", "ja", true],
+    ["fr", "fr|ja", false],
+    ["fr", "all", false],
+    ["fr|ja", "ja|fr", false],
+    ["en|fr", "fr", false],
+    ["en", "", false],
+    ["", "ja", false],
+  ]) {
+    test(`language change from '${saved}' to '${pending}' ${warns ? "warns about fallback" : "needs no warning"}`, async function (assert) {
+      this.tracker.siteSettings.default_locale = "en";
+      this.tracker.siteSettings.available_locales = [
+        { value: "en" },
+        { value: "fr" },
+        { value: "ja" },
+      ];
+      const alert = sinon
+        .stub(this.tracker.dialog, "alert")
+        .callsFake(({ buttons }) => buttons[0].action());
+
+      assert.true(
+        await this.tracker.confirmChanges({
+          setting: "allowed_user_locales",
+          value: saved,
+          pendingValue: pending,
+        })
+      );
+      assert.strictEqual(alert.calledOnce, warns);
+    });
+  }
+
   test("save sends every dirty setting in one bulk update and commits on success", async function (assert) {
     let body;
     pretender.put("/admin/site_settings/bulk_update.json", (request) => {

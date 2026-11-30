@@ -590,6 +590,55 @@ describe DiscourseMcp::Tools do
   end
 
   describe DiscourseMcp::Tools::CreateTheme do
+    it "rejects upload references for inline code before creating a component" do
+      fields = [{ "name" => "party", "target" => "extra_js", "type" => "js", "upload_id" => 2 }]
+
+      expect do
+        described_class.call(
+          arguments: {
+            "name" => "Party component",
+            "component" => true,
+            "theme_fields" => fields,
+          },
+          request_context: request_context(admin),
+        )
+      end.to raise_error(
+        DiscourseMcp::ToolError,
+        I18n.t("mcp.errors.theme_inline_field_upload", name: "party"),
+      )
+      expect(Theme.where(name: "Party component")).not_to exist
+    end
+
+    it "creates an upload variable only when its upload exists" do
+      missing_upload_id = Upload.maximum(:id).to_i + 1
+      fields = [
+        {
+          "name" => "logo",
+          "target" => "common",
+          "type" => "theme_upload_var",
+          "upload_id" => missing_upload_id,
+        },
+      ]
+      arguments = { "name" => "Assets", "component" => true, "theme_fields" => fields }
+      expect do
+        described_class.call(arguments: arguments, request_context: request_context(admin))
+      end.to raise_error(DiscourseMcp::ToolError, I18n.t("mcp.errors.theme_field_upload_not_found"))
+
+      upload = Fabricate(:upload, user: admin)
+      fields.first["upload_id"] = upload.id
+      fields.first["value"] = "body { color: red; }"
+      expect do
+        described_class.call(arguments: arguments, request_context: request_context(admin))
+      end.to raise_error(DiscourseMcp::ToolError, I18n.t("mcp.errors.theme_field_source_conflict"))
+
+      fields.first.delete("value")
+      result = described_class.call(arguments: arguments, request_context: request_context(admin))
+
+      expect(result.dig(:structuredContent, :theme, :theme_fields)).to contain_exactly(
+        include(name: "logo", upload_id: upload.id),
+      )
+    end
+
     it "creates a theme with fields for an admin and rejects everyone else" do
       expect do
         described_class.call(
@@ -666,6 +715,28 @@ describe DiscourseMcp::Tools do
 
   describe DiscourseMcp::Tools::UpdateTheme do
     fab!(:theme) { Fabricate(:theme, user: admin) }
+
+    it "rejects missing source without modifying existing theme fields" do
+      theme.set_field(target: :common, name: "scss", value: "body { color: red; }")
+      theme.save!
+
+      expect do
+        described_class.call(
+          arguments: {
+            "theme_id" => theme.id,
+            "name" => "Should not persist",
+            "theme_fields" => [{ "name" => "scss", "target" => "common" }],
+          },
+          request_context: request_context(admin),
+        )
+      end.to raise_error(
+        DiscourseMcp::ToolError,
+        I18n.t("mcp.errors.theme_field_value_required", name: "scss"),
+      )
+
+      expect(theme.reload.name).not_to eq("Should not persist")
+      expect(theme.theme_fields.find_by(name: "scss").value).to eq("body { color: red; }")
+    end
 
     it "is admin-only" do
       expect do
@@ -906,6 +977,85 @@ describe DiscourseMcp::Tools do
       )
       expect(theme.reload).not_to be_default
       expect(SiteSetting.default_theme_id).not_to eq(theme.id)
+    end
+  end
+
+  describe "customizing the site during admin onboarding" do
+    fab!(:live_theme) { Fabricate(:theme, user: admin) }
+
+    before do
+      SiteSetting.enable_site_owner_onboarding = true
+      live_theme.set_default!
+    end
+
+    def run_tool(tool, arguments)
+      tool.call(arguments:, request_context: request_context(admin))
+    end
+
+    def customize_step_logged?
+      UserHistory.exists?(
+        action: UserHistory.actions[:admin_onboarding_step_completed],
+        subject: "select_theme",
+        acting_user_id: admin.id,
+      )
+    end
+
+    it "completes the step when the default theme gets a new palette" do
+      run_tool(
+        DiscourseMcp::Tools::UpdateTheme,
+        "theme_id" => live_theme.id,
+        "color_scheme_id" => Fabricate(:color_scheme).id,
+      )
+
+      expect(customize_step_logged?).to eq(true)
+    end
+
+    it "completes the step when a component of the default theme gets new code" do
+      component = Fabricate(:theme, user: admin, component: true)
+      live_theme.add_relative_theme!(:child, component)
+
+      run_tool(
+        DiscourseMcp::Tools::SetThemeCode,
+        "theme_id" => component.id,
+        "expected_code_revision" => DiscourseMcp::Tools::ThemeSupport.code_revision(component),
+        "css" => ".d-header { background: red; }",
+      )
+
+      expect(customize_step_logged?).to eq(true)
+    end
+
+    it "completes the step when a default theme setting changes" do
+      live_theme.set_field(target: :settings, name: "yaml", value: "accent: blue\n")
+      live_theme.save!
+
+      run_tool(
+        DiscourseMcp::Tools::UpdateThemeSetting,
+        "theme_id" => live_theme.id,
+        "name" => "accent",
+        "operation" => "set",
+        "value" => "red",
+      )
+
+      expect(customize_step_logged?).to eq(true)
+    end
+
+    it "completes the step when a new theme becomes the default" do
+      run_tool(DiscourseMcp::Tools::CreateTheme, "name" => "Brand", "default" => true)
+
+      expect(customize_step_logged?).to eq(true)
+    end
+
+    it "leaves the step open for themes visitors don't see" do
+      draft = Fabricate(:theme, user: admin)
+
+      run_tool(
+        DiscourseMcp::Tools::UpdateTheme,
+        "theme_id" => draft.id,
+        "color_scheme_id" => Fabricate(:color_scheme).id,
+      )
+      run_tool(DiscourseMcp::Tools::CreateTheme, "name" => "Another draft")
+
+      expect(customize_step_logged?).to eq(false)
     end
   end
 

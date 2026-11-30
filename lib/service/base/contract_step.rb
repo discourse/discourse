@@ -13,7 +13,11 @@ module Service
 
       def run_step
         contract =
-          class_name.new(**default_values.deep_merge(context[:params]), options: context[:options])
+          class_name.new(
+            params.to_hash,
+            options: context[:options],
+            model: (context[default_values_from] if default_values_from),
+          )
         context[contract_name] = contract
         if contract.invalid?
           context[result_key].fail(errors: contract.errors, parameters: contract.raw_attributes)
@@ -24,6 +28,8 @@ module Service
 
       private
 
+      def params = context[:params]
+
       def contract_name
         return :params if default?
         :"#{name}_contract"
@@ -31,12 +37,6 @@ module Service
 
       def default?
         name.to_sym == :default
-      end
-
-      def default_values
-        return {} unless default_values_from
-        model = context[default_values_from]
-        (model.try(:attributes) || model).with_indifferent_access
       end
     end
   end

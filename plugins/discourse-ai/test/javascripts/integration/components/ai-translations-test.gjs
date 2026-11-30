@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
 import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
@@ -87,7 +88,7 @@ module("Integration | Component | AiTranslations", function (hooks) {
     const values = {
       content_localization_supported_locales: "en|fr",
       content_localization_enabled: false,
-      allow_user_locale: true,
+      allowed_user_locales: "all",
       content_localization_language_switcher: "none",
       set_locale_from_param: false,
       content_localization_crawler_param: false,
@@ -115,6 +116,17 @@ module("Integration | Component | AiTranslations", function (hooks) {
         default: "",
       })
     );
+    const interfaceLocales = settings.find(
+      (setting) => setting.setting === "allowed_user_locales"
+    );
+    interfaceLocales.type = "list";
+    interfaceLocales.list_type = "locale";
+    interfaceLocales.allow_any = false;
+    interfaceLocales.valid_values = [
+      { name: "All languages", value: "all" },
+      { name: "English", value: "en" },
+      { name: "French", value: "fr" },
+    ];
     const scope = settings.find(
       (setting) => setting.setting === "ai_translation_category_scope"
     );
@@ -190,6 +202,7 @@ module("Integration | Component | AiTranslations", function (hooks) {
     let resolveFirstRequest;
     let detailRequestCount = 0;
     let translationEnabled = true;
+    const model = tracked(this.model);
 
     pretender.get(
       "/admin/plugins/discourse-ai/ai-translations/progress/post.json",
@@ -213,14 +226,16 @@ module("Integration | Component | AiTranslations", function (hooks) {
       return response({});
     });
     this.owner.lookup("service:router").refresh = () => {
-      this.set("model", {
-        ...this.model,
+      model.value = {
+        ...model.value,
         translation_enabled: translationEnabled,
         enabled: translationEnabled,
-      });
+      };
     };
 
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    await render(
+      <template><AiTranslations @model={{model.value}} /></template>
+    );
 
     find(
       ".ai-translation-model-progress-overview-card[data-target-type='post']"
@@ -470,19 +485,22 @@ module("Integration | Component | AiTranslations", function (hooks) {
   });
 
   test("toggling generation preserves unsaved form edits across model replacement", async function (assert) {
+    const model = tracked(this.model);
     this.owner.lookup("service:router").refresh = () => {
-      this.set("model", {
-        ...this.model,
+      model.value = {
+        ...model.value,
         translation_enabled: false,
         enabled: false,
-        formData: { ...this.model.formData },
-        settings: refreshSettings(this.model.settings, this.model.formData),
-      });
+        formData: { ...model.value.formData },
+        settings: refreshSettings(model.value.settings, model.value.formData),
+      };
     };
     pretender.put("/admin/site_settings/ai_translation_enabled", () =>
       response({})
     );
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    await render(
+      <template><AiTranslations @model={{model.value}} /></template>
+    );
     await form().field("ai_translation_backfill_hourly_rate").fillIn(75);
     await click("[role='switch']");
     assert
@@ -499,24 +517,27 @@ module("Integration | Component | AiTranslations", function (hooks) {
     const updates = [];
     this.model.translation_enabled = false;
     this.model.enabled = false;
+    const model = tracked(this.model);
     this.owner.lookup("service:router").refresh = () => {
       const formData = {
-        ...this.model.formData,
+        ...model.value.formData,
         ai_translation_backfill_start_date: date,
       };
-      this.set("model", {
-        ...this.model,
+      model.value = {
+        ...model.value,
         translation_enabled: true,
         enabled: true,
         formData,
-        settings: refreshSettings(this.model.settings, formData),
-      });
+        settings: refreshSettings(model.value.settings, formData),
+      };
     };
     pretender.put("/admin/site_settings/:name", (request) => {
       updates.push(request.params.name);
       return response({});
     });
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    await render(
+      <template><AiTranslations @model={{model.value}} /></template>
+    );
     await form().field("ai_translation_backfill_hourly_rate").fillIn(75);
     await click("[role='switch']");
     assert
@@ -539,18 +560,21 @@ module("Integration | Component | AiTranslations", function (hooks) {
   });
 
   test("retains rejected drafts and inline errors when a save refreshes the model", async function (assert) {
+    const model = tracked(this.model);
     this.owner.lookup("service:router").refresh = () => {
-      this.set("model", {
-        ...this.model,
-        formData: { ...this.model.formData },
-        settings: refreshSettings(this.model.settings, this.model.formData),
-      });
+      model.value = {
+        ...model.value,
+        formData: { ...model.value.formData },
+        settings: refreshSettings(model.value.settings, model.value.formData),
+      };
     };
     pretender.put(
       "/admin/site_settings/ai_translation_backfill_hourly_rate",
       () => response(422, { errors: ["Invalid rate"] })
     );
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    await render(
+      <template><AiTranslations @model={{model.value}} /></template>
+    );
     await form().field("ai_translation_backfill_hourly_rate").fillIn(75);
     await form().submit();
     assert.form().hasErrors(
@@ -654,7 +678,12 @@ module("Integration | Component | AiTranslations", function (hooks) {
 
     assert.dom("[data-name='content_localization_crawler_param']").exists();
 
-    await click("[data-name='allow_user_locale'] input");
+    const interfaceLocales = selectKit(
+      "[data-name='allowed_user_locales'] .multi-select"
+    );
+    await interfaceLocales.expand();
+    await interfaceLocales.deselectItemByValue("all");
+    await interfaceLocales.collapse();
 
     for (const name of [
       "set_locale_from_param",
@@ -760,16 +789,24 @@ module("Integration | Component | AiTranslations", function (hooks) {
   test("does not submit a dependent setting that a parent change hid", async function (assert) {
     const updates = [];
     pretender.put("/admin/site_settings/:name", (request) => {
-      updates.push([
-        request.params.name,
-        new URLSearchParams(request.requestBody).get(request.params.name),
-      ]);
+      const body = new URLSearchParams(request.requestBody);
+      updates.push([request.params.name, body.get(request.params.name)]);
       return response({});
     });
 
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    await render(
+      <template>
+        <DialogHolder /><AiTranslations @model={{this.model}} />
+      </template>
+    );
+    await form().field("content_localization_enabled").toggle();
     await form().field("content_localization_language_switcher").fillIn("all");
-    await form().field("allow_user_locale").toggle();
+    const interfaceLocales = selectKit(
+      "[data-name='allowed_user_locales'] .multi-select"
+    );
+    await interfaceLocales.expand();
+    await interfaceLocales.deselectItemByValue("all");
+    await interfaceLocales.collapse();
 
     assert
       .form()
@@ -777,15 +814,62 @@ module("Integration | Component | AiTranslations", function (hooks) {
       .doesNotExist("the switcher is no longer offered");
 
     await form().submit();
+    await click(".dialog-footer .btn-primary");
+    assert.dom(".dialog-body").doesNotExist();
 
     assert.deepEqual(
       Object.fromEntries(updates),
-      { allow_user_locale: "false" },
+      { content_localization_enabled: "true", allowed_user_locales: "" },
       "the hidden setting's stale draft value is not submitted"
     );
     assert
       .dom(".form-kit__errors-summary")
       .doesNotExist("the server rejects no hidden field");
+  });
+
+  test("confirms language removals before saving any translation settings", async function (assert) {
+    const updates = [];
+    this.model.formData.allowed_user_locales = "en|fr";
+    this.model.settings.find(
+      (setting) => setting.setting === "allowed_user_locales"
+    ).value = "en|fr";
+    pretender.put("/admin/site_settings/:name", (request) => {
+      updates.push(request.params.name);
+      return response({});
+    });
+    await render(
+      <template>
+        <DialogHolder /><AiTranslations @model={{this.model}} />
+      </template>
+    );
+    for (const selector of [
+      "[data-name='allowed_user_locales'] .multi-select",
+      ".ai-translations__locales .multi-select",
+    ]) {
+      const picker = selectKit(selector);
+      await picker.expand();
+      await picker.deselectItemByValue("fr");
+      await picker.collapse();
+    }
+
+    await form().submit();
+    assert
+      .dom(".dialog-body")
+      .hasText(
+        i18n(
+          "admin.site_settings.requires_confirmation_messages.allowed_user_locales.prompt"
+        )
+      );
+    assert.deepEqual(updates, [], "nothing saves before confirmation");
+    await click(".dialog-footer .btn-default");
+    assert.deepEqual(updates, [], "cancelling keeps all settings unchanged");
+
+    await form().submit();
+    await click(".dialog-footer .btn-primary");
+    assert.deepEqual(updates.sort(), [
+      "allowed_user_locales",
+      "content_localization_supported_locales",
+    ]);
   });
 
   test("uses the server's readiness after saving settings", async function (assert) {
@@ -801,11 +885,14 @@ module("Integration | Component | AiTranslations", function (hooks) {
     // The AI flag is on and locales are saved, but no model is configured, so
     // the server does not consider translations ready.
     this.model.enabled = false;
+    const model = tracked(this.model);
     this.owner.lookup("service:router").refresh = () => {
-      this.set("model", { ...this.model, enabled: false });
+      model.value = { ...model.value, enabled: false };
     };
 
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    await render(
+      <template><AiTranslations @model={{model.value}} /></template>
+    );
     assert
       .dom("[role='switch']")
       .hasAttribute("aria-checked", "true", "the AI flag is on");
@@ -830,16 +917,20 @@ module("Integration | Component | AiTranslations", function (hooks) {
   });
 
   test("resyncs the switch and progress when a refresh replaces the model", async function (assert) {
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
+    const model = tracked(this.model);
+
+    await render(
+      <template><AiTranslations @model={{model.value}} /></template>
+    );
     assert
       .dom("[role='switch']")
       .hasAttribute("aria-checked", "true", "starts enabled");
 
-    this.set("model", {
-      ...this.model,
+    model.value = {
+      ...model.value,
       translation_enabled: false,
       enabled: false,
-    });
+    };
     await settled();
 
     assert
@@ -849,11 +940,11 @@ module("Integration | Component | AiTranslations", function (hooks) {
       .dom(".ai-translations__overview")
       .doesNotExist("the progress panel follows the replaced model");
 
-    this.set("model", {
-      ...this.model,
+    model.value = {
+      ...model.value,
       translation_enabled: true,
       enabled: true,
-    });
+    };
     await settled();
 
     assert

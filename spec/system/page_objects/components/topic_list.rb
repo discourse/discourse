@@ -34,6 +34,10 @@ module PageObjects
         page.has_css?("#{topic_list_item_class(topic)}[data-test-was-highlighted]")
       end
 
+      def has_no_highlighted_topic?(topic)
+        page.has_no_css?("#{topic_list_item_class(topic)}[data-test-was-highlighted]")
+      end
+
       def has_topic_checkbox?(topic)
         page.has_css?("#{topic_list_item_class(topic)} input#bulk-select-#{topic.id}")
       end

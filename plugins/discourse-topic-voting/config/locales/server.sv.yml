@@ -25,3 +25,7 @@ sv:
     duplicated_votes:
       one: "En röst kunde inte flyttas eftersom användaren redan röstade i det andra ämnet."
       other: "%{count} röster kunde inte flyttas eftersom deras användare redan röstade i det andra ämnet."
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Rösta på ämnen"

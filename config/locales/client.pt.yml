@@ -455,8 +455,6 @@ pt:
       fonts:
         base_font: "Corpo"
         heading_font: "Cabeçalhos"
-      logo:
-        help_text: "O tamanho recomendado é 600 x 80 píxeis."
       homepage:
         topics: "Tópicos"
         categories: "Categorias"
@@ -1767,9 +1765,6 @@ pt:
         show_key_description: "Inserir manualmente"
         short_description: |
           Proteja a sua conta com códigos de segurança de utilização única ou chaves de segurança físicas.
-        extended_description: |
-          A autenticação em dois passos adiciona segurança à sua conta ao pedir um código de utilização única além da sua palavra-passe. Os códigos podem ser gerados em dispositivos <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> e <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>.
-        oauth_enabled_warning: "Tenha em consideração que os logins sociais serão desativados assim que a autenticação em dois passos for ativada na sua conta."
         use: "Utilizar a aplicação Authenticator"
         enforced_with_oauth_notice: "É necessário ativar a autenticação de dois fatores. Só ser-lhe-á pedido para utilizar esta opção quando iniciar sessão com uma palavra-passe, não com autenticação externa ou métodos de início de sessão social."
         enforced_notice: "É necessário ativar a autenticação em dois passos para aceder a este site."
@@ -2061,6 +2056,7 @@ pt:
         redeemed_tab_with_count: "Resgatados (%{count})"
         invited_via: "Convite"
         invited_via_link: "link %{key} (%{count} / %{max} resgatado)"
+        invited_via_link_without_key: "link (%{count} / %{max} resgatados)"
         groups: "Grupos"
         topic: "Tópico"
         sent: "Criado/Último Enviado"
@@ -2345,6 +2341,7 @@ pt:
       no_results: "Sem resultados"
       search: "Pesquisar…"
       label: "Selecionar opções"
+      remove_item: "Remover %{name}"
     d_otp:
       screen_reader:
         one: Insira um número
@@ -2585,7 +2582,6 @@ pt:
       not_allowed_from_ip_address: "Você não pode efetuar login a partir desse endereço IP."
       admin_not_allowed_from_ip_address: "Não pode iniciar a sessão como administrador a partir desse endereço de IP."
       resend_activation_email: "Clique aqui para enviar novamente a mensagem de ativação."
-      omniauth_disallow_totp: "A sua conta tem a autenticação em dois passos ativa. Por favor entre com a sua senha."
       works_with: "Funciona com"
       activate_account: "Ativar Conta"
       resend_title: "Reenviar Mensagem de Ativação"
@@ -2746,6 +2742,7 @@ pt:
         size_too_small: "%{provided_file_size} é menor do que o mínimo permitido %{min_file_size}"
     emoji_picker:
       filter_placeholder: Pesquisar por emoji
+      no_results: "Sem resultados"
       smileys_&_emotion: Smileys e Emojis
       people_&_body: Pessoas e Corpo
       animals_&_nature: Animais e Natureza
@@ -2780,6 +2777,10 @@ pt:
       emoji: "Emoji :)"
       more_emoji: "mais…"
       options: "Opções"
+      ai_content:
+        code: "Código"
+        quote: "Citar"
+        details: "Detalhes"
       whisper: "susurro"
       unlist: "não listado"
       add_warning: "Este é um aviso oficial."
@@ -3443,7 +3444,7 @@ pt:
         back_description: "Voltar à última publicação não lida"
         replies_short: "%{current} / %{total}"
       progress:
-        title: progresso do tópico
+        title: "progresso do tópico"
         jump_prompt: "ir para..."
         jump_prompt_of:
           one: "de %{count} publicação"
@@ -3679,10 +3680,8 @@ pt:
           label: "selecionado"
           title: "Clique para desseleccionar a mensagem"
         select_replies:
-          label: "selecione +respostas"
           title: "Adicionar o post e todas as suas respostas à seleção"
         select_below:
-          label: "Selecione +abaixo"
           title: "Adicionar a postagem e tudo após ela à seleção"
         delete: eliminar selecionados
         cancel: cancelar seleção
@@ -3700,6 +3699,7 @@ pt:
         select_all: "Selecionar tudo"
         clear_all: "Limpar tudo"
     post:
+      ai_generated: "IA"
       confirm_delete: "Tem a certeza que deseja eliminar esta publicação?"
       quote_reply: "Citar"
       quote_reply_shortcut: "Citar (ou pressione q)"
@@ -3980,25 +3980,18 @@ pt:
       save_error: Ocorreu um erro ao guardar a categoria.
       validations:
         icon_required: "Selecione um ícone."
+      icon_search_placeholder: "Pesquisar…"
       description: "Descrição"
       style: "Estilo"
-      icon: "Ícone"
-      emoji: "Emoji"
       background_color: "Cor"
       foreground_color: "Cor do texto"
       color_validations:
         cant_be_empty: "não pode estar vazio"
       styles:
-        type: "Estilo"
         icon: "Ícone"
         emoji: "Emoji"
         square: "Quadrado"
-        options:
-          square: "Quadrado"
-          icon: "Ícone"
-          emoji: "Emoji"
       color_used: "Cor em utilização"
-      color_placeholder: "Qualquer cor da internet"
       delete_confirm: "Tem a certeza que deseja eliminar esta categoria?"
       delete_error: "Ocorreu um erro ao eliminar a categoria."
       no_description: "Por favor adicione uma descrição para esta categoria."
@@ -4477,6 +4470,15 @@ pt:
       forward: "Avançar"
       share: "Partilhar"
       dismiss: "Marcar como visto"
+    mobile_tab_bar:
+      new_topic: "Novo tópico"
+      create: "Criar"
+      more: "Mais"
+      back: "Anterior"
+      topics: "Tópicos"
+      drafts:
+        one: "Rascunhos (%{count})"
+        other: "Rascunhos (%{count})"
     safe_mode:
       enabled: "O modo de segurança está activado, para sair do modo de segurança feche esta janela do navegador"
     image_removed: "(imagem removida)"
@@ -6009,6 +6011,8 @@ pt:
           dropdown: "Lista pendente"
       site_text:
         search_label: "Procurar"
+        preview:
+          default: "Predefinição"
         theme_disabled: "Desativado"
         filters: "Filtros"
         edit: "Editar"
@@ -6083,7 +6087,7 @@ pt:
           modal_title: Grupos de Crachás
         granted_by: Concedido Por
         granted_at: Concedido Em
-        reason_help: (Uma ligação para uma publicação ou tópico)
+        reason_help: Uma ligação para uma publicação ou tópico
         save: Guardar
         delete: Apagar
         delete_confirm: Tem a certeza que quer eliminar este crachá?

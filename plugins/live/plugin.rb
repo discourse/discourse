@@ -155,6 +155,12 @@ after_initialize do
     include_condition: -> { scope.can_start_live_call? },
   ) { scope.can_call_live_user?(object) }
 
+  add_to_serializer(:current_user, :live_can_send_files) { scope.can_send_live_file? }
+
+  add_to_serializer(:site, :live_file_transfers_available) do
+    SiteSetting.live_enabled? && SiteSetting.live_file_transfer_allowed_groups_map.present?
+  end
+
   add_to_serializer(:current_user, :live_can_record_locally) { scope.can_record_live_locally? }
 
   # Lets the client decide whether to render the rooms sidebar for anonymous
@@ -230,6 +236,10 @@ after_initialize do
     end
 
     clear_all_live_statuses if name.to_sym == :live_auto_status_enabled && !new_value
+    Live::UserStatusManager.clear_owned_statuses if name.to_sym == :enable_user_status && new_value
+    if %i[live_allowed_groups login_required].include?(name.to_sym)
+      Live::UserStatusManager.refresh_active_room_statuses
+    end
 
     # Surface a bad URL or key pair on the admin status panel within seconds
     # of saving, not at the first user's failed join.

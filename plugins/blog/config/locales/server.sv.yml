@@ -5,6 +5,8 @@
 # https://translate.discourse.org/
 
 sv:
+  site_settings:
+    blog_custom_domains_enabled: Tillåt att bloggen visas på en egen domän i stället för på webbplatsens adress.
   blog:
     home: Hem
     posted_by: Publicerat av
@@ -14,9 +16,13 @@ sv:
     about: Om
     community: Community
     preview: Förhandsgranska
+    author: Författare
     search: Sök
     replies:
       one: "%{count} svar"
       other: "%{count} svar"
+    errors:
+      blog_url_unavailable: Egna domäner är inte tillgängliga på den här webbplatsen.
+      blog_url_forum_host: Bloggens egen domän måste skilja sig från webbplatsens domän.
     themes:
       default: Standard
