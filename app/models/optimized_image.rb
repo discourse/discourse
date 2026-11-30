@@ -203,7 +203,7 @@ class OptimizedImage < ActiveRecord::Base
     paths.each { |path| raise Discourse::InvalidAccess unless safe_path?(path) }
   end
 
-  IM_DECODERS = /\A(jpe?g|png|gif|webp|avif|svg)\z/i
+  IM_DECODERS = /\A(jpe?g|png|gif|webp|svg)\z/i
 
   def self.prepend_decoder!(path, ext_path = nil, opts = nil)
     "#{image_extension(path: path, ext_path: ext_path, opts: opts || {})}:#{path}"

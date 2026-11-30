@@ -125,6 +125,16 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
     expect(encoded[0][:mime_type]).to eq("image/jpeg")
   end
 
+  it "does not encode HEIF-family uploads as images" do
+    %w[heic heif avif].each do |extension|
+      upload = Fabricate(:upload, original_filename: "avatar.#{extension}", extension: extension)
+
+      encoded = described_class.encode(upload_ids: [upload.id], max_pixels: 1_048_576)
+
+      expect(encoded).to be_empty
+    end
+  end
+
   describe ".doc, .docx, .xls, and .xlsx uploads" do
     before { SiteSetting.authorized_extensions = "*" }
 
