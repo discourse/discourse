@@ -202,3 +202,5 @@
   - topic-timer-info
 - [#47050](https://github.com/discourse/discourse/pull/47050)
   - topic-progress
+- [#47051](https://github.com/discourse/discourse/pull/47051)
+  - tag-groups-form
