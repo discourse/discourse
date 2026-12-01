@@ -23,13 +23,13 @@ module Boards
 
       validates :board_id, presence: true
       validates :id, presence: true
-      validates :notes, length: { maximum: ::Boards::Card::MAX_NOTES_LENGTH }, allow_nil: true
     end
 
     model :board
     policy :can_write
     model :card
     policy :can_see_card_topic
+    policy :notes_within_length_limit
     model :column
     step :capture_original_state
 
@@ -54,6 +54,13 @@ module Boards
 
     def can_see_card_topic(card:, guardian:)
       !card.topic? || card.topic.blank? || guardian.can_see?(card.topic)
+    end
+
+    # Notes are always sent with an edit, so only new notes are held to the limit,
+    # letting cards with older, longer notes still have other fields edited.
+    def notes_within_length_limit(card:, params:)
+      params.notes.nil? || params.notes == card.notes ||
+        params.notes.to_s.length <= Card::MAX_NOTES_LENGTH
     end
 
     def capture_original_state(card:)

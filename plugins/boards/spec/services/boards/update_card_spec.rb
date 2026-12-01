@@ -4,7 +4,6 @@ RSpec.describe Boards::UpdateCard do
   describe described_class::Contract, type: :model do
     it { is_expected.to validate_presence_of(:board_id) }
     it { is_expected.to validate_presence_of(:id) }
-    it { is_expected.to validate_length_of(:notes).is_at_most(Boards::Card::MAX_NOTES_LENGTH) }
   end
 
   describe ".call" do
@@ -50,6 +49,30 @@ RSpec.describe Boards::UpdateCard do
       write_group.add(writer)
       write_group.add(admin)
       read_group.add(reader)
+    end
+
+    context "with notes over the length limit" do
+      fab!(:card) { Fabricate(:boards_card, board:, column: col_todo) }
+
+      let(:long_notes) { "a" * (Boards::Card::MAX_NOTES_LENGTH + 1) }
+      let(:raw_card_params) { { "notes" => long_notes } }
+      let(:params) { { board_id: board.id, id: card.id, notes: long_notes } }
+
+      it { is_expected.to fail_a_policy(:notes_within_length_limit) }
+
+      context "when the card already has those notes" do
+        let(:raw_card_params) { { "title" => "Renamed", "notes" => long_notes } }
+        let(:params) { { board_id: board.id, id: card.id, title: "Renamed", notes: long_notes } }
+
+        before { card.update_columns(notes: long_notes) }
+
+        it { is_expected.to run_successfully }
+
+        it "saves the other changes" do
+          result
+          expect(card.reload.title).to eq("Renamed")
+        end
+      end
     end
 
     context "when updating a floater card title" do

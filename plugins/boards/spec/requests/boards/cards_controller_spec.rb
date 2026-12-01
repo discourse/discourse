@@ -715,6 +715,24 @@ RSpec.describe Boards::Api::CardsController do
       expect(card.reload.notes).to be_nil
     end
 
+    it "still saves other changes to a card whose existing notes are over the length limit" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      long_notes = "a" * (Boards::Card::MAX_NOTES_LENGTH + 1)
+      card.update_columns(notes: long_notes)
+      sign_in(writer)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              title: "Renamed",
+              notes: long_notes,
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(card.reload.title).to eq("Renamed")
+    end
+
     it "does not enqueue notes processing when notes are unchanged" do
       card = Fabricate(:boards_card, board:, column: col_todo, notes: "https://example.com")
       sign_in(writer)

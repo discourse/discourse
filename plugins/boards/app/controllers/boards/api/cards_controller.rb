@@ -142,6 +142,11 @@ module Boards
           end
           on_failed_policy(:can_write) { raise Discourse::InvalidAccess }
           on_failed_policy(:can_see_card_topic) { raise Discourse::NotFound }
+          on_failed_policy(:notes_within_length_limit) do
+            raise Discourse::InvalidParameters.new(
+                    I18n.t("boards.errors.notes_too_long", count: Card::MAX_NOTES_LENGTH),
+                  )
+          end
           on_failed_contract do |contract|
             render json: failed_json.merge(errors: contract.errors.full_messages),
                    status: :bad_request
