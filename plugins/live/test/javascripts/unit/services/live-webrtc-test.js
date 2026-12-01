@@ -4228,6 +4228,127 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     }
   });
 
+  test("activeRemoteScreenAudioStreams hides pre-negotiated idle screen audio in mesh rooms until screen sharing begins", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream("raw-stream", createFakeTrack("raw"));
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed")
+      ),
+    });
+
+    this.room.room_type = "open";
+    this.room.video_enabled = true;
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      {
+        id: 2,
+        role: "participant",
+        is_screen_sharing: false,
+        can_publish_video: true,
+        can_screen_share: true,
+      },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+      await wait(50);
+
+      const pc = await answerRemoteOffer(this, 2);
+      const screenAudioTrack = createFakeTrack("screen-audio-2", "audio");
+      pc.ontrack({ streams: [], track: screenAudioTrack });
+      await wait(10);
+
+      assert.strictEqual(
+        this.subject.remoteScreenAudioStreams.length,
+        1,
+        "registers the pre-negotiated screen audio track"
+      );
+      assert.strictEqual(
+        this.subject.activeRemoteScreenAudioStreams.length,
+        0,
+        "does not expose idle screen audio before the peer shares their screen"
+      );
+
+      this.rooms.emit(1, {
+        type: "participants",
+        participants: [
+          { id: this.currentUser.id, role: "participant" },
+          {
+            id: 2,
+            role: "participant",
+            is_screen_sharing: true,
+            can_publish_video: true,
+            can_screen_share: true,
+          },
+        ],
+      });
+      await wait(10);
+
+      assert.strictEqual(
+        this.subject.activeRemoteScreenAudioStreams.length,
+        1,
+        "exposes screen audio once the peer is actively screen sharing"
+      );
+    } finally {
+      audioEnvironment.restore();
+    }
+  });
+
+  test("monitors remote peer microphone without createMediaStreamSource when receiver exposes getSynchronizationSources", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream("raw-stream", createFakeTrack("raw"));
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed")
+      ),
+    });
+
+    this.room.room_type = "open";
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 2, role: "participant" },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+      await wait(50);
+
+      audioEnvironment.sourceStreams.length = 0;
+
+      const pc = await answerRemoteOffer(this, 2);
+      const remoteTrack = createFakeTrack("peer-2-mic");
+      const remoteStream = createFakeStream("peer-2-stream", remoteTrack);
+
+      pc.ontrack({
+        streams: [remoteStream],
+        track: remoteTrack,
+        receiver: {
+          getSynchronizationSources: () => [
+            { audioLevel: 0.1, timestamp: 1000, rtpTimestamp: 4800 },
+          ],
+        },
+      });
+      await wait(10);
+
+      assert.strictEqual(
+        audioEnvironment.sourceStreams.length,
+        0,
+        "does not route remote WebRTC playback streams through AudioContext"
+      );
+    } finally {
+      audioEnvironment.restore();
+    }
+  });
+
   test("join coalesces multiple queued offers from a peer during slow microphone acquisition", async function (assert) {
     assert.timeout(2000);
 

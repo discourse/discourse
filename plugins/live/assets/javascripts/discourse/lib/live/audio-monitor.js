@@ -2,6 +2,7 @@ import liveLog from "discourse/plugins/live/discourse/lib/live/logger";
 
 const SAMPLE_INTERVAL_MS = 100;
 const FFT_SIZE = 2048;
+const SYNC_SOURCE_STALE_MS = 300;
 
 // Detection uses an adaptive noise floor with hysteresis: speech must clear
 // the floor by a wide margin to start, but only a narrow one to continue, so
@@ -40,19 +41,50 @@ export default class AudioMonitor {
     this.#onVoiceActivity = onVoiceActivity;
   }
 
-  ensure(roomId, userId, stream, isCurrentUser) {
+  ensure(roomId, userId, stream, isCurrentUser, { receiver } = {}) {
     if (!roomId || !userId || !stream) {
       return;
     }
 
+    const resolvedReceiver = receiver ?? null;
     const key = AudioMonitor.peerKey(roomId, userId);
     const existing = this.#monitors.get(key);
-    if (existing?.stream === stream) {
+    if (
+      existing?.stream === stream &&
+      existing?.receiver === resolvedReceiver
+    ) {
       return;
     }
 
     if (existing) {
       this.teardown(roomId, userId);
+    }
+
+    // Remote WebRTC tracks read levels from RTP synchronization sources so
+    // Safari does not route playback streams into a Web Audio graph alongside
+    // live <audio> elements.
+    if (
+      !isCurrentUser &&
+      typeof resolvedReceiver?.getSynchronizationSources === "function"
+    ) {
+      this.#monitors.set(key, {
+        roomId,
+        userId,
+        stream,
+        receiver: resolvedReceiver,
+        source: null,
+        analyser: null,
+        isCurrentUser: false,
+        speaking: false,
+        lastVoiceAt: 0,
+        lastSourceTimestamp: null,
+        lastSourceRtpTimestamp: null,
+        lastPacketSeenAt: 0,
+        noiseFloor: INITIAL_NOISE_FLOOR,
+      });
+
+      this.#startSampling();
+      return;
     }
 
     try {
@@ -70,6 +102,7 @@ export default class AudioMonitor {
         roomId,
         userId,
         stream,
+        receiver: null,
         source,
         analyser,
         isCurrentUser,
@@ -192,6 +225,10 @@ export default class AudioMonitor {
   }
 
   #measureRms(monitor) {
+    if (monitor.receiver) {
+      return this.#measureReceiverLevel(monitor);
+    }
+
     const { analyser } = monitor;
     let sum = 0;
 
@@ -211,15 +248,66 @@ export default class AudioMonitor {
     return Math.sqrt(sum / monitor.byteData.length);
   }
 
+  #measureReceiverLevel(monitor) {
+    let sources;
+    try {
+      sources = monitor.receiver.getSynchronizationSources?.() || [];
+    } catch {
+      return 0;
+    }
+
+    let bestSource = null;
+    for (const source of sources) {
+      if (
+        typeof source?.audioLevel === "number" &&
+        (!bestSource || source.audioLevel > bestSource.audioLevel)
+      ) {
+        bestSource = source;
+      }
+    }
+
+    if (!bestSource) {
+      return 0;
+    }
+
+    if (bestSource.timestamp == null && bestSource.rtpTimestamp == null) {
+      return bestSource.audioLevel;
+    }
+
+    const now = Date.now();
+    if (
+      bestSource.timestamp !== monitor.lastSourceTimestamp ||
+      bestSource.rtpTimestamp !== monitor.lastSourceRtpTimestamp
+    ) {
+      monitor.lastSourceTimestamp = bestSource.timestamp;
+      monitor.lastSourceRtpTimestamp = bestSource.rtpTimestamp;
+      monitor.lastPacketSeenAt = now;
+      return bestSource.audioLevel;
+    }
+
+    return now - monitor.lastPacketSeenAt <= SYNC_SOURCE_STALE_MS
+      ? bestSource.audioLevel
+      : 0;
+  }
+
   #stopMonitor(monitor) {
     try {
-      monitor.source.disconnect();
+      monitor.source?.disconnect?.();
     } catch {
       // ignore
     }
   }
 
   #maybeReleaseResources() {
+    const usesWebAudio = Array.from(this.#monitors.values()).some(
+      (monitor) => monitor.source
+    );
+
+    if (!usesWebAudio && this.#audioContext) {
+      this.#audioContext.close?.();
+      this.#audioContext = null;
+    }
+
     if (this.#monitors.size > 0) {
       return;
     }
@@ -227,11 +315,6 @@ export default class AudioMonitor {
     if (this.#sampleTimer) {
       clearTimeout(this.#sampleTimer);
       this.#sampleTimer = null;
-    }
-
-    if (this.#audioContext) {
-      this.#audioContext.close?.();
-      this.#audioContext = null;
     }
   }
 }
