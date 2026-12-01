@@ -26,6 +26,41 @@ module DiscourseMcp
         )
       ATTRIBUTES = %w[name tags parent_tag one_per_topic permissions].freeze
 
+      ID_SCHEMA = { type: "integer", minimum: 1 }.freeze
+      NAME_SCHEMA = { type: "string", minLength: 1, maxLength: 100 }.freeze
+      SELECTOR_SCHEMA = {
+        oneOf: [OutputSchema.object(id: ID_SCHEMA), OutputSchema.object(name: NAME_SCHEMA)],
+      }.freeze
+      INPUT_PROPERTIES = {
+        name: NAME_SCHEMA,
+        tags: {
+          type: "array",
+          maxItems: 1000,
+          items: SELECTOR_SCHEMA,
+        },
+        parent_tag: {
+          anyOf: [SELECTOR_SCHEMA, { type: "null" }],
+        },
+        one_per_topic: OutputSchema::BOOLEAN,
+        permissions: {
+          type: "object",
+          minProperties: 1,
+          maxProperties: 1000,
+          propertyNames: {
+            pattern: "^(0|[1-9][0-9]*)$",
+            # $ can match before a trailing newline
+            not: {
+              pattern: "[^0-9]",
+            },
+          },
+          additionalProperties: {
+            type: "string",
+            enum: %w[full readonly],
+          },
+        },
+        allow_tag_creation: OutputSchema::BOOLEAN,
+      }.freeze
+
       module_function
 
       def find!(guardian, id)
@@ -100,6 +135,25 @@ module DiscourseMcp
 
     class SearchTagGroups
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          q: {
+            type: "string",
+            maxLength: 250,
+          },
+          names: {
+            type: "array",
+            minItems: 1,
+            maxItems: 100,
+            items: TagGroupSupport::NAME_SCHEMA,
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 1000,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           results: {
@@ -132,6 +186,20 @@ module DiscourseMcp
 
     class ListTagGroups
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+          },
+          offset: {
+            type: "integer",
+            minimum: 0,
+            maximum: 1_000_000,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           tag_groups: {
@@ -160,6 +228,7 @@ module DiscourseMcp
 
     class GetTagGroup
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_READ].freeze
+      INPUT_SCHEMA = OutputSchema.object(tag_group_id: TagGroupSupport::ID_SCHEMA)
       OUTPUT_SCHEMA = OutputSchema.object(tag_group: TagGroupSupport::GROUP_SCHEMA)
 
       def self.call(arguments:, request_context:)
@@ -172,6 +241,7 @@ module DiscourseMcp
 
     class CreateTagGroup
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_WRITE].freeze
+      INPUT_SCHEMA = OutputSchema.object(required: %w[name], **TagGroupSupport::INPUT_PROPERTIES)
       OUTPUT_SCHEMA = GetTagGroup::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -185,6 +255,12 @@ module DiscourseMcp
 
     class UpdateTagGroup
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[tag_group_id],
+          **TagGroupSupport::INPUT_PROPERTIES,
+          tag_group_id: TagGroupSupport::ID_SCHEMA,
+        )
       OUTPUT_SCHEMA = GetTagGroup::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -201,6 +277,12 @@ module DiscourseMcp
 
     class DeleteTagGroup
       REQUIRED_SCOPES = [Scopes::TAG_GROUPS_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          tag_group_id: TagGroupSupport::ID_SCHEMA,
+          expected_name: TagGroupSupport::NAME_SCHEMA,
+          confirm: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(deleted: OutputSchema::BOOLEAN, tag_group_id: OutputSchema::INTEGER)
 

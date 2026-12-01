@@ -4,6 +4,7 @@ module Chat
   module McpTools
     class ListChannels
       REQUIRED_SCOPES = %w[chat:read].freeze
+      INPUT_SCHEMA = DiscourseMcp::OutputSchema::EMPTY_INPUT
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           channels: {
@@ -37,6 +38,32 @@ module Chat
 
     class ListMessages
       REQUIRED_SCOPES = %w[chat:read].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::OutputSchema.object(
+          required: ["channel_id"],
+          channel_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          page_size: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+            default: 50,
+          },
+          target_message_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          direction: {
+            type: "string",
+            enum: %w[past future],
+          },
+          target_date: {
+            type: "string",
+            format: "date-time",
+          },
+        )
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           channel_id: DiscourseMcp::OutputSchema::INTEGER,
@@ -101,6 +128,20 @@ module Chat
 
     class CreateMessage
       REQUIRED_SCOPES = %w[chat:write].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::OutputSchema.object(
+          required: %w[channel_id message],
+          channel_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          message: {
+            type: "string",
+            minLength: 1,
+          },
+          thread_id: DiscourseMcp::OutputSchema::INTEGER,
+          reply_to_message_id: DiscourseMcp::OutputSchema::INTEGER,
+        )
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           id: DiscourseMcp::OutputSchema::INTEGER,

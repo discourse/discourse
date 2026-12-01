@@ -4,6 +4,41 @@ module DiscourseMcp
   module Tools
     module UserModerationSupport
       MAX_DURATION_DAYS = 36_500
+      RESTRICTION_INPUT_PROPERTIES = {
+        username: {
+          type: "string",
+          minLength: 1,
+          maxLength: 255,
+        },
+        confirm: {
+          type: "boolean",
+          const: true,
+          description:
+            "Caller attests this specific moderation action was requested. This argument is not an interactive approval flow.",
+        },
+      }.freeze
+      CLEAR_RESTRICTION_INPUT_SCHEMA = OutputSchema.object(**RESTRICTION_INPUT_PROPERTIES).freeze
+      SET_RESTRICTION_INPUT_SCHEMA =
+        OutputSchema.object(
+          optional: %w[message],
+          **RESTRICTION_INPUT_PROPERTIES,
+          duration_days: {
+            type: "integer",
+            minimum: 1,
+            maximum: MAX_DURATION_DAYS,
+          },
+          reason: {
+            type: "string",
+            minLength: 1,
+            maxLength: 300,
+          },
+          message: {
+            type: "string",
+            maxLength: 2000,
+            description:
+              "Optional explanation for the user. Standard site moderation notices and audit logging still apply.",
+          },
+        ).freeze
       OUTPUT_SCHEMA =
         OutputSchema.object(
           operation: OutputSchema::STRING,
@@ -114,6 +149,7 @@ module DiscourseMcp
 
     class SuspendUser
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA = UserModerationSupport::SET_RESTRICTION_INPUT_SCHEMA
       OUTPUT_SCHEMA = UserModerationSupport::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -123,6 +159,7 @@ module DiscourseMcp
 
     class UnsuspendUser
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA = UserModerationSupport::CLEAR_RESTRICTION_INPUT_SCHEMA
       OUTPUT_SCHEMA = UserModerationSupport::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -132,6 +169,7 @@ module DiscourseMcp
 
     class SilenceUser
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA = UserModerationSupport::SET_RESTRICTION_INPUT_SCHEMA
       OUTPUT_SCHEMA = UserModerationSupport::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -141,6 +179,7 @@ module DiscourseMcp
 
     class UnsilenceUser
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA = UserModerationSupport::CLEAR_RESTRICTION_INPUT_SCHEMA
       OUTPUT_SCHEMA = UserModerationSupport::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)

@@ -16,13 +16,15 @@ module DiscourseMcp
 
     module_function
 
-    def object(optional: [], **properties)
+    def object(optional: [], required: nil, **properties)
       {
         type: "object",
         properties:,
-        required: properties.keys.map(&:to_s) - optional,
+        required: required || (properties.keys.map(&:to_s) - optional),
         additionalProperties: false,
       }
     end
+
+    EMPTY_INPUT = object.except(:properties, :required).freeze
   end
 end

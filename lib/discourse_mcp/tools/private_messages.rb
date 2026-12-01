@@ -5,6 +5,36 @@ module DiscourseMcp
     class ListPrivateMessages
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_READ].freeze
       MAILBOXES = %w[inbox sent archive unread new].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          mailbox: {
+            type: "string",
+            enum: MAILBOXES,
+            default: "inbox",
+          },
+          group_name: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+          },
+          page: {
+            type: "integer",
+            minimum: 0,
+            default: 0,
+          },
+          per_page: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+            default: 30,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           mailbox: OutputSchema::STRING,
@@ -142,6 +172,24 @@ module DiscourseMcp
 
     class ReadPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[topic_id],
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          post_limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+            default: 5,
+          },
+          start_post_number: {
+            type: "integer",
+            minimum: 1,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           topic_id: OutputSchema::INTEGER,
@@ -215,6 +263,51 @@ module DiscourseMcp
 
     class CreatePrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[title raw],
+          title: {
+            type: "string",
+            minLength: 1,
+            maxLength: 300,
+          },
+          raw: {
+            type: "string",
+            minLength: 1,
+            maxLength: 30_000,
+          },
+          usernames: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 60,
+            },
+            maxItems: 100,
+          },
+          group_names: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 100,
+            },
+            maxItems: 100,
+          },
+          email_addresses: {
+            type: "array",
+            items: {
+              type: "string",
+              format: "email",
+            },
+            maxItems: 100,
+          },
+          author_username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           id: OutputSchema::INTEGER,
@@ -272,6 +365,28 @@ module DiscourseMcp
 
     class ReplyPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[topic_id raw],
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          raw: {
+            type: "string",
+            minLength: 1,
+            maxLength: 30_000,
+          },
+          reply_to_post_number: {
+            type: "integer",
+            minimum: 1,
+          },
+          author_username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           id: OutputSchema::INTEGER,
@@ -307,6 +422,39 @@ module DiscourseMcp
 
     class InviteToPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[topic_id],
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          group_name: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+          },
+          email_address: {
+            type: "string",
+            format: "email",
+          },
+          notify_group_members: OutputSchema::BOOLEAN,
+          custom_message: {
+            type: "string",
+            minLength: 1,
+            maxLength: 3_000,
+          },
+          author_username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           optional: %w[group notifications_requested user participant_added outcome_confirmed],

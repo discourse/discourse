@@ -4,6 +4,7 @@ module DiscourseMcp
   module Tools
     class ListReports
       REQUIRED_SCOPES = [Scopes::REPORTS_READ].freeze
+      INPUT_SCHEMA = OutputSchema.object
       OUTPUT_SCHEMA =
         OutputSchema.object(
           reports: {
@@ -32,6 +33,60 @@ module DiscourseMcp
       MAX_RANGE_DAYS = 366
       MAX_LIMIT = 50
       REQUIRED_SCOPES = ListReports::REQUIRED_SCOPES
+      SCALAR_FILTER_SCHEMA = {
+        anyOf: [{ type: "string", maxLength: 250 }, { type: "number" }, OutputSchema::BOOLEAN],
+      }.freeze
+      DATE_SCHEMA = {
+        type: "string",
+        pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+        maxLength: 10,
+      }.freeze
+
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[report_type],
+          report_type: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+            pattern: "^[a-z0-9_-]+$",
+            not: {
+              pattern: "[^a-z0-9_-]",
+            },
+          },
+          start_date: DATE_SCHEMA,
+          end_date: DATE_SCHEMA,
+          facets: {
+            type: "array",
+            maxItems: 20,
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 50,
+            },
+          },
+          filters: {
+            type: "object",
+            maxProperties: 20,
+            propertyNames: {
+              minLength: 1,
+              maxLength: 100,
+            },
+            additionalProperties: {
+              anyOf: [
+                SCALAR_FILTER_SCHEMA,
+                { type: "array", maxItems: 100, items: SCALAR_FILTER_SCHEMA },
+              ],
+            },
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: MAX_LIMIT,
+          },
+          cache: OutputSchema::BOOLEAN,
+          include_related_items: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA = OutputSchema.object(report: OutputSchema::OBJECT)
 
       def self.call(arguments:, request_context:)

@@ -4,6 +4,14 @@ module DiscourseSolved
   module McpTools
     class SetSolution
       REQUIRED_SCOPES = %w[discourse-solved:write].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::OutputSchema.object(
+          post_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          accepted: DiscourseMcp::OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           post_id: DiscourseMcp::OutputSchema::INTEGER,

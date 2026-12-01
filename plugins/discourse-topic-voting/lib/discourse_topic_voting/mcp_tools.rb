@@ -4,6 +4,14 @@ module DiscourseTopicVoting
   module McpTools
     class SetVote
       REQUIRED_SCOPES = %w[discourse-topic-voting:write].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::OutputSchema.object(
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          voted: DiscourseMcp::OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           topic_id: DiscourseMcp::OutputSchema::INTEGER,

@@ -451,22 +451,7 @@ after_initialize do
     title: "Set post reaction",
     description: "Adds, changes, or removes the authenticated user's reaction to a visible post.",
     implementation: DiscourseReactions::McpTools::SetReaction,
-    input_schema: {
-      type: "object",
-      properties: {
-        post_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        reaction: {
-          type: "string",
-          minLength: 1,
-          maxLength: 100,
-        },
-      },
-      required: %w[post_id reaction],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseReactions::McpTools::SetReaction::INPUT_SCHEMA,
     output_schema: DiscourseReactions::McpTools::SetReaction::OUTPUT_SCHEMA,
     required_scopes: DiscourseReactions::McpTools::SetReaction::REQUIRED_SCOPES,
     annotations: {

@@ -4,6 +4,14 @@ module DiscourseMcp
   module Tools
     class SetTopicClosed
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          closed: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           topic_id: OutputSchema::INTEGER,
@@ -34,6 +42,17 @@ module DiscourseMcp
 
     class SetTopicPin
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          mode: {
+            type: "string",
+            enum: %w[category global unpin],
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           topic_id: OutputSchema::INTEGER,
@@ -74,6 +93,31 @@ module DiscourseMcp
 
     class CreateTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[title raw],
+          title: {
+            type: "string",
+            minLength: 1,
+            maxLength: 300,
+          },
+          raw: {
+            type: "string",
+            minLength: 1,
+            maxLength: 30_000,
+          },
+          category_id: OutputSchema::INTEGER,
+          tags: {
+            type: "array",
+            items: OutputSchema::STRING,
+            maxItems: 10,
+          },
+          author_username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           queued: OutputSchema::BOOLEAN,
@@ -124,6 +168,28 @@ module DiscourseMcp
 
     class ReplyTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[topic_id raw],
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          raw: {
+            type: "string",
+            minLength: 1,
+            maxLength: 30_000,
+          },
+          reply_to_post_number: {
+            type: "integer",
+            minimum: 1,
+          },
+          author_username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           queued: OutputSchema::BOOLEAN,
@@ -170,6 +236,23 @@ module DiscourseMcp
 
     class EditPost
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[post_id raw],
+          post_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          raw: {
+            type: "string",
+            minLength: 1,
+            maxLength: 30_000,
+          },
+          edit_reason: {
+            type: "string",
+            maxLength: 500,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           id: OutputSchema::INTEGER,
@@ -206,6 +289,49 @@ module DiscourseMcp
     class UpdateTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       MUTABLE_FIELDS = %w[title category_id tags featured_link].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[topic_id],
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          title: {
+            type: "string",
+            minLength: 1,
+            maxLength: 300,
+          },
+          category_id: {
+            type: "integer",
+            minimum: 0,
+          },
+          tags: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 100,
+            },
+            maxItems: 10,
+          },
+          featured_link: {
+            type: "string",
+            maxLength: 2_048,
+          },
+          original_title: {
+            type: "string",
+            maxLength: 300,
+          },
+          original_tags: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 100,
+            },
+            maxItems: 10,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           success: OutputSchema::BOOLEAN,
@@ -314,6 +440,14 @@ module DiscourseMcp
 
     class SetPostDeleted
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          post_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          deleted: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(post_id: OutputSchema::INTEGER, deleted: OutputSchema::BOOLEAN)
 

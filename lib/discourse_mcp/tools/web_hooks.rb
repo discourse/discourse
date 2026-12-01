@@ -63,6 +63,57 @@ module DiscourseMcp
           content_omitted: OutputSchema::BOOLEAN,
         )
 
+      ID_SCHEMA = { type: "integer", minimum: 1 }.freeze
+      IDS_SCHEMA = { type: "array", maxItems: 100, uniqueItems: true, items: ID_SCHEMA }.freeze
+      FINGERPRINT_SCHEMA = {
+        type: "string",
+        minLength: 64,
+        maxLength: 64,
+        pattern: "^[a-f0-9]{64}$",
+      }.freeze
+      PAGINATION_PROPERTIES = {
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: PAGE_LIMIT,
+        },
+        offset: {
+          type: "integer",
+          minimum: 0,
+          maximum: 1_000_000,
+        },
+      }.freeze
+      IDENTITY_PROPERTIES = {
+        webhook_id: ID_SCHEMA,
+        expected_destination_fingerprint: FINGERPRINT_SCHEMA,
+      }.freeze
+      INPUT_PROPERTIES = {
+        payload_url: {
+          type: "string",
+          minLength: 1,
+          maxLength: 2_048,
+        },
+        content_type: {
+          type: "string",
+          enum: %w[application/json application/x-www-form-urlencoded],
+        },
+        secret: {
+          type: "string",
+          maxLength: 1_024,
+        },
+        active: OutputSchema::BOOLEAN,
+        verify_certificate: OutputSchema::BOOLEAN,
+        wildcard_web_hook: OutputSchema::BOOLEAN,
+        event_type_ids: IDS_SCHEMA,
+        category_ids: IDS_SCHEMA,
+        tag_ids: IDS_SCHEMA,
+        group_ids: IDS_SCHEMA,
+        confirm_activate: OutputSchema::BOOLEAN,
+        confirm_wildcard: OutputSchema::BOOLEAN,
+        confirm_insecure_http: OutputSchema::BOOLEAN,
+        confirm_disable_tls_verification: OutputSchema::BOOLEAN,
+      }.freeze
+
       module_function
 
       def find!(guardian, id)
@@ -277,6 +328,17 @@ module DiscourseMcp
 
     class ListWebhooks
       REQUIRED_SCOPES = [Scopes::WEBHOOKS_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          **WebHookSupport::PAGINATION_PROPERTIES,
+          active: OutputSchema::BOOLEAN,
+          delivery_status: {
+            type: "string",
+            enum: %w[inactive failed successful disabled],
+          },
+          include_catalog: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           optional: %w[catalog],
@@ -327,6 +389,12 @@ module DiscourseMcp
 
     class GetWebhook
       REQUIRED_SCOPES = ListWebhooks::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[webhook_id],
+          webhook_id: WebHookSupport::ID_SCHEMA,
+          include_catalog: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           optional: %w[catalog],
@@ -344,6 +412,23 @@ module DiscourseMcp
 
     class ListWebhookEvents
       REQUIRED_SCOPES = ListWebhooks::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[webhook_id],
+          **WebHookSupport::PAGINATION_PROPERTIES,
+          webhook_id: WebHookSupport::ID_SCHEMA,
+          status: {
+            type: "string",
+            enum: %w[all successful failed],
+          },
+          include_content: OutputSchema::BOOLEAN,
+          confirm_sensitive_content: OutputSchema::BOOLEAN,
+          content_limit: {
+            type: "integer",
+            minimum: 100,
+            maximum: WebHookSupport::MAX_CONTENT_LENGTH,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           webhook_id: OutputSchema::INTEGER,
@@ -408,6 +493,12 @@ module DiscourseMcp
 
     class CreateWebhook
       REQUIRED_SCOPES = [Scopes::WEBHOOKS_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[payload_url content_type confirm_external_delivery],
+          **WebHookSupport::INPUT_PROPERTIES,
+          confirm_external_delivery: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA = OutputSchema.object(webhook: WebHookSupport::HOOK_SCHEMA)
 
       def self.call(arguments:, request_context:)
@@ -429,6 +520,17 @@ module DiscourseMcp
 
     class UpdateWebhook
       REQUIRED_SCOPES = CreateWebhook::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[webhook_id expected_destination_fingerprint expected_active confirm_update],
+          **WebHookSupport::INPUT_PROPERTIES,
+          **WebHookSupport::IDENTITY_PROPERTIES,
+          expected_active: OutputSchema::BOOLEAN,
+          confirm_external_delivery: OutputSchema::BOOLEAN,
+          confirm_update: OutputSchema::BOOLEAN,
+          confirm_scope_replacement: OutputSchema::BOOLEAN,
+          confirm_clear_secret: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA = CreateWebhook::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -452,6 +554,12 @@ module DiscourseMcp
 
     class DeleteWebhook
       REQUIRED_SCOPES = CreateWebhook::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[webhook_id expected_destination_fingerprint confirm_delete],
+          **WebHookSupport::IDENTITY_PROPERTIES,
+          confirm_delete: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(deleted: OutputSchema::BOOLEAN, webhook_id: OutputSchema::INTEGER)
 
@@ -471,6 +579,12 @@ module DiscourseMcp
 
     class PingWebhook
       REQUIRED_SCOPES = CreateWebhook::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[webhook_id expected_destination_fingerprint confirm_external_request],
+          **WebHookSupport::IDENTITY_PROPERTIES,
+          confirm_external_request: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           webhook_id: OutputSchema::INTEGER,
@@ -501,6 +615,24 @@ module DiscourseMcp
 
     class RedeliverWebhookEvent
       REQUIRED_SCOPES = CreateWebhook::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[
+            webhook_id
+            event_id
+            expected_destination_fingerprint
+            expected_event_status
+            confirm_redelivery
+          ],
+          **WebHookSupport::IDENTITY_PROPERTIES,
+          event_id: WebHookSupport::ID_SCHEMA,
+          expected_event_status: {
+            type: "integer",
+            minimum: -1,
+            maximum: 999,
+          },
+          confirm_redelivery: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           webhook_id: OutputSchema::INTEGER,

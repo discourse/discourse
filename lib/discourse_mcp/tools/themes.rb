@@ -37,6 +37,45 @@ module DiscourseMcp
         json
       ].freeze
 
+      FIELD_INPUT_SCHEMA = {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            minLength: 1,
+            maxLength: 255,
+          },
+          target: {
+            type: "string",
+            enum: TARGETS,
+          },
+          value: {
+            type: "string",
+            maxLength: 1_000_000,
+            description:
+              "Inline source code or text for this field. Put CSS, SCSS, JavaScript, HTML, and YAML source here. An empty string removes an existing inline field.",
+          },
+          type: {
+            type: "string",
+            enum: FIELD_TYPES,
+          },
+          type_id: {
+            type: "integer",
+            minimum: 0,
+            description:
+              "Advanced numeric field type. Prefer type or allow inference from name and target.",
+          },
+          upload_id: {
+            type: "integer",
+            minimum: 1,
+            description:
+              "An existing upload ID returned by an upload tool. Only valid with type theme_upload_var or theme_screenshot_upload_var. Omit value when supplying upload_id. For inline source code, use value and omit upload_id.",
+          },
+        },
+        required: %w[name target],
+        additionalProperties: false,
+      }.freeze
+
       module_function
 
       def ensure_admin!(guardian)
@@ -198,6 +237,23 @@ module DiscourseMcp
 
     class SetThemeCode
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[theme_id expected_code_revision],
+          theme_id: OutputSchema::INTEGER,
+          expected_code_revision: {
+            type: "string",
+            pattern: "^[0-9a-f]{64}$",
+          },
+          css: {
+            type: "string",
+            maxLength: 65_536,
+          },
+          javascript: {
+            type: "string",
+            maxLength: 65_536,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(theme: OutputSchema::OBJECT, verification: OutputSchema::OBJECT)
       JAVASCRIPT_NAME = "discourse/api-initializers/mcp-theme-code.js"
@@ -272,6 +328,7 @@ module DiscourseMcp
 
     class GetTheme
       REQUIRED_SCOPES = [Scopes::THEMES_READ].freeze
+      INPUT_SCHEMA = OutputSchema.object(theme_id: OutputSchema::INTEGER)
       OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
 
       def self.call(arguments:, request_context:)
@@ -285,6 +342,36 @@ module DiscourseMcp
 
     class CreateTheme
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[name],
+          name: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+          },
+          user_selectable: {
+            type: "boolean",
+            default: false,
+          },
+          color_scheme_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          component: {
+            type: "boolean",
+            default: false,
+          },
+          default: {
+            type: "boolean",
+            default: false,
+          },
+          theme_fields: {
+            type: "array",
+            items: ThemeSupport::FIELD_INPUT_SCHEMA,
+            maxItems: 100,
+          },
+        )
       OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
 
       def self.call(arguments:, request_context:)
@@ -314,6 +401,51 @@ module DiscourseMcp
 
     class UpdateTheme
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[theme_id],
+          theme_id: OutputSchema::INTEGER,
+          name: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+          },
+          color_scheme_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          dark_color_scheme_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          user_selectable: OutputSchema::BOOLEAN,
+          component: {
+            type: "boolean",
+            description:
+              "Convert in place between theme and component. The default theme cannot be converted.",
+          },
+          enabled: OutputSchema::BOOLEAN,
+          auto_update: OutputSchema::BOOLEAN,
+          default: OutputSchema::BOOLEAN,
+          theme_fields: {
+            type: "array",
+            items: ThemeSupport::FIELD_INPUT_SCHEMA,
+            maxItems: 100,
+          },
+          child_theme_ids: {
+            type: "array",
+            items: {
+              type: "integer",
+              minimum: 1,
+            },
+            maxItems: 50,
+          },
+          parent_theme_ids: {
+            type: "array",
+            items: OutputSchema::INTEGER,
+            maxItems: 50,
+          },
+        )
       OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
 
       def self.call(arguments:, request_context:)

@@ -46,6 +46,7 @@ module DiscourseDataExplorer
           default: DiscourseMcp::OutputSchema::STRING_OR_NULL,
           nullable: DiscourseMcp::OutputSchema::BOOLEAN,
         )
+      INPUT_SCHEMA = DiscourseMcp::OutputSchema.object(id: { type: "integer", minimum: 1 })
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           id: DiscourseMcp::OutputSchema::INTEGER,
@@ -84,6 +85,26 @@ module DiscourseDataExplorer
 
     class RunQuery
       REQUIRED_SCOPES = [READ_SCOPE].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::OutputSchema.object(
+          required: ["id"],
+          id: DiscourseMcp::OutputSchema::INTEGER,
+          params: DiscourseMcp::OutputSchema::OBJECT,
+          limit: {
+            anyOf: [
+              {
+                type: "integer",
+                minimum: 1,
+                maximum: DiscourseDataExplorer::QUERY_RESULT_MAX_LIMIT,
+              },
+              { const: "ALL" },
+            ],
+          },
+          explain: {
+            type: "boolean",
+            default: false,
+          },
+        )
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           optional: %w[explain relations],

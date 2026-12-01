@@ -8,6 +8,8 @@ module DiscourseMcp
       # type embeds the watched thread's root message text.
       CHAT_READ_SCOPE = "chat:read"
       CHAT_NOTIFICATION_TYPES = %i[chat_watched_thread].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(required: [], limit: { type: "integer", minimum: 1, maximum: 100 })
       OUTPUT_SCHEMA = OutputSchema.object(notifications: OutputSchema::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)

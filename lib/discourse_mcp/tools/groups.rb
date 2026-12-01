@@ -58,6 +58,20 @@ module DiscourseMcp
         associated_group_ids
       ].freeze
 
+      NAME_SCHEMA = { type: "string", minLength: 1, maxLength: 100 }.freeze
+      PAGINATION_PROPERTIES = {
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 100,
+        },
+        offset: {
+          type: "integer",
+          minimum: 0,
+        },
+      }.freeze
+      ID_SCHEMA = { type: "integer", minimum: 1 }.freeze
+
       module_function
 
       def find_visible!(arguments, guardian)
@@ -142,6 +156,34 @@ module DiscourseMcp
 
     class ListGroups
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          page: {
+            type: "integer",
+            minimum: 0,
+          },
+          limit: GroupSupport::PAGINATION_PROPERTIES[:limit],
+          order: {
+            type: "string",
+            enum: %w[name user_count],
+          },
+          ascending: OutputSchema::BOOLEAN,
+          filter: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+          },
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          type: {
+            type: "string",
+            enum: %w[my owner public close automatic non_automatic],
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(groups: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -200,6 +242,15 @@ module DiscourseMcp
 
     class GetGroup
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          id: {
+            type: "integer",
+            minimum: 1,
+          },
+          name: GroupSupport::NAME_SCHEMA,
+        )
       OUTPUT_SCHEMA = OutputSchema.object(group: OutputSchema::OBJECT)
 
       def self.call(arguments:, request_context:)
@@ -212,6 +263,22 @@ module DiscourseMcp
 
     class ListGroupMembers
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[name],
+          name: GroupSupport::NAME_SCHEMA,
+          **GroupSupport::PAGINATION_PROPERTIES,
+          filter: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+          },
+          order: {
+            type: "string",
+            enum: %w[username last_posted_at last_seen_at added_at],
+          },
+          ascending: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(members: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -268,6 +335,18 @@ module DiscourseMcp
 
     class ListGroupMembershipRequests
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[name],
+          name: GroupSupport::NAME_SCHEMA,
+          **GroupSupport::PAGINATION_PROPERTIES,
+          filter: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+          },
+          ascending: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(requests: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -322,6 +401,98 @@ module DiscourseMcp
       MAX_BIO_LENGTH = 3_000
       MAX_TEMPLATE_LENGTH = 1_000
       MAX_INITIAL_USERNAMES = 100
+      SETTINGS_PROPERTIES = {
+        full_name: {
+          type: %w[string null],
+          maxLength: MAX_NAME_LENGTH,
+        },
+        title: {
+          type: %w[string null],
+          maxLength: MAX_NAME_LENGTH,
+        },
+        bio_raw: {
+          type: %w[string null],
+          maxLength: MAX_BIO_LENGTH,
+        },
+        visibility_level: {
+          type: "integer",
+          enum: VISIBILITY_LEVELS,
+        },
+        members_visibility_level: {
+          type: "integer",
+          enum: VISIBILITY_LEVELS,
+        },
+        mentionable_level: {
+          type: "integer",
+          enum: ALIAS_LEVELS,
+        },
+        messageable_level: {
+          type: "integer",
+          enum: ALIAS_LEVELS,
+        },
+        default_notification_level: {
+          type: "integer",
+          enum: NOTIFICATION_LEVELS,
+        },
+        public_admission: OutputSchema::BOOLEAN,
+        public_exit: OutputSchema::BOOLEAN,
+        allow_membership_requests: OutputSchema::BOOLEAN,
+        membership_request_template: {
+          type: %w[string null],
+          maxLength: MAX_TEMPLATE_LENGTH,
+        },
+        primary_group: OutputSchema::BOOLEAN,
+        publish_read_state: OutputSchema::BOOLEAN,
+        grant_trust_level: {
+          type: %w[integer null],
+          minimum: 0,
+          maximum: 4,
+        },
+        automatic_membership_email_domains: {
+          type: %w[string null],
+          maxLength: 1_000,
+        },
+        flair_icon: {
+          type: %w[string null],
+          maxLength: 100,
+        },
+        flair_bg_color: {
+          type: %w[string null],
+          maxLength: 20,
+        },
+        flair_color: {
+          type: %w[string null],
+          maxLength: 20,
+        },
+      }.freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[name],
+          name: {
+            type: "string",
+            minLength: 1,
+            maxLength: MAX_NAME_LENGTH,
+          },
+          **SETTINGS_PROPERTIES,
+          owner_usernames: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 60,
+            },
+            maxItems: MAX_INITIAL_USERNAMES,
+          },
+          usernames: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 60,
+            },
+            maxItems: MAX_INITIAL_USERNAMES,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           id: OutputSchema::INTEGER,
@@ -361,6 +532,41 @@ module DiscourseMcp
       MAX_NAME_LENGTH = CreateGroup::MAX_NAME_LENGTH
       MAX_BIO_LENGTH = CreateGroup::MAX_BIO_LENGTH
       MAX_TEMPLATE_LENGTH = CreateGroup::MAX_TEMPLATE_LENGTH
+      NOTIFICATION_DEFAULT_PROPERTIES =
+        GroupUpdater::NOTIFICATION_DEFAULT_LEVELS
+          .each_with_object({}) do |level, schema|
+            schema[:"#{level}_category_ids"] = {
+              type: "array",
+              items: {
+                type: "integer",
+                minimum: 1,
+              },
+              maxItems: 100,
+            }
+            schema[:"#{level}_tags"] = {
+              type: "array",
+              items: {
+                type: "string",
+                minLength: 1,
+                maxLength: 100,
+              },
+              maxItems: 100,
+            }
+          end
+          .freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[group_id],
+          group_id: GroupSupport::ID_SCHEMA,
+          name: {
+            type: "string",
+            minLength: 1,
+            maxLength: MAX_NAME_LENGTH,
+          },
+          **CreateGroup::SETTINGS_PROPERTIES,
+          **NOTIFICATION_DEFAULT_PROPERTIES,
+          update_existing_users: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA = OutputSchema.object(group: OutputSchema::OBJECT)
 
       def self.call(arguments:, request_context:)
@@ -393,6 +599,16 @@ module DiscourseMcp
 
     class DeleteGroup
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          group_id: GroupSupport::ID_SCHEMA,
+          expected_name: {
+            type: "string",
+            minLength: 1,
+            maxLength: UpdateGroup::MAX_NAME_LENGTH,
+          },
+          confirm: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(deleted: OutputSchema::BOOLEAN, group_id: OutputSchema::INTEGER)
 
@@ -420,6 +636,49 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       ACTIONS = %w[add remove].freeze
       MAX_SELECTED_USERS = 100
+      USER_SELECTOR_PROPERTIES = {
+        usernames: {
+          type: "array",
+          items: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          minItems: 1,
+          maxItems: MAX_SELECTED_USERS,
+        },
+        user_ids: {
+          type: "array",
+          items: {
+            type: "integer",
+            minimum: 1,
+          },
+          minItems: 1,
+          maxItems: MAX_SELECTED_USERS,
+        },
+        user_emails: {
+          type: "array",
+          items: {
+            type: "string",
+            format: "email",
+            minLength: 3,
+            maxLength: 513,
+          },
+          minItems: 1,
+          maxItems: MAX_SELECTED_USERS,
+        },
+      }.freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[group_id action],
+          group_id: GroupSupport::ID_SCHEMA,
+          action: {
+            type: "string",
+            enum: ACTIONS,
+          },
+          **USER_SELECTOR_PROPERTIES,
+          notify_users: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           action: OutputSchema::STRING,
@@ -465,6 +724,23 @@ module DiscourseMcp
     class InviteGroupMembers
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       MAX_EMAILS = 50
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[group_id emails],
+          group_id: GroupSupport::ID_SCHEMA,
+          emails: {
+            type: "array",
+            items: {
+              type: "string",
+              format: "email",
+              minLength: 3,
+              maxLength: 513,
+            },
+            minItems: 1,
+            maxItems: MAX_EMAILS,
+          },
+          skip_email: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           group_id: OutputSchema::INTEGER,
@@ -500,6 +776,17 @@ module DiscourseMcp
     class ManageGroupOwners
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       ACTIONS = %w[add remove].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[group_id action],
+          group_id: GroupSupport::ID_SCHEMA,
+          action: {
+            type: "string",
+            enum: ACTIONS,
+          },
+          **ManageGroupMembers::USER_SELECTOR_PROPERTIES,
+          notify_users: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           action: OutputSchema::STRING,
@@ -535,6 +822,20 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       ACTIONS = %w[join leave request].freeze
       MAX_REASON_LENGTH = 1_000
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[group_id action],
+          group_id: GroupSupport::ID_SCHEMA,
+          action: {
+            type: "string",
+            enum: ACTIONS,
+          },
+          reason: {
+            type: "string",
+            minLength: 1,
+            maxLength: MAX_REASON_LENGTH,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           action: OutputSchema::STRING,
@@ -579,6 +880,19 @@ module DiscourseMcp
     class HandleGroupMembershipRequest
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       ACTIONS = %w[approve deny].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          group_id: GroupSupport::ID_SCHEMA,
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          action: {
+            type: "string",
+            enum: ACTIONS,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           group_id: OutputSchema::INTEGER,
@@ -613,6 +927,28 @@ module DiscourseMcp
 
     class ListGroupPosts
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[name],
+          name: GroupSupport::NAME_SCHEMA,
+          before_post_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          before: {
+            type: "string",
+            format: "date-time",
+          },
+          category_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 20,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(posts: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 

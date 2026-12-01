@@ -46,6 +46,13 @@ module DiscourseMcp
           end + FILES
         ).freeze
 
+      INPUT_MODE = {
+        type: "string",
+        enum: %w[committed working_tree],
+        description:
+          "Defaults to committed: the site's reported revision. working_tree explicitly reads current tracked files on disk, including local edits.",
+      }.freeze
+
       module_function
 
       def available?
@@ -193,6 +200,7 @@ module DiscourseMcp
 
     class SourceVersion
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
       OUTPUT_SCHEMA = OutputSchema.object(source: OutputSchema::OBJECT)
 
       def self.call(arguments:, request_context:)
@@ -203,6 +211,25 @@ module DiscourseMcp
 
     class ReadSource
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[path],
+          path: {
+            type: "string",
+            minLength: 1,
+            maxLength: 1000,
+          },
+          mode: SourceSupport::INPUT_MODE,
+          start_line: {
+            type: "integer",
+            minimum: 1,
+          },
+          max_lines: {
+            type: "integer",
+            minimum: 1,
+            maximum: 400,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           source: OutputSchema::OBJECT,
@@ -250,6 +277,21 @@ module DiscourseMcp
 
     class SearchSource
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[query],
+          query: {
+            type: "string",
+            minLength: 3,
+            maxLength: 200,
+          },
+          mode: SourceSupport::INPUT_MODE,
+          max_results: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           source: OutputSchema::OBJECT,

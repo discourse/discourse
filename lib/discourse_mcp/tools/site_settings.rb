@@ -176,6 +176,45 @@ module DiscourseMcp
 
     class ListSiteSettings
       REQUIRED_SCOPES = [Scopes::SITE_SETTINGS_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          categories: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 200,
+            },
+            maxItems: 50,
+          },
+          plugin: {
+            type: "string",
+            minLength: 1,
+            maxLength: 200,
+          },
+          names: {
+            type: "array",
+            items: {
+              type: "string",
+              pattern: "^[a-z0-9_]+$",
+              maxLength: 200,
+            },
+            maxItems: 100,
+          },
+          overridden_only: OutputSchema::BOOLEAN,
+          offset: {
+            type: "integer",
+            minimum: 0,
+            default: 0,
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 500,
+            default: 100,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(site_settings: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -212,6 +251,42 @@ module DiscourseMcp
 
     class UpdateSiteSetting
       REQUIRED_SCOPES = [Scopes::SITE_SETTINGS_WRITE].freeze
+      SETTING_VALUE_SCHEMA = {
+        oneOf: [
+          { type: "string", maxLength: 20_000 },
+          { type: "number" },
+          OutputSchema::BOOLEAN,
+          {
+            type: "array",
+            items: {
+              oneOf: [{ type: "string", maxLength: 2_000 }, { type: "number" }],
+            },
+            maxItems: 200,
+          },
+        ],
+      }.freeze
+
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[setting operation expected_current_value confirm_change],
+          setting: {
+            type: "string",
+            pattern: "^[a-z0-9_]+$",
+            maxLength: 200,
+          },
+          operation: {
+            type: "string",
+            enum: %w[set reset_to_default],
+          },
+          value: SETTING_VALUE_SCHEMA,
+          expected_current_value: SETTING_VALUE_SCHEMA,
+          confirm_change: {
+            const: true,
+          },
+          confirm_required_setting: {
+            const: true,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           updated: OutputSchema::BOOLEAN,

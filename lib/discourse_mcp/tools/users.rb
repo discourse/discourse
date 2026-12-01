@@ -6,6 +6,7 @@ module DiscourseMcp
   module Tools
     class CurrentUser
       REQUIRED_SCOPES = [DiscourseMcp::INITIAL_SCOPE].freeze
+      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
       OUTPUT_SCHEMA =
         OutputSchema.object(
           id: OutputSchema::INTEGER,
@@ -37,6 +38,43 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::USERS_READ].freeze
       QUERIES = %w[active new staff suspended silenced pending staged].freeze
       ORDERS = %w[created last_emailed seen username trust_level days_visited posts].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          query: {
+            type: "string",
+            enum: QUERIES,
+            default: "active",
+          },
+          filter: {
+            type: "string",
+            minLength: 1,
+            maxLength: 500,
+          },
+          order: {
+            type: "string",
+            enum: ORDERS,
+          },
+          ascending: {
+            type: "boolean",
+            default: false,
+          },
+          include_emails: {
+            type: "boolean",
+            default: false,
+          },
+          page: {
+            type: "integer",
+            minimum: 0,
+            default: 0,
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+            default: 100,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(users: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -105,6 +143,58 @@ module DiscourseMcp
 
     class CreateUser
       REQUIRED_SCOPES = [Scopes::USERS_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[username email name password],
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          email: {
+            type: "string",
+            format: "email",
+            maxLength: 508,
+          },
+          name: {
+            type: "string",
+            minLength: 1,
+            maxLength: 255,
+          },
+          password: {
+            type: "string",
+            minLength: 1,
+            maxLength: 200,
+          },
+          invite_code: {
+            type: "string",
+            maxLength: 1000,
+          },
+          user_fields: {
+            type: "object",
+            additionalProperties: false,
+            patternProperties: {
+              "^[1-9][0-9]*$" => {
+                oneOf: [
+                  { type: "string", maxLength: 2048 },
+                  { type: "array", maxItems: 2048, items: { type: "string", maxLength: 2048 } },
+                ],
+              },
+            },
+          },
+          active: {
+            type: "boolean",
+            default: true,
+          },
+          approved: {
+            type: "boolean",
+            default: true,
+          },
+          upload_id: {
+            type: "integer",
+            minimum: 1,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           created: OutputSchema::BOOLEAN,
@@ -144,6 +234,21 @@ module DiscourseMcp
     class ManageUserActivation
       REQUIRED_SCOPES = [Scopes::USERS_WRITE].freeze
       ACTIONS = %w[activate approve activate_and_approve deactivate].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          action: {
+            type: "string",
+            enum: ACTIONS,
+          },
+          confirm: {
+            const: true,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           success: OutputSchema::BOOLEAN,
@@ -195,6 +300,53 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       PAGE_SIZE = ::DirectoryItemsQuery::PAGE_SIZE
       PAGE_LIMIT = ::DirectoryItemsQuery::PAGE_LIMIT
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[period],
+          period: {
+            type: "string",
+            enum: %w[daily weekly monthly quarterly yearly all],
+          },
+          order: {
+            type: "string",
+            pattern: "^[a-z0-9_]+$",
+          },
+          ascending: OutputSchema::BOOLEAN,
+          group: {
+            type: "string",
+            minLength: 1,
+          },
+          page: {
+            type: "integer",
+            minimum: 0,
+            maximum: PAGE_LIMIT,
+            default: 0,
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: PAGE_SIZE,
+            default: PAGE_SIZE,
+          },
+          name: OutputSchema::STRING,
+          username: OutputSchema::STRING,
+          exclude_groups: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+            },
+            maxItems: 50,
+          },
+          exclude_usernames: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+            },
+            maxItems: 100,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(directory_items: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -279,6 +431,7 @@ module DiscourseMcp
 
     class GetUser
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA = OutputSchema.object(username: { type: "string", minLength: 1, maxLength: 60 })
       OUTPUT_SCHEMA =
         OutputSchema.object(
           id: OutputSchema::INTEGER,
@@ -310,6 +463,24 @@ module DiscourseMcp
 
     class ListUserPosts
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[username],
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          page: {
+            type: "integer",
+            minimum: 0,
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(posts: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -355,6 +526,7 @@ module DiscourseMcp
         can_see_summary_stats
         can_see_user_actions
       ].freeze
+      INPUT_SCHEMA = OutputSchema.object(username: { type: "string", minLength: 1, maxLength: 60 })
       OUTPUT_SCHEMA =
         OutputSchema.object(
           username: OutputSchema::STRING,
@@ -418,6 +590,38 @@ module DiscourseMcp
         "linked" => 17,
       }.freeze
       ACTION_NAMES = ACTION_TYPES.invert.freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[username],
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          acting_username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          action_types: {
+            type: "array",
+            items: {
+              type: "string",
+              enum: ACTION_TYPES.keys,
+            },
+            minItems: 1,
+            uniqueItems: true,
+          },
+          offset: {
+            type: "integer",
+            minimum: 0,
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           actions: OutputSchema::OBJECT_ARRAY,
@@ -515,6 +719,55 @@ module DiscourseMcp
         profile_background_upload_url
         card_background_upload_url
       ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[username],
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          name: {
+            type: "string",
+            maxLength: 255,
+          },
+          bio_raw: {
+            type: "string",
+            maxLength: 3_000,
+          },
+          location: {
+            type: "string",
+            maxLength: 1_000,
+          },
+          website: {
+            type: "string",
+            maxLength: 2_048,
+          },
+          title: {
+            type: "string",
+            maxLength: 255,
+          },
+          date_of_birth: {
+            type: "string",
+            format: "date",
+          },
+          locale: {
+            type: "string",
+            maxLength: 20,
+          },
+          profile_background_upload_url: {
+            type: "string",
+            maxLength: 2_048,
+          },
+          card_background_upload_url: {
+            type: "string",
+            maxLength: 2_048,
+          },
+          upload_id: {
+            type: "integer",
+            minimum: 1,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           success: OutputSchema::BOOLEAN,
@@ -586,6 +839,28 @@ module DiscourseMcp
 
     class SetUserStatus
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          clear: OutputSchema::BOOLEAN,
+          description: {
+            type: "string",
+            maxLength: 100,
+          },
+          emoji: {
+            type: "string",
+            maxLength: 100,
+          },
+          ends_at: {
+            type: "string",
+            format: "date-time",
+          },
+        ).merge(
+          oneOf: [
+            { properties: { clear: { const: true } }, required: %w[clear] },
+            { properties: { clear: { enum: [false] } }, required: %w[description emoji] },
+          ],
+        )
       OUTPUT_SCHEMA = OutputSchema.object(success: OutputSchema::BOOLEAN)
 
       def self.call(arguments:, request_context:)

@@ -190,6 +190,7 @@ module DiscourseMcp
 
     class GetReviewQueueCount
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
       OUTPUT_SCHEMA =
         OutputSchema.object(
           count: OutputSchema::INTEGER,
@@ -214,6 +215,74 @@ module DiscourseMcp
 
     class ListReviewables
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          offset: {
+            type: "integer",
+            minimum: 0,
+            default: 0,
+          },
+          status: {
+            type: "string",
+            enum: ModerationSupport::STATUSES,
+            default: "pending",
+          },
+          type: {
+            type: "string",
+            minLength: 1,
+            maxLength: 200,
+          },
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          category_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          priority: {
+            type: "string",
+            enum: %w[low medium high],
+          },
+          username: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          reviewed_by: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          claimed_by: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          flagged_by: {
+            type: "string",
+            minLength: 1,
+            maxLength: 60,
+          },
+          from_date: {
+            type: "string",
+            format: "date-time",
+          },
+          to_date: {
+            type: "string",
+            format: "date-time",
+          },
+          sort_order: {
+            type: "string",
+            enum: %w[score score_asc created_at created_at_asc],
+          },
+          score_type: {
+            type: "string",
+            minLength: 1,
+            maxLength: 200,
+          },
+        )
       OUTPUT_SCHEMA = OutputSchema::OBJECT
 
       def self.call(arguments:, request_context:)
@@ -249,6 +318,21 @@ module DiscourseMcp
 
     class ListReviewableTopics
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          offset: {
+            type: "integer",
+            minimum: 0,
+            default: 0,
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+            default: 100,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(topics: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -319,6 +403,15 @@ module DiscourseMcp
 
     class GetReviewable
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[reviewable_id],
+          reviewable_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          include_explanation: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA = OutputSchema::OBJECT
 
       def self.call(arguments:, request_context:)
@@ -344,6 +437,7 @@ module DiscourseMcp
 
     class GetUserModerationSummary
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA = OutputSchema.object(username: { type: "string", minLength: 1, maxLength: 60 })
       OUTPUT_SCHEMA =
         OutputSchema.object(
           username: OutputSchema::STRING,
@@ -376,6 +470,18 @@ module DiscourseMcp
 
     class GetPostRevision
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[post_id],
+          post_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          revision: {
+            oneOf: [{ const: "latest" }, { type: "integer", minimum: 2 }],
+            default: "latest",
+          },
+        )
       OUTPUT_SCHEMA = OutputSchema::OBJECT
 
       def self.call(arguments:, request_context:)
@@ -408,6 +514,41 @@ module DiscourseMcp
 
     class PerformReviewableAction
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[reviewable_id action_id confirm],
+          reviewable_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          action_id: {
+            type: "string",
+            minLength: 1,
+            maxLength: 200,
+          },
+          expected_version: {
+            type: "integer",
+            minimum: 0,
+          },
+          additional_fields: {
+            type: "object",
+            maxProperties: 20,
+            propertyNames: {
+              pattern: "^[a-z0-9_]+$",
+            },
+            additionalProperties: {
+              oneOf: [
+                { type: "string", maxLength: 2_000 },
+                OutputSchema::BOOLEAN,
+                OutputSchema::INTEGER,
+                { type: "number" },
+              ],
+            },
+          },
+          confirm: {
+            const: true,
+          },
+        )
       OUTPUT_SCHEMA = OutputSchema::OBJECT
 
       def self.call(arguments:, request_context:)

@@ -4,6 +4,18 @@ module DiscourseReactions
   module McpTools
     class SetReaction
       REQUIRED_SCOPES = %w[discourse-reactions:write].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::OutputSchema.object(
+          post_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          reaction: {
+            type: "string",
+            minLength: 1,
+            maxLength: 100,
+          },
+        )
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           post_id: DiscourseMcp::OutputSchema::INTEGER,

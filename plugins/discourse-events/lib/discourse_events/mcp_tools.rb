@@ -4,6 +4,14 @@ module DiscourseEvents
   module McpTools
     class ListEvents
       REQUIRED_SCOPES = %w[discourse-calendar:read].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::OutputSchema.object(
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+          },
+        ).except(:required)
       OUTPUT_SCHEMA =
         DiscourseMcp::OutputSchema.object(
           events: {

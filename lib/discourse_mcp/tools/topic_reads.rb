@@ -11,6 +11,47 @@ module DiscourseMcp
         "around_post" => %w[post_number limit],
         "usernames" => %w[usernames limit replies_only],
       }.freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[topic_id selection_mode],
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          selection_mode: {
+            type: "string",
+            enum: %w[latest earliest post_ids around_post usernames],
+          },
+          limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+          },
+          post_ids: {
+            type: "array",
+            items: {
+              type: "integer",
+              minimum: 1,
+            },
+            minItems: 1,
+            maxItems: 50,
+          },
+          post_number: {
+            type: "integer",
+            minimum: 1,
+          },
+          usernames: {
+            type: "array",
+            items: {
+              type: "string",
+              minLength: 1,
+              maxLength: 60,
+            },
+            minItems: 1,
+            maxItems: 50,
+          },
+          replies_only: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           topic_id: OutputSchema::INTEGER,
@@ -142,6 +183,23 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       DIRECT_REPLIES_LIMIT = 20
       MODES = %w[reply_ids direct_replies reply_history].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[post_id],
+          post_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          mode: {
+            type: "string",
+            enum: %w[reply_ids direct_replies reply_history],
+            default: "reply_ids",
+          },
+          after_post_number: {
+            type: "integer",
+            minimum: 0,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           optional: %w[posts replies],
@@ -257,6 +315,15 @@ module DiscourseMcp
 
     class ListLatestPosts
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          before_post_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          replies_only: OutputSchema::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(posts: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -302,6 +369,22 @@ module DiscourseMcp
 
     class GetTopicViewStats
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[topic_id],
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          from: {
+            type: "string",
+            pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          },
+          to: {
+            type: "string",
+            pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           topic_id: OutputSchema::INTEGER,
@@ -350,6 +433,24 @@ module DiscourseMcp
 
     class GetTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[topic_id],
+          topic_id: {
+            type: "integer",
+            minimum: 1,
+          },
+          post_limit: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+            default: 5,
+          },
+          start_post_number: {
+            type: "integer",
+            minimum: 1,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           id: OutputSchema::INTEGER,
@@ -403,6 +504,7 @@ module DiscourseMcp
 
     class GetPost
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA = OutputSchema.object(post_id: { type: "integer", minimum: 1 })
       OUTPUT_SCHEMA =
         OutputSchema.object(
           optional: %w[accepted_answer topic_accepted_answer],
@@ -439,6 +541,8 @@ module DiscourseMcp
 
     class ListTopics
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(required: [], limit: { type: "integer", minimum: 1, maximum: 50 })
       OUTPUT_SCHEMA = OutputSchema.object(topics: OutputSchema::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)
@@ -457,6 +561,7 @@ module DiscourseMcp
 
     class ListCategories
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
       OUTPUT_SCHEMA = OutputSchema.object(categories: OutputSchema::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)
@@ -478,6 +583,8 @@ module DiscourseMcp
 
     class ListTags
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(required: [], limit: { type: "integer", minimum: 1, maximum: 200 })
       OUTPUT_SCHEMA = OutputSchema.object(tags: OutputSchema::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)

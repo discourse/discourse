@@ -8,6 +8,32 @@ module DiscourseMcp
     class UploadFile
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       UPLOAD_TYPES = %w[avatar profile_background card_background composer].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[upload_type],
+          upload_type: {
+            type: "string",
+            enum: UPLOAD_TYPES,
+          },
+          image_data: {
+            type: "string",
+            minLength: 1,
+          },
+          url: {
+            type: "string",
+            minLength: 1,
+            maxLength: 2_048,
+          },
+          filename: {
+            type: "string",
+            minLength: 1,
+            maxLength: 255,
+          },
+          user_id: {
+            type: "integer",
+            minimum: 1,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           optional: %w[short_url short_path extension width height filesize human_filesize],

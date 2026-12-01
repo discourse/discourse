@@ -4,6 +4,21 @@ module DiscourseMcp
   module Tools
     class Search
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[query],
+          query: {
+            type: "string",
+            minLength: 1,
+            maxLength: 500,
+          },
+          max_results: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+            default: 10,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(results: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -32,6 +47,34 @@ module DiscourseMcp
     class FilterTopics
       TOP_PERIODS = %w[daily weekly monthly quarterly yearly all].freeze
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: [],
+          filter: {
+            type: "string",
+            maxLength: 1_000,
+          },
+          view: {
+            type: "string",
+            enum: %w[filtered top hot],
+            default: "filtered",
+          },
+          top_period: {
+            type: "string",
+            enum: TOP_PERIODS,
+          },
+          page: {
+            type: "integer",
+            minimum: 0,
+            default: 0,
+          },
+          per_page: {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+            default: 20,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(results: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
 
@@ -100,6 +143,21 @@ module DiscourseMcp
 
     class SearchPosts
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[query],
+          query: {
+            type: "string",
+            minLength: 1,
+            maxLength: 500,
+          },
+          page: {
+            type: "integer",
+            minimum: 1,
+            maximum: 10,
+            default: 1,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           posts: OutputSchema::OBJECT_ARRAY,

@@ -42,6 +42,7 @@ module DiscourseMcp
 
     class ListAuthoringGuides
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
       OUTPUT_SCHEMA =
         OutputSchema.object(
           skills: OutputSchema::OBJECT_ARRAY,
@@ -84,6 +85,24 @@ module DiscourseMcp
 
     class ReadAuthoringGuide
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA =
+        OutputSchema.object(
+          required: %w[path],
+          path: {
+            type: "string",
+            minLength: 1,
+            maxLength: 1000,
+          },
+          start_line: {
+            type: "integer",
+            minimum: 1,
+          },
+          max_lines: {
+            type: "integer",
+            minimum: 1,
+            maximum: 400,
+          },
+        )
       OUTPUT_SCHEMA =
         OutputSchema.object(
           path: OutputSchema::STRING,
