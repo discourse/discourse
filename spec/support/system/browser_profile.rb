@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "socket"
 require "tmpdir"
 
 module SystemBrowserProfile
@@ -15,17 +16,7 @@ module SystemBrowserProfile
     end
 
     def new_context(**options)
-      launch_options = @launch_options
-      if @profiles.any? && launch_options[:args]
-        # Only the first process can bind the local debugging port. Playwright
-        # uses its own pipe to control all of the browsers.
-        launch_options =
-          launch_options.merge(
-            args:
-              launch_options[:args].reject { |arg| arg.start_with?("--remote-debugging-port=") },
-          )
-      end
-
+      launch_options = SystemBrowserProfile.without_taken_debugging_port(@launch_options)
       profile = Dir.mktmpdir("discourse-system-browser-")
       context =
         TestTelemetry.time(:chromium_launch) do
@@ -89,6 +80,18 @@ module SystemBrowserProfile
     )
   end
 
+  # Chromium hangs at launch if it can't bind the debugging port on IPv4 or IPv6
+  # loopback. Playwright uses a pipe, so drop the port when another browser has it.
+  def self.without_taken_debugging_port(options)
+    port_arg = "--remote-debugging-port=#{CHROME_REMOTE_DEBUGGING_PORT}"
+    return options if Array(options[:args]).exclude?(port_arg)
+
+    TCPServer.new(CHROME_REMOTE_DEBUGGING_ADDRESS, CHROME_REMOTE_DEBUGGING_PORT.to_i).close
+    options
+  rescue Errno::EADDRINUSE
+    options.merge(args: options[:args] - [port_arg])
+  end
+
   module Launch
     def playwright_browser
       options = @browser_options.value
@@ -96,9 +99,13 @@ module SystemBrowserProfile
         return Browser.new(playwright_execution.playwright.chromium, options)
       end
 
-      TestTelemetry
-        .time(:chromium_launch) { super }
-        .tap { |browser| SystemBrowserProfile.record_launch(browser, options) }
+      options = SystemBrowserProfile.without_taken_debugging_port(options)
+      browser =
+        TestTelemetry.time(:chromium_launch) do
+          playwright_execution.playwright.send(@browser_type).launch(**options)
+        end
+      SystemBrowserProfile.record_launch(browser, options)
+      browser
     end
   end
 end

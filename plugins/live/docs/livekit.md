@@ -252,10 +252,6 @@ LIVE_LIVEKIT_TEST_URL=ws://localhost:7880 \
   bin/rspec plugins/live/spec/system/live_livekit_spec.rb
 ```
 
-(When running on a dev machine add `CI=1`: outside CI, core pins every test
-browser to one fixed remote-debugging port, which breaks any system spec —
-this one included — that opens a second browser session.)
-
 It drives a two-browser camera call through the SFU using the same fake-media
 harness as the mesh specs — which also proves the fakes satisfy the LiveKit
 SDK (the plugin acquires media itself and hands the SDK finished tracks; the
