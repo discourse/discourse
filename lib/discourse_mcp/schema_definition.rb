@@ -43,4 +43,6 @@ module DiscourseMcp
 
     EMPTY_INPUT = object.except(:properties, :required).freeze
   end
+
+  OutputSchema = SchemaDefinition
 end
