@@ -61,6 +61,7 @@ module DiscourseChatIntegration
                     text_entities: true,
                     strip_links: true,
                     remap_emoji: true,
+                    plain_hashtags: true,
                   ),
                 ),
             ),

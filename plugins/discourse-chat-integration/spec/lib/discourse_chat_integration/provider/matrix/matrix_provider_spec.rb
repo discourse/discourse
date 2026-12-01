@@ -46,14 +46,24 @@ RSpec.describe DiscourseChatIntegration::Provider::MatrixProvider do
   describe ".generate_matrix_message" do
     it "escapes the display name, title and excerpt in the HTML body" do
       post.user.update!(name: "Tom <Ops> & co")
-      post.topic.update!(title: "AT&T says 1 < 2")
-      post.update!(raw: "AT&T says 1 < 2")
+      post.topic.update!(title: "Why does 1 < 2 hold for AT&T")
+      post.update!(raw: "See `<b>bold</b>` & more")
 
       message = described_class.generate_matrix_message(post)
 
       expect(message[:formatted_body]).to include("Tom &lt;Ops&gt; &amp; co")
-      expect(message[:formatted_body]).to include("AT&amp;T says 1 &lt; 2")
+      expect(message[:formatted_body]).to include("Why does 1 &lt; 2 hold for AT&amp;T")
+      expect(message[:formatted_body]).to include("See &lt;b&gt;bold&lt;/b&gt; &amp; more")
       expect(message[:body]).to include("Tom <Ops> & co")
+    end
+
+    it "renders category hashtags in the excerpt as plain text" do
+      Fabricate(:category, slug: "support")
+      post.update!(raw: "Ask in #support")
+
+      message = described_class.generate_matrix_message(post)
+
+      expect(message[:formatted_body]).to include("Ask in #support")
     end
   end
 
