@@ -22,7 +22,7 @@ RSpec.describe ThemeObjectsSettingMetadataSerializer do
       theme.save!
     end
 
-    it "returns property descriptions without schema.properties segments" do
+    it "returns labels and descriptions from short and long nested translation keys" do
       objects_setting_locale
 
       payload = described_class.new(theme_setting[:objects_setting], root: false).as_json
