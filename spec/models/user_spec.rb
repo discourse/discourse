@@ -2368,7 +2368,7 @@ RSpec.describe User do
       %w[system alice codinghorror 日本語].each do |name|
         idx = Digest::MD5.hexdigest(name)[0...15].to_i(16) % LetterAvatar::COLORS.length
         expected = LetterAvatar::COLORS[idx].map { |c| c.to_s(16).rjust(2, "0") }.join
-        expect(User.letter_avatar_color(name)).to eq(expected)
+        expect(User.letter_avatar_color(name)).to eq(expected).and be_frozen
       end
     end
   end

@@ -1320,7 +1320,7 @@ class User < ActiveRecord::Base
   end
 
   LETTER_AVATAR_HEX_COLORS =
-    LetterAvatar::COLORS.map { |r, g, b| format("%02x%02x%02x", r, g, b) }.freeze
+    LetterAvatar::COLORS.map { |r, g, b| -format("%02x%02x%02x", r, g, b) }.freeze
   private_constant :LETTER_AVATAR_HEX_COLORS
 
   def self.letter_avatar_color(username)
