@@ -412,14 +412,15 @@ a.ai-concept-pill {
   }
 
   &__scroller {
-    overflow-x: auto;
+    max-height: 75vh;
+    overflow: auto;
   }
 
   &__grid {
     display: grid;
     grid-template-columns: repeat(
       var(--ai-concepts-depth-map-columns),
-      minmax(6em, 1fr)
+      minmax(9em, 1fr)
     );
     gap: var(--space-1);
   }
@@ -428,25 +429,37 @@ a.ai-concept-pill {
     display: flex;
     align-items: center;
     gap: var(--space-1);
+    position: sticky;
+    top: 0;
+    z-index: 2;
     padding-bottom: var(--space-1);
+    background-color: var(--secondary);
     color: var(--primary-medium);
     font-size: var(--font-down-1);
     white-space: nowrap;
   }
 
   &__cells {
+    --ai-concepts-depth-map-row: 1.75em;
     position: relative;
-    height: 36em;
+    height: calc(
+      var(--ai-concepts-depth-map-rows) * var(--ai-concepts-depth-map-row)
+    );
   }
 
   &__cell {
     position: absolute;
+    inset-block-start: calc(
+      var(--ai-concepts-depth-map-cell-top) * var(--ai-concepts-depth-map-row)
+    );
     inset-inline: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    min-height: 2px;
-    padding: 0 var(--space-2);
+    justify-content: flex-start;
+    height: calc(
+      var(--ai-concepts-depth-map-cell-rows) * var(--ai-concepts-depth-map-row)
+    );
+    padding: var(--space-1) var(--space-2);
     overflow: hidden;
     border: 1px solid var(--secondary);
     border-radius: var(--d-border-radius);
@@ -489,12 +502,6 @@ a.ai-concept-pill {
     font-size: var(--font-down-2);
 
     .--compact & {
-      display: none;
-    }
-  }
-
-  &__cell-name {
-    .--minimal & {
       display: none;
     }
   }

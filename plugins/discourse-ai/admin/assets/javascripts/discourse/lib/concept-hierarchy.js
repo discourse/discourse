@@ -1,7 +1,7 @@
 import { ajax } from "discourse/lib/ajax";
 
 const DEFAULT_MAX_DEPTH = 3;
-const MIN_CELL_SHARE = 0.006;
+const MAX_LEAF_ROWS = 8;
 const TOP_TREES_LIMIT = 12;
 const SCOPE_THRESHOLD = 20;
 
@@ -163,9 +163,9 @@ export function matchesConceptFilter(node, query) {
 }
 
 /**
- * Lays trees out as one column per level. Each cell spans a share of the map
- * height proportional to the weight of its subtree, so a parent always spans
- * exactly its children.
+ * Lays trees out as one column per level, measured in rows. A leaf is one row
+ * tall, or up to eight when sized by topics, and a parent spans exactly its
+ * children.
  *
  * @param {Object[]} roots Annotated roots from `buildConceptForest`.
  * @param {Object} [options]
@@ -205,56 +205,53 @@ export function layoutDepthMap(
     ? []
     : trees.filter((root) => !shownRoots.includes(root));
 
-  const weights = new Map();
-  const weigh = (node) => {
-    let weight = 0;
-    for (const child of node.children) {
-      weight += weigh(child);
+  let largestLeaf = 1;
+  const measure = (node) => {
+    if (node.children.length) {
+      node.children.forEach(measure);
+    } else {
+      largestLeaf = Math.max(largestLeaf, node.topics_count);
     }
-    if (!node.children.length) {
-      weight = metric === "topics" ? Math.max(1, node.topics_count) : 1;
-    }
-    weights.set(node, weight);
-    return weight;
   };
+  if (metric === "topics") {
+    shownRoots.forEach(measure);
+  }
 
-  const totalWeight = Math.max(
-    1,
-    shownRoots.reduce((sum, root) => sum + weigh(root), 0)
-  );
   const baseDepth = focusNode ? focusNode.depth : 0;
   const columns = [];
 
-  const place = (node, top, share) => {
-    const index = node.depth - baseDepth;
-    if (index > 0 && share < MIN_CELL_SHARE) {
-      return;
-    }
-
-    columns[index] ??= {
-      level: node.level,
-      isDeep: node.isDeep,
-      cells: [],
-    };
-    columns[index].cells.push({ node, top, share });
-
-    let childTop = top;
+  // Every leaf gets at least one row so no concept is too small to read.
+  const place = (node, top) => {
+    let rows = 0;
     for (const child of node.children) {
-      const childShare = (weights.get(child) / weights.get(node)) * share;
-      place(child, childTop, childShare);
-      childTop += childShare;
+      rows += place(child, top + rows);
     }
+    if (!node.children.length) {
+      rows =
+        metric === "topics"
+          ? 1 + ((MAX_LEAF_ROWS - 1) * node.topics_count) / largestLeaf
+          : 1;
+    }
+
+    const index = node.depth - baseDepth;
+    columns[index] ??= { level: node.level, isDeep: node.isDeep, cells: [] };
+    columns[index].cells.push({ node, top, rows });
+
+    return rows;
   };
 
-  let top = 0;
+  let rows = 0;
   for (const root of shownRoots) {
-    const share = weights.get(root) / totalWeight;
-    place(root, top, share);
-    top += share;
+    rows += place(root, rows);
+  }
+
+  for (const column of columns) {
+    column.cells.sort((first, second) => first.top - second.top);
   }
 
   return {
     columns,
+    rows,
     scope: resolvedScope,
     hiddenTreeCount: hiddenTrees.length,
     hiddenConceptCount: hiddenTrees.reduce(

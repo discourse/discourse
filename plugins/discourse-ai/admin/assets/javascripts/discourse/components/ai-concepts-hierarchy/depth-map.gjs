@@ -4,6 +4,7 @@ import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
 import { ajax } from "discourse/lib/ajax";
 import DButton from "discourse/ui-kit/d-button";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
@@ -22,10 +23,15 @@ const SCOPES = ["deep", "top", "all"];
 const METRICS = ["concepts", "topics"];
 const SCOPE_MIN_TREES = 12;
 const NEIGHBORS_LIMIT = 5;
-const COMPACT_SHARE = 0.05;
-const MINIMAL_SHARE = 0.025;
+const COMPACT_ROWS = 2;
 
-const percent = (share) => Math.round(share * 10000) / 100;
+const round = (value) => Math.round(value * 100) / 100;
+
+const revealWhenSelected = modifier((element, [isSelected]) => {
+  if (isSelected) {
+    element.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+});
 
 export default class DepthMap extends Component {
   #details = tracked(null);
@@ -145,22 +151,22 @@ export default class DepthMap extends Component {
 
     return this.layout.columns.map((column) => ({
       ...column,
-      cells: column.cells.map(({ node, top, share }) => ({
+      cells: column.cells.map(({ node, top, rows }) => ({
         node,
         isSelected: node === selectedNode,
         isDimmed: Boolean(highlighted) && !highlighted.has(node),
-        isCompact: share < COMPACT_SHARE,
-        isMinimal: share < MINIMAL_SHARE,
+        isCompact: rows < COMPACT_ROWS,
         style: trustHTML(
-          `inset-block-start: ${percent(top)}%; block-size: ${percent(share)}%`
+          `--ai-concepts-depth-map-cell-top: ${round(top)}; --ai-concepts-depth-map-cell-rows: ${round(rows)}`
         ),
       })),
     }));
   }
 
   get gridStyle() {
+    const { columns, rows } = this.layout;
     return trustHTML(
-      `--ai-concepts-depth-map-columns: ${this.layout.columns.length}`
+      `--ai-concepts-depth-map-columns: ${columns.length}; --ai-concepts-depth-map-rows: ${round(rows)}`
     );
   }
 
@@ -306,7 +312,6 @@ export default class DepthMap extends Component {
                             "ai-concepts-depth-map__cell"
                             (if cell.node.isInversion "--inversion")
                             (if cell.isCompact "--compact")
-                            (if cell.isMinimal "--minimal")
                             (if cell.isDimmed "--dimmed")
                           }}
                           data-concept-id={{cell.node.id}}
@@ -314,6 +319,7 @@ export default class DepthMap extends Component {
                           title={{cell.node.name}}
                           type="button"
                           {{on "click" (fn this.select cell.node)}}
+                          {{revealWhenSelected cell.isSelected}}
                         >
                           <span class="ai-concepts-depth-map__cell-name">
                             {{#if cell.node.isInversion}}

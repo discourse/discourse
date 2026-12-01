@@ -132,9 +132,9 @@ module("Unit | Lib | concept-hierarchy", function (hooks) {
     );
   });
 
-  test("layoutDepthMap gives each parent the combined share of its children", function (assert) {
+  test("layoutDepthMap gives every leaf a row and each parent the rows of its children", function (assert) {
     const { roots, byId } = buildConceptForest(CHAIN);
-    const { columns } = layoutDepthMap(roots);
+    const { columns, rows } = layoutDepthMap(roots);
     const cellFor = (id) =>
       columns
         .flatMap((column) => column.cells)
@@ -142,15 +142,16 @@ module("Unit | Lib | concept-hierarchy", function (hooks) {
 
     assert.strictEqual(columns.length, 5, "renders one column per level");
     assert.true(columns[4].isDeep, "marks columns beyond the limit");
-    assert.strictEqual(cellFor(1).share, 1, "the only tree fills the map");
+    assert.strictEqual(rows, 2, "the map is as tall as its leaves");
+    assert.strictEqual(cellFor(5).rows, 1, "a leaf takes one row");
     assert.strictEqual(
-      cellFor(2).share + cellFor(6).share,
-      1,
-      "children split their parent's share"
+      cellFor(1).rows,
+      cellFor(2).rows + cellFor(6).rows,
+      "a parent spans its children"
     );
     assert.strictEqual(
       cellFor(6).top,
-      cellFor(2).share,
+      cellFor(2).rows,
       "siblings stack without overlapping"
     );
     assert.strictEqual(cellFor(7), undefined, "leaves standalone roots out");
@@ -159,12 +160,16 @@ module("Unit | Lib | concept-hierarchy", function (hooks) {
   test("layoutDepthMap sizes leaves by topics when asked", function (assert) {
     const { roots, byId } = buildConceptForest(CHAIN);
     const { columns } = layoutDepthMap(roots, { metric: "topics" });
-    const backups = columns[1].cells.find((cell) => cell.node === byId.get(6));
+    const rowsFor = (id) =>
+      columns
+        .flatMap((column) => column.cells)
+        .find((cell) => cell.node === byId.get(id)).rows;
 
+    assert.strictEqual(rowsFor(5), 8, "the busiest leaf is the tallest");
     assert.strictEqual(
-      backups.share,
-      4 / 44,
-      "weights the leaf by its topic count"
+      rowsFor(6),
+      1.7,
+      "other leaves scale with their topics above the one-row minimum"
     );
   });
 
@@ -193,7 +198,9 @@ module("Unit | Lib | concept-hierarchy", function (hooks) {
 
   test("layoutDepthMap can focus on one branch", function (assert) {
     const { roots, byId } = buildConceptForest(CHAIN);
-    const { columns } = layoutDepthMap(roots, { focusNode: byId.get(3) });
+    const { columns, rows } = layoutDepthMap(roots, {
+      focusNode: byId.get(3),
+    });
 
     assert.deepEqual(
       columns.map((column) => column.level),
@@ -201,8 +208,8 @@ module("Unit | Lib | concept-hierarchy", function (hooks) {
       "starts at the focused concept's level"
     );
     assert.strictEqual(
-      columns[0].cells[0].share,
-      1,
+      columns[0].cells[0].rows,
+      rows,
       "the focused concept fills the map"
     );
   });
