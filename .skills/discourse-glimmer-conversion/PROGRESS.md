@@ -216,3 +216,9 @@
   - admin/edit-category-tab
   - groups-form-profile-fields
   - ui-kit/d-radio-button
+- [#47178](https://github.com/discourse/discourse/pull/47178)
+  - groups-form-membership-fields
+  - invite-panel
+  - modal/sidebar-section-form
+  - plugins/discourse-local-dates/modal/local-dates-create
+  - plugins/discourse-subscriptions/campaign-banner
