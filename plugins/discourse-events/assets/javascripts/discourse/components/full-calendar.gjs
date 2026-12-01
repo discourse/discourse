@@ -147,6 +147,7 @@ export default class FullCalendar extends Component {
         await this.activeTooltip?.close?.();
       },
       eventDidMount: ({ el, event }) => {
+        this.args.onEventDidMount?.(el, event);
         const { postEvent } = event.extendedProps;
         if (postEvent?.recurrence) {
           el.classList.add("fc-recurring-event");

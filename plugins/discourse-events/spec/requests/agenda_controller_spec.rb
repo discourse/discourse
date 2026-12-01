@@ -173,6 +173,39 @@ RSpec.describe DiscourseEvents::EventsController do
       end
     end
 
+    it "partitions timed events at midnight by their exclusive end" do
+      midnight = Time.utc(2026, 1, 1)
+      ongoing = Fabricate(:event, original_starts_at: midnight - 30.minutes, original_ends_at: nil)
+      ended = Fabricate(:event, original_starts_at: midnight - 1.hour, original_ends_at: midnight)
+      series =
+        Fabricate(
+          :event,
+          original_starts_at: midnight - 1.week - 1.hour,
+          original_ends_at: midnight - 1.week,
+          recurrence: "every_week",
+          recurrence_until: midnight,
+        )
+
+      [
+        ["2026-01-01", "2026-01-01", "later", [ongoing.id]],
+        ["2026-01-01", "2026-01-10", "earlier", [ongoing.id]],
+        ["2025-12-31", "2026-01-01", "later", [ongoing.id]],
+        ["2025-12-31", "2026-01-01", "earlier", [ended.id, series.id]],
+      ].each do |after, anchor, direction, expected_ids|
+        get "/discourse-post-event/events/agenda.json",
+            params: {
+              after:,
+              before: "2026-02-01",
+              anchor:,
+              direction:,
+              timezone: "UTC",
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].pluck("id")).to match_array(expected_ids)
+      end
+    end
+
     it "uses the effective end of the first recurrence at the year boundary" do
       user = Fabricate(:user)
       ends_at = Time.utc(2026, 1, 1)

@@ -144,6 +144,40 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       .isVisible("shows the calendar's empty state for an empty response");
   });
 
+  test("includes the final date only for all-day events", async function (assert) {
+    const timed = event(1, "2026-05-10T00:00:00");
+    timed.all_day = false;
+    timed.occurrences[0].ends_at = "2026-05-11T00:00:00";
+    const allDay = {
+      ...event(2, "2026-05-10"),
+      all_day: true,
+      occurrences: [{ starts_at: "2026-05-10", ends_at: "2026-05-11" }],
+    };
+    pretender.get("/discourse-post-event/events/agenda", () =>
+      response({
+        events: [timed, allDay],
+        has_earlier: false,
+        has_later: false,
+      })
+    );
+    await render(
+      <template>
+        <UpcomingEventsCalendar
+          @initialDate="2026-05-10"
+          @initialView="year"
+          @updateRouteOnDatesChange={{false}}
+        />
+      </template>
+    );
+
+    assert
+      .dom('.fc-list-event-title a[href="/t/-/1/1"]')
+      .exists({ count: 1 }, "the timed event ends at midnight");
+    assert
+      .dom('.fc-list-event-title a[href="/t/-/2/1"]')
+      .exists({ count: 2 }, "the all-day event includes its final day");
+  });
+
   test("preserves scrolling while earlier events are loading", async function (assert) {
     const url = "/discourse-post-event/events/agenda";
     pretender.get(url, () =>
@@ -175,7 +209,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       (request) => {
         pendingRequest = request;
         return response({
-          events: [event(2, "2026-05-09T12:00:00Z")],
+          events: [event(2, "2026-05-10T09:00:00Z")],
           has_earlier: true,
           has_later: false,
         });
@@ -187,16 +221,16 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     const scrollport = find(".scrollport");
     scrollport.scrollTop = 40;
     assert.strictEqual(scrollport.scrollTop, 40, "scrolls during the request");
-    const day = `.fc-list-day[data-date="${find(".fc-list-day").dataset.date}"]`;
-    const top = find(day).getBoundingClientRect().top;
+    const row = '.fc-list-event-title a[href="/t/-/1/1"]';
+    const top = find(row).getBoundingClientRect().top;
     pretender.resolve(pendingRequest);
     await clicking;
     await new Promise(requestAnimationFrame);
-    const insertedHeight = find(day).getBoundingClientRect().top - top;
+    const insertedHeight = find(row).getBoundingClientRect().top - top;
 
     assert.true(
       insertedHeight > 0,
-      "earlier events move the original day down"
+      "an earlier event on the same day moves the original row down"
     );
     assert.true(
       scrollBy.calledOnceWithExactly(0, insertedHeight),
@@ -216,6 +250,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
   });
 
   test("starts today and loads each direction only on demand", async function (assert) {
+    pinMidyearDate();
     disableClearA11yAnnouncementsInTests();
     const requests = [];
     pretender.get("/discourse-post-event/events/agenda", ({ queryParams }) => {
@@ -338,6 +373,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
   });
 
   test("renders grouped occurrences and hides later after an empty page", async function (assert) {
+    pinMidyearDate();
     disableClearA11yAnnouncementsInTests();
     const startsAt = moment().startOf("day").hour(12);
     const grouped = event(1, startsAt.toISOString());
@@ -546,6 +582,15 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     });
   }
 });
+
+function pinMidyearDate() {
+  sinon.useFakeTimers({
+    now: Date.UTC(2026, 5, 15, 12),
+    toFake: ["Date"],
+    shouldAdvanceTime: true,
+    shouldClearNativeTimers: true,
+  });
+}
 
 function event(id, startsAt) {
   return {

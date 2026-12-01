@@ -134,17 +134,17 @@ module DiscourseEvents
           "CASE WHEN recurrence IS NULL THEN original_ends_at ELSE COALESCE(latest_event_dates.ends_at, original_ends_at) END"
         sort_time = display_sql(starts)
         implicit_end =
-          "CASE WHEN recurrence IS NOT NULL AND NOT all_day THEN (#{starts}) + INTERVAL '#{Event::DEFAULT_DURATION_SECONDS} seconds' END"
-        end_time = display_sql("COALESCE(#{ends}, #{implicit_end})")
-        overlaps_start =
-          "CASE WHEN recurrence IS NULL OR all_day THEN #{end_time} >= :after ELSE #{end_time} > :after END"
+          "CASE WHEN NOT all_day THEN (#{starts}) + INTERVAL '#{Event::DEFAULT_DURATION_SECONDS} seconds' END"
+        end_time = display_sql("COALESCE(#{ends}, #{implicit_end}, #{starts})")
+        exclusive_end =
+          "(#{end_time} + CASE WHEN all_day THEN INTERVAL '1 day' ELSE INTERVAL '0' END)"
         scope =
           scope.where("COALESCE(#{ends}, #{starts}) >= ?", @after - 2.days).where(
-            "#{sort_time} < :before AND (#{sort_time} >= :after OR #{overlaps_start})",
+            "#{sort_time} < :before AND (#{sort_time} >= :after OR #{exclusive_end} > :after)",
             after: @after_time,
             before: @before_time,
           )
-        upcoming = "(#{sort_time} >= :anchor OR COALESCE(#{end_time} >= :anchor, FALSE))"
+        upcoming = "(#{sort_time} >= :anchor OR #{exclusive_end} > :anchor)"
         scope = scope.where(later? ? upcoming : "NOT #{upcoming}", anchor: @anchor_time)
         if @cursor_time
           scope =
@@ -226,13 +226,8 @@ module DiscourseEvents
       end
 
       def eligible?(item)
-        if item[:sort_time] < @after_time
-          ending = item[:end_time] || item[:sort_time]
-          ending += 1.day if item[:event].all_day
-          return false if ending <= @after_time
-        end
-        upcoming =
-          item[:sort_time] >= @anchor_time || (item[:end_time] && item[:end_time] >= @anchor_time)
+        return false if item[:sort_time] < @after_time && item[:exclusive_end] <= @after_time
+        upcoming = item[:sort_time] >= @anchor_time || item[:exclusive_end] > @anchor_time
         return false if later? ? !upcoming : upcoming
         return true unless @cursor_time
         comparison = key(item) <=> [@cursor_time, @cursor_id]
@@ -240,17 +235,13 @@ module DiscourseEvents
       end
 
       def occurrence(event, starts_at, ends_at)
-        effective_end = ends_at
-        if !effective_end && event.recurring? && !event.all_day
-          effective_end = starts_at + Event::DEFAULT_DURATION_SECONDS
-        end
-        {
-          event:,
-          starts_at:,
-          ends_at:,
-          sort_time: display_time(event, starts_at),
-          end_time: display_time(event, effective_end),
-        }
+        exclusive_end =
+          if event.all_day
+            display_time(event, ends_at || starts_at) + 1.day
+          else
+            display_time(event, ends_at || starts_at + Event::DEFAULT_DURATION_SECONDS)
+          end
+        { event:, starts_at:, ends_at:, sort_time: display_time(event, starts_at), exclusive_end: }
       end
 
       def civil_time(time)

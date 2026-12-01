@@ -37,13 +37,12 @@ function resolveBackgroundColor(event, tagsColorsMap) {
 export default function formatEventForCalendar(
   event,
   mapEventsToColor,
-  timezone
+  timezone,
+  isAllDay = event.allDay ||
+    !isNotFullDayEvent(moment(event.startsAt), moment(event.endsAt))
 ) {
   const tagsColorsMap = JSON.parse(mapEventsToColor);
   const { startsAt, endsAt, post } = event;
-
-  const isAllDay =
-    event.allDay || !isNotFullDayEvent(moment(startsAt), moment(endsAt));
 
   // FullCalendar treats end as exclusive for allDay events,
   // so add one day to make the end date inclusive

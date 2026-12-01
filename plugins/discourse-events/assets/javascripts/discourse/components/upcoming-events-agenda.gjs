@@ -63,6 +63,11 @@ export default class UpcomingEventsAgenda extends Component {
   }
 
   @action
+  onEventDidMount(element, event) {
+    element.dataset.occurrenceId = event.id;
+  }
+
+  @action
   onDatesChange(info) {
     this.#calendar = info.view.calendar;
     if (info.view.type === "listYear" && this.#range?.after !== info.startStr) {
@@ -153,19 +158,20 @@ export default class UpcomingEventsAgenda extends Component {
             ...formatEventForCalendar(
               DiscoursePostEventEvent.create({ ...event, ...occurrence }),
               this.siteSettings.map_events_to_color,
-              this.currentUser?.user_option?.timezone
+              this.currentUser?.user_option?.timezone,
+              event.all_day
             ),
             id,
           });
         }
       }
       const added = events.size - this.events.length;
-      const firstDay =
+      const firstRow =
         direction === "earlier" && added > 0
-          ? this.#calendar.el.querySelector(".fc-list-day")
+          ? this.#calendar.el.querySelector("[data-occurrence-id]")
           : null;
-      const anchorDate = firstDay?.dataset.date;
-      const previousTop = firstDay?.getBoundingClientRect().top;
+      const anchorId = firstRow?.dataset.occurrenceId;
+      const previousTop = firstRow?.getBoundingClientRect().top;
       this.events = [...events.values()];
       this.hasLoaded = true;
       if (!initial) {
@@ -186,11 +192,11 @@ export default class UpcomingEventsAgenda extends Component {
         this.hasLater = result.has_later;
       }
 
-      if (anchorDate) {
+      if (anchorId) {
         requestAnimationFrame(() => {
           if (generation === this.#generation) {
             const anchor = this.#calendar?.el.querySelector(
-              `.fc-list-day[data-date="${anchorDate}"]`
+              `[data-occurrence-id="${CSS.escape(anchorId)}"]`
             );
             if (anchor) {
               window.scrollBy(
@@ -245,6 +251,7 @@ export default class UpcomingEventsAgenda extends Component {
         @initialView="listYear"
         @leftHeaderToolbar={{@leftHeaderToolbar}}
         @onDatesChange={{this.onDatesChange}}
+        @onEventDidMount={{this.onEventDidMount}}
         @onLoadEvents={{this.loadEvents}}
         @rightHeaderToolbar={{@rightHeaderToolbar}}
       >
