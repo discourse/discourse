@@ -129,6 +129,18 @@
       min-width: 0;
       flex: 0 1 auto;
 
+      @media (forced-colors: none) {
+        @include horizontal-scroll-strip;
+
+        --fade-width: 22px;
+        text-overflow: clip;
+
+        .sidebar-section-link-label {
+          display: block;
+          width: max-content;
+        }
+      }
+
       .user-status-message {
         vertical-align: -0.125em;
       }
@@ -157,6 +169,32 @@
     height: var(--d-sidebar-row-height);
     padding-inline: var(--d-sidebar-row-horizontal-padding);
     border-radius: var(--token-radius-normal);
+  }
+
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    @mixin wrap-label {
+      height: auto;
+      min-height: var(--d-sidebar-row-height);
+
+      .sidebar-section-link-content-text {
+        white-space: normal;
+        overflow-wrap: anywhere;
+
+        .sidebar-section-link-label {
+          width: auto;
+        }
+      }
+    }
+
+    .sidebar-section-link:focus-visible {
+      @include wrap-label;
+    }
+
+    @media (hover: hover) {
+      .sidebar-section-link:hover {
+        @include wrap-label;
+      }
+    }
   }
 
   .--link-button {
