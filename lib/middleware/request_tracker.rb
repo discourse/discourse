@@ -731,7 +731,7 @@ class Middleware::RequestTracker
       end
     rescue => e
       Rails.logger.warn(
-        "Failed to create BrowserPageviewEvent with payload #{payload}: #{e.message}",
+        "Failed to create BrowserPageviewEvent for user #{payload[:user_id].inspect}: #{e.class}: #{e.message}",
       )
     end
   end
