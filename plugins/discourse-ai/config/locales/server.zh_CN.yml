@@ -666,8 +666,6 @@ zh_CN:
         question: "您要进行此更改吗？"
         category_question: "您是否要将此更改更改为 %{category}？"
         category_change: "将 `%{field}` 从 %{before} 更改为 %{after}"
-        category_access_levels:
-          readonly: "查看"
         category_group_access_change: "将 `%{group}` 从 %{before} 更改为 %{after}"
         empty_value: "空的"
         approved: "由 @%{username} 批准。"

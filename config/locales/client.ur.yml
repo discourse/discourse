@@ -1068,6 +1068,8 @@ ur:
         approve_post: "اس دھاگے کو منظور کریں؟"
         approve_topic: "اس موضوع کو منظور کریں؟"
       types:
+        reviewable_flagged_profile:
+          noun: "پروفائل"
         reviewable_flagged_post:
           title: "نشان زدہ دھاگہ"
           flagged_by: "کی طرف سے نشان دہی"
@@ -2492,6 +2494,10 @@ ur:
         cannot_send_password_reset_email: "پاس ورڈ ری سیٹ ای میل نہیں بھیجی جا سکی۔"
         instructions: "اس کارروائی کو مکمل کرنے کے لیے براہ کرم اپنی شناخت کی تصدیق کریں۔"
         fine_print: "ہم آپ سے اپنی شناخت کی تصدیق کرنے کے لیے کہہ رہے ہیں کیونکہ یہ ممکنہ طور پر حساس کارروائی ہے۔ ایک بار تصدیق ہو جانے کے بعد، آپ سے صرف چند گھنٹوں کی غیرفعالیت کے بعد دوبارہ تصدیق کرنے کے لیے کہا جائے گا۔"
+        confirm_code: "تصدیق کریں"
+        resend_code: "کوڈ دوبارہ بھیجیں"
+        resend_code_countdown: "کوڈ دوبارہ بھیجیں (%{count}س)"
+        code_resent: "ہم نے ایک نیا کوڈ بھیجا۔"
       password:
         title: "پاسورڈ"
         too_short:
@@ -5127,6 +5133,8 @@ ur:
         left:
           one: "%{count} باقی رہتا ہے..."
           other: "%{count} باقی رہتے ہیں..."
+    flagging_profile:
+      action: "نشان دہی"
     flagging_topic:
       title: "ہماری کمیونٹی کو با تہذیب رکھنے کا شکریہ!"
       action: "ٹاپک فلَیگ کریں"

@@ -985,6 +985,8 @@ pt_BR:
         approve_post: "Aprovar esta postagem?"
         approve_topic: "Aprovar este tópico?"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Postagem sinalizada"
           flagged_by: "Sinalizado por"
@@ -2379,6 +2381,10 @@ pt_BR:
         cannot_send_password_reset_email: "Não foi possível enviar e-mail de redefinição de senha."
         instructions: "Confirme sua identidade para concluir esta ação."
         fine_print: "Solicitamos que você confirme sua identidade porque provavelmente esta é uma ação confidencial. Após a autenticação, será solicitado que você autentique novamente após algumas horas de inatividade."
+        confirm_code: "Confirmar"
+        resend_code: "Reenviar código"
+        resend_code_countdown: "Reenviar código (%{count}s)"
+        code_resent: "Enviamos um novo código."
       password:
         title: "Senha"
         too_short:
@@ -4750,6 +4756,8 @@ pt_BR:
         left:
           one: "%{count} restante"
           other: "%{count} restantes"
+    flagging_profile:
+      action: "Sinalização"
     flagging_topic:
       title: "Agradecemos por manter a nossa comunidade um ambiente saudável!"
       action: "Sinalizar tópico"

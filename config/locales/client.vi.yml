@@ -847,6 +847,8 @@ vi:
         approve_post: "Phê duyệt tút này?"
         approve_topic: "Phê duyệt chủ đề này?"
       types:
+        reviewable_flagged_profile:
+          noun: "tiểu sử"
         reviewable_flagged_post:
           title: "Tút bị báo cáo"
           flagged_by: "Gắn cờ bởi"
@@ -2193,6 +2195,7 @@ vi:
         cannot_send_password_reset_email: "Không thể gửi email đặt lại mật khẩu."
         instructions: "Vui lòng xác nhận danh tính của bạn để hoàn tất thao tác này."
         fine_print: "Sau khi đã xác nhận, bạn sẽ chỉ cần xác nhận lại sau vài giờ không hoạt động."
+        confirm_code: "Xác nhận"
       password:
         title: "Mật khẩu"
         too_short:
@@ -4385,6 +4388,8 @@ vi:
           other: "còn %{count} nữa…"
         left:
           other: "%{count} còn lại"
+    flagging_profile:
+      action: "Báo cáo"
     flagging_topic:
       title: "Phát triển cộng đồng văn minh!"
       action: "Báo cáo chủ đề"

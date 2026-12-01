@@ -51,6 +51,7 @@ uk:
         archived: "Архівовано"
       topic_footer:
         add_to_board: "Додати до дошки"
+        add_to_column: "Додати до стовпця"
         already_added: "Вже додано"
         no_boards: "Немає доступних дощок"
       topic_pill:
@@ -211,6 +212,9 @@ uk:
           icon: "Іконка"
           color: "Колір"
           color_palette: "Кольорова палітра"
+          name_and_style: "Назва та стиль стовпця"
+          choose_style: "Виберіть значок і колір стовпця"
+          choose_style_with_icon: "Виберіть значок та колір стовпця (наразі значок %{name})"
           icon_search_placeholder: "Пошук…"
           default_sort: "Сортування за замовчуванням"
           default_sort_priority: "Пріоритет"

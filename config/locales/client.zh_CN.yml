@@ -1094,6 +1094,8 @@ zh_CN:
         approve_post: "是否批准此帖子？"
         approve_topic: "是否批准此话题？"
       types:
+        reviewable_flagged_profile:
+          noun: "资料"
         reviewable_flagged_post:
           title: "被举报的帖子"
           flagged_by: "举报人"
@@ -1120,6 +1122,7 @@ zh_CN:
           title: "被举报的评论"
           noun: "评论"
       flagged_as: "被标记为"
+      view_image: "查看图片"
       post_flagged_as: "帖子被标记为"
       chat_flagged_as: "聊天被标记为"
       queued_post_label: "已加入队列的帖子"
@@ -2524,12 +2527,17 @@ zh_CN:
         title: "确认访问"
         incorrect_password: "输入的密码不正确。"
         incorrect_passkey: "该通行密钥不正确。"
+        incorrect_code: "该验证码错误或已过期。请申请新的验证码并重试。"
         logged_in_as: "您的登录身份为："
         forgot_password: "忘记了密码？"
         password_reset_email_sent: "已发送密码重置电子邮件。"
         cannot_send_password_reset_email: "无法发送密码重置电子邮件。"
         instructions: "请确认您的身份以完成此操作。"
         fine_print: "我们要求您确认您的身份，因为这是一项潜在的敏感操作。一旦通过身份验证，只有在几个小时不活动后才会要求重新进行身份验证。"
+        confirm_code: "确认"
+        resend_code: "重新发送验证码"
+        resend_code_countdown: "重新发送验证码 (%{count}s)"
+        code_resent: "我们发送了一个新的验证码。"
       password:
         title: "密码"
         too_short:
@@ -5237,6 +5245,8 @@ zh_CN:
           other: "还差 %{count} 条…"
         left:
           other: "剩余 %{count} 个字符"
+    flagging_profile:
+      action: "举报"
     flagging_topic:
       title: "感谢您维护社区的文明！"
       action: "举报话题"

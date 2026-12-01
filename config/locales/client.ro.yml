@@ -887,6 +887,8 @@ ro:
       context_question:
         delimiter: "sau"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Articol semnalat"
           flagged_by: "Semnalat de"
@@ -3419,6 +3421,8 @@ ro:
           one: "%{count} rămas"
           few: "%{count} rămase"
           other: "%{count} rămase"
+    flagging_profile:
+      action: "Semnalează"
     flagging_topic:
       title: "Îți mulțumim că ne menții comunitatea civilă!"
       action: "Semnalează subiect"

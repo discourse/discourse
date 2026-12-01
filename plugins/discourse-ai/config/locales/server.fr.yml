@@ -408,8 +408,6 @@ fr:
           text_color: "couleur du texte"
         approve_label: "Oui"
         reject_label: "Non"
-        category_access_levels:
-          readonly: "Voir"
         empty_value: "Vide"
         approved: "Approuvé par @%{username}."
         rejected: "Rejeté par @%{username}."

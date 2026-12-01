@@ -646,6 +646,11 @@ pl_PL:
         unknown_post: "post"
       tool_errors:
         invocation_limit_reached: "To narzędzie osiągnęło skonfigurowany limit wywołań. Wykorzystaj już zebrane dowody."
+        approval_limit_reached:
+          one: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          few: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmian. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          many: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          other: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
       subagent_errors:
         invalid_agent: "Żądany podagent jest nieprawidłowy."
         invalid_prompt: "Wymagany jest delegowany monit."
@@ -754,14 +759,15 @@ pl_PL:
         category_change: "Zmiana `%{field}` z %{before} → %{after}"
         category_group_access_label: "%{group}:"
         category_access_levels:
-          full: "Twórz, odpowiadaj, przeglądaj"
-          create_post: "Odpowiedz, zobacz"
-          readonly: "Zobacz"
+          full: "Możliwość tworzenia tematów, odpowiadania i przeglądania"
+          create_post: "Można odpowiedzieć i zobaczyć"
+          readonly: "Można zobaczyć"
           none: "Brak dostępu"
         category_group_access_change: "Zmiana `%{group}` z %{before} → %{after}"
         category_permissions_question: "Chcesz zmienić, kto ma dostęp do tej kategorii?"
-        category_make_private_question: "Chcesz ustawić tę kategorię jako prywatną?"
-        category_becomes_private: "Kategoria stanie się prywatna. Będą ją mogli zobaczyć tylko wymienione grupy i administratorzy."
+        category_make_private_for_groups_question: "Tylko %{groups} będzie widzieć tę kategorię. Czy chcesz ją ustawić jako prywatną?"
+        category_administrators: "administratorzy"
+        category_make_public_question: "Każdy będzie mógł zobaczyć tę kategorię. Czy chcesz ją upublicznić?"
         delete_category_title: "Usuń kategorię: %{category}"
         delete_category_details: "Trwale usuwa tę pustą kategorię. Tej czynności nie można cofnąć."
         delete_category_question: "Czy chcesz usunąć tę kategorię?"

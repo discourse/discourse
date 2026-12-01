@@ -1289,6 +1289,8 @@ ar:
         approve_post: "هل توافق على هذا المنشور؟"
         approve_topic: "هل توافق على هذا الموضوع؟"
       types:
+        reviewable_flagged_profile:
+          noun: "الملف الشخصي"
         reviewable_flagged_post:
           title: "المنشورات المُبلَغ عنها"
           flagged_by: "تم الإبلاغ بواسطة"
@@ -2876,12 +2878,17 @@ ar:
         title: "تأكيد الوصول"
         incorrect_password: "كلمة المرور المدخلة غير صحيحة."
         incorrect_passkey: "مفتاح المرور هذا غير صحيح."
+        incorrect_code: "هذا الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا وحاول مرة أخرى."
         logged_in_as: "أنت مسجِّل الدخول باسم: "
         forgot_password: "نسيت كلمة مرورك؟"
         password_reset_email_sent: "تم إرسال بريد إلكتروني لإعادة تعيين كلمة المرور."
         cannot_send_password_reset_email: "تعذر إرسال بريد إلكتروني لإعادة تعيين كلمة المرور."
         instructions: "يُرجى تأكيد هويتك لإكمال هذا الإجراء."
         fine_print: "نطلب منك تأكيد هويتك لأن هذا إجراء قد يكون حساسًا. بمجرد المصادقة، سيُطلَب منك إعادة المصادقة مرة أخرى فقط بعد بضع ساعات من عدم النشاط."
+        confirm_code: "تأكيد"
+        resend_code: "إعادة إرسال الرمز"
+        resend_code_countdown: "إعادة إرسال الرمز (%{count} ث)"
+        code_resent: "أرسلنا رمزًا جديدًا"
       password:
         title: "كلمة المرور"
         too_short:
@@ -6192,6 +6199,8 @@ ar:
           few: "بقي %{count}..."
           many: "بقي %{count}..."
           other: "بقي %{count}..."
+    flagging_profile:
+      action: "إبلاغ"
     flagging_topic:
       title: "نشكرك على الحفاظ على مجتمعنا متحضرًا."
       action: "الإبلاغ عن الموضوع"

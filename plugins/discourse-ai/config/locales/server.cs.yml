@@ -71,8 +71,6 @@ cs:
           text_color: "barva textu"
         approve_label: "Ano"
         reject_label: "Ne"
-        category_access_levels:
-          readonly: "Prohlížet"
       agents:
         custom_prompt:
           name: "Vlastní pokyn"

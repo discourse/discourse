@@ -361,8 +361,6 @@ es:
           text_color: "color del texto"
         approve_label: "Sí"
         reject_label: "No"
-        category_access_levels:
-          readonly: "Ver"
         empty_value: "Vacío"
         unexpected_error: "se ha producido un error inesperado"
       agents:
