@@ -28,7 +28,7 @@ module DiscourseAi
 
         scope =
           InferredConcept.active.joins(
-            "LEFT JOIN (#{visible_counts.to_sql}) vc ON vc.inferred_concept_id = inferred_concepts.id",
+            "INNER JOIN (#{visible_counts.to_sql}) vc ON vc.inferred_concept_id = inferred_concepts.id",
           )
 
         if q.present?
@@ -45,7 +45,7 @@ module DiscourseAi
               Arel.sql(
                 ActiveRecord::Base.sanitize_sql_array(
                   [
-                    "CASE WHEN lower(inferred_concepts.slug) = ? OR lower(inferred_concepts.name) = ? THEN 0 WHEN inferred_concepts.slug ILIKE ? OR inferred_concepts.name ILIKE ? THEN 1 ELSE 2 END ASC, COALESCE(vc.cnt, 0) DESC, lower(inferred_concepts.name) ASC",
+                    "CASE WHEN lower(inferred_concepts.slug) = ? OR lower(inferred_concepts.name) = ? THEN 0 WHEN inferred_concepts.slug ILIKE ? OR inferred_concepts.name ILIKE ? THEN 1 ELSE 2 END ASC, vc.cnt DESC, lower(inferred_concepts.name) ASC",
                     downcased,
                     downcased,
                     prefix_pattern,
@@ -55,13 +55,12 @@ module DiscourseAi
               ),
             )
         else
-          scope =
-            scope.order(Arel.sql("COALESCE(vc.cnt, 0) DESC, lower(inferred_concepts.name) ASC"))
+          scope = scope.order(Arel.sql("vc.cnt DESC, lower(inferred_concepts.name) ASC"))
         end
 
         concepts =
           scope.select(
-            "inferred_concepts.id, inferred_concepts.name, inferred_concepts.slug, COALESCE(vc.cnt, 0) AS topics_count",
+            "inferred_concepts.id, inferred_concepts.name, inferred_concepts.slug, vc.cnt AS topics_count",
           ).limit(limit)
 
         render json: {

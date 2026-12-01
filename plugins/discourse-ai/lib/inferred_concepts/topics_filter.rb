@@ -75,32 +75,45 @@ module DiscourseAi
         private
 
         def parse_value(value)
-          if (value.start_with?('"') && value.end_with?('"')) ||
-               (value.start_with?("'") && value.end_with?("'"))
-            term = value[1...-1].strip.downcase
-            return term.present? ? [term] : [], true
+          terms = []
+          delimiters = []
+          current = +""
+          quote = nil
+          closed_quote = false
+
+          value.each_char do |char|
+            if quote
+              if char == quote
+                quote = nil
+                closed_quote = true
+              else
+                current << char
+              end
+            elsif char == "," || char == "+"
+              delimiters << char
+              terms << current
+              current = +""
+              closed_quote = false
+            elsif closed_quote
+              return [], false
+            elsif current.empty? && (char == '"' || char == "'")
+              quote = char
+            else
+              current << char
+            end
           end
 
-          return [], false if value.include?("+") && value.include?(",")
+          return [], false if quote
 
-          require_all = value.include?("+")
-          terms =
-            value
-              .split(require_all ? "+" : ",")
-              .map { |part| strip_quotes(part).strip.downcase }
-              .compact_blank
-              .uniq
+          terms << current
 
-          [terms, require_all]
-        end
+          unique_delimiters = delimiters.uniq
+          return [], false if unique_delimiters.length > 1
 
-        def strip_quotes(value)
-          if (value.start_with?('"') && value.end_with?('"')) ||
-               (value.start_with?("'") && value.end_with?("'"))
-            value[1...-1]
-          else
-            value
-          end
+          require_all = unique_delimiters.first == "+"
+          normalized_terms = terms.map { |term| term.strip.downcase }.compact_blank.uniq
+
+          [normalized_terms, require_all]
         end
 
         def resolve_concept_ids_by_term(terms)

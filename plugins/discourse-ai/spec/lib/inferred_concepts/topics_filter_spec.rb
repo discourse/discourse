@@ -20,6 +20,12 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
   fab!(:multi_word) do
     Fabricate(:inferred_concept, name: "WebRTC rooms", slug: "webrtc-rooms", status: :active)
   end
+  fab!(:cloud_storage) do
+    Fabricate(:inferred_concept, name: "Cloud Storage", slug: "cloud-storage", status: :active)
+  end
+  fab!(:auth_sso) do
+    Fabricate(:inferred_concept, name: "Auth, SSO", slug: "auth-sso", status: :active)
+  end
   fab!(:legacy_vm) do
     Fabricate(:inferred_concept, name: "Legacy VM", slug: "legacy-vm", status: :retired)
   end
@@ -29,6 +35,9 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
   fab!(:both_topic, :topic)
   fab!(:docker_topic, :topic)
   fab!(:webrtc_topic, :topic)
+  fab!(:webrtc_helm_topic, :topic)
+  fab!(:cloud_topic, :topic)
+  fab!(:auth_helm_topic, :topic)
   fab!(:retired_only_topic, :topic)
   fab!(:untagged_topic, :topic)
 
@@ -44,6 +53,11 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
     InferredConceptTopic.create!(inferred_concept: helm, topic: both_topic)
     InferredConceptTopic.create!(inferred_concept: docker, topic: docker_topic)
     InferredConceptTopic.create!(inferred_concept: multi_word, topic: webrtc_topic)
+    InferredConceptTopic.create!(inferred_concept: multi_word, topic: webrtc_helm_topic)
+    InferredConceptTopic.create!(inferred_concept: helm, topic: webrtc_helm_topic)
+    InferredConceptTopic.create!(inferred_concept: cloud_storage, topic: cloud_topic)
+    InferredConceptTopic.create!(inferred_concept: auth_sso, topic: auth_helm_topic)
+    InferredConceptTopic.create!(inferred_concept: helm, topic: auth_helm_topic)
     InferredConceptTopic.create!(inferred_concept: legacy_vm, topic: retired_only_topic)
   end
 
@@ -56,7 +70,38 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
       expect(filter("concept:kubernetes")).to contain_exactly(k8s_topic.id, both_topic.id)
       expect(filter("concepts:Kubernetes")).to contain_exactly(k8s_topic.id, both_topic.id)
       expect(filter("concept:k8s")).to contain_exactly(k8s_topic.id, both_topic.id)
-      expect(filter('concept:"WebRTC rooms"')).to contain_exactly(webrtc_topic.id)
+      expect(filter('concept:"WebRTC rooms"')).to contain_exactly(
+        webrtc_topic.id,
+        webrtc_helm_topic.id,
+      )
+    end
+
+    it "supports quoted multi-word and delimiter-containing names in comma and plus groups" do
+      expect(filter('concept:"WebRTC rooms"+helm')).to contain_exactly(webrtc_helm_topic.id)
+      expect(filter('concept:helm+"WebRTC rooms"')).to contain_exactly(webrtc_helm_topic.id)
+      expect(filter("concept:'WebRTC rooms'+helm")).to contain_exactly(webrtc_helm_topic.id)
+      expect(filter('concept:"Auth, SSO"+helm')).to contain_exactly(auth_helm_topic.id)
+
+      expect(filter('concept:"WebRTC rooms",helm')).to contain_exactly(
+        webrtc_topic.id,
+        webrtc_helm_topic.id,
+        helm_topic.id,
+        both_topic.id,
+        auth_helm_topic.id,
+      )
+      expect(filter('concept:"WebRTC rooms","Cloud Storage"')).to contain_exactly(
+        webrtc_topic.id,
+        webrtc_helm_topic.id,
+        cloud_topic.id,
+      )
+
+      negated = filter('-concept:"WebRTC rooms"+helm')
+      expect(negated).to include(webrtc_topic.id, helm_topic.id)
+      expect(negated).not_to include(webrtc_helm_topic.id)
+
+      expect(filter('concept:"WebRTC rooms"extra')).to be_empty
+      expect(filter('concept:"WebRTC rooms')).to be_empty
+      expect(filter('concept:"WebRTC rooms",helm+docker')).to be_empty
     end
 
     it "matches any concept when comma-separated" do
@@ -64,6 +109,8 @@ RSpec.describe DiscourseAi::InferredConcepts::TopicsFilter do
         k8s_topic.id,
         helm_topic.id,
         both_topic.id,
+        webrtc_helm_topic.id,
+        auth_helm_topic.id,
       )
       expect(filter("concept:kubernetes,unknown-concept")).to contain_exactly(
         k8s_topic.id,
