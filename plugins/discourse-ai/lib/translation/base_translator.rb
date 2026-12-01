@@ -6,6 +6,7 @@ module DiscourseAi
       DEFAULT_OUTPUT_TOKEN_BUDGET = 2500
       TRANSLATION_EXPANSION_FACTOR = 2
       PROMPT_TOKEN_RESERVE = 256
+      MAX_REPORTED_ISSUES = 10
 
       def initialize(
         text:,
@@ -57,24 +58,11 @@ module DiscourseAi
       private
 
       def output_token_budget(bot, translation_user)
-        llm = bot.llm
         agent = bot.agent
-        context = translation_context(text: "", translation_user:)
-        prompt = agent.craft_prompt(context, llm:)
-        response_format =
-          if agent.response_format.present?
-            DiscourseAi::Agents::Bot.build_json_schema(agent.response_format)
-          end
-        size, capacity =
-          llm.prompt_capacity(
-            prompt,
-            max_tokens: 1,
-            max_tokens_is_total: true,
-            thinking_effort: agent.thinking_effort,
-            response_format:,
-          )
-        threshold = (agent.class.compression_threshold || 80).to_i.clamp(1, 100)
-        available_tokens = capacity * threshold / 100 - size - PROMPT_TOKEN_RESERVE
+        context = translation_context(messages: [translation_request("")], translation_user:)
+        prompt = agent.craft_prompt(context, llm: bot.llm)
+        threshold = compression_threshold(agent)
+        available_tokens = prompt_headroom(bot, prompt)
         work_budget =
           DiscourseAi::Completions::TurnWorkBudget.new(
             limit: DiscourseAi::Agents::Bot.effective_max_turn_tokens(agent.class.max_turn_tokens),
@@ -115,8 +103,55 @@ module DiscourseAi
         text.gsub(/[\u0000-\u0008\u000B-\u001F\u007F\u0080-\u009F]/, "")
       end
 
+      # Tokens left in the prompt before the bot starts compressing the context.
+      def prompt_headroom(bot, prompt)
+        agent = bot.agent
+        response_format =
+          if agent.response_format.present?
+            DiscourseAi::Agents::Bot.build_json_schema(agent.response_format)
+          end
+        size, capacity =
+          bot.llm.prompt_capacity(
+            prompt,
+            max_tokens: 1,
+            max_tokens_is_total: true,
+            thinking_effort: agent.thinking_effort,
+            response_format:,
+          )
+        capacity * compression_threshold(agent) / 100 - size - PROMPT_TOKEN_RESERVE
+      end
+
+      def compression_threshold(agent)
+        (agent.class.compression_threshold || 80).to_i.clamp(1, 100)
+      end
+
       def get_translation(text:, bot:, translation_user:, output_tokens:)
-        context = translation_context(text:, translation_user:)
+        messages = [translation_request(text)]
+        translation = request_translation(messages:, bot:, translation_user:, output_tokens:)
+
+        issues = validation_issues(text, translation)
+        return translation if issues.empty?
+
+        messages << { type: :model, content: JSON.generate(output: translation) }
+        messages << { type: :user, content: correction_request(issues) }
+        # Compressing the context would summarize the very text being translated.
+        context = translation_context(messages:, translation_user:)
+        if prompt_headroom(bot, bot.agent.craft_prompt(context, llm: bot.llm)) < output_tokens
+          log_validation("failed validation, no room to retry", issues)
+          return translation
+        end
+
+        log_validation("failed validation, retrying", issues)
+        corrected = request_translation(messages:, bot:, translation_user:, output_tokens:)
+        return translation if corrected.blank?
+
+        remaining = validation_issues(text, corrected)
+        log_validation("still fails validation after retry", remaining) if remaining.present?
+        remaining.size < issues.size ? corrected : translation
+      end
+
+      def request_translation(messages:, bot:, translation_user:, output_tokens:)
+        context = translation_context(messages:, translation_user:)
         llm_args = { max_response_tokens: output_tokens }
 
         structured_output = nil
@@ -131,12 +166,42 @@ module DiscourseAi
         structured_output&.read_buffered_property(:output) || result
       end
 
-      def translation_context(text:, translation_user:)
+      # Subclasses return a list of problems found in the translation, which is
+      # sent back to the model once so it can correct them.
+      def validation_issues(_source, _translation)
+        []
+      end
+
+      def correction_request(issues)
+        listed = issues.first(MAX_REPORTED_ISSUES).map { |issue| "- #{issue}" }.join("\n")
+
+        <<~TEXT.strip
+          Your translation was rejected because its markup does not match the original content:
+
+          #{listed}
+
+          Translate the original content again, keeping every image, link, BBCode tag and code block exactly as it appears in the original. Reply with the complete corrected translation in the same JSON format.
+        TEXT
+      end
+
+      def log_validation(message, issues)
+        subject = @post ? "post #{@post.id}" : "text"
+        VerboseLogger.log(
+          "Translation of #{subject} to #{@target_locale} #{message}: " \
+            "#{issues.first(MAX_REPORTED_ISSUES).join("; ")}",
+        )
+      end
+
+      def translation_request(text)
+        { type: :user, content: formatted_content(text) }
+      end
+
+      def translation_context(messages:, translation_user:)
         DiscourseAi::Agents::BotContext.new(
           user: translation_user,
           skip_show_thinking: true,
           feature_name: "translation",
-          messages: [{ type: :user, content: formatted_content(text) }],
+          messages:,
           topic: @topic,
           post: @post,
         )
