@@ -15,6 +15,22 @@ acceptance("New Message - Anonymous", function () {
 
 acceptance("New Message - Authenticated", function (needs) {
   needs.user();
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [{ name: "moderators" }] })
+    );
+  });
+
+  test("hides the warning option for a group recipient", async function (assert) {
+    await visit("/new-message");
+
+    const privateMessageUsers = selectKit("#private-message-users");
+    await privateMessageUsers.expand();
+    await privateMessageUsers.fillInFilter("moder");
+    await privateMessageUsers.selectRowByValue("moderators");
+
+    assert.dom(".add-warning").doesNotExist();
+  });
 
   test("accessing new-message route when logged in", async function (assert) {
     await visit(

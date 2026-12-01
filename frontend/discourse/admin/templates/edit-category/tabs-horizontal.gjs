@@ -59,6 +59,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
       <:tabs>
         {{#if @controller.showAdvancedTabs}}
           <EditCategoryTab
+            @onSelect={{@controller.setSelectedTab}}
             @panels={{@controller.panels}}
             @params={{@controller.parentParams}}
             @selectedTab={{@controller.selectedTab}}
@@ -68,6 +69,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
             {{#if pluginTab.primary}}
               {{#if (this.evaluateTabCondition pluginTab @controller)}}
                 <EditCategoryTab
+                  @onSelect={{@controller.setSelectedTab}}
                   @panels={{@controller.panels}}
                   @params={{@controller.parentParams}}
                   @selectedTab={{@controller.selectedTab}}
@@ -79,6 +81,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
           {{/each}}
           {{#each @controller.dynamicCategoryTypeTabs as |dynamicTab|}}
             <EditCategoryTab
+              @onSelect={{@controller.setSelectedTab}}
               @panels={{@controller.panels}}
               @params={{@controller.parentParams}}
               @selectedTab={{@controller.selectedTab}}
@@ -87,30 +90,35 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
             />
           {{/each}}
           <EditCategoryTab
+            @onSelect={{@controller.setSelectedTab}}
             @panels={{@controller.panels}}
             @params={{@controller.parentParams}}
             @selectedTab={{@controller.selectedTab}}
             @tab="security"
           />
           <EditCategoryTab
+            @onSelect={{@controller.setSelectedTab}}
             @panels={{@controller.panels}}
             @params={{@controller.parentParams}}
             @selectedTab={{@controller.selectedTab}}
             @tab="settings"
           />
           <EditCategoryTab
+            @onSelect={{@controller.setSelectedTab}}
             @panels={{@controller.panels}}
             @params={{@controller.parentParams}}
             @selectedTab={{@controller.selectedTab}}
             @tab="moderation"
           />
           <EditCategoryTab
+            @onSelect={{@controller.setSelectedTab}}
             @panels={{@controller.panels}}
             @params={{@controller.parentParams}}
             @selectedTab={{@controller.selectedTab}}
             @tab="images"
           />
           <EditCategoryTab
+            @onSelect={{@controller.setSelectedTab}}
             @panels={{@controller.panels}}
             @params={{@controller.parentParams}}
             @selectedTab={{@controller.selectedTab}}
@@ -118,6 +126,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
           />
           {{#if @controller.siteSettings.tagging_enabled}}
             <EditCategoryTab
+              @onSelect={{@controller.setSelectedTab}}
               @panels={{@controller.panels}}
               @params={{@controller.parentParams}}
               @selectedTab={{@controller.selectedTab}}
@@ -127,6 +136,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
 
           {{#if @controller.siteSettings.content_localization_enabled}}
             <EditCategoryTab
+              @onSelect={{@controller.setSelectedTab}}
               @panels={{@controller.panels}}
               @params={{@controller.parentParams}}
               @selectedTab={{@controller.selectedTab}}
@@ -138,6 +148,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
             {{#unless pluginTab.primary}}
               {{#if (this.evaluateTabCondition pluginTab @controller)}}
                 <EditCategoryTab
+                  @onSelect={{@controller.setSelectedTab}}
                   @panels={{@controller.panels}}
                   @params={{@controller.parentParams}}
                   @selectedTab={{@controller.selectedTab}}
@@ -149,6 +160,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
           {{/each}}
         {{else if this.hasPrimaryTabs}}
           <EditCategoryTab
+            @onSelect={{@controller.setSelectedTab}}
             @panels={{@controller.panels}}
             @params={{@controller.parentParams}}
             @selectedTab={{@controller.selectedTab}}
@@ -156,6 +168,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
           />
           {{#each this.visiblePrimaryTabs as |pluginTab|}}
             <EditCategoryTab
+              @onSelect={{@controller.setSelectedTab}}
               @panels={{@controller.panels}}
               @params={{@controller.parentParams}}
               @selectedTab={{@controller.selectedTab}}
@@ -165,6 +178,7 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
           {{/each}}
           {{#each @controller.dynamicCategoryTypeTabs as |dynamicTab|}}
             <EditCategoryTab
+              @onSelect={{@controller.setSelectedTab}}
               @panels={{@controller.panels}}
               @params={{@controller.parentParams}}
               @selectedTab={{@controller.selectedTab}}
