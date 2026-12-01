@@ -9,60 +9,6 @@ import Service, { service } from "@ember/service";
 // meanwhile accumulates.
 let pendingFocus = null;
 
-export function refreshTextareaHeight(textarea) {
-  if (textarea?.tagName !== "TEXTAREA") {
-    return;
-  }
-
-  schedule("afterRender", () => {
-    // `auto` first, or the textarea won't shrink
-    textarea.style.height = "auto";
-    // +1 avoids a scrollbar from rounding on some browsers
-    textarea.style.height = `${textarea.scrollHeight + 1}px`;
-  });
-}
-
-const legacyTextareas = new WeakMap();
-
-// What plugins and themes knew as `composer.textarea`: the editor, plus the
-// members that only the object it replaced had.
-function legacyTextarea(editor) {
-  const { element } = editor;
-
-  const members = {
-    textarea: element,
-    textManipulation: editor,
-    blur: () => next(() => element.blur()),
-    refreshHeight: () => refreshTextareaHeight(element),
-    ensureCaretAtEnd: () =>
-      schedule("afterRender", () =>
-        element.setSelectionRange?.(element.value.length, element.value.length)
-      ),
-  };
-
-  return new Proxy(editor, {
-    get(target, key) {
-      if (Object.hasOwn(members, key)) {
-        return members[key];
-      }
-      const value = target[key];
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-
-    set(target, key, value) {
-      if (key !== "value") {
-        target[key] = value;
-        return true;
-      }
-      element.value = value;
-      element.dispatchEvent(
-        new Event("input", { bubbles: true, cancelable: true })
-      );
-      return true;
-    },
-  });
-}
-
 export default class ChatComposerService extends Service {
   @service appEvents;
   @service capabilities;
@@ -84,16 +30,9 @@ export default class ChatComposerService extends Service {
     this.appEvents.off("discourse:focus-changed", this, this.blur);
   }
 
+  // the name plugins and themes knew the editor by
   get textarea() {
-    const { editor } = this;
-    if (!editor) {
-      return editor;
-    }
-
-    if (!legacyTextareas.has(editor)) {
-      legacyTextareas.set(editor, legacyTextarea(editor));
-    }
-    return legacyTextareas.get(editor);
+    return this.editor;
   }
 
   /**
