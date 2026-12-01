@@ -6,6 +6,8 @@ module Boards
                :name,
                :unicode_name,
                :slug,
+               :description_raw,
+               :description_cooked,
                :category_ids,
                :tag_ids,
                :tag_names,

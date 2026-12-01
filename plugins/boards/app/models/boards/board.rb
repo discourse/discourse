@@ -32,13 +32,17 @@ module Boards
 
     enum :card_style, { detailed: 0, simple: 1 }, default: :detailed
 
+    MAX_DESCRIPTION_LENGTH = 1000
+
     validates :name, :slug, presence: true
+    validates :description_raw, length: { maximum: MAX_DESCRIPTION_LENGTH }
     validates :slug, uniqueness: true
 
     validate :validate_category_ids
     validate :validate_tag_ids
 
     before_validation :normalize_slug
+    before_save :cook_description, if: :description_raw_changed?
 
     def self.mandatory_acl
       [{ type: :group, id: Group::AUTO_GROUPS[:admins], permission: ACL_PERMISSIONS.manage }]
@@ -210,6 +214,11 @@ module Boards
 
     private
 
+    def cook_description
+      self.description_raw = description_raw.presence
+      self.description_cooked = description_raw.present? ? PrettyText.cook(description_raw) : nil
+    end
+
     def normalize_slug
       return if archived? || (will_save_change_to_archived? && slug == original_slug_in_database)
 
@@ -259,6 +268,8 @@ end
 #  archived_at          :datetime
 #  card_style           :integer          default(0), not null
 #  category_ids         :integer          default([]), not null, is an Array
+#  description_cooked   :text
+#  description_raw      :text
 #  name                 :string           not null
 #  original_slug        :string
 #  require_confirmation :boolean          default(TRUE), not null

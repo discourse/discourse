@@ -146,6 +146,7 @@ en:
         confirm_delete: "Are you sure you want to delete this board? This cannot be undone."
         name: "Name"
         name_placeholder: "Input board title"
+        board_description: "Description"
         slug: "Slug"
         constrain_board_by: "Constrain board by"
         constraint_categories: "Categories"

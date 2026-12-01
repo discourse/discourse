@@ -9,11 +9,13 @@ import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { slugify } from "discourse/lib/utilities";
 import CategorySelector from "discourse/select-kit/components/category-selector";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DModal from "discourse/ui-kit/d-modal";
+import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 import { buildDefaultBoardAcl } from "../../lib/boards-access-control.js";
 import { loadCategories } from "../../lib/boards-categories.js";
@@ -78,6 +80,7 @@ export default class BoardsBoardSettings extends Component {
     return {
       name: board.name || "",
       slug: board.slug || "",
+      description_raw: board.description_raw || "",
       constraint_type: inferConstraintType(board.category_ids, board.tag_names),
       category_ids: board.category_ids || [],
       tag_names: board.tag_names || [],
@@ -293,6 +296,22 @@ export default class BoardsBoardSettings extends Component {
 
             <form.Section>
               <form.Field
+                @format="max"
+                @name="description_raw"
+                @title={{i18n "boards.manage.board_description"}}
+                @type="composer"
+                @validation="length:0,1000"
+                as |field|
+              >
+                <field.Control
+                  @forceEditorMode={{USER_OPTION_COMPOSITION_MODES.rich}}
+                  @height={{120}}
+                />
+              </form.Field>
+            </form.Section>
+
+            <form.Section>
+              <form.Field
                 @description={{i18n "boards.manage.constraint_help"}}
                 @format="max"
                 @name="constraint_type"
@@ -388,7 +407,10 @@ export default class BoardsBoardSettings extends Component {
             </form.Section>
 
             {{#if this.showAdvanced}}
-              <form.Section @title={{i18n "boards.manage.advanced_settings"}}>
+              <form.Section
+                @title={{i18n "boards.manage.advanced_settings"}}
+                {{dScrollIntoView true}}
+              >
 
                 <form.Field
                   @name="show_tags"

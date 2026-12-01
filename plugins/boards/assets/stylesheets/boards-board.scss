@@ -54,20 +54,33 @@ body.discourse-boards-board {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-
-    .back-button {
-      justify-content: left;
-      margin: 0;
-    }
+    grid-area: title;
+    overflow-wrap: anywhere;
   }
 
   &__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "back controls"
+      "title title";
+    align-items: start;
+    gap: var(--space-1) var(--space-2);
     margin-bottom: var(--space-4);
     z-index: 1;
     padding-inline: var(--space-4);
+
+    @include viewport.from(md) {
+      grid-template-areas:
+        "back controls"
+        "title controls";
+    }
+
+    .back-button {
+      grid-area: back;
+      justify-self: start;
+      margin: 0;
+    }
   }
 
   &__title {
@@ -76,6 +89,25 @@ body.discourse-boards-board {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  &__description {
+    max-height: 20vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--primary-high);
+
+    @include viewport.from(md) {
+      max-width: 75ch;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    > * + * {
+      margin-top: var(--space-2);
+    }
   }
 
   &__metadata {
@@ -129,6 +161,7 @@ body.discourse-boards-board {
 
   &__controls {
     display: flex;
+    grid-area: controls;
     align-items: center;
     gap: 4px;
   }

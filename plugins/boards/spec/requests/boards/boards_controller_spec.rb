@@ -641,6 +641,27 @@ RSpec.describe Boards::Api::BoardsController do
   end
 
   describe "#create" do
+    it "saves the description and returns it cooked" do
+      sign_in(manager)
+
+      post "/boards/api/boards.json",
+           params: {
+             board: {
+               name: "Described board",
+               description_raw: "Read [the docs](https://example.com)",
+             },
+           }
+
+      expect(response.status).to eq(201)
+      expect(response.parsed_body["board"]["description_raw"]).to eq(
+        "Read [the docs](https://example.com)",
+      )
+      link =
+        Nokogiri::HTML5.fragment(response.parsed_body["board"]["description_cooked"]).at_css("a")
+      expect(link["href"]).to eq("https://example.com")
+      expect(link.text).to eq("the docs")
+    end
+
     it "accepts all supported ACL permissions and retains mandatory admin access" do
       sign_in(manager)
 

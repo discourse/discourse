@@ -6,6 +6,7 @@ import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import BackButton from "discourse/components/back-button";
 import PermanentlyDeleteConfirmModal from "discourse/components/modal/permanently-delete-confirm";
@@ -1317,52 +1318,7 @@ export default class BoardsBoardViewer extends Component {
       {{didInsert calcAvailableHeight}}
     >
       <div class="discourse-boards-board-viewer__header">
-        <div class="discourse-boards-board-viewer__title-wrapper">
-          <BackButton @label="boards.board.all_boards" @route="boards" />
-          <h2 class="discourse-boards-board-viewer__title">
-            {{#if this.board.archived}}
-              <DTooltip>
-                <:trigger>
-                  {{dIcon "box-archive"}}
-                </:trigger>
-                <:content>
-                  <span>{{i18n "boards.board.archived_tooltip"}}</span>
-                </:content>
-              </DTooltip>
-            {{/if}}
-            {{this.board.fancyTitle}}
-          </h2>
-
-          <div class="discourse-boards-board-viewer__metadata">
-            {{#if this.hasBoardFilters}}
-              <div class="discourse-boards-board-viewer__constraint">
-                <DAsyncContent
-                  @asyncData={{loadCategories}}
-                  @context={{this.board.category_ids}}
-                >
-                  <:content as |categories|>
-                    {{#each categories as |category|}}
-                      {{dBoundCategoryLink category link=true}}
-                    {{/each}}
-                  </:content>
-                </DAsyncContent>
-                {{#if this.boardTagNames.length}}
-                  <div class="list-tags">
-                    {{dDiscourseTags null tags=this.boardTagNames}}
-                  </div>
-                {{/if}}
-                <DTooltip>
-                  <:trigger>
-                    {{dIcon "circle-info"}}
-                  </:trigger>
-                  <:content>
-                    <span>{{i18n "boards.board.constraint_tooltip"}}</span>
-                  </:content>
-                </DTooltip>
-              </div>
-            {{/if}}
-          </div>
-        </div>
+        <BackButton @label="boards.board.all_boards" @route="boards" />
 
         <div class="discourse-boards-board-viewer__controls">
           {{#if
@@ -1440,6 +1396,58 @@ export default class BoardsBoardViewer extends Component {
               @icon="discourse-expand"
               @title="boards.board.fullscreen"
             />
+          {{/if}}
+        </div>
+
+        <div class="discourse-boards-board-viewer__title-wrapper">
+          <h2 class="discourse-boards-board-viewer__title">
+            {{#if this.board.archived}}
+              <DTooltip>
+                <:trigger>
+                  {{dIcon "box-archive"}}
+                </:trigger>
+                <:content>
+                  <span>{{i18n "boards.board.archived_tooltip"}}</span>
+                </:content>
+              </DTooltip>
+            {{/if}}
+            {{this.board.fancyTitle}}
+          </h2>
+
+          {{#if this.hasBoardFilters}}
+            <div class="discourse-boards-board-viewer__metadata">
+              <div class="discourse-boards-board-viewer__constraint">
+                <DAsyncContent
+                  @asyncData={{loadCategories}}
+                  @context={{this.board.category_ids}}
+                >
+                  <:content as |categories|>
+                    {{#each categories as |category|}}
+                      {{dBoundCategoryLink category link=true}}
+                    {{/each}}
+                  </:content>
+                </DAsyncContent>
+                {{#if this.boardTagNames.length}}
+                  <div class="list-tags">
+                    {{dDiscourseTags null tags=this.boardTagNames}}
+                  </div>
+                {{/if}}
+                <DTooltip>
+                  <:trigger>
+                    {{dIcon "circle-info"}}
+                  </:trigger>
+                  <:content>
+                    <span>{{i18n "boards.board.constraint_tooltip"}}</span>
+                  </:content>
+                </DTooltip>
+              </div>
+            </div>
+          {{/if}}
+
+          {{#if this.board.description_cooked}}
+            <div class="discourse-boards-board-viewer__description cooked">
+              {{trustHTML this.board.description_cooked}}
+            </div>
           {{/if}}
         </div>
       </div>

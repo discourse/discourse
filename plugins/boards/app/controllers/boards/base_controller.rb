@@ -68,6 +68,7 @@ module Boards
       params.require(:board).permit(
         :name,
         :slug,
+        :description_raw,
         :require_confirmation,
         :show_tags,
         :card_style,

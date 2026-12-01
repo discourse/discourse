@@ -5194,7 +5194,9 @@ CREATE TABLE public.discourse_kanban_boards (
     archived boolean DEFAULT false NOT NULL,
     archived_at timestamp(6) without time zone,
     archived_by_id bigint,
-    original_slug character varying
+    original_slug character varying,
+    description_raw text,
+    description_cooked text
 );
 
 
@@ -27024,6 +27026,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261201194744'),
 ('20261127183845'),
 ('20261127042422'),
 ('20261126120000'),
