@@ -428,14 +428,8 @@ RSpec.describe DiscourseEvents::EventsController do
     end
 
     it "paginates mixed floating and timed events in their displayed order" do
-      topic = Fabricate(:topic)
-      200.times do
-        Fabricate(
-          :event,
-          post: Fabricate(:post, topic:),
-          original_starts_at: Time.utc(2026, 11, 28, 1),
-        )
-      end
+      timed =
+        [1, 2].map { |hour| Fabricate(:event, original_starts_at: Time.utc(2026, 11, 28, hour)) }
       floating =
         Fabricate(
           :event,
@@ -445,18 +439,18 @@ RSpec.describe DiscourseEvents::EventsController do
         )
       params = { after: "2026-01-01", before: "2027-01-01", anchor: "2026-11-27", timezone: "UTC" }
 
-      get "/discourse-post-event/events/agenda.json", params: params
+      stub_const(DiscourseEvents::Events::Agenda, :PAGE_SIZE, 2) do
+        get "/discourse-post-event/events/agenda.json", params: params
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].pluck("id")).to eq([floating.id, timed.first.id])
+        cursor = response.parsed_body.fetch("next_cursor")
 
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].first["id"]).to eq(floating.id)
-      expect(response.parsed_body["events"].size).to eq(200)
-      cursor = response.parsed_body["next_cursor"]
-      get "/discourse-post-event/events/agenda.json",
-          params: params.merge(cursor_time: cursor["time"], cursor_id: cursor["id"])
-
-      expect(response.parsed_body["events"].size).to eq(1)
-      expect(response.parsed_body["events"].first["id"]).not_to eq(floating.id)
-      expect(response.parsed_body["has_later"]).to eq(false)
+        get "/discourse-post-event/events/agenda.json",
+            params: params.merge(cursor_time: cursor.fetch("time"), cursor_id: cursor.fetch("id"))
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].pluck("id")).to eq([timed.last.id])
+        expect(response.parsed_body["has_later"]).to eq(false)
+      end
     end
 
     it "accepts Rails timezone aliases for floating-time events" do
@@ -662,7 +656,10 @@ RSpec.describe DiscourseEvents::EventsController do
           }
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].map { |item| item["id"] }).to eq([event.id])
+      expect(response.parsed_body["events"].pluck("id")).to eq([event.id])
+      expect(response.parsed_body["events"].sole.fetch("occurrences").pluck("starts_at")).to eq(
+        ["2026-11-28T10:00:00.000Z"],
+      )
     end
 
     it "excludes a single-occurrence RSVP whose current date is outside the selected year" do
@@ -693,14 +690,7 @@ RSpec.describe DiscourseEvents::EventsController do
     end
 
     it "seeks earlier recurring occurrences across a repeated DST hour" do
-      topic = Fabricate(:topic)
-      200.times do
-        Fabricate(
-          :event,
-          post: Fabricate(:post, topic:),
-          original_starts_at: Time.utc(2026, 11, 1, 5, 45),
-        )
-      end
+      timed = Fabricate(:event, original_starts_at: Time.utc(2026, 11, 1, 5, 45))
       recurring =
         Fabricate(
           :event,
@@ -716,16 +706,17 @@ RSpec.describe DiscourseEvents::EventsController do
         timezone: "America/New_York",
         direction: "earlier",
       }
-      get "/discourse-post-event/events/agenda.json", params: params
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].size).to eq(200)
-      cursor = response.parsed_body["next_cursor"]
+      stub_const(DiscourseEvents::Events::Agenda, :PAGE_SIZE, 1) do
+        get "/discourse-post-event/events/agenda.json", params: params
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].pluck("id")).to eq([timed.id])
+        cursor = response.parsed_body.fetch("next_cursor")
 
-      get "/discourse-post-event/events/agenda.json",
-          params: params.merge(cursor_time: cursor["time"], cursor_id: cursor["id"])
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].map { |event| event["id"] }).to eq([recurring.id])
+        get "/discourse-post-event/events/agenda.json",
+            params: params.merge(cursor_time: cursor.fetch("time"), cursor_id: cursor.fetch("id"))
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"].pluck("id")).to eq([recurring.id])
+      end
     end
 
     it "pages more than 200 simultaneous occurrences in both directions without omissions" do

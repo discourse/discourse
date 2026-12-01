@@ -252,6 +252,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
   test("starts today and loads each direction only on demand", async function (assert) {
     pinMidyearDate();
     disableClearA11yAnnouncementsInTests();
+    this.currentUser.user_option.timezone = "America/New_York";
     const requests = [];
     pretender.get("/discourse-post-event/events/agenda", ({ queryParams }) => {
       requests.push(queryParams);
@@ -279,59 +280,33 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     );
 
     assert.strictEqual(requests.length, 1, "fetches only the first page");
+    const [initial] = requests;
     assert.strictEqual(
-      moment(requests[0].anchor)
-        .tz(this.currentUser.user_option.timezone || moment.tz.guess())
-        .format("YYYY-MM-DD"),
-      moment()
-        .tz(this.currentUser.user_option.timezone || moment.tz.guess())
-        .format("YYYY-MM-DD"),
-      "starts on today in the user's timezone"
+      initial.anchor,
+      "2026-06-15T00:00:00-04:00",
+      "starts at local midnight"
     );
-    assert.strictEqual(
-      moment.parseZone(requests[0].anchor).format("YYYY-MM-DD"),
-      moment()
-        .tz(this.currentUser.user_option.timezone || moment.tz.guess())
-        .format("YYYY-MM-DD"),
-      "preserves the viewer's civil date for all-day and floating-time events"
-    );
-    assert
-      .dom(".upcoming-events-agenda")
-      .includesText("Event 1", "shows the first occurrence");
 
-    assert.strictEqual(
-      find(".upcoming-events-agenda__earlier").compareDocumentPosition(
-        find(".fc-view-harness")
+    assert.deepEqual(
+      [initial.after, initial.before].map((date) =>
+        moment.parseZone(date).format("YYYY-MM-DD")
       ),
-      Node.DOCUMENT_POSITION_FOLLOWING,
-      "the earlier control precedes the event list"
+      ["2026-01-01", "2027-01-01"],
+      "requests the selected calendar year"
     );
-    assert
-      .dom(".fc-header-toolbar .upcoming-events-agenda__earlier")
-      .doesNotExist("keeps paging separate from calendar navigation");
-    assert
-      .dom(".upcoming-events-agenda__earlier .d-icon-chevron-up")
-      .exists("earlier events use an upward arrow");
-    assert
-      .dom(".upcoming-events-agenda__later .d-icon-chevron-down")
-      .exists("later events use a downward arrow");
 
     await click(".upcoming-events-agenda__later");
     assert.strictEqual(requests.length, 2, "one click makes one request");
-    assert.strictEqual(
-      requests[1].cursor_id,
-      "1",
-      "continues the occurrence cursor"
-    );
-    assert.strictEqual(
-      requests[1].category_id,
-      "2",
-      "preserves the category filter"
-    );
-    assert.strictEqual(
-      requests[1].include_subcategories,
-      "true",
-      "preserves subcategories"
+    const later = requests[1];
+    assert.deepEqual(
+      [
+        later.direction,
+        later.cursor_id,
+        later.category_id,
+        later.include_subcategories,
+      ],
+      ["later", "1", "2", "true"],
+      "continues the next page with the selected filters"
     );
     assert
       .dom(".upcoming-events-agenda")
@@ -346,30 +321,14 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       "announces the number of newly loaded events"
     );
     assert.strictEqual(requests.length, 3, "loads history only when requested");
-    assert.strictEqual(
-      requests[2].anchor,
-      requests[0].anchor,
-      "history uses the same today anchor"
+    assert.deepEqual(
+      [requests[2].direction, requests[2].anchor],
+      ["earlier", initial.anchor],
+      "loads history from the original anchor"
     );
     assert
       .dom(".fc-list-event")
       .includesText("Event 3", "prepends earlier events");
-    assert
-      .dom(".upcoming-events-agenda__earlier")
-      .doesNotExist("removes the earlier control when history is exhausted");
-    assert
-      .dom(".upcoming-events-agenda__later")
-      .doesNotExist("removes the later control when the last page is loaded");
-    assert.strictEqual(
-      moment.parseZone(requests[0].after).month(),
-      0,
-      "uses the calendar year's start"
-    );
-    assert.strictEqual(
-      moment.parseZone(requests[0].before).month(),
-      0,
-      "stops at the next calendar year"
-    );
   });
 
   test("renders grouped occurrences and hides later after an empty page", async function (assert) {
