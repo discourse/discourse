@@ -1354,6 +1354,27 @@ RSpec.describe Chat::GuardianExtensions do
           expect(guardian.can_manage_chat_message_pin?(accessible_message)).to eq(true)
         end
       end
+
+      context "when user is in pinning group and can only see the category" do
+        fab!(:readonly_group) { Fabricate(:group, users: [user]) }
+        fab!(:readonly_category) do
+          Fabricate(
+            :private_category,
+            group: readonly_group,
+            permission_type: CategoryGroup.permission_types[:readonly],
+          )
+        end
+        fab!(:readonly_channel) { Fabricate(:category_channel, chatable: readonly_category) }
+        fab!(:readonly_message) { Fabricate(:chat_message, chat_channel: readonly_channel) }
+
+        before do
+          SiteSetting.chat_pinning_messages_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_0]}"
+        end
+
+        it "returns false" do
+          expect(guardian.can_manage_chat_message_pin?(readonly_message)).to eq(false)
+        end
+      end
     end
 
     context "for direct message channels" do
@@ -1401,6 +1422,27 @@ RSpec.describe Chat::GuardianExtensions do
           expect(guardian.can_manage_chat_message_pin?(reply)).to eq(true)
         end
       end
+    end
+  end
+
+  describe "#can_manage_chat_channel_pins?" do
+    fab!(:pins_channel, :chat_channel)
+
+    before do
+      SiteSetting.chat_pinning_messages_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_0]}"
+    end
+
+    it "uses preloaded post allowed category ids instead of querying the category" do
+      expect(
+        guardian.can_manage_chat_channel_pins?(pins_channel, post_allowed_category_ids: []),
+      ).to eq(false)
+
+      expect(
+        guardian.can_manage_chat_channel_pins?(
+          pins_channel,
+          post_allowed_category_ids: [pins_channel.chatable_id],
+        ),
+      ).to eq(true)
     end
   end
 

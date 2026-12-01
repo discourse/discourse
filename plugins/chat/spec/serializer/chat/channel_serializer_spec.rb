@@ -123,6 +123,39 @@ describe Chat::ChannelSerializer do
     expect(serializer.as_json[:unicode_title]).to eq("🐈 Cats")
   end
 
+  describe "#meta can_manage_pins" do
+    fab!(:pinning_group) { Fabricate(:group, users: [user]) }
+    fab!(:readonly_category) do
+      Fabricate(
+        :private_category,
+        group: pinning_group,
+        permission_type: CategoryGroup.permission_types[:readonly],
+      )
+    end
+    fab!(:chat_channel) { Fabricate(:category_channel, chatable: readonly_category) }
+
+    before do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+      SiteSetting.chat_pinning_messages_allowed_groups = pinning_group.id.to_s
+    end
+
+    it "is false for a pinning group member who cannot post in the category" do
+      expect(serializer.as_json.dig(:meta, :can_manage_pins)).to eq(false)
+    end
+
+    it "uses the preloaded post allowed category ids" do
+      serializer =
+        described_class.new(
+          chat_channel,
+          scope: guardian,
+          root: nil,
+          post_allowed_category_ids: [readonly_category.id],
+        )
+
+      expect(serializer.as_json.dig(:meta, :can_manage_pins)).to eq(true)
+    end
+  end
+
   describe "#last_message" do
     fab!(:last_message) { Fabricate(:chat_message, chat_channel: chat_channel) }
 
