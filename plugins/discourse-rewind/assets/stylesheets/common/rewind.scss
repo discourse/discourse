@@ -33,8 +33,14 @@
   z-index: 10000;
 }
 
-.rewind-report:last-of-type {
-  margin-bottom: 10em;
+.rewind-report {
+  // Skips rendering and animating reports that are scrolled out of view.
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+
+  &:last-of-type {
+    margin-bottom: 10em;
+  }
 }
 
 .rewind {
@@ -72,11 +78,13 @@
     }
   }
 
+  // Taller than the container so the transform can shift it without
+  // exposing an edge; animating background-position would repaint every frame.
   &::after {
     top: 0;
-    right: 0;
-    bottom: 0;
     left: 0;
+    width: 100%;
+    height: 150%;
     z-index: 2;
     background: linear-gradient(
       to bottom,
@@ -87,6 +95,7 @@
 
     @media (prefers-reduced-motion: no-preference) {
       animation: scanlines 1s steps(60) infinite;
+      will-change: transform;
     }
   }
 }
@@ -98,8 +107,8 @@
 }
 
 @keyframes scanlines {
-  0% {
-    background-position: 0 50%;
+  to {
+    transform: translate3d(0, -33.333%, 0);
   }
 }
 
