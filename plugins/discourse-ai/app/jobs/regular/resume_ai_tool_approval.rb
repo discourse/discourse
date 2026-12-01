@@ -38,6 +38,9 @@ module Jobs
           ].presence || reviewable.target_post&.user_id
         user = User.find_by(id: authorization_user_id)
         return if !user || user.bot? || !user.guardian.can_see?(post)
+
+        visibility_user = resolve_visibility_user(reviewable, post, fallback: user)
+        return if !visibility_user
       end
 
       tool_action = reviewable.target
@@ -93,6 +96,7 @@ module Jobs
           post,
           attributed_user: user,
           authorization_user_id: user.id,
+          visibility_user: visibility_user,
           feature_name: "bot",
           auto_set_title: false,
           existing_reply_post: post,
@@ -101,6 +105,18 @@ module Jobs
           additional_messages: additional_messages,
         )
       end
+    end
+
+    private
+
+    # The user whose visibility built the original prompt can differ from the authorization user.
+    def resolve_visibility_user(reviewable, post, fallback:)
+      visibility_user_id = reviewable.payload["visibility_user_id"]
+      return fallback if visibility_user_id.blank?
+
+      user = User.find_by(id: visibility_user_id)
+      return if !user || user.bot? || !user.guardian.can_see?(post)
+      user
     end
   end
 end
