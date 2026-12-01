@@ -214,7 +214,7 @@ module DiscourseAi
           concept_id: concept.id,
           tag_id: result.tag.id,
           subject: "#{concept.name} -> #{result.tag.name}",
-          tagged_topics_count: result.tagged_topics_count,
+          eligible_topics_count: result.eligible_topics_count,
         )
 
         render json: {
@@ -225,8 +225,7 @@ module DiscourseAi
                    description: result.tag.description,
                    url: result.tag.url,
                  },
-                 tagged_topics_count: result.tagged_topics_count,
-                 queued: result.queued,
+                 eligible_topics_count: result.eligible_topics_count,
                },
                status: :created
       rescue DiscourseAi::InferredConcepts::TagPromoter::InvalidTagError => e

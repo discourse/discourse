@@ -3,9 +3,7 @@
 module DiscourseAi
   module InferredConcepts
     class TagPromoter
-      SYNC_TOPIC_LIMIT = 100
-
-      Result = Data.define(:tag, :tagged_topics_count, :queued)
+      Result = Data.define(:tag, :eligible_topics_count)
 
       class InvalidTagError < StandardError
       end
@@ -27,7 +25,11 @@ module DiscourseAi
           raise InvalidTagError, I18n.t("discourse_ai.concepts.errors.invalid_promote_to_tag")
         end
 
-        cleaned_name = DiscourseTagging.clean_tag(tag_name.to_s, truncate: false)
+        unless tag_name.is_a?(String)
+          raise InvalidTagError, I18n.t("discourse_ai.concepts.errors.invalid_tag_name")
+        end
+
+        cleaned_name = DiscourseTagging.clean_tag(tag_name, truncate: false)
         if cleaned_name.blank?
           raise InvalidTagError, I18n.t("discourse_ai.concepts.errors.invalid_tag_name")
         end
@@ -45,31 +47,27 @@ module DiscourseAi
                 I18n.t("discourse_ai.concepts.errors.tag_already_exists", name: cleaned_name)
         end
 
-        cleaned_description = tag_description.to_s.strip.presence
-        tag = Tag.new(name: cleaned_name, description: cleaned_description)
-        raise InvalidTagError, tag.errors.full_messages.join(", ") if !tag.save
+        cleaned_description = tag_description.is_a?(String) ? tag_description.strip.presence : nil
+        tag = create_tag!(name: cleaned_name, description: cleaned_description)
 
         eligible_count = self.class.eligible_topic_links(concept, guardian: guardian).count
 
-        if eligible_count > SYNC_TOPIC_LIMIT
+        if eligible_count > 0
           Jobs.enqueue(
             :promote_inferred_concept_to_tag,
             concept_id: concept.id,
             tag_id: tag.id,
             user_id: guardian.user&.id || Discourse.system_user.id,
           )
-          return Result.new(tag: tag.reload, tagged_topics_count: eligible_count, queued: true)
         end
 
-        tagged_count = apply_tag_to_topics!(concept: concept, tag: tag, guardian: guardian)
-
-        Result.new(tag: tag.reload, tagged_topics_count: tagged_count, queued: false)
-      rescue ActiveRecord::RecordNotUnique
-        raise InvalidTagError,
-              I18n.t("discourse_ai.concepts.errors.tag_already_exists", name: cleaned_name)
+        Result.new(tag: tag.reload, eligible_topics_count: eligible_count)
       end
 
       def apply_tag_to_topics!(concept:, tag:, guardian:)
+        max_tags = SiteSetting.max_tags_per_topic
+        return 0 if max_tags <= 0
+
         eligible_topic_ids =
           self.class.eligible_topic_links(concept, guardian: guardian).select(:topic_id)
 
@@ -78,11 +76,11 @@ module DiscourseAi
         Topic
           .where(id: eligible_topic_ids)
           .where.not(id: TopicTag.where(tag_id: tag.id).select(:topic_id))
-          .includes(:category, :tags)
+          .includes(:category)
           .find_each do |topic|
-            unless DiscourseTagging.tag_topic_by_names(topic, guardian, [tag.name], append: true)
-              next
-            end
+            break unless Tag.exists?(tag.id)
+            next if TopicTag.where(topic_id: topic.id).count >= max_tags
+            next unless DiscourseTagging.tag_topic_by_ids(topic, guardian, [tag.id], append: true)
             next unless topic.tags.any? { |t| t.id == tag.id }
 
             topic.save(validate: false)
@@ -90,6 +88,16 @@ module DiscourseAi
           end
 
         tagged_count
+      end
+
+      private
+
+      def create_tag!(name:, description:)
+        tag = Tag.new(name: name, description: description)
+        raise InvalidTagError, tag.errors.full_messages.join(", ") if !tag.save
+        tag
+      rescue ActiveRecord::RecordNotUnique
+        raise InvalidTagError, I18n.t("discourse_ai.concepts.errors.tag_already_exists", name: name)
       end
     end
   end

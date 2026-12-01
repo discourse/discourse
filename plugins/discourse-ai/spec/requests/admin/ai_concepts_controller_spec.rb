@@ -328,20 +328,25 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
   end
 
   describe "#promote_to_tag" do
+    fab!(:moderator)
+
     before { SiteSetting.tagging_enabled = true }
 
-    it "rejects non-admin users" do
+    it "rejects non-admin users including moderators" do
       concept = Fabricate(:inferred_concept, name: "Kubernetes", status: :active)
-      sign_in(user)
 
-      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
-           params: {
-             tag_name: "kubernetes",
-           }
-      expect(response.status).to eq(404)
+      [user, moderator].each do |non_admin|
+        sign_in(non_admin)
+
+        post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+             params: {
+               tag_name: "kubernetes",
+             }
+        expect(response.status).to eq(404)
+      end
     end
 
-    it "creates the tag, applies it to visible topics, and logs a staff action" do
+    it "creates the tag, enqueues topic tagging in the background, and logs a staff action" do
       concept =
         Fabricate(
           :inferred_concept,
@@ -357,35 +362,48 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
         InferredConceptTopic.create!(inferred_concept: concept, topic: topic)
       end
 
-      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
-           params: {
-             tag_name: "service-mesh",
-             tag_description: "Service mesh topics",
-           }
+      expect do
+        post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+             params: {
+               tag_name: "service-mesh",
+               tag_description: "Service mesh topics",
+             }
+      end.to change { Jobs::PromoteInferredConceptToTag.jobs.size }.by(1)
 
       expect(response.status).to eq(201)
       json = response.parsed_body
       expect(json["tag"]["name"]).to eq("service-mesh")
       expect(json["tag"]["description"]).to eq("Service mesh topics")
-      expect(json["tagged_topics_count"]).to eq(1)
-      expect(json["queued"]).to eq(false)
+      expect(json["eligible_topics_count"]).to eq(1)
 
-      tag = Tag.find(json["tag"]["id"])
-      expect(public_topic.reload.tags).to contain_exactly(tag)
-      expect(deleted_topic.tags).to be_empty
-      expect(pm_topic.tags).to be_empty
       expect(
         UserHistory.where(
           action: UserHistory.actions[:custom_staff],
           custom_type: "promote_ai_concept_to_tag",
         ).exists?,
       ).to eq(true)
+
+      job_args = Jobs::PromoteInferredConceptToTag.jobs.last["args"].first.symbolize_keys
+      Jobs::PromoteInferredConceptToTag.new.execute(job_args)
+
+      tag = Tag.find(json["tag"]["id"])
+      expect(public_topic.reload.tags).to contain_exactly(tag)
+      expect(deleted_topic.tags).to be_empty
+      expect(pm_topic.tags).to be_empty
     end
 
-    it "returns 422 when duplicate tag name, retired concept, or disabled tagging" do
+    it "returns 422 for non-string tag_name, duplicate tag name, retired concept, or disabled tagging" do
       concept = Fabricate(:inferred_concept, name: "Service Mesh", status: :active)
       retired = Fabricate(:inferred_concept, name: "Legacy VM", status: :retired)
       Fabricate(:tag, name: "existing-tag")
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+           params: {
+             tag_name: {
+               nested: "invalid",
+             },
+           }
+      expect(response.status).to eq(422)
 
       post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
            params: {

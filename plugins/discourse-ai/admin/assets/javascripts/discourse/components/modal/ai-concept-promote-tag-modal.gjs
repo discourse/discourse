@@ -56,34 +56,29 @@ export default class AiConceptPromoteTagModal extends Component {
         }
       );
 
-      const count = response.tagged_topics_count || 0;
-      let message;
-      if (count > 0) {
-        const key = response.queued
-          ? "discourse_ai.concepts.promote_to_tag.success_queued"
-          : "discourse_ai.concepts.promote_to_tag.success";
-        message = i18n(key, {
-          tag: response.tag.name,
-          count,
-        });
-      } else {
-        message = i18n("discourse_ai.concepts.promote_to_tag.success_none", {
-          tag: response.tag.name,
-        });
-      }
+      const count = response.eligible_topics_count || 0;
+      const message =
+        count > 0
+          ? i18n("discourse_ai.concepts.promote_to_tag.success", {
+              tag: response.tag.name,
+              count,
+            })
+          : i18n("discourse_ai.concepts.promote_to_tag.success_none", {
+              tag: response.tag.name,
+            });
 
       this.toasts.success({
         data: { message },
         duration: "short",
       });
 
-      this.args.model.onPromoted?.(response);
       this.args.closeModal();
     } catch (error) {
       popupAjaxError(error);
     }
   }
 
+  // Keep in sync with lib/discourse_tagging.rb#clean_tag.
   #suggestTagName(name) {
     let cleaned = String(name || "")
       .trim()

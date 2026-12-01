@@ -367,7 +367,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
             description: submittedPayload.tag_description,
             url: `/tag/${submittedPayload.tag_name}/11`,
           },
-          tagged_topics_count: 14,
+          eligible_topics_count: 14,
         });
       }
     );
@@ -409,7 +409,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       .exists("opens the promote to tag modal");
     assert
       .dom(".ai-concept-promote-tag-modal__summary")
-      .includesText("14 topics", "shows the number of topics affected");
+      .includesText("up to 14 topics", "shows the number of topics affected");
     assert
       .dom('.ai-concept-promote-tag-modal input[name="tag_name"]')
       .hasValue("service-mesh", "auto-fills a normalized tag name");
