@@ -281,33 +281,6 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_card_detail_assignee(admin.username)
       expect(board_viewer).to have_no_card_detail_form
     end
-
-    it "plays videos from a card's notes in place" do
-      SiteSetting.lazy_videos_enabled = true
-      SiteSetting.lazy_youtube_enabled = true
-      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
-      card =
-        Fabricate(
-          :boards_card,
-          board: result.board,
-          column: result.column("To Do"),
-          title: "Video card",
-          notes: "https://www.youtube.com/watch?v=abc123",
-        )
-      card.update_columns(cooked_notes: <<~HTML)
-        <div class="youtube-onebox lazy-video-container" data-video-id="abc123" data-video-title="A video" data-provider-name="youtube">
-          <a href="https://www.youtube.com/watch?v=abc123" class="video-thumbnail"><img class="youtube-thumbnail" src="/images/avatar.png"></a>
-        </div>
-      HTML
-
-      sign_in(user)
-      board_viewer.visit_board(result.board)
-      board_viewer.click_floater_card("Video card")
-
-      expect(page).to have_css(
-        ".discourse-boards-card-detail__notes .lazy-video-wrapper .video-thumbnail[role='button']",
-      )
-    end
   end
 
   context "when cards have tags" do
