@@ -7,6 +7,7 @@ import withEventValue from "discourse/helpers/with-event-value";
 import getURL from "discourse/lib/get-url";
 import GifSearch from "discourse/lib/gif-search";
 import preventScrollOnFocus from "discourse/modifiers/prevent-scroll-on-focus";
+import DButton from "discourse/ui-kit/d-button";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
@@ -15,6 +16,7 @@ import { i18n } from "discourse-i18n";
 export default class GifPanel extends Component {
   @service dialog;
   @service interfaceColor;
+  @service site;
   @service siteSettings;
 
   gifBaseWidth = 105;
@@ -32,6 +34,11 @@ export default class GifPanel extends Component {
   willDestroy() {
     super.willDestroy(...arguments);
     this.search.destroy();
+  }
+
+  get searching() {
+    const { loading, loadingCategories, searchPending } = this.search;
+    return loading || loadingCategories || searchPending;
   }
 
   @action
@@ -58,6 +65,15 @@ export default class GifPanel extends Component {
             {{dLoadingSpinner size="small"}}
           {{/if}}
         </DFilterInput>
+
+        {{#if this.site.mobileView}}
+          <DButton
+            class="btn-transparent gif-panel__close-btn"
+            @action={{@close}}
+            @icon="xmark"
+            @title="close"
+          />
+        {{/if}}
       </div>
 
       {{#if this.search.currentGifs.length}}
@@ -88,8 +104,8 @@ export default class GifPanel extends Component {
             />
           </div>
         </div>
-      {{else if this.search.loadingCategories}}
-        <div class="gif-panel__loading-categories">
+      {{else if this.searching}}
+        <div class="gif-panel__loading">
           {{dLoadingSpinner size="medium"}}
         </div>
       {{else}}

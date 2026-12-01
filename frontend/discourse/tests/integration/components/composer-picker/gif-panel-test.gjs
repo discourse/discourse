@@ -2,6 +2,7 @@ import { click, fillIn, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import GifPanel from "discourse/components/composer-picker/gif-panel";
+import { forceMobile, resetMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
 function fetchResponse(body) {
@@ -28,6 +29,10 @@ module("Integration | Component | ComposerPicker | GifPanel", function (hooks) {
       }
       return fetchResponse({ results: [PARROT], next: "" });
     });
+  });
+
+  hooks.afterEach(function () {
+    resetMobile();
   });
 
   test("typing a query searches through the backend and renders results", async function (assert) {
@@ -121,6 +126,46 @@ module("Integration | Component | ComposerPicker | GifPanel", function (hooks) {
     assert.dom(".gif-panel__filter input").hasValue("");
     assert.dom(".gif-panel .gifs-result").doesNotExist();
     assert.dom(".gif-panel__no-results").exists();
+  });
+
+  test("shows a spinner instead of the no-results state while searching", async function (assert) {
+    let resolveSearch;
+    this.fetchStub.callsFake((url) => {
+      if (url.includes("/gifs/categories")) {
+        return Promise.resolve(fetchResponse({ tags: [] }));
+      }
+      return new Promise((resolve) => (resolveSearch = resolve));
+    });
+
+    await render(<template><GifPanel @context="topic" /></template>);
+    await fillIn(".gif-panel__filter input", "parrot");
+
+    assert.dom(".gif-panel__loading").exists();
+    assert.dom(".gif-panel__no-results").doesNotExist();
+
+    resolveSearch(fetchResponse({ results: [], next: "" }));
+    await settled();
+
+    assert.dom(".gif-panel__loading").doesNotExist();
+    assert.dom(".gif-panel__no-results").exists();
+  });
+
+  test("offers a close button on mobile, where it fills the screen", async function (assert) {
+    const close = sinon.spy();
+
+    await render(
+      <template><GifPanel @close={{close}} @context="topic" /></template>
+    );
+
+    assert.dom(".gif-panel__close-btn").doesNotExist();
+
+    forceMobile();
+    await render(
+      <template><GifPanel @close={{close}} @context="topic" /></template>
+    );
+    await click(".gif-panel__close-btn");
+
+    assert.true(close.calledOnce);
   });
 
   test("shows the no-results state when the search is empty", async function (assert) {
