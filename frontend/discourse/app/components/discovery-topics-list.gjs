@@ -1,12 +1,12 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { modifier } from "ember-modifier";
+import helperFn from "discourse/helpers/helper-fn";
 
 export default class DiscoveryTopicsList extends Component {
   @service documentTitle;
   @service topicTrackingState;
 
-  updateTitle = modifier(() => {
+  updateTitle = helperFn(() => {
     const count = this.args.incomingCount;
 
     // an observer, so only changes after the first render update the title
@@ -37,7 +37,8 @@ export default class DiscoveryTopicsList extends Component {
   }
 
   <template>
-    <div class="contents" ...attributes {{this.updateTitle}}>
+    {{this.updateTitle}}
+    <div class="contents" ...attributes>
       {{yield}}
     </div>
   </template>
