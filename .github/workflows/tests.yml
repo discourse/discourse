@@ -217,6 +217,8 @@ jobs:
 
       - parallel:
           - name: Migrate database
+            env:
+              RAISE_SEED_ERRORS: "1"
             run: bin/rake db:migrate
 
           - name: Ember Build
