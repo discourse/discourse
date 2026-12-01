@@ -211,5 +211,8 @@
 - [#47101](https://github.com/discourse/discourse/pull/47101) (removed as unused)
   - admin/silence-details
 - [#47102](https://github.com/discourse/discourse/pull/47102)
+  - basic-topic-list
+  - composer-user-selector
+  - admin/edit-category-tab
   - groups-form-profile-fields
   - ui-kit/d-radio-button
