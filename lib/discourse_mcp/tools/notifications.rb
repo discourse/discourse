@@ -9,8 +9,8 @@ module DiscourseMcp
       CHAT_READ_SCOPE = "chat:read"
       CHAT_NOTIFICATION_TYPES = %i[chat_watched_thread].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(required: [], limit: { type: "integer", minimum: 1, maximum: 100 })
-      OUTPUT_SCHEMA = OutputSchema.object(notifications: OutputSchema::OBJECT_ARRAY)
+        SchemaDefinition.object(required: [], limit: { type: "integer", minimum: 1, maximum: 100 })
+      OUTPUT_SCHEMA = SchemaDefinition.object(notifications: SchemaDefinition::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)
         limit = arguments.fetch("limit", 50).to_i.clamp(1, 100)

@@ -5,17 +5,17 @@ module DiscourseTopicVoting
     class SetVote
       REQUIRED_SCOPES = %w[discourse-topic-voting:write].freeze
       INPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           topic_id: {
             type: "integer",
             minimum: 1,
           },
-          voted: DiscourseMcp::OutputSchema::BOOLEAN,
+          voted: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          topic_id: DiscourseMcp::OutputSchema::INTEGER,
-          voted: DiscourseMcp::OutputSchema::BOOLEAN,
+        DiscourseMcp::SchemaDefinition.object(
+          topic_id: DiscourseMcp::SchemaDefinition::INTEGER,
+          voted: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)

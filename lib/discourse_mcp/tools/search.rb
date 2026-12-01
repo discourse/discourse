@@ -5,7 +5,7 @@ module DiscourseMcp
     class Search
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[query],
           query: {
             type: "string",
@@ -20,7 +20,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(results: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          results: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         query = arguments.fetch("query").to_s
@@ -48,7 +51,7 @@ module DiscourseMcp
       TOP_PERIODS = %w[daily weekly monthly quarterly yearly all].freeze
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: [],
           filter: {
             type: "string",
@@ -76,7 +79,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(results: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          results: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         view = arguments.fetch("view", "filtered")
@@ -144,7 +150,7 @@ module DiscourseMcp
     class SearchPosts
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[query],
           query: {
             type: "string",
@@ -159,14 +165,14 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          posts: OutputSchema::OBJECT_ARRAY,
-          topics: OutputSchema::OBJECT_ARRAY,
-          users: OutputSchema::OBJECT_ARRAY,
-          categories: OutputSchema::OBJECT_ARRAY,
-          groups: OutputSchema::ARRAY,
-          tags: OutputSchema::STRING_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          posts: SchemaDefinition::OBJECT_ARRAY,
+          topics: SchemaDefinition::OBJECT_ARRAY,
+          users: SchemaDefinition::OBJECT_ARRAY,
+          categories: SchemaDefinition::OBJECT_ARRAY,
+          groups: SchemaDefinition::ARRAY,
+          tags: SchemaDefinition::STRING_ARRAY,
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)

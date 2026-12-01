@@ -40,25 +40,25 @@ module DiscourseDataExplorer
     class GetQuery
       REQUIRED_SCOPES = [READ_SCOPE].freeze
       PARAMETER_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          identifier: DiscourseMcp::OutputSchema::STRING,
-          type: DiscourseMcp::OutputSchema::STRING,
-          default: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-          nullable: DiscourseMcp::OutputSchema::BOOLEAN,
+        DiscourseMcp::SchemaDefinition.object(
+          identifier: DiscourseMcp::SchemaDefinition::STRING,
+          type: DiscourseMcp::SchemaDefinition::STRING,
+          default: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
+          nullable: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
-      INPUT_SCHEMA = DiscourseMcp::OutputSchema.object(id: { type: "integer", minimum: 1 })
+      INPUT_SCHEMA = DiscourseMcp::SchemaDefinition.object(id: { type: "integer", minimum: 1 })
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          id: DiscourseMcp::OutputSchema::INTEGER,
-          name: DiscourseMcp::OutputSchema::STRING,
-          description: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-          username: DiscourseMcp::OutputSchema::STRING_OR_NULL,
+        DiscourseMcp::SchemaDefinition.object(
+          id: DiscourseMcp::SchemaDefinition::INTEGER,
+          name: DiscourseMcp::SchemaDefinition::STRING,
+          description: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
+          username: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
           group_ids: {
             type: "array",
-            items: DiscourseMcp::OutputSchema::INTEGER,
+            items: DiscourseMcp::SchemaDefinition::INTEGER,
           },
-          last_run_at: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-          sql: DiscourseMcp::OutputSchema::STRING,
+          last_run_at: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
+          sql: DiscourseMcp::SchemaDefinition::STRING,
           param_info: {
             type: "array",
             items: PARAMETER_SCHEMA,
@@ -86,10 +86,10 @@ module DiscourseDataExplorer
     class RunQuery
       REQUIRED_SCOPES = [READ_SCOPE].freeze
       INPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           required: ["id"],
-          id: DiscourseMcp::OutputSchema::INTEGER,
-          params: DiscourseMcp::OutputSchema::OBJECT,
+          id: DiscourseMcp::SchemaDefinition::INTEGER,
+          params: DiscourseMcp::SchemaDefinition::OBJECT,
           limit: {
             anyOf: [
               {
@@ -106,22 +106,22 @@ module DiscourseDataExplorer
           },
         )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           optional: %w[explain relations],
-          columns: DiscourseMcp::OutputSchema::STRING_ARRAY,
+          columns: DiscourseMcp::SchemaDefinition::STRING_ARRAY,
           rows: {
             type: "array",
             items: {
               type: "array",
-              items: DiscourseMcp::OutputSchema::ANY,
+              items: DiscourseMcp::SchemaDefinition::ANY,
             },
           },
-          result_count: DiscourseMcp::OutputSchema::INTEGER,
+          result_count: DiscourseMcp::SchemaDefinition::INTEGER,
           duration_ms: {
             type: "number",
           },
-          explain: DiscourseMcp::OutputSchema::STRING,
-          relations: DiscourseMcp::OutputSchema::OBJECT,
+          explain: DiscourseMcp::SchemaDefinition::STRING,
+          relations: DiscourseMcp::SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)

@@ -5,7 +5,7 @@ module DiscourseEvents
     class ListEvents
       REQUIRED_SCOPES = %w[discourse-calendar:read].freeze
       INPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           limit: {
             type: "integer",
             minimum: 1,
@@ -13,18 +13,18 @@ module DiscourseEvents
           },
         ).except(:required)
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           events: {
             type: "array",
             items:
-              DiscourseMcp::OutputSchema.object(
-                id: DiscourseMcp::OutputSchema::INTEGER,
-                post_id: DiscourseMcp::OutputSchema::INTEGER,
-                topic_id: DiscourseMcp::OutputSchema::INTEGER,
-                name: DiscourseMcp::OutputSchema::STRING,
-                starts_at: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-                ends_at: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-                status: DiscourseMcp::OutputSchema::ANY,
+              DiscourseMcp::SchemaDefinition.object(
+                id: DiscourseMcp::SchemaDefinition::INTEGER,
+                post_id: DiscourseMcp::SchemaDefinition::INTEGER,
+                topic_id: DiscourseMcp::SchemaDefinition::INTEGER,
+                name: DiscourseMcp::SchemaDefinition::STRING,
+                starts_at: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
+                ends_at: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
+                status: DiscourseMcp::SchemaDefinition::ANY,
               ),
           },
         )

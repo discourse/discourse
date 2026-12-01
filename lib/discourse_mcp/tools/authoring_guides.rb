@@ -42,12 +42,12 @@ module DiscourseMcp
 
     class ListAuthoringGuides
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
-      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
+      INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          skills: OutputSchema::OBJECT_ARRAY,
-          theme_guides: OutputSchema::STRING_ARRAY,
-          roots: OutputSchema::STRING_ARRAY,
+        SchemaDefinition.object(
+          skills: SchemaDefinition::OBJECT_ARRAY,
+          theme_guides: SchemaDefinition::STRING_ARRAY,
+          roots: SchemaDefinition::STRING_ARRAY,
         )
 
       def self.call(arguments:, request_context:)
@@ -86,7 +86,7 @@ module DiscourseMcp
     class ReadAuthoringGuide
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[path],
           path: {
             type: "string",
@@ -104,12 +104,12 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          path: OutputSchema::STRING,
-          content: OutputSchema::STRING,
-          start_line: OutputSchema::INTEGER,
-          total_lines: OutputSchema::INTEGER,
-          next_line: OutputSchema::INTEGER_OR_NULL,
+        SchemaDefinition.object(
+          path: SchemaDefinition::STRING,
+          content: SchemaDefinition::STRING,
+          start_line: SchemaDefinition::INTEGER,
+          total_lines: SchemaDefinition::INTEGER,
+          next_line: SchemaDefinition::INTEGER_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)

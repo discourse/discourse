@@ -5,7 +5,7 @@ module DiscourseReactions
     class SetReaction
       REQUIRED_SCOPES = %w[discourse-reactions:write].freeze
       INPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           post_id: {
             type: "integer",
             minimum: 1,
@@ -17,9 +17,9 @@ module DiscourseReactions
           },
         )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          post_id: DiscourseMcp::OutputSchema::INTEGER,
-          reaction: DiscourseMcp::OutputSchema::STRING,
+        DiscourseMcp::SchemaDefinition.object(
+          post_id: DiscourseMcp::SchemaDefinition::INTEGER,
+          reaction: DiscourseMcp::SchemaDefinition::STRING,
         )
 
       def self.call(arguments:, request_context:)

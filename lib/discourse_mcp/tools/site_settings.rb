@@ -177,7 +177,7 @@ module DiscourseMcp
     class ListSiteSettings
       REQUIRED_SCOPES = [Scopes::SITE_SETTINGS_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: [],
           categories: {
             type: "array",
@@ -202,7 +202,7 @@ module DiscourseMcp
             },
             maxItems: 100,
           },
-          overridden_only: OutputSchema::BOOLEAN,
+          overridden_only: SchemaDefinition::BOOLEAN,
           offset: {
             type: "integer",
             minimum: 0,
@@ -216,7 +216,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(site_settings: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          site_settings: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         SiteSettingSupport.ensure_admin!(request_context.guardian)
@@ -255,7 +258,7 @@ module DiscourseMcp
         oneOf: [
           { type: "string", maxLength: 20_000 },
           { type: "number" },
-          OutputSchema::BOOLEAN,
+          SchemaDefinition::BOOLEAN,
           {
             type: "array",
             items: {
@@ -267,7 +270,7 @@ module DiscourseMcp
       }.freeze
 
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[setting operation expected_current_value confirm_change],
           setting: {
             type: "string",
@@ -288,13 +291,13 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          updated: OutputSchema::BOOLEAN,
-          setting: OutputSchema::STRING,
-          operation: OutputSchema::STRING,
-          before: OutputSchema::OBJECT,
-          after: OutputSchema::OBJECT,
-          verified: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          updated: SchemaDefinition::BOOLEAN,
+          setting: SchemaDefinition::STRING,
+          operation: SchemaDefinition::STRING,
+          before: SchemaDefinition::OBJECT,
+          after: SchemaDefinition::OBJECT,
+          verified: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)

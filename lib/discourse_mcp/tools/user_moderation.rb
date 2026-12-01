@@ -17,9 +17,10 @@ module DiscourseMcp
             "Caller attests this specific moderation action was requested. This argument is not an interactive approval flow.",
         },
       }.freeze
-      CLEAR_RESTRICTION_INPUT_SCHEMA = OutputSchema.object(**RESTRICTION_INPUT_PROPERTIES).freeze
+      CLEAR_RESTRICTION_INPUT_SCHEMA =
+        SchemaDefinition.object(**RESTRICTION_INPUT_PROPERTIES).freeze
       SET_RESTRICTION_INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[message],
           **RESTRICTION_INPUT_PROPERTIES,
           duration_days: {
@@ -40,11 +41,11 @@ module DiscourseMcp
           },
         ).freeze
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          operation: OutputSchema::STRING,
-          changed: OutputSchema::BOOLEAN,
-          user: OutputSchema::OBJECT,
-          actor: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          operation: SchemaDefinition::STRING,
+          changed: SchemaDefinition::BOOLEAN,
+          user: SchemaDefinition::OBJECT,
+          actor: SchemaDefinition::OBJECT,
         )
 
       module_function

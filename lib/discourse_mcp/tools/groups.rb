@@ -157,7 +157,7 @@ module DiscourseMcp
     class ListGroups
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: [],
           page: {
             type: "integer",
@@ -168,7 +168,7 @@ module DiscourseMcp
             type: "string",
             enum: %w[name user_count],
           },
-          ascending: OutputSchema::BOOLEAN,
+          ascending: SchemaDefinition::BOOLEAN,
           filter: {
             type: "string",
             minLength: 1,
@@ -185,7 +185,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(groups: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          groups: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -243,7 +246,7 @@ module DiscourseMcp
     class GetGroup
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: [],
           id: {
             type: "integer",
@@ -251,7 +254,7 @@ module DiscourseMcp
           },
           name: GroupSupport::NAME_SCHEMA,
         )
-      OUTPUT_SCHEMA = OutputSchema.object(group: OutputSchema::OBJECT)
+      OUTPUT_SCHEMA = SchemaDefinition.object(group: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         group = GroupSupport.find_visible!(arguments, request_context.guardian)
@@ -264,7 +267,7 @@ module DiscourseMcp
     class ListGroupMembers
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[name],
           name: GroupSupport::NAME_SCHEMA,
           **GroupSupport::PAGINATION_PROPERTIES,
@@ -277,10 +280,13 @@ module DiscourseMcp
             type: "string",
             enum: %w[username last_posted_at last_seen_at added_at],
           },
-          ascending: OutputSchema::BOOLEAN,
+          ascending: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(members: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          members: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -336,7 +342,7 @@ module DiscourseMcp
     class ListGroupMembershipRequests
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[name],
           name: GroupSupport::NAME_SCHEMA,
           **GroupSupport::PAGINATION_PROPERTIES,
@@ -345,10 +351,13 @@ module DiscourseMcp
             minLength: 1,
             maxLength: 100,
           },
-          ascending: OutputSchema::BOOLEAN,
+          ascending: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(requests: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          requests: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -434,15 +443,15 @@ module DiscourseMcp
           type: "integer",
           enum: NOTIFICATION_LEVELS,
         },
-        public_admission: OutputSchema::BOOLEAN,
-        public_exit: OutputSchema::BOOLEAN,
-        allow_membership_requests: OutputSchema::BOOLEAN,
+        public_admission: SchemaDefinition::BOOLEAN,
+        public_exit: SchemaDefinition::BOOLEAN,
+        allow_membership_requests: SchemaDefinition::BOOLEAN,
         membership_request_template: {
           type: %w[string null],
           maxLength: MAX_TEMPLATE_LENGTH,
         },
-        primary_group: OutputSchema::BOOLEAN,
-        publish_read_state: OutputSchema::BOOLEAN,
+        primary_group: SchemaDefinition::BOOLEAN,
+        publish_read_state: SchemaDefinition::BOOLEAN,
         grant_trust_level: {
           type: %w[integer null],
           minimum: 0,
@@ -466,7 +475,7 @@ module DiscourseMcp
         },
       }.freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[name],
           name: {
             type: "string",
@@ -494,10 +503,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          name: OutputSchema::STRING,
-          full_name: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          id: SchemaDefinition::INTEGER,
+          name: SchemaDefinition::STRING,
+          full_name: SchemaDefinition::STRING_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -555,7 +564,7 @@ module DiscourseMcp
           end
           .freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[group_id],
           group_id: GroupSupport::ID_SCHEMA,
           name: {
@@ -565,9 +574,9 @@ module DiscourseMcp
           },
           **CreateGroup::SETTINGS_PROPERTIES,
           **NOTIFICATION_DEFAULT_PROPERTIES,
-          update_existing_users: OutputSchema::BOOLEAN,
+          update_existing_users: SchemaDefinition::BOOLEAN,
         )
-      OUTPUT_SCHEMA = OutputSchema.object(group: OutputSchema::OBJECT)
+      OUTPUT_SCHEMA = SchemaDefinition.object(group: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -600,17 +609,20 @@ module DiscourseMcp
     class DeleteGroup
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           group_id: GroupSupport::ID_SCHEMA,
           expected_name: {
             type: "string",
             minLength: 1,
             maxLength: UpdateGroup::MAX_NAME_LENGTH,
           },
-          confirm: OutputSchema::BOOLEAN,
+          confirm: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(deleted: OutputSchema::BOOLEAN, group_id: OutputSchema::INTEGER)
+        SchemaDefinition.object(
+          deleted: SchemaDefinition::BOOLEAN,
+          group_id: SchemaDefinition::INTEGER,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -669,7 +681,7 @@ module DiscourseMcp
         },
       }.freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[group_id action],
           group_id: GroupSupport::ID_SCHEMA,
           action: {
@@ -677,15 +689,15 @@ module DiscourseMcp
             enum: ACTIONS,
           },
           **USER_SELECTOR_PROPERTIES,
-          notify_users: OutputSchema::BOOLEAN,
+          notify_users: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          action: OutputSchema::STRING,
-          group_id: OutputSchema::INTEGER,
-          usernames: OutputSchema::STRING_ARRAY,
-          skipped_usernames: OutputSchema::STRING_ARRAY,
-          user_count: OutputSchema::INTEGER,
+        SchemaDefinition.object(
+          action: SchemaDefinition::STRING,
+          group_id: SchemaDefinition::INTEGER,
+          usernames: SchemaDefinition::STRING_ARRAY,
+          skipped_usernames: SchemaDefinition::STRING_ARRAY,
+          user_count: SchemaDefinition::INTEGER,
         )
 
       def self.call(arguments:, request_context:)
@@ -725,7 +737,7 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       MAX_EMAILS = 50
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[group_id emails],
           group_id: GroupSupport::ID_SCHEMA,
           emails: {
@@ -739,13 +751,13 @@ module DiscourseMcp
             minItems: 1,
             maxItems: MAX_EMAILS,
           },
-          skip_email: OutputSchema::BOOLEAN,
+          skip_email: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          group_id: OutputSchema::INTEGER,
-          usernames: OutputSchema::STRING_ARRAY,
-          emails: OutputSchema::STRING_ARRAY,
+        SchemaDefinition.object(
+          group_id: SchemaDefinition::INTEGER,
+          usernames: SchemaDefinition::STRING_ARRAY,
+          emails: SchemaDefinition::STRING_ARRAY,
         )
 
       def self.call(arguments:, request_context:)
@@ -777,7 +789,7 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       ACTIONS = %w[add remove].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[group_id action],
           group_id: GroupSupport::ID_SCHEMA,
           action: {
@@ -785,13 +797,13 @@ module DiscourseMcp
             enum: ACTIONS,
           },
           **ManageGroupMembers::USER_SELECTOR_PROPERTIES,
-          notify_users: OutputSchema::BOOLEAN,
+          notify_users: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          action: OutputSchema::STRING,
-          group_id: OutputSchema::INTEGER,
-          usernames: OutputSchema::STRING_ARRAY,
+        SchemaDefinition.object(
+          action: SchemaDefinition::STRING,
+          group_id: SchemaDefinition::INTEGER,
+          usernames: SchemaDefinition::STRING_ARRAY,
         )
 
       def self.call(arguments:, request_context:)
@@ -823,7 +835,7 @@ module DiscourseMcp
       ACTIONS = %w[join leave request].freeze
       MAX_REASON_LENGTH = 1_000
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[group_id action],
           group_id: GroupSupport::ID_SCHEMA,
           action: {
@@ -837,12 +849,12 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          action: OutputSchema::STRING,
-          group_id: OutputSchema::INTEGER,
-          changed: OutputSchema::BOOLEAN,
-          member: OutputSchema::BOOLEAN,
-          topic_id: OutputSchema::INTEGER_OR_NULL,
+        SchemaDefinition.object(
+          action: SchemaDefinition::STRING,
+          group_id: SchemaDefinition::INTEGER,
+          changed: SchemaDefinition::BOOLEAN,
+          member: SchemaDefinition::BOOLEAN,
+          topic_id: SchemaDefinition::INTEGER_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -881,7 +893,7 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::GROUPS_WRITE].freeze
       ACTIONS = %w[approve deny].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           group_id: GroupSupport::ID_SCHEMA,
           username: {
             type: "string",
@@ -894,11 +906,11 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          group_id: OutputSchema::INTEGER,
-          username: OutputSchema::STRING,
-          action: OutputSchema::STRING,
-          accepted: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          group_id: SchemaDefinition::INTEGER,
+          username: SchemaDefinition::STRING,
+          action: SchemaDefinition::STRING,
+          accepted: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -928,7 +940,7 @@ module DiscourseMcp
     class ListGroupPosts
       REQUIRED_SCOPES = [Scopes::GROUPS_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[name],
           name: GroupSupport::NAME_SCHEMA,
           before_post_id: {
@@ -950,7 +962,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(posts: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          posts: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         if arguments["before_post_id"].present? && arguments["before"].present?

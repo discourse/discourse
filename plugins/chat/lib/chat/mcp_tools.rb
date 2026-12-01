@@ -4,17 +4,17 @@ module Chat
   module McpTools
     class ListChannels
       REQUIRED_SCOPES = %w[chat:read].freeze
-      INPUT_SCHEMA = DiscourseMcp::OutputSchema::EMPTY_INPUT
+      INPUT_SCHEMA = DiscourseMcp::SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           channels: {
             type: "array",
             items:
-              DiscourseMcp::OutputSchema.object(
-                id: DiscourseMcp::OutputSchema::INTEGER,
-                title: DiscourseMcp::OutputSchema::STRING,
-                status: DiscourseMcp::OutputSchema::STRING,
-                direct_message: DiscourseMcp::OutputSchema::BOOLEAN,
+              DiscourseMcp::SchemaDefinition.object(
+                id: DiscourseMcp::SchemaDefinition::INTEGER,
+                title: DiscourseMcp::SchemaDefinition::STRING,
+                status: DiscourseMcp::SchemaDefinition::STRING,
+                direct_message: DiscourseMcp::SchemaDefinition::BOOLEAN,
               ),
           },
         )
@@ -39,7 +39,7 @@ module Chat
     class ListMessages
       REQUIRED_SCOPES = %w[chat:read].freeze
       INPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           required: ["channel_id"],
           channel_id: {
             type: "integer",
@@ -65,24 +65,24 @@ module Chat
           },
         )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          channel_id: DiscourseMcp::OutputSchema::INTEGER,
+        DiscourseMcp::SchemaDefinition.object(
+          channel_id: DiscourseMcp::SchemaDefinition::INTEGER,
           messages: {
             type: "array",
             items:
-              DiscourseMcp::OutputSchema.object(
-                id: DiscourseMcp::OutputSchema::INTEGER,
-                channel_id: DiscourseMcp::OutputSchema::INTEGER,
-                user_id: DiscourseMcp::OutputSchema::INTEGER_OR_NULL,
-                username: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-                message: DiscourseMcp::OutputSchema::STRING,
-                created_at: DiscourseMcp::OutputSchema::STRING,
-                edited: DiscourseMcp::OutputSchema::BOOLEAN,
-                thread_id: DiscourseMcp::OutputSchema::INTEGER_OR_NULL,
-                in_reply_to_id: DiscourseMcp::OutputSchema::INTEGER_OR_NULL,
+              DiscourseMcp::SchemaDefinition.object(
+                id: DiscourseMcp::SchemaDefinition::INTEGER,
+                channel_id: DiscourseMcp::SchemaDefinition::INTEGER,
+                user_id: DiscourseMcp::SchemaDefinition::INTEGER_OR_NULL,
+                username: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
+                message: DiscourseMcp::SchemaDefinition::STRING,
+                created_at: DiscourseMcp::SchemaDefinition::STRING,
+                edited: DiscourseMcp::SchemaDefinition::BOOLEAN,
+                thread_id: DiscourseMcp::SchemaDefinition::INTEGER_OR_NULL,
+                in_reply_to_id: DiscourseMcp::SchemaDefinition::INTEGER_OR_NULL,
               ),
           },
-          meta: DiscourseMcp::OutputSchema::OBJECT,
+          meta: DiscourseMcp::SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -129,7 +129,7 @@ module Chat
     class CreateMessage
       REQUIRED_SCOPES = %w[chat:write].freeze
       INPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
+        DiscourseMcp::SchemaDefinition.object(
           required: %w[channel_id message],
           channel_id: {
             type: "integer",
@@ -139,14 +139,14 @@ module Chat
             type: "string",
             minLength: 1,
           },
-          thread_id: DiscourseMcp::OutputSchema::INTEGER,
-          reply_to_message_id: DiscourseMcp::OutputSchema::INTEGER,
+          thread_id: DiscourseMcp::SchemaDefinition::INTEGER,
+          reply_to_message_id: DiscourseMcp::SchemaDefinition::INTEGER,
         )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          id: DiscourseMcp::OutputSchema::INTEGER,
-          channel_id: DiscourseMcp::OutputSchema::INTEGER,
-          created_at: DiscourseMcp::OutputSchema::STRING,
+        DiscourseMcp::SchemaDefinition.object(
+          id: DiscourseMcp::SchemaDefinition::INTEGER,
+          channel_id: DiscourseMcp::SchemaDefinition::INTEGER,
+          created_at: DiscourseMcp::SchemaDefinition::STRING,
         )
 
       def self.call(arguments:, request_context:)

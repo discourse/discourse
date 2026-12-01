@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DiscourseMcp
-  module OutputSchema
+  module SchemaDefinition
     ANY = {}.freeze
     STRING = { type: "string" }.freeze
     INTEGER = { type: "integer" }.freeze

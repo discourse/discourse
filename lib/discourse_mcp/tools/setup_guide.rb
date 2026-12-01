@@ -24,12 +24,12 @@ module DiscourseMcp
         terms_of_service: :tos_topic_id,
         privacy_policy: :privacy_topic_id,
       }.freeze
-      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
+      INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          guide_version: OutputSchema::INTEGER,
-          guide: OutputSchema::STRING,
-          site: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          guide_version: SchemaDefinition::INTEGER,
+          guide: SchemaDefinition::STRING,
+          site: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)

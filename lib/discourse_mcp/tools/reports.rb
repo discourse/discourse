@@ -4,20 +4,20 @@ module DiscourseMcp
   module Tools
     class ListReports
       REQUIRED_SCOPES = [Scopes::REPORTS_READ].freeze
-      INPUT_SCHEMA = OutputSchema.object
+      INPUT_SCHEMA = SchemaDefinition.object
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           reports: {
             type: "array",
             items:
-              OutputSchema.object(
+              SchemaDefinition.object(
                 optional: %w[plugin plugin_display_name],
-                type: OutputSchema::STRING,
-                title: OutputSchema::STRING,
-                description: OutputSchema::STRING_OR_NULL,
-                description_link: OutputSchema::STRING_OR_NULL,
-                plugin: OutputSchema::STRING,
-                plugin_display_name: OutputSchema::STRING_OR_NULL,
+                type: SchemaDefinition::STRING,
+                title: SchemaDefinition::STRING,
+                description: SchemaDefinition::STRING_OR_NULL,
+                description_link: SchemaDefinition::STRING_OR_NULL,
+                plugin: SchemaDefinition::STRING,
+                plugin_display_name: SchemaDefinition::STRING_OR_NULL,
               ),
           },
         )
@@ -34,7 +34,7 @@ module DiscourseMcp
       MAX_LIMIT = 50
       REQUIRED_SCOPES = ListReports::REQUIRED_SCOPES
       SCALAR_FILTER_SCHEMA = {
-        anyOf: [{ type: "string", maxLength: 250 }, { type: "number" }, OutputSchema::BOOLEAN],
+        anyOf: [{ type: "string", maxLength: 250 }, { type: "number" }, SchemaDefinition::BOOLEAN],
       }.freeze
       DATE_SCHEMA = {
         type: "string",
@@ -43,7 +43,7 @@ module DiscourseMcp
       }.freeze
 
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[report_type],
           report_type: {
             type: "string",
@@ -84,10 +84,10 @@ module DiscourseMcp
             minimum: 1,
             maximum: MAX_LIMIT,
           },
-          cache: OutputSchema::BOOLEAN,
-          include_related_items: OutputSchema::BOOLEAN,
+          cache: SchemaDefinition::BOOLEAN,
+          include_related_items: SchemaDefinition::BOOLEAN,
         )
-      OUTPUT_SCHEMA = OutputSchema.object(report: OutputSchema::OBJECT)
+      OUTPUT_SCHEMA = SchemaDefinition.object(report: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian

@@ -5,18 +5,18 @@ module DiscourseMcp
     class SetTopicClosed
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           topic_id: {
             type: "integer",
             minimum: 1,
           },
-          closed: OutputSchema::BOOLEAN,
+          closed: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          closed: OutputSchema::BOOLEAN,
-          archived: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition::INTEGER,
+          closed: SchemaDefinition::BOOLEAN,
+          archived: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -43,7 +43,7 @@ module DiscourseMcp
     class SetTopicPin
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           topic_id: {
             type: "integer",
             minimum: 1,
@@ -54,11 +54,11 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          pinned: OutputSchema::BOOLEAN,
-          pinned_globally: OutputSchema::BOOLEAN,
-          pinned_until: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition::INTEGER,
+          pinned: SchemaDefinition::BOOLEAN,
+          pinned_globally: SchemaDefinition::BOOLEAN,
+          pinned_until: SchemaDefinition::STRING_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -94,7 +94,7 @@ module DiscourseMcp
     class CreateTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[title raw],
           title: {
             type: "string",
@@ -106,10 +106,10 @@ module DiscourseMcp
             minLength: 1,
             maxLength: 30_000,
           },
-          category_id: OutputSchema::INTEGER,
+          category_id: SchemaDefinition::INTEGER,
           tags: {
             type: "array",
-            items: OutputSchema::STRING,
+            items: SchemaDefinition::STRING,
             maxItems: 10,
           },
           author_username: {
@@ -119,15 +119,15 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          queued: OutputSchema::BOOLEAN,
-          id: OutputSchema::INTEGER_OR_NULL,
-          topic_id: OutputSchema::INTEGER_OR_NULL,
-          slug: OutputSchema::STRING_OR_NULL,
-          title: OutputSchema::STRING,
-          username: OutputSchema::STRING,
-          requested_author: OutputSchema::STRING_OR_NULL,
-          author_applied: OutputSchema::BOOLEAN_OR_NULL,
+        SchemaDefinition.object(
+          queued: SchemaDefinition::BOOLEAN,
+          id: SchemaDefinition::INTEGER_OR_NULL,
+          topic_id: SchemaDefinition::INTEGER_OR_NULL,
+          slug: SchemaDefinition::STRING_OR_NULL,
+          title: SchemaDefinition::STRING,
+          username: SchemaDefinition::STRING,
+          requested_author: SchemaDefinition::STRING_OR_NULL,
+          author_applied: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -169,7 +169,7 @@ module DiscourseMcp
     class ReplyTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[topic_id raw],
           topic_id: {
             type: "integer",
@@ -191,14 +191,14 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          queued: OutputSchema::BOOLEAN,
-          id: OutputSchema::INTEGER_OR_NULL,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER_OR_NULL,
-          username: OutputSchema::STRING,
-          requested_author: OutputSchema::STRING_OR_NULL,
-          author_applied: OutputSchema::BOOLEAN_OR_NULL,
+        SchemaDefinition.object(
+          queued: SchemaDefinition::BOOLEAN,
+          id: SchemaDefinition::INTEGER_OR_NULL,
+          topic_id: SchemaDefinition::INTEGER,
+          post_number: SchemaDefinition::INTEGER_OR_NULL,
+          username: SchemaDefinition::STRING,
+          requested_author: SchemaDefinition::STRING_OR_NULL,
+          author_applied: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -237,7 +237,7 @@ module DiscourseMcp
     class EditPost
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[post_id raw],
           post_id: {
             type: "integer",
@@ -254,13 +254,13 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          raw: OutputSchema::STRING,
-          updated_at: OutputSchema::STRING,
-          edit_reason: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          id: SchemaDefinition::INTEGER,
+          topic_id: SchemaDefinition::INTEGER,
+          post_number: SchemaDefinition::INTEGER,
+          raw: SchemaDefinition::STRING,
+          updated_at: SchemaDefinition::STRING,
+          edit_reason: SchemaDefinition::STRING_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -290,7 +290,7 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       MUTABLE_FIELDS = %w[title category_id tags featured_link].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[topic_id],
           topic_id: {
             type: "integer",
@@ -333,11 +333,11 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          success: OutputSchema::BOOLEAN,
-          topic_id: OutputSchema::INTEGER,
-          updated_fields: OutputSchema::STRING_ARRAY,
-          topic: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          success: SchemaDefinition::BOOLEAN,
+          topic_id: SchemaDefinition::INTEGER,
+          updated_fields: SchemaDefinition::STRING_ARRAY,
+          topic: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -441,15 +441,18 @@ module DiscourseMcp
     class SetPostDeleted
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           post_id: {
             type: "integer",
             minimum: 1,
           },
-          deleted: OutputSchema::BOOLEAN,
+          deleted: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(post_id: OutputSchema::INTEGER, deleted: OutputSchema::BOOLEAN)
+        SchemaDefinition.object(
+          post_id: SchemaDefinition::INTEGER,
+          deleted: SchemaDefinition::BOOLEAN,
+        )
 
       def self.call(arguments:, request_context:)
         posts = arguments.fetch("deleted") ? Post.all : Post.with_deleted

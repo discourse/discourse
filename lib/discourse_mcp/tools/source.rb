@@ -200,8 +200,8 @@ module DiscourseMcp
 
     class SourceVersion
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
-      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
-      OUTPUT_SCHEMA = OutputSchema.object(source: OutputSchema::OBJECT)
+      INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
+      OUTPUT_SCHEMA = SchemaDefinition.object(source: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         request_context.guardian.ensure_is_admin!
@@ -212,7 +212,7 @@ module DiscourseMcp
     class ReadSource
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[path],
           path: {
             type: "string",
@@ -231,15 +231,15 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          source: OutputSchema::OBJECT,
-          path: OutputSchema::STRING,
-          mode: OutputSchema::STRING,
-          content: OutputSchema::STRING,
-          start_line: OutputSchema::INTEGER,
-          total_lines: OutputSchema::INTEGER,
-          next_line: OutputSchema::INTEGER_OR_NULL,
-          public_url: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          source: SchemaDefinition::OBJECT,
+          path: SchemaDefinition::STRING,
+          mode: SchemaDefinition::STRING,
+          content: SchemaDefinition::STRING,
+          start_line: SchemaDefinition::INTEGER,
+          total_lines: SchemaDefinition::INTEGER,
+          next_line: SchemaDefinition::INTEGER_OR_NULL,
+          public_url: SchemaDefinition::STRING_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -278,7 +278,7 @@ module DiscourseMcp
     class SearchSource
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[query],
           query: {
             type: "string",
@@ -293,11 +293,11 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          source: OutputSchema::OBJECT,
-          mode: OutputSchema::STRING,
-          matches: OutputSchema::OBJECT_ARRAY,
-          truncated: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          source: SchemaDefinition::OBJECT,
+          mode: SchemaDefinition::STRING,
+          matches: SchemaDefinition::OBJECT_ARRAY,
+          truncated: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)

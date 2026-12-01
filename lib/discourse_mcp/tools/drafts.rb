@@ -5,7 +5,7 @@ module DiscourseMcp
     class GetDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[draft_key],
           draft_key: {
             type: "string",
@@ -18,12 +18,12 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[sequence data],
-          draft_key: OutputSchema::STRING,
-          sequence: OutputSchema::INTEGER,
-          found: OutputSchema::BOOLEAN,
-          data: OutputSchema::OBJECT,
+          draft_key: SchemaDefinition::STRING,
+          sequence: SchemaDefinition::INTEGER,
+          found: SchemaDefinition::BOOLEAN,
+          data: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -84,7 +84,7 @@ module DiscourseMcp
     class SaveDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[draft_key reply],
           draft_key: {
             type: "string",
@@ -125,10 +125,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          draft_key: OutputSchema::STRING,
-          sequence: OutputSchema::INTEGER,
-          saved: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          draft_key: SchemaDefinition::STRING,
+          sequence: SchemaDefinition::INTEGER,
+          saved: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -184,7 +184,7 @@ module DiscourseMcp
     class DeleteDraft
       REQUIRED_SCOPES = [Scopes::DRAFTS_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           draft_key: {
             type: "string",
             minLength: 1,
@@ -196,7 +196,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(draft_key: OutputSchema::STRING, deleted: OutputSchema::BOOLEAN)
+        SchemaDefinition.object(
+          draft_key: SchemaDefinition::STRING,
+          deleted: SchemaDefinition::BOOLEAN,
+        )
 
       def self.call(arguments:, request_context:)
         user = request_context.user or raise Discourse::InvalidAccess

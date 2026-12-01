@@ -6,7 +6,7 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_READ].freeze
       MAILBOXES = %w[inbox sent archive unread new].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: [],
           username: {
             type: "string",
@@ -36,12 +36,12 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          mailbox: OutputSchema::STRING,
-          username: OutputSchema::STRING,
-          group_name: OutputSchema::STRING_OR_NULL,
-          messages: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          mailbox: SchemaDefinition::STRING,
+          username: SchemaDefinition::STRING,
+          group_name: SchemaDefinition::STRING_OR_NULL,
+          messages: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -173,7 +173,7 @@ module DiscourseMcp
     class ReadPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[topic_id],
           topic_id: {
             type: "integer",
@@ -191,20 +191,20 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          slug: OutputSchema::STRING,
-          title: OutputSchema::STRING,
-          archetype: OutputSchema::STRING,
-          subtype: OutputSchema::STRING_OR_NULL,
-          posts_count: OutputSchema::INTEGER,
-          last_read_post_number: OutputSchema::INTEGER_OR_NULL,
-          topic_archived: OutputSchema::BOOLEAN,
-          message_archived: OutputSchema::BOOLEAN,
-          allowed_users: OutputSchema::OBJECT_ARRAY,
-          allowed_groups: OutputSchema::OBJECT_ARRAY,
-          posts: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition::INTEGER,
+          slug: SchemaDefinition::STRING,
+          title: SchemaDefinition::STRING,
+          archetype: SchemaDefinition::STRING,
+          subtype: SchemaDefinition::STRING_OR_NULL,
+          posts_count: SchemaDefinition::INTEGER,
+          last_read_post_number: SchemaDefinition::INTEGER_OR_NULL,
+          topic_archived: SchemaDefinition::BOOLEAN,
+          message_archived: SchemaDefinition::BOOLEAN,
+          allowed_users: SchemaDefinition::OBJECT_ARRAY,
+          allowed_groups: SchemaDefinition::OBJECT_ARRAY,
+          posts: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -264,7 +264,7 @@ module DiscourseMcp
     class CreatePrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[title raw],
           title: {
             type: "string",
@@ -309,12 +309,12 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          slug: OutputSchema::STRING,
-          title: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition::INTEGER,
+          topic_id: SchemaDefinition::INTEGER,
+          post_number: SchemaDefinition::INTEGER,
+          slug: SchemaDefinition::STRING,
+          title: SchemaDefinition::STRING,
         )
 
       def self.call(arguments:, request_context:)
@@ -366,7 +366,7 @@ module DiscourseMcp
     class ReplyPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[topic_id raw],
           topic_id: {
             type: "integer",
@@ -388,12 +388,12 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          reply_to_post_number: OutputSchema::INTEGER_OR_NULL,
-          slug: OutputSchema::STRING,
+        SchemaDefinition.object(
+          id: SchemaDefinition::INTEGER,
+          topic_id: SchemaDefinition::INTEGER,
+          post_number: SchemaDefinition::INTEGER,
+          reply_to_post_number: SchemaDefinition::INTEGER_OR_NULL,
+          slug: SchemaDefinition::STRING,
         )
 
       def self.call(arguments:, request_context:)
@@ -423,7 +423,7 @@ module DiscourseMcp
     class InviteToPrivateMessage
       REQUIRED_SCOPES = [Scopes::PRIVATE_MESSAGES_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[topic_id],
           topic_id: {
             type: "integer",
@@ -443,7 +443,7 @@ module DiscourseMcp
             type: "string",
             format: "email",
           },
-          notify_group_members: OutputSchema::BOOLEAN,
+          notify_group_members: SchemaDefinition::BOOLEAN,
           custom_message: {
             type: "string",
             minLength: 1,
@@ -456,16 +456,16 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[group notifications_requested user participant_added outcome_confirmed],
-          topic_id: OutputSchema::INTEGER,
-          recipient_type: OutputSchema::STRING,
-          status: OutputSchema::STRING,
-          group: OutputSchema::OBJECT,
-          notifications_requested: OutputSchema::BOOLEAN,
-          user: OutputSchema::OBJECT,
-          participant_added: OutputSchema::BOOLEAN,
-          outcome_confirmed: OutputSchema::BOOLEAN,
+          topic_id: SchemaDefinition::INTEGER,
+          recipient_type: SchemaDefinition::STRING,
+          status: SchemaDefinition::STRING,
+          group: SchemaDefinition::OBJECT,
+          notifications_requested: SchemaDefinition::BOOLEAN,
+          user: SchemaDefinition::OBJECT,
+          participant_added: SchemaDefinition::BOOLEAN,
+          outcome_confirmed: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)

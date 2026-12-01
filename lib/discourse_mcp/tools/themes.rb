@@ -238,9 +238,9 @@ module DiscourseMcp
     class SetThemeCode
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[theme_id expected_code_revision],
-          theme_id: OutputSchema::INTEGER,
+          theme_id: SchemaDefinition::INTEGER,
           expected_code_revision: {
             type: "string",
             pattern: "^[0-9a-f]{64}$",
@@ -255,7 +255,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(theme: OutputSchema::OBJECT, verification: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          theme: SchemaDefinition::OBJECT,
+          verification: SchemaDefinition::OBJECT,
+        )
       JAVASCRIPT_NAME = "discourse/api-initializers/mcp-theme-code.js"
 
       def self.call(arguments:, request_context:)
@@ -328,8 +331,8 @@ module DiscourseMcp
 
     class GetTheme
       REQUIRED_SCOPES = [Scopes::THEMES_READ].freeze
-      INPUT_SCHEMA = OutputSchema.object(theme_id: OutputSchema::INTEGER)
-      OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
+      INPUT_SCHEMA = SchemaDefinition.object(theme_id: SchemaDefinition::INTEGER)
+      OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         ThemeSupport.ensure_admin!(request_context.guardian)
@@ -343,7 +346,7 @@ module DiscourseMcp
     class CreateTheme
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[name],
           name: {
             type: "string",
@@ -372,7 +375,7 @@ module DiscourseMcp
             maxItems: 100,
           },
         )
-      OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
+      OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -402,9 +405,9 @@ module DiscourseMcp
     class UpdateTheme
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[theme_id],
-          theme_id: OutputSchema::INTEGER,
+          theme_id: SchemaDefinition::INTEGER,
           name: {
             type: "string",
             minLength: 1,
@@ -418,15 +421,15 @@ module DiscourseMcp
             type: "integer",
             minimum: 1,
           },
-          user_selectable: OutputSchema::BOOLEAN,
+          user_selectable: SchemaDefinition::BOOLEAN,
           component: {
             type: "boolean",
             description:
               "Convert in place between theme and component. The default theme cannot be converted.",
           },
-          enabled: OutputSchema::BOOLEAN,
-          auto_update: OutputSchema::BOOLEAN,
-          default: OutputSchema::BOOLEAN,
+          enabled: SchemaDefinition::BOOLEAN,
+          auto_update: SchemaDefinition::BOOLEAN,
+          default: SchemaDefinition::BOOLEAN,
           theme_fields: {
             type: "array",
             items: ThemeSupport::FIELD_INPUT_SCHEMA,
@@ -442,11 +445,11 @@ module DiscourseMcp
           },
           parent_theme_ids: {
             type: "array",
-            items: OutputSchema::INTEGER,
+            items: SchemaDefinition::INTEGER,
             maxItems: 50,
           },
         )
-      OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
+      OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian

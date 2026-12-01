@@ -12,7 +12,7 @@ module DiscourseMcp
         "usernames" => %w[usernames limit replies_only],
       }.freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[topic_id selection_mode],
           topic_id: {
             type: "integer",
@@ -50,14 +50,14 @@ module DiscourseMcp
             minItems: 1,
             maxItems: 50,
           },
-          replies_only: OutputSchema::BOOLEAN,
+          replies_only: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          selection_mode: OutputSchema::STRING,
-          posts: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition::INTEGER,
+          selection_mode: SchemaDefinition::STRING,
+          posts: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -184,7 +184,7 @@ module DiscourseMcp
       DIRECT_REPLIES_LIMIT = 20
       MODES = %w[reply_ids direct_replies reply_history].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[post_id],
           post_id: {
             type: "integer",
@@ -201,13 +201,13 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[posts replies],
-          post_id: OutputSchema::INTEGER,
-          mode: OutputSchema::STRING,
-          posts: OutputSchema::OBJECT_ARRAY,
-          replies: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+          post_id: SchemaDefinition::INTEGER,
+          mode: SchemaDefinition::STRING,
+          posts: SchemaDefinition::OBJECT_ARRAY,
+          replies: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -316,16 +316,19 @@ module DiscourseMcp
     class ListLatestPosts
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: [],
           before_post_id: {
             type: "integer",
             minimum: 1,
           },
-          replies_only: OutputSchema::BOOLEAN,
+          replies_only: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(posts: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          posts: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         before_post_id = arguments["before_post_id"]
@@ -370,7 +373,7 @@ module DiscourseMcp
     class GetTopicViewStats
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[topic_id],
           topic_id: {
             type: "integer",
@@ -386,10 +389,10 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          view_stats: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition::INTEGER,
+          view_stats: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -434,7 +437,7 @@ module DiscourseMcp
     class GetTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           required: %w[topic_id],
           topic_id: {
             type: "integer",
@@ -452,20 +455,20 @@ module DiscourseMcp
           },
         )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          title: OutputSchema::STRING,
-          slug: OutputSchema::STRING,
-          category_id: OutputSchema::INTEGER_OR_NULL,
-          tags: OutputSchema::STRING_ARRAY,
-          posts_count: OutputSchema::INTEGER,
-          created_at: OutputSchema::STRING,
-          last_posted_at: OutputSchema::STRING_OR_NULL,
-          closed: OutputSchema::BOOLEAN,
-          archived: OutputSchema::BOOLEAN,
-          url: OutputSchema::STRING,
-          posts: OutputSchema::OBJECT_ARRAY,
-          meta: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          id: SchemaDefinition::INTEGER,
+          title: SchemaDefinition::STRING,
+          slug: SchemaDefinition::STRING,
+          category_id: SchemaDefinition::INTEGER_OR_NULL,
+          tags: SchemaDefinition::STRING_ARRAY,
+          posts_count: SchemaDefinition::INTEGER,
+          created_at: SchemaDefinition::STRING,
+          last_posted_at: SchemaDefinition::STRING_OR_NULL,
+          closed: SchemaDefinition::BOOLEAN,
+          archived: SchemaDefinition::BOOLEAN,
+          url: SchemaDefinition::STRING,
+          posts: SchemaDefinition::OBJECT_ARRAY,
+          meta: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -504,20 +507,20 @@ module DiscourseMcp
 
     class GetPost
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
-      INPUT_SCHEMA = OutputSchema.object(post_id: { type: "integer", minimum: 1 })
+      INPUT_SCHEMA = SchemaDefinition.object(post_id: { type: "integer", minimum: 1 })
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[accepted_answer topic_accepted_answer],
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          topic_slug: OutputSchema::STRING_OR_NULL,
-          post_number: OutputSchema::INTEGER,
-          username: OutputSchema::STRING_OR_NULL,
-          created_at: OutputSchema::STRING,
-          raw: OutputSchema::STRING,
-          truncated: OutputSchema::BOOLEAN,
-          accepted_answer: OutputSchema::BOOLEAN_OR_NULL,
-          topic_accepted_answer: OutputSchema::BOOLEAN_OR_NULL,
+          id: SchemaDefinition::INTEGER,
+          topic_id: SchemaDefinition::INTEGER,
+          topic_slug: SchemaDefinition::STRING_OR_NULL,
+          post_number: SchemaDefinition::INTEGER,
+          username: SchemaDefinition::STRING_OR_NULL,
+          created_at: SchemaDefinition::STRING,
+          raw: SchemaDefinition::STRING,
+          truncated: SchemaDefinition::BOOLEAN,
+          accepted_answer: SchemaDefinition::BOOLEAN_OR_NULL,
+          topic_accepted_answer: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -542,8 +545,8 @@ module DiscourseMcp
     class ListTopics
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(required: [], limit: { type: "integer", minimum: 1, maximum: 50 })
-      OUTPUT_SCHEMA = OutputSchema.object(topics: OutputSchema::OBJECT_ARRAY)
+        SchemaDefinition.object(required: [], limit: { type: "integer", minimum: 1, maximum: 50 })
+      OUTPUT_SCHEMA = SchemaDefinition.object(topics: SchemaDefinition::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)
         limit = arguments.fetch("limit", 30).to_i.clamp(1, 50)
@@ -561,8 +564,8 @@ module DiscourseMcp
 
     class ListCategories
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
-      INPUT_SCHEMA = OutputSchema::EMPTY_INPUT
-      OUTPUT_SCHEMA = OutputSchema.object(categories: OutputSchema::OBJECT_ARRAY)
+      INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
+      OUTPUT_SCHEMA = SchemaDefinition.object(categories: SchemaDefinition::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)
         categories = Category.secured(request_context.guardian).order(:position, :id).limit(500)
@@ -584,8 +587,8 @@ module DiscourseMcp
     class ListTags
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        OutputSchema.object(required: [], limit: { type: "integer", minimum: 1, maximum: 200 })
-      OUTPUT_SCHEMA = OutputSchema.object(tags: OutputSchema::OBJECT_ARRAY)
+        SchemaDefinition.object(required: [], limit: { type: "integer", minimum: 1, maximum: 200 })
+      OUTPUT_SCHEMA = SchemaDefinition.object(tags: SchemaDefinition::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)
         column = Tag.topic_count_column(request_context.guardian)
