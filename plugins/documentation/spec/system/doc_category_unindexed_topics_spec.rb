@@ -247,7 +247,7 @@ RSpec.describe "Review unindexed documentation topics" do
     )
     form.field("topic_#{subcategory_topic.id}").check
     find(".doc-category-unindexed-topics__add").click
-    expect(DocCategories::SidebarLink.exists?(topic_id: subcategory_topic.id)).to eq(false)
+    expect(Documentation::SidebarLink.exists?(topic_id: subcategory_topic.id)).to eq(false)
 
     editor.save_category
     expect(editor).to have_no_pending_changes

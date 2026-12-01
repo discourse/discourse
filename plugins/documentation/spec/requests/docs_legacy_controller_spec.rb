@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe ::DocCategories::DocsLegacyController do
+RSpec.describe ::Documentation::DocsLegacyController do
   before do
     GlobalSetting.stubs(:docs_path).returns("docs")
 

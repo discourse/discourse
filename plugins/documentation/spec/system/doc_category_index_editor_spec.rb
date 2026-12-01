@@ -59,10 +59,10 @@ describe "Doc Category Index Editor" do
 
     shared_examples "a documentation index without advanced settings" do |index_mode|
       it "shows a #{index_mode == :topic ? "topic-based" : "visual"} doc index without advanced settings" do
-        DocCategories::Index.create!(
+        Documentation::Index.create!(
           category: category,
           index_topic_id:
-            index_mode == :topic ? topic_1.id : DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+            index_mode == :topic ? topic_1.id : Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
         category_page.visit_general(category)
 
@@ -107,9 +107,9 @@ describe "Doc Category Index Editor" do
     end
 
     it "keeps the editor hidden on a direct visit to the Documentation tab" do
-      DocCategories::Index.create!(
+      Documentation::Index.create!(
         category: category,
-        index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+        index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
       )
 
       visit "/c/#{category.slug}/edit/documentation"
@@ -141,7 +141,7 @@ describe "Doc Category Index Editor" do
       editor.save_category
       expect(editor).to have_no_pending_changes
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index).to be_present
       expect(index.sidebar_sections.count).to eq(1)
       expect(index.sidebar_sections.first.title).to eq("My Section")
@@ -209,7 +209,7 @@ describe "Doc Category Index Editor" do
       editor.save_category
       expect(editor).to have_no_pending_changes
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index).to be_present
       expect(index.sidebar_sections.count).to eq(1)
       expect(index.sidebar_sections.first.title).to eq("")
@@ -259,7 +259,7 @@ describe "Doc Category Index Editor" do
       editor.save_category
       expect(editor).to have_no_pending_changes
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index).to be_present
       expect(index.index_topic_id).to eq(topic_1.id)
     end
@@ -278,7 +278,7 @@ describe "Doc Category Index Editor" do
       editor.save_category
       expect(editor).to have_no_pending_changes
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index).to be_present
 
       editor.switch_to_mode("mode_none")
@@ -288,7 +288,7 @@ describe "Doc Category Index Editor" do
       editor.save_category
       expect(editor).to have_no_pending_changes
 
-      expect(DocCategories::Index.find_by(category_id: category.id)).to be_nil
+      expect(Documentation::Index.find_by(category_id: category.id)).to be_nil
     end
   end
 end

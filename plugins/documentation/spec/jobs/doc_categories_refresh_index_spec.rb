@@ -10,11 +10,11 @@ describe Jobs::DocCategoriesRefreshIndex do
   end
 
   it "delegates to the index refresher" do
-    allow(DocCategories::IndexStructureRefresher).to receive(:call).and_call_original
+    allow(Documentation::IndexStructureRefresher).to receive(:call).and_call_original
 
     job.execute(category_id: category.id)
 
-    expect(DocCategories::IndexStructureRefresher).to have_received(:call).with(
+    expect(Documentation::IndexStructureRefresher).to have_received(:call).with(
       params: {
         category_id: category.id,
       },

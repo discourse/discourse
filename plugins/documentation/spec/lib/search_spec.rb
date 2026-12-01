@@ -43,7 +43,7 @@ RSpec.describe Search do
 
       it "includes only posts from the doc categories (including subcategories) in the results" do
         Jobs.with_immediate_jobs do
-          DocCategories::CategoryIndexManager.call(
+          Documentation::CategoryIndexManager.call(
             params: {
               category_id: documentation_category.id,
               topic_id: documentation_category_topic.id,

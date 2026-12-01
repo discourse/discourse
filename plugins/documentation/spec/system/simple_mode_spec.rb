@@ -30,7 +30,7 @@ describe "Doc Categories Simple Mode" do
     SiteSetting.doc_categories_enabled = true
     SiteSetting.doc_categories_simple_mode = true
 
-    DocCategories::Index
+    Documentation::Index
       .create!(category: documentation_category, index_topic: index_topic)
       .tap do |index|
         section = index.sidebar_sections.create!(title: "Docs", position: 0)

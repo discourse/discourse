@@ -18,7 +18,7 @@ register_svg_icon "check-double"
 register_svg_icon "arrow-turn-up"
 register_svg_icon "book"
 
-module ::DocCategories
+module ::Documentation
   PLUGIN_NAME = "documentation"
 
   def self.legacy_mode?
@@ -52,37 +52,37 @@ module ::DocCategories
   end
 end
 
-require_relative "lib/doc_categories/engine"
+require_relative "lib/documentation/engine"
 
 after_initialize do
   # legacy docs
   add_to_serializer(
     :site,
     :docs_legacy_path,
-    include_condition: -> { DocCategories.legacy_mode? },
+    include_condition: -> { Documentation.legacy_mode? },
   ) { GlobalSetting.docs_path }
 
-  documentation_field = DocCategories::Categories::Types::Documentation::CUSTOM_FIELD
+  documentation_field = Documentation::Categories::Types::Documentation::CUSTOM_FIELD
   register_category_custom_field_type(documentation_field, :boolean)
   register_preloaded_category_custom_fields(documentation_field)
 
   reloadable_patch do
-    Category.prepend ::DocCategories::Initializers::CategoryExtension
-    CategoriesController.prepend ::DocCategories::Initializers::AddCategoryExtensions::CategoryUpdatePermissions
-    register_category_type(DocCategories::Categories::Types::Documentation)
+    Category.prepend ::Documentation::Initializers::CategoryExtension
+    CategoriesController.prepend ::Documentation::Initializers::AddCategoryExtensions::CategoryUpdatePermissions
+    register_category_type(Documentation::Categories::Types::Documentation)
   end
 
-  DocCategories::Initializers.apply(self)
+  Documentation::Initializers.apply(self)
 
   # this plugin uses a plugin initializer pattern to (hopefully) better organize plugin API calls
   # instead of having them all in one file.
   #
-  # PLEASE add the plugin code into a separate file in the lib/doc_categories/initializers folder, where
+  # PLEASE add the plugin code into a separate file in the lib/documentation/initializers folder, where
   # they can be organized by theme or feature.
   #
   # To create the plugin initializer file, you should follow the pattern below:
   #
-  # module ::DocCategories
+  # module ::Documentation
   #   module Initializers
   #     class SampleInitializer < Initializer
   #       def apply

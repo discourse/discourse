@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe ::DocCategories::IndexesController do
+RSpec.describe ::Documentation::IndexesController do
   before { SiteSetting.doc_categories_enabled = true }
 
   describe "#unindexed_topics" do
@@ -127,7 +127,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
     it "paginates the remaining candidates rather than the unfiltered category" do
       sign_in(admin)
-      stub_const(DocCategories::UnindexedTopicsList, :PAGE_SIZE, 1) do
+      stub_const(Documentation::UnindexedTopicsList, :PAGE_SIZE, 1) do
         post "/doc-categories/indexes/#{category.id}/unindexed_topics.json",
              params: {
                exclude_topic_ids: [topic.id],
@@ -235,7 +235,7 @@ RSpec.describe ::DocCategories::IndexesController do
         { limit: 1000 },
         {
           exclude_topic_ids:
-            [topic.id] * (DocCategories::UnindexedTopicsList::MAX_EXCLUDED_TOPICS + 1),
+            [topic.id] * (Documentation::UnindexedTopicsList::MAX_EXCLUDED_TOPICS + 1),
         },
         { page: -1 },
         { page: "invalid" },
@@ -265,7 +265,7 @@ RSpec.describe ::DocCategories::IndexesController do
         Fabricate(
           :doc_categories_index,
           category:,
-          index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+          index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
       end
       fab!(:section) { Fabricate(:doc_categories_sidebar_section, index:) }
@@ -324,7 +324,7 @@ RSpec.describe ::DocCategories::IndexesController do
           as: :json
 
       expect(response.status).to eq(404)
-      expect(DocCategories::Index.exists?(category: restricted_category)).to eq(false)
+      expect(Documentation::Index.exists?(category: restricted_category)).to eq(false)
     end
 
     context "when a submitted link references a private subcategory topic" do
@@ -418,14 +418,14 @@ RSpec.describe ::DocCategories::IndexesController do
             }
 
         expect(response.status).to eq(403)
-        expect(DocCategories::Index.find_by(category_id: category.id)).to be_nil
+        expect(Documentation::Index.find_by(category_id: category.id)).to be_nil
       end
 
       it "allows updates to an existing direct-mode index" do
         sign_in(admin)
-        DocCategories::Index.create!(
+        Documentation::Index.create!(
           category: category,
-          index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+          index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
 
         put "/doc-categories/indexes/#{category.id}.json",
@@ -437,7 +437,7 @@ RSpec.describe ::DocCategories::IndexesController do
             }
 
         expect(response.status).to eq(200)
-        index = DocCategories::Index.find_by(category_id: category.id)
+        index = Documentation::Index.find_by(category_id: category.id)
         expect(index.sidebar_sections.first.title).to eq("Updated")
       end
 
@@ -457,7 +457,7 @@ RSpec.describe ::DocCategories::IndexesController do
             }
 
         expect(response.status).to eq(403)
-        expect(DocCategories::Index.find_by(category_id: category.id)).to be_nil
+        expect(Documentation::Index.find_by(category_id: category.id)).to be_nil
       end
 
       shared_examples "rejects direct-mode assignment" do |description, index_params|
@@ -477,7 +477,7 @@ RSpec.describe ::DocCategories::IndexesController do
               }
 
           expect(response.status).to eq(403)
-          expect(DocCategories::Index.exists?(category: category)).to eq(false)
+          expect(Documentation::Index.exists?(category: category)).to eq(false)
           expect(category.reload.name).to eq(original_name)
         end
       end
@@ -531,9 +531,9 @@ RSpec.describe ::DocCategories::IndexesController do
 
       it "allows updates to an existing direct-mode index via category save" do
         sign_in(admin)
-        DocCategories::Index.create!(
+        Documentation::Index.create!(
           category: category,
-          index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+          index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
         )
 
         sections = [{ title: "Updated", links: [{ title: "Link", href: "/t/test/1" }] }].to_json
@@ -548,7 +548,7 @@ RSpec.describe ::DocCategories::IndexesController do
             }
 
         expect(response.status).to eq(200)
-        index = DocCategories::Index.find_by(category_id: category.id)
+        index = Documentation::Index.find_by(category_id: category.id)
         expect(index.sidebar_sections.first.title).to eq("Updated")
       end
     end
@@ -568,7 +568,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
       expect(response.status).to eq(403)
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index.mode_topic?).to eq(true)
       expect(index.sidebar_sections.count).to eq(0)
     end
@@ -586,7 +586,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
       expect(response.status).to eq(200)
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index).to be_present
       expect(index.sidebar_sections.count).to eq(1)
       expect(index.sidebar_sections.first.title).to eq("Section 1")
@@ -605,7 +605,7 @@ RSpec.describe ::DocCategories::IndexesController do
             "CONTENT_TYPE" => "application/json",
           }
 
-      expect(DocCategories::Index.find_by(category_id: category.id)).to be_present
+      expect(Documentation::Index.find_by(category_id: category.id)).to be_present
 
       # Now save the category with empty doc_index_sections (simulates disabled mode)
       put "/categories/#{category.id}.json",
@@ -617,7 +617,7 @@ RSpec.describe ::DocCategories::IndexesController do
           }
 
       expect(response.status).to eq(200)
-      expect(DocCategories::Index.find_by(category_id: category.id)).to be_nil
+      expect(Documentation::Index.find_by(category_id: category.id)).to be_nil
 
       category_response = response.parsed_body["category"]
       expect(category_response["doc_category_index"]).to be_nil
@@ -639,7 +639,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
       expect(response.status).to eq(200)
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index.mode_direct?).to eq(true)
       expect(index.sidebar_sections.count).to eq(1)
       expect(index.sidebar_sections.first.title).to eq("Section 1")
@@ -647,9 +647,9 @@ RSpec.describe ::DocCategories::IndexesController do
 
     it "allows updates when the index is in direct mode" do
       sign_in(admin)
-      DocCategories::Index.create!(
+      Documentation::Index.create!(
         category: category,
-        index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+        index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
       )
 
       put "/doc-categories/indexes/#{category.id}.json",
@@ -662,7 +662,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
       expect(response.status).to eq(200)
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index.sidebar_sections.first.title).to eq("Updated")
     end
 
@@ -681,7 +681,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["index_structure"].first).not_to have_key("auto_index")
-      index = DocCategories::Index.find_by!(category:)
+      index = Documentation::Index.find_by!(category:)
       expect(index.auto_index_section).to be_nil
       expect(index.auto_index_include_subcategories).to eq(false)
     end
@@ -748,7 +748,7 @@ RSpec.describe ::DocCategories::IndexesController do
           }
 
       expect(response.status).to eq(200)
-      expect(DocCategories::Index.find_by(category_id: category.id)).to be_present
+      expect(Documentation::Index.find_by(category_id: category.id)).to be_present
 
       put "/doc-categories/indexes/#{category.id}.json",
           params: { sections: [] }.to_json,
@@ -757,14 +757,14 @@ RSpec.describe ::DocCategories::IndexesController do
           }
 
       expect(response.status).to eq(200)
-      expect(DocCategories::Index.find_by(category_id: category.id)).to be_nil
+      expect(Documentation::Index.find_by(category_id: category.id)).to be_nil
     end
 
     it "returns 400 when sections exceed the limit" do
       sign_in(admin)
 
       sections =
-        (DocCategories::Index::MAX_SECTIONS + 1).times.map do |i|
+        (Documentation::Index::MAX_SECTIONS + 1).times.map do |i|
           { title: "Section #{i}", links: [{ title: "Link", href: "/t/s/#{i}" }] }
         end
 
@@ -775,7 +775,7 @@ RSpec.describe ::DocCategories::IndexesController do
           }
 
       expect(response.status).to eq(400)
-      expect(DocCategories::Index.find_by(category_id: category.id)).to be_nil
+      expect(Documentation::Index.find_by(category_id: category.id)).to be_nil
     end
 
     it "creates a topic-mode index via category save when doc_index_sections is blank" do
@@ -795,7 +795,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
       expect(response.status).to eq(200)
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index).to be_present
       expect(index.index_topic_id).to eq(topic.id)
     end
@@ -840,7 +840,7 @@ RSpec.describe ::DocCategories::IndexesController do
           ["Sidebar items"],
         )
 
-        index = DocCategories::Index.find_by!(category:)
+        index = Documentation::Index.find_by!(category:)
         guides = index.sidebar_sections.find_by!(title: "Guides")
         docs = index.sidebar_sections.find_by!(title: "Docs")
         sidebar = index.sidebar_sections.find_by!(title: "Sidebar")
@@ -860,7 +860,7 @@ RSpec.describe ::DocCategories::IndexesController do
             }
 
         expect(response.status).to eq(200)
-        index = DocCategories::Index.find_by!(category:)
+        index = Documentation::Index.find_by!(category:)
         expect(index.sidebar_structure.first[:items].pluck(:text)).to eq(%w[Pages Docs Reference])
         expect(index.sidebar_structure.first[:items][1][:items].pluck(:text)).to eq(
           ["Create a doc", "Sidebar"],
@@ -869,9 +869,9 @@ RSpec.describe ::DocCategories::IndexesController do
 
       it "rejects a fourth section level before replacing the index" do
         index =
-          DocCategories::Index.create!(
+          Documentation::Index.create!(
             category:,
-            index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+            index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
           )
         existing = index.sidebar_sections.create!(title: "Existing", position: 0)
         sidebar = sections.first[:items][1][:items][1]
@@ -906,7 +906,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
       expect(response.status).to eq(200)
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index).to be_present
       expect(index.mode_direct?).to eq(true)
       expect(index.sidebar_sections.count).to eq(1)
@@ -980,7 +980,7 @@ RSpec.describe ::DocCategories::IndexesController do
 
       expect(response.status).to eq(403)
 
-      index = DocCategories::Index.find_by(category_id: category.id)
+      index = Documentation::Index.find_by(category_id: category.id)
       expect(index.mode_topic?).to eq(true)
       expect(index.sidebar_sections.count).to eq(0)
     end

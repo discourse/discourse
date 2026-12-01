@@ -10,15 +10,15 @@ module Jobs
       when "add"
         topic_id = args[:topic_id]
         raise Discourse::InvalidParameters.new(:topic_id) if topic_id.blank?
-        DocCategories::AutoIndexer::AddTopic.call(params: { topic_id: topic_id })
+        Documentation::AutoIndexer::AddTopic.call(params: { topic_id: topic_id })
       when "remove"
         topic_id = args[:topic_id]
         raise Discourse::InvalidParameters.new(:topic_id) if topic_id.blank?
-        DocCategories::AutoIndexer::RemoveTopic.call(params: { topic_id: topic_id })
+        Documentation::AutoIndexer::RemoveTopic.call(params: { topic_id: topic_id })
       when "sync"
         index_id = args[:index_id]
         raise Discourse::InvalidParameters.new(:index_id) if index_id.blank?
-        DocCategories::AutoIndexer::Sync.call(params: { index_id: index_id })
+        Documentation::AutoIndexer::Sync.call(params: { index_id: index_id })
       else
         raise Discourse::InvalidParameters.new(:action)
       end

@@ -86,7 +86,7 @@ describe "Doc Category Sidebar" do
   end
 
   def create_doc_categories_index(category:, index_topic:, sections: [])
-    DocCategories::Index
+    Documentation::Index
       .create!(category: category, index_topic: index_topic)
       .tap do |index|
         sections.each_with_index do |section_data, section_position|

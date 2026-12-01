@@ -12,11 +12,11 @@ describe Jobs::DocCategoriesAutoIndex do
   end
 
   it "calls AddTopic service for the add action" do
-    allow(DocCategories::AutoIndexer::AddTopic).to receive(:call).and_return(true)
+    allow(Documentation::AutoIndexer::AddTopic).to receive(:call).and_return(true)
 
     job.execute(action: "add", topic_id: 1)
 
-    expect(DocCategories::AutoIndexer::AddTopic).to have_received(:call).with(
+    expect(Documentation::AutoIndexer::AddTopic).to have_received(:call).with(
       params: {
         topic_id: 1,
       },
@@ -28,11 +28,11 @@ describe Jobs::DocCategoriesAutoIndex do
   end
 
   it "calls RemoveTopic service for the remove action" do
-    allow(DocCategories::AutoIndexer::RemoveTopic).to receive(:call).and_return(true)
+    allow(Documentation::AutoIndexer::RemoveTopic).to receive(:call).and_return(true)
 
     job.execute(action: "remove", topic_id: 1)
 
-    expect(DocCategories::AutoIndexer::RemoveTopic).to have_received(:call).with(
+    expect(Documentation::AutoIndexer::RemoveTopic).to have_received(:call).with(
       params: {
         topic_id: 1,
       },
@@ -44,11 +44,11 @@ describe Jobs::DocCategoriesAutoIndex do
   end
 
   it "calls Sync service for the sync action" do
-    allow(DocCategories::AutoIndexer::Sync).to receive(:call).and_return(true)
+    allow(Documentation::AutoIndexer::Sync).to receive(:call).and_return(true)
 
     job.execute(action: "sync", index_id: 1)
 
-    expect(DocCategories::AutoIndexer::Sync).to have_received(:call).with(params: { index_id: 1 })
+    expect(Documentation::AutoIndexer::Sync).to have_received(:call).with(params: { index_id: 1 })
   end
 
   it "raises when sync action is missing index_id" do

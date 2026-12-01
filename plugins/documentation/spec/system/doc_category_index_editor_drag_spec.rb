@@ -127,7 +127,7 @@ describe "Doc Category Index Editor | dragging" do
 
   context "with a nested section" do
     before do
-      DocCategories::IndexSaver.call(
+      Documentation::IndexSaver.call(
         params: {
           category_id: category.id,
           sections: [
@@ -185,7 +185,7 @@ describe "Doc Category Index Editor | dragging" do
       expect(editor).to have_no_pending_changes
       editor.visit_doc_index_tab(category)
 
-      index = DocCategories::Index.find_by!(category:)
+      index = Documentation::Index.find_by!(category:)
       docs = index.sidebar_sections.find_by!(title: "Docs")
       expect(index.sidebar_sections.find_by!(title: "Sidebar").parent_section_id).to eq(docs.id)
       expect(editor).to have_link_order(["Pages", "Create a doc", "Sidebar items"])

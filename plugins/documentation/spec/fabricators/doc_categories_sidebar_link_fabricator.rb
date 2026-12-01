@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-Fabricator(:doc_categories_sidebar_link, class_name: "DocCategories::SidebarLink") do
+Fabricator(:doc_categories_sidebar_link, class_name: "Documentation::SidebarLink") do
   sidebar_section { Fabricate(:doc_categories_sidebar_section) }
   title { sequence(:title) { |n| "Link Title #{n}" } }
   href do |attrs|

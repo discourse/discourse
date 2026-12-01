@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe DocCategories::Initializers::HandlePostChanges do
+describe Documentation::Initializers::HandlePostChanges do
   fab!(:documentation_category, :category_with_definition)
   fab!(:other_category, :category_with_definition)
   fab!(:index_topic) do
@@ -74,10 +74,10 @@ describe DocCategories::Initializers::HandlePostChanges do
     Jobs.run_immediately!
     revise(index_topic.first_post, category_id: other_category.id)
 
-    expect(DocCategories::Index.exists?(category_id: documentation_category.id)).to eq(false)
+    expect(Documentation::Index.exists?(category_id: documentation_category.id)).to eq(false)
     # topic *should not* be the new category's index topic
     expect(
-      DocCategories::Index.exists?(category_id: other_category.id, index_topic_id: index_topic.id),
+      Documentation::Index.exists?(category_id: other_category.id, index_topic_id: index_topic.id),
     ).to eq(false)
   end
 end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe ::DocCategories::DocIndexTopicParser do
+RSpec.describe ::Documentation::DocIndexTopicParser do
   let(:cooked_text) { <<-HTML }
       <ul>
         <li>Test: <a href="/test">This is a test</a></li>

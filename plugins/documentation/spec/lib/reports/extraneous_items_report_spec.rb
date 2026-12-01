@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe ::DocCategories::Reports::ExtraneousItemsReport do
+RSpec.describe ::Documentation::Reports::ExtraneousItemsReport do
   fab!(:admin)
   fab!(:category, :category_with_definition)
   fab!(:documentation_category, :category_with_definition)
@@ -79,7 +79,7 @@ RSpec.describe ::DocCategories::Reports::ExtraneousItemsReport do
       SiteSetting.doc_categories_enabled = true
 
       Jobs.with_immediate_jobs do
-        DocCategories::CategoryIndexManager.call(
+        Documentation::CategoryIndexManager.call(
           params: {
             category_id: documentation_category.id,
             topic_id: index_topic.id,
@@ -206,7 +206,7 @@ RSpec.describe ::DocCategories::Reports::ExtraneousItemsReport do
         end
 
       Jobs.with_immediate_jobs do
-        DocCategories::CategoryIndexManager.call(
+        Documentation::CategoryIndexManager.call(
           params: {
             category_id: other_category.id,
             topic_id: other_category_index_topic.id,

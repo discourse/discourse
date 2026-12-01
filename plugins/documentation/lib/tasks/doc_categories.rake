@@ -5,12 +5,12 @@ namespace :doc_categories do
   task build_sidebar: :environment do
     next if !SiteSetting.doc_categories_enabled
 
-    DocCategories::Index
+    Documentation::Index
       .includes(:category)
       .find_each do |index|
         category = index.category
         puts "Processing category ##{category.id} - #{category.name}"
-        DocCategories::IndexStructureRefresher.call(params: { category_id: category.id })
+        Documentation::IndexStructureRefresher.call(params: { category_id: category.id })
         index.reload
         puts " ⮑  Created #{index.sidebar_sections.count} sections and #{index.sidebar_sections.sum { |section| section.sidebar_links.count }} links"
         puts ""

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe DocCategories::Initializers::HandleAutoIndex do
+describe Documentation::Initializers::HandleAutoIndex do
   fab!(:admin)
   fab!(:category, :category_with_definition)
   fab!(:other_category, :category_with_definition)
@@ -8,7 +8,7 @@ describe DocCategories::Initializers::HandleAutoIndex do
     Fabricate(
       :doc_categories_index,
       category: category,
-      index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+      index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
     )
   end
   fab!(:auto_section) do

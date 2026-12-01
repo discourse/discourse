@@ -21,7 +21,7 @@ describe "Documentation index MCP tools" do
     )
   end
 
-  let(:read_scope) { DocCategories::McpTools::ReadIndex::REQUIRED_SCOPES.fetch(0) }
+  let(:read_scope) { Documentation::McpTools::ReadIndex::REQUIRED_SCOPES.fetch(0) }
 
   before do
     SiteSetting.doc_categories_enabled = true
@@ -294,7 +294,7 @@ describe "Documentation index MCP tools" do
           ),
         "total_count" => 2,
         "page" => 0,
-        "per_page" => DocCategories::UnindexedTopicsList::PAGE_SIZE,
+        "per_page" => Documentation::UnindexedTopicsList::PAGE_SIZE,
       )
     end
 
@@ -310,7 +310,7 @@ describe "Documentation index MCP tools" do
         "topics" => [],
         "total_count" => 1,
         "page" => 1,
-        "per_page" => DocCategories::UnindexedTopicsList::PAGE_SIZE,
+        "per_page" => Documentation::UnindexedTopicsList::PAGE_SIZE,
       )
     end
 
@@ -389,7 +389,7 @@ describe "Documentation index MCP tools" do
     let(:write_scope) { "discourse-doc-categories:write_index" }
 
     before do
-      index.update!(index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT)
+      index.update!(index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT)
       McpPrimitive.find_or_initialize_by(
         kind: "tool",
         identifier: "discourse_documentation_index_patch",
@@ -714,7 +714,7 @@ describe "Documentation index MCP tools" do
 
       expect(patched_sections.pluck("id")).to eq([other_section.id])
       expect(index.sidebar_sections.pluck(:id)).to eq([other_section.id])
-      expect(DocCategories::SidebarLink.exists?(removed_link_id)).to eq(false)
+      expect(Documentation::SidebarLink.exists?(removed_link_id)).to eq(false)
     end
 
     it "rejects a section removal request that also specifies a topic ID" do
@@ -752,7 +752,7 @@ describe "Documentation index MCP tools" do
           placement: "inside",
           relative_section_id: unrelated_section.id,
         )
-      end.not_to change(DocCategories::SidebarSection, :count)
+      end.not_to change(Documentation::SidebarSection, :count)
       expect_patch_error("doc_categories.errors.index_section_not_found")
     end
 

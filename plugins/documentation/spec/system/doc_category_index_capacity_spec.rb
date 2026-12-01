@@ -7,7 +7,7 @@ RSpec.describe "Doc index capacity" do
     Fabricate(
       :doc_categories_index,
       category: category,
-      index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+      index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
     )
   end
   fab!(:section) do
@@ -24,7 +24,7 @@ RSpec.describe "Doc index capacity" do
   end
 
   def populate(section, count)
-    DocCategories::SidebarLink.insert_all!(
+    Documentation::SidebarLink.insert_all!(
       Array.new(count) do |position|
         {
           sidebar_section_id: section.id,
@@ -38,7 +38,7 @@ RSpec.describe "Doc index capacity" do
 
   it "disables section creation at capacity" do
     populate(section, 1)
-    (DocCategories::Index::MAX_SECTIONS - 1).times do |position|
+    (Documentation::Index::MAX_SECTIONS - 1).times do |position|
       extra =
         Fabricate(
           :doc_categories_sidebar_section,
@@ -54,13 +54,13 @@ RSpec.describe "Doc index capacity" do
     expect(page).to have_content(
       I18n.t(
         "js.doc_categories.category_settings.sidebar_structure_editor.section_limit",
-        count: DocCategories::Index::MAX_SECTIONS,
+        count: Documentation::Index::MAX_SECTIONS,
       ),
     )
   end
 
   it "rejects moving into a full section and allows moving after making room" do
-    populate(section, DocCategories::Index::MAX_LINKS_PER_SECTION)
+    populate(section, Documentation::Index::MAX_LINKS_PER_SECTION)
     source = Fabricate(:doc_categories_sidebar_section, index: index, title: "Source", position: 1)
     populate(source, 2)
     source_title = source.sidebar_links.first.title
@@ -79,13 +79,13 @@ RSpec.describe "Doc index capacity" do
       text:
         I18n.t(
           "js.doc_categories.category_settings.sidebar_structure_editor.link_limit",
-          count: DocCategories::Index::MAX_LINKS_PER_SECTION,
+          count: Documentation::Index::MAX_LINKS_PER_SECTION,
         ),
     )
     expect(editor).to have_links_in_section("Source", count: 2)
     expect(editor).to have_links_in_section(
       "Destination",
-      count: DocCategories::Index::MAX_LINKS_PER_SECTION,
+      count: Documentation::Index::MAX_LINKS_PER_SECTION,
     )
     expect(editor).to have_no_pending_changes
 
@@ -98,7 +98,7 @@ RSpec.describe "Doc index capacity" do
   end
 
   it "blocks saving the category with an oversized loaded draft" do
-    populate(section, DocCategories::Index::MAX_LINKS_PER_SECTION + 1)
+    populate(section, Documentation::Index::MAX_LINKS_PER_SECTION + 1)
     editor.visit_doc_index_tab(category)
     within ".doc-category-index-editor__section" do
       find(".doc-category-index-editor__section-header .doc-category-index-editor__edit-btn").click
@@ -109,7 +109,7 @@ RSpec.describe "Doc index capacity" do
     expect(page).to have_content(
       I18n.t(
         "js.doc_categories.category_settings.sidebar_structure_editor.link_limit",
-        count: DocCategories::Index::MAX_LINKS_PER_SECTION,
+        count: Documentation::Index::MAX_LINKS_PER_SECTION,
       ),
     )
     expect(section.reload.title).to eq("Destination")

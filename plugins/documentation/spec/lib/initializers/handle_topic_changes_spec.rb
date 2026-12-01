@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe DocCategories::Initializers::HandleTopicChanges do
+describe Documentation::Initializers::HandleTopicChanges do
   fab!(:documentation_category, :category_with_definition)
   fab!(:index_topic) do
     Fabricate(:topic, category: documentation_category).tap do |topic|
@@ -25,12 +25,12 @@ describe DocCategories::Initializers::HandleTopicChanges do
   it "destroys the index when the index topic is trashed" do
     index_topic.trash!
 
-    expect(DocCategories::Index.exists?(category_id: documentation_category.id)).to eq(false)
+    expect(Documentation::Index.exists?(category_id: documentation_category.id)).to eq(false)
   end
 
   it "does nothing when another topic is trashed" do
     expect_not_enqueued_with(job: :doc_categories_refresh_index) { other_topic.trash! }
 
-    expect(DocCategories::Index.exists?(category_id: documentation_category.id)).to eq(true)
+    expect(Documentation::Index.exists?(category_id: documentation_category.id)).to eq(true)
   end
 end

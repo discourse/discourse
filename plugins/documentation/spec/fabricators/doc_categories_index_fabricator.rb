@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-Fabricator(:doc_categories_index, class_name: "DocCategories::Index") do
+Fabricator(:doc_categories_index, class_name: "Documentation::Index") do
   category { Fabricate(:category_with_definition) }
 
   after_build do |index, _attrs|

@@ -15,7 +15,7 @@ describe "Doc Category Index Editor | batch mode" do
     Fabricate(
       :doc_categories_index,
       category: category,
-      index_topic_id: DocCategories::Index::INDEX_TOPIC_ID_DIRECT,
+      index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
     )
   end
 
