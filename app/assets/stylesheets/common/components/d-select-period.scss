@@ -34,16 +34,11 @@
   .d-select__panel .d-virtual-list {
     max-height: none;
   }
-
-  // The dates beneath each name, in the same muted color as the trigger's.
-  .d-select__option-description {
-    color: var(--primary-700);
-  }
 }
 
-// Muted, yet above 4.5:1 on light and dark backgrounds.
+// The same color as the dates beneath each name in the list.
 .d-select-period__dates {
-  color: var(--primary-700);
+  color: var(--token-color-text-subtle);
   font-size: var(--font-down-1);
   font-weight: normal;
 
