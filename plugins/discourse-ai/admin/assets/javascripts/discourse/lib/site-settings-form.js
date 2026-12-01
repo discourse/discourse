@@ -46,8 +46,8 @@ export function isSettingVisible(settings, setting, data) {
 }
 
 /**
- * Saves changed settings in order, with `saveTogether` names in one request,
- * and reports failures on their fields.
+ * Saves the settings whose form value changed, in the order of `settings`, and
+ * reports failures on their fields.
  *
  * A setting the form does not currently render must not be submitted: its draft
  * value may predate the change that hid it, and the server would reject it.
@@ -66,55 +66,30 @@ export async function saveSettings(
   data,
   formApi,
   onSaved,
-  { isVisible, saveTogether = [] } = {}
+  { isVisible } = {}
 ) {
   formApi?.removeErrors();
   let success = true;
-  const changed = settings.filter(
-    (setting) =>
-      Object.hasOwn(data, setting.setting) &&
-      (!isVisible || isVisible(setting)) &&
-      !isSameSettingValue(setting.value, data[setting.setting])
-  );
-  const related = changed.filter((setting) =>
-    saveTogether.includes(setting.setting)
-  );
-  const batches = changed.flatMap((setting) =>
-    related.includes(setting)
-      ? setting === related[0]
-        ? [related]
-        : []
-      : [[setting]]
-  );
 
-  for (const batch of batches) {
+  for (const setting of settings) {
+    const key = setting.setting;
+    if (!Object.hasOwn(data, key) || (isVisible && !isVisible(setting))) {
+      continue;
+    }
+    const value = data[key];
+    if (isSameSettingValue(setting.value, value)) {
+      continue;
+    }
+
     try {
-      if (batch.length > 1) {
-        await SiteSetting.bulkUpdate(
-          Object.fromEntries(
-            batch.map((setting) => [
-              setting.setting,
-              { value: data[setting.setting] },
-            ])
-          )
-        );
-      } else {
-        await SiteSetting.update(batch[0].setting, data[batch[0].setting]);
-      }
-      for (const setting of batch) {
-        setting.value = data[setting.setting];
-        onSaved?.(setting.setting, setting.value);
-      }
+      await SiteSetting.update(key, value);
+      setting.value = value;
+      onSaved?.(key, value);
     } catch (error) {
       success = false;
-      const message = error.jqXHR?.responseJSON?.errors?.[0] || "";
-      const setting =
-        batch.find((candidate) =>
-          message.startsWith(`${candidate.setting}: `)
-        ) || batch[0];
-      formApi?.addError(setting.setting, {
+      formApi?.addError(key, {
         title: setting.humanized_name,
-        message: settingErrorMessage(setting.setting, error),
+        message: settingErrorMessage(key, error),
       });
     }
   }

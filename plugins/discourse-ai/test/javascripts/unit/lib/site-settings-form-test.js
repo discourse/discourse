@@ -277,28 +277,5 @@ module("Unit | Lib | site-settings-form", function (hooks) {
       ],
       "later settings are still saved"
     );
-
-    pretender.put("/admin/site_settings/bulk_update.json", () =>
-      response(422, { errors: ["working: invalid related value"] })
-    );
-    const saved = [];
-    assert.false(
-      await saveSettings(
-        settings,
-        { broken: "2", working: "2" },
-        formApi,
-        (...args) => saved.push(args),
-        { saveTogether: ["broken", "working"] }
-      )
-    );
-    assert.deepEqual(
-      settings.map((setting) => setting.value),
-      ["", "1"]
-    );
-    assert.deepEqual(saved, [], "a rejected batch updates no client values");
-    assert.deepEqual(formApi.errors.at(-1), [
-      "working",
-      { title: "working", message: "invalid related value" },
-    ]);
   });
 });

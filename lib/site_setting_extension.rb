@@ -24,12 +24,6 @@ module SiteSettingExtension
     val = val.to_s
     raise Discourse::InvalidParameters.new(:value) unless LocaleSiteSetting.valid_value?(val)
     if val != default_locale
-      validator = ContentLocalizationLocalesValidator.new(name: :default_locale)
-      unless validator.valid_value?(val)
-        raise Discourse::InvalidParameters,
-              SiteSettings::LabelFormatter.plain_setting_links(validator.error_message)
-      end
-
       add_override!(:default_locale, val)
       refresh!
       Discourse.request_refresh!

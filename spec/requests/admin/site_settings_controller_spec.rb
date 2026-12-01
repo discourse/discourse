@@ -306,6 +306,10 @@ RSpec.describe Admin::SiteSettingsController do
         expect(response.status).to eq(422)
         expect(SiteSetting.allowed_user_locales).to eq("fr|ja")
         expect(SiteSetting.content_localization_supported_locales).to eq("ja")
+        expect(response.parsed_body["errors"].first).to include(
+          "ja",
+          "content_localization_supported_locales",
+        )
 
         put "/admin/site_settings/content_localization_supported_locales.json",
             params: {

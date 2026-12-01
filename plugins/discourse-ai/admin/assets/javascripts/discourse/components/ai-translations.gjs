@@ -243,13 +243,7 @@ export default class AiTranslations extends Component {
           this.siteSettings[key] = value;
         }
       },
-      {
-        isVisible: (setting) => this.isSettingVisible(setting, data),
-        saveTogether: [
-          "allowed_user_locales",
-          "content_localization_supported_locales",
-        ],
-      }
+      { isVisible: (setting) => this.isSettingVisible(setting, data) }
     );
 
     if (success) {

@@ -1979,7 +1979,7 @@ content_localization:
     allow_any: false
     enum: "AllowedUserLocaleSiteSetting"
     requires_confirmation: "simple"
-    validator: "ContentLocalizationLocalesValidator"
+    validator: "AllowedUserLocalesValidator"
     area: "localization"
   content_localization_enabled:
     client: true

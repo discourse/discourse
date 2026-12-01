@@ -827,30 +827,14 @@ module("Integration | Component | AiTranslations", function (hooks) {
       .doesNotExist("the server rejects no hidden field");
   });
 
-  test("confirms removals and saves related language settings together", async function (assert) {
+  test("confirms language removals before saving any translation settings", async function (assert) {
     const updates = [];
-    const japanese = { name: "Japanese", value: "ja" };
-    this.siteSettings.available_locales = [
-      ...this.siteSettings.available_locales,
-      japanese,
-    ];
-    this.siteSettings.default_locale = "en";
-    this.siteSettings.content_localization_supported_locales = "fr|ja";
-    this.model.formData.content_localization_supported_locales = "fr|ja";
+    this.model.formData.allowed_user_locales = "en|fr";
     this.model.settings.find(
-      (setting) => setting.setting === "content_localization_supported_locales"
-    ).value = "fr|ja";
-    this.model.formData.allowed_user_locales = "fr|ja";
-    const allowed = this.model.settings.find(
       (setting) => setting.setting === "allowed_user_locales"
-    );
-    allowed.value = "fr|ja";
-    allowed.valid_values = [...allowed.valid_values, japanese];
+    ).value = "en|fr";
     pretender.put("/admin/site_settings/:name", (request) => {
-      updates.push({
-        name: request.params.name,
-        data: Object.fromEntries(new URLSearchParams(request.requestBody)),
-      });
+      updates.push(request.params.name);
       return response({});
     });
     await render(
@@ -864,7 +848,7 @@ module("Integration | Component | AiTranslations", function (hooks) {
     ]) {
       const picker = selectKit(selector);
       await picker.expand();
-      await picker.deselectItemByValue("ja");
+      await picker.deselectItemByValue("fr");
       await picker.collapse();
     }
 
@@ -882,37 +866,9 @@ module("Integration | Component | AiTranslations", function (hooks) {
 
     await form().submit();
     await click(".dialog-footer .btn-primary");
-    assert.deepEqual(updates, [
-      {
-        name: "bulk_update.json",
-        data: {
-          "settings[content_localization_supported_locales][value]": "fr",
-          "settings[allowed_user_locales][value]": "fr",
-        },
-      },
-    ]);
-
-    updates.length = 0;
-    for (const selector of [
-      "[data-name='allowed_user_locales'] .multi-select",
-      ".ai-translations__locales .multi-select",
-    ]) {
-      const picker = selectKit(selector);
-      await picker.expand();
-      await picker.deselectItemByValue("fr");
-      await picker.selectRowByValue("ja");
-      await picker.collapse();
-    }
-    await form().submit();
-    await click(".dialog-footer .btn-primary");
-    assert.deepEqual(updates, [
-      {
-        name: "bulk_update.json",
-        data: {
-          "settings[content_localization_supported_locales][value]": "ja",
-          "settings[allowed_user_locales][value]": "ja",
-        },
-      },
+    assert.deepEqual(updates.sort(), [
+      "allowed_user_locales",
+      "content_localization_supported_locales",
     ]);
   });
 
