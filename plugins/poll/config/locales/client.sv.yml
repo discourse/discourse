@@ -25,6 +25,9 @@ sv:
           title: "Resultat kommer att visas när den <strong>stängts</strong>."
         staff:
           title: "Resultatet visas enbart för medlemmar i <strong>personalen</strong>."
+        tabs:
+          votes: "Röster"
+          outcome: "Utfall"
       multiple:
         help:
           at_least_min_options:
@@ -75,9 +78,24 @@ sv:
         percentage: "Procent"
         count: "Räkna"
       ranked_choice:
+        title:
+          rounds: "Omgångar"
+          outcome: "Resultat"
         none: "Ingen"
+        majority: "Majoritet"
+        eliminated: "Utslagna"
+        round: "Omgång"
+        winner:
+          one: "Efter en omgång vann %{winner}."
+          other: "Efter %{count} omgångar vann %{winner}."
+        tied:
+          one: "Efter en omgång blev resultatet oavgjort mellan följande alternativ:"
+          other: "Efter %{count} omgångar blev resultatet oavgjort mellan följande alternativ:"
       options:
         label: "Alternativ"
+        ranked_choice:
+          abstain: "Avstå"
+          login: "Logga in för att rösta!"
       error_while_toggling_status: "Tyvärr uppstod det ett fel vid ändring av status för den här omröstningen."
       error_while_casting_votes: "Tyvärr uppstod det ett fel vid röstningen."
       error_while_fetching_voters: "Tyvärr uppstod det ett fel vid visningen av röster."
@@ -95,6 +113,7 @@ sv:
           label: Typ
           regular: Ett val
           multiple: Flera val
+          ranked_choice: Rangordnat val
           number: Sifferbetyg
         poll_result:
           label: Visa resultat...

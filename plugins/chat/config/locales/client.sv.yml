@@ -223,10 +223,15 @@ sv:
         header: "Chatthuvud"
         composer: "Chattkompositör"
         channels_list: "Lista över chattkanaler"
+      no_direct_message_channels_cta: "Starta en konversation"
+      no_public_channels_cta: "Bläddra bland kanaler"
       kicked_from_channel: "Du har inte längre tillgång till den här kanalen."
       chat_notifications_title: "Chattaviseringar"
       ignore_channel_wide_mention:
         title: "Ignorera omnämnanden i hela kanalen"
+      show_thread_title_prompts:
+        title: "Visa påminnelser om trådrubriker"
+        description: "Visa påminnelser om att ange rubrik för nya trådar"
       open: "Öppna chatt"
       open_full_page: "Öppna chatt i helskärmsläge"
       close_full_page: "Stäng helskärmschatt"
@@ -581,6 +586,17 @@ sv:
         participants_other_count:
           one: "+%{count}"
           other: "+%{count}"
+      thread_title_toast:
+        title: "Ange en rubrik för tråden"
+        message: "Hjälp andra att hitta den här konversationen."
+        dismiss_action: "Visa inte igen"
+        primary_action: "Ange rubrik"
+      thread_title_modal:
+        title: "Ange trådens rubrik"
+        input_placeholder: "Beskriv vad konversationen handlar om..."
+        discourse_ai:
+          title: "Skapa automatiskt rubriker för trådar"
+          description: "Besök %{url} om du vill läsa mer om detta och andra förbättringar i Discourse."
       threads:
         open: "Öppna tråd"
         list: "Trådar"

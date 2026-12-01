@@ -5425,6 +5425,7 @@ pl_PL:
     empty: "Przepraszamy, plik który wysłałeś/łaś jest pusty."
     failed: "Przepraszamy, ale przesyłanie nie powiodło się. Proszę spróbuj ponownie."
     ico_as_avatar: "Niestety, obrazów ICO nie można używać jako awatarów."
+    unsupported_avatar_format: "Niestety, ten format pliku nie może być użyty jako awatar."
     png_to_jpg_conversion_failure_message: "Wystąpił błąd podczas konwersji z PNG na JPG."
     optimize_failure_message: "Wystąpił błąd podczas optymalizacji przesłanego obrazu."
     download_failure: "Pobieranie pliku od zewnętrznego dostawcy nie powiodło się."

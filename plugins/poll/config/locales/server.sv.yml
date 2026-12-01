@@ -12,6 +12,8 @@ sv:
     poll_minimum_trust_level_to_create: "Definiera lägsta förtroendenivå som krävs för att skapa omröstningar."
     poll_create_allowed_groups: "Grupperna som får skapa omröstningar."
     poll_groupable_user_fields: "En uppsättning användarfältsnamn som kan användas för att gruppera och filtrera undersökningsresultat."
+    poll_export_data_explorer_query_id: "ID för frågan i Data Explorer som ska användas för att exportera omröstningsresultat (0 för att inaktivera)."
+    poll_export_ranked_choice_data_explorer_query_id: "ID för frågan i Data Explorer som ska användas för att exportera resultat från rangordnade omröstningar."
     poll_default_public: "När en ny omröstning skapas ska alternativet \"Visa vem som röstat\" aktiveras som standard."
   keywords:
     poll_create_allowed_groups: "poll_minimum_trust_level_to_create"
@@ -50,8 +52,13 @@ sv:
     min_vote_per_user:
       one: Minst %{count} röst krävs för denna omröstning.
       other: Minst %{count} röster krävs för denna omröstning.
+    ranked_choice:
+      vote_options_mismatch: "I en rangordnad omröstning måste antalet val i en röst motsvara antalet alternativ. Omröstningen har %{count} alternativ och rösten innehåller %{provided} val."
+      no_group_results_support: "Ogiltig omröstningstyp: ranked_choice stöder inte grupperade resultat."
     topic_must_be_open_to_toggle_status: "Ämnet måste vara öppet för att kunna växla status."
     only_staff_or_op_can_toggle_status: "Endast personal eller ursprungsskribenten kan växla status på en omröstning."
+    errors:
+      poll_not_found: "Omröstningen hittades inte, kontrollera parametrarna."
     insufficient_rights_to_create: "Du är inte behörig att skapa omröstningar."
     email:
       link_to_poll: "Klicka här för att se omröstningen."
