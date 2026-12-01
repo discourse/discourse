@@ -5,127 +5,1747 @@
 # https://translate.discourse.org/
 
 sv:
+  activerecord:
+    attributes:
+      llm_model:
+        name: "Modell-ID"
+        max_prompt_tokens: "Kontextfönster"
+  dashboard:
+    problem:
+      ai_spam_scan_errors: "AI-baserad skräppostidentifiering kunde inte skanna inlägg eftersom AI-modellen inte svarade. Kontrollera modellkonfigurationen, att leverantören är tillgänglig och att det finns krediter kvar. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Granska inställningarna för skräppostidentifiering</a>."
+      ai_llm_status:
+        one: "<a href='%{base_path}/admin/plugins/discourse-ai/ai-llms/%{target}/edit'>%{model_name}</a> behöver ses över. Under den senaste timmen misslyckades den med att svara %{failed_calls} av %{total_calls} gånger."
+        other: "<a href='%{base_path}/admin/plugins/discourse-ai/ai-llms/%{target}/edit'>%{model_name}</a> behöver ses över. Under de senaste %{count} timmarna misslyckades den med att svara %{failed_calls} av %{total_calls} gånger."
+      ai_credit_soft_limit: "%{model_name} har bara %{percentage_remaining}% av krediterna kvar. Krediterna återställs %{reset_date}. <a href='%{url}'>Visa AI-modeller</a>"
+      ai_credit_hard_limit: "Alla AI-krediter för %{model_name} är slut. AI-funktionerna är inte tillgängliga förrän %{reset_date}. <a href='%{url}'>Visa AI-modeller</a>"
+      ai_ask_ai_external_source: "Ask AI hoppade över den externa källan <a href='%{base_path}/admin/plugins/discourse-ai/ai-tools/%{target}/edit'>%{tool_name}</a> i %{skipped} av de senaste %{searches} sökningarna under de senaste %{hours} timmarna: %{timed_out} överskred väntetiden för den externa källan, %{failed} misslyckades och %{busy} hoppades över eftersom för många sökningar fortfarande väntade på externa källor."
+      ai_image_caption_agent: "AI-bildtexter är aktiverade, men bildtextagenten är inte redo: %{reason}. <a href='%{url}'>Granska bildtextagenten</a>."
+      ai_image_caption_agent_reasons:
+        agent_missing: "den valda agenten finns inte"
+        agent_vision_disabled: "agenten kan inte ta emot bilduppladdningar"
+        llm_missing: "agenten är inte kopplad till någon LLM"
+        llm_vision_disabled: "den LLM-modell som används stöder inte inmatning av bilder"
+      ai_llm_vision_delegation: "Modellen %{model_name} kan inte använda sin konfigurerade bildmodell: %{reason}. <a href='%{url}'>Granska AI-modellen</a>."
+      ai_llm_vision_delegation_reasons:
+        missing: "bildmodellen finns inte längre"
+        native_and_delegated: "både inbyggd bildinmatning och delegerad bildhantering är konfigurerade"
+        self_reference: "en modell kan inte använda sig själv för bildhantering"
+        delegated: "bildmodellen delegerar till en annan modell"
+        not_native: "bildmodellen stöder inte inbyggd bildinmatning"
+  discourse_automation:
+    ai:
+      flag_types:
+        review: "Lägg till inlägg i granskningskön"
+        review_hide: "Lägg till inlägget i granskningskön och dölj det"
+        review_delete: "Lägg till inlägget i granskningskön och dölj det"
+        review_delete_silence: "Lägg till inlägget i granskningskön, dölj det och tysta användaren"
+        spam: "Markera som skräppost och dölj inlägget"
+        spam_silence: "Markera som skräppost, dölj inlägget och tysta användaren"
+    scriptables:
+      ai_tool_action:
+        title: Åtgärd med AI-verktyg
+        description: Kör ett AI-verktyg när automatiseringen utlöses
+      llm_agent_triage:
+        title: Granska inlägg med AI-agent
+        description: "Svara på inlägg med en viss AI-agent"
+      llm_triage:
+        title: Granska inlägg med AI
+        description: "Granska inlägg med en stor språkmodell"
+        flagged_post: |
+          %{score_reason}
+          %{response}
+        flagged_post_response: "Svar från modellen: %{llm_response}"
+        flagged_post_score_reason: |
+          <b>Utlöst av regeln <a href="%{base_path}/admin/plugins/automation/automation/%{automation_id}">%{automation_name}</a>.</b>
+        notify_author_pm:
+          subject: "Ditt inlägg har tillfälligt lagts i granskningskön"
+          body: |
+            Hej @%{username},
+
+            Ditt inlägg i ”%{topic_title}” har tillfälligt tagits bort och lagts i vår granskningskö för en moderator att titta på. Om det godkänns återställs det automatiskt, och du kan [visa ditt inlägg](%{base_url}%{post_url}) igen.
+      llm_report:
+        title: Återkommande rapport med AI
+        description: "Återkommande rapport baserad på en stor språkmodell"
+      llm_tagger:
+        title: Tagga ämnen med AI
+        description: "Tagga ämnen automatiskt med AI"
+  site_settings:
+    ai_ask_ai_report_weekly_enabled: "Skapa automatiskt en rapport i Ask AI varje vecka för de senaste sju hela dygnen. Rapporterna visas på adminpanelen. Om du väljer grupper i {{setting:ai_ask_ai_report_recipient_groups}} får medlemmarna också ett privat meddelande. Ask AI måste vara aktiverat och en språkmodell för rapporter måste vara konfigurerad. Manuella rapporter är fortfarande tillgängliga."
+    ai_ask_ai_report_agent: "Agent som sorterar in användarnas frågor efter ämne i rapporter på Ask AI:s adminpanel."
+    ai_ask_ai_report_exclude_groups: "Uteslut frågor från medlemmar i dessa grupper i nya Ask AI-rapporter. Lämna tomt om alla frågor ska tas med."
+    ai_ask_ai_report_max_asks: "Högsta antal frågor som analyseras per rapport. Rapporten omfattar alla frågor under den valda perioden eller de senaste frågorna upp till denna gräns, beroende på vilket antal som är lägst. Större rapporter kräver mer kontext för modellen och kan kosta mer."
+    ai_ask_ai_report_recipient_groups: "Grupper som får automatiska veckorapporter som privata meddelanden och kan få privata meddelanden med manuella rapporter. Rapporterna innehåller användarnas frågor. Lämna tomt om automatiska rapporter bara ska visas på adminpanelen."
+    discourse_ai_enabled: "Aktivera insticksmodulen Discourse AI."
+    enable_ai_bot_starred_conversations: "Tillåt användare att favoritmarkera AI-botkonversationer och visa dem i avsnittet Favoriter i sidopanelen."
+    ai_default_llm_model: "Standardspråkmodell för AI-funktioner och agenter utan egen modell"
+    ai_artifact_security: "AI-artefaktsystemet skapar IFRAME-element med körbar kod. I strikt läge krävs ett extra klick för att köra koden. I tillåtande läge körs koden direkt. Hybridläget gör att användaren kan ange data-ai-artifact-autorun för att visa den direkt. Avstängt läge inaktiverar artefaktsystemet."
+    ai_toxicity_enabled: "Aktivera modulen för klassificering av toxiskt innehåll."
+    ai_toxicity_inference_service_api_endpoint: "URL där API:t för klassificering av toxiskt innehåll körs"
+    ai_toxicity_inference_service_api_key: "API-nyckel för tjänsten som klassificerar toxiskt innehåll"
+    ai_toxicity_inference_service_api_model: "Modell som ska användas för inferens. Den flerspråkiga modellen fungerar med italienska, franska, ryska, portugisiska, spanska och turkiska."
+    ai_toxicity_flag_automatically: "Markera automatiskt inlägg och chattmeddelanden vars poäng överstiger de konfigurerade gränsvärdena."
+    ai_toxicity_flag_threshold_toxicity: "Toxicitet: en otrevlig, respektlös eller orimlig kommentar som kan få dig att lämna diskussionen eller sluta dela med dig av ditt perspektiv"
+    ai_toxicity_flag_threshold_severe_toxicity: "Allvarlig toxicitet: en mycket hatisk, aggressiv eller respektlös kommentar som med stor sannolikhet får dig att lämna diskussionen eller sluta dela med dig av ditt perspektiv"
+    ai_toxicity_flag_threshold_obscene: "Oanständigt"
+    ai_toxicity_flag_threshold_identity_attack: "Identitetsangrepp"
+    ai_toxicity_flag_threshold_insult: "Förolämpning"
+    ai_toxicity_flag_threshold_threat: "Hot"
+    ai_toxicity_flag_threshold_sexual_explicit: "Sexuellt explicit innehåll"
+    ai_toxicity_groups_bypass: "Inlägg från användare i dessa grupper undantas från klassificering av toxiskt innehåll."
+    ai_sentiment_enabled: "Klassificera inlägg som positiva, neutrala eller negativa."
+    ai_sentiment_emotion_enabled: "Klassificera vilka känslor som uttrycks i inlägg."
+    ai_sentiment_inference_service_api_endpoint: "URL där API:t för sentimentanalys körs"
+    ai_sentiment_inference_service_api_key: "API-nyckel till sentimentanalysens API"
+    ai_sentiment_model_configs: "Slutpunkter för klassificeringsmodeller som ska användas vid inferens. Sentimentanalys klassificerar inlägg som positiva, neutrala eller negativa. Känsloanalys klassificerar inlägg enligt de känslokategorier som stöds."
+    ai_sentiment_models: "Slutpunkter för klassificeringsmodeller som ska användas vid inferens. Sentimentanalys klassificerar inlägg som positiva, neutrala eller negativa. Känsloanalys klassificerar inlägg enligt de känslokategorier som stöds."
+    ai_sentiment_sentiment_classification_strategy: "Metod för sentimentklassificering."
+    ai_sentiment_sentiment_agent: "Agent för stämningsklassificering."
+    ai_sentiment_sentiment_decision_model: "Beslutsmodell för stämningsklassificering. Om du byter modell klassificeras inte befintliga resultat på nytt."
+    ai_sentiment_emotion_decision_model: "Beslutsmodell för känsloklassificering. Poängen fördelas över 28 känslor. Om du byter modell klassificeras inte befintliga resultat på nytt."
+    ai_sentiment_emotion_classification_strategy: "Metod för känsloklassificering."
+    ai_sentiment_emotion_agent: "Agent för känsloklassificering."
+    ai_sentiment_backfill_maximum_posts_per_hour: "Ungefärlig gräns för antal inlägg per timme vid 5-minutersgenomsökningen. Varje aktiverad klassificerare kan skicka en begäran per inlägg. Om modellen avböjer en begäran kan den skickas på nytt. 0 stoppar schemalagd genomsökning, även av nya inlägg. Redigerade inlägg kontrolleras separat."
+    ai_sentiment_backfill_post_max_age_days: "Sök bara igenom inlägg som skapats under de senaste så här många dagarna. 0 betyder i dag, inte hela historiken."
+    ai_nsfw_detection_enabled: "Aktivera modulen för olämpligt bildinnehåll."
+    ai_nsfw_inference_service_api_endpoint: "URL där API:t körs för klassificering av olämpligt bildinnehåll"
+    ai_nsfw_inference_service_api_key: "API-nyckel till API:t för klassificering av olämpligt bildinnehåll"
+    ai_nsfw_flag_automatically: "Markera automatiskt inlägg där bilder får poäng över de konfigurerade gränsvärdena."
+    ai_nsfw_flag_threshold_general: "Allmän gräns för när en bild ska klassificeras som olämplig."
+    ai_nsfw_flag_threshold_drawings: "Gräns för när en teckning ska klassificeras som olämplig."
+    ai_nsfw_flag_threshold_hentai: "Gräns för när en bild som klassificeras som hentai ska betraktas som olämplig."
+    ai_nsfw_flag_threshold_porn: "Gräns för när en bild i kategorin pornografi ska klassificeras som olämplig."
+    ai_nsfw_flag_threshold_sexy: "Gräns för när en bild i kategorin sexig ska klassificeras som olämplig."
+    ai_nsfw_models: "Modeller som ska användas för klassificering av olämpligt bildinnehåll."
+    ai_spam_detection_enabled: "Aktivera modulen för AI-baserad upptäckt av skräppost"
+    ai_spam_detection_max_post_count: "Högsta antal inlägg en användare kan ha innan användarens inlägg inte längre skannas efter skräppost"
+    ai_spam_detection_max_trust_level: "Högsta förtroendenivå för användare vars inlägg ska skannas efter skräppost"
+    ai_openai_api_key: "API-nyckel för OpenAI. Används ENDAST för att skapa och redigera bilder. För GPT använder du fliken LLM-konfiguration"
+    ai_helper_enabled: "Aktivera AI-hjälpen."
+    composer_ai_helper_allowed_groups: "Användare i dessa grupper ser AI-hjälpsknappen i skrivrutan."
+    ai_helper_allowed_in_pm: "Aktivera AI-hjälpen i personliga meddelanden."
+    ai_helper_automatic_chat_thread_title_delay: "Väntetid i minuter innan AI-hjälpen automatiskt anger rubriken för chattråden."
+    ai_helper_automatic_chat_thread_title: "Låt AI-hjälpen skapa rubriker för chattrådar automatiskt utifrån innehållet."
+    ai_helper_enabled_features: "Välj vilka funktioner som ska aktiveras i AI-hjälpen. Förslag på rubriker i skrivfältet visas i AI-hjälpens meny och kräver också att funktionen context_menu är aktiverad."
+    ai_image_caption_agent: "Agenten som ska användas för AI-bildtexter. Anpassade agenter måste kunna ta emot bilduppladdningar och använda en LLM med stöd för bildinmatning."
+    ai_post_image_captions_enabled: "Aktivera AI-bildtexter för inläggsbilder. En konfigurerad {{setting:ai_image_caption_agent}} krävs för att skapa saknade bildtexter."
+    ai_post_image_captions_per_post_limit: "Högsta antal bilder per inlägg som ska förses med bildtext."
+    ai_post_image_captions_backfill_hourly_rate: "Högsta antal befintliga inlägg per timme som ska kompletteras med AI-genererade bildtexter. Ange 0 för att inaktivera kompletteringen av äldre inlägg."
+    ai_post_image_captions_backfill_max_age_days: "Högsta ålder i dagar för inlägg som ska kompletteras med AI-genererade bildtexter."
+    post_ai_helper_allowed_groups: "Användargrupper som får använda AI-hjälpens funktioner i inlägg"
+    ai_helper_post_illustrator_agent: "Agenten som ska användas för AI-hjälpens funktion för att illustrera inlägg. Obs! Du måste också skapa ett verktyg för bildgenerering (Administration > Insticksmoduler > Discourse AI > Verktyg) för att funktionen ska fungera."
+    ai_helper_chat_thread_title_agent: "Agenten som ska användas för att skapa rubriker för chattkonversationer."
+    ai_embeddings_selected_model: "Modell som används för att skapa inbäddningar."
+    ai_embeddings_generate_for_pms: "Skapa vektorrepresentationer av privata meddelanden. Det krävs också för att visa semantiska sökresultat för privata meddelanden i Ask AI."
+    ai_embeddings_semantic_related_topics_enabled: "Använd semantisk sökning för relaterade ämnen."
+    ai_embeddings_semantic_related_topics: "Maximalt antal ämnen i avsnittet Relaterade ämnen."
+    ai_embeddings_backfill_batch_size: "Antal inbäddningar som ska skapas retroaktivt var 15:e minut."
+    ai_embeddings_semantic_search_enabled: "Aktivera semantisk sökning på söksidan."
+    ai_embeddings_semantic_search_use_hyde: "Använd HyDE för semantisk sökning i hela forumet. En LLM skapar ett tänkt inlägg utifrån användarens sökfras för att förbättra träffarna."
+    ai_embeddings_semantic_quick_search_enabled: "Aktivera semantisk sökning i sökmenyn."
+    ai_embeddings_semantic_related_include_closed_topics: "Ta med stängda ämnen i resultaten från semantisk sökning"
+    ai_embeddings_semantic_related_age_penalty: "Tillämpa ett exponentiellt åldersavdrag på ämnen i semantiska sökresultat. 0,0 = inget avdrag, 0,3 = svag prioritering av nyligen aktiva ämnen, 1,0+ = stark prioritering av aktuella ämnen."
+    ai_embeddings_semantic_related_age_time_scale: "Tidsperiod i dagar för beräkning av åldersavdrag. Ämnen som varit inaktiva så länge får cirka 50 % avdrag när avdraget är 1,0. Använd 365 för ett år och 90 för ett kvartal."
+    ai_embeddings_per_post_enabled: Skapa inbäddningar för varje inlägg
+    ai_admin_dashboard_enabled: "Aktivera AI-funktioner på administratörspanelen."
+    ai_admin_dashboard_highlights_agent: "Agent som förklarar viktiga förändringar i gemenskapen på administratörspanelen."
+    ai_admin_dashboard_highlights_category_scope: "Välj vilka kategorier AI-höjdpunkter får använda. Alternativen för att ta med eller utesluta kategorier använder {{setting:ai_admin_dashboard_highlights_categories}}. Privata meddelanden utesluts alltid."
+    ai_admin_dashboard_highlights_categories: "Kategorier som används när kategorier för AI-höjdpunkter anges med <strong>ta med</strong> eller <strong>uteslut</strong>."
+    ai_summarization_enabled: "Aktivera AI-sammanfattningar"
+    ai_summaries_for_crawlers: "Inkludera AI-sammanfattningar av ämnen i offentliga ämnessidor i HTML-format som visas för sökmotorer och andra sökrobotar, samt i sidornas Markdown-version. Kräver att {{setting:ai_summarization_enabled}} och {{setting:ai_summary_backfill_maximum_topics_per_hour}} är större än 0, så att sammanfattningarna hålls uppdaterade."
+    ai_summarization_agent: "Agenten som ska användas för sammanfattningsfunktionen"
+    ai_pm_summarization_allowed_groups: "Grupper som får skapa och visa sammanfattningar i personliga meddelanden."
+    ai_summary_gists_enabled: "Skapa automatiskt korta sammanfattningar av de senaste svaren i ämnen"
+    ai_summary_gists_agent: "Agent som används för att skapa korta ämnessammanfattningar. Sammanfattningar skapas alltid med det inbyggda verktyget för slutliga sammanfattningar. Andra verktyg och strukturerade svarsformat som har konfigurerats för agenten ignoreras."
+    ai_summary_backfill_maximum_topics_per_hour: "Antal ämnessammanfattningar som ska skapas retroaktivt per timme. Varje lokaliserad sammanfattning räknas in i gränsen. Måste vara större än 0 för att aktivera {{setting:ai_summaries_for_crawlers}}."
+    ai_bot_enabled: "Aktivera AI-botmodulen."
+    ai_bot_enabled_llms: "LLM:er som kan väljas för AI-botkonversationer"
+    ai_bot_enable_chat_warning: "Visa en varning när en chatt via privatmeddelande startas. Kan åsidosättas genom att redigera översättningssträngen: discourse_ai.ai_bot.pm_warning"
+    ai_bot_allowed_groups: "Medlemmar i dessa grupper kan chatta med AI-botar. Agenter som tillåter privata meddelanden använder i stället sina egna tillåtna grupper. Anonyma användare kan inte använda boten; om de väljs i den här inställningen kan de bara förhandsgranska sidan för samtal med AI-botar och uppmanas att logga in för att ställa en fråga."
+    ai_bot_debugging_allowed_groups: "Grupper som får se en felsökningsknapp på inlägg för att visa AI-begäran och svaret i råformat"
+    ai_bot_public_sharing_allowed_groups: "Tillåt användare i dessa grupper att dela AI-botens personliga meddelanden offentligt via en unik länk. Obs: Om webbplatsen kräver inloggning krävs inloggning även för delade länkar."
+    ai_bot_add_to_header: "Visa en knapp i sidhuvudet för att starta ett privatmeddelande med AI-boten"
+    ai_bot_add_to_community_section: "Visa en länk i avsnittet Gemenskap i sidopanelen för att starta ett privatmeddelande med AI-boten"
+    ai_bot_github_access_token: "GitHub-åtkomsttoken som används av GitHub AI-verktygen (krävs för sökning)"
+    ai_bot_enable_docked_composer: "Aktivera en dockad, chattliknande skrivruta för AI-botkonversationer i stället för den vanliga flytande skrivrutan."
+    ai_discover_enabled: "Aktivera sökfunktionen Upptäck"
+    ai_discover_agent: "Agenten som ska användas för den utforskande sökfunktionen"
+    ai_ask_ai_enabled: "Aktivera Ask AI i sökningen"
+    ai_ask_ai_summary_detail: "Välj hur utförliga sammanfattningarna från Ask AI ska vara."
+    ai_ask_ai_related_count: "Ange högsta antal relaterade diskussioner som Ask AI väljer och visar tillsammans med varje svar."
+    enable_ai_combined_search: "När du trycker på Retur i sökfältet i sidhuvudet visas ett AI-svar och sökresultat efter nyckelord på separata flikar. Den flik som bäst motsvarar sökningen öppnas först. Följdfrågor fortsätter på en egen sida."
+    ai_ask_ai_search_intent_decision_model: "Experimentell: beslutsmodell som bedömer om en sökning passar bäst för ett AI-svar eller sökresultat efter nyckelord, och väljer vilken flik som öppnas först. Sökfrågor skickas till modellens leverantör. Lämna tomt för att i stället avgöra utifrån hur frågan är formulerad."
+    ai_ask_ai_agent: "Agent som väljer källor och skriver svaren från Ask AI."
+    ai_ask_ai_query_rewriter_agent: "Agent som förbereder en sökning med nyckelord och en semantisk sökning för Ask AI. Om agenten eller dess modell inte är tillgänglig söker Ask AI med användarens ursprungliga fråga."
+    ai_ask_ai_follow_up_agent: "Agent som används när någon vill ställa en följdfråga till ett svar från Ask AI. Den valda agenten måste vara aktiverad, tillåta privata meddelanden och vara tillgänglig för användaren."
+    ai_ask_ai_keyword_search_enabled: "Sök efter nyckelord i forumet när Ask AI hämtar källor till svar."
+    ai_ask_ai_semantic_search_enabled: "Sök semantiskt i forumet efter källor till Ask AI:s svar. Kräver AI-inbäddningar."
+    ai_ask_ai_search_categories: "Sök bara i de här kategorierna och deras underkategorier när Ask AI besvarar frågor. Personliga meddelanden genomsöks ändå när frågan kräver det. Lämna tomt för att söka i alla kategorier."
+    ai_ask_ai_endorsed_reply_groups: "Ta även med ett svar från varje ämne utan en godkänd lösning i Ask AI. Först prioriteras svar som ämnets författare har gillat, därefter författarens egna uppföljningar som andra har gillat och sedan svar som medlemmar i de här grupperna har gillat. Webbplatser där personalen ofta gillar inlägg kan behöva välja en snävare grupp. Lämna tomt för att inaktivera funktionen."
+    ai_ask_ai_search_max_age_days: "Sök bara i inlägg som skapats under de senaste så här många dagarna när Ask AI söker efter svar. Ange 0 för att söka i inlägg oavsett ålder."
+    ai_ask_ai_external_sources: "Egna verktyg som Ask AI söker i parallellt med forumet. Varje verktyg anropas med användarens sökfråga och måste returnera en lista med resultat. Varje resultat måste innehålla en titel i fältet title och en URL av typen http(s) i fältet url, och får även innehålla en kort text i blurb, innehåll i content och publiceringstid i published_at. Sökfrågor skickas till de tjänster som verktygen anropar."
+    ai_ask_ai_external_sources_timeout: "Antal sekunder som Ask AI väntar på de externa källorna, som genomsöks samtidigt, innan det svarar utan resultat från de källor som fortfarande körs. Väntetiden räknas in i de 20 sekunder som ett Ask AI-anrop kan ta, så en längre väntetid ger mindre tid att formulera svaret."
+    ai_ask_ai_allowed_groups: "Grupper som får använda Ask AI och lämna över följdfrågor. Behörigheterna för Ask AI-agenten och följdagenten samt den vanliga åtkomsten till ämnen, kategorier och privata meddelanden gäller fortfarande. För semantisk sökning i privata meddelanden krävs {{setting:ai_embeddings_generate_for_pms}}. Innehåll som en tillåten användare kan se, även begränsade ämnen och privata meddelanden, kan skickas till leverantören som tillhandahåller den konfigurerade LLM-modellen."
+    ai_google_custom_search_api_key: "API-nyckel för Google Custom Search API. Läs mer: https://developers.google.com/custom-search"
+    ai_google_custom_search_cx: "CX för Google Custom Search API"
+    ai_google_custom_search_url: "Slutpunkt för Google Custom Search API. Ändra den bara om du vill använda en tjänst som tillhandahåller samma API."
+    ai_discord_search_enabled: "Aktiverar Discord-sökfunktionen"
+    ai_discord_app_id: "ID för Discord-appen som du vill koppla Discord-sökningen till"
+    ai_discord_app_public_key: "Publik nyckel för Discord-appen som du vill koppla Discord-sökningen till"
+    ai_discord_search_mode: "Välj vilket sökläge som ska användas för Discord-sökning"
+    ai_discord_search_agent: "Agenten som ska användas för Discord-sökning."
+    ai_discord_allowed_guilds: "Discord-gemenskaper (servrar) där boten får söka"
+    ai_translation_enabled: "Aktivera AI-översättningsfunktionen"
+    ai_reviewable_action_suggestions_enabled: "Skapa åtgärdsförslag för nya objekt i granskningskön."
+    ai_reviewable_action_decision_model: "Skicka nya objekt som väntar på granskning, även anmält privat innehåll, till den här beslutsmodellen för åtgärdsförslag. Lämna tomt för att inaktivera funktionen."
+    ai_reviewable_action_min_confidence: "Lägsta konfidensvärde som krävs för att spara ett föreslaget granskningsbeslut, från 0 till 1."
+    ai_dsa_classification_decision_model: "Välj vilken modell som ska föreslå gemenskapsregler och kategorier vid DSA-klassificering. Lämna tomt för att inaktivera förslagen."
+    ai_translation_locale_detector_decision_model: "Beslutsmodell som identifierar innehållets språk innan det översätts. Innehåll på språk som den inte kan identifiera med tillräcklig säkerhet lämnas till språkidentifieringsagenten. Lämna tomt för att låta agenten identifiera alla språk."
+    ai_translation_category_scope: "Välj vilka kategorier AI-översättning får använda. Alternativen för att ta med eller utesluta kategorier använder {{setting:ai_translation_categories}}. Privata meddelanden styrs av {{setting:ai_translation_personal_messages}}."
+    ai_translation_categories: "Kategorier som används när kategorier för AI-översättning anges med <strong>ta med</strong> eller <strong>uteslut</strong>."
+    ai_translation_personal_messages: "Styr vilka privata meddelanden som översätts. 'none' stänger av översättning av privata meddelanden. 'group' översätter bara gruppmeddelanden. 'all' översätter alla privata meddelanden."
+    ai_translation_include_bot_content: "När det här är aktiverat skickas även innehåll skrivet av botar (användar-ID:n under 0) för översättning."
+    ai_translation_backfill_start_date: "UTC-datumet från vilket äldre inlägg och ämnen ska skickas för översättning i efterhand. Lämna fältet tomt för att inaktivera efteröversättningen. Nytt innehåll fortsätter att översättas."
+    ai_translation_backfill_hourly_rate: "Antal befintliga inlägg och ämnen som ska översättas per timme. Ange 0 för att inaktivera automatisk översättning av befintligt innehåll."
+    ai_translation_backfill_parallel_jobs: "Antal parallella jobb för inläggsöversättning i varje omgång för att fylla i äldre översättningar. Högre värden ökar översättningstakten men kräver mer resurser."
+    ai_usage_rollup_after_days: "Antal dagar som statistik över AI-användning per begäran sparas innan den slås ihop till dagliga sammanställningar. Ange 0 för att inaktivera sammanställningen."
+    ai_audit_logs_detailed_retention_days: "Behåll rådata från AI-förfrågningar och AI-svar i så här många dagar. Ange 0 för att behålla innehållet tills sammanfattningsloggen tas bort. Rådata kan innehålla privata eller känsliga uppgifter. Rensningen fortsätter även när AI-insticksmodulen är inaktiverad."
+    ai_audit_logs_purge_after_days: "Behåll sammanfattningar från AI API-granskningsloggen i så här många dagar innan hela loggen tas bort. Ange 0 för att behålla sammanfattningarna för alltid. Rensningen fortsätter även när AI-insticksmodulen är inaktiverad."
+    keywords:
+      ai_default_llm_model: "standardmodell för språk"
+      ai_discord_search_enabled: "Discord-integrering"
+      ai_embeddings_semantic_quick_search_enabled: "AI-resultat i snabbsökningen"
+      ai_embeddings_semantic_search_enabled: "AI-sökresultat"
+      ai_embeddings_semantic_search_use_hyde: "bättre sökfrågor (hyde)"
+      ai_helper_automatic_chat_thread_title: "chattrådsrubriker"
+      ai_sentiment_backfill_post_max_age_days: "gräns för inläggsålder (dagar)"
+      ai_sentiment_emotion_classification_strategy: "bakände"
+      ai_sentiment_sentiment_classification_strategy: "bakände"
+      ai_summarization_enabled: "sammanfattningar"
+      ai_summary_gists_enabled: "korta sammanfattningar i ämneslistor"
+      ai_translation_backfill_hourly_rate: "befintligt innehåll per timme"
+      ai_translation_backfill_start_date: "översätt befintligt innehåll från och med"
+      ai_translation_categories: "valda kategorier"
+      ai_translation_include_bot_content: "översätt innehåll som skrivits av botar"
+      ai_translation_locale_detector_agent: "agent för språkidentifiering"
+      ai_translation_locale_detector_decision_model: "beslutsmodell för språkidentifiering"
+      ai_translation_post_raw_translator_agent: "agent för översättning av inlägg"
+      ai_translation_short_text_translator_agent: "agent för översättning av korta texter"
+      ai_translation_topic_title_translator_agent: "agent för översättning av ämnesrubriker"
+  reviewables:
+    reasons:
+      flagged_by_toxicity: Discourse AI-insticksmodulen flaggade innehållet efter att ha klassificerat det som toxiskt.
+      flagged_by_nsfw: Discourse AI-insticksmodulen flaggade inlägget efter att ha klassificerat minst en av de bifogade bilderna som olämplig.
   reports:
+    sentiment_analysis:
+      title: "Sentimentanalys"
+      description: "Den här rapporten visar sentimentanalys av inlägg, grupperade efter kategori, med positiva, negativa och neutrala poäng för varje inlägg och kategori."
     overall_sentiment:
+      title: "Övergripande sentiment"
+      description: "Diagrammet visar antalet positiva inlägg minus antalet negativa inlägg per dag. Ett inlägg räknas som positivt eller negativt om dess respektive poäng överskrider tröskelvärdet. Neutrala inlägg och personliga meddelanden (PM) räknas inte med. Poängen kommer från den valda metoden för stämningsklassificering."
+      xaxis: "Datum"
       yaxis: "Datum"
+    emotion_admiration:
+      title: "🤩 Beundran"
+      description: "Inlägg som har klassificerats som uttryck för beundran med den valda känsloklassificeraren."
+    emotion_amusement:
+      title: "😄 Förnöjelse"
+      description: "Inlägg som har klassificerats som uttryck för munterhet med den valda känsloklassificeraren."
+    emotion_anger:
+      title: "😠 Ilska"
+      description: "Inlägg som har klassificerats som uttryck för ilska med den valda känsloklassificeraren."
+    emotion_annoyance:
+      title: "😒 Irritation"
+      description: "Inlägg som har klassificerats som uttryck för irritation med den valda känsloklassificeraren."
+    emotion_approval:
+      title: "👍 Gillande"
+      description: "Inlägg som har klassificerats som uttryck för instämmande med den valda känsloklassificeraren."
+    emotion_caring:
+      title: "🤗 Omtanke"
+      description: "Inlägg som har klassificerats som uttryck för omtanke med den valda känsloklassificeraren."
+    emotion_confusion:
+      title: "😕 Förvirring"
+      description: "Inlägg som har klassificerats som uttryck för förvirring med den valda metoden för känsloklassificering."
+    emotion_curiosity:
+      title: "🤔 Nyfikenhet"
+      description: "Inlägg som har klassificerats som uttryck för nyfikenhet med den valda metoden för känsloklassificering."
+    emotion_desire:
+      title: "😍 Längtan"
+      description: "Inlägg som har klassificerats som uttryck för längtan med den valda metoden för känsloklassificering."
+    emotion_disappointment:
+      title: "😞 Besvikelse"
+      description: "Inlägg som har klassificerats som uttryck för besvikelse med den valda metoden för känsloklassificering."
+    emotion_disapproval:
+      title: "👎 Ogillande"
+      description: "Inlägg som har klassificerats som uttryck för ogillande med den valda metoden för känsloklassificering."
+    emotion_disgust:
+      title: "🤢 Avsky"
+      description: "Inlägg som har klassificerats som uttryck för avsky med den valda metoden för känsloklassificering."
+    emotion_embarrassment:
+      title: "😳 Genans"
+      description: "Inlägg som har klassificerats som uttryck för genans med den valda metoden för känsloklassificering."
+    emotion_excitement:
+      title: "🤪 Upprymdhet"
+      description: "Inlägg som har klassificerats som uttryck för upprymdhet med den valda metoden för känsloklassificering."
+    emotion_fear:
+      title: "😨 Rädsla"
+      description: "Inlägg som har klassificerats som uttryck för rädsla med den valda metoden för känsloklassificering."
+    emotion_gratitude:
+      title: "🙏 Tacksamhet"
+      description: "Inlägg som har klassificerats som uttryck för tacksamhet med den valda metoden för känsloklassificering."
+    emotion_grief:
+      title: "😢 Sorg"
+      description: "Inlägg som har klassificerats som uttryck för sorg med den valda metoden för känsloklassificering."
+    emotion_joy:
+      title: "😊 Glädje"
+      description: "Inlägg som har klassificerats som uttryck för glädje med den valda metoden för känsloklassificering."
+    emotion_love:
+      title: '❤️ Kärlek'
+      description: "Inlägg som har klassificerats som uttryck för kärlek med den valda metoden för känsloklassificering."
+    emotion_nervousness:
+      title: "😰 Nervositet"
+      description: "Inlägg som har klassificerats som uttryck för nervositet med den valda metoden för känsloklassificering."
     emotion_neutral:
       title: "😐 Neutralt"
+      description: "Inlägg som har klassificerats som neutrala med den valda metoden för känsloklassificering."
+    emotion_optimism:
+      title: "🌟 Framtidstro"
+      description: "Inlägg som har klassificerats som uttryck för framtidstro med den valda metoden för känsloklassificering."
+    emotion_pride:
+      title: "🦁 Stolthet"
+      description: "Inlägg som har klassificerats som uttryck för stolthet med den valda metoden för känsloklassificering."
+    emotion_realization:
+      title: "💡 Insikt"
+      description: "Inlägg som har klassificerats som uttryck för insikt med den valda metoden för känsloklassificering."
+    emotion_relief:
+      title: "😌 Lättnad"
+      description: "Inlägg som har klassificerats som uttryck för lättnad med den valda metoden för känsloklassificering."
+    emotion_remorse:
+      title: "😔 Ånger"
+      description: "Inlägg som har klassificerats som uttryck för ånger med den valda metoden för känsloklassificering."
+    emotion_sadness:
+      title: "😭 Ledsenhet"
+      description: "Inlägg som har klassificerats som uttryck för ledsenhet med den valda metoden för känsloklassificering."
+    emotion_surprise:
+      title: "😲 Förvåning"
+      description: "Inlägg som har klassificerats som uttryck för förvåning med den valda metoden för känsloklassificering."
   discourse_ai:
+    ask_ai_reports:
+      no_model: "Konfigurera en standardmodell för AI innan du skapar rapporter."
+      no_asks: "Det finns inga frågor under den här perioden som matchar rapportinställningarna."
+      title: "Vad användarna frågar: %{start} – %{end}"
+      coverage: "Analyserade %{count} av de senaste %{total} frågorna under den här perioden. Frågor kan förekomma under flera ämnen."
+      ungrouped_name: "Frågor utan ämnesgrupp"
+      ungrouped_description: "Rapporten kunde inte koppla dessa frågor till något ämne."
+      no_insights: "Frågorna gav inte tillräckligt med underlag för att föreslå en viss uppföljning."
+      suggested_action: "Förslag på uppföljning: %{action}"
+      view_dashboard: "Utforska alla ämnen och frågor på adminpanelen"
+      disclaimer: "AI-genererade observationer beskriver vilka frågor som har ställts, inte hur bra eller hjälpsamma svaren är. Förslag på uppföljningar är sådant som kan undersökas, inte bekräftade brister. Samma fråga kan förekomma under flera ämnen."
+    ai_artifact:
+      share_version_conflict: "Den här länken publicerar redan en annan version. Läs in sidan igen och välj Uppdatera den länkade versionen för att byta version."
+      uploads_cannot_be_shared: "Det här artefaktet innehåller referenser till uppladdade filer som kan vara privata. Ta bort referenserna till filerna innan du publicerar en fristående länk."
+      errors:
+        max_keys_exceeded:
+          one: "Du kan bara ha %{count} nyckel i artefakten."
+          other: "Du kan bara ha %{count} nycklar i artefakten."
+      link: "Visa i ny flik"
+      copy_embed: "Kopiera inbäddningskod"
+      view_source: "Visa källkod"
+      view_changes: "Visa ändringar"
+      change_description: "Beskrivning av ändringen"
+      copied: "Kopierat till urklipp"
+    unknown_model: "okänd AI-modell"
+    multiple_models: "flera språkmodeller"
+    discourse_workflows:
+      ai_tool:
+        errors:
+          unavailable: "Det valda AI-verktyget är inte tillgängligt för körning i arbetsflödet."
+          invalid_arguments: "Argumenten för AI-verktyget är ogiltiga"
+          invalid_schema: "Verktyget returnerade ett argumentschema vars referenser inte kunde slås upp."
+          llm_not_found: "Den valda språkmodellen hittades inte."
+          failed: "AI-verktyget misslyckades."
+      ai_agent:
+        errors:
+          invalid_mode: "'%{mode}' är inte ett körningsläge som stöds för AI-agenter."
+          locked_default_llm_missing: "Agenten '%{agent}' är låst till sin standard-LLM, men ingen giltig standard-LLM är konfigurerad"
+          llm_not_found: "LLM-modellen med ID %{llm_model_id} hittades inte"
+          no_llm_configured: "Ingen LLM är konfigurerad för agenten '%{agent}'. Välj en LLM-modell eller konfigurera en standard-LLM för agenten eller webbplatsen."
+          uploads_not_sent: "Agenten '%{agent}' tog inte emot alla uppladdade filer"
+      classify:
+        errors:
+          decision_model_not_found: "Det gick inte att hitta beslutsmodellen med id %{id}"
+          classify_failed: "Beslutsmodellen '%{decision_model}' kunde inte ge något svar: %{error}"
+      uploads:
+        not_found: "Uppladdningen %{upload_id} hittades inte"
+        not_visible: "Användaren %{username} har inte åtkomst till uppladdningen %{upload_id}"
+        agent_cannot_see_images: "Uppladdningen %{upload_id} är en bild och agenten '%{agent}' har inaktiverat stöd för bildtolkning"
+        llm_cannot_see_images: "Uppladdningen %{upload_id} är en bild och språkmodellen '%{llm}' har inte stöd för bildtolkning"
+        llm_cannot_read_documents: "Uppladdningen %{upload_id} är ett dokument och språkmodellen '%{llm}' tar inte emot bilagor"
+        unsupported_image_format: "Uppladdningen %{upload_id} har ett bildformat som inte stöds (format som stöds: %{formats})"
+        skipped: "Uppladdningen %{upload_id} (%{filename}) skickades inte: %{message}"
     tools:
+      custom_name: "%{name} (anpassad)"
       presets:
+        browse_web_jina:
+          name: "Hämta webbsidor (jina.ai)"
+        exchange_rate:
+          name: "Växelkurs"
+        stock_quote:
+          name: "Aktiekurs (AlphaVantage)"
+        image_generation_category:
+          name: "Bildgenerering..."
         image_generation_custom:
           name: "Anpassad"
+        image_generation_openai:
+          name: "GPT Image 2.6 Flare"
+        image_generation_openai_sunburst:
+          name: "GPT Image 2.6 Sunburst"
+        image_generation_gemini:
+          name: "Nano Banana 2.1"
+        image_generation_gemini_pro:
+          name: "Nano Banana Pro"
+        image_generation_flux:
+          name: "FLUX 1.1 Pro"
+        image_generation_flux2:
+          name: "FLUX 2 Pro"
+        empty_tool:
+          name: "Börja med en tom mall..."
+      name:
+        characters: "får bara innehålla siffror, bokstäver och understreck"
+      secret_contracts:
+        invalid_payload: "Deklarationer av inloggningsuppgifter måste anges som en matris."
+        invalid_contract: "Deklarationen av inloggningsuppgifter på index %{index} är ogiltig."
+        alias_required: "Deklarationen av inloggningsuppgifter på index %{index} måste innehålla ett alias."
+        alias_too_long: "Aliaset `%{alias}` är för långt."
+        alias_invalid: "Aliaset `%{alias}` får bara innehålla siffror, bokstäver och understreck."
+        alias_not_unique: "Aliaset `%{alias}` förekommer flera gånger."
+      secret_bindings:
+        invalid_payload: "Kopplingar till inloggningsuppgifter måste anges som en matris."
+        secret_not_found: "Den valda inloggningsuppgiften finns inte."
+        alias_not_declared: "Aliaset `%{alias}` är inte deklarerat i det här verktyget."
+      secret_runtime:
+        alias_not_declared: "Aliaset `%{alias}` är inte deklarerat för det här verktyget."
+        missing_binding: "Aliaset `%{alias}` krävs men är inte kopplat."
+        missing_required_aliases: "Obligatoriska kopplingar till inloggningsuppgifter saknas för aliasen: %{aliases}."
+        secret_not_found: "Aliaset `%{alias}` är kopplat till en inloggningsuppgift som saknas."
+        unknown_error: "Det gick inte att hitta den begärda inloggningsuppgiften."
+    mcp_servers:
+      secret_not_found: "Den valda inloggningsuppgiften finns inte."
+      invalid_url_not_https: "måste vara en giltig HTTPS-adress"
+      invalid_url_not_reachable: "måste kunna slås upp till en offentligt tillgänglig adress"
+      oauth_client_id_required: "OAuth-klient-ID krävs för manuell klientregistrering."
+      errors:
+        invalid_response: "MCP-servern returnerade ett ogiltigt svar."
+        request_failed: "Begäran till MCP-servern misslyckades med status %{status}."
+        session_expired: "MCP-sessionen har upphört."
+        unsupported_protocol_version: "MCP-protokollversionen stöds inte: %{version}"
+        no_supported_version: "MCP-servern angav ingen protokollversion som stöds"
+        modern_request_rejected: "Begäran enligt den moderna MCP-protokollversionen avvisades"
+        invalid_discovery_response: "Ogiltigt svar från MCP-metoden server/discover"
+        missing_protocol_version: "MCP-protokollversion saknas i svaret från initialize"
+        tool_unavailable: "Definitionen av MCP-verktyget är inte tillgänglig: %{name}"
+        invalid_tool_schema: "Ogiltigt indataschema för MCP-verktyget"
+        invalid_header_annotation: "Ogiltig annotering för x-mcp-header"
+        unsupported_schema_reference: "Referensen till MCP-verktygets schema stöds inte"
+        invalid_header_value: "Ogiltigt värde i MCP-headern"
+        invalid_annotated_argument: "Ogiltigt annoterat argument för MCP-verktyget"
+        timeout: "Tidsgränsen för begäran till MCP-servern överskreds."
+        connection_failed: "Anslutningen till MCP-servern misslyckades. Om det var en skrivåtgärd bör du kontrollera om den slutfördes innan du försöker igen."
+        connection_blocked: "MCP-serverns adress leder till en privat eller på annat sätt otillåten nätverksadress."
+        dns_lookup_failed: "MCP-serverns värdnamn kunde inte slås upp."
+        reconnect_required: "En administratör måste återansluta MCP-servern."
+        too_many_tool_pages: "MCP-servern returnerade fler än %{max} sidor med verktyg."
+        tool_catalog_too_large: "MCP-serverns verktygskatalog överskred %{max} byte."
+        too_many_tools: "MCP-servern angav fler än %{max} verktyg."
+        repeated_tool_list_cursor: "MCP-servern upprepade en markör för sidindelning av verktygslistan."
+        failure_limit: "Upprepade MCP-fel har stoppat fler anrop under den här omgången. Förklara felet och vad som återstår att göra; hävda inte att arbetet lyckades och försök inte igen."
+        oauth_authorization_required: "OAuth-auktorisering krävs innan den här MCP-servern kan användas. Anslut den till %{issuer} i administratörsgränssnittet."
+        oauth_discovery_failed: "Det gick inte att hitta information om OAuth-auktorisering för den här MCP-servern."
+        oauth_discovery_failed_with_status: "Hämtningen av OAuth-metadata misslyckades med status %{status}."
+        oauth_not_configured: "OAuth är inte konfigurerat för den här MCP-servern."
+        oauth_refresh_token_missing: "Token för att förnya OAuth-anslutningen saknas. Anslut MCP-servern igen."
+        oauth_save_before_connect: "Spara MCP-servern innan du testar OAuth-anslutningen."
+        oauth_state_invalid: "Tillståndet i OAuth-auktoriseringen är ogiltigt eller har upphört att gälla. Starta anslutningen igen."
+        oauth_token_exchange_failed: "Utbytet av OAuth-token misslyckades med status %{status}."
+        oauth_https_required: "OAuth kräver att webbplatsen använder HTTPS."
+        oauth_callback_failed: "Anslutningen via OAuth misslyckades: %{message}"
+        oauth_refresh_token_required: "Auktoriseringsservern för OAuth returnerade ingen token för förnyelse. Ändra de avancerade OAuth-alternativen och anslut MCP-servern igen."
+        oauth_client_metadata_public_https_required: "Registrering med ett dokument som innehåller klientmetadata kräver en offentlig HTTPS-adress för webbplatsen. Aktuell URL till klientens metadata: %{url}"
+        oauth_registration_endpoint_missing: "Auktoriseringsservern för OAuth anger ingen registreringsslutpunkt."
+        oauth_manual_client_registration_required: "Auktoriseringsservern för OAuth %{issuer} stöder inte dynamisk klientregistrering. Byt MCP-servern till alternativet ”Manuella klientuppgifter” och ange ett registrerat OAuth-klient-ID."
+        oauth_client_secret_required: "Auktoriseringsservern för OAuth %{issuer} kräver klientautentisering vid slutpunkten för token (%{methods}). Konfigurera alternativet ”Manuella klientuppgifter” med en klienthemlighet."
+        oauth_token_endpoint_auth_method_unsupported: "Auktoriseringsservern för OAuth %{issuer} anger bara klientautentiseringsmetoder vid slutpunkten för token som inte stöds (%{methods}). Den här MCP-servern stöder för närvarande none, client_secret_basic och client_secret_post."
+        oauth_client_registration_failed: "Dynamisk klientregistrering misslyckades med status %{status}."
+        oauth_client_registration_failed_no_id: "Dynamisk klientregistrering lyckades, men inget client_id returnerades."
+      oauth_authorization_params_invalid: "OAuth-auktoriseringsparametrar måste vara ett JSON-objekt."
+      oauth_token_params_invalid: "OAuth-tokenparametrar måste vara ett JSON-objekt."
+    ai_helper:
+      errors:
+        completion_request_failed: "Något gick fel när förslagen skulle tas fram. Försök igen."
+        no_illustrator_agent: "Agenten Inläggsillustratören är inte konfigurerad. Kontrollera webbplatsinställningarna."
+        no_image_generation_tool: "Agenten Inläggsillustratören måste ha ett verktyg för bildgenerering kopplat till sig. Konfigurera ett sådant verktyg för agenten i administratörsgränssnittet."
+        no_image_generated: "Det gick inte att skapa en bild. Försök igen eller kontrollera verktygskonfigurationen."
+        llm_model_not_configured: "Ingen språkmodell är konfigurerad för bildgenerering. Ange en standardmodell för AI i webbplatsinställningarna."
+        unknown_error: "Ett oväntat fel uppstod när miniatyrbilderna skapades. Försök igen."
+      prompts:
+        translate: Översätt till %{language}
+        generate_titles: Föreslå ämnesrubrik
+        proofread: Korrekturläs text
+        markdown_table: Skapa en Markdown-tabell
+        custom_prompt: "Egen instruktion"
+        explain: "Förklara"
+        illustrate_post: "Illustrera inlägg"
+        replace_dates: "Lokala datum"
+      image_caption:
+        aria_description: "%{description} (Bildtext skapad av AI)"
+    image_caption:
+      configuration:
+        agent_missing: "Välj en befintlig agent för AI-bildtexter."
+        agent_vision_disabled: "Bilduppladdningar måste vara aktiverade för AI-bildtextagenten."
+        llm_missing: "AI-bildtextagenten måste använda en LLM."
+        llm_vision_disabled: "AI-bildtextagenten måste använda en LLM som kan ta emot bilder."
+    ask_ai:
+      external_sources:
+        invalid_output: "Ask AI:s externa källor måste returnera en lista med resultat."
+        invalid_result: "Resultat %{position} måste innehålla ett title-fält och ett url-fält med en webbadress av typen http(s)."
+      configuration:
+        agent_missing: "Välj en befintlig agent för följdfrågor i Ask AI."
+        agent_disabled: "Ask AI-agenten för följdfrågor måste vara aktiverad."
+        personal_messages_disabled: "Ask AI-agenten för följdfrågor måste tillåta privata meddelanden."
+        allowed_groups_missing: "Ask AI-agenten för följdfrågor måste tillåta minst en grupp."
+    discover:
+      configuration:
+        cannot_enable: "Funktionen Discover är föråldrad och kan inte aktiveras igen när den har inaktiverats. Aktivera Ask AI i stället."
+    post_image_captions:
+      errors:
+        description_blank: "Bildtexten får inte vara tom."
+        description_too_long:
+          one: "Bildtexten får innehålla högst %{count} tecken."
+          other: "Bildtexten får innehålla högst %{count} tecken."
+    share_ai:
+      read_more: "Visa hela konversationen"
+      onebox_title: "AI-konversation med %{llm_name}"
+      formatted_excerpt: "AI-konversation med %{llm_name}:\n %{excerpt}"
+      title: "%{title} - AI-konversation - %{site_name}"
+      errors:
+        not_allowed: "Du har inte behörighet att dela ämnet"
+        other_people_in_pm: "Personliga meddelanden med andra människor kan inte delas offentligt"
+        other_content_in_pm: "Personliga meddelanden med inlägg från andra personer kan inte delas offentligt"
+        failed_to_share: "Det gick inte att dela konversationen"
+        conversation_deleted: "Delningslänken till konversationen har tagits bort"
+    dsa_classification:
+      suggestion_failed: "AI kunde inte föreslå någon klassificering. Välj en klassificering själv eller försök igen."
+      credit_limit_exceeded: "AI har använt alla dagens krediter för klassificeringsförslag. Välj en klassificering själv."
+    spam_detection:
+      flag_reason: "Markerat som skräppost av <a href='%{url}'>Discourse AI</a>"
+      silence_reason: "Användaren har tystats automatiskt av <a href='%{url}'>Discourse AI</a>"
+      invalid_error_type: "Ogiltig feltyp angiven"
+      unexpected: "Ett oväntat fel uppstod"
+      bot_user_update_failed: "Det gick inte att uppdatera botanvändaren som skannar efter skräppost"
+      configuration_missing: "Konfigurationen för AI-baserad skräppostidentifiering saknas. Lägg till en konfiguration under Administratör > Insticksmoduler > Discourse AI > Skräppost innan du aktiverar funktionen."
+      logging_subject: "Skräppostidentifiering"
+      model_missing: "Välj en LLM eller beslutsmodell för skräppostidentifiering."
+      decision_reason: "Beslutsmodellen bedömde sannolikheten för att det här inlägget är skräppost till %{probability}%."
+      decision_refused: "Beslutsmodellen svarade inte, så inlägget markerades inte."
     ai_bot:
+      sources:
+        historical: "Discourse AI"
+        spam_detection: "Skräppostidentifiering"
+        plugin_disabled: "Discourse AI-insticksmodulen är inaktiverad"
+      search_discourse_navigation:
+        not_allowed: "Du får inte söka efter administrationssidor."
+        invalid_query: "Ange en sökfråga på mellan 1 och %{max} tecken."
       navigation:
+        settings:
+          title: "Webbplatsinställningar"
+          description: "Sök bland och ändra webbplatsens alla konfigurationsinställningar."
         users:
           title: "Användare"
+          description: "Hitta och hantera användarkonton och behörigheter."
         groups:
           title: "Grupper"
+          description: "Hantera grupper och gruppmedlemskap."
         review:
           title: "Granskningskö"
+          description: "Granska flaggade inlägg och godkänn väntande användare och innehåll."
+        invites:
+          title: "Skapa en inbjudan"
+          description: "Bjud in personer till den här gemenskapen."
         categories:
           title: "Kategorier"
+          description: "Bläddra bland, skapa och hantera diskussionskategorier."
         tags:
           title: "Taggar"
+          description: "Bläddra bland och hantera ämnestaggar."
         themes:
           title: "Teman"
+          description: "Installera och anpassa teman för att ändra webbplatsens utseende och formgivning."
+        authentication:
+          title: "Inloggning och autentisering"
+          description: "Konfigurera inloggning, registrering, autentisering och enkel inloggning."
         backups:
           title: "Säkerhetskopior"
+          description: "Skapa, hämta och återställ säkerhetskopior av webbplatsen."
+      ai_users: "AI-botkonton"
+      ai_users_bio: "Automatisk grupp för konton som tillhör AI-botar"
+      errors:
+        agent_required: "Välj en AI-agent innan du skickar meddelandet"
+        agent_recipient_mismatch: "Mottagaren av konversationen stämmer inte överens med den valda AI-agenten"
+        agent_unavailable: "Den valda AI-agenten är inte längre tillgänglig"
+        ambiguous_agent: "Mottagaren av konversationen motsvarar fler än en AI-agent"
+        ambiguous_model: "Välj en språkmodell för att fortsätta den här konversationen"
+        bot_disabled: "Konversationer med AI-boten är inaktiverade"
+        bot_not_allowed: "Du har inte behörighet att använda konversationer med AI-boten"
+        cannot_send_pm_to_agent: "Du kan inte skicka privata meddelanden till den här AI-agenten"
+        cannot_send_pm_to_model: "Språkmodeller kan inte vara mottagare av personliga meddelanden. Välj en AI-agent som mottagare i stället."
+        invalid_agent_id: "Den angivna AI-agenten finns inte eller så saknar du åtkomst till den"
+        invalid_agent_modality: "Den valda AI-agenten kan inte användas i den här konversationen"
+        invalid_model_id: "Det angivna ID:t för AI-modellen är ogiltigt"
+        model_conflicts_with_agent: "Den här AI-agenten är låst till en annan språkmodell"
+        model_not_selectable: "Den valda AI-modellen är inte tillgänglig"
+        model_recipient_api_retired: "Språkmodeller har inte längre användarnamn. Ange en AI-agent som mottagare av konversationen i stället."
+        model_unavailable: "Den valda AI-modellen är inte längre tillgänglig"
+        no_model_available: "Ingen språkmodell är konfigurerad för den här AI-agenten"
+        no_user_for_agent: "Den valda AI-agenten saknar ett användarkonto att skicka svar från"
+        target_unavailable: "Du kan inte längre svara i den här konversationen"
+      reply_error: "Det verkar som att ett oväntat fel uppstod när svaret skulle skrivas.\n\n[details='Felinformation']\n%{details}\n[/details]"
+      context_preparation_error: "Jag kunde inte förbereda den här konversationen på ett säkert sätt utan att historiken gick förlorad (%{reason}). Försök igen. Om problemet kvarstår kan du starta en ny konversation med den kontext som behövs, göra din senaste begäran kortare eller minska mängden utdata från verktyget, eller använda en språkmodell med ett större kontextfönster."
+      default_pm_prefix: "[Namnlöst privatmeddelande från AI-bot]"
+      thinking: "Tänker"
+      tool_pending_approval: "Åtgärden kräver godkännande:"
+      spawn_agent:
+        description: "Skicka en fristående instruktion till en av de tillåtna agenterna och returnera svaret"
+        prompt_description: "Den fullständiga instruktionen som skickas till den valda agenten och visas i avsnittet med tankegången"
+        summary: "Rådfrågar %{agent}"
+        failed: "Det gick inte att slutföra den delegerade uppgiften."
+        unknown_agent: "underagent"
       read_post:
         unknown_post: "inlägg"
+      tool_errors:
+        invocation_limit_reached: "Verktyget har nått sin inställda anropsgräns. Använd de belägg som redan har samlats in."
+      subagent_errors:
+        invalid_agent: "Den begärda underagenten är ogiltig."
+        invalid_prompt: "Instruktion för underagenten krävs."
+        prompt_too_long: "Instruktionen för underagenten är för lång."
+        missing_user: "Det måste finnas en användare bakom begäran för att delegera uppgiften."
+        depth_limit: "Det maximala delegeringsdjupet har nåtts."
+        unavailable_parent: "Den överordnade agenten är inte längre tillgänglig."
+        agent_not_allowed: "Den begärda underagenten får inte användas."
+        unavailable_agent: "Den begärda underagenten är inte tillgänglig eller åtkomlig."
+        missing_model: "Den begärda underagenten saknar en tillgänglig språkmodell."
+        completion_limit: "Gränsen för antalet slutförda delegeringar har nåtts."
+        token_limit: "Den gemensamma arbetsbudgeten för omgången eller deluppgiftens tilldelade budget har nåtts."
+        cancelled: "Den delegerade uppgiften avbröts."
+        execution_failed: "Den delegerade uppgiften misslyckades."
+        approval_unavailable: "Verktyg som kräver godkännande är inte tillgängliga vid delegering."
       chat_tool_approval:
+        enable_mcp_theme_access_title: "Låt AI-appar skapa och redigera teman"
+        enable_mcp_theme_access_details: "Appar som du ansluter till %{mcp_url}, till exempel Claude eller ChatGPT, får skapa och redigera teman, inklusive JavaScript-koden i temana, med behörigheterna från administratörskontot som anslöt dem. Ändringarna börjar gälla direkt och behöver inte godkännas, till skillnad från Adminassistentens ändringar. Appar som du redan har anslutit ber dig godkänna den nya åtkomsten. Du kan stänga av temaverktygen igen under [MCP-funktioner](%{settings_url})."
+        enable_mcp_theme_access_question: "Vill du låta AI-appar skapa teman?"
+        create_tag_title: "Skapa tagg: %{name}"
+        create_tag_question: "Vill du skapa den här taggen?"
+        create_category_title: "Skapa kategori: %{name}"
+        create_category_question: "Vill du skapa den här kategorin?"
+        save_appearance_title:
+          palettes: "Spara färgpaletter: %{name}"
+          existing_palettes: "Använd färgpaletter: %{name}"
+          theme: "Spara tema: %{name}"
+        save_appearance_details:
+          palettes: "Sparar de här färgerna utan att ändra webbplatsen, så att du kan förhandsgranska dem först."
+          existing_palettes: "Sparar valet av de här befintliga färgpaletterna utan att ändra webbplatsen, så att du kan förhandsgranska dem först."
+          theme: "Sparar ett nytt tema baserat på Foundation, Discourse-kärnans standardutformning, utan att göra det till standardtema, så att du kan förhandsgranska det först."
+        save_appearance_question: "Vill du spara det här?"
+        activate_appearance_title: "Aktivera för alla: %{name}"
+        activate_appearance_details: "Alla ser ändringen så snart du godkänner den. [Förhandsgranska den först](%{preview_url}). Du kan återställa ändringen senare."
+        activate_appearance_question: "Vill du aktivera ändringen för alla?"
+        revert_appearance_title: "Ångra ändring: %{name}"
+        revert_appearance_details: "Återställer webbplatsens utseende till hur det var innan %{name} aktiverades för alla."
+        revert_appearance_question: "Vill du återställa det tidigare utseendet?"
+        install_theme_title: "Installera tema: %{name}"
+        install_theme_details: "%{description} Installerar det från %{remote_url}, som underhålls av Discourse, utan att göra det till standardtema, så att du kan förhandsgranska det först. Temat kör sin egen kod och har egen layout och egna färgpaletter."
+        install_theme_question: "Vill du installera det här temat?"
+        use_theme_title: "Använd tema: %{name}"
+        use_theme_details: "Temat %{name} är redan installerat på webbplatsen. Det sparas som en ändring som du kan förhandsgranska och senare göra till standardtema, utan att webbplatsen ändras nu."
+        use_theme_question: "Vill du använda det här temat?"
+        topic_status_label: "Ändrar status:"
+        topic_visibility_label: "Ändrar synlighet:"
+        topic_solution_label: "Ändrar accepterad lösning:"
         topic_states:
           open: "Öppen"
           closed: "Stängd"
           active: "Aktiv"
-          deleted: "Raderade"
+          deleted: "Borttaget"
+          listed: "Listad"
+          unlisted: "Olistad"
+        no_solution: "Ingen lösning"
         solution_post: "Inlägg nr %{number}"
+        mark_solution_question: "Vill du markera %{post} som lösning?"
+        unmark_solution_question: "Vill du avmarkera %{post} som lösning?"
+        silence_title: "Tysta användaren: @%{username}"
+        silence_question: "Vill du tysta den här användaren?"
+        suspend_title: "Stäng av användaren: @%{username}"
         duration_label: "Varaktighet:"
         user_duration:
           one: "%{count} dag"
           other: "%{count} dagar"
+        suspend_question: "Vill du stänga av den här användaren?"
+        user_message: "Meddelande till användaren"
+        post_states:
+          locked: "Låst"
+          unlocked: "Olåst"
+        posts_destination_label: "Ändrar destination:"
         posts_label: "Inlägg"
         category_label: "Kategori"
+        post_title: "Ändrar inlägg: %{post}"
+        post_reference: "%{topic} · inlägg nr %{number}"
+        post_content_label: "Ändrar innehåll:"
+        post_topic_title_label: "Ändrar ämnets rubrik:"
+        topic_title: "Ändrar ämne: %{topic}"
+        topic_category_label: "Ändrar kategori:"
+        topic_tags_label: "Ändrar taggar:"
+        no_tags: "Inga taggar"
+        tag_title: "Ändrar tagg: %{tag}"
+        setting_title: "Ändrar webbplatsinställning: %{setting}"
+        setting_change_label: "Ändrar värde:"
+        category_title: "Ändrar kategori: %{category}"
+        category_change_label:
+          name: "Ändrar namn:"
+          description: "Ändrar beskrivning:"
+          color: "Ändrar färg:"
+          text_color: "Ändrar textfärg:"
+        category_summary: "Ändrar kategorin: %{fields}"
         category_fields:
           name: "namn"
           description: "beskrivning"
           color: "färg"
+          text_color: "textfärg"
         approve_label: "Ja"
         reject_label: "Nej"
+        question: "Vill du genomföra den här ändringen?"
+        category_question: "Vill du genomföra den här ändringen i %{category}?"
+        category_change: "Ändrar `%{field}` från %{before} → %{after}"
+        category_group_access_label: "%{group}:"
         category_access_levels:
-          readonly: "Se"
+          full: "Skapa, svara, se"
+          create_post: "Svara, se"
+          readonly: "Visa"
+          none: "Ingen åtkomst"
+        category_group_access_change: "Ändrar `%{group}` från %{before} → %{after}"
+        category_permissions_question: "Vill du ändra vilka som får åtkomst till den här kategorin?"
+        category_make_private_question: "Vill du göra den här kategorin privat?"
+        category_becomes_private: "Kategorin blir privat. Endast de angivna grupperna och administratörerna kan se den."
+        delete_category_title: "Ta bort kategori: %{category}"
+        delete_category_details: "Den här tomma kategorin tas bort permanent. Det går inte att ångra."
+        delete_category_question: "Vill du ta bort den här kategorin?"
+        empty_value: "Tomt"
+        approved: "Godkänd av @%{username}."
+        rejected: "Avböjd av @%{username}."
+        failed: "Åtgärden kunde inte slutföras: %{error}"
+        unexpected_error: "ett oväntat fel inträffade"
+        details_shortened: "Detaljerna har kortats ned så att de får plats i chatten."
+      agents:
+        forced_default_llm_required: "Välj en standardmodell för AI innan du kräver att agenten alltid använder den."
+        bot_user_unsupported: "Den här agenten används internt av en funktion och kan inte ha ett botkonto"
+        cannot_delete_system_agent: "Systemagenter kan inte tas bort; inaktivera dem i stället"
+        cannot_edit_system_agent: "Systemagenter kan bara döpas om; verktyg och systeminstruktion får inte ändras. Inaktivera agenten och skapa en kopia i stället"
+        cannot_have_duplicate_tools: "Samma verktyg kan inte läggas till flera gånger"
+        native_tool_requires_forced_llm: "Leverantörens inbyggda verktyg kräver att ”Använd alltid standardmodellen” är aktiverat för en standard-LLM"
+        native_tool_unsupported_by_llm: "Den valda standard-LLM-modellen stöder inte ett av de aktiverade verktygen som är inbyggda i leverantören"
+        invalid_subagent_ids: "Underagenternas ID:n måste anges i en lista med heltal"
+        too_many_subagents: "En agent får ha högst %{max} underagenter"
+        too_many_rag_document_sources: "En agent får ha högst %{max} URL-källor"
+        subagent_self: "En agent kan inte välja sig själv som underagent"
+        subagents_not_found: "ID:n för de valda underagenterna finns inte: %{ids}"
+        subagent_tool_collision: "En agent med underagenter kan inte konfigurera ett verktyg med namnet spawn_agent"
+        admin_dashboard_highlights:
+          name: "Höjdpunkter på administratörspanelen"
+          description: "Skriver en kort översikt högst upp på administratörspanelen som förklarar vad som har ändrats och vad som behöver uppmärksammas under perioden"
+        github_helper:
+          name: "GitHub-hjälpen"
+          description: "AI-bot som hjälper till med frågor och uppgifter som rör GitHub"
+        general:
+          name: Forumhjälpen
+          description: "AI-bot för många olika uppgifter"
+        artist:
+          name: Konstnär
+          description: "AI-bot som skapar bilder"
+        designer:
+          name: Bildskapare
+          description: "AI-bot som skapar och redigerar bilder"
+        forum_researcher:
+          name: Forumutforskaren
+          description: "AI-bot för grundlig informationssökning i forumet"
+        sql_helper:
+          name: SQL-hjälpen
+          description: "AI-bot som hjälper till att skriva SQL-frågor på den här Discourse-webbplatsen"
+        settings_explorer:
+          name: Inställningshjälpen
+          description: "AI-bot som hjälper till att hitta och förstå Discourse-webbplatsens inställningar"
+        researcher:
+          name: Webbundersökaren
+          description: "AI-bot med åtkomst till Google som både kan söka på webben och läsa webbsidor"
+        creative:
+          name: Kreatören
+          description: "AI-bot utan externa integreringar för kreativa uppgifter"
+        dall_e3:
+          name: "DALL-E 3"
+          description: "AI-bot som är specialiserad på att skapa bilder med DALL-E 3"
+        discourse_helper:
+          name: "Discourse-hjälpen"
+          description: "AI-bot som är specialiserad på att hjälpa till med uppgifter som rör Discourse"
+        discourse_admin_assistant:
+          name: "Discourse Adminassistent"
+          description: "AI-bot som besvarar frågor om Discourse och hjälper administratörer att hantera webbplatsinställningar"
+        web_artifact_creator:
+          name: "Webbartifaktskaparen"
+          description: "AI-bot som är specialiserad på att skapa interaktiva webbartifakter"
+        summarizer:
+          name: "Sammanfattaren"
+          description: "Standardagenten för AI-sammanfattningar"
+        short_summarizer:
+          name: "Sammanfattaren (kort)"
+          description: "Standardagenten för korta AI-sammanfattningar av ämnen i ämneslistor"
+        concept_finder:
+          name: "Begreppssökaren"
+          description: "AI-bot som är specialiserad på att hitta begrepp och teman i innehåll"
+        concept_matcher:
+          name: "Begreppsmatcharen"
+          description: "AI-bot som är specialiserad på att matcha innehåll mot befintliga begrepp"
+        concept_deduplicator:
+          name: "Dubblettrensaren"
+          description: "AI-bot som är specialiserad på att slå ihop dubblerade begrepp"
+        custom_prompt:
+          name: "Egen instruktion"
+          description: "Standardagenten för AI-hjälpens funktion för egna instruktioner"
+        smart_dates:
+          name: "Smarta datum"
+          description: "Standardagenten för AI-hjälpens funktion för smarta datum"
+        markdown_table_generator:
+          name: "Markdown-tabellgeneratorn"
+          description: "Standardagenten för AI-hjälpens funktion för att skapa Markdown-tabeller"
+        post_illustrator:
+          name: "Inläggsillustratören"
+          description: "Skapar bilder som illustrerar inlägg med tillgängliga verktyg för bildgenerering"
+        proofreader:
+          name: "Korrekturläsaren"
+          description: "Standardagenten för AI-hjälpens funktion för att korrekturläsa text"
+        titles_generator:
+          name: "Titelgeneratorn"
+          description: "Standardagenten för AI-hjälpens funktion för att föreslå ämnesrubriker"
+        tutor:
+          name: "Handledaren"
+          description: "Standardagenten för AI-hjälpens funktion för att förklara markerad text"
+        translator:
+          name: "Översättaren"
+          description: "Standardagenten för AI-hjälpens översättningsfunktion"
+        image_captioner:
+          name: "Bildtexter"
+          description: "Standardagent för AI-bildtextfunktionen"
+        locale_detector:
+          name: "Språkvariantidentifieraren"
+          description: "Används i översättningsfunktionen för att avgöra språkvarianten i text (inlägg, rubriker med mera)"
+        post_raw_translator:
+          name: "Inläggsöversättaren"
+          description: "Används i översättningsfunktionen för att översätta inlägg med Discourse Markdown"
+        topic_title_translator:
+          name: "Ämnesrubriksöversättaren"
+          description: "Används i översättningsfunktionen för att översätta ämnesrubriker"
+        short_text_translator:
+          name: "Översättaren för korta texter"
+          description: "Används i översättningsfunktionen som allmän textöversättare för korta texter, till exempel kategorinamn och taggar"
+        spam_detector:
+          name: "Skräppostdetektorn"
+          description: "Standardagenten för skräppostidentifiering"
+        content_creator:
+          name: "Dokumentskaparen"
+          description: "Standardagenten för HyDE-sökning"
+        report_runner:
+          name: "Rapportagenten"
+          description: "Standardagenten som används i automatiseringsskriptet för rapporter"
+        discover:
+          name: "Upptäckter"
+          description: "Standardagenten för funktionen Upptäckter (kompletterande sökning)"
+        ask_ai_reporter:
+          name: "Ask AI Reporter"
+          description: "Grupperar användarnas frågor i ämnen för rapporter på Ask AI:s adminpanel."
+        ask_ai_synthesis:
+          name: "Ask AI Synthesis"
+          description: "Väljer källor och förbereder svaret som visas av Ask AI"
+        ask_ai_query_rewriter:
+          name: "Ask AI:s agent för att omformulera sökfrågor"
+          description: "Tar fram nyckelordsbaserade och semantiska sökfrågor för Ask AI"
+        chat_thread_titler:
+          name: "Titelgeneratorn för chattkonversationer"
+          description: "Standardagenten för automatisk rubriksättning av chattkonversationer"
+        sentiment_classifier:
+          name: "Sentimentklassificeraren"
+          description: "Standardagenten för sentimentklassificering"
+        emotion_classifier:
+          name: "Känsloklassificeraren"
+          description: "Standardagenten för känsloklassificering"
+      topic_not_found: "Sammanfattningen är inte tillgänglig eftersom ämnet inte hittades!"
+      summarizing: "Sammanfattar ämnet"
+      searching: "Söker efter: '%{query}'"
+      tool_options:
+        researcher:
+          researcher_llm:
+            name: "LLM"
+            description: "Språkmodell för informationssökning (standard är agentens nuvarande språkmodell)"
+          max_tokens_per_batch:
+            name: "Maximalt antal token per batch"
+            description: "Maximalt antal token att använda för varje batch i undersökningen"
+          max_tokens_per_post:
+            name: "Maximalt antal token per inlägg"
+            description: "Maximalt antal token att använda för varje inlägg i undersökningen"
+          max_results:
+            name: "Maximalt antal resultat"
+            description: "Maximalt antal resultat som ska ingå i ett filter"
+          include_private:
+            name: "Ta med privata ämnen"
+            description: "Ta med privata ämnen i filtren"
+        create_artifact:
+          creator_llm:
+            name: "LLM"
+            description: "Språkmodell som ska användas när en artefakt skapas"
+        update_artifact:
+          editor_llm:
+            name: "LLM"
+            description: "Språkmodell som ska användas när en artefakt redigeras"
+          update_algorithm:
+            name: "Uppdateringsalgoritm"
+            description: "Be LLM att ersätta allt eller använda diff för att uppdatera"
+          do_not_echo_artifact:
+            name: "Skicka inte artefakten igen"
+            description: "Det begränsar kostnaderna, men försämrar resultatet av artefaktuppdateringar"
+        google:
+          base_query:
+            name: "Sökfråga att lägga till"
+            description: "Sökfråga som används som tillägg. Exempel: 'site:example.com' tar bara med resultat från example.com, och before:2022-01-01 tar bara med resultat från 2021 och tidigare. Den här texten läggs till före sökfrågan."
+        read:
+          read_private:
+            name: "Läs privata ämnen"
+            description: "Tillåt åtkomst till alla ämnen som användaren kan se (som standard tas bara offentliga ämnen med)"
+        read_post:
+          read_private:
+            name: "Läs privata inlägg"
+            description: "Ge åtkomst till inlägg som användaren kan se (som standard ingår bara offentliga inlägg)"
+          max_invocations:
+            name: "Högsta antal anrop"
+            description: "Högsta antal gånger verktyget får köras under en och samma körning. Lämna tomt för obegränsat antal"
+        search:
+          search_private:
+            name: "Sök i privata ämnen"
+            description: "Ta med alla ämnen som användaren har åtkomst till i sökresultaten (som standard tas bara offentliga ämnen med)"
+          max_results:
+            name: "Maximalt antal resultat"
+            description: "Maximalt antal resultat som ska ingå i sökningen – om fältet lämnas tomt används standardreglerna och antalet anpassas efter modellen. Högsta värdet är 100."
+          base_query:
+            name: "Sökfråga att lägga till"
+            description: "Sökfråga som används som grund. Exempel: '#urgent' läggs till före sökfrågan och begränsar sökningen till ämnen i kategorin eller med taggen urgent."
+          max_invocations:
+            name: "Högsta antal anrop"
+            description: "Högsta antal gånger verktyget får köras under en och samma körning. Lämna tomt för obegränsat antal"
+          ignore_user_filter:
+            name: "Ignorera användarfiltret"
+            description: "Ignorera användarnamn som modellen anger, så att sökningen kan hitta innehåll som tillskrivits fel person"
+          absolute_urls:
+            name: "Absoluta webbadresser"
+            description: "Returnera fullständiga källadresser i stället för relativa sökvägar i forumet"
+        flag_post:
+          flag_type:
+            name: "Typ av flagga"
+            description: "Anger om inlägget ska granskas, döljas, tas bort eller hanteras som skräppost."
+      native_tools:
+        web_search:
+          name: "Webbsökning (leverantörsinbyggd)"
+          help: "Låter modellen söka på webben med leverantörens inbyggda sökfunktion när agenten är låst till en LLM som stöds."
+        web_fetch:
+          name: "Webbhämtning (leverantörsinbyggd)"
+          help: "Låter modellen öppna och läsa webbsidor med leverantörens inbyggda webbfunktion när agenten är låst till en LLM som stöds."
+        google_maps:
+          name: "Google Maps (leverantörsinbyggt)"
+          help: "Låter modellen använda aktuella data om platser och positioner från Google Maps när agenten är låst till en Gemini-LLM som stöds."
+        code_execution:
+          name: "Kodkörning (leverantörsinbyggd)"
+          help: "Låter modellen skriva och köra Python-kod i leverantörens sandlåda när agenten är låst till en Gemini-LLM som stöds."
       tool_summary:
+        theme_app_handoff: "Undersöker hur man skapar teman med en AI-app"
+        install_popular_theme: "Installera tema"
+        enable_mcp_theme_access: "Låt AI-appar skapa och redigera teman"
+        load_discourse_website_page: "Hämtar en sida från Discourse-webbplatsen"
+        read_artifact: "Läser en webbartefakt"
+        search_uploaded_documents: "Sök i uppladdade dokument"
+        view_image: "Undersök bild"
+        update_artifact: "Uppdaterar en webbartefakt"
+        create_artifact: "Skapar webbartefakt"
+        web_browser: "Surfar på webben"
+        github_search_files: "Söker efter filer på GitHub"
+        github_search_code: "Söker efter kod på GitHub"
+        github_file_content: "GitHub-filinnehåll"
+        github_diff: "GitHub-diff"
+        random_picker: "Slumpgenerator"
+        categories: "Visar kategorier"
+        find_category: "Hitta kategori"
+        users: "Lista användare"
+        flag_post: "Flagga inlägg"
+        close_topic: "Stäng ämne"
         suspend_user: "Stäng av användare"
         silence_user: "Tysta användare"
+        unlist_topic: "Ta bort ämnet från listorna"
+        lock_post: "Lås inlägg"
+        delete_topic: "Radera ämne"
+        edit_post: "Redigera inlägg"
+        change_topic_tags: "Redigera ämnestaggar"
+        create_tag: "Skapa tagg"
+        edit_tag: "Redigera tagg"
+        create_category: "Skapa kategori"
+        edit_category: "Redigera kategori"
+        set_category_permissions: "Ställ in kategoribehörigheter"
+        delete_category: "Ta bort kategori"
+        change_topic_category: "Ändra ämneskategori"
+        set_topic_timer: "Ställ in ämnestimer"
+        set_slow_mode: "Ställ in långsamt läge"
+        move_posts: "Flytta inlägg"
+        grant_badge: "Tilldela utmärkelse"
+        list_reviewables: "Granskningskön"
+        perform_reviewable_action: "Åtgärd i granskningskön"
+        add_reviewable_note: "Lägg till anteckning i granskningskön"
+        assign: "Tilldela ämne"
+        mark_as_solved: "Ändra lösningsstatus"
         search: "Sök"
+        tags: "Visar taggar"
         time: "Tid"
         summarize: "Sammanfatta"
+        set_topic_summary: "Ange ämnessammanfattning"
+        image: "Skapar bild"
+        google: "Söker på Google"
+        read: "Läser ämne"
+        read_post: "Läs inlägg"
+        setting_context: "Hämtar kontext för webbplatsinställning"
+        schema: "Hämtar databasschema"
+        search_settings: "Söker bland webbplatsinställningar"
+        search_discourse_navigation: "Söker i webbplatsens navigation"
+        read_site_setting: "Läs webbplatsinställning"
+        list_upcoming_changes: "Visa kommande ändringar"
+        change_site_setting: "Ändra webbplatsinställning"
+        generate_appearance_change: "Skapar färgpaletter"
+        save_appearance_change: "Spara ändring av utseendet"
+        activate_appearance_change: "Aktivera ändring av utseendet för alla"
+        revert_appearance_change: "Återställ föregående utseende"
+        list_appearance_changes: "Visa utseendeändringar"
+        dall_e: "Skapar bild"
+        search_meta_discourse: "Söker på Meta Discourse"
+        javascript_evaluator: "Kör JavaScript"
+        create_image: "Skapar bild"
+        edit_image: "Redigerar bild"
+        researcher: "Undersöker"
+        researcher_dry_run: "Förbereder undersökningen"
       tool_help:
+        theme_app_handoff: "Förklara hur AI-appar kan skapa och ändra teman via MCP-servern"
+        install_popular_theme: "Installera ett färdigt tema från Discourse utan att göra det till standardtema"
+        enable_mcp_theme_access: "Låt AI-appar skapa och redigera teman via MCP-servern"
+        load_discourse_website_page: "Hämta en namngiven sida från Discourse-webbplatsen"
+        read_artifact: "Läs en webbartefakt med AI-boten"
+        search_uploaded_documents: "Sök i dokument som laddats upp till den här agenten"
+        view_image: "Undersök en bild som är tillgänglig i den här uppgiften"
+        update_artifact: "Uppdatera en webbartefakt med AI-boten"
+        create_artifact: "Skapa en webbartefakt med AI-boten"
+        web_browser: "Öppna en webbsida med AI-boten"
+        github_search_code: "Sök efter kod i ett GitHub-kodförråd"
+        github_search_files: "Sök efter filer i ett GitHub-kodförråd"
+        github_file_content: "Hämta innehåll från filer i ett GitHub-kodförråd"
+        github_diff: "Hämta en diff för en GitHub-pull-begäran eller incheckning"
+        random_picker: "Välj ett slumpmässigt tal eller ett slumpmässigt objekt från en lista"
+        categories: "Visa alla offentliga kategorier på forumet"
+        find_category: "Sök efter en kategori med namn, även privata kategorier, och visa dess behörigheter"
+        users: "Lista användare på forumet"
+        flag_post: "Flagga det aktuella inlägget för moderatorgranskning"
+        close_topic: "Stäng eller öppna ett ämne"
+        suspend_user: "Stäng av (bannlys) en användare så att hen inte kan logga in eller skriva inlägg"
+        silence_user: "Tysta en användare så att hen inte kan skriva inlägg men fortfarande kan läsa"
+        unlist_topic: "Ta bort ett ämne från eller lägg till det i ämneslistorna"
+        lock_post: "Lås eller lås upp ett inlägg"
         delete_topic: "Ta bort ett ämne"
+        edit_post: "Redigera innehållet i ett inlägg"
+        change_topic_tags: "Redigera taggarna för ett ämne"
+        create_tag: "Skapa en ny tagg"
+        edit_tag: "Byt namn på en tagg eller ändra dess beskrivning"
         create_category: "Skapa en ny kategori"
+        edit_category: "Ändra namn, beskrivning eller färger för en befintlig kategori"
+        set_category_permissions: "Ändra vilka grupper som får se kategorin, svara i dess ämnen eller skapa nya ämnen där"
+        delete_category: "Ta bort en tom kategori"
+        change_topic_category: "Flytta ett ämne till en annan kategori"
+        set_topic_timer: "Ställ in en timer för att stänga, öppna, radera eller flytta upp ämnet"
+        set_slow_mode: "Aktivera eller inaktivera långsamt läge för ett ämne"
+        move_posts: "Flytta inlägg till ett nytt eller befintligt ämne"
+        grant_badge: "Tilldela en användare en utmärkelse"
+        list_reviewables: "Visa väntande objekt i granskningskön, med valfri filtrering"
+        perform_reviewable_action: "Utför en åtgärd på ett objekt i granskningskön"
+        add_reviewable_note: "Lägg till en anteckning i ett granskningsärende"
+        assign: "Tilldela ett ämne till en användare eller grupp eller ta bort tilldelningen"
+        mark_as_solved: "Markera eller avmarkera ett inlägg som lösning"
+        search: "Sök bland alla offentliga ämnen på forumet"
+        tags: "Visa alla taggar på forumet"
+        time: "Ta reda på tiden i olika tidszoner"
+        summary: "Sammanfatta ett ämne"
+        set_topic_summary: "Ange ämnets slutliga korta sammanfattning"
+        image: "Skapa en bild med Stable Diffusion"
+        create_image: "Skapa en bild med OpenAI:s GPT-bildmodell"
+        edit_image: "Redigera en bild med OpenAI:s GPT-bildmodell"
+        google: "Sök på Google med en sökfråga"
+        read: "Läs ett offentligt ämne på forumet"
+        read_post: "Läs ett enskilt inlägg på forumet"
+        setting_context: "Hämta kontext för en webbplatsinställning"
+        schema: "Hämta databasschemat"
+        search_settings: "Sök bland webbplatsinställningar"
+        search_discourse_navigation: "Hitta kontrollerade länkar till tillgängliga sidor på webbplatsen"
+        read_site_setting: "Läs det aktuella värdet för en webbplatsinställning"
+        list_upcoming_changes: "Lista tillgängliga kommande ändringar och deras införandestatus"
+        change_site_setting: "Ändra värdet för en webbplatsinställning"
+        generate_appearance_change: "Skapa tydliga färgpaletter och välj teckensnitt utifrån varumärkesfärger eller en webbplats"
+        save_appearance_change: "Spara färgpaletter eller ett nytt tema utan att publicera dem"
+        activate_appearance_change: "Gör sparade färgpaletter eller ett sparat tema synliga"
+        revert_appearance_change: "Återställ en publicerad utseendeändring"
+        list_appearance_changes: "Lista webbplatsens sparade utseendeändringar"
+        dall_e: "Skapa en bild med DALL-E 3"
+        search_meta_discourse: "Sök på Meta Discourse"
+        javascript_evaluator: "Kör JavaScript"
+        researcher: "Undersök information om forumet med AI-boten"
+      tool_description:
+        load_discourse_website_page: "Läste in sidan %{page_name} på Discourse-webbplatsen"
+        read_artifact: "Läs en webbartefakt med AI-boten"
+        view_image: "Granskade en bild som var tillgänglig i uppgiften"
+        search_uploaded_documents:
+          one: "Hittade %{count} utdrag ur ett uppladdat dokument för '%{query}'"
+          other: "Hittade %{count} utdrag ur uppladdade dokument för '%{query}'"
+        update_artifact: "Uppdaterade en webbartefakt med AI-boten"
+        create_artifact: "Skapade webbartefakten: %{name} - %{specification}"
+        web_browser: "Läser <a href='%{url}'>%{url}</a>"
+        github_search_files: "Sökte efter '%{keywords}' i %{repo}/%{branch}"
+        github_search_code: "Sökte efter '%{query}' i %{repo}"
+        github_diff: "<a href='%{url}'>%{repo} %{ref}</a>"
+        github_file_content: "Hämtade innehållet i %{file_paths} från %{repo_name}@%{branch}"
+        random_picker: "Valde från %{options}, resultat: %{result}"
+        flag_post: "Flaggar inlägg %{post_id} (flag_post: %{flag_post})"
+        close_topic: "Stänger ämne %{topic_id} (closed: %{closed})"
+        suspend_user: "Stänger av %{username} i %{duration_days} dag(ar)"
+        silence_user: "Tystar %{username} i %{duration_days} dag(ar)"
+        unlist_topic: "Tar bort ämne %{topic_id} från listorna (unlisted: %{unlisted})"
+        lock_post: "Låser inlägg %{post_id} (locked: %{locked})"
+        delete_topic: "Raderar ämne %{topic_id} (deleted: %{deleted})"
+        edit_post: "Redigerar inlägg %{post_id}"
+        change_topic_tags: "Redigerar taggar för ämne %{topic_id}: %{tags}"
+        create_tag: "Skapar taggen '%{name}'"
+        edit_tag: "Redigerar taggen '%{name}' (%{fields})"
+        create_category: "Skapar kategorin '%{name}'"
+        edit_category: "Ändrar %{fields} för %{category_name}"
+        set_category_permissions: "Ändrar åtkomsten till %{category_name}"
+        delete_category: "Tar bort %{category_name}"
+        change_topic_category: "Flyttar ämne %{topic_id} till kategori %{category_id}"
+        set_topic_timer: "Ställer in timern %{timer_type} för ämne %{topic_id} (%{duration_hours}h)"
+        set_slow_mode: "Ställer in långsamt läge för ämne %{topic_id} (%{slow_mode_seconds}s)"
+        move_posts: "Flyttar inläggen %{post_ids} från ämne %{topic_id}"
+        grant_badge: "Tilldelar utmärkelsen ”%{badge_name}” till %{username}"
+        list_reviewables: "Visar objekt i granskningskön (typ: %{type})"
+        perform_reviewable_action: "Utför %{action} på granskningsobjekt %{reviewable_id}"
+        add_reviewable_note: "Lägger till en anteckning i granskningsärende %{reviewable_id}"
+        assign: "Tilldelar ämne %{topic_id} (assigned: %{assigned})"
+        mark_as_solved: "Markerar inlägg %{post_id} som lösning (solved: %{solved})"
+        read: "Läser: <a href='%{url}'>%{title}</a>"
+        read_post: "Läser inlägget: <a href='%{url}'>%{title}</a>"
+        time: "Tiden i %{timezone} är %{time}"
+        summarize: "Sammanfattade <a href='%{url}'>%{title}</a>"
+        set_topic_summary: "Anger ämnets slutliga korta sammanfattning"
+        dall_e: "%{prompt}"
+        create_image: "%{prompt}"
+        edit_image: "%{prompt}"
+        image: "%{prompt}"
+        categories:
+          one: "Hittade %{count} kategori"
+          other: "Hittade %{count} kategorier"
+        find_category:
+          one: "Hittade %{count} kategori som matchar ”%{query}”"
+          other: "Hittade %{count} kategorier som matchar ”%{query}”"
+        users:
+          one: "Hittade %{count} användare"
+          other: "Hittade %{count} användare"
+        tags:
+          one: "Hittade %{count} tagg"
+          other: "Hittade %{count} taggar"
+        search:
+          one: "Hittade %{count} <a href='%{url}'>resultat</a> för '%{query}'"
+          other: "Hittade %{count} <a href='%{url}'>resultat</a> för '%{query}'"
+        search_meta_discourse:
+          one: "Hittade %{count} <a href='%{url}'>resultat</a> för '%{query}'"
+          other: "Hittade %{count} <a href='%{url}'>resultat</a> för '%{query}'"
+        google:
+          one: "Hittade %{count} <a href='%{url}'>resultat</a> för '%{query}'"
+          other: "Hittade %{count} <a href='%{url}'>resultat</a> för '%{query}'"
+        setting_context: "Läser kontext för: %{setting_name}"
+        schema: "%{tables}"
+        researcher_dry_run:
+          one: "Föreslagna mål: %{goals}\n\nHittade %{count} inlägg som matchade '%{filter}'"
+          other: "Föreslagna mål: %{goals}\n\nHittade %{count} inlägg som matchade '%{filter}'"
+        researcher:
+          one: "Undersöker: %{goals}\n\nHittade %{count} inlägg som matchade '%{filter}'"
+          other: "Undersöker: %{goals}\n\nHittade %{count} inlägg som matchade '%{filter}'"
+        search_settings:
+          one: "Hittade %{count} resultat för '%{query}'"
+          other: "Hittade %{count} resultat för '%{query}'"
+        search_discourse_navigation:
+          one: "Hittade %{count} sida"
+          other: "Hittade %{count} sidor"
+        read_site_setting: "Läser webbplatsinställningen %{setting_name}"
+        list_upcoming_changes: "Listar kommande ändringar"
+        change_site_setting: "Ändrar webbplatsinställningen %{setting_name} till '%{value}'"
+        generate_appearance_change: "Skapade färgpaletter"
+        list_appearance_changes: "Listade utseendeändringar"
+      discoveries:
+        errors:
+          invalid_query: "Ange en sökfråga på mellan 1 och %{max} tecken."
+          invalid_request_id: "ID:t för Ask AI-begäran är ogiltigt."
+          request_conflict: "ID:t för Ask AI-begäran används redan för en annan sökning."
+          deferred_answer_unavailable: "Svaret på sökningen har redan begärts."
+          processing_failed: "Ask AI kunde inte slutföra sökningen."
+          temporarily_unavailable: "Ask AI har hög belastning just nu. Försök igen om en stund."
+          credits_unavailable: "Ask AI är inte tillgängligt förrän AI-krediterna återställs."
+          follow_up_failed: "Det gick inte att skapa det privata meddelandet för följdfrågan."
+          invalid_follow_up: "Ange en följdfråga på högst %{max} tecken."
+          result_expired: "Den här sökträffen är inte längre tillgänglig. Sök igen innan du ställer en följdfråga."
+        continue_conversation:
+          title: "Konversation med Ask AI: Sök efter %{query}"
+          sources: "Valda ämnen:\n%{sources}"
+          source: "- [%{title}](%{url})"
+      flag_post:
+        errors:
+          no_context: "Det finns inget inlägg i konversationen att flagga."
+          no_reason: "Det krävs en motivering för att flagga ett inlägg."
+          invalid_flag_type: "Ogiltig flaggtyp."
+        skipped: "Modellen bedömde inlägget som godtagbart; ingen flagga skapades."
+        already_flagged: "Inlägget är redan flaggat för granskning."
+        flagged: "Inlägget har flaggats för granskning."
+        reason: "AI-boten flaggade det här inlägget.\n\nMotivering: %{reason}"
+        score_reason: "AI-boten flaggade det här inlägget."
       close_topic:
         errors:
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte stänga eller återöppna det här ämnet."
+          no_reason: "Det krävs en motivering för att stänga eller återöppna ett ämne."
+        success: "Ämnet har uppdaterats."
+      suspend_user:
+        errors:
+          not_found: "Användaren hittades inte."
+          not_allowed: "Du får inte stänga av den här användaren."
+          no_reason: "Du måste ange ett skäl till att stänga av en användare."
+          invalid_duration: "Varaktigheten måste anges som ett positivt helt antal dagar, högst %{max}."
+          failed: "Det gick inte att stänga av användaren."
+        success: "Användaren %{username} har stängts av."
+      silence_user:
+        errors:
+          not_found: "Användaren hittades inte."
+          not_allowed: "Du får inte tysta den här användaren."
+          no_reason: "Du måste ange ett skäl till att tysta en användare."
+          invalid_duration: "Varaktigheten måste anges som ett positivt helt antal dagar, högst %{max}."
+          failed: "Det gick inte att tysta användaren."
+        success: "Användaren %{username} har tystats."
       unlist_topic:
         errors:
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte ta bort ämnet från listorna eller lägga till det igen."
+          no_reason: "Det krävs en motivering för att ta bort ämnet från listorna eller lägga till det igen."
+        success: "Ämnet har uppdaterats."
+      lock_post:
+        errors:
+          not_found: "Inlägget hittades inte."
+          not_allowed: "Du får inte låsa eller låsa upp det här inlägget."
+          no_reason: "Det krävs en motivering för att låsa eller låsa upp ett inlägg."
+        success: "Inlägget har uppdaterats."
       delete_topic:
         errors:
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte radera eller återställa det här ämnet."
+          no_reason: "Det krävs en motivering för att radera eller återställa ett ämne."
+        success: "Ämnet har uppdaterats."
+      edit_post:
+        errors:
+          not_found: "Inlägget hittades inte."
+          not_allowed: "Du får inte redigera det här inlägget."
+          nothing_to_edit: "Parametern raw eller title måste anges."
+          no_reason: "En motivering till redigeringen krävs."
+          revision_failed: "Det gick inte att spara ändringen av inlägget."
+        success: "Inlägget har redigerats."
       change_topic_tags:
         errors:
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte redigera taggarna för det här ämnet."
+          no_reason: "Du måste ange ett skäl till att redigera taggar."
+          tagging_disabled: "Taggar är inte aktiverade på webbplatsen."
+        success: "Taggarna har uppdaterats."
+      create_tag:
+        errors:
+          tagging_disabled: "Taggar är inte aktiverade på webbplatsen."
+          no_name: "Du måste ange ett namn för att skapa en tagg."
+          already_exists: "Det finns redan en tagg med namnet '%{name}'."
+          not_allowed: "Du får inte skapa taggar."
+          no_reason: "Du måste ange ett skäl till att skapa en tagg."
+        success: "Taggen '%{name}' har skapats."
+      edit_tag:
+        errors:
+          tagging_disabled: "Taggar är inte aktiverade på webbplatsen."
+          not_found: "Taggen hittades inte."
+          not_allowed: "Du får inte redigera den här taggen."
+          nothing_to_edit: "Du måste ange antingen new_name eller description."
+          invalid_new_name: "'%{name}' är inte ett giltigt taggnamn."
+          no_reason: "Du måste ange ett skäl till att redigera en tagg."
+        success: "Taggen '%{name}' har uppdaterats."
+      create_category:
+        errors:
+          no_name: "Du måste ange ett namn för att skapa en kategori."
+          not_allowed: "Du får inte skapa kategorier."
+          parent_not_found: "Den överordnade kategorin hittades inte."
+          no_reason: "Du måste ange ett skäl till att skapa en kategori."
+        success: "Kategorin '%{name}' har skapats."
       edit_category:
         errors:
           not_found: "Kategorin hittades inte."
+          not_allowed: "Du får inte redigera den här kategorin."
+          nothing_to_edit: "Ange minst ett av fälten name, description, color eller text_color."
+          no_reason: "Du måste ange ett skäl till att redigera en kategori."
+        success: "Kategorin '%{name}' har uppdaterats."
+      find_category:
+        no_results: "Ingen kategori som du får hantera matchar ”%{query}”."
+        errors:
+          no_query: "Du måste ange ett kategorinamn eller dess kortnamn i webbadressen."
+          not_allowed: "Kategorisökning är bara tillgänglig för personer som hanterar kategorier och i privata konversationer."
       set_category_permissions:
         errors:
+          unavailable: "Det går inte att ändra kategoribehörigheter på den här webbplatsen."
+          private_conversation_required: "Kategoribehörigheter kan bara ändras i en privat konversation med assistenten."
           not_found: "Kategorin hittades inte."
+          not_allowed: "Du får inte ändra behörigheterna för den här kategorin."
+          uncategorized: "Behörigheterna för kategorin Ej kategoriserad kan inte ändras."
+          no_reason: "Du måste ange ett skäl för att ändra kategoribehörigheterna."
+          no_groups: "Minst en grupp måste få åtkomst. Använd `alla` om kategorin ska vara offentlig."
+          duplicate_groups: "Varje grupp kan bara ha en behörighetsnivå, men följande grupper angavs flera gånger: %{groups}."
+          unknown_groups: "Följande grupper finns inte: %{groups}. Tillgängliga grupper är bland annat: %{available}."
+          unchanged: "Kategorin har redan de här behörigheterna."
+        success: "Behörigheterna för ”%{name}” har uppdaterats."
       delete_category:
         errors:
           not_found: "Kategorin hittades inte."
+          not_allowed: "Du får inte ta bort den här kategorin."
+          private_conversation_required: "Kategorier kan bara tas bort i en privat konversation med assistenten."
+          no_reason: "Du måste ange ett skäl för att ta bort en kategori."
+          uncategorized: "Kategorin Ej kategoriserad kan inte tas bort."
+          has_subcategories: "”%{name}” har underkategorier och kan därför inte tas bort. Ta först bort eller flytta underkategorierna. Ta sedan bort kategorin i inställningarna: %{url}"
+          has_topics:
+            one: "”%{name}” innehåller fortfarande %{count} ämne och kan därför inte tas bort. Flytta eller ta bort ämnet först. Ta sedan bort kategorin i inställningarna: %{url}"
+            other: "”%{name}” innehåller fortfarande %{count} ämnen och kan därför inte tas bort. Flytta eller ta bort ämnena först. Ta sedan bort kategorin i inställningarna: %{url}"
+        success: "Kategorin ”%{name}” har tagits bort."
       change_topic_category:
         errors:
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte flytta det här ämnet."
           category_not_found: "Kategorin hittades inte."
+          no_reason: "Du måste ange ett skäl till att flytta ett ämne."
+          revision_failed: "Det gick inte att flytta ämnet."
+        success: "Ämnet har flyttats."
       set_topic_timer:
         errors:
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte ställa in en timer för det här ämnet."
+          no_reason: "Det krävs en motivering för att ställa in en ämnestimer."
+          invalid_timer_type: "Ogiltig typ av timer. Måste vara en av: close, open, delete, silent_close, bump."
+        success: "Timern för ämnet har uppdaterats."
       set_slow_mode:
         errors:
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte ändra det långsamma läget för det här ämnet."
+          no_reason: "Det krävs en motivering för att ändra det långsamma läget."
+        success: "Det långsamma läget har uppdaterats."
       move_posts:
         errors:
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte flytta inlägg i det här ämnet."
+          no_reason: "Det krävs en motivering för att flytta inlägg."
+          no_posts: "Inga inläggs-ID:n angavs."
+          no_destination: "Parametern destination_topic_id eller new_title måste anges."
+          move_failed: "Det gick inte att flytta inläggen."
+        success: "Inläggen har flyttats."
+      grant_badge:
+        errors:
+          user_not_found: "Användaren hittades inte."
+          badge_not_found: "Utmärkelsen hittades inte."
+          not_allowed: "Du får inte tilldela utmärkelser."
+          no_reason: "Det krävs en motivering för att tilldela en utmärkelse."
+          badge_disabled: "Utmärkelsen är inte aktiverad."
+          grant_failed: "Det gick inte att tilldela utmärkelsen."
+        success: "Utmärkelsen har tilldelats."
       assign:
         errors:
+          plugin_not_installed: "Insticksmodulen discourse-assign är inte installerad."
           not_found: "Ämnet hittades inte."
+          not_allowed: "Du får inte tilldela det här ämnet."
+          no_reason: "Det krävs en motivering för att tilldela ämnet eller ta bort dess tilldelning."
+          assignee_not_found: "Användaren eller gruppen hittades inte."
+          assign_failed: "Det gick inte att tilldela ämnet."
+        success: "Tilldelningen av ämnet har uppdaterats."
+      mark_as_solved:
+        errors:
+          plugin_not_installed: "Insticksmodulen discourse-solved är inte installerad."
+          no_reason: "Det krävs en motivering för att markera eller avmarkera ett inlägg som lösning."
+          action_failed: "Det gick inte att uppdatera lösningsstatusen."
+        success: "Lösningsstatusen har uppdaterats."
+      list_reviewables:
+        errors:
+          not_allowed: "Du får inte visa granskningskön"
+          invalid_type: "Ogiltig typ av granskningsobjekt"
+          invalid_status: "Ogiltig status. Tillåtna värden är: pending, approved, rejected, ignored, deleted, reviewed, all."
+        empty: "Inga objekt i granskningskön matchade de angivna filtren"
+        found:
+          one: "Hittade %{count} objekt i granskningskön"
+          other: "Hittade %{count} objekt i granskningskön"
+      perform_reviewable_action:
+        errors:
+          not_allowed: "Du får inte komma åt granskningskön"
+          not_found: "Objektet i granskningskön hittades inte"
+          no_reason: "Det krävs en motivering för att utföra en åtgärd på ett objekt i granskningskön"
+          invalid_action: "Ogiltig åtgärd '%{action}'. Tillgängliga åtgärder: %{available}"
+          conflict: "Det här objektet i granskningskön har uppdaterats av någon annan. Försök igen"
+          action_failed: "Det gick inte att utföra åtgärden"
+        success: "Åtgärden ”%{action}” utfördes på objekt %{reviewable_id} i granskningskön"
+      add_reviewable_note:
+        errors:
+          not_allowed: "Du får inte komma åt granskningskön"
+          not_found: "Granskningsärendet hittades inte"
+          no_note: "Du måste ange en anteckning att lägga till i ett granskningsärende"
+          failed: "Det gick inte att lägga till anteckningen"
+        success: "Anteckningen har lagts till i granskningsärende %{reviewable_id}"
+      change_site_setting:
+        errors:
+          no_reason: "Du måste ange ett skäl till att ändra en webbplatsinställning."
+          not_found: "Webbplatsinställningen '%{setting_name}' finns inte."
+          not_allowed: "Du får inte ändra webbplatsinställningar."
+          hidden: "Webbplatsinställningen '%{setting_name}' är dold och kan inte ändras här."
+          secret: "Webbplatsinställningen '%{setting_name}' innehåller en hemlighet och kan inte ändras här."
+          themeable: "Webbplatsinställningen '%{setting_name}' kräver ett tema och kan inte ändras här."
+          deprecated: "Webbplatsinställningen '%{setting_name}' är föråldrad. Använd '%{new_name}' i stället."
+          shadowed: "Webbplatsinställningen '%{setting_name}' åsidosätts globalt och kan inte ändras."
+          unconfigurable: "Webbplatsinställningen '%{setting_name}' tillhör en insticksmodul som inte kan konfigureras."
+          unsupported_type: "Webbplatsinställningar av typen '%{type}' kan inte ändras av AI-boten."
+          invalid_value: "Ogiltigt värde: %{error}"
+          failed: "Det gick inte att ändra webbplatsinställningen."
+        success: "Webbplatsinställningen %{setting_name} har ändrats till '%{value}'."
+      list_upcoming_changes:
+        errors:
+          not_allowed: "Endast administratörer kan visa kommande ändringar."
+          failed: "Det gick inte att läsa in kommande ändringar."
+      read_site_setting:
+        errors:
+          not_allowed: "Du får inte läsa webbplatsinställningar."
+          not_found: "Webbplatsinställningen '%{setting_name}' finns inte."
+          hidden: "Webbplatsinställningen '%{setting_name}' är dold och kan inte läsas här."
+          secret: "Webbplatsinställningen '%{setting_name}' innehåller en hemlighet och kan inte läsas här."
+          themeable: "Webbplatsinställningen '%{setting_name}' kräver ett tema och kan inte läsas här."
+      load_discourse_website_page:
+        errors:
+          page_not_found: "Sidan '%{page_name}' på Discourse-webbplatsen är inte tillgänglig."
+          fetch_failed: "Sidan '%{page_name}' på den officiella Discourse-webbplatsen gick inte att hämta."
     appearance_authoring:
+      not_allowed: "Endast administratörer kan ändra webbplatsens utseende."
+      unavailable: "Det går inte att ändra webbplatsens utseende här."
+      themes_unavailable: "Det går inte att skapa nya teman på den här webbplatsen. Jag kan ändra färgerna och teckensnitten i det aktuella temat i stället."
+      styles_unavailable: "Det går inte att ändra andra utseendedetaljer än färger och teckensnitt på den här webbplatsen. Jag kan ändra färgerna och teckensnitten i det aktuella temat i stället."
+      styles_failed: "Jag kunde inte ta fram stiländringar som klarar temats säkerhetskontroller. Be administratören att beskriva ändringen på ett annat sätt, eller erbjud dig att skapa den med ett eget AI-verktyg."
+      more_styles: "Fler stiländringar"
+      theme_changed: "Temat har ändrats sedan det sparades, så jag kan inte publicera det. Gör det till standardtema via Administration > Utseende > Teman i stället, eller be mig skapa en ny version."
+      new_version_target: "En ny version av %{name}, sparad som utkast tills den publiceras. Den nuvarande versionen behålls så att du kan återställa den."
+      styles_unsupported: "Det går inte att göra följande ändringar med de här stilinställningarna: %{requests}. Erbjud dig i stället att skapa dem med administratörens eget AI-verktyg."
+      name_required: "Ge färgpaletterna eller temat ett kort namn."
+      brand_color_required: "Ange en varumärkesfärg eller webbplatsen som färgerna ska hämtas från."
+      invalid_color: "Använd hexadecimala färgvärden, till exempel #635bff. Följande är ogiltiga: %{colors}"
+      unknown_font: "Teckensnittet %{font} är inte tillgängligt. Tillgängliga teckensnitt: %{fonts}"
+      website_unreadable: "Jag kunde inte läsa %{url}. Be administratören att ange varumärkesfärgerna i stället."
+      website_rate_limited: "För många webbplatssökningar. Försök igen senare."
+      no_brand_color_found: "Ingen tydlig varumärkesfärg används på %{domain}. Fråga administratören vilken färg som ska användas."
+      confirm_brand_color: "Det här är de troligaste varumärkesfärgerna för %{domain}. Fråga administratören vilken av dem som är varumärkesfärgen."
+      theme_not_editable: "Det går inte att ändra färgerna i det aktuella temat."
+      palettes_unavailable: "Det går inte att skapa nya färgpaletter på den här webbplatsen."
+      palettes_missing: "Färgpaletterna för ändringen har tagits bort."
+      invalid_draft: "Det här utkastet till utseendeändring är ogiltigt eller har gått ut. Skapa det igen."
+      draft_used: "Det här utkastet till utseendeändring har redan sparats."
+      requester_not_admin: "Det går bara att spara utkast som en administratör har begärt."
+      approval_required: "Den här ändringen måste godkännas av en administratör."
+      not_found: "Utseendeändringen finns inte."
+      already_live: "Utseendeändringen har redan publicerats."
+      not_live: "Utseendeändringen har inte publicerats."
+      cannot_restore: "Det tidigare utseendet som ändringen ersatte finns inte längre, så webbplatsen kan inte återställas till det."
+      failed: "Det gick inte att genomföra ändringen."
+      installed: "Installerat utan att göra temat till standardtema. Dela förhandsgranskningslänken och fråga sedan om temat ska publiceras."
+      install_failed: "Det gick inte att installera temat. Försök igen senare eller installera det via Administration > Utseende > Teman."
+      not_popular: "Det är inte ett av de färdiga teman som jag kan installera."
+      saved_existing_theme: "Sparat utan att webbplatsen ändras. Dela förhandsgranskningslänken och fråga sedan om temat ska publiceras."
+      already_default: "%{name} är redan standardtema."
+      theme_already_default: "Temat är redan standardtema."
+      theme_repo_not_allowed: "Den här webbplatsen kan inte installera temat."
+      saved: "Sparat utan att webbplatsen ändras. Dela förhandsgranskningslänken och fråga sedan om ändringen ska publiceras. Teckensnitten ändras när den publiceras."
+      live: "Utseendeändringen %{name} har publicerats. Be administratören att uppdatera sidan för att se ändringen. Sidor som redan är öppna visar det gamla utseendet tills de läses in igen."
+      switched_back: "Återställde ändringen %{name}. Be administratören att uppdatera sidan för att se det återställda utseendet. Sidor som redan är öppna visar ändringens utseende tills de läses in igen."
+      palettes_target: "Nya färgpaletter för det aktuella temat, %{theme}"
+      existing_palettes_target: "Paletterna %{palette}, den närmaste matchningen bland dem som temat %{theme} kan använda"
+      already_closest: "Temat %{theme} använder redan paletterna %{palette}, som ligger närmast dem temat kan använda, så färgerna behöver inte ändras. Teckensnitten kan fortfarande ändras med inställningarna base_font och heading_font."
+      new_theme_target: "Ett nytt tema baserat på Foundation, Discourse-kärnans standarddesign"
+      new_theme_target_with_layout_change: "Ett nytt tema baserat på Foundation, Discourse-kärnans standarddesign. Webbplatsen använder %{theme} nu, så även layouten ändras."
+      default_theme: "Standardtema"
       colors:
         light:
+          tertiary: "Länkar och knappar"
           header_background: "Sidhuvud"
+          quaternary: "Accentfärg"
+        dark:
+          tertiary: "Länkar och knappar (mörkt läge)"
+          header_background: "Bakgrund för sidhuvud (mörkt läge)"
       fonts:
         base_font: "Typsnitt för brödtext"
         heading_font: "Typsnitt för rubrik"
     mcp_theme_access:
+      not_allowed: "Endast administratörer kan låta AI-program skapa teman."
+      unavailable: "Det går inte att skapa teman med AI-program här."
+      themes_unavailable: "Det går inte att skapa nya teman på den här webbplatsen, så AI-program kan inte heller skapa dem."
+      server_locked: "En global inställning håller MCP-servern avstängd, så den kan inte aktiveras här."
+      already_enabled: "AI-program kan redan skapa teman på den här webbplatsen."
+      approval_required: "Den här ändringen måste godkännas av en administratör."
+      failed: "Det gick inte att genomföra ändringen."
+      enabled: "AI-program kan nu skapa teman på den här webbplatsen. Anslut ett AI-program till MCP-servern för att komma igång."
+      enabled_except_blocked: "Övriga funktioner är aktiverade, men AI-program kan ännu inte skapa teman. Dessa temaverktyg är blockerade i nödläge: %{tools}. En administratör kan häva blockeringen under MCP-funktioner: %{url}"
+      "on": "På"
+      "off": "Av"
       none: "ingen"
+      request_placeholder: "(beskriv vad du vill ha)"
+      blocked_tool: "Verktyget %{tool} är blockerat i ett nödläge. En administratör kan häva blockeringen under MCP-funktioner: %{url}"
+      changes:
+        server: "MCP-server"
+        tools: "Verktyg som AI-program kan använda"
+        admin_scopes: "Administratörernas åtkomst"
+      setup:
+        server: "Aktivera MCP-servern."
+        tools: "Låt AI-program använda de här temaverktygen: %{tools}."
+        admin_scopes: "Ge administratörerna åtkomst till teman."
+      starter_message: |-
+        Jag är administratör för Discourse-webbplatsen %{site_url}. Använd dess MCP-server för att skapa ett tema. Det aktuella standardtemat är ”%{theme}”.
+
+        Det här vill jag ha: %{request}
+
+        Gör så här:
+        - Skapa ett nytt tema eller en temakomponent i stället för att ändra standardtemat, och gör det inte till standard.
+        - Använd Discourse CSS custom properties och palettfärger, till exempel var(--tertiary), i stället för fasta färgvärden, så att mörkt läge fortsätter att fungera.
+        - Berätta temats ID när det har sparats, så att jag kan förhandsgranska det på %{site_url}/admin/themes/ID/preview innan det publiceras.
+      built_in:
+        welcome_banner: "En välkomstbanner ovanför ämneslistan: %{base_url}/admin/config/interface"
+        sidebar_sections: "Egna avsnitt och länkar, via plusknappen i sidofältet"
+        banner_topic: "Ett ämne som visas som banderoll för alla, via ämnets verktygsmeny"
+        global_notice: "Ett meddelande högst upp på varje sida: %{base_url}/admin/site_settings/category/all_results?filter=global_notice"
+        theme_components: "Färdiga temakomponenter, till exempel egna länkar i sidhuvudet: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "ingen"
+      notes:
+        approved_domains: "AI-program kan bara logga in från godkända domäner (%{domains}). Om ett programs inloggningssida säger att sidan är privat lägger du till dess domän, till exempel claude.ai eller chatgpt.com, under MCP-inställningar: %{settings_url}"
+        pre_registered_only: "AI-program kan bara logga in när en administratör har registrerat dem under OAuth-klienter: %{clients_url}"
+      apps:
+        claude:
+          name: "Claude (webb eller dator)"
+          steps: |-
+            1. I Claude går du till Settings, sedan Connectors och därefter Add custom connector.
+            2. Ge anslutningen namnet "%{name}" och klistra in %{url}
+            3. Klicka på Add och sedan på Connect. Webbplatsen öppnas. Logga in om du blir ombedd och klicka på Godkänn.
+            Om ditt Claude-abonnemang är Team eller Enterprise måste en ägare först lägga till anslutningen för organisationen.
+        chatgpt:
+          name: "ChatGPT"
+          steps: |-
+            1. I ChatGPT går du till Settings, sedan Security and login och aktiverar Developer mode.
+            2. Lägg till en anslutning med namnet "%{name}" och webbadressen %{url}
+            3. Anslut den. Webbplatsen öppnas. Logga in om du blir ombedd och klicka på Godkänn.
+            En administratör för arbetsytan kan inaktivera Developer mode för alla.
+        claude_code:
+          name: "Claude Code"
+          steps: |-
+            1. Kör: claude mcp add --transport http my-community %{url}
+            2. Kör: claude mcp login my-community
+            3. Webbplatsen öppnas. Logga in om du blir ombedd och klicka på Godkänn.
+        codex:
+          name: "Codex"
+          steps: |-
+            1. Kör: codex mcp add my-community --url %{url} --oauth-client-registration cimd
+            2. Webbplatsen öppnas. Logga in om du blir ombedd och klicka på Godkänn.
+            Kontrollera anslutningen med: codex mcp list
+        cursor:
+          name: "Cursor"
+          steps: |-
+            1. Lägg till detta i ~/.cursor/mcp.json: {"mcpServers": {"my-community": {"url": "%{url}"}}}
+            2. Aktivera servern i Cursor-inställningarna för MCP.
+            3. Webbplatsen öppnas. Logga in om du blir ombedd och klicka på Godkänn.
+        vscode:
+          name: "Visual Studio Code"
+          steps: |-
+            1. Öppna kommandopaletten och kör "MCP: Add Server".
+            2. Välj HTTP och klistra in %{url}
+            3. Webbplatsen öppnas. Logga in om du blir ombedd och klicka på Godkänn.
     reviewables:
       ai_tool_action:
+        title: "Åtgärd med AI-verktyg"
         approve:
           title: "Godkänn"
         reject:
           title: "Avvisa"
+        target_missing: "Verktygsåtgärden finns inte längre."
+        tool_not_found: "Verktyget '%{tool_name}' är inte längre tillgängligt."
+        bot_user_missing: "Botens användarkonto finns inte längre."
+        performer_not_human: "Den här åtgärden måste godkännas eller avvisas av en person, inte en bot."
+        post_mismatch: "Det här godkännandekortet hör inte till det här inlägget."
+        execution_error: "Det gick inte att köra verktyget: %{error}"
+        execution_error_unknown: "ett oväntat fel inträffade"
     summarization:
+      published_summary_heading: "AI-genererad sammanfattning"
+      configuration:
+        backfill_required: "Ange först ett värde över 0 för 'högsta antal ämnen per timme vid återskapande av AI-sammanfattningar', så att sammanfattningarna som visas för sökrobotar hålls uppdaterade."
+      configuration_hint:
+        one: "Konfigurera inställningen `%{setting}` först."
+        other: "Konfigurera de här inställningarna först: %{settings}"
       chat:
         no_targets: "Det fanns inga meddelanden under den valda perioden."
     sentiment:
       reports:
+        overall_sentiment: "Övergripande sentiment (Positivt - Negativt)"
         post_emotion:
+          sadness: "Ledsenhet 😢"
+          surprise: "Förvåning 😱"
           neutral: "Neutralt 😐"
+          fear: "Rädsla 😨"
+          anger: "Ilska 😡"
+          joy: "Glädje 😀"
+          disgust: "Avsky 🤢"
         sentiment_analysis:
+          positive: "Positiv"
+          negative: "Negativ"
           neutral: "Neutralt"
+    discord:
+      configuration:
+        agent_user_required: "Agenten för Discord-sökning måste ha ett kopplat användarkonto innan agentläget i Discord kan aktiveras."
+    llm:
+      user_association_is_legacy_only: "kan bara behållas eller rensas för en befintlig modell"
+      configuration:
+        create_llm: "Du måste konfigurera en LLM innan du aktiverar den här funktionen"
+        disable_modules_first: "Du måste först inaktivera dessa moduler: %{settings}"
+        set_llm_first: "Ange %{setting} först"
+        model_unreachable: "Det gick inte att få ett svar från den här modellen. Kontrollera inställningarna först."
+        empty_response: "Modellen returnerade ett tomt svar."
+        test_timeout:
+          one: "Modellen svarade inte inom %{count} sekund. Leverantören kan vara överbelastad. Försök igen senare."
+          other: "Modellen svarade inte inom %{count} sekunder. Leverantören kan vara överbelastad. Försök igen senare."
+        invalid_seeded_model: "Du kan inte använda den här modellen med den här funktionen"
+        invalid_agent_response_format: "Den valda agenten måste ha ett svarsformat med ett booleskt fält med namnet \"spam\""
+        must_select_model: "Du måste först välja en LLM"
+        invalid_llm_id: "Den valda LLM-modellen är ogiltig"
+      endpoints:
+        not_configured: "%{display_name} (inte konfigurerad)"
+        configuration_hint:
+          one: "Kontrollera att inställningen `%{settings}` har konfigurerats."
+          other: "Kontrollera att följande inställningar har konfigurerats: %{settings}"
+      delete_failed:
+        one: "Det gick inte att ta bort modellen eftersom den används av %{settings}. Åtgärda kopplingen och försök igen."
+        other: "Det gick inte att ta bort modellen eftersom den används av %{settings}. Åtgärda kopplingarna och försök igen."
+      cannot_edit_builtin: "Du kan inte redigera en inbyggd modell."
+    agents:
+      malformed_examples: "Exemplen har fel format."
+    embeddings:
+      delete_failed: "Den här modellen används för närvarande. Ändra den valda AI-inbäddningsmodellen först."
+      cannot_edit_builtin: "Du kan inte ändra en inbyggd modell."
+      secret_required: "En inloggningsuppgift måste väljas"
+      secret_not_found: "Den valda inloggningsuppgiften finns inte"
+      missing_provider_param: "Fältet %{param} får inte lämnas tomt"
+      configuration:
+        disable_embeddings: "Du måste först inaktivera 'AI-inbäddningar aktiverade'."
+        choose_model: "Ange först 'vald AI-inbäddningsmodell'."
+        model_test_failed: "Det gick inte att skapa en testinbäddning med den här modellen. Kontrollera att den är rätt konfigurerad."
+    decision_models:
+      custom_headers:
+        invalid_format: "måste vara en lista med par av rubriknamn och värde"
+        too_many: "får inte innehålla fler än %{count} poster"
+        unsupported_provider: "stöds bara för modeller från System One och TypeSafe"
+        invalid_name: "måste ha giltiga HTTP-fältnamn på högst %{name_length} tecken"
+        invalid_value: "måste ha ASCII-värden med skrivbara tecken på högst %{value_length} tecken"
+        reserved_name: "får inte åsidosätta reserverade transport- eller autentiseringsrubriker"
+        duplicate_name: "måste ha unika namn (skiftlägesokänsliga)"
+      secret_not_found: "Den valda autentiseringsuppgiften finns inte"
+      invalid_url: "måste vara en http://- eller https://-URL, eller en srv://-URL utan port"
+      delete_failed_spam: "Den här beslutsmodellen används för skräppostidentifiering. Välj först en annan modell i skräppostinställningarna."
+      test_refused: "Beslutsmodellen avböjde att besvara testfrågan."
+      test_image_not_read: "Beslutsmodellen kunde inte identifiera testbilden. Avmarkera \"Kan ta emot bilder\" om den inte kan läsa bilder."
+      credit_limit_exceeded: "%{model_name} har använt alla dagens AI-krediter. Krediterna återställs om %{reset_time}."
+      cannot_modify_seeded: "Förkonfigurerade beslutsmodeller kan inte redigeras eller tas bort."
+    secrets:
+      delete_failed_in_use: "Den här autentiseringsuppgiften används av minst en språkmodell, inbäddningskonfiguration, beslutsmodell eller ett verktyg och kan inte tas bort."
+    llm_models:
+      missing_provider_param: "Parametern %{param} får inte vara tom."
+      invalid_provider_param: "Formatet för %{param} är ogiltigt"
+      reasoning_mode_requirements: "Pro-läget för resonemang kräver Responses API"
+      secret_required: "En inloggningsuppgift måste väljas"
+      secret_not_found: "Den valda inloggningsuppgiften finns inte"
+      bedrock_invalid_url: "Fyll i alla fält för att använda den här modellen."
+      bedrock_missing_auth: "AWS Bedrock kräver att du konfigurerar antingen AWS Bedrock-åtkomstnyckelns ID eller AWS Bedrock-rollens ARN"
+      native_vision_cannot_delegate: "Inbyggd bildinmatning kan inte användas tillsammans med en annan bildmodell"
+      vision_model_required: "Du måste välja en bildmodell"
+      vision_model_not_found: "Den valda bildmodellen finns inte"
+      vision_model_cannot_be_self: "En modell kan inte använda sig själv som bildmodell"
+      vision_model_must_be_native: "Den valda bildmodellen måste ha stöd för inbyggd bildinmatning"
+      vision_model_has_dependents: "Den här modellen hanterar bilder åt följande modeller: %{models}. Konfigurera om dem först."
     ai_staff_action_logger:
-      updated: "uppdaterade"
-      removed: "borttagen"
+      updated: "uppdaterat"
+      set: "angivet"
+      removed: "borttaget"
+    translation:
+      errors:
+        disabled: "AI-översättningsfunktionen är inte fullständigt konfigurerad."
+        all_posts_translated: "Alla inlägg i det här ämnet är redan översatta."
+    llm_credit_allocation:
+      limit_exceeded_user: "Den här webbplatsen har nått sin gräns för AI-krediter i dag. Försök igen efter %{reset_time} eller kontakta webbplatsens administratör för mer information."
+      limit_exceeded_admin: "Du har nått din gräns för AI-krediter. Försök igen efter %{reset_time}."
+    errors:
+      quota_exceeded: "Du har överskridit kvoten för den här modellen. Försök igen om %{relative_time}."
+      quota_required: "Du måste ange ett högsta antal token, användningar eller en kostnadsgräns för den här modellen"
+      no_query_specified: Parametern query krävs. Ange den.
+      no_user_for_agent: Agenten som anges har inget kopplat användarkonto.
+      agent_not_found: "Den angivna agenten finns inte. Kontrollera parametrarna agent_name eller agent_id (äldre parametrar: persona_name eller persona_id)."
+      no_user_specified: Parametern username eller user_unique_id krävs. Ange en av dem.
+      user_not_found: Den angivna användaren finns inte. Kontrollera parametern username.
+      agent_disabled: "Den angivna agenten är inaktiverad. Kontrollera parametrarna agent_name eller agent_id (äldre parametrar: persona_name eller persona_id)."
+      no_default_llm: Ingen standardspråkmodell är tillgänglig. Konfigurera en modell för agenten eller webbplatsen.
+      user_not_allowed: Användaren får inte delta i ämnet.
+      invalid_stream_resume_token: Parametern resume_token är ogiltig eller har upphört att gälla.
+      no_tool_results_specified: Parametern tool_results krävs när en ström återupptas.
+      invalid_custom_tools: "Parametern custom_tools är ogiltig: %{details}"
+      duplicate_custom_tools: "Parametern custom_tools innehåller dubblerade verktygsnamn: %{names}"
+      too_many_custom_tools: "Parametern custom_tools får innehålla högst %{max} verktyg."
+      custom_tool_definition_too_large: "Varje definition av ett anpassat verktyg får vara högst %{max} byte."
+      invalid_stream_param: "Parametern %{key} är ogiltig: %{details}"
+      expected_array: "en matris förväntades"
+      expected_object: "ett objekt förväntades"
+      ambiguous_tool_results: "Ange antingen tool_results eller tool_result, inte båda."
+      invalid_tool_results: "Parametern tool_results är ogiltig: %{details}"
+      too_many_tool_results: "Parametern tool_results får innehålla högst %{max} objekt."
+      no_pending_tool_calls: Det finns inga väntande verktygsanrop för den här återupptagningstoken.
+      missing_tool_results: "Resultat saknas för följande tool_call_id(s): %{ids}"
+      unexpected_tool_results: "Oväntade verktygsresultat för följande tool_call_id(s): %{ids}"
+      duplicate_tool_results: "Dubbletter av verktygsresultat för tool_call_id(s): %{ids}"
+      invalid_tool_result_content: "Verktygsresultatet för %{id} måste ha ett innehållsfält"
+      tool_result_content_too_large: "Innehållet i varje verktygsresultat får vara högst %{max} byte."
+      stream_reply_max_resume_rounds_reached: Högsta tillåtna antal omgångar för att återuppta strömmen med anpassade verktyg har nåtts (%{max}).
+      stream_reply_state_too_large: "Strömmens tillstånd är för stort för att lagras (högst %{max} byte)."
+      stream_reply_unexpected_error: Ett oväntat fel uppstod när svaret strömmades.
+      prompt_message_length: Meddelande %{idx} överskrider gränsen på 1 000 tecken.
+      agent_already_exists: Det finns redan en agent med namnet %{name}.
+      custom_tool_exists:
+        one: "Det anpassade verktyget %{names} finns redan."
+        other: "De anpassade verktygen %{names} finns redan."
+      mcp_server_missing: "Följande MCP-servrar är inte konfigurerade på den här webbplatsen: %{names}."
+      subagents_missing: "Följande underagenter är inte konfigurerade på webbplatsen: %{names}."
+      mcp_server_tools_not_found: "Inga matchande verktyg från MCP-servern %{name} är tillgängliga på den här webbplatsen."

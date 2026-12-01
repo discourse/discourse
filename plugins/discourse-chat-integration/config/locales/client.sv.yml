@@ -17,6 +17,7 @@ sv:
       more_providers: "Mer"
       channels_title: "Kanaler"
       channels_with_errors: "Vissa kanaler för denna leverantör misslyckades förra gången meddelanden skickades. Klicka på felikonen/-erna för att få veta mer."
+      channel_exception: "Ett okänt fel inträffade vid den senaste sändningen av ett meddelande till den här kanalen."
       group_mention_template: "Omnämnanden av: @%{name}"
       group_message_template: "Meddelanden till: @%{name}"
       choose_group: "(Välj en grupp)"
@@ -30,6 +31,7 @@ sv:
         title: "Skicka ett testmeddelande"
         topic: "Ämne"
         close: "Stäng"
+        error: "Ett okänt fel inträffade när meddelandet skickades. Mer information finns i webbplatsens loggar."
         success: "Meddelandet har skickats"
       type:
         normal: Normal
