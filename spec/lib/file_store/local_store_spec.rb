@@ -98,6 +98,23 @@ RSpec.describe FileStore::LocalStore do
     end
   end
 
+  describe "#list_missing_uploads" do
+    it "reports a symlinked upload as missing even if its target exists" do
+      Dir.mktmpdir do |public_dir|
+        Rails.stubs(:public_path).returns(Pathname.new(public_dir))
+        path = store.path_for(upload)
+        FileUtils.mkdir_p(File.dirname(path))
+        target = File.join(File.dirname(path), "other.png")
+        File.write(target, "image")
+        File.symlink(target, path)
+
+        output = capture_stdout { store.list_missing_uploads(skip_optimized: true) }
+
+        expect(output.lines).to include("#{upload.url}\n")
+      end
+    end
+  end
+
   describe "#remove_optimized_image" do
     it "moves the file to the tombstone" do
       upload =

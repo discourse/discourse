@@ -18,15 +18,29 @@ def gather_uploads_for_all_sites
   RailsMultisite::ConnectionManagement.each_connection { gather_uploads }
 end
 
-def file_exists?(path)
-  File.exist?(path) && File.size(path) > 0
+def nonempty_upload_file?(path)
+  File.file?(path) && File.size(path) > 0
 rescue StandardError
   false
 end
 
+def upload_task_path(url, include_seeded_images: false)
+  return if !url || !url.match?(%r{\A/[^/]}) || FileHelper.path_has_dot_segments?(url)
+
+  store = Discourse.store.external? ? FileStore::LocalStore.new : Discourse.store
+  roots = [store.upload_path, store.relative_base_url]
+  roots << "images" if include_seeded_images
+  FileHelper.contained_path_without_symlinks(
+    "#{Rails.public_path}#{url}",
+    *roots.uniq.map { |root| File.join(Rails.public_path, root) },
+  )
+end
+
 def gather_uploads
   public_directory = "#{Rails.public_path}"
+  uploads_directory = File.join(public_directory, "uploads")
   current_db = RailsMultisite::ConnectionManagement.current_db
+  destination_directory = File.join(uploads_directory, current_db)
 
   puts "", "Gathering uploads for '#{current_db}'...", ""
 
@@ -34,18 +48,28 @@ def gather_uploads
     .where("url ~ '^\/uploads\/'")
     .where("url !~ ?", "^\/uploads\/#{current_db}")
     .find_each do |upload|
-      old_db = upload.url[%r{\A/uploads/([^/]+)/}, 1]
-      from = upload.url.dup
-      to = upload.url.sub("/uploads/#{old_db}/", "/uploads/#{current_db}/")
-      source = "#{public_directory}#{from}"
-      destination = "#{public_directory}#{to}"
+      from = upload.url
+      old_db = from[%r{\A/uploads/([^/]+)/}, 1]
+      raise if !old_db || FileHelper.path_has_dot_segments?(from)
 
-      unless file_exists?(destination)
+      to = from.sub("/uploads/#{old_db}/", "/uploads/#{current_db}/")
+      source =
+        FileHelper.contained_path_without_symlinks("#{public_directory}#{from}", uploads_directory)
+      destination =
+        FileHelper.contained_path_without_symlinks(
+          "#{public_directory}#{to}",
+          destination_directory,
+        )
+      raise unless source && destination
+
+      unless nonempty_upload_file?(destination)
+        raise unless nonempty_upload_file?(source)
+
         FileUtils.mkdir_p(File.dirname(destination))
-        FileUtils.ln(source, destination)
+        File.link(source, destination)
       end
 
-      raise unless file_exists?(destination)
+      raise unless nonempty_upload_file?(destination)
 
       # remap links in db
       DbHelper.remap(from, to)
@@ -68,7 +92,12 @@ task "uploads:backfill_shas" => :environment do
     Upload
       .where(sha1: nil)
       .find_each do |u|
-        path = Discourse.store.path_for(u)
+        path = upload_task_path(u.url, include_seeded_images: true)
+        if !path || !File.file?(path)
+          puts "Skipping #{u.original_filename} (#{u.url}): no valid local file"
+          next
+        end
+
         sha1 = Upload.generate_digest(path)
         u.sha1 = u.secure? ? SecureRandom.hex(20) : sha1
         u.original_sha1 = u.secure? ? sha1 : nil
@@ -181,7 +210,11 @@ def clean_up_uploads
 
   # uploads & avatars
   Upload.find_each do |upload|
-    path = File.join(public_directory, upload.url)
+    path = upload_task_path(upload.url, include_seeded_images: true)
+    if !path
+      putc "!"
+      next
+    end
 
     if !File.exist?(path)
       upload.destroy!
@@ -193,7 +226,11 @@ def clean_up_uploads
 
   # optimized images
   OptimizedImage.find_each do |optimized_image|
-    path = File.join(public_directory, optimized_image.url)
+    path = upload_task_path(optimized_image.url, include_seeded_images: true)
+    if !path
+      putc "!"
+      next
+    end
 
     if !File.exist?(path)
       optimized_image.destroy!
@@ -216,6 +253,11 @@ def clean_up_uploads
   Dir
     .glob("#{uploads_directory}/**/*.*")
     .each do |file_path|
+      unless FileHelper.contained_path_without_symlinks(file_path, uploads_directory) &&
+               File.file?(file_path)
+        next
+      end
+
       sha1 = Upload.generate_digest(file_path)
       url = file_path.split(public_directory, 2)[1]
 
@@ -295,7 +337,6 @@ def regenerate_missing_optimized
     return
   end
 
-  public_directory = "#{Rails.public_path}"
   missing_uploads = Set.new
 
   avatar_upload_ids = UserAvatar.all.pluck(:custom_upload_id, :gravatar_upload_id).flatten.compact
@@ -315,15 +356,17 @@ def regenerate_missing_optimized
     scope.find_each do |optimized_image|
       upload = optimized_image.upload
 
-      next unless optimized_image.url =~ %r{\A/[^/]}
-      next unless upload.url =~ %r{\A/[^/]}
-
-      thumbnail = "#{public_directory}#{optimized_image.url}"
-      original = "#{public_directory}#{upload.url}"
+      thumbnail = upload_task_path(optimized_image.url)
+      original = upload_task_path(upload&.url, include_seeded_images: true)
+      if !thumbnail || !original
+        putc "!"
+        next
+      end
 
       if !File.exist?(thumbnail) || File.size(thumbnail) <= 0
         # make sure the original image exists locally
-        if (!File.exist?(original) || File.size(original) <= 0) && upload.origin.present?
+        if (!File.exist?(original) || File.size(original) <= 0) && upload.origin.present? &&
+             upload_task_path(upload.url)
           # try to fix it by redownloading it
           begin
             downloaded =
@@ -926,21 +969,13 @@ def inline_img_tags(post)
     post
       .raw
       .gsub(%r{(<img\s+src=["'](/uploads/[^'"]*)["'].*>)}i) do
-        next if $2.include?("..")
+        next $1 if FileHelper.path_has_dot_segments?($2)
 
         upload = Upload.find_by(url: $2)
         if !upload
           data = Upload.extract_url($2)
           if data && sha1 = data[2]
             upload = Upload.find_by(sha1: sha1)
-          end
-        end
-        if !upload
-          local_file = Rails.public_path.join($2).to_s
-          if File.exist?(local_file)
-            File.open(local_file) do |f|
-              upload = UploadCreator.new(f, "image").create_for(post.user_id)
-            end
           end
         end
 
@@ -1307,7 +1342,7 @@ task "uploads:downsize" => :environment do
 
     path =
       if upload.local?
-        Discourse.store.path_for(upload)
+        upload_task_path(upload.url, include_seeded_images: true)
       else
         Discourse.store.download(upload, max_file_size_kb: 100.megabytes)
       end
