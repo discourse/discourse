@@ -1,4 +1,4 @@
-import { hash } from "@ember/helper";
+import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import GroupFlairVisibilityWarning from "discourse/components/group-flair-visibility-warning";
 import GroupsFormInteractionFields from "discourse/components/groups-form-interaction-fields";
@@ -19,8 +19,8 @@ export default <template>
 
     <form class="groups-form form-vertical">
       <GroupsFormProfileFields
-        @disableSave={{@controller.saving}}
         @model={{@controller.model}}
+        @setDisableSave={{fn (mut @controller.saving)}}
       >
         <div class="control-group">
           <label class="control-label" for="owner-selector">{{i18n
