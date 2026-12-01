@@ -756,8 +756,8 @@ importers:
         specifier: ^0.7.2
         version: 0.7.2
       babel-plugin-debug-macros:
-        specifier: ^2.0.0
-        version: 2.0.0(@babel/core@7.29.7(supports-color@10.2.2))
+        specifier: ^2.0.1
+        version: 2.0.1(@babel/core@7.29.7(supports-color@10.2.2))
       babel-plugin-ember-template-compilation:
         specifier: ^4.0.1
         version: 4.0.1
@@ -3539,11 +3539,11 @@ packages:
     peerDependencies:
       '@babel/core': ^7.0.0
 
-  babel-plugin-debug-macros@2.0.0:
-    resolution: {integrity: sha512-7ZaLtXIY01PAPhLyjV3OACePnl+X5iQO7F4O/sOJHTfMf/36zyu14uVUxNiZmOUntYBsyT/VVplf1LrH6NcwvQ==}
+  babel-plugin-debug-macros@2.0.1:
+    resolution: {integrity: sha512-Wdq9tSt+0IrZlJGFOq+m98CwOS406HDJKNZUBVaewHUPNEXrM1nHSX0fjgG7wZdhuJms7nIr3BAoA1BviPDOxg==}
     engines: {node: '>=16'}
     peerDependencies:
-      '@babel/core': ^7.0.0
+      '@babel/core': ^7.0.0 || ^8.0.0
 
   babel-plugin-ember-data-packages-polyfill@0.1.2:
     resolution: {integrity: sha512-kTHnOwoOXfPXi00Z8yAgyD64+jdSXk3pknnS7NlqnCKAU6YDkXZ4Y7irl66kaZjZn0FBBt0P4YOZFZk85jYOww==}
@@ -9631,7 +9631,7 @@ snapshots:
       '@types/babel__code-frame': 7.27.0
       assert-never: 1.4.0
       babel-import-util: 3.0.1
-      babel-plugin-debug-macros: 2.0.0(@babel/core@7.29.7(supports-color@10.2.2))
+      babel-plugin-debug-macros: 2.0.1(@babel/core@7.29.7(supports-color@10.2.2))
       babel-plugin-ember-template-compilation: 3.1.0
       babel-plugin-ember-template-compilation-2: babel-plugin-ember-template-compilation@2.4.1
       babel-plugin-syntax-dynamic-import: 6.18.0
@@ -11018,7 +11018,7 @@ snapshots:
       '@embroider/addon-shim': 1.10.3(supports-color@10.2.2)
       '@embroider/macros': 1.21.3(@babel/core@7.29.7(supports-color@10.2.2))(@glint/template@1.9.0)(supports-color@10.2.2)
       babel-import-util: 2.1.1
-      babel-plugin-debug-macros: 2.0.0(@babel/core@7.29.7(supports-color@10.2.2))
+      babel-plugin-debug-macros: 2.0.1(@babel/core@7.29.7(supports-color@10.2.2))
       semver: 7.8.6
     transitivePeerDependencies:
       - '@babel/core'
@@ -11291,7 +11291,7 @@ snapshots:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       semver: 5.7.2
 
-  babel-plugin-debug-macros@2.0.0(@babel/core@7.29.7(supports-color@10.2.2)):
+  babel-plugin-debug-macros@2.0.1(@babel/core@7.29.7(supports-color@10.2.2)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       babel-import-util: 2.1.1
