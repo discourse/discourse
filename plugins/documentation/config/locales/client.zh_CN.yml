@@ -16,7 +16,7 @@ zh_CN:
               label: "包括子类别中的话题"
       site_settings:
         categories:
-          doc_categories: "文档类别"
+          documentation: "文档类别"
   js:
     doc_categories:
       simple_mode:

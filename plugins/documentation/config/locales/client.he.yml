@@ -16,7 +16,7 @@ he:
               label: "לכלול נושאים מתת־קטגוריות"
       site_settings:
         categories:
-          doc_categories: "קטגוריות תיעוד"
+          documentation: "קטגוריות תיעוד"
   js:
     doc_categories:
       simple_mode:

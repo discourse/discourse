@@ -42,7 +42,7 @@ RSpec.describe Documentation::IndexStructureRefresher do
     let(:dependencies) { {} }
     let(:messages) { MessageBus.track_publish("/categories") { result } }
 
-    before { SiteSetting.doc_categories_enabled = true }
+    before { SiteSetting.documentation_enabled = true }
 
     def sidebar_sections
       Documentation::SidebarSection

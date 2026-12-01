@@ -16,7 +16,7 @@ fr:
               label: "Inclure les sujets des sous-catégories"
       site_settings:
         categories:
-          doc_categories: "Catégories de documentation"
+          documentation: "Catégories de documentation"
   js:
     doc_categories:
       simple_mode:

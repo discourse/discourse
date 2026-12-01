@@ -15,8 +15,8 @@ describe Documentation::Initializers::HandlePostChanges do
   end
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    Jobs::DocCategoriesRefreshIndex.jobs.clear
+    SiteSetting.documentation_enabled = true
+    Jobs::DocumentationRefreshIndex.jobs.clear
   end
 
   def revise(post, topic = post.topic, **attributes)
@@ -25,7 +25,7 @@ describe Documentation::Initializers::HandlePostChanges do
 
   it "clears the cache and republishes the doc category when the index post cooked changes" do
     expect_enqueued_with(
-      job: :doc_categories_refresh_index,
+      job: :documentation_refresh_index,
       args: {
         category_id: documentation_category.id,
       },
@@ -33,7 +33,7 @@ describe Documentation::Initializers::HandlePostChanges do
   end
 
   it "does not clear the cache for edits outside the doc index" do
-    expect_not_enqueued_with(job: :doc_categories_refresh_index) do
+    expect_not_enqueued_with(job: :documentation_refresh_index) do
       revise(other_topic.first_post, raw: "Changed")
     end
   end
@@ -49,7 +49,7 @@ describe Documentation::Initializers::HandlePostChanges do
       Fabricate(:topic, category: documentation_category).tap { |t| Fabricate(:post, topic: t) }
 
     expect_enqueued_with(
-      job: :doc_categories_auto_index,
+      job: :documentation_auto_index,
       args: {
         action: "remove",
         topic_id: regular_topic.id,
@@ -62,7 +62,7 @@ describe Documentation::Initializers::HandlePostChanges do
       Fabricate(:topic, category: other_category).tap { |t| Fabricate(:post, topic: t) }
 
     expect_enqueued_with(
-      job: :doc_categories_auto_index,
+      job: :documentation_auto_index,
       args: {
         action: "add",
         topic_id: regular_topic.id,

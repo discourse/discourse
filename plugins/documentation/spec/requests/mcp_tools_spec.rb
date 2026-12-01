@@ -24,8 +24,8 @@ describe "Documentation index MCP tools" do
   let(:read_scope) { Documentation::McpTools::ReadIndex::REQUIRED_SCOPES.fetch(0) }
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_index_editor = true
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_index_editor = true
     SiteSetting.mcp_server_enabled = true
     group.add(user)
     McpPrimitive.find_or_initialize_by(

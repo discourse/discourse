@@ -98,7 +98,7 @@ export default class DocCategoryIndexTab extends Component {
 
   get showEditorOption() {
     return (
-      this.siteSettings.doc_categories_index_editor ||
+      this.siteSettings.documentation_index_editor ||
       this.modeState.isDirectMode
     );
   }

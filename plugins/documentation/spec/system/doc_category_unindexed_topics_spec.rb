@@ -17,8 +17,8 @@ RSpec.describe "Review unindexed documentation topics" do
   let(:editor) { PageObjects::Components::DocIndexEditor.new }
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_index_editor = true
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_index_editor = true
     SiteSetting.enable_simplified_category_creation = true
 
     index = Fabricate(:doc_categories_index, category: category, index_topic_id: -1)

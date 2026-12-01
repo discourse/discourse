@@ -2,11 +2,11 @@
 
 module ::Documentation
   module Initializers
-    class PreloadDocCategories < Initializer
+    class PreloadDocumentationIndexes < Initializer
       def apply
         plugin.register_modifier(:site_all_categories_cache_query) do |query|
           # sometimes the association is not loaded yet
-          if SiteSetting.doc_categories_enabled &&
+          if SiteSetting.documentation_enabled &&
                Category.reflect_on_association(:doc_categories_index)
             query =
               query.includes(

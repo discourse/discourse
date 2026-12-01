@@ -20,6 +20,6 @@ cs:
         item: "Položka"
         reason: "Důvod"
   site_settings:
-    doc_categories_enabled: "Povolit rozšíření Discourse Doc Categories"
-    doc_categories_docs_legacy_enabled: "Povolením přesměrujete původní Docs Plugin adresy URL. Toto nastavení nemá žádný efekt, pokud je nainstalované a povolené rozšíření Docs."
-    doc_categories_homepage: "Pokud je nastaveno `doc_categories_docs_legacy_enabled`, přesměruje původní docs domovskou stránku na tuto adresu."
+    documentation_enabled: "Povolit rozšíření Discourse Doc Categories"
+    documentation_docs_legacy_enabled: "Povolením přesměrujete původní Docs Plugin adresy URL. Toto nastavení nemá žádný efekt, pokud je nainstalované a povolené rozšíření Docs."
+    documentation_homepage: "Pokud je nastaveno `documentation_docs_legacy_enabled`, přesměruje původní docs domovskou stránku na tuto adresu."

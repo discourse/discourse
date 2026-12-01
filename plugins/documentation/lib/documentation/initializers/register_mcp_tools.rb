@@ -36,7 +36,7 @@ module ::Documentation
             destructiveHint: false,
           },
           risk: :read,
-          availability: -> { UpcomingChanges.enabled?(:doc_categories_index_editor) },
+          availability: -> { UpcomingChanges.enabled?(:documentation_index_editor) },
         )
 
         plugin.register_mcp_tool(
@@ -71,7 +71,7 @@ module ::Documentation
             destructiveHint: false,
           },
           risk: :read,
-          availability: -> { UpcomingChanges.enabled?(:doc_categories_index_editor) },
+          availability: -> { UpcomingChanges.enabled?(:documentation_index_editor) },
         )
 
         plugin.register_mcp_tool(
@@ -164,7 +164,7 @@ module ::Documentation
             destructiveHint: true,
           },
           risk: :destructive,
-          availability: -> { UpcomingChanges.enabled?(:doc_categories_index_editor) },
+          availability: -> { UpcomingChanges.enabled?(:documentation_index_editor) },
         )
       end
     end

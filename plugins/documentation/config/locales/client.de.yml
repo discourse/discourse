@@ -16,7 +16,7 @@ de:
               label: "Themen aus Unterkategorien einbeziehen"
       site_settings:
         categories:
-          doc_categories: "Dokumentationskategorien"
+          documentation: "Dokumentationskategorien"
   js:
     doc_categories:
       simple_mode:

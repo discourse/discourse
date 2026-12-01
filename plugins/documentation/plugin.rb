@@ -7,7 +7,7 @@
 # authors: Discourse
 # url: https://github.com/discourse/discourse/tree/main/plugins/documentation
 
-enabled_site_setting :doc_categories_enabled
+enabled_site_setting :documentation_enabled
 
 register_asset "stylesheets/common.scss"
 
@@ -24,7 +24,7 @@ module ::Documentation
   def self.legacy_mode?
     # disable the compatibility mode if the docs plugin is enabled
     return false if defined?(::Docs) && SiteSetting.docs_enabled
-    SiteSetting.doc_categories_docs_legacy_enabled
+    SiteSetting.documentation_docs_legacy_enabled
   end
 
   class Initializer

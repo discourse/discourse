@@ -16,7 +16,7 @@ tr_TR:
               label: "Alt kategorilerden konuları dahil edin"
       site_settings:
         categories:
-          doc_categories: "Dokümantasyon Kategorileri"
+          documentation: "Dokümantasyon Kategorileri"
   js:
     doc_categories:
       simple_mode:

@@ -3,7 +3,7 @@
 namespace :doc_categories do
   desc "Parse active doc index topics and populate sidebar sections/links"
   task build_sidebar: :environment do
-    next if !SiteSetting.doc_categories_enabled
+    next if !SiteSetting.documentation_enabled
 
     Documentation::Index
       .includes(:category)

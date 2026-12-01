@@ -6,8 +6,8 @@ export default class DocCategoryIndexSettings extends Component {
     return (
       categoryType === "documentation" &&
       category?.categoryTypes?.documentation &&
-      siteSettings.doc_categories_index_editor &&
-      (!category.id || siteSettings.doc_categories_enabled)
+      siteSettings.documentation_index_editor &&
+      (!category.id || siteSettings.documentation_enabled)
     );
   }
 

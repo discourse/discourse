@@ -68,7 +68,7 @@ module Documentation
               next
             end
 
-            ::Jobs.enqueue(:doc_categories_auto_index, action: "sync", index_id: index.id)
+            ::Jobs.enqueue(:documentation_auto_index, action: "sync", index_id: index.id)
           end
       end
 

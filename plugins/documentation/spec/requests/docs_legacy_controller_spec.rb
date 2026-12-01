@@ -4,13 +4,13 @@ RSpec.describe ::Documentation::DocsLegacyController do
   before do
     GlobalSetting.stubs(:docs_path).returns("docs")
 
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_homepage = "/redirect-test"
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_homepage = "/redirect-test"
   end
 
   describe "#redirect_url" do
     context "when docs legacy mode is enabled" do
-      before { SiteSetting.doc_categories_docs_legacy_enabled = true }
+      before { SiteSetting.documentation_docs_legacy_enabled = true }
 
       context "when redirecting to a topic" do
         fab!(:topic)
@@ -84,7 +84,7 @@ RSpec.describe ::Documentation::DocsLegacyController do
         end
 
         it "redirects /docs to 404 if a page is not specified in the settings" do
-          SiteSetting.doc_categories_homepage = ""
+          SiteSetting.documentation_homepage = ""
 
           get "/docs"
 
@@ -101,7 +101,7 @@ RSpec.describe ::Documentation::DocsLegacyController do
     end
 
     context "when docs legacy mode is disabled" do
-      before { SiteSetting.doc_categories_docs_legacy_enabled = false }
+      before { SiteSetting.documentation_docs_legacy_enabled = false }
 
       context "when redirecting to a topic" do
         fab!(:topic)

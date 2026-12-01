@@ -16,7 +16,7 @@ nl:
               label: "Topics uit subcategorieën opnemen"
       site_settings:
         categories:
-          doc_categories: "Documentatiecategorieën"
+          documentation: "Documentatiecategorieën"
   js:
     doc_categories:
       simple_mode:

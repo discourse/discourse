@@ -18,8 +18,8 @@ describe Documentation::Initializers::HandleTopicChanges do
   end
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    Jobs::DocCategoriesRefreshIndex.jobs.clear
+    SiteSetting.documentation_enabled = true
+    Jobs::DocumentationRefreshIndex.jobs.clear
   end
 
   it "destroys the index when the index topic is trashed" do
@@ -29,7 +29,7 @@ describe Documentation::Initializers::HandleTopicChanges do
   end
 
   it "does nothing when another topic is trashed" do
-    expect_not_enqueued_with(job: :doc_categories_refresh_index) { other_topic.trash! }
+    expect_not_enqueued_with(job: :documentation_refresh_index) { other_topic.trash! }
 
     expect(Documentation::Index.exists?(category_id: documentation_category.id)).to eq(true)
   end

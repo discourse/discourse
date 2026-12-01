@@ -9,8 +9,8 @@ describe "Doc Category Index Editor" do
   let(:editor) { PageObjects::Components::DocIndexEditor.new }
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_index_editor = true
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_index_editor = true
     SiteSetting.enable_simplified_category_creation = true
     sign_in(admin)
   end
@@ -91,7 +91,7 @@ describe "Doc Category Index Editor" do
   end
 
   context "when the index editor setting is disabled" do
-    before { SiteSetting.doc_categories_index_editor = false }
+    before { SiteSetting.documentation_index_editor = false }
 
     it "hides the doc index tab even with an existing index and advanced settings enabled" do
       Fabricate(:doc_categories_index, category: category, index_topic_id: -1)

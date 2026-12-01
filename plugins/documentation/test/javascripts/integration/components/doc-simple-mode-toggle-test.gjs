@@ -42,7 +42,7 @@ module("Integration | Component | doc-simple-mode-toggle", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    this.siteSettings.doc_categories_simple_mode = true;
+    this.siteSettings.documentation_simple_mode = true;
 
     this.docTopic = {
       id: 50,

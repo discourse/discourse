@@ -45,11 +45,11 @@ sv:
       index_patch_failed: "Det gick inte att uppdatera dokumentationsindexet."
       unindexed_topics_unavailable: "Det gick inte att lista ämnen som saknas i sidofältet."
   site_settings:
-    doc_categories_enabled: "Aktivera insticksmodulen Discourse Doc Categories"
-    doc_categories_simple_mode: "Aktivera enkelt läge för dokumentationskategorier. Det förenklar ämneslistorna och döljer svar bakom en knapp på ämnessidor."
-    doc_categories_index_editor: "Aktivera den visuella indexredigeraren för dokumentationskategorier. Då kan du bygga sidofältsindex direkt i stället för att använda ett ämne."
-    doc_categories_docs_legacy_enabled: "Aktivera omdirigeringar från äldre URL:er för insticksmodulen Docs. Den här inställningen gäller inte om insticksmodulen Docs är installerad och aktiverad"
-    doc_categories_homepage: "När `doc_categories_docs_legacy_enabled` är aktiverat omdirigeras den gamla startsidan för Docs till den här adressen."
+    documentation_enabled: "Aktivera insticksmodulen Discourse Doc Categories"
+    documentation_simple_mode: "Aktivera enkelt läge för dokumentationskategorier. Det förenklar ämneslistorna och döljer svar bakom en knapp på ämnessidor."
+    documentation_index_editor: "Aktivera den visuella indexredigeraren för dokumentationskategorier. Då kan du bygga sidofältsindex direkt i stället för att använda ett ämne."
+    documentation_docs_legacy_enabled: "Aktivera omdirigeringar från äldre URL:er för insticksmodulen Docs. Den här inställningen gäller inte om insticksmodulen Docs är installerad och aktiverad"
+    documentation_homepage: "När `documentation_docs_legacy_enabled` är aktiverat omdirigeras den gamla startsidan för Docs till den här adressen."
   mcp_tools:
     index_page_structured: "Resultatsidan från dokumentationsindexet finns i det strukturerade resultatet."
     errors:

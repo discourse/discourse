@@ -30,7 +30,7 @@ RSpec.describe Documentation::AutoIndexer::Sync do
     let(:dependencies) { {} }
     let(:messages) { MessageBus.track_publish("/categories") { result } }
 
-    before { SiteSetting.doc_categories_enabled = true }
+    before { SiteSetting.documentation_enabled = true }
 
     context "when the contract is invalid" do
       let(:params) { { index_id: nil } }

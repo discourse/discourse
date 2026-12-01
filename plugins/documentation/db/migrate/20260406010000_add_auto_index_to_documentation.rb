@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class AddAutoIndexToDocCategories < ActiveRecord::Migration[7.2]
+class AddAutoIndexToDocumentation < ActiveRecord::Migration[7.2]
   def change
     add_column :doc_categories_indexes,
                :auto_index_include_subcategories,

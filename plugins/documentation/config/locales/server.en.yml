@@ -39,11 +39,11 @@ en:
       index_patch_failed: "The documentation index could not be updated."
       unindexed_topics_unavailable: "Unindexed topics could not be listed."
   site_settings:
-    doc_categories_enabled: "Enable the Documentation plugin."
-    doc_categories_simple_mode: "Enable simple mode for doc categories. Simplifies topic lists and collapses comments behind a toggle on topic pages."
-    doc_categories_index_editor: "Enable the visual index editor for doc categories. Allows building sidebar indexes directly instead of using a topic."
-    doc_categories_docs_legacy_enabled: "Enable redirects for old Docs Plugin URLs. This setting has no effect if the Docs plugin is installed and enabled"
-    doc_categories_homepage: "When `doc_categories_docs_legacy_enabled` the old docs homepage will redirect to this address."
+    documentation_enabled: "Enable the Documentation plugin."
+    documentation_simple_mode: "Enable simple mode for doc categories. Simplifies topic lists and collapses comments behind a toggle on topic pages."
+    documentation_index_editor: "Enable the visual index editor for doc categories. Allows building sidebar indexes directly instead of using a topic."
+    documentation_docs_legacy_enabled: "Enable redirects for old Docs Plugin URLs. This setting has no effect if the Docs plugin is installed and enabled"
+    documentation_homepage: "When {{setting:documentation_docs_legacy_enabled}} is enabled, the old Docs homepage redirects to this address."
   mcp_tools:
     index_page_structured: "The documentation index page is in the structured result."
     errors:

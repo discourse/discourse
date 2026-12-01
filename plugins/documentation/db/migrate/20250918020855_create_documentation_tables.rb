@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class CreateDocCategoriesTables < ActiveRecord::Migration[7.0]
+class CreateDocumentationTables < ActiveRecord::Migration[7.0]
   def change
     create_table :doc_categories_indexes do |t|
       t.bigint :category_id, null: false

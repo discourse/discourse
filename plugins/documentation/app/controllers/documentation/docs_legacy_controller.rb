@@ -30,8 +30,8 @@ module ::Documentation
     private
 
     def redirect_to_homepage
-      if SiteSetting.doc_categories_homepage.present?
-        redirect_to "#{SiteSetting.doc_categories_homepage}#{prepare_url_query_params}"
+      if SiteSetting.documentation_homepage.present?
+        redirect_to "#{SiteSetting.documentation_homepage}#{prepare_url_query_params}"
         return
       end
 

@@ -52,12 +52,12 @@ module ::Documentation
         return if !topic&.category_id
         return if !has_auto_index_for_category?(topic.category_id)
 
-        ::Jobs.enqueue(:doc_categories_auto_index, action: "add", topic_id: topic.id)
+        ::Jobs.enqueue(:documentation_auto_index, action: "add", topic_id: topic.id)
       end
 
       def enqueue_remove(topic)
         return if !topic
-        ::Jobs.enqueue(:doc_categories_auto_index, action: "remove", topic_id: topic.id)
+        ::Jobs.enqueue(:documentation_auto_index, action: "remove", topic_id: topic.id)
       end
 
       def has_auto_index_for_category?(category_id)

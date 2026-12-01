@@ -10,8 +10,8 @@ describe "Doc category legacy settings" do
   let(:banner) { PageObjects::Components::AdminChangesBanner.new }
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_index_editor = false
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_index_editor = false
     SiteSetting.enable_simplified_category_creation = true
     sign_in(admin)
   end
@@ -49,7 +49,7 @@ describe "Doc category legacy settings" do
   end
 
   it "keeps the legacy chooser hidden when the editor is enabled" do
-    SiteSetting.doc_categories_index_editor = true
+    SiteSetting.documentation_index_editor = true
     category_page.visit_settings(Fabricate(:documentation_category))
 
     expect(settings).to have_editor_tab
@@ -57,7 +57,7 @@ describe "Doc category legacy settings" do
   end
 
   it "keeps both configuration controls hidden when doc categories are disabled" do
-    SiteSetting.doc_categories_enabled = false
+    SiteSetting.documentation_enabled = false
     category_page.visit_settings(category)
 
     expect(settings).to have_no_editor_tab

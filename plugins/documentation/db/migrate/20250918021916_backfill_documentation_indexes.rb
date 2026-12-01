@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class BackfillDocCategoriesIndexes < ActiveRecord::Migration[7.0]
+class BackfillDocumentationIndexes < ActiveRecord::Migration[7.0]
   def up
     execute <<~SQL
       INSERT INTO doc_categories_indexes (category_id, index_topic_id, created_at, updated_at)

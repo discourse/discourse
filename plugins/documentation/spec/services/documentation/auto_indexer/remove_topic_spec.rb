@@ -32,7 +32,7 @@ RSpec.describe Documentation::AutoIndexer::RemoveTopic do
 
     let(:dependencies) { {} }
 
-    before { SiteSetting.doc_categories_enabled = true }
+    before { SiteSetting.documentation_enabled = true }
 
     context "when the contract is invalid" do
       let(:params) { { topic_id: nil } }

@@ -107,7 +107,7 @@ describe "Doc Category Sidebar" do
 
   before do
     set_navigation_menu("sidebar")
-    SiteSetting.doc_categories_enabled = true
+    SiteSetting.documentation_enabled = true
     Site.clear_cache
   end
 
@@ -217,7 +217,7 @@ describe "Doc Category Sidebar" do
     before do
       Jobs.run_immediately!
       SiteSetting.enable_simplified_category_creation = true
-      SiteSetting.doc_categories_index_editor = true
+      SiteSetting.documentation_index_editor = true
       sign_in(admin)
     end
 

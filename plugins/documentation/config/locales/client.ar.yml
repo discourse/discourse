@@ -16,7 +16,7 @@ ar:
               label: "تضمين موضوعات من الفئات الفرعية"
       site_settings:
         categories:
-          doc_categories: "فئات المستندات"
+          documentation: "فئات المستندات"
   js:
     doc_categories:
       simple_mode:

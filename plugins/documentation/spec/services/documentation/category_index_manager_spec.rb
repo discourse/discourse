@@ -20,8 +20,8 @@ RSpec.describe Documentation::CategoryIndexManager do
     let(:dependencies) { {} }
 
     before do
-      SiteSetting.doc_categories_enabled = true
-      SiteSetting.doc_categories_index_editor = false
+      SiteSetting.documentation_enabled = true
+      SiteSetting.documentation_index_editor = false
     end
 
     context "when the contract is invalid" do
@@ -78,7 +78,7 @@ RSpec.describe Documentation::CategoryIndexManager do
 
       it "persists a new index topic and enqueues a refresh" do
         expect_enqueued_with(
-          job: :doc_categories_refresh_index,
+          job: :documentation_refresh_index,
           args: {
             category_id: category.id,
           },
@@ -153,7 +153,7 @@ RSpec.describe Documentation::CategoryIndexManager do
     context "when assigning direct mode" do
       let(:params) { { category_id: category.id, topic_id: -1 } }
 
-      before { SiteSetting.doc_categories_index_editor = true }
+      before { SiteSetting.documentation_index_editor = true }
 
       it { is_expected.to run_successfully }
 
@@ -211,7 +211,7 @@ RSpec.describe Documentation::CategoryIndexManager do
 
       it "does not enqueue a refresh" do
         expect_not_enqueued_with(
-          job: :doc_categories_refresh_index,
+          job: :documentation_refresh_index,
           args: {
             category_id: category.id,
           },

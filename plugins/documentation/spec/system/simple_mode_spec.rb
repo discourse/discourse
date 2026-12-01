@@ -27,8 +27,8 @@ describe "Doc Categories Simple Mode" do
   let(:toggle) { PageObjects::Components::DocSimpleModeToggle.new }
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_simple_mode = true
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_simple_mode = true
 
     Documentation::Index
       .create!(category: documentation_category, index_topic: index_topic)
@@ -176,7 +176,7 @@ describe "Doc Categories Simple Mode" do
   end
 
   it "does not apply when setting is disabled" do
-    SiteSetting.doc_categories_simple_mode = false
+    SiteSetting.documentation_simple_mode = false
 
     topic_page.visit_topic(documentation_topic)
 

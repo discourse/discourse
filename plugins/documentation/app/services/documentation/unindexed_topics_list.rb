@@ -69,8 +69,8 @@ module Documentation
     end
 
     def can_list_topics(guardian:, category:)
-      guardian.is_admin? && guardian.can_see?(category) && SiteSetting.doc_categories_enabled &&
-        (SiteSetting.doc_categories_index_editor || category.doc_categories_index&.mode_direct?)
+      guardian.is_admin? && guardian.can_see?(category) && SiteSetting.documentation_enabled &&
+        (SiteSetting.documentation_index_editor || category.doc_categories_index&.mode_direct?)
     end
 
     def fetch_candidates(params:, options:, category:, guardian:)

@@ -23,8 +23,8 @@ describe Documentation::Initializers::HandleAutoIndex do
   fab!(:topic) { Fabricate(:topic, category: category) }
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    Jobs::DocCategoriesAutoIndex.jobs.clear
+    SiteSetting.documentation_enabled = true
+    Jobs::DocumentationAutoIndex.jobs.clear
   end
 
   describe "index eligibility changes" do
@@ -36,7 +36,7 @@ describe Documentation::Initializers::HandleAutoIndex do
 
     it "resyncs the parent index when a subcategory becomes private" do
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "sync",
           index_id: index.id,
@@ -50,10 +50,10 @@ describe Documentation::Initializers::HandleAutoIndex do
     it "resyncs the parent index when a subcategory becomes public" do
       subcategory.set_permissions(group.name => :full)
       subcategory.save!
-      Jobs::DocCategoriesAutoIndex.jobs.clear
+      Jobs::DocumentationAutoIndex.jobs.clear
 
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "sync",
           index_id: index.id,
@@ -66,7 +66,7 @@ describe Documentation::Initializers::HandleAutoIndex do
 
     it "resyncs the old parent index when a topic moves out of its descendants" do
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "sync",
           index_id: index.id,
@@ -78,7 +78,7 @@ describe Documentation::Initializers::HandleAutoIndex do
       topic.update_columns(category_id: other_category.id)
 
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "sync",
           index_id: index.id,
@@ -88,12 +88,12 @@ describe Documentation::Initializers::HandleAutoIndex do
 
     it "does not resync an index that excludes subcategories" do
       index.update!(auto_index_include_subcategories: false)
-      Jobs::DocCategoriesAutoIndex.jobs.clear
+      Jobs::DocumentationAutoIndex.jobs.clear
 
       subcategory.set_permissions(group.name => :full)
       subcategory.save!
 
-      expect(Jobs::DocCategoriesAutoIndex.jobs).to be_empty
+      expect(Jobs::DocumentationAutoIndex.jobs).to be_empty
     end
 
     it "does not resync when a topic move is rolled back" do
@@ -102,13 +102,13 @@ describe Documentation::Initializers::HandleAutoIndex do
         raise ActiveRecord::Rollback
       end
 
-      expect(Jobs::DocCategoriesAutoIndex.jobs).to be_empty
+      expect(Jobs::DocumentationAutoIndex.jobs).to be_empty
     end
   end
 
   describe "topic lifecycle events" do
     it "enqueues an add job when a topic is created" do
-      expect_enqueued_with(job: :doc_categories_auto_index, args: { action: "add" }) do
+      expect_enqueued_with(job: :documentation_auto_index, args: { action: "add" }) do
         PostCreator.create!(
           admin,
           title: "A new topic for auto-indexing",
@@ -120,10 +120,10 @@ describe Documentation::Initializers::HandleAutoIndex do
 
     it "enqueues an add job when a topic is recovered" do
       topic.trash!
-      Jobs::DocCategoriesAutoIndex.jobs.clear
+      Jobs::DocumentationAutoIndex.jobs.clear
 
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "add",
           topic_id: topic.id,
@@ -133,7 +133,7 @@ describe Documentation::Initializers::HandleAutoIndex do
 
     it "enqueues a remove job when a topic is trashed" do
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "remove",
           topic_id: topic.id,
@@ -145,7 +145,7 @@ describe Documentation::Initializers::HandleAutoIndex do
       post = Fabricate(:post, topic: topic)
 
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "remove",
           topic_id: topic.id,
@@ -154,7 +154,7 @@ describe Documentation::Initializers::HandleAutoIndex do
     end
 
     it "does not enqueue an add job for topics in categories without auto-index" do
-      expect_not_enqueued_with(job: :doc_categories_auto_index) do
+      expect_not_enqueued_with(job: :documentation_auto_index) do
         PostCreator.create!(
           admin,
           title: "A topic in a non-doc category",
@@ -170,7 +170,7 @@ describe Documentation::Initializers::HandleAutoIndex do
       it "enqueues an add job when auto_index_include_subcategories is enabled" do
         index.update!(auto_index_include_subcategories: true)
 
-        expect_enqueued_with(job: :doc_categories_auto_index, args: { action: "add" }) do
+        expect_enqueued_with(job: :documentation_auto_index, args: { action: "add" }) do
           PostCreator.create!(
             admin,
             title: "A topic in a subcategory",
@@ -181,7 +181,7 @@ describe Documentation::Initializers::HandleAutoIndex do
       end
 
       it "does not enqueue an add job when auto_index_include_subcategories is disabled" do
-        expect_not_enqueued_with(job: :doc_categories_auto_index) do
+        expect_not_enqueued_with(job: :documentation_auto_index) do
           PostCreator.create!(
             admin,
             title: "A topic in a subcategory",
@@ -196,10 +196,10 @@ describe Documentation::Initializers::HandleAutoIndex do
   describe "visibility changes" do
     it "enqueues an add job when a topic becomes visible" do
       topic.update!(visible: false)
-      Jobs::DocCategoriesAutoIndex.jobs.clear
+      Jobs::DocumentationAutoIndex.jobs.clear
 
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "add",
           topic_id: topic.id,
@@ -209,7 +209,7 @@ describe Documentation::Initializers::HandleAutoIndex do
 
     it "enqueues a remove job when a topic becomes invisible" do
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "remove",
           topic_id: topic.id,
@@ -218,7 +218,7 @@ describe Documentation::Initializers::HandleAutoIndex do
     end
 
     it "does not enqueue a job for non-visibility status changes" do
-      expect_not_enqueued_with(job: :doc_categories_auto_index) do
+      expect_not_enqueued_with(job: :documentation_auto_index) do
         topic.update_status("closed", true, admin)
       end
     end
@@ -227,7 +227,7 @@ describe Documentation::Initializers::HandleAutoIndex do
   describe "archetype changes" do
     it "enqueues a remove job when a topic is made a banner" do
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "remove",
           topic_id: topic.id,
@@ -239,7 +239,7 @@ describe Documentation::Initializers::HandleAutoIndex do
       topic.update_columns(archetype: Archetype.banner)
 
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "add",
           topic_id: topic.id,
@@ -249,7 +249,7 @@ describe Documentation::Initializers::HandleAutoIndex do
 
     it "enqueues a remove job when a topic is converted to a PM" do
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "remove",
           topic_id: topic.id,
@@ -261,7 +261,7 @@ describe Documentation::Initializers::HandleAutoIndex do
       topic.update_columns(archetype: Archetype.private_message, category_id: nil)
 
       expect_enqueued_with(
-        job: :doc_categories_auto_index,
+        job: :documentation_auto_index,
         args: {
           action: "add",
           topic_id: topic.id,

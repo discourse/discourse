@@ -36,8 +36,8 @@ RSpec.describe Documentation::UnindexedTopicsList do
     let(:dependencies) { { guardian: acting_user.guardian } }
 
     before do
-      SiteSetting.doc_categories_enabled = true
-      SiteSetting.doc_categories_index_editor = true
+      SiteSetting.documentation_enabled = true
+      SiteSetting.documentation_index_editor = true
     end
 
     context "when the contract is invalid" do
@@ -73,13 +73,13 @@ RSpec.describe Documentation::UnindexedTopicsList do
     end
 
     context "when the plugin is disabled" do
-      before { SiteSetting.doc_categories_enabled = false }
+      before { SiteSetting.documentation_enabled = false }
 
       it { is_expected.to fail_a_policy(:can_list_topics) }
     end
 
     context "when the editor is disabled without an existing direct index" do
-      before { SiteSetting.doc_categories_index_editor = false }
+      before { SiteSetting.documentation_index_editor = false }
 
       it { is_expected.to fail_a_policy(:can_list_topics) }
     end
@@ -93,7 +93,7 @@ RSpec.describe Documentation::UnindexedTopicsList do
         )
       end
 
-      before { SiteSetting.doc_categories_index_editor = false }
+      before { SiteSetting.documentation_index_editor = false }
 
       it { is_expected.to run_successfully }
     end

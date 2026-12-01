@@ -16,7 +16,7 @@ cs:
               label: "Zahrnout témata v podkategoriích"
       site_settings:
         categories:
-          doc_categories: "Dokumentované kategorie"
+          documentation: "Dokumentované kategorie"
   js:
     doc_categories:
       simple_mode:

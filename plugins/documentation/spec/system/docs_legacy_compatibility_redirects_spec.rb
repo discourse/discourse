@@ -17,13 +17,13 @@ RSpec.describe "Docs Category Sidebar" do
   before do
     GlobalSetting.stubs(:docs_path).returns("docs")
 
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_homepage = "/c/#{category.slug}/#{category.id}"
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_homepage = "/c/#{category.slug}/#{category.id}"
   end
 
   context "when clicking a link to /docs?topic=ID" do
     it "redirects to the topic if docs legacy mode is enabled" do
-      SiteSetting.doc_categories_docs_legacy_enabled = true
+      SiteSetting.documentation_docs_legacy_enabled = true
 
       topic_page.visit_topic(source_topic)
       topic_page.find("a[href='/docs?topic=#{topic.id}']").click
@@ -32,7 +32,7 @@ RSpec.describe "Docs Category Sidebar" do
     end
 
     it "404s if docs legacy mode is disabled" do
-      SiteSetting.doc_categories_docs_legacy_enabled = false
+      SiteSetting.documentation_docs_legacy_enabled = false
 
       topic_page.visit_topic(source_topic)
       topic_page.find("a[href='/docs?topic=#{topic.id}']").click
@@ -43,7 +43,7 @@ RSpec.describe "Docs Category Sidebar" do
 
   context "when clicking a link to /docs" do
     it "redirects to the topic if docs legacy mode is enabled" do
-      SiteSetting.doc_categories_docs_legacy_enabled = true
+      SiteSetting.documentation_docs_legacy_enabled = true
 
       topic_page.visit_topic(source_topic)
       topic_page.find("a[href='/docs']").click
@@ -52,7 +52,7 @@ RSpec.describe "Docs Category Sidebar" do
     end
 
     it "404s if docs legacy mode is disabled" do
-      SiteSetting.doc_categories_docs_legacy_enabled = false
+      SiteSetting.documentation_docs_legacy_enabled = false
 
       topic_page.visit_topic(source_topic)
       topic_page.find("a[href='/docs']").click
@@ -62,7 +62,7 @@ RSpec.describe "Docs Category Sidebar" do
 
     context "when clicking a link to /knowledge-explorer" do
       it "redirects to the topic if docs legacy mode is enabled" do
-        SiteSetting.doc_categories_docs_legacy_enabled = true
+        SiteSetting.documentation_docs_legacy_enabled = true
 
         topic_page.visit_topic(source_topic)
         topic_page.find("a[href='/knowledge-explorer']").click
@@ -71,7 +71,7 @@ RSpec.describe "Docs Category Sidebar" do
       end
 
       it "404s if docs legacy mode is disabled" do
-        SiteSetting.doc_categories_docs_legacy_enabled = false
+        SiteSetting.documentation_docs_legacy_enabled = false
 
         topic_page.visit_topic(source_topic)
         topic_page.find("a[href='/knowledge-explorer']").click

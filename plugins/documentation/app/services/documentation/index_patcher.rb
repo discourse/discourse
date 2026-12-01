@@ -105,8 +105,8 @@ module Documentation
     end
 
     def index_editor_enabled(index:)
-      SiteSetting.doc_categories_enabled &&
-        (UpcomingChanges.enabled?(:doc_categories_index_editor) || index&.mode_direct?)
+      SiteSetting.documentation_enabled &&
+        (UpcomingChanges.enabled?(:documentation_index_editor) || index&.mode_direct?)
     end
 
     def not_topic_managed(index:)

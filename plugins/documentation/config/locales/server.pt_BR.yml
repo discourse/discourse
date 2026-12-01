@@ -20,6 +20,6 @@ pt_BR:
         item: "Item"
         reason: "Motivo"
   site_settings:
-    doc_categories_enabled: "Ativar o plug-in Discourse Doc Categories"
-    doc_categories_docs_legacy_enabled: "Ativar redirecionamentos para URLs antigas do plug-in Docs. Essa configuração não terá efeito se o plug-in Docs estiver instalado e ativado"
-    doc_categories_homepage: "Quando `doc_categories_docs_legacy_enabled` estiver ativado, a página inicial da documentação antiga será redirecionada para este endereço."
+    documentation_enabled: "Ativar o plug-in Discourse Doc Categories"
+    documentation_docs_legacy_enabled: "Ativar redirecionamentos para URLs antigas do plug-in Docs. Essa configuração não terá efeito se o plug-in Docs estiver instalado e ativado"
+    documentation_homepage: "Quando `documentation_docs_legacy_enabled` estiver ativado, a página inicial da documentação antiga será redirecionada para este endereço."

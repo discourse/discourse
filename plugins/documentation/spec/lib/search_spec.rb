@@ -39,7 +39,7 @@ RSpec.describe Search do
     end
 
     context "when the plugin is enabled" do
-      before { SiteSetting.doc_categories_enabled = true }
+      before { SiteSetting.documentation_enabled = true }
 
       it "includes only posts from the doc categories (including subcategories) in the results" do
         Jobs.with_immediate_jobs do
@@ -74,7 +74,7 @@ RSpec.describe Search do
     end
 
     context "when the plugin is disabled" do
-      before { SiteSetting.doc_categories_enabled = false }
+      before { SiteSetting.documentation_enabled = false }
 
       it "does not modify the search results" do
         results_with_advanced_search_trigger = Search.execute("looking in:docs").posts.map(&:id)

@@ -20,6 +20,6 @@ es:
         item: "Elemento"
         reason: "Motivo"
   site_settings:
-    doc_categories_enabled: "Habilitar el plugin de categorías de documentos de Discourse"
-    doc_categories_docs_legacy_enabled: "Habilitar redirecciones para las URL antiguas del plugin de documentos. Esta configuración no tiene efecto si el plugin de documentos está instalado y habilitado"
-    doc_categories_homepage: "Cuando 'doc_categories_docs_legacy_enabled', la antigua página de inicio de la documentación redirigirá a esta dirección."
+    documentation_enabled: "Habilitar el plugin de categorías de documentos de Discourse"
+    documentation_docs_legacy_enabled: "Habilitar redirecciones para las URL antiguas del plugin de documentos. Esta configuración no tiene efecto si el plugin de documentos está instalado y habilitado"
+    documentation_homepage: "Cuando 'documentation_docs_legacy_enabled', la antigua página de inicio de la documentación redirigirá a esta dirección."

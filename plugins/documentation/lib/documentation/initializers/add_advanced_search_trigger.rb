@@ -5,7 +5,7 @@ module ::Documentation
     class AddAdvancedSearchTrigger < Initializer
       def apply
         ::Search.advanced_filter(/in:docs/) do |posts|
-          next posts unless SiteSetting.doc_categories_enabled
+          next posts unless SiteSetting.documentation_enabled
 
           target_category_ids =
             Category

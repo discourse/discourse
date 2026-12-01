@@ -50,8 +50,8 @@ describe "Doc Category Index Editor | batch mode" do
   let(:below) { { x: 40, y: 44 } }
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_index_editor = true
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_index_editor = true
     SiteSetting.enable_simplified_category_creation = true
     sign_in(admin)
 

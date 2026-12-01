@@ -41,11 +41,11 @@ export default class DocLegacyDocsRoute extends DiscourseRoute {
 
   redirectToHomepage(transition, queryParams) {
     // if a topic was not provided try to redirect to the default homepage, if one was set
-    if (isPresent(this.siteSettings.doc_categories_homepage)) {
+    if (isPresent(this.siteSettings.documentation_homepage)) {
       transition.abort();
 
       const targetURL = `${
-        this.siteSettings.doc_categories_homepage
+        this.siteSettings.documentation_homepage
       }${this.prepareQueryParams(queryParams)}`;
 
       if (DiscourseURL.isInternal(targetURL) && samePrefix(targetURL)) {

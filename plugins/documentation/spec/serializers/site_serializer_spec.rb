@@ -7,8 +7,8 @@ describe SiteSerializer do
   before do
     GlobalSetting.stubs(:docs_path).returns("docs")
 
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_docs_legacy_enabled = true
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_docs_legacy_enabled = true
   end
 
   it "returns correct default value" do
@@ -25,7 +25,7 @@ describe SiteSerializer do
   end
 
   it "is not serialized if docs legacy mode is disabled" do
-    SiteSetting.doc_categories_docs_legacy_enabled = false
+    SiteSetting.documentation_docs_legacy_enabled = false
 
     data = described_class.new(Site.new(guardian), scope: guardian, root: false).as_json
 

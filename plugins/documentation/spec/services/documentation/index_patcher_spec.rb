@@ -82,8 +82,8 @@ RSpec.describe Documentation::IndexPatcher do
     let(:messages) { MessageBus.track_publish("/categories") { result } }
 
     before do
-      SiteSetting.doc_categories_enabled = true
-      SiteSetting.doc_categories_index_editor = true
+      SiteSetting.documentation_enabled = true
+      SiteSetting.documentation_index_editor = true
     end
 
     context "when the contract is invalid" do
@@ -114,7 +114,7 @@ RSpec.describe Documentation::IndexPatcher do
     end
 
     context "when the index editor is disabled without a direct index" do
-      before { SiteSetting.doc_categories_index_editor = false }
+      before { SiteSetting.documentation_index_editor = false }
 
       it { is_expected.to fail_a_policy(:index_editor_enabled) }
     end
@@ -128,7 +128,7 @@ RSpec.describe Documentation::IndexPatcher do
         )
       end
 
-      before { SiteSetting.doc_categories_enabled = false }
+      before { SiteSetting.documentation_enabled = false }
 
       it { is_expected.to fail_a_policy(:index_editor_enabled) }
     end
@@ -142,7 +142,7 @@ RSpec.describe Documentation::IndexPatcher do
         )
       end
 
-      before { SiteSetting.doc_categories_index_editor = false }
+      before { SiteSetting.documentation_index_editor = false }
 
       it "allows updating the existing index" do
         expect(result).to run_successfully
@@ -235,8 +235,8 @@ RSpec.describe Documentation::IndexPatcher do
     let(:dependencies) { { guardian: Discourse.system_user.guardian } }
 
     before do
-      SiteSetting.doc_categories_enabled = true
-      SiteSetting.doc_categories_index_editor = true
+      SiteSetting.documentation_enabled = true
+      SiteSetting.documentation_index_editor = true
     end
 
     after { category.destroy! }

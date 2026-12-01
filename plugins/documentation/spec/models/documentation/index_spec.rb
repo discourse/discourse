@@ -126,7 +126,7 @@ describe Documentation::Index do
         MessageBus.track_publish("/categories") { Fabricate(:shared_draft, topic:, category:) }
       end
 
-      before { SiteSetting.doc_categories_enabled = true }
+      before { SiteSetting.documentation_enabled = true }
 
       it "republishes the sidebar without the draft's saved link" do
         expect(direct_index.sidebar_structure.first.fetch(:links).pluck(:href)).to eq([link.href])

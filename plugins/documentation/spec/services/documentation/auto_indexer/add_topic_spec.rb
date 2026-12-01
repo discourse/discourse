@@ -31,7 +31,7 @@ RSpec.describe Documentation::AutoIndexer::AddTopic do
     let(:dependencies) { {} }
     let(:messages) { MessageBus.track_publish("/categories") { result } }
 
-    before { SiteSetting.doc_categories_enabled = true }
+    before { SiteSetting.documentation_enabled = true }
 
     context "when the contract is invalid" do
       let(:params) { { topic_id: nil } }

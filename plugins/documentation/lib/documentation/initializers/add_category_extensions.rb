@@ -13,7 +13,7 @@ module ::Documentation
         private
 
         def authorize_documentation_index_params
-          if !SiteSetting.doc_categories_enabled || INDEX_PARAMS.none? { |key| params.key?(key) }
+          if !SiteSetting.documentation_enabled || INDEX_PARAMS.none? { |key| params.key?(key) }
             return
           end
 
@@ -81,7 +81,7 @@ module ::Documentation
           raise Discourse::InvalidParameters.new(:doc_index_sections) if !sections.is_a?(::Array)
 
           # Gate: require the index editor setting unless the category is already in direct mode
-          if !SiteSetting.doc_categories_index_editor && sections.present?
+          if !SiteSetting.documentation_index_editor && sections.present?
             index = Documentation::Index.find_by(category_id: category.id)
             raise Discourse::InvalidAccess if index.nil? || !index.mode_direct?
           end

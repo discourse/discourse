@@ -9,14 +9,14 @@ RSpec.describe "Documentation category type" do
   let(:editor) { PageObjects::Components::DocIndexEditor.new }
 
   before do
-    SiteSetting.doc_categories_enabled = true
-    SiteSetting.doc_categories_index_editor = true
+    SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_index_editor = true
     SiteSetting.enable_simplified_category_creation = true
     sign_in(admin)
   end
 
   it "opens the visual editor in the native tab after creating a Documentation category" do
-    SiteSetting.doc_categories_enabled = false
+    SiteSetting.documentation_enabled = false
     category_page.visit_new_category
     card = PageObjects::Components::CategoryTypeCard.new.find_type_card("documentation")
     expect(card).to have_css(".category-type-cards__card-icon .d-icon-book")
@@ -36,7 +36,7 @@ RSpec.describe "Documentation category type" do
     expect(editor).to have_editor
     expect(page).to have_button("Add section", disabled: false)
     expect(page).to have_no_css(".edit-category-doc-index")
-    expect(SiteSetting.doc_categories_enabled).to eq(true)
+    expect(SiteSetting.documentation_enabled).to eq(true)
     expect(created_category.reload.doc_categories_index).to be_mode_direct
   end
 
@@ -54,7 +54,7 @@ RSpec.describe "Documentation category type" do
   end
 
   it "asks moderators to have an admin enable the plugin" do
-    SiteSetting.doc_categories_enabled = false
+    SiteSetting.documentation_enabled = false
     SiteSetting.moderators_manage_categories = true
     sign_in(Fabricate(:moderator))
 

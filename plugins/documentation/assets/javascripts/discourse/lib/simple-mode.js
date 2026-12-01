@@ -30,7 +30,7 @@ export function isDocCategory(category) {
 }
 
 export function inDocSimpleMode(siteSettings, category) {
-  return siteSettings.doc_categories_simple_mode && isDocCategory(category);
+  return siteSettings.documentation_simple_mode && isDocCategory(category);
 }
 
 // Collapses the postStream to OP only. Records the IDs we removed in state

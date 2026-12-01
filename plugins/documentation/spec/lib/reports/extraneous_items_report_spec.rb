@@ -76,7 +76,7 @@ RSpec.describe ::Documentation::Reports::ExtraneousItemsReport do
     end
 
     before do
-      SiteSetting.doc_categories_enabled = true
+      SiteSetting.documentation_enabled = true
 
       Jobs.with_immediate_jobs do
         Documentation::CategoryIndexManager.call(

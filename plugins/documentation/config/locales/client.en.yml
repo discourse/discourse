@@ -10,7 +10,7 @@ en:
               label: "Include topics from subcategories"
       site_settings:
         categories:
-          doc_categories: "Documentation Categories"
+          documentation: "Documentation Categories"
   js:
     doc_categories:
       simple_mode:

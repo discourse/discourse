@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe ::Documentation::IndexesController do
-  before { SiteSetting.doc_categories_enabled = true }
+  before { SiteSetting.documentation_enabled = true }
 
   describe "#unindexed_topics" do
     fab!(:admin)
@@ -9,7 +9,7 @@ RSpec.describe ::Documentation::IndexesController do
     fab!(:topic) { Fabricate(:topic, category: category, title: "Orbit security guide") }
     fab!(:other_topic) { Fabricate(:topic, category: category, title: "Orbit workspace guide") }
 
-    before { SiteSetting.doc_categories_index_editor = true }
+    before { SiteSetting.documentation_index_editor = true }
 
     it "requires an admin and an enabled editor" do
       post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
@@ -20,14 +20,14 @@ RSpec.describe ::Documentation::IndexesController do
       expect(response.status).to eq(403)
 
       sign_in(admin)
-      SiteSetting.doc_categories_index_editor = false
+      SiteSetting.documentation_index_editor = false
       post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
       expect(response.status).to eq(403)
     end
 
     it "allows an existing visual index when the editor setting is disabled" do
       Fabricate(:doc_categories_index, category: category, index_topic_id: -1)
-      SiteSetting.doc_categories_index_editor = false
+      SiteSetting.documentation_index_editor = false
       sign_in(admin)
 
       post "/doc-categories/indexes/#{category.id}/unindexed_topics.json"
@@ -257,7 +257,7 @@ RSpec.describe ::Documentation::IndexesController do
     fab!(:user)
     fab!(:category)
 
-    before { SiteSetting.doc_categories_index_editor = true }
+    before { SiteSetting.documentation_index_editor = true }
 
     context "when a moderator can manage categories" do
       fab!(:moderator)
@@ -404,7 +404,7 @@ RSpec.describe ::Documentation::IndexesController do
     end
 
     context "when the index editor setting is disabled" do
-      before { SiteSetting.doc_categories_index_editor = false }
+      before { SiteSetting.documentation_index_editor = false }
 
       it "rejects new direct-mode index creation" do
         sign_in(admin)
@@ -779,7 +779,7 @@ RSpec.describe ::Documentation::IndexesController do
     end
 
     it "creates a topic-mode index via category save when doc_index_sections is blank" do
-      SiteSetting.doc_categories_index_editor = false
+      SiteSetting.documentation_index_editor = false
       sign_in(admin)
       topic = Fabricate(:topic, category: category)
       Fabricate(:post, topic: topic)

@@ -16,7 +16,7 @@ sv:
               label: "Ta med ämnen från underkategorier"
       site_settings:
         categories:
-          doc_categories: "Dokumentationskategorier"
+          documentation: "Dokumentationskategorier"
   js:
     doc_categories:
       simple_mode:

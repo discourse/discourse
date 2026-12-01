@@ -72,7 +72,7 @@ describe BasicCategorySerializer do
     index
   end
 
-  before { SiteSetting.doc_categories_enabled = true }
+  before { SiteSetting.documentation_enabled = true }
 
   describe "#doc_category_index" do
     it "isn't serialized if the category is not a doc category" do

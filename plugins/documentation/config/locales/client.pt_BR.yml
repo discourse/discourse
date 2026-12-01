@@ -16,7 +16,7 @@ pt_BR:
               label: "Incluir tópicos de subcategorias"
       site_settings:
         categories:
-          doc_categories: "Categorias de documentação"
+          documentation: "Categorias de documentação"
   js:
     doc_categories:
       simple_mode:

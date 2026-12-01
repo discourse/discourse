@@ -11,7 +11,7 @@ describe PostRevisor do
   end
 
   before do
-    SiteSetting.doc_categories_enabled = true
+    SiteSetting.documentation_enabled = true
     SiteSetting.editing_grace_period = 0
 
     doc_topic.update!(bumped_at: 1.day.ago)

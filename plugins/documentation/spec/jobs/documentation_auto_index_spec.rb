@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe Jobs::DocCategoriesAutoIndex do
+describe Jobs::DocumentationAutoIndex do
   subject(:job) { described_class.new }
 
   it "raises when action is missing" do
@@ -9,6 +9,28 @@ describe Jobs::DocCategoriesAutoIndex do
 
   it "raises when action is invalid" do
     expect { job.execute(action: "invalid") }.to raise_error(Discourse::InvalidParameters)
+  end
+
+  it "processes a job queued under the standalone plugin name" do
+    category = Fabricate(:category_with_definition)
+    topic = Fabricate(:topic, category:)
+    index =
+      Fabricate(
+        :doc_categories_index,
+        category:,
+        index_topic_id: Documentation::Index::INDEX_TOPIC_ID_DIRECT,
+      )
+    section = Fabricate(:doc_categories_sidebar_section, index:, auto_index: true)
+    SiteSetting.documentation_enabled = true
+
+    Sidekiq::Testing.inline! do
+      Sidekiq::Client.push(
+        "class" => "Jobs::DocCategoriesAutoIndex",
+        "args" => [{ "action" => "add", "topic_id" => topic.id }],
+      )
+    end
+
+    expect(section.sidebar_links.pluck(:topic_id)).to eq([topic.id])
   end
 
   it "calls AddTopic service for the add action" do

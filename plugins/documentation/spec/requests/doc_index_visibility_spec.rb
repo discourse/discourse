@@ -44,7 +44,7 @@ RSpec.describe SiteController do
     )
   end
 
-  before { SiteSetting.doc_categories_enabled = true }
+  before { SiteSetting.documentation_enabled = true }
 
   def serialized_links(category_id)
     serialized_category =

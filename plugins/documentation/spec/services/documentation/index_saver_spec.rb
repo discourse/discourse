@@ -15,7 +15,7 @@ RSpec.describe Documentation::IndexSaver do
 
     let(:dependencies) { {} }
 
-    before { SiteSetting.doc_categories_enabled = true }
+    before { SiteSetting.documentation_enabled = true }
 
     def build_sections(*sections)
       sections.map do |title, links|

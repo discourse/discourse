@@ -20,7 +20,7 @@ fr:
         item: "Élément"
         reason: "Motif"
   site_settings:
-    doc_categories_enabled: "Activer l'extension Discourse Doc Categories"
-    doc_categories_simple_mode: "Activer le mode simplifié pour les catégories de documentation. Ce mode simplifie les listes de sujets et masque les commentaires derrière un bouton permettant de les afficher."
-    doc_categories_docs_legacy_enabled: "Activer les redirections des anciennes URL de l'extension Docs. Ce paramètre est sans effet si l'extension Docs est installée et activée"
-    doc_categories_homepage: "Lorsque `doc_categories_docs_legacy_enabled` est activé, l'ancienne page d'accueil de la documentation redirigera vers cette adresse."
+    documentation_enabled: "Activer l'extension Discourse Doc Categories"
+    documentation_simple_mode: "Activer le mode simplifié pour les catégories de documentation. Ce mode simplifie les listes de sujets et masque les commentaires derrière un bouton permettant de les afficher."
+    documentation_docs_legacy_enabled: "Activer les redirections des anciennes URL de l'extension Docs. Ce paramètre est sans effet si l'extension Docs est installée et activée"
+    documentation_homepage: "Lorsque `documentation_docs_legacy_enabled` est activé, l'ancienne page d'accueil de la documentation redirigera vers cette adresse."

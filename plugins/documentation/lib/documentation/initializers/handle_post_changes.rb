@@ -53,15 +53,15 @@ module ::Documentation
       end
 
       def enqueue_refresh(category_id)
-        ::Jobs.enqueue(:doc_categories_refresh_index, category_id: category_id)
+        ::Jobs.enqueue(:documentation_refresh_index, category_id: category_id)
       end
 
       def enqueue_auto_index_add(topic)
-        ::Jobs.enqueue(:doc_categories_auto_index, action: "add", topic_id: topic.id)
+        ::Jobs.enqueue(:documentation_auto_index, action: "add", topic_id: topic.id)
       end
 
       def enqueue_auto_index_remove(topic)
-        ::Jobs.enqueue(:doc_categories_auto_index, action: "remove", topic_id: topic.id)
+        ::Jobs.enqueue(:documentation_auto_index, action: "remove", topic_id: topic.id)
       end
     end
   end

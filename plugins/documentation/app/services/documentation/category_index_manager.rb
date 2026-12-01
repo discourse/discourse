@@ -51,7 +51,7 @@ module Documentation
 
     def index_editor_enabled(params:, index:)
       params.normalized_topic_id != Documentation::Index::INDEX_TOPIC_ID_DIRECT ||
-        SiteSetting.doc_categories_index_editor || index&.mode_direct?
+        SiteSetting.documentation_index_editor || index&.mode_direct?
     end
 
     def assigning_topic_mode(params:)
@@ -109,7 +109,7 @@ module Documentation
     end
 
     def schedule_refresh(category:)
-      DB.after_commit { ::Jobs.enqueue(:doc_categories_refresh_index, category_id: category.id) }
+      DB.after_commit { ::Jobs.enqueue(:documentation_refresh_index, category_id: category.id) }
     end
 
     def publish_changes(category:)

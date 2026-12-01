@@ -20,6 +20,6 @@ ja:
         item: "項目"
         reason: "理由"
   site_settings:
-    doc_categories_enabled: "Discourse Doc Categories プラグインを有効にする"
-    doc_categories_docs_legacy_enabled: "Docs プラグイン URL のリダイレクトを有効にする。Docs プラグインがインストールされ、有効になっている場合、この設定の効果はありません"
-    doc_categories_homepage: "`doc_categories_docs_legacy_enabled` の場合、古いドキュメントホームページはこのアドレスにリダイレクトされます。"
+    documentation_enabled: "Discourse Doc Categories プラグインを有効にする"
+    documentation_docs_legacy_enabled: "Docs プラグイン URL のリダイレクトを有効にする。Docs プラグインがインストールされ、有効になっている場合、この設定の効果はありません"
+    documentation_homepage: "`documentation_docs_legacy_enabled` の場合、古いドキュメントホームページはこのアドレスにリダイレクトされます。"

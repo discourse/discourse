@@ -11,8 +11,8 @@ import { i18n } from "discourse-i18n";
 export default class DocCategorySettingsForm extends Component {
   static shouldRender(args, context) {
     return (
-      context.siteSettings.doc_categories_enabled &&
-      !context.siteSettings.doc_categories_index_editor
+      context.siteSettings.documentation_enabled &&
+      !context.siteSettings.documentation_index_editor
     );
   }
 

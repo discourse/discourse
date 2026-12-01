@@ -16,7 +16,7 @@ es:
               label: "Incluir temas de subcategorías"
       site_settings:
         categories:
-          doc_categories: "Categorías de documentación"
+          documentation: "Categorías de documentación"
   js:
     doc_categories:
       simple_mode:

@@ -10,15 +10,15 @@ module Documentation
 
         class << self
           def enable_plugin
-            SiteSetting.doc_categories_enabled = true
+            SiteSetting.documentation_enabled = true
           end
 
           def plugin_enabled?
-            SiteSetting.doc_categories_enabled
+            SiteSetting.documentation_enabled
           end
 
           def visible?
-            SiteSetting.doc_categories_index_editor
+            SiteSetting.documentation_index_editor
           end
 
           alias_method :available?, :visible?

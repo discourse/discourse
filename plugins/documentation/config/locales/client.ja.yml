@@ -16,7 +16,7 @@ ja:
               label: "サブカテゴリのトピックを含める"
       site_settings:
         categories:
-          doc_categories: "ドキュメントのカテゴリ"
+          documentation: "ドキュメントのカテゴリ"
   js:
     doc_categories:
       simple_mode:

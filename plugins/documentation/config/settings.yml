@@ -1,10 +1,10 @@
-doc_categories:
-  doc_categories_enabled:
+documentation:
+  documentation_enabled:
     default: false
     client: true
-  doc_categories_docs_legacy_enabled:
+  documentation_docs_legacy_enabled:
     default: false
-  doc_categories_simple_mode:
+  documentation_simple_mode:
     default: false
     hidden: true
     client: true
@@ -12,7 +12,7 @@ doc_categories:
       status: "experimental"
       impact: "other,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/403366"
-  doc_categories_index_editor:
+  documentation_index_editor:
     default: false
     hidden: true
     client: true
@@ -24,6 +24,6 @@ doc_categories:
       requires_plugin_enabled: false
       allow_enabled_for:
         - everyone
-  doc_categories_homepage:
+  documentation_homepage:
     default: ""
     client: true
