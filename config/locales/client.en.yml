@@ -7127,6 +7127,7 @@ en:
 
         categories: "All categories"
     language_switcher:
+      label: "Language"
       title: "Change site language"
 
   # This section is exported to the javascript for i18n in the admin section

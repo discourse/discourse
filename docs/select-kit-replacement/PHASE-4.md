@@ -58,12 +58,16 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
       classes and the trigger's `-expanded` state still match. Customer themes that style the
       old rows as `.interface-color-selector-content .btn` need a migration note before the flag
       defaults on.
-    - ☐ Language switcher (`components/language-switcher.gjs`). The trigger shows the current
-      language code and the list marks the current language. A pick saves the user's locale (a
-      cookie when signed out) and reloads the page. It is a personal preference, like color
-      mode, which applies on pick too, so it doesn't wait on the notification-level decision.
-      Outside repositories have hits for its names (`discourse-multilingual` ships its own
-      `language-switcher`); not yet sorted.
+    - ☑ Language switcher (`components/language-switcher.gjs`). A static `DSelect` that can't
+      be emptied, named "Language". The trigger shows the current language's code, as before,
+      and gives screen readers its full name instead, so they don't read "EN". The list checks
+      the current language. A pick saves the user's locale (a cookie when signed out) and
+      reloads the page. It keeps its identifier, so `.language-switcher-trigger` and
+      `.language-switcher__locale` still match. Outside repositories: one official theme and two
+      customer themes style those two classes; the official theme's spec also opens the menu and
+      looks for `.language-switcher-content [data-menu-option-id]`, which needs a change before
+      the flag defaults on. `discourse-multilingual`, the translator plugin and three customer
+      themes ship their own switchers and don't touch this one.
     - ☑ Nested replies sort (`components/nested/sort-selector.gjs`). A static `DSelect` named
       by the visible "Sort by" label and styled as the flat button it replaces. The system
       specs still drive the old menu through the nested view's page object.
