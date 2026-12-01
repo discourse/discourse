@@ -212,3 +212,4 @@
   - admin/silence-details
 - [#47102](https://github.com/discourse/discourse/pull/47102)
   - groups-form-profile-fields
+  - ui-kit/d-radio-button
