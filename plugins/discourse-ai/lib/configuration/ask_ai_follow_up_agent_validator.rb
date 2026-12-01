@@ -3,12 +3,15 @@
 module DiscourseAi
   module Configuration
     class AskAiFollowUpAgentValidator
+      DEFAULT_AGENT_ID = "-1"
+
       def initialize(opts = {})
         @opts = opts
       end
 
       def valid_value?(value)
         agent = AiAgent.find_by(id: value.to_i)
+        return true if agent.nil? && value.to_s == DEFAULT_AGENT_ID
         return invalid(:agent_missing) if agent.blank?
         return invalid(:agent_disabled) if !agent.enabled?
         return invalid(:personal_messages_disabled) if !agent.allow_personal_messages

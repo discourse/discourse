@@ -1005,6 +1005,17 @@ describe DiscourseAi::Discover::DiscoveriesController do
         expect(response.status).to eq(403)
       end
 
+      it "rejects follow-up when the built-in default agent is missing" do
+        AiAgent.where(id: -1).delete_all
+        SiteSetting.ai_ask_ai_follow_up_agent = "-1"
+
+        expect {
+          post "/discourse-ai/discoveries/continue-convo", params: { request_id: }
+        }.not_to change(Topic, :count)
+
+        expect(response.status).to eq(403)
+      end
+
       it "rejects follow-up when the follow-up agent is disabled" do
         follow_up_agent.update!(enabled: false)
 

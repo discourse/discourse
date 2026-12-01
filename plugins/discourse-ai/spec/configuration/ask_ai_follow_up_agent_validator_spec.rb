@@ -33,6 +33,26 @@ describe DiscourseAi::Configuration::AskAiFollowUpAgentValidator do
 
   let(:validator) { described_class.new(name: :ai_ask_ai_follow_up_agent) }
 
+  it "validates the built-in default only after it is seeded" do
+    AiAgent.where(id: -1).delete_all
+
+    expect(validator.valid_value?("-1")).to eq(true)
+
+    Fabricate(:ai_agent, id: -1, enabled: false)
+
+    expect(validator.valid_value?("-1")).to eq(false)
+    expect(validator.error_message).to eq(
+      I18n.t("discourse_ai.ask_ai.configuration.agent_disabled"),
+    )
+  end
+
+  it "rejects a missing custom agent" do
+    valid_agent.destroy!
+
+    expect(validator.valid_value?(valid_agent.id)).to eq(false)
+    expect(validator.error_message).to eq(I18n.t("discourse_ai.ask_ai.configuration.agent_missing"))
+  end
+
   it "accepts an enabled agent that allows personal messages for a group" do
     expect(validator.valid_value?(valid_agent.id)).to eq(true)
   end
