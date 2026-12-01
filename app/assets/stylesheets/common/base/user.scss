@@ -134,6 +134,24 @@
     width: 100%;
     padding-bottom: var(--space-2);
     border-bottom: 0.5px solid var(--content-border-color);
+
+    .notifications-filter-trigger {
+      width: auto;
+      max-width: 100%;
+      justify-content: flex-start;
+
+      .d-select__value {
+        white-space: nowrap;
+      }
+    }
+  }
+
+  .user-notifications-filter__caption {
+    color: var(--token-color-text-subtle);
+  }
+
+  .user-notifications-filter__value {
+    font-weight: bold;
   }
 }
 

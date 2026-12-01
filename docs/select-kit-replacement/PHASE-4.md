@@ -224,6 +224,17 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     Outside repositories (`rg -uu`, checked 2026-12-01): 60 files in 50 repositories style those
     classes, and two themes import `PeriodChooser` directly (the official user card directory and
     one customer theme), which keep the old control until they switch.
+  - ☑ Notifications filter (`templates/user/notifications-index.gjs`): a plain static `DSelect` at
+    its only call site, with no recipe. It holds All, Read or Unread and can't be emptied. The
+    field is named "Filter by", and its boxed trigger shows that caption before the value; the
+    caption is hidden from screen readers, so they hear the name once. The caption is now
+    sentence case ("Filter By" before), in `--token-color-text-subtle`. The old menu of
+    `menuitemradio` rows is a listbox that checks the held value. The `.notifications-filter`
+    root and its `-header`, `.filter-text` and `.header-text` classes are gone; the wrapper
+    `.user-notifications-filter` stays. Outside repositories (`rg -uu`, checked 2026-12-01):
+    three style the old control's classes (two themes and one customer plugin), three style
+    only the wrapper, and one targets a class core no longer renders. None imports
+    `NotificationsFilter`.
 - ☐ **FormKit `select` and `DNativeSelect`:** decide between new control types and a switch inside
   the shared control; preserve value types, empty values, disabled state, labels and errors, form
   participation, and query parameters (`d-filter-controls`). Deprecate `DNativeSelect`.

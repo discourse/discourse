@@ -1887,7 +1887,7 @@ en:
 
       user_notifications:
         filters:
-          filter_by: "Filter By"
+          filter_by: "Filter by"
           all: "All"
           read: "Read"
           unread: "Unread"
