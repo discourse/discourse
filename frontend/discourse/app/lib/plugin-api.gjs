@@ -76,6 +76,7 @@ import { registerDesktopNotificationHandler } from "discourse/lib/desktop-notifi
 import { downloadCalendar } from "discourse/lib/download-calendar";
 import { registeredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { isDevelopment, isTesting } from "discourse/lib/environment";
+import { registerFilterTypeSuggester } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { registerHashtagType } from "discourse/lib/hashtag-type-registry";
 import { makeArray } from "discourse/lib/helpers";
@@ -3882,6 +3883,17 @@ class _PluginApi {
    */
   registerBlockConditionType(ConditionClass) {
     _registerConditionType(ConditionClass, this.source);
+  }
+
+  /**
+   * Register an async value suggester for a custom filter option type used on
+   * the `/filter` page.
+   *
+   * @param {string} type - Matches the `type` field on a filter option entry.
+   * @param {Function} callback - Async function returning `{ term, description?, quote? }[]`.
+   */
+  registerFilterTypeSuggester(type, callback) {
+    registerFilterTypeSuggester(type, callback);
   }
 
   // The module may not have been evaluated yet, and registers itself when it is.
