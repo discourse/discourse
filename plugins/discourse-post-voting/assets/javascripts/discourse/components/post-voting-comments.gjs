@@ -77,7 +77,7 @@ export default class PostVotingComments extends Component {
 
   <template>
     <div class="post-voting-comments">
-      {{#each this.comments as |comment|}}
+      {{#each this.comments key="id" as |comment|}}
         <PostVotingComment
           @comment={{comment}}
           @disabled={{this.disabled}}
