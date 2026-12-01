@@ -99,7 +99,7 @@ after_initialize do
   add_to_serializer(
     :admin_plugin,
     :extras,
-    include_condition: -> { name == "discourse-gamification" && scope.is_admin? },
+    include_condition: -> { name == "discourse-gamification" && scope&.is_admin? },
   ) do
     {
       gamification_recalculate_scores_remaining:
