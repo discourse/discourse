@@ -1301,7 +1301,7 @@ module SiteSettingExtension
 
   # Getters hand out these values directly, and defaults are shared across sites.
   def set_current(name, value)
-    current[name] = value.is_a?(String) ? -value : value
+    current[name] = value.is_a?(String) ? value.dedup : value
   end
 
   # Gets all of the site setting values from the provider (DbProvider (most
