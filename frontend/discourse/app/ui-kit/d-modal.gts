@@ -785,15 +785,17 @@ export default class DModal extends Component<DModalSignature> {
           {{/if}}
 
           {{yield to="belowFooter"}}
+
+          {{! Announcements are read from here while the dialog is open: content outside an
+            open modal dialog is left out of the accessibility tree. It sits inside the
+            container so that screen readers count one item in the dialog, not two. }}
+          <div
+            class="d-modal__live-region-outlet"
+            {{this.registerLiveRegionOutlet}}
+          ></div>
         </div>
-        {{! Menus opened from the dialog render here: content outside an open modal dialog is
-          left out of the accessibility tree. }}
+        {{! Menus opened from the dialog render here, for the same reason. }}
         <div class="d-modal__float-outlet" data-float-outlet></div>
-        {{! Announcements are read from here while the dialog is open, for the same reason. }}
-        <div
-          class="d-modal__live-region-outlet"
-          {{this.registerLiveRegionOutlet}}
-        ></div>
       </this.dynamicElement>
       {{#unless @inline}}
         {{! eslint-disable ember/template-no-pointer-down-event-binding }}

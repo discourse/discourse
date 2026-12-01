@@ -14,6 +14,7 @@ import {
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import A11yLiveRegions from "discourse/components/a11y/live-regions";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import FloatKitCloseOnEscape from "discourse/float-kit/modifiers/close-on-escape";
@@ -786,6 +787,34 @@ module("Integration | ui-kit | DModal", function (hooks) {
       actionCalled,
       "pressing enter inside select-kit does not trigger the default button"
     );
+  });
+
+  // VoiceOver announces a dialog with the number of boxes directly inside it ("dialog, with 3
+  // items"). The outlets a modal provides for menus and announcements must not add to it.
+  test("its dialog holds one box for assistive technology to count", async function (assert) {
+    await render(
+      <template>
+        <A11yLiveRegions />
+        <DModal @inline={{true}} @title="Manage">Body</DModal>
+      </template>
+    );
+
+    const dialog = find("[aria-modal='true']");
+    const boxed = [...dialog.children].filter(
+      (child) => getComputedStyle(child).display !== "contents"
+    );
+
+    assert.deepEqual(
+      boxed.map((child) => child.className),
+      ["d-modal__container"],
+      "only the container is a box inside the dialog"
+    );
+    assert
+      .dom(".d-modal__container #a11y-announcements-polite")
+      .exists("the polite live region is inside the container");
+    assert
+      .dom(".d-modal__container #a11y-announcements-assertive")
+      .exists("the assertive live region is inside the container");
   });
 
   module("enter on a combobox", function (innerHooks) {

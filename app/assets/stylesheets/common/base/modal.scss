@@ -51,10 +51,11 @@ html:not(.keyboard-visible).mobile-device {
     --modal-min-width: 400px;
   }
 
+  // `display: contents` keeps screen readers from announcing this empty outlet as an item in
+  // the dialog. With a box, VoiceOver says "dialog, with 2 items" for a modal that has one.
+  // Menu panels inside still position against the dialog and inherit `pointer-events`.
   &__float-outlet {
-    position: absolute;
-    top: 0;
-    left: 0;
+    display: contents;
     pointer-events: auto;
   }
 
