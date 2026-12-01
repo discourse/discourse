@@ -190,12 +190,13 @@ module DiscourseMcp
 
     class GetReviewQueueCount
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          count: OutputSchema::INTEGER,
-          unit: OutputSchema::STRING,
-          status: OutputSchema::STRING,
-          scope: OutputSchema::STRING,
+        SchemaDefinition.object(
+          count: SchemaDefinition.integer,
+          unit: SchemaDefinition.string,
+          status: SchemaDefinition.string,
+          scope: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -214,7 +215,25 @@ module DiscourseMcp
 
     class ListReviewables
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
-      OUTPUT_SCHEMA = OutputSchema::OBJECT
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          offset: SchemaDefinition.integer(minimum: 0, default: 0),
+          status: SchemaDefinition.string(enum: ModerationSupport::STATUSES, default: "pending"),
+          type: SchemaDefinition.string(min_length: 1, max_length: 200),
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          category_id: SchemaDefinition.integer(minimum: 1),
+          priority: SchemaDefinition.string(enum: %w[low medium high]),
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          reviewed_by: SchemaDefinition.string(min_length: 1, max_length: 60),
+          claimed_by: SchemaDefinition.string(min_length: 1, max_length: 60),
+          flagged_by: SchemaDefinition.string(min_length: 1, max_length: 60),
+          from_date: SchemaDefinition.string(format: "date-time"),
+          to_date: SchemaDefinition.string(format: "date-time"),
+          sort_order: SchemaDefinition.string(enum: %w[score score_asc created_at created_at_asc]),
+          score_type: SchemaDefinition.string(min_length: 1, max_length: 200),
+        )
+      OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -249,8 +268,17 @@ module DiscourseMcp
 
     class ListReviewableTopics
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          offset: SchemaDefinition.integer(minimum: 0, default: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100, default: 100),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(topics: OutputSchema::OBJECT_ARRAY, meta: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          meta: SchemaDefinition::OBJECT,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -319,7 +347,13 @@ module DiscourseMcp
 
     class GetReviewable
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
-      OUTPUT_SCHEMA = OutputSchema::OBJECT
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[reviewable_id],
+          reviewable_id: SchemaDefinition.integer(minimum: 1),
+          include_explanation: SchemaDefinition::BOOLEAN,
+        )
+      OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -344,16 +378,18 @@ module DiscourseMcp
 
     class GetUserModerationSummary
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(username: SchemaDefinition.string(min_length: 1, max_length: 60))
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          username: OutputSchema::STRING,
-          deleted_posts: OutputSchema::INTEGER,
-          flags_received: OutputSchema::INTEGER,
-          flags_given: OutputSchema::INTEGER,
-          silencings: OutputSchema::INTEGER,
-          suspensions: OutputSchema::INTEGER,
-          warnings_received: OutputSchema::INTEGER,
-          rejected_posts: OutputSchema::INTEGER,
+        SchemaDefinition.object(
+          username: SchemaDefinition.string,
+          deleted_posts: SchemaDefinition.integer,
+          flags_received: SchemaDefinition.integer,
+          flags_given: SchemaDefinition.integer,
+          silencings: SchemaDefinition.integer,
+          suspensions: SchemaDefinition.integer,
+          warnings_received: SchemaDefinition.integer,
+          rejected_posts: SchemaDefinition.integer,
         )
 
       def self.call(arguments:, request_context:)
@@ -376,7 +412,16 @@ module DiscourseMcp
 
     class GetPostRevision
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
-      OUTPUT_SCHEMA = OutputSchema::OBJECT
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[post_id],
+          post_id: SchemaDefinition.integer(minimum: 1),
+          revision: {
+            oneOf: [{ const: "latest" }, SchemaDefinition.integer(minimum: 2)],
+            default: "latest",
+          },
+        )
+      OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -408,7 +453,32 @@ module DiscourseMcp
 
     class PerformReviewableAction
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
-      OUTPUT_SCHEMA = OutputSchema::OBJECT
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[reviewable_id action_id confirm],
+          reviewable_id: SchemaDefinition.integer(minimum: 1),
+          action_id: SchemaDefinition.string(min_length: 1, max_length: 200),
+          expected_version: SchemaDefinition.integer(minimum: 0),
+          additional_fields: {
+            type: "object",
+            maxProperties: 20,
+            propertyNames: {
+              pattern: "^[a-z0-9_]+$",
+            },
+            additionalProperties: {
+              oneOf: [
+                SchemaDefinition.string(max_length: 2_000),
+                SchemaDefinition::BOOLEAN,
+                SchemaDefinition.integer,
+                { type: "number" },
+              ],
+            },
+          },
+          confirm: {
+            const: true,
+          },
+        )
+      OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
