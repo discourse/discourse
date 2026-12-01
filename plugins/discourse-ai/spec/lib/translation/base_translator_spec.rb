@@ -156,21 +156,39 @@ describe DiscourseAi::Translation::BaseTranslator do
         end
       end
 
-      it "tells the model what failed on a new turn and uses the corrected translation" do
+      it "asks again with the failures listed in the request and uses the corrected translation" do
         DiscourseAi::Completions::Llm.with_prepared_responses(
           [without_image, valid],
         ) do |_, _, prompts|
           expect(translator.translate).to eq(valid)
           expect(prompts.size).to eq(2)
 
-          request, rejected, correction = prompts.last.messages.last(3)
-          expect(request).to eq(type: :user, content: JSON.generate(content: text, target_locale:))
-          expect(rejected).to eq(type: :model, content: JSON.generate(output: without_image))
-          expect(correction[:type]).to eq(:user)
-          expect(correction[:content]).to include(
-            "- image upload://cat.jpeg: expected 1, found 0",
-            "same JSON format",
+          first, second = prompts.map(&:messages)
+          expect(first.last).to eq(
+            type: :user,
+            content: JSON.generate(content: text, target_locale:),
           )
+          expect(second.size).to eq(first.size)
+          expect(second.last).to eq(
+            type: :user,
+            content:
+              JSON.generate(
+                content: text,
+                target_locale:,
+                markup_errors_in_previous_translation: [
+                  "image upload://cat.jpeg: expected 1, found 0",
+                ],
+              ),
+          )
+        end
+      end
+
+      it "keeps the first translation when the retry only fixes some of the failures" do
+        first = "Meine Katze\n\nSie ist toll"
+        retried = "Meine Katze ![Katze|690x388](upload://cat.jpeg)\n\nSie ist toll"
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([first, retried]) do
+          expect(translator.translate).to eq(first)
         end
       end
 
@@ -214,17 +232,18 @@ describe DiscourseAi::Translation::BaseTranslator do
             llm_model:,
           ).translate
 
-          corrections =
-            prompts
-              .map { |prompt| prompt.messages.last[:content] }
-              .select { |content| content.start_with?("Your translation was rejected") }
+          reported =
+            prompts.filter_map do |prompt|
+              JSON.parse(prompt.messages.last[:content])["markup_errors_in_previous_translation"]
+            end
 
           expect(prompts.size).to be > 4
-          expect(corrections.size).to eq(2)
-          expect(corrections.first).to include("image upload://one.png: expected 1, found 0")
-          expect(corrections.first).not_to include("two.png")
-          expect(corrections.last).to include("image upload://two.png: expected 1, found 0")
-          expect(corrections.last).not_to include("one.png")
+          expect(reported).to eq(
+            [
+              ["image upload://one.png: expected 1, found 0"],
+              ["image upload://two.png: expected 1, found 0"],
+            ],
+          )
         end
       end
 

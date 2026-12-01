@@ -87,9 +87,13 @@ module DiscourseAi
         output_tokens
       end
 
-      def formatted_content(content)
+      def formatted_content(content, issues: nil)
         payload = { content:, target_locale: @target_locale }
         payload[:content_description] = @content_description if @content_description.present?
+        # A retry keeps the shape of the agent's examples: one request, one translation
+        if issues.present?
+          payload[:markup_errors_in_previous_translation] = issues.first(MAX_REPORTED_ISSUES)
+        end
 
         # JSON.generate over to_json: ActiveSupport HTML-escapes <, >, and & into
         # \uXXXX sequences, which models can mis-copy into control characters
@@ -126,28 +130,37 @@ module DiscourseAi
       end
 
       def get_translation(text:, bot:, translation_user:, output_tokens:)
-        messages = [translation_request(text)]
-        translation = request_translation(messages:, bot:, translation_user:, output_tokens:)
+        translation =
+          request_translation(
+            messages: [translation_request(text)],
+            bot:,
+            translation_user:,
+            output_tokens:,
+          )
 
         issues = validation_issues(text, translation)
         return translation if issues.empty?
 
-        messages << { type: :model, content: JSON.generate(output: translation) }
-        messages << { type: :user, content: correction_request(issues) }
-        # Compressing the context would summarize the very text being translated.
-        context = translation_context(messages:, translation_user:)
-        if prompt_headroom(bot, bot.agent.craft_prompt(context, llm: bot.llm)) < output_tokens
+        messages = [translation_request(text, issues:)]
+        if !fits_without_compression?(messages:, bot:, translation_user:, output_tokens:)
           log_validation("failed validation, no room to retry", issues)
           return translation
         end
 
         log_validation("failed validation, retrying", issues)
         corrected = request_translation(messages:, bot:, translation_user:, output_tokens:)
-        return translation if corrected.blank?
+        remaining = corrected.blank? ? issues : validation_issues(text, corrected)
+        return corrected if remaining.empty?
 
-        remaining = validation_issues(text, corrected)
-        log_validation("still fails validation after retry", remaining) if remaining.present?
-        remaining.size < issues.size ? corrected : translation
+        log_validation("still fails validation after retry", remaining)
+        translation
+      end
+
+      # Compressing the context would summarize the very text being translated.
+      def fits_without_compression?(messages:, bot:, translation_user:, output_tokens:)
+        agent = bot.agent
+        prompt = agent.craft_prompt(translation_context(messages:, translation_user:), llm: bot.llm)
+        prompt_headroom(bot, prompt) >= output_tokens * compression_threshold(agent) / 100
       end
 
       def request_translation(messages:, bot:, translation_user:, output_tokens:)
@@ -166,22 +179,10 @@ module DiscourseAi
         structured_output&.read_buffered_property(:output) || result
       end
 
-      # Subclasses return a list of problems found in the translation, which is
-      # sent back to the model once so it can correct them.
+      # Subclasses return a list of problems found in the translation. The text
+      # is then translated once more with the problems listed in the request.
       def validation_issues(_source, _translation)
         []
-      end
-
-      def correction_request(issues)
-        listed = issues.first(MAX_REPORTED_ISSUES).map { |issue| "- #{issue}" }.join("\n")
-
-        <<~TEXT.strip
-          Your translation was rejected because its markup does not match the original content:
-
-          #{listed}
-
-          Translate the original content again, keeping every image, link, BBCode tag and code block exactly as it appears in the original. Reply with the complete corrected translation in the same JSON format.
-        TEXT
       end
 
       def log_validation(message, issues)
@@ -192,8 +193,8 @@ module DiscourseAi
         )
       end
 
-      def translation_request(text)
-        { type: :user, content: formatted_content(text) }
+      def translation_request(text, issues: nil)
+        { type: :user, content: formatted_content(text, issues:) }
       end
 
       def translation_context(messages:, translation_user:)
