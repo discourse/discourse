@@ -35,6 +35,80 @@ RSpec.describe UserAnonymizer do
       expect(user.reload.username).to match(/^anon\d{3,}$/)
     end
 
+    context "with a flagged profile" do
+      let(:report) do
+        profile = user.user_profile
+        profile.update!(
+          bio_raw: "The owner's biography",
+          website: "https://example.com",
+          profile_background_upload: Fabricate(:upload),
+        )
+        Fabricate(:reviewable_flagged_profile, target: profile)
+      end
+
+      it "clears the saved identity and closes a pending profile report" do
+        expect(report.payload).to include(
+          "username" => user.username,
+          "website" => user.user_profile.website,
+        )
+        expect(report.upload_references).to be_present
+
+        make_anonymous
+
+        expect(report.reload).to be_ignored
+        expect(report.reviewable_scores.sole).to be_ignored
+        expect(report.payload).to eq({})
+        expect(report.upload_references).to be_empty
+        expect(report.actions_for(admin.guardian).to_a).to be_empty
+      end
+
+      it "clears a resolved profile report and preserves the moderator's decision" do
+        report.perform(admin, :agree_profile_flag)
+
+        make_anonymous
+
+        expect(report.reload).to be_approved
+        expect(report.reviewable_scores.sole).to be_agreed
+        expect(report.payload).to eq({})
+        expect(report.upload_references).to be_empty
+      end
+
+      it "replaces old mention titles in each recipient's language, including former staff" do
+        SiteSetting.allowed_user_locales = "all"
+        title_key = "js.review.types.reviewable_flagged_profile.title"
+        french_title = "Profil signalé"
+        TranslationOverride.upsert!("fr", title_key, french_title)
+        moderator = Fabricate(:moderator)
+        french_moderator = Fabricate(:moderator, locale: "fr")
+        note =
+          report.reviewable_notes.create!(
+            user: admin,
+            content: "@#{moderator.username} @#{french_moderator.username} please review.",
+          )
+        mentions = Notification.where(notification_type: Notification.types[:mentioned])
+        mention = mentions.find_by!(user: moderator)
+        french_mention = mentions.find_by!(user: french_moderator)
+        expect(mention.data_hash).to include(
+          reviewable_note_id: note.id,
+          topic_title: I18n.t(title_key),
+        )
+        expect(french_mention.data_hash[:topic_title]).to eq(french_title)
+
+        # Older notifications contain the username that was on the report when the note was added.
+        [mention, french_mention].each do |notification|
+          notification.update!(
+            data: notification.data_hash.merge(topic_title: user.username).to_json,
+          )
+        end
+        note.destroy!
+        french_moderator.update!(moderator: false)
+        make_anonymous
+
+        expect(Notification.find(mention.id).data_hash[:topic_title]).to eq(I18n.t(title_key))
+        expect(Notification.find(french_mention.id).data_hash[:topic_title]).to eq(french_title)
+      end
+    end
+
     it "changes the primary email address" do
       make_anonymous
       expect(user.reload.email).to eq("#{user.username}@anonymized.invalid")
@@ -253,6 +327,43 @@ RSpec.describe UserAnonymizer do
 
       expect { make_anonymous }.to change { UserAuthToken.count }.by(-1)
       expect(user.reload.user_auth_tokens).to be_empty
+    end
+
+    it "revokes anonymous shadow credentials" do
+      SiteSetting.allow_anonymous_mode = true
+      master = Fabricate(:user, trust_level: TrustLevel[1])
+      shadow = AnonymousShadowCreator.get(master)
+      shadow_token = UserAuthToken.generate!(user_id: shadow.id)
+      shadow_api_key = Fabricate(:user_api_key, user: shadow)
+      subscription = Fabricate(:push_subscription, user: shadow)
+
+      described_class.make_anonymous(master, admin)
+
+      expect(UserAuthToken.exists?(shadow_token.id)).to eq(false)
+      expect(shadow_api_key.reload.revoked_at).to be_present
+      expect(PushSubscription.exists?(subscription.id)).to eq(false)
+    end
+
+    it "removes only the anonymized shadow's credentials" do
+      master = another_user
+      sibling = Fabricate(:user)
+      AnonymousUser.create!(user: sibling, master_user: master, active: true)
+      AnonymousUser.create!(user: user, master_user: master, active: false)
+      users = [master, sibling, user]
+      tokens = users.map { |owner| UserAuthToken.generate!(user_id: owner.id) }
+      subscriptions = users.map { |owner| Fabricate(:push_subscription, user: owner) }
+      keys = users.map { |owner| Fabricate(:user_api_key, user: owner) }
+
+      make_anonymous
+
+      remaining = [master.id, sibling.id]
+      expect(UserAuthToken.where(id: tokens.map(&:id)).pluck(:user_id)).to match_array(remaining)
+      expect(PushSubscription.where(id: subscriptions.map(&:id)).pluck(:user_id)).to match_array(
+        remaining,
+      )
+      expect(UserApiKey.where(id: keys.map(&:id), revoked_at: nil).pluck(:user_id)).to match_array(
+        remaining,
+      )
     end
 
     it "removes second factor credentials" do

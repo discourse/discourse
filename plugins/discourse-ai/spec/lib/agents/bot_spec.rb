@@ -206,6 +206,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
             :source => "context",
             "subagent_depth" => 1,
             "subagent_agent_id" => 7,
+            "workflow_id" => "17",
           },
         )
 
@@ -228,6 +229,7 @@ RSpec.describe DiscourseAi::Agents::Bot do
           "source" => "caller",
           "subagent_depth" => 1,
           "subagent_agent_id" => 7,
+          "workflow_id" => "17",
         )
       end
     end
@@ -1019,6 +1021,73 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
   describe "#invoke_tool with require_approval" do
     fab!(:topic)
+
+    describe "limiting changes queued per request" do
+      fab!(:admin_assistant) do
+        load Rails.root.join("plugins/discourse-ai/db/fixtures/agents/603_ai_agents.rb") # rubocop:disable Discourse/Plugins/UseRequireRelative
+        AiAgent.find(DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::AdminAssistant])
+      end
+
+      let(:limit) { DiscourseAi::Agents::AdminAssistant::MAX_PENDING_APPROVALS_PER_REQUEST }
+
+      def create_category_call(index, name: "Category #{index}")
+        DiscourseAi::Completions::ToolCall.new(
+          id: "call_#{index}",
+          name: "create_category",
+          parameters: {
+            name:,
+            reason: "Requested by the administrator",
+          },
+        )
+      end
+
+      def reply_with(tool_calls)
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            user: admin,
+            messages: [{ type: :user, content: "Create these categories" }],
+          )
+        context.admin_assistant_tool_groups = ["categories_tags"]
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([tool_calls]) do
+          described_class
+            .as(admin, agent: admin_assistant.class_instance.new, model: fake)
+            .reply(context) { |_partial| }
+        end
+      end
+
+      def tool_results(raw_context)
+        raw_context.filter_map { |entry| JSON.parse(entry.first) if entry[2] == "tool" }
+      end
+
+      it "queues only the Admin Assistant's limit and tells the model what was left out" do
+        raw_context = reply_with((1..limit + 2).map { |index| create_category_call(index) })
+
+        statuses = tool_results(raw_context).map { |result| result["status"] }
+        expect(statuses).to eq(["pending_approval"] * limit + ["error"] * 2)
+        expect(tool_results(raw_context).last["error"]).to eq(
+          I18n.t("discourse_ai.ai_bot.tool_errors.approval_limit_reached", count: limit),
+        )
+        expect(ReviewableAiToolAction.count).to eq(limit)
+        expect(Category.where("name LIKE 'Category %'")).to be_empty
+      end
+
+      it "doesn't count invalid changes, which are rejected without being queued" do
+        tool_calls = [
+          create_category_call(0, name: ""),
+          *(1..limit).map { |index| create_category_call(index) },
+        ]
+
+        raw_context = reply_with(tool_calls)
+
+        expect(tool_results(raw_context).count { |result| result["status"] == "error" }).to eq(1)
+        expect(ReviewableAiToolAction.count).to eq(limit)
+      end
+    end
+
+    it "doesn't limit how many changes other agents queue" do
+      expect(DiscourseAi::Agents::General.new.max_pending_approvals_per_request).to be_nil
+    end
 
     it "creates a reviewable instead of executing when require_approval is true" do
       toggle_enabled_bots(bots: [fake])

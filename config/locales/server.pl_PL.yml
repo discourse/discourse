@@ -114,6 +114,7 @@ pl_PL:
       moderation_operation_failed: "Nie udało się zweryfikować działania moderacji. Przed ponowieniem próby odczytaj aktualny stan użytkownika."
       moderation_user_not_found: "Użytkownik nie został znaleziony. Użyj dokładnej, istniejącej nazwy użytkownika."
       post_not_found: "Nie znaleziono wpisu"
+      post_not_created: "Nie udało się utworzyć wpisu"
       user_directory_disabled: "Katalog użytkowników jest wyłączony"
       filter_only_for_filtered_view: "Filtr jest obsługiwany tylko przez widok filtrowany"
       filter_required: "Do widoku filtrowanego wymagany jest filtr niepusty"
@@ -216,29 +217,58 @@ pl_PL:
       user_not_found: "Użytkownik nie został znaleziony"
       user_update_required: "Podaj co najmniej jedno pole profilu do aktualizacji"
     oauth:
-      authorize_title: "Autoryzuj klienta MCP"
-      client_request: "%{client_name} żąda dostępu do %{site_name}."
-      client_id: "Identyfikator klienta"
-      redirect_uri: "Przekieruj URI"
+      page_title: 'Autoryzuj "%{client_name}" - %{site_name}'
+      authorize_title_html: 'Autoryzuj „%{client_name}”'
+      logged_in_as: "Zalogowano jako"
+      unverified_client: '„%{client_name}” zarejestrował się podczas łączenia, więc jego nazwa nie jest zweryfikowana. Autoryzuj go tylko wtedy, gdy poprosiłeś aplikację o połączenie z tą witryną.'
+      permissions_header_html: 'Umożliwi to „%{client_name}”:'
+      scope_sections:
+        member: "Korzystaj z witryny tak, jak chcesz"
+        manage: "Zarządzaj witryną"
+      withheld_permissions:
+        one: "%{count} żądane uprawnienie nie zostanie przyznane"
+        few: "%{count} żądane uprawnienia nie zostaną przyznane"
+        many: "%{count} żądanych uprawnień nie zostanie przyznanych"
+        other: "%{count} żądanych uprawnień nie zostanie przyznanych"
+      withheld_explanation: "Twoje konto nie może przyznać tych uprawnień, dlatego niektóre funkcje aplikacji mogą nie działać."
+      acts_as_you: "Aplikacja działa jak Ty, więc może wykonywać tylko te same czynności, które obsługuje Twoje konto. Wszystko, co odczyta przez to połączenie, jest do niej wysyłane."
+      redirect_html: "Autoryzacja przekieruje Cię do %{host}."
+      redirect_local_html: "Autoryzacja przekieruje Cię do aplikacji na tym urządzeniu (%{host})."
+      app_details: "Szczegóły aplikacji"
+      client_id: "Identyfikator aplikacji"
+      redirect_url: "Adres URL przekierowania"
       resource: "Serwer MCP"
-      requested_permission_count:
-        one: "%{client_name} poprosił o %{count} pozwolenie."
-        few: "%{client_name} poprosił o %{count} pozwolenia."
-        many: "%{client_name} poprosił o %{count} pozwoleń."
-        other: "%{client_name} poprosił o %{count} pozwoleń."
-      eligible_permission_count:
-        one: "Twoje konto kwalifikuje się do %{count}."
-        few: "Twoje konto kwalifikuje się do %{count}."
-        many: "Twoje konto kwalifikuje się do %{count}."
-        other: "Twoje konto kwalifikuje się do %{count}."
-      granted_permissions:
-        one: "Następujące pozwolenie zostanie udzielone"
-        few: "Następujące pozwolenia zostały udzielone"
-        many: "Następujące pozwolenia zostały udzielone"
-        other: "Następujące pozwolenia zostały udzielone"
-      guardian_notice: "Klient działa jako Twoje konto i podlega Twoim zwykłym uprawnieniom Discourse."
-      deny: "Odrzuć"
+      scope_ids: "Zakresy"
       approve: "Autoryzuj"
+      cancel: "Anuluj"
+      disconnect_html: 'Możesz w dowolnym momencie odłączyć aplikację od <a href="%{url}">aplikacji MCP</a> w preferencjach bezpieczeństwa.'
+      scopes:
+        mcp_profile_read: "Zobacz swoją nazwę użytkownika i profil"
+        mcp_profile_write: "Zaktualizuj swój profil"
+        mcp_content_read: "Czytaj i przeszukuj tematy, posty i profile, a także powiadomienia i zakładki"
+        mcp_content_write: "Twórz i edytuj tematy i posty, usuwaj posty i przesyłaj pliki"
+        mcp_private_messages_read: "Przeczytaj swoje osobiste wiadomości"
+        mcp_private_messages_write: "Wysyłaj osobiste wiadomości i dodawaj do nich osoby"
+        mcp_drafts_read: "Przeczytaj swoje szkice"
+        mcp_drafts_write: "Zapisuj i usuwaj swoje szkice"
+        mcp_groups_read: "Zobacz grupy, ich członków i prośby o członkostwo"
+        mcp_groups_write: "Twórz, edytuj i usuwaj grupy oraz zarządzaj ich członkami"
+        mcp_repository_read: "Przeczytaj kod źródłowy i przewodniki autorskie Discourse"
+        mcp_site_settings_read: "Zobacz ustawienia witryny"
+        mcp_site_settings_write: "Zmień ustawienia witryny"
+        mcp_themes_read: "Zobacz motywy i komponenty motywu"
+        mcp_themes_write: "Instaluj, edytuj i usuwaj motywy, łącznie z ich kodem"
+        mcp_categories_read: "Zobacz ustawienia kategorii"
+        mcp_categories_write: "Twórz, edytuj i usuwaj kategorie"
+        mcp_tag_groups_read: "Zobacz grupy tagów"
+        mcp_tag_groups_write: "Tworzenie, edytowanie i usuwanie grup tagów"
+        mcp_users_read: "Wyświetlaj i filtruj użytkowników tak, jak widzi ich personel"
+        mcp_users_write: "Twórz użytkowników i aktywuj, zatwierdzaj lub dezaktywuj konta"
+        mcp_moderation_read: "Zobacz kolejkę recenzji i historię moderacji"
+        mcp_moderation_write: "Reaguj na oznaczone posty, zawieszaj lub uciszaj użytkowników oraz zamykaj lub przypinaj tematy"
+        mcp_reports_read: "Zobacz raporty z witryny"
+        mcp_webhooks_read: "Zobacz webhooki i historię ich dostarczenia"
+        mcp_webhooks_write: "Twórz, edytuj i usuwaj webhooki, które wysyłają dane witryny do innych usług"
     admin:
       site_enabled: "Włącz ustawienie witryny serwera MCP"
       primitives_enabled: "Włącz co najmniej jeden prymitywny w obszarze Możliwości"
@@ -705,9 +735,7 @@ pl_PL:
       s3_bucket_reused: "Nie możesz używać tego samego bucketu jako \"s3_upload_bucket\" i \"s3_backup_bucket\". Wybierz inny bucket albo podaj różne ścieżki dla każdego z bucketów."
       secure_uploads_requirements: "Przed włączeniem funkcji bezpiecznego wysyłania należy włączyć wysyłanie w trybie S3."
       share_quote_facebook_requirements: "Aby włączyć udostępnianie na Facebooku, musisz ustawić identyfikator aplikacji Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Nie można wymusić 2FA, jeśli lokalne logowanie jest wyłączone."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Nie możesz wymusić 2FA, jeśli DiscourseConnect jest włączony."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Nie można wyłączyć lokalnego logowania, jeśli wymuszone jest 2FA. Wyłącz wymuszone 2FA przed wyłączeniem lokalnych logowań."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Nie można włączyć przesyłania S3, ponieważ przesyłanie S3 jest już włączone globalnie, a włączenie tego poziomu witryny może powodować krytyczne problemy z przesyłaniem"
       cors_origins_should_not_have_trailing_slash: "Nie należy dodawać końcowego ukośnika (/) do źródeł CORS."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "User-Agent musi mieć co najmniej 3 znaki, aby uniknąć przypadkowego ograniczania prawdziwych użytkowników."
@@ -805,6 +833,11 @@ pl_PL:
   authenticator_not_found: "Metoda uwierzytelnienia nie istnieje albo została zablokowana."
   authenticator_no_connect: "Ten dostawca uwierzytelniania nie zezwala na połączenie z istniejącym kontem forum."
   invalid_api_credentials: "Nie masz dostępu do żądanego zasobu. Nazwa użytkownika lub klucz API jest nieprawidłowy."
+  remove_password_too_soon:
+    one: "Możesz usunąć swoje hasło %{count} minutę po jego ustawieniu."
+    few: "Możesz usunąć swoje hasło %{count} minuty po jego ustawieniu."
+    many: "Możesz usunąć swoje hasło %{count} minut po jego ustawieniu."
+    other: "Możesz usunąć swoje hasło %{count} minut po jego ustawieniu."
   scoped_api_key_html_not_allowed: "Kluczy API wraz z zakresami nie można używać do żądania stron HTML. Zamiast tego należy zażądać formatu JSON."
   provider_not_enabled: "Nie masz dostępu do żądanego zasobu. Poświadczający uwierzytelnienie nie został upoważniony w systemie."
   provider_not_found: "Nie masz dostępu do żądanego zasobu. Poświadczający uwierzytelnienie nie istnieje."
@@ -1534,10 +1567,12 @@ pl_PL:
     missing_session: "Nie wiemy, czy twoje konto zostało utworzone, upewnij się, że masz włączone pliki cookies."
     activated: "Przepraszamy, to konto zostało już aktywowane."
     email_change_not_allowed: "To konto było już wcześniej aktywne, więc można je reaktywować tylko przy użyciu aktualnego adresu e-mail."
+    email_change_not_allowed_after_invite: "To konto przyjęło zaproszenie, więc można je aktywować tylko przy użyciu bieżącego adresu e-mail."
     admin_confirm:
       title: "Potwierdź konto administratora"
       description: "Czy na pewno chcesz, aby <b>%{target_username} (%{target_email})</b> był administratorem?"
       grant: "Przyznaj uprawnienia administratora"
+      cancel: "Anuluj"
       complete: "<b>%{target_username}</b> jest teraz administratorem."
       back_to: "Wróć do %{title}"
   reviewable_score_types:
@@ -1713,7 +1748,7 @@ pl_PL:
     otp_confirmation:
       confirm_title: Przejdź do %{site_name}
       logging_in_as: Zalogowano jako %{username}
-      confirm_button: Dokończ logowanie
+      confirm_button: "Zakończ logowanie"
     no_trust_level: "Przepraszamy, nie masz wystarczających uprawnień do przeglądania API użytkownika"
     generic_error: "Przykro nam , ale ie jesteśmy w stanie pozwolić użytkownikowi na klucze API, ta funkcja może być zablokowana przed administratora."
     scopes:
@@ -2399,8 +2434,8 @@ pl_PL:
     email_subject: "Możliwość dostosowania formatu tematu standardowych wiadomości e-mail. Zobacz <a href='https://meta.discourse.org/t/customizing-specific-system-email-templates/88323' target='_blank'>Dostosowywanie określonych szablonów wiadomości e-mail w systemie w Meta</a>."
     simple_email_subject: "Po włączeniu tej opcji tematy wiadomości e-mail będą bardziej zwięzłe i będą zawierać tylko najważniejsze informacje. Ułatwia to użytkownikom szybkie zrozumienie celu wiadomości e-mail na pierwszy rzut oka."
     detailed_404: "Dostarcza użytkownikom więcej informacji o tym, dlaczego nie mogą uzyskać dostępu do określonego tematu. Uwaga: jest to mniej bezpieczne, ponieważ użytkownicy będą wiedzieć, czy adres URL prowadzi do prawidłowego tematu."
-    enforce_second_factor: "Wymagaj od użytkowników włączenia uwierzytelniania dwuskładnikowego (2FA) przed uzyskaniem dostępu do interfejsu użytkownika Discourse. To ustawienie nie ma wpływu na uwierzytelnianie API ani dostawcy DiscourseConnect. Jeśli opcja {{setting:enforce_second_factor_on_external_auth}} jest włączona, użytkownicy nie będą mogli logować się za pomocą zewnętrznych dostawców uwierzytelniania po skonfigurowaniu uwierzytelniania dwuskładnikowego."
-    enforce_second_factor_on_external_auth: "Wymagaj od użytkowników stałego korzystania z uwierzytelniania dwuskładnikowego (2FA). Po włączeniu tej opcji użytkownicy nie będą mogli logować się za pomocą zewnętrznych metod uwierzytelniania, takich jak logowanie za pośrednictwem mediów społecznościowych, jeśli mają włączoną funkcję 2FA. Po wyłączeniu tej opcji użytkownicy będą musieli potwierdzić uwierzytelnianie dwuskładnikowe tylko podczas logowania za pomocą nazwy użytkownika i hasła. Zobacz również ustawienie {{setting:enforce_second_factor}}."
+    enforce_second_factor: "Wymagaj od użytkowników włączenia uwierzytelniania dwuskładnikowego (2FA) przed uzyskaniem dostępu do interfejsu użytkownika Discourse. To ustawienie nie wpływa na uwierzytelnianie API ani dostawcy DiscourseConnect. Po włączeniu opcji {{setting:enforce_second_factor_on_external_auth}} użytkownicy, którzy skonfigurowali uwierzytelnianie dwuskładnikowe, będą również proszeni o jego włączenie podczas logowania się za pomocą zewnętrznych dostawców uwierzytelniania."
+    enforce_second_factor_on_external_auth: "Wymagaj od użytkowników potwierdzenia uwierzytelniania dwuskładnikowego (2FA) podczas logowania za pomocą zewnętrznych metod uwierzytelniania, takich jak logowanie za pośrednictwem mediów społecznościowych, jeśli mają włączoną funkcję 2FA. Po jej wyłączeniu użytkownicy będą musieli potwierdzić uwierzytelnianie dwuskładnikowe tylko podczas logowania za pomocą nazwy użytkownika i hasła. Zobacz również ustawienie {{setting:enforce_second_factor}}."
     force_https: "Wymuś używanie wyłącznie HTTPS na stronie. UWAGA: NIE włączaj tego dopóki nie zweryfikujesz, że HTTPS jest w pełni skonfigurowany i działa absolutnie wszędzie! Czy sprawdziłeś/łaś swoje CDN, loginy z portali społecznościowych i wszystkie zewnętrzne loga / zależności żeby być pewnym, że są kompatybilne z HTTPS?"
     summary_score_threshold: "Minimalny wynik wpisu wymagany do umieszczenia go w 'Podsumowaniu tematu'"
     summary_posts_required: "Minimalna liczba wpisów w temacie przed „Podsumowaniem tego tematu” jest włączona. Zmiany tego ustawienia zostaną zastosowane z mocą wsteczną w ciągu tygodnia."
@@ -2438,6 +2473,7 @@ pl_PL:
     num_tl3_users_to_silence_new_user: "Jeśli wpisy nowego użytkownika otrzymają flagi num_tl3_flags_to_silence_new_user od wielu różnych użytkowników poziomu zaufania 3, ukryj wszystkie ich wpisy i zapobiegaj publikowaniu w przyszłości. 0, aby wyłączyć."
     notify_mods_when_user_silenced: "Jeśli użytkownik zostanie automatycznie wyciszony, wyślij wiadomość do wszystkich moderatorów."
     flag_sockpuppets: "Jeśli nowy użytkownik odpowiada na temat z tego samego adresu IP, co użytkownik, który rozpoczął ten temat, oflaguj oba jego wpisy jako potencjalny spam."
+    enable_ai_content_labelling_in_composer: "Zezwól członkom na oznaczanie treści w kompozytorze, w tym cytatów, szczegółów i bloków kodu, w miarę jak sztuczna inteligencja je generuje"
     traditional_markdown_linebreaks: "Używaj tradycyjnych znaków końca linii w Markdown, to znaczy dwóch spacji na końcu linii."
     enable_markdown_typographer: "Popraw czytelność tekstu za pomocą zasad typografii: zamień proste cudzysłowy ' na cudzysłowy typograficzne ’, (tm) na odpowiedni symbol znaku towarowego ™, -- na półpauzę – itd."
     enable_markdown_linkify: "Automatycznie traktuj tekst, który wygląda jak link, jako link: www.example.com i https://example.com zostaną automatycznie połączone"
@@ -3088,6 +3124,7 @@ pl_PL:
     mcp_cache_ttl_ms: "Jak długo klienci MCP mogą uważać buforowaną odpowiedź za świeżą (w milisekundach). Ustaw na 0, aby odpowiedzi były natychmiast nieaktualne."
     mcp_oauth_client_id_metadata_policy: "Wybierz, czy klienci OAuth mogą rejestrować się za pomocą dokumentów metadanych identyfikatora klienta (CIMD). Klienci zarejestrowani jako administratorzy są zawsze dozwoleni. Użytkownicy nadal muszą zatwierdzić żądany dostęp."
     mcp_oauth_client_id_metadata_domains: "Hosty mogą udostępniać dokumenty metadanych identyfikatora klienta, gdy {{setting:mcp_oauth_client_id_metadata_policy}} jest ustawione na zatwierdzone domeny. Subdomeny nie są uwzględniane, chyba że są wymienione osobno."
+    mcp_oauth_dynamic_client_registration: "Pozwól aplikacjom zarejestrować się za pomocą dynamicznej rejestracji klienta OAuth podczas pierwszego połączenia. Niektóre aplikacje AI wymagają tego, ponieważ nie mogą używać dokumentu metadanych identyfikatora klienta. Aplikacja rejestrująca się w ten sposób nie jest zweryfikowana, dlatego strona zatwierdzania o tym informuje. Dotyczy to tylko sytuacji, gdy {{setting:mcp_oauth_client_id_metadata_policy}} zezwala na dowolną domenę."
     mcp_access_token_lifetime_minutes: "Jak długo token dostępu MCP pozostaje ważny (w minutach)."
     mcp_refresh_token_lifetime_days: "Okres ważności rodziny tokenów odświeżania MCP (w dniach)."
     mcp_authorization_code_lifetime_seconds: "Jak długo jednorazowy kod autoryzacji MCP OAuth pozostaje ważny (w sekundach)."
@@ -3181,7 +3218,7 @@ pl_PL:
     enable_composer_redesign: "Włącz przeprojektowany kompozytor."
     enable_new_reordering_controls: "Użyj współdzielonych elementów sterujących kolejnością ustawień listy, list administracyjnych, kolumn katalogu użytkowników i łączy paska bocznego, zapewniając każdemu z nich ten sam uchwyt przeciągania, menu przenoszenia i obsługę klawiatury."
     enable_main_outlet_grid_layout_change: "Umieść kompozytora wewnątrz głównej siatki układu, aby motywy mogły go umieścić w kolumnie siatki, i użyj węższego paska bocznego."
-    review_queue_consistent_answers: "Każde pytanie w kolejce recenzji formułuj tak, aby odpowiedź „Tak” zawsze oznaczała, że wystąpił problem, i oznaczaj recenzowane elementy etykietami „Problem potwierdzony” lub „Nie znaleziono problemu” dla każdego typu pytania."
+    review_queue_consistent_answers: 'Użyj opcji „Zatwierdź” i „Odrzuć” w przypadku rejestracji, postów w kolejce i recenzji opublikowanych postów. Flagi i historia recenzji pokazują, czy wykryto problem.'
     enable_composer_toolbar_customization: "Umożliw członkom wybór, które przyciski będą wyświetlane na pasku narzędzi kompozytora, w preferencjach interfejsu."
     prioritize_recently_used_tags: "Podczas dodawania tagów podczas tworzenia lub edytowania tematu, na górze listy, przed najpopularniejszymi tagami na forum, wyświetlane są tagi, których dany członek ostatnio użył we własnych tematach."
     experimental_impersonation_time_limit_minutes: "Jak długo musi upłynąć, zanim sesja podszywania się zostanie automatycznie zakończona."
@@ -3386,6 +3423,7 @@ pl_PL:
         value: "Sekret DiscourseConnect"
   search:
     extreme_load_error: "Strona jest pod ekstremalnym obciążeniem, wyszukiwanie jest wyłączone, spróbuj ponownie później"
+    keyword_search_timeout: "Wyszukiwanie trwało zbyt długo. Wypróbuj bardziej szczegółowe słowa kluczowe."
     within_post: "#%{post_number} przez %{username}"
     types:
       category: "Kategorie"
@@ -3683,6 +3721,7 @@ pl_PL:
     auto_deleted_by_timer: "Automatycznie usunięte przez regulator czasowy."
     auto_deleted_by_merge: "Automatycznie usunięte poprzez scalenie."
   login:
+    second_factor_external_login_required: "Aby potwierdzić swoją tożsamość przed skorzystaniem z uwierzytelniania dwuskładnikowego, wyloguj się i zaloguj ponownie za pomocą konta zewnętrznego."
     invalid_second_factor_method: "Wybrana metoda uwierzytelniania dwuskładnikowego jest nieprawidłowa."
     not_enabled_second_factor_method: "Wybrana metoda uwierzytelniania dwuskładnikowego nie jest włączona na Twoim koncie."
     security_key_description: "Po przygotowaniu fizycznego klucza bezpieczeństwa naciśnij przycisk Uwierzytelnij za pomocą klucza bezpieczeństwa poniżej."
@@ -5480,15 +5519,23 @@ pl_PL:
     light: "Jasny"
     dark: "Ciemny"
     neutral: "Neutralne"
+    neutral_dark: "Neutralny ciemny"
     grey_amber: "Szary bursztyn"
+    grey_amber_light: "Szaro-bursztynowy jasny"
     shades_of_blue: "Odcienie niebieskiego"
+    shades_of_blue_dark: "Odcienie niebieskiego ciemny"
     latte: "Latte"
+    latte_light: "Latte jasny"
     summer: "Lato"
+    summer_dark: "Letni jasny"
     dark_rose: "Ciemna róża"
+    rose: "Różany"
     wcag: "Jasny WCAG"
     wcag_theme_name: "Jasny WCAG"
     dracula: "Dracula"
     dracula_theme_name: "Dracula"
+    dracula_light: "Drakula jasny"
+    dracula_light_theme_name: "Drakula jasny"
     solarized_light: "Jasny Solarized"
     solarized_light_theme_name: "Jasny Solarized"
     solarized_dark: "Ciemny Solarized"
@@ -5498,11 +5545,17 @@ pl_PL:
     light_theme_name: "Jasny"
     dark_theme_name: "Ciemny"
     neutral_theme_name: "Neutralne"
+    neutral_dark_theme_name: "Neutralny ciemny"
     grey_amber_theme_name: "Szary bursztyn"
+    grey_amber_light_theme_name: "Szaro-bursztynowy jasny"
     shades_of_blue_theme_name: "Odcienie niebieskiego"
+    shades_of_blue_dark_theme_name: "Odcienie niebieskiego ciemny"
     latte_theme_name: "Latte"
+    latte_light_theme_name: "Latte jasny"
     summer_theme_name: "Lato"
+    summer_dark_theme_name: "Letni jasny"
     dark_rose_theme_name: "Ciemna róża"
+    rose_theme_name: "Różany"
     errors:
       cannot_edit_remote_copies: "Edycja zdalnych kopii palet kolorów jest niedozwolona."
   edit_this_page: "Edytuj tę stronę"
@@ -5865,10 +5918,12 @@ pl_PL:
         Ta odznaka jest przyznawana za odwiedzanie forum przez 365 kolejnych dni. Wow, to cały rok!
     badge_title_metadata: "%{display_name} odznaka na %{site_title}"
   admin_login:
+    title: "Logowanie administratora"
+    description: "Podaj adres e-mail swojego konta administratora, a my wyślemy Ci link umożliwiający zalogowanie."
     acknowledgement: "Jeśli istnieje konto administratora z adresem e-mail %{email}, otrzymasz wiadomość e-mail z linkiem do zalogowania się."
-    email_input: "Email administratora. "
-    submit_button: "Wyślij Email"
-    safe_mode: "Tryb awaryjny: wyłącz wszystkie motywy/wtyczki podczas logowania"
+    email_input: "E-mail administratora"
+    submit_button: "Wyślij e-mail"
+    safe_mode: "Tryb awaryjny: wyłącz wszystkie motywy i wtyczki podczas logowania"
   performance_report:
     initial_post_raw: Ten temat zawiera codzienne raporty wydajności dla twojej strony.
     initial_topic_title: Raporty wydajności strony
@@ -5991,12 +6046,37 @@ pl_PL:
     no_plugins: "Wyłącz wszystkie dostosowania wtyczek po stronie klienta"
     deprecation_error_description: "Aby sprawdzić kompatybilność z nadchodzącymi aktualizacjami Discourse, możesz sprawić, by przestarzały Javascript zgłaszał błąd:"
     deprecation_error_label: Spraw, aby przestarzały Javascript zgłaszał błąd
-    enter: "Włącz Tryb Bezpieczny"
+    enter: "Uruchom tryb awaryjny"
     must_select: "Musisz wybrać przynajmniej jedną opcję, by wejść do trybu bezpiecznego."
   dev_mode:
     title: "Tryb programisty"
     enable_rack_mini_profiler: "Włącz funkcję Rack Mini Profiler, aby zmiany w sesjach były zachowywane przez 1 godzinę"
     enter: "Przejdź do trybu programisty"
+  popular_themes:
+    graceful:
+      description: "Lekki i elegancki motyw dla Discourse."
+    material_design:
+      description: "Zainspirowany Material Design motyw oferuje kilka palet kolorów."
+    mint:
+      description: "Motyw w kolorze miętowym z wyróżnionymi kategoriami na stronie głównej i banerem wyszukiwania."
+    simple:
+      description: "Uproszczony projekt strony głównej z klasyczną kolorystyką i typografią."
+    brand_header:
+      description: "Dodaj dodatkowy nagłówek górny ze swoim logo, linkami nawigacyjnymi i ikonami mediów społecznościowych."
+    custom_header_links:
+      description: "Łatwe dodawanie niestandardowych linków tekstowych do nagłówka."
+    category_banners:
+      description: "Wyświetlaj banery na stronach kategorii, wykorzystując istniejące szczegóły kategorii."
+    tag_banners:
+      description: "Wyświetlaj banery na stronach tagów, używając istniejących szczegółów tagu."
+    sidebar_theme_toggle:
+      description: "Wyświetla selektor motywu w stopce menu bocznego, pod warunkiem, że użytkownik ma do wyboru więcej niż jeden motyw."
+    header_submenus:
+      description: "Umożliwia zbudowanie menu nagłówkowego z podmenu (listami rozwijanymi)."
+    table_of_contents:
+      description: "Generuje interaktywny spis treści na pasku bocznym wybranego tematu za pomocą jednego kliknięcia w edytorze."
+    easy_footer:
+      description: "Dodaj w pełni responsywną stopkę bez konieczności pisania kodu HTML."
   design_wizard:
     themes:
       concord:
@@ -6014,7 +6094,7 @@ pl_PL:
       dracula: "Dracula"
       grey_amber: "Szary bursztyn"
       latte: "Latte"
-      dark_rose: "Ciemna róża"
+      dark_rose: "Różany"
   wizard:
     title: "Instalacja Discourse"
     step:
@@ -6228,8 +6308,6 @@ pl_PL:
     actions:
       answer_yes:
         title: "Tak"
-        delete_post_title: "Tak, usuń wpis"
-        keep_post_deleted_title: "Tak, zachowaj wpis usunięty"
       answer_no:
         title: "Nie"
       agree:
@@ -6276,6 +6354,7 @@ pl_PL:
       delete_and_ignore_replies:
         title: "Usuń wpis i odpowiedzi, zignoruj flagę"
         description: "Usuń wpis i wszystkie odpowiedzi, a następnie zignoruj flagę, usuwając ją z kolejki; jeśli to pierwszy wpis, usuń również temat"
+        confirm_title: "Usunąć wpis i odpowiedzi, zignorować flagę?"
         confirm: "Czy na pewno chcesz usunąć również odpowiedzi na ten post?"
         complete: "Post i odpowiedzi usunięte."
       delete_and_agree:
@@ -6285,6 +6364,7 @@ pl_PL:
       delete_and_agree_replies:
         title: "Usuń post i odpowiedzi"
         description: "Zgódź się z flagą i usuń ten post oraz wszystkie jego odpowiedzi; jeśli to pierwszy post, usuń również temat."
+        confirm_title: "Usunąć wpis i odpowiedzi?"
         confirm: "Czy na pewno chcesz usunąć również odpowiedzi na ten post?"
         complete: "Post i odpowiedzi usunięte."
       disagree_and_restore:
@@ -6330,6 +6410,21 @@ pl_PL:
         title: "Tak"
         action_title: "Zatwierdź wpis"
         complete: "Post zatwierdzony."
+      approve_topic:
+        title: "Zatwierdź temat"
+      deny_topic:
+        title: "Odrzuć temat"
+      deny_post:
+        title: "Odrzuć wpis"
+      deny_and_delete_post:
+        title: "Odrzuć i usuń wpis"
+        complete: "Wpis usunięty."
+      deny_and_delete_topic:
+        title: "Odrzuć i usuń temat"
+        complete: "Temat usunięty."
+      deny_and_keep_deleted:
+        title: "Odrzuć i zachowaj usunięty wpis"
+        complete: "Wpis został usunięty."
       approve_post_closed:
         title: "Tak"
         confirm: "Ten temat jest zamknięty. Czy mimo to chcesz utworzyć wpis?"
@@ -6345,17 +6440,24 @@ pl_PL:
         complete: "Awatar został usunięty."
       approve_user:
         title: "Tak"
+        action_title: "Zatwierdź konto"
         complete: "Użytkownik zatwierdzony."
+      deny_account:
+        title: "Odrzuć konto"
+      approve_account_review:
+        complete: "Zatwierdzono przegląd konta."
       reject_user:
         title: "Nie"
         delete:
           title: "Usuń użytkownika"
           description: "Usuń użytkownika bez blokowania jego adresu e-mail lub adresu IP"
+          confirm_title: "Usunąć @%{username}?"
           confirm: "Czy na pewno chcesz usunąć @%{username}?"
           complete: "Użytkownik usunięty."
         block:
           title: "Usuń i zablokuj użytkownika"
           description: "Usuń użytkownika i zablokuj jego adres e-mail i adres IP"
+          confirm_title: "Usunąć i zablokować @%{username}?"
           confirm: "Czy na pewno chcesz usunąć i zablokować @%{username}?"
           complete: "Użytkownik usunięty i zablokowany."
       confirm_spam:
@@ -6388,9 +6490,14 @@ pl_PL:
         title: Wyczyść rekord
       approve_and_restore:
         title: "Tak"
+        action_title: "Zatwierdź i przywróć wpis"
         complete: "Post zatwierdzony i przywrócony."
+      approve_and_restore_topic:
+        action_title: "Zatwierdź i przywróć temat"
+        complete: "Temat zaakceptowany i przywrócony."
       approve_and_unhide:
         title: "Tak"
+        action_title: "Zatwierdź i pokaż wpis"
         complete: "Post zatwierdzony i nieukryty"
       silence_user:
         title: "Wycisz użytkownika"

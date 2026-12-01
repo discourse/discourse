@@ -47,16 +47,6 @@ end
 
 require_relative "lib/chat/engine"
 after_initialize do
-  register_bot_creation_param(:chat_discoverable) do |bot, value|
-    Chat::DiscoverableBot.create!(user: bot) if ActiveModel::Type::Boolean.new.cast(value)
-  end
-
-  add_to_serializer(
-    :admin_detailed_user,
-    :chat_discoverable,
-    include_condition: -> { scope.is_admin? && object.bot? && !object.is_system_user? },
-  ) { object.chat_discoverable_bot.present? }
-
   original_message_bus_group_ids_lookup = MessageBus.group_ids_lookup
   MessageBus.group_ids_lookup do |env|
     host = RailsMultisite::ConnectionManagement.host(env)
@@ -238,6 +228,10 @@ after_initialize do
       @can_chat = SiteSetting.chat_enabled && scope.can_chat?
     end,
   ) { true }
+
+  add_to_serializer(:user, :can_chat, include_condition: -> { include_can_edit? && can_edit }) do
+    object.guardian.can_chat?
+  end
 
   add_to_serializer(
     :current_user,
@@ -744,6 +738,7 @@ after_initialize do
     description:
       "Lists chat channels followed by the authenticated user, including direct-message channels.",
     implementation: Chat::McpTools::ListChannels,
+    input_schema: Chat::McpTools::ListChannels::INPUT_SCHEMA,
     output_schema: Chat::McpTools::ListChannels::OUTPUT_SCHEMA,
     required_scopes: Chat::McpTools::ListChannels::REQUIRED_SCOPES,
     annotations: {
@@ -757,35 +752,7 @@ after_initialize do
     title: "Get chat messages",
     description: "Reads a bounded page of messages from a visible chat channel.",
     implementation: Chat::McpTools::ListMessages,
-    input_schema: {
-      type: "object",
-      properties: {
-        channel_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        page_size: {
-          type: "integer",
-          minimum: 1,
-          maximum: 50,
-          default: 50,
-        },
-        target_message_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        direction: {
-          type: "string",
-          enum: %w[past future],
-        },
-        target_date: {
-          type: "string",
-          format: "date-time",
-        },
-      },
-      required: ["channel_id"],
-      additionalProperties: false,
-    },
+    input_schema: Chat::McpTools::ListMessages::INPUT_SCHEMA,
     output_schema: Chat::McpTools::ListMessages::OUTPUT_SCHEMA,
     required_scopes: Chat::McpTools::ListMessages::REQUIRED_SCOPES,
     annotations: {
@@ -799,27 +766,7 @@ after_initialize do
     title: "Create chat message",
     description: "Creates a message in a chat channel as the authenticated user.",
     implementation: Chat::McpTools::CreateMessage,
-    input_schema: {
-      type: "object",
-      properties: {
-        channel_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        message: {
-          type: "string",
-          minLength: 1,
-        },
-        thread_id: {
-          type: "integer",
-        },
-        reply_to_message_id: {
-          type: "integer",
-        },
-      },
-      required: %w[channel_id message],
-      additionalProperties: false,
-    },
+    input_schema: Chat::McpTools::CreateMessage::INPUT_SCHEMA,
     output_schema: Chat::McpTools::CreateMessage::OUTPUT_SCHEMA,
     required_scopes: Chat::McpTools::CreateMessage::REQUIRED_SCOPES,
     annotations: {

@@ -495,20 +495,7 @@ after_initialize do
     title: "Set accepted solution",
     description: "Accepts or unaccepts a post as the topic solution when permitted.",
     implementation: DiscourseSolved::McpTools::SetSolution,
-    input_schema: {
-      type: "object",
-      properties: {
-        post_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        accepted: {
-          type: "boolean",
-        },
-      },
-      required: %w[post_id accepted],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseSolved::McpTools::SetSolution::INPUT_SCHEMA,
     output_schema: DiscourseSolved::McpTools::SetSolution::OUTPUT_SCHEMA,
     required_scopes: DiscourseSolved::McpTools::SetSolution::REQUIRED_SCOPES,
     annotations: {
@@ -517,5 +504,6 @@ after_initialize do
     },
     risk: :write,
     availability: -> { SiteSetting.solved_enabled },
+    default_enabled: true,
   )
 end

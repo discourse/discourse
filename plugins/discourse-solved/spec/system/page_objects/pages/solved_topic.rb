@@ -16,12 +16,12 @@ module PageObjects
       end
 
       def accept_solution(post)
-        within_post(post) { find(UNACCEPTED_BUTTON_SELECTOR).click }
+        change_solution(post, UNACCEPTED_BUTTON_SELECTOR)
         self
       end
 
       def unaccept_solution(post)
-        within_post(post) { find(ACCEPTED_BUTTON_SELECTOR).click }
+        change_solution(post, ACCEPTED_BUTTON_SELECTOR)
         self
       end
 
@@ -63,7 +63,7 @@ module PageObjects
       end
 
       def toggle_solution_excerpt(post)
-        within(accepted_answer_selector(post)) { find(QUOTE_TOGGLE_SELECTOR).click }
+        locator("#{accepted_answer_selector(post)} #{QUOTE_TOGGLE_SELECTOR}").click
         self
       end
 
@@ -75,7 +75,27 @@ module PageObjects
         has_css?("#{accepted_answer_selector(post)}:not([data-expanded])")
       end
 
+      def wait_for_solution_update(topic, message_id)
+        page.driver.with_playwright_page do |browser_page|
+          browser_page.wait_for_function(
+            <<~JS,
+              ([channel, messageId]) => window.MessageBus.callbacks.some(
+                (callback) => callback.channel === channel && callback.last_id >= messageId
+              )
+            JS
+            arg: ["/topic/#{topic.id}", message_id],
+            timeout: Capybara.default_max_wait_time * 1000,
+          )
+        end
+        result = page.evaluate_client_settled(Capybara.default_max_wait_time * 1000)
+        raise result if result.is_a?(String)
+      end
+
       private
+
+      def change_solution(post, button)
+        within_post(post) { find(button).click }
+      end
 
       def accepted_answer_selector(post)
         "#{ACCEPTED_ANSWER_SELECTOR}[data-post='#{post.post_number}']"

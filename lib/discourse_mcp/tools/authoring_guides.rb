@@ -42,11 +42,12 @@ module DiscourseMcp
 
     class ListAuthoringGuides
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          skills: OutputSchema::OBJECT_ARRAY,
-          theme_guides: OutputSchema::STRING_ARRAY,
-          roots: OutputSchema::STRING_ARRAY,
+        SchemaDefinition.object(
+          skills: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          theme_guides: SchemaDefinition.array(items: SchemaDefinition.string),
+          roots: SchemaDefinition.array(items: SchemaDefinition.string),
         )
 
       def self.call(arguments:, request_context:)
@@ -84,13 +85,20 @@ module DiscourseMcp
 
     class ReadAuthoringGuide
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[path],
+          path: SchemaDefinition.string(min_length: 1, max_length: 1000),
+          start_line: SchemaDefinition.integer(minimum: 1),
+          max_lines: SchemaDefinition.integer(minimum: 1, maximum: 400),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          path: OutputSchema::STRING,
-          content: OutputSchema::STRING,
-          start_line: OutputSchema::INTEGER,
-          total_lines: OutputSchema::INTEGER,
-          next_line: OutputSchema::INTEGER_OR_NULL,
+        SchemaDefinition.object(
+          path: SchemaDefinition.string,
+          content: SchemaDefinition.string,
+          start_line: SchemaDefinition.integer,
+          total_lines: SchemaDefinition.integer,
+          next_line: SchemaDefinition.integer(nullable: true),
         )
 
       def self.call(arguments:, request_context:)

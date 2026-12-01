@@ -1,3 +1,4 @@
+@import "access-notice";
 @import "ace-editor";
 @import "autocomplete";
 @import "badges";
@@ -15,7 +16,6 @@
 @import "d-native-select";
 @import "d-skeleton";
 @import "d-access-control";
-@import "color-input";
 @import "char-counter";
 @import "conditional-loading-section";
 @import "calendar-date-time-input";
@@ -65,6 +65,7 @@
 @import "relative-time-picker";
 @import "add-pm-participants";
 @import "admin-onboarding-banner";
+@import "admin-onboarding-agent";
 @import "design-wizard";
 @import "download-calendar";
 @import "sidebar/edit-navigation-menu/categories-modal";

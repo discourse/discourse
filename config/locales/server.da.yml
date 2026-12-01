@@ -21,8 +21,9 @@ da:
       category_not_found: "Denne kategori blev ikke fundet"
       topic_not_found: "Emne ikke fundet"
     oauth:
-      deny: "Nægt"
+      scope_ids: "Anvendelsesområder"
       approve: "Autoriser"
+      cancel: "Annuller"
   llms_txt:
     sections:
       optional: "Valgfri"
@@ -226,9 +227,7 @@ da:
       s3_backup_requires_s3_settings: "Du kan ikke bruge S3 som backupplacering, medmindre du har angivet '%{setting_name}'."
       s3_bucket_reused: "Du kan ikke bruge den samme spand til 's3_upload_bucket' og 's3_backup_bucket'. Vælg en anden spand, eller brug en anden sti til hver spand."
       share_quote_facebook_requirements: "Du skal indstille et Facebook-app-id for at aktivere citatdeling for Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Du kan ikke gennemtvinge 2FA, hvis lokale logins er deaktiveret."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Du kan ikke gennemtvinge 2FA, hvis DiscourseConnect er aktiveret."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Du kan ikke deaktivere lokalt login, hvis 2FA gennemtvinges. Deaktiver gennemtvunget 2FA, før du deaktiverer lokale logins."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Du kan ikke aktivere S3-overførsler, fordi S3-overførsler allerede er aktiveret globalt, og aktivering af dette på webstedsniveau kan forårsage kritiske problemer med overførsler"
       cors_origins_should_not_have_trailing_slash: "Du skal ikke tilføje den efterfølgende skråstreg (/) til CORS adresser."
     conflicting_google_user_id: 'Google-konto-id''et for denne konto er ændret. Personalets indgriben er påkrævet af sikkerhedsmæssige årsager. Kontakt venligst personalet og send dem til <br><a href="https://meta.discourse.org/t/76575">https://meta.discourse.org/t/76575</a>'
@@ -755,6 +754,7 @@ da:
       title: "Bekræft Admin Konto"
       description: "Er du sikker på, at du vil have <b>%{target_username} (%{target_email})</b> til at være administrator?"
       grant: "Tildel Admin Adgang"
+      cancel: "Annuller"
       complete: "<b>%{target_username}</b> er nu administrator."
       back_to: "Gå tilbage til %{title}"
   reviewable_score_types:
@@ -901,7 +901,6 @@ da:
     otp_confirmation:
       confirm_title: Fortsæt til %{site_name}
       logging_in_as: Logger ind som %{username}
-      confirm_button: Afslut login
     no_trust_level: "Beklager, du har ikke det krævede tillidsniveau for at få adgang til bruger-API'en"
     generic_error: "Beklager, vi er ikke i stand til at udstede bruger-API-nøgler. Denne funktion kan muligvis være deaktiveret af webstedsadministratoren"
     scopes:
@@ -3234,6 +3233,8 @@ da:
       approve_post:
         title: "Ja"
         complete: "Indlæg godkendt."
+      deny_and_delete_post:
+        complete: "Indlæg slettet."
       approve_post_closed:
         title: "Ja"
         complete: "Indlæg godkendt."

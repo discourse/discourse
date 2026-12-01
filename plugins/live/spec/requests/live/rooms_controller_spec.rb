@@ -579,6 +579,19 @@ RSpec.describe Live::RoomsController do
         user.reload
         expect(user.user_status).to be_nil
       end
+
+      it "hides the public room name when live_allowed_groups excludes anonymous users on a public site" do
+        SiteSetting.login_required = false
+        SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+        sign_in(user)
+
+        post "/live/rooms/#{room.id}/join.json"
+
+        user.reload
+        expect(user.user_status.emoji).to eq("studio_microphone")
+        expect(user.user_status.description).to eq("In a live room")
+        expect(user.user_status.description).not_to include(room.name)
+      end
     end
   end
 
@@ -1409,6 +1422,30 @@ RSpec.describe Live::RoomsController do
 
       expect(response.status).to eq(200)
       expect(private_room.reload.max_quality_profile).to be_nil
+    end
+
+    it "downgrades remaining members' live and AFK statuses when a public room becomes private" do
+      SiteSetting.enable_user_status = true
+      SiteSetting.live_auto_status_enabled = true
+      room.update!(creator: room_owner)
+      room.room_memberships.create!(user: user)
+      room.room_memberships.create!(user: other_participant)
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::ParticipantTracker.add(room.id, other_participant.id)
+      Live::UserStatusManager.set_live_status(user, room)
+      Live::UserStatusManager.set_live_status(other_participant, room)
+      Live::UserStatusManager.set_afk_status(other_participant, room)
+      sign_in(room_owner)
+
+      put "/live/rooms/#{room.id}.json", params: { room: { public: false } }
+
+      expect(response.status).to eq(200)
+      expect(user.reload.user_status.emoji).to eq("studio_microphone")
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+      expect(other_participant.reload.user_status.emoji).to eq("zzz")
+      expect(other_participant.user_status.description).to eq("AFK in a live room")
+      expect(other_participant.user_status.description).not_to include(room.name)
     end
   end
 

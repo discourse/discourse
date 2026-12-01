@@ -595,9 +595,6 @@ ur:
       fonts:
         base_font: "متن"
         heading_font: "سرخیاں"
-      logo:
-        description: "سائٹ کی ٹاپ نیویگیشن کے ساتھ ساتھ سائٹ کی ای میل اطلاعات کے اوپری حصے پر ظاہر ہوتا ہے۔"
-        help_text: "تجویز کردہ سائز 600 x 80 پکسلز ہے۔"
       homepage:
         topics: "موضوعات"
         categories: "زمرہ جات"
@@ -2044,9 +2041,6 @@ ur:
         show_key_description: "دستی طور پر درج کریں"
         short_description: |
           اپنے اکاؤنٹ کو ایک بار استعمال کرنے والے سیکیورٹی کوڈز یا فزیکل سیکیورٹی کیز کے ساتھ محفوظ کریں۔
-        extended_description: |
-          دو عنصری توثیق آپ کے اکاؤنٹ میں آپ کے پاس ورڈ کے علاوہ ون ٹائم ٹوکن کی ضرورت کے ذریعے اضافی سیکیورٹی کا اضافہ کرتی ہے۔ ٹوکنز <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> اور <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> آلات پر بنائے جا سکتے ہیں۔
-        oauth_enabled_warning: "براہ کرم نوٹ کریں کہ آپ کے اکاؤنٹ پر دو عنصری تصدیق کے فعال ہونے کے بعد سوشل لاگ ان کو غیر فعال کر دیا جائے گا۔"
         use: "تصدیق کنندہ ایپ استعمال کریں"
         enforced_with_oauth_notice: "آپ کو دو عنصری توثیق کو فعال کرنے کی ضرورت ہے۔ آپ کو صرف پاس ورڈ کے ساتھ لاگ ان ہونے پر اسے استعمال کرنے کے لیے کہا جائے گا، نہ کہ بیرونی تصدیق یا سماجی لاگ ان کے طریقوں سے۔"
         enforced_notice: "اس سائٹ تک رسائی سے پہلے آپ کو دو عنصری تصدیق کو فعال کرنے کی ضرورت ہے۔"
@@ -2924,7 +2918,6 @@ ur:
       not_allowed_from_ip_address: "آپ اس IP سے لاگ ان نہیں ہوسکتے ہیں۔"
       admin_not_allowed_from_ip_address: "آپ ایڈمن کے طور پر اِس آئی پی ایڈریس سے لاگ اِن نہیں ہو سکتے۔"
       resend_activation_email: "دوبارہ ایکٹیویشن ای میل بھیجنے کے لئے یہاں کلک کریں۔"
-      omniauth_disallow_totp: "آپ کے اکاؤنٹ میں دو عنصری توثیق فعال ہے۔ براہ کرم اپنے پاس ورڈ کے ساتھ لاگ ان کریں۔"
       works_with: "ساتھ کام کرتا ہے"
       activate_account: "اکاؤنٹ فعال کریں"
       resend_title: "ایکٹیویشن اِیمیل دوبارہ بھیجییں"
@@ -4244,7 +4237,7 @@ ur:
         back_description: "اپنے آخری بغیر پڑھے دھاگے پر واپس جائیں"
         replies_short: "%{current}/ %{total}"
       progress:
-        title: موضوع کی پیش رَفت
+        title: "موضوع کی پیش رَفت"
         jump_prompt: "پر جائیں۔۔۔"
         jump_prompt_of:
           one: "کا %{count} دھاگہ"
@@ -4906,6 +4899,8 @@ ur:
         tag_group: "ٹیگ گروپ"
       topic_featured_link_allowed: "اس زمرہ میں نمایاں رابطوں کو اجازت دیں"
       delete: "زمرہ مٹائیں"
+      empty_state:
+        edit_category: "زمرہ ترمیم کریں"
       create: "نیا زمرہ"
       create_with_type: "نیا %{typeName} زمرہ"
       create_long: "نیا زمرہ بنائیں"
@@ -4926,7 +4921,7 @@ ur:
       validations:
         icon_required: "ایک آئکن منتخب کریں."
       name: "زمرے کا نام"
-      untitled: "بلا عنوان زمرہ"
+      icon_search_placeholder: "تلاش۔۔۔"
       description: "تفصیل"
       logo: "زمرے کا لوگو"
       logo_dark: "ڈارک موڈ زمرہ کا لوگو"
@@ -4934,10 +4929,6 @@ ur:
       background_image: "زمرے کے پس منظر کی تصویر"
       background_image_dark: "زمرے کے پس منظر کی ڈارک تصویر"
       style: "ظرز"
-      icon: "آئیکن"
-      emoji: "اِیمَوجی"
-      select_emoji: "ایموجی منتخب کریں"
-      select_icon: "آئیکن منتخب کریں"
       background_color: "رنگ"
       foreground_color: "متن کا رنگ"
       color_validations:
@@ -4945,20 +4936,13 @@ ur:
         incorrect_length: "#RRGGBB یا #RGB فارمیٹ میں ہونا ضروری ہے"
         non_hexdecimal: "صرف ہیکساڈیسیمل اعداد و شمار (0-9، A-F) ضروری ہیں"
       styles:
-        type: "ظرز"
         icon: "آئیکن"
         emoji: "اِیمَوجی"
         square: "مربع"
-        options:
-          square: "مربع"
-          icon: "آئیکن"
-          emoji: "اِیمَوجی"
       color_used: "رنگ جواستعمال میں"
-      predefined_colors: "پہلے سے طے شدہ رنگ کے اختیارات"
       name_placeholder: "ایک یا دو الفاظ تجویز کیے گئے"
       category_types: "زمرے کی اقسام"
       unknown_category_type: "نامعلوم زمرہ کی قسم"
-      color_placeholder: "کوئی بھی ویب رنگ"
       delete_confirm: "کیا آپ واقعی اِس زمرہ کو مٹانا چاہتے ہیں؟"
       delete_error: "اِس زمرہ کو مٹانے میں ایک خرابی کا سامنا کرنا پڑا۔"
       list: "زمرہ جات کی فہرست دیکھیں"
@@ -5660,7 +5644,6 @@ ur:
         other: "مسودات (%{count})"
     safe_mode:
       enabled: "سیف موڈ فعال ہے، سیف موڈ سے باہر نکلنے کے لئے اِس براؤزر وِنڈو کو بند کریں"
-    theme_preview_notice: "آپ فی الحال ایک تھیم کی جھلک دیکھ رہے ہیں، اس براؤزر ٹیب یا ونڈو کو اپنی عام سائٹ کی ترتیب پر واپس آنے کے لیے بند کریں۔"
     theme_preview_failed: "تھیم دکھانے میں ناکام رہا کیونکہ یہ موجود نہیں یا آپ کے پاس اس تک رسائی کی اجازت نہیں۔"
     image_removed: "(تصویر ہٹا دی گئی)"
     pause_notifications:

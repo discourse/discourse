@@ -96,6 +96,73 @@ RSpec.describe UsersController do
         end
       end
 
+      context "when the admin IP allowlist is enabled" do
+        before do
+          user_deferred.update!(admin: true, active: false)
+          SiteSetting.use_admin_ip_allowlist = true
+          ScreenedIpAddress.all.destroy_all
+          Fabricate(
+            :screened_ip_address,
+            ip_address: "198.51.100.7",
+            action_type: ScreenedIpAddress.actions[:allow_admin],
+          )
+        end
+
+        it "does not log in the admin from an IP outside the allowlist" do
+          put "/u/activate-account/#{email_token.token}",
+              headers: {
+                "REMOTE_ADDR" => "203.0.113.9",
+              }
+
+          expect(response.status).to eq(403)
+          expect(response.parsed_body["errors"]).to eq(
+            [I18n.t("login.admin_not_allowed_from_ip_address", username: user_deferred.username)],
+          )
+          expect(session[:current_user_id]).to be_blank
+        end
+
+        it "does not log in an account that login promotes from a developer email" do
+          user_deferred.update!(admin: false)
+          Rails.configuration.stubs(:developer_emails).returns([user_deferred.email])
+
+          put "/u/activate-account/#{email_token.token}",
+              headers: {
+                "REMOTE_ADDR" => "203.0.113.9",
+              }
+
+          expect(response.status).to eq(403)
+          expect(response.parsed_body["errors"]).to eq(
+            [I18n.t("login.admin_not_allowed_from_ip_address", username: user_deferred.username)],
+          )
+          expect(session[:current_user_id]).to be_blank
+          expect(user_deferred.reload.admin?).to eq(false)
+        end
+
+        it "logs in an account promoted from a developer email at an IP inside the allowlist" do
+          user_deferred.update!(admin: false)
+          Rails.configuration.stubs(:developer_emails).returns([user_deferred.email])
+
+          put "/u/activate-account/#{email_token.token}",
+              headers: {
+                "REMOTE_ADDR" => "198.51.100.7",
+              }
+
+          expect(response.status).to eq(200)
+          expect(session[:current_user_id]).to eq(user_deferred.id)
+          expect(user_deferred.reload.admin?).to eq(true)
+        end
+
+        it "logs in the admin from an IP inside the allowlist" do
+          put "/u/activate-account/#{email_token.token}",
+              headers: {
+                "REMOTE_ADDR" => "198.51.100.7",
+              }
+
+          expect(response.status).to eq(200)
+          expect(session[:current_user_id]).to eq(user_deferred.id)
+        end
+      end
+
       context "with honeypot" do
         it "raises an error if the honeypot is invalid" do
           UsersController.any_instance.stubs(:honeypot_or_challenge_fails?).returns(true)
@@ -137,6 +204,18 @@ RSpec.describe UsersController do
           expect(response.parsed_body["redirect_to"]).to eq("/login")
           expect(session[:current_user_id]).to be_blank
           expect(user_deferred.reload.active).to eq(true)
+        end
+
+        it "still requires a fresh login on an external-only site" do
+          SiteSetting.enable_local_logins = false
+          Fabricate(:user_second_factor_totp, user: user_deferred)
+
+          expect { put "/u/activate-account/#{email_token.token}" }.not_to change(
+            UserAuthToken,
+            :count,
+          )
+          expect(response.parsed_body["redirect_to"]).to eq("/login")
+          expect(user_deferred.reload.active?).to eq(true)
         end
 
         it "activates the account without logging in a user with only backup codes" do
@@ -268,15 +347,48 @@ RSpec.describe UsersController do
       end
 
       it "succeeds with a server session" do
+        user.user_password.update_columns(created_at: 1.hour.ago)
         stub_server_session_confirmed
         put "/u/#{user.username}/remove-password.json"
         expect(response.status).to eq(200)
       end
 
-      it "succeeds with a newly-created user" do
-        user.update!(created_at: 1.minute.ago)
+      it "succeeds with a fresh login session and expires after the fresh login window" do
+        freeze_time
+        user.update!(created_at: 8.minutes.ago, password: "a_long_valid_password")
+        user.user_password.update_columns(created_at: 1.hour.ago)
+        EmailToken.confirm(Fabricate(:email_token, user:).token)
+
+        post "/session.json", params: { login: user.username, password: "a_long_valid_password" }
+        expect(response.status).to eq(200)
+
         put "/u/#{user.username}/remove-password.json"
         expect(response.status).to eq(200)
+
+        user.update!(password: "another_valid_password")
+        user.user_password.update_columns(created_at: 1.hour.ago)
+        freeze_time 6.minutes.from_now
+
+        put "/u/#{user.username}/remove-password.json"
+        expect(response.status).to eq(403)
+      end
+
+      it "waits until login tokens issued before a password was added expire" do
+        freeze_time
+        user.user_password.update_columns(created_at: 2.minutes.ago)
+        stub_server_session_confirmed
+
+        put "/u/#{user.username}/remove-password.json"
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["errors"].first).to eq(
+          I18n.t("remove_password_too_soon", count: 10),
+        )
+        expect(user.reload.user_password).to be_present
+
+        freeze_time 9.minutes.from_now
+        put "/u/#{user.username}/remove-password.json"
+        expect(response.status).to eq(200)
+        expect(user.reload.user_password).to be_nil
       end
     end
 
@@ -311,6 +423,7 @@ RSpec.describe UsersController do
       end
 
       it "succeeds with a server session" do
+        user.user_password.update_columns(created_at: 1.hour.ago)
         stub_server_session_confirmed
         put "/u/#{user.username}/remove-password.json"
         expect(response.status).to eq(200)
@@ -416,12 +529,19 @@ RSpec.describe UsersController do
         expect(response.body).to have_tag("script#data-preloaded") do |element|
           json = JSON.parse(element.current_scope.text)
           expect(json["password_reset"]).to include(
-            '{"is_developer":false,"admin":false,"second_factor_required":false,"security_key_required":false,"backup_enabled":false,"multiple_second_factor_methods":false}',
+            '{"is_developer":false,"admin":false,"second_factor_required":false,"security_key_required":false,"backup_enabled":false,"multiple_second_factor_methods":false,"has_connected_apps":false}',
           )
         end
 
         expect(session["password-#{email_token.token}"]).to be_blank
         expect(UserAuthToken.where(id: user_auth_token.id).count).to eq(0)
+      end
+
+      it "leaves existing sessions intact when the new password fails validation" do
+        put "/u/password-reset/#{email_token.token}.json", params: { password: "abc" }
+
+        expect(response.parsed_body["success"]).to eq(false)
+        expect(UserAuthToken.exists?(user_auth_token.id)).to eq(true)
       end
 
       it "stops private message pushes to previously authorized browsers after a password reset" do
@@ -453,11 +573,216 @@ RSpec.describe UsersController do
         expect(user1.push_subscriptions).to be_empty
       end
 
+      describe "authorized apps" do
+        fab!(:user_api_key) { Fabricate(:user_api_key, user: user1) }
+
+        it "reports whether the user has authorized apps" do
+          get "/u/password-reset/#{email_token.token}.json"
+
+          expect(response.parsed_body["has_connected_apps"]).to eq(true)
+        end
+
+        it "keeps authorized apps unless the user asks to revoke them" do
+          put "/u/password-reset/#{email_token.token}.json", params: { password: "hg9ow8yHG32O" }
+
+          expect(response.parsed_body["success"]).to eq(true)
+          expect(user_api_key.reload.revoked_at).to be_nil
+          expect(
+            UserHistory
+              .where(action: UserHistory.actions[:change_password], target_user_id: user1.id)
+              .last
+              .details,
+          ).to be_nil
+        end
+
+        it "revokes authorized apps when requested" do
+          other_key = Fabricate(:user_api_key)
+
+          put "/u/password-reset/#{email_token.token}.json",
+              params: {
+                password: "hg9ow8yHG32O",
+                revoke_connected_apps: true,
+              }
+
+          expect(response.parsed_body["success"]).to eq(true)
+          expect(user_api_key.reload.revoked_at).to be_present
+          expect(other_key.reload.revoked_at).to be_nil
+          expect(
+            UserHistory
+              .where(action: UserHistory.actions[:change_password], target_user_id: user1.id)
+              .last
+              .details,
+          ).to eq("revoked_user_api_keys: 1")
+        end
+
+        context "with an MCP authorization" do
+          fab!(:mcp_client) do
+            McpOauthClient.create!(
+              client_id: "password-reset-client",
+              name: "Password reset client",
+              registration_type: "pre_registered",
+              trust_state: "approved",
+              redirect_uris: ["http://127.0.0.1/callback"],
+            )
+          end
+          fab!(:mcp_authorization) do
+            McpOauthAuthorization.create!(
+              user: user1,
+              client: mcp_client,
+              resource: DiscourseMcp.resource_url,
+              consented_at: Time.zone.now,
+            )
+          end
+
+          before do
+            McpOauthAccessToken.issue!(authorization: mcp_authorization)
+            McpOauthRefreshToken.issue!(authorization: mcp_authorization)
+          end
+
+          it "reports MCP authorizations as authorized apps" do
+            user_api_key.update!(revoked_at: Time.zone.now)
+
+            get "/u/password-reset/#{email_token.token}.json"
+
+            expect(response.parsed_body["has_connected_apps"]).to eq(true)
+          end
+
+          it "keeps MCP authorizations unless the user asks to revoke them" do
+            put "/u/password-reset/#{email_token.token}.json", params: { password: "hg9ow8yHG32O" }
+
+            expect(response.parsed_body["success"]).to eq(true)
+            expect(mcp_authorization.reload).to be_active
+          end
+
+          it "revokes MCP authorizations and their tokens when requested" do
+            put "/u/password-reset/#{email_token.token}.json",
+                params: {
+                  password: "hg9ow8yHG32O",
+                  revoke_connected_apps: true,
+                }
+
+            expect(response.parsed_body["success"]).to eq(true)
+            expect(mcp_authorization.reload).not_to be_active
+            expect(mcp_authorization.revoked_reason).to eq("password_reset")
+            expect(mcp_authorization.access_tokens.where(revoked_at: nil)).to be_empty
+            expect(mcp_authorization.refresh_tokens.where(revoked_at: nil)).to be_empty
+            expect(
+              UserHistory
+                .where(action: UserHistory.actions[:change_password], target_user_id: user1.id)
+                .last
+                .details,
+            ).to eq("revoked_user_api_keys: 1\nrevoked_mcp_authorizations: 1")
+          end
+        end
+
+        it "leaves expired apps, which the form does not offer to revoke, alone" do
+          user_api_key.update!(expires_at: 1.day.ago)
+
+          put "/u/password-reset/#{email_token.token}.json",
+              params: {
+                password: "hg9ow8yHG32O",
+                revoke_connected_apps: true,
+              }
+
+          expect(response.parsed_body["success"]).to eq(true)
+          expect(user_api_key.reload.revoked_at).to be_nil
+        end
+
+        it "keeps authorized apps when the new password is rejected" do
+          put "/u/password-reset/#{email_token.token}.json",
+              params: {
+                password: "abc",
+                revoke_connected_apps: true,
+              }
+
+          expect(response.parsed_body["success"]).to eq(false)
+          expect(user_api_key.reload.revoked_at).to be_nil
+        end
+      end
+
       it "disallows double password reset" do
         put "/u/password-reset/#{email_token.token}", params: { password: "hg9ow8yHG32O" }
         put "/u/password-reset/#{email_token.token}", params: { password: "test123987AsdfXYZ" }
         expect(user1.reload.confirm_password?("hg9ow8yHG32O")).to eq(true)
         expect(user1.user_auth_tokens.count).to eq(1)
+      end
+
+      context "when the admin IP allowlist is enabled" do
+        before do
+          SiteSetting.use_admin_ip_allowlist = true
+          ScreenedIpAddress.all.destroy_all
+          Fabricate(
+            :screened_ip_address,
+            ip_address: "198.51.100.7",
+            action_type: ScreenedIpAddress.actions[:allow_admin],
+          )
+          user1.update!(admin: true)
+        end
+
+        it "changes the password without logging the admin in from an IP outside the allowlist" do
+          Wizard.stubs(:user_requires_completion?).returns(true)
+          put "/u/password-reset/#{email_token.token}.json",
+              params: {
+                password: "hg9ow8yhg98oLongEnough",
+              },
+              headers: {
+                "REMOTE_ADDR" => "203.0.113.9",
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq(true)
+          expect(response.parsed_body["requires_approval"]).to eq(false)
+          expect(response.parsed_body["login_error"]).to eq(
+            I18n.t("login.admin_not_allowed_from_ip_address", username: user1.username),
+          )
+          expect(response.parsed_body["redirect_to"]).to be_nil
+          expect(user1.reload.confirm_password?("hg9ow8yhg98oLongEnough")).to eq(true)
+          expect(session[:current_user_id]).to be_blank
+        end
+
+        it "does not redirect a denied password reset to the wizard" do
+          Wizard.stubs(:user_requires_completion?).returns(true)
+          put "/u/password-reset/#{email_token.token}",
+              params: {
+                password: "hg9ow8yhg98oLongEnough",
+              },
+              headers: {
+                "REMOTE_ADDR" => "203.0.113.9",
+              }
+
+          expect(response.status).to eq(200)
+          expect(session[:current_user_id]).to be_blank
+          expect(user1.reload.confirm_password?("hg9ow8yhg98oLongEnough")).to eq(true)
+        end
+
+        it "logs the admin in from an IP inside the allowlist" do
+          put "/u/password-reset/#{email_token.token}.json",
+              params: {
+                password: "hg9ow8yhg98oLongEnough",
+              },
+              headers: {
+                "REMOTE_ADDR" => "198.51.100.7",
+              }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq(true)
+          expect(session[:current_user_id]).to eq(user1.id)
+        end
+
+        it "logs in a non-admin from an IP outside the allowlist" do
+          user1.update!(admin: false)
+
+          put "/u/password-reset/#{email_token.token}.json",
+              params: {
+                password: "hg9ow8yhg98oLongEnough",
+              },
+              headers: {
+                "REMOTE_ADDR" => "203.0.113.9",
+              }
+
+          expect(response.status).to eq(200)
+          expect(session[:current_user_id]).to eq(user1.id)
+        end
       end
 
       it "doesn't redirect to wizard on get" do
@@ -624,7 +949,7 @@ RSpec.describe UsersController do
           expect(response.body).to have_tag("script#data-preloaded") do |element|
             json = JSON.parse(element.current_scope.text)
             expect(json["password_reset"]).to include(
-              '{"is_developer":false,"admin":false,"second_factor_required":true,"security_key_required":false,"backup_enabled":false,"multiple_second_factor_methods":false}',
+              '{"is_developer":false,"admin":false,"second_factor_required":true,"security_key_required":false,"backup_enabled":false,"multiple_second_factor_methods":false,"has_connected_apps":false}',
             )
           end
 
@@ -896,6 +1221,121 @@ RSpec.describe UsersController do
       post "/u/toggle-anon.json"
       expect(response.status).to eq(200)
     end
+
+    it "does not promote a developer email account switching back from an IP outside the admin IP allowlist" do
+      SiteSetting.allow_anonymous_mode = true
+      SiteSetting.use_admin_ip_allowlist = true
+      Fabricate(
+        :screened_ip_address,
+        ip_address: "198.51.100.7",
+        action_type: ScreenedIpAddress.actions[:allow_admin],
+      )
+      user = sign_in(Fabricate(:user, trust_level: TrustLevel[1]))
+      Rails.configuration.stubs(:developer_emails).returns([user.email])
+
+      2.times { post "/u/toggle-anon.json", headers: { "REMOTE_ADDR" => "203.0.113.9" } }
+
+      expect(response.status).to eq(200)
+      expect(session[:current_user_id]).to eq(user.id)
+      expect(user.reload.admin?).to eq(false)
+    end
+
+    it "does not let an in-flight request with a replaced cookie clear the new session" do
+      SiteSetting.allow_anonymous_mode = true
+      master = sign_in(Fabricate(:user, trust_level: TrustLevel[1]))
+      before_rotation = Rack::Utils.escape(cookies["_t"])
+      token = master.user_auth_tokens.sole
+      token.update!(auth_token_seen: true)
+      expect(token.rotate!).to eq(true)
+      after_rotation = create_auth_cookie(token: token.unhashed_auth_token, user_id: master.id)
+      old_cookies = [before_rotation, after_rotation]
+      old_cookies.each do |old_cookie|
+        probe = open_session
+        probe.get "/session/current.json", headers: { "HTTP_COOKIE" => "_t=#{old_cookie}" }
+        expect(probe.response.parsed_body.dig("current_user", "id")).to eq(master.id)
+      end
+
+      post "/u/toggle-anon.json"
+      expect(response.status).to eq(200)
+
+      old_cookies.each do |old_cookie|
+        stale_request = open_session
+        stale_request.get "/session/current.json", headers: { "HTTP_COOKIE" => "_t=#{old_cookie}" }
+        expect(stale_request.response.status).to eq(404)
+        expect(stale_request.response.headers["Discourse-Logged-Out"]).to be_nil
+        stale_request.get "/latest.json", headers: { "HTTP_COOKIE" => "_t=#{old_cookie}" }
+        expect(stale_request.response.status).to eq(200)
+        expect(stale_request.response.headers["Discourse-Logged-Out"]).to be_nil
+        expect(stale_request.response.headers["Set-Cookie"].to_s).not_to include("_t=;")
+      end
+
+      get "/session/current.json"
+      expect(response.parsed_body.dig("current_user", "id")).to eq(master.reload.shadow_user.id)
+    end
+
+    it "keeps the original session and emits no login event if the exchange rolls back" do
+      SiteSetting.allow_anonymous_mode = true
+      master = sign_in(Fabricate(:user, trust_level: TrustLevel[1]))
+      original_cookie = cookies["_t"]
+
+      events =
+        DiscourseEvent.track_events(:user_logged_in) do
+          User.transaction(requires_new: true) do
+            post "/u/toggle-anon.json"
+            expect(response.status).to eq(200)
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(events).to be_empty
+      expect(cookies["_t"]).to eq(original_cookie)
+      get "/session/current.json"
+      expect(response.parsed_body.dig("current_user", "id")).to eq(master.id)
+    end
+
+    it "denies the exchange when a custom provider cannot freshly authenticate browser sessions" do
+      SiteSetting.allow_anonymous_mode = true
+      master = sign_in(Fabricate(:user, trust_level: TrustLevel[1]))
+      legacy_provider =
+        Class.new(TestCurrentUserProvider) { undef_method :authenticated_session_user }
+      Discourse.stubs(:current_user_provider).returns(legacy_provider)
+
+      expect { post "/u/toggle-anon.json" }.not_to change { UserAuthToken.count }
+      expect(response.status).to eq(403)
+      get "/session/current.json"
+      expect(response.parsed_body.dig("current_user", "id")).to eq(master.id)
+    end
+
+    it "denies a shadow user API key even when accompanied by a valid shadow cookie" do
+      SiteSetting.allow_anonymous_mode = true
+      master = sign_in(Fabricate(:user, trust_level: TrustLevel[1]))
+      post "/u/toggle-anon.json"
+      expect(response.status).to eq(200)
+
+      key =
+        Fabricate(
+          :user_api_key,
+          user: master.shadow_user,
+          scopes: [Fabricate.build(:user_api_key_scope, name: "write")],
+        )
+      key_headers = { HTTP_USER_API_KEY: key.key }
+
+      expect { post "/u/toggle-anon.json", headers: key_headers }.not_to change {
+        UserAuthToken.where(user_id: master.id).count
+      }
+      expect(response.status).to eq(403)
+
+      reset!
+      get "/session/current.json", headers: key_headers
+      expect(response.parsed_body.dig("current_user", "id")).to eq(master.shadow_user.id)
+
+      expect { post "/u/toggle-anon.json", headers: key_headers }.not_to change {
+        UserAuthToken.where(user_id: master.id).count
+      }
+      expect(response.status).to eq(403)
+      get "/session/current.json"
+      expect(response.status).to eq(404)
+    end
   end
 
   describe "#create" do
@@ -1049,6 +1489,16 @@ RSpec.describe UsersController do
     end
 
     context "when creating a user" do
+      it "rejects a new user language outside the allowed list" do
+        SiteSetting.allowed_user_locales = "fr|ja"
+
+        post_user(locale: "de")
+
+        expect(response.parsed_body["success"]).to eq(false)
+        expect(response.parsed_body["errors"]["locale"]).to be_present
+        expect(User.where(username: @user.username)).not_to exist
+      end
+
       it "sets the user locale to I18n.locale" do
         SiteSetting.default_locale = "en"
         I18n.stubs(:locale).returns(:fr)
@@ -1528,7 +1978,7 @@ RSpec.describe UsersController do
         end
 
         it "does not copy the administrator's locale to the new user" do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           admin.update!(locale: :fr)
 
           post "/u.json",
@@ -1732,27 +2182,6 @@ RSpec.describe UsersController do
           json = response.parsed_body
           expect(json["success"]).to eq(true)
         end
-
-        it "doesn't use provided username/name if sso_overrides is enabled" do
-          SiteSetting.auth_overrides_username = true
-          SiteSetting.auth_overrides_name = true
-          post "/u.json",
-               params: {
-                 username: "attemptednewname",
-                 name: "Attempt At New Name",
-                 password: "strongpassword",
-                 email: "osama@mail.com",
-               }
-
-          expect(response.status).to eq(200)
-          json = response.parsed_body
-          expect(json["success"]).to eq(true)
-
-          user = User.last
-
-          expect(user.username).to eq("testosama")
-          expect(user.name).to eq("Osama Test")
-        end
       end
 
       context "with no email in the auth payload" do
@@ -1788,6 +2217,66 @@ RSpec.describe UsersController do
           json = response.parsed_body
           expect(json["success"]).to eq(true)
         end
+      end
+    end
+
+    context "when external signup overrides profile fields" do
+      include OmniauthHelpers
+
+      before do
+        SiteSetting.auth_overrides_username = true
+        SiteSetting.auth_overrides_name = true
+        enable_auth_provider(:google_oauth2)
+        OmniAuth.config.test_mode = true
+      end
+
+      after { reset_omniauth_config(:google_oauth2) }
+
+      shared_examples "provider profile overrides" do |email, verified|
+        it "uses the provider profile and only activates verified email" do
+          mock_google_auth(email: email, name: "Provider 猫", verified: verified)
+          OmniAuth.config.mock_auth[:google_oauth2].info.nickname = "providerusername"
+          get "/auth/google_oauth2/callback"
+
+          post_user(username: "visitorusername", name: "Visitor name")
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to include("success" => true, "active" => verified)
+          expect(User.find_by_email(post_user_params[:email])).to have_attributes(
+            username: "providerusername",
+            name: "Provider 猫",
+          )
+        end
+      end
+
+      context "with unverified email" do
+        before { Fabricate(:staged, email: post_user_params[:email]) }
+
+        include_examples "provider profile overrides", "provider@example.com", false
+      end
+
+      context "with missing email" do
+        include_examples "provider profile overrides", nil, false
+      end
+
+      context "with verified email" do
+        include_examples "provider profile overrides", "foobar@example.com", true
+      end
+
+      it "does not rename a staged user when the verified provider email does not match" do
+        staged_user = Fabricate(:staged, email: post_user_params[:email])
+        original_profile = staged_user.attributes.slice("username", "name")
+        mock_google_auth(email: "provider@example.com", name: "Provider 猫")
+        OmniAuth.config.mock_auth[:google_oauth2].info.nickname = "providerusername"
+        get "/auth/google_oauth2/callback"
+
+        post_user(username: "visitorusername", name: "Visitor name")
+
+        expect(response.parsed_body).to include(
+          "success" => false,
+          "message" => I18n.t("login.incorrect_username_email_or_password"),
+        )
+        expect(staged_user.reload.attributes.slice("username", "name")).to eq(original_profile)
       end
     end
 
@@ -2890,6 +3379,17 @@ RSpec.describe UsersController do
 
         include_examples "when username is available"
       end
+
+      context "when a moderator changing it for someone else" do
+        fab!(:user) { Fabricate(:user, username: "hansolo") }
+        before do
+          sign_in(moderator)
+
+          get "/u/check_username.json", params: { username: "HanSolo", for_user_id: user.id }
+        end
+
+        include_examples "when username is available"
+      end
     end
   end
 
@@ -3521,6 +4021,66 @@ RSpec.describe UsersController do
   end
 
   describe "#update" do
+    context "with restricted interface languages" do
+      before do
+        SiteSetting.allowed_user_locales = "fr|ja"
+        sign_in(user)
+      end
+
+      it "rejects a new language outside the allowed list without saving other preferences" do
+        category = Fabricate(:category)
+        user.user_option.update!(external_links_in_new_tab: false)
+
+        put "/u/#{user.username}.json",
+            params: {
+              locale: "de",
+              external_links_in_new_tab: true,
+              muted_category_ids: [category.id],
+            }
+
+        expect(response.status).to eq(422)
+        expect(user.reload.locale).to be_blank
+        expect(user.user_option.reload.external_links_in_new_tab).to eq(false)
+        expect(CategoryUser.exists?(user_id: user.id, category_id: category.id)).to eq(false)
+      end
+
+      it "accepts an allowed language and the site default" do
+        %w[ja en].each do |locale|
+          put "/u/#{user.username}.json", params: { locale: }
+
+          expect(response.status).to eq(200)
+          expect(user.reload.locale).to eq(locale)
+        end
+      end
+
+      it "preserves an existing language when saving other preferences" do
+        user.update_column(:locale, "de")
+
+        put "/u/#{user.username}.json", params: { locale: "de", external_links_in_new_tab: true }
+
+        expect(response.status).to eq(200)
+        expect(user.reload.locale).to eq("de")
+        expect(user.user_option.external_links_in_new_tab).to eq(true)
+      end
+
+      it "accepts the site default when selection is disabled" do
+        SiteSetting.allowed_user_locales = ""
+
+        put "/u/#{user.username}.json", params: { locale: SiteSetting.default_locale }
+
+        expect(response.status).to eq(200)
+        expect(user.reload.locale).to eq(SiteSetting.default_locale)
+      end
+
+      it "does not allow selecting a language when selection is disabled" do
+        SiteSetting.allowed_user_locales = ""
+
+        put "/u/#{user.username}.json", params: { locale: "fr" }
+
+        expect(response.status).to eq(422)
+      end
+    end
+
     context "with guest" do
       it "raises an error" do
         put "/u/guest.json"
@@ -3680,7 +4240,7 @@ RSpec.describe UsersController do
         end
 
         context "when a locale is chosen that differs from I18n.locale" do
-          before { SiteSetting.allow_user_locale = true }
+          before { SiteSetting.allowed_user_locales = "all" }
 
           it "updates the user's locale" do
             I18n.locale = :fr
@@ -4683,9 +5243,23 @@ RSpec.describe UsersController do
     context "when username does not exist" do
       it "does not send an activation email" do
         post "/u/action/send_activation_email.json", params: { username: "nopenopenopenope" }
-        expect(response.status).to eq(404)
+        expect(response.status).to eq(403)
         expect(Jobs::CriticalUserEmail.jobs.size).to eq(0)
       end
+    end
+
+    it "does not reveal whether an email address belongs to an account" do
+      SiteSetting.hide_email_address_taken = true
+
+      responses =
+        [user.email, "nobody@example.com"].map do |email|
+          post "/u/action/send_activation_email.json", params: { username: email }
+          [response.status, response.parsed_body]
+        end
+
+      expect(responses.map(&:first)).to eq([403, 403])
+      expect(responses.map(&:last).uniq.size).to eq(1)
+      expect(Jobs::CriticalUserEmail.jobs.size).to eq(0)
     end
   end
 
@@ -5310,6 +5884,17 @@ RSpec.describe UsersController do
           expect(IgnoredUser.count).to eq(0)
           expect(MutedUser.find_by(user_id: user.id, muted_user_id: another_user.id)).to be_present
         end
+
+        it "does not allow admin to make a source user mute themself" do
+          sign_in(admin)
+          put "/u/#{user.username}/notification_level.json",
+              params: {
+                notification_level: "mute",
+                acting_user_id: user.id,
+              }
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(MutedUser.exists?(user_id: user.id, muted_user_id: user.id)).to eq(false)
+        end
       end
 
       context "when changing notification level to ignore" do
@@ -5339,6 +5924,47 @@ RSpec.describe UsersController do
           expect(
             IgnoredUser.find_by(user_id: user.id, ignored_user_id: another_user.id),
           ).to be_present
+        end
+
+        it "allows admin to change the ignore status for a source user who cannot ignore" do
+          ignored_user.destroy!
+          user.change_trust_level!(TrustLevel[0])
+          sign_in(admin)
+
+          put "/u/#{another_user.username}/notification_level.json",
+              params: {
+                notification_level: "ignore",
+                acting_user_id: user.id,
+                expiring_at: 3.days.from_now,
+              }
+
+          expect(response).to have_http_status(:ok)
+          expect(IgnoredUser.exists?(user_id: user.id, ignored_user_id: another_user.id)).to eq(
+            true,
+          )
+        end
+
+        it "does not allow admin to make a source user ignore themself" do
+          sign_in(admin)
+          put "/u/#{user.username}/notification_level.json",
+              params: {
+                notification_level: "ignore",
+                acting_user_id: user.id,
+                expiring_at: 3.days.from_now,
+              }
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(IgnoredUser.exists?(user_id: user.id, ignored_user_id: user.id)).to eq(false)
+        end
+
+        it "rejects a missing or unparseable expiring_at and keeps the existing mute" do
+          [nil, "garbage", "2020-13-45"].each do |expiring_at|
+            put "/u/#{another_user.username}/notification_level.json",
+                params: { notification_level: "ignore", expiring_at: }.compact
+
+            expect(response).to have_http_status(:bad_request)
+          end
+
+          expect(MutedUser.exists?(muted_user.id)).to eq(true)
         end
 
         it "does not allow a regular user to change the ignore status for anyone but themself" do
@@ -6083,6 +6709,139 @@ RSpec.describe UsersController do
       user
     end
 
+    context "when the account has redeemed an invite" do
+      fab!(:inviter) { Fabricate(:user, trust_level: TrustLevel[2]) }
+
+      before { SiteSetting.enable_local_logins_via_email = false }
+
+      def redeem_invite(invite, email: "invitee@example.com")
+        put "/invites/show/#{invite.invite_key}.json",
+            params: {
+              email: email,
+              username: "invitee",
+              password: "verystrongpassword",
+            }
+        expect(response.status).to eq(200)
+        User.find_by!(username: "invitee")
+      end
+
+      def update_invitee_email(user, email)
+        put "/u/update-activation-email.json",
+            params: {
+              username: user.username,
+              password: "verystrongpassword",
+              email: email,
+            }
+      end
+
+      it "rejects a change after an unrestricted invite and preserves activation at the original address" do
+        invite = Invite.generate(inviter, max_redemptions_allowed: 5)
+        user = redeem_invite(invite)
+        original_email = user.email
+        original_token = user.email_tokens.find_by!(scope: EmailToken.scopes[:signup])
+        signup_email =
+          Jobs::CriticalUserEmail
+            .jobs
+            .reverse
+            .map { |job| job["args"].first }
+            .find { |args| args["user_id"] == user.id && args["type"] == "signup" }
+
+        update_invitee_email(user, "changed@example.net")
+
+        expect(response.status).to eq(403)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("activation.email_change_not_allowed_after_invite"),
+        )
+        expect(user.reload.email).to eq(original_email)
+        expect(user.email_tokens.where(email: "changed@example.net")).to be_empty
+        expect(EmailToken.exists?(original_token.id)).to eq(true)
+
+        put "/u/activate-account/#{signup_email["email_token"]}.json"
+
+        expect(response.status).to eq(200)
+        expect(user.reload).to be_active
+      end
+
+      it "rejects a change when the redeemed account already has private message access" do
+        invite = Invite.generate(inviter, max_redemptions_allowed: 5)
+        user = redeem_invite(invite)
+        pm = Fabricate(:private_message_topic, user: inviter, recipient: user)
+        expect(pm.allowed_users).to include(user)
+
+        update_invitee_email(user, "changed@example.net")
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq("invitee@example.com")
+        expect(user).not_to be_active
+        expect(user.email_tokens.where(email: "changed@example.net")).to be_empty
+      end
+
+      it "rejects a same-domain typo correction after a group invite" do
+        group = Fabricate(:group)
+        invite = Invite.generate(admin, domain: "example.com", group_ids: [group.id])
+        user = redeem_invite(invite, email: "invtee@example.com")
+        expect(user.groups).to include(group)
+
+        update_invitee_email(user, "invitee@example.com")
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq("invtee@example.com")
+      end
+
+      it "rejects a change after an email-specific invite" do
+        invite = Invite.generate(inviter, email: "invitee@example.com", skip_email: true)
+        user = redeem_invite(invite)
+
+        update_invitee_email(user, "changed@example.net")
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq("invitee@example.com")
+      end
+
+      it "rejects a change after the redeemed invite was soft-deleted" do
+        invite = Invite.generate(inviter, max_redemptions_allowed: 5)
+        user = redeem_invite(invite)
+        invite.trash!(inviter)
+
+        update_invitee_email(user, "changed@example.net")
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq("invitee@example.com")
+      end
+
+      it "rejects a change after the redeemed invite was hard-deleted" do
+        invite = Invite.generate(inviter, max_redemptions_allowed: 5)
+        user = redeem_invite(invite)
+        invite.destroy!
+
+        update_invitee_email(user, "changed@example.net")
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq("invitee@example.com")
+      end
+
+      it "allows resending activation to the unchanged address after normalization" do
+        invite = Invite.generate(inviter, max_redemptions_allowed: 5)
+        user = redeem_invite(invite)
+
+        update_invitee_email(user, " INVITEE@example.com ")
+
+        expect(response.status).to eq(200)
+        expect(user.reload.email).to eq("invitee@example.com")
+        expect(user.email_tokens.where(email: user.email, expired: false)).to be_present
+      end
+
+      it "rejects a change authenticated through the signup session after an invite was redeemed" do
+        user = post_user
+        Fabricate(:invited_user, user: user)
+
+        put "/u/update-activation-email.json", params: { email: "changed@example.net" }
+
+        expect(response.status).to eq(403)
+        expect(user.reload.email).to eq("osama@example.com")
+      end
+    end
+
     context "with a session variable" do
       it "raises an error with an invalid session value" do
         post_user
@@ -6351,6 +7110,82 @@ RSpec.describe UsersController do
           expect(approved_user).not_to be_approved
           expect(approved_user.approved_by).to be_nil
           expect(approved_user.approved_at).to be_nil
+        end
+
+        context "when approval came from an auto-approved email domain" do
+          before { SiteSetting.auto_approve_email_domains = "example.com" }
+
+          def sign_up(email)
+            post "/u.json",
+                 params: {
+                   username: "domainuser",
+                   password: "strongpassword1",
+                   email: email,
+                 }
+            expect(response.status).to eq(200)
+
+            User.find_by(username: "domainuser").tap { |user| expect(user).to be_approved }
+          end
+
+          def change_activation_email(email)
+            put "/u/update-activation-email.json",
+                params: {
+                  username: "domainuser",
+                  password: "strongpassword1",
+                  email: email,
+                }
+            expect(response.status).to eq(200)
+          end
+
+          it "requires staff approval after moving to a domain that does not qualify" do
+            user = sign_up("someone@example.com")
+
+            change_activation_email("someone@other.com")
+
+            raw_token =
+              Jobs::CriticalUserEmail
+                .jobs
+                .map { |job| job["args"].first }
+                .find { |args| args["to_address"] == "someone@other.com" }[
+                "email_token"
+              ]
+
+            put "/u/activate-account/#{raw_token}.json"
+
+            user.reload
+            expect(user).to be_active
+            expect(user).not_to be_approved
+            expect(response.parsed_body["needs_approval"]).to eq(true)
+            expect(session[:current_user_id]).to be_blank
+          end
+
+          it "preserves approval given by staff when moving to a domain that does not qualify" do
+            user = sign_up("someone@example.com")
+            user.update!(approved_by: admin)
+
+            change_activation_email("someone@other.com")
+
+            expect(user.reload).to be_approved
+          end
+
+          it "requires staff approval when the domain stopped qualifying before the move" do
+            user = sign_up("someone@example.com")
+            SiteSetting.auto_approve_email_domains = "another.com"
+
+            change_activation_email("someone@other.com")
+
+            expect(user.reload).not_to be_approved
+          end
+
+          it "preserves approval when correcting the email within a qualifying domain" do
+            user = sign_up("someone@example.com")
+
+            change_activation_email(" Corrected@Example.com ")
+
+            user.reload
+            expect(user.email).to eq("corrected@example.com")
+            expect(user).to be_approved
+          end
         end
       end
 
@@ -7308,6 +8143,181 @@ RSpec.describe UsersController do
       expect(json["users"].map { |u| u["username"] }).to include(privileged_user.username)
     end
 
+    it "filters last-seen suggestions by category member visibility only for allowed-user searches" do
+      searching_user = Fabricate(:user, last_seen_at: 1.day.ago)
+      hidden_member = Fabricate(:user, last_seen_at: 1.minute.from_now)
+      large_group_member = Fabricate(:user, last_seen_at: 2.minutes.from_now)
+      admin = Fabricate(:admin, last_seen_at: 3.minutes.from_now)
+      global_user = Fabricate(:user, last_seen_at: 4.minutes.from_now)
+      hidden_access_group =
+        Fabricate(:group, members_visibility_level: Group.visibility_levels[:owners])
+      large_visible_access_group =
+        Fabricate(:group, members_visibility_level: Group.visibility_levels[:public])
+      hidden_access_group.add(searching_user)
+      hidden_access_group.add(hidden_member)
+      large_visible_access_group.add(large_group_member)
+      large_visible_access_group.update_column(:user_count, UserSearch::MAX_SIZE_PRIORITY_MENTION)
+
+      category = Fabricate(:category)
+      category.set_permissions(
+        hidden_access_group => :readonly,
+        large_visible_access_group => :readonly,
+      )
+      category.save!
+      topic = Fabricate(:topic, user: searching_user, category: category)
+
+      sign_in(searching_user)
+      params = {
+        term: "",
+        topic_id: topic.id,
+        topic_allowed_users: "true",
+        last_seen_users: true,
+        limit: 10,
+      }
+      get "/u/search/users.json", params: params
+
+      expect(response.status).to eq(200)
+      usernames = response.parsed_body["users"].map { |user| user["username"] }
+      expect(usernames).to include(admin.username, large_group_member.username)
+      expect(usernames).not_to include(hidden_member.username)
+
+      hidden_access_group.update!(
+        visibility_level: Group.visibility_levels[:owners],
+        members_visibility_level: Group.visibility_levels[:public],
+      )
+      get "/u/search/users.json", params: params
+
+      expect(response.status).to eq(200)
+      usernames = response.parsed_body["users"].map { |user| user["username"] }
+      expect(usernames).to include(large_group_member.username)
+      expect(usernames).not_to include(hidden_member.username)
+
+      hidden_access_group.update!(visibility_level: Group.visibility_levels[:public])
+      get "/u/search/users.json", params: params
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).to include(
+        admin.username,
+        hidden_member.username,
+        large_group_member.username,
+      )
+
+      get "/u/search/users.json", params: params.merge(topic_allowed_users: "false")
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).to include(
+        global_user.username,
+      )
+    end
+
+    it "does not reveal hidden category-access members through term or username searches",
+       :aggregate_failures do
+      searching_user = Fabricate(:user, last_seen_at: 1.day.ago)
+      hidden_member = Fabricate(:user, username: "secretivemember", last_seen_at: 1.minute.ago)
+      participant = Fabricate(:user, username: "knownparticipant", last_seen_at: 1.minute.ago)
+      access_group = Fabricate(:group, members_visibility_level: Group.visibility_levels[:owners])
+      access_group.add(searching_user)
+      access_group.add(hidden_member)
+      access_group.add(participant)
+
+      category = Fabricate(:category)
+      category.set_permissions(access_group => :readonly)
+      category.save!
+      topic = Fabricate(:topic, user: searching_user, category: category)
+      Fabricate(:post, topic: topic, user: participant)
+
+      sign_in(searching_user)
+
+      params = { topic_id: topic.id, topic_allowed_users: "true" }
+
+      get "/u/search/users.json",
+          params: params.merge(term: hidden_member.username, last_seen_users: true)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).not_to include(
+        hidden_member.username,
+      )
+
+      get "/u/search/users.json", params: params.merge(term: "secretive")
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).not_to include(
+        hidden_member.username,
+      )
+
+      get "/u/search/users.json", params: params.merge(usernames: hidden_member.username)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).not_to include(
+        hidden_member.username,
+      )
+
+      get "/u/search/users.json", params: params.merge(term: participant.username)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).to include(
+        participant.username,
+      )
+
+      access_group.update!(members_visibility_level: Group.visibility_levels[:public])
+
+      get "/u/search/users.json", params: params.merge(term: hidden_member.username)
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).to include(
+        hidden_member.username,
+      )
+    end
+
+    it "does not treat hidden posts as observable topic participation", :aggregate_failures do
+      searching_user = Fabricate(:user)
+      hidden_post_author = Fabricate(:user, username: "hiddenpostauthor")
+      visible_participant = Fabricate(:user, username: "visibleparticipant")
+      access_group = Fabricate(:group, members_visibility_level: Group.visibility_levels[:owners])
+      access_group.add(searching_user)
+      access_group.add(hidden_post_author)
+      access_group.add(visible_participant)
+
+      category = Fabricate(:category)
+      category.set_permissions(access_group => :readonly)
+      category.save!
+      topic = Fabricate(:topic, user: searching_user, category: category)
+      hidden_post = Fabricate(:post, topic: topic, user: hidden_post_author, hidden: true)
+      Fabricate(:post, topic: topic, user: visible_participant)
+
+      sign_in(searching_user)
+
+      expect(searching_user.guardian.can_see_post?(hidden_post)).to eq(false)
+
+      get "/u/search/users.json",
+          params: {
+            term: hidden_post_author.username,
+            topic_id: topic.id,
+            topic_allowed_users: "true",
+          }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).not_to include(
+        hidden_post_author.username,
+      )
+
+      get "/u/search/users.json",
+          params: {
+            term: visible_participant.username,
+            topic_id: topic.id,
+            topic_allowed_users: "true",
+          }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).to include(
+        visible_participant.username,
+      )
+
+      get "/u/search/users.json",
+          params: {
+            term: "",
+            topic_id: topic.id,
+            topic_allowed_users: "true",
+          }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["users"].map { |user| user["username"] }).to contain_exactly(
+        visible_participant.username,
+      )
+    end
+
     it "interprets blank category id correctly" do
       pm_topic = Fabricate(:private_message_post).topic
       sign_in(pm_topic.user)
@@ -7751,6 +8761,74 @@ RSpec.describe UsersController do
   describe "#email_login" do
     before { SiteSetting.enable_local_logins_via_email = true }
 
+    it "applies the same per-login limits to known and unknown emails across IP addresses" do
+      RateLimiter.enable
+      SiteSetting.hide_email_address_taken = true
+      freeze_time
+
+      7.times do |attempt|
+        responses =
+          [user1.email, "unknown@example.com"].map do |login|
+            post "/u/email-login.json",
+                 params: {
+                   login: attempt.odd? ? login.upcase : login,
+                 },
+                 headers: {
+                   "REMOTE_ADDR" => "10.0.0.#{attempt + 1}",
+                 }
+            [response.status, response.parsed_body]
+          end
+
+        expect(responses.first).to eq(responses.last)
+        expect(response.status).to eq([3, 6].include?(attempt) ? 422 : 200)
+        freeze_time 61.seconds.from_now if attempt == 3
+      end
+    end
+
+    it "silently limits account delivery across different logins when account existence is hidden" do
+      RateLimiter.enable
+      SiteSetting.hide_email_address_taken = true
+      secondary_email = Fabricate(:secondary_email, user: user1).email
+      freeze_time
+
+      [["min", 3, 1.minute], ["hour", 6, 1.hour]].each do |period, max, duration|
+        freeze_time 61.minutes.from_now
+        limit = RateLimiter.new(nil, "email-login-#{period}-#{user1.id}", max, duration)
+        max.times { limit.performed! }
+
+        post "/u/email-login.json", params: { login: secondary_email }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to eq("success" => "OK", "hide_taken" => true)
+        expect(Jobs::CriticalUserEmail.jobs).to be_empty
+      end
+    end
+
+    it "delivers login mail during Redis read-only failover" do
+      RateLimiter.enable
+      SiteSetting.hide_email_address_taken = true
+      allow(RateLimiter::PERFORM_LUA).to receive(:eval).and_raise(Redis::ReadOnlyError)
+
+      expect_enqueued_with(job: :critical_user_email, args: { type: "email_login" }) do
+        post "/u/email-login.json", params: { login: user1.email }
+      end
+      expect(response.status).to eq(200)
+    end
+
+    it "returns an account-limit error when account existence is visible" do
+      RateLimiter.enable
+      SiteSetting.hide_email_address_taken = false
+      secondary_email = Fabricate(:secondary_email, user: user1).email
+      freeze_time
+
+      limit = RateLimiter.new(nil, "email-login-min-#{user1.id}", 3, 1.minute)
+      limit.max.times { limit.performed! }
+
+      post "/u/email-login.json", params: { login: secondary_email }
+      expect(response.status).to eq(422)
+      expect(Jobs::CriticalUserEmail.jobs).to be_empty
+    end
+
     it "enqueues the right email" do
       post "/u/email-login.json", params: { login: user1.email }
 
@@ -7855,11 +8933,7 @@ RSpec.describe UsersController do
       before { sign_in(user1) }
 
       describe "create 2fa request" do
-        it "fails on incorrect password" do
-          ApplicationController
-            .any_instance
-            .expects(:server_session)
-            .returns("confirmed-session-#{user1.id}" => "false")
+        it "fails when the session is unconfirmed" do
           post "/users/create_second_factor_totp.json"
 
           expect(response.status).to eq(403)
@@ -7871,7 +8945,10 @@ RSpec.describe UsersController do
 
             post "/users/create_second_factor_totp.json"
 
-            expect(response.status).to eq(404)
+            expect(response.status).to eq(403)
+            expect(response.parsed_body["error_type"]).to eq(
+              "second_factor_external_login_required",
+            )
           end
         end
 
@@ -7887,11 +8964,8 @@ RSpec.describe UsersController do
           end
         end
 
-        it "succeeds on correct password" do
-          ApplicationController
-            .any_instance
-            .stubs(:server_session)
-            .returns("confirmed-session-#{user1.id}" => "true")
+        it "succeeds on a confirmed session" do
+          stub_server_session_confirmed
           post "/users/create_second_factor_totp.json"
 
           expect(response.status).to eq(200)
@@ -7902,17 +8976,26 @@ RSpec.describe UsersController do
           expect(response_body["qr"]).to be_present
         end
 
-        it "raises an error for a user created > 5 mins ago without a confirmed session" do
+        it "raises an error without a confirmed or fresh session" do
           post "/users/create_second_factor_totp.json"
 
           expect(response.status).to eq(403)
         end
 
-        it "does not require confirming session for a user created < 5 mins ago" do
-          user1.update(created_at: Time.now.utc - 4.minutes)
-          post "/users/create_second_factor_totp.json"
+        it "allows creating 2FA during a fresh login session and rejects after it expires" do
+          freeze_time
+          user1.update!(password: "a_long_valid_password")
+          EmailToken.confirm(Fabricate(:email_token, user: user1).token)
 
+          post "/session.json", params: { login: user1.username, password: "a_long_valid_password" }
           expect(response.status).to eq(200)
+
+          post "/users/create_second_factor_totp.json"
+          expect(response.status).to eq(200)
+
+          freeze_time 6.minutes.from_now
+          post "/users/create_second_factor_totp.json"
+          expect(response.status).to eq(403)
         end
       end
     end
@@ -8123,12 +9206,7 @@ RSpec.describe UsersController do
         end
 
         context "when token is valid" do
-          before do
-            ApplicationController
-              .any_instance
-              .stubs(:server_session)
-              .returns("confirmed-session-#{user1.id}" => "true")
-          end
+          before { stub_server_session_confirmed }
 
           it "disables the user's backup codes" do
             put "/users/second_factor.json",
@@ -8164,11 +9242,7 @@ RSpec.describe UsersController do
       before { sign_in(user1) }
 
       describe "create 2fa request" do
-        it "fails on incorrect password" do
-          ApplicationController
-            .any_instance
-            .expects(:server_session)
-            .returns("confirmed-session-#{user1.id}" => "false")
+        it "fails when the session is unconfirmed" do
           put "/users/second_factors_backup.json"
 
           expect(response.status).to eq(403)
@@ -8180,7 +9254,10 @@ RSpec.describe UsersController do
 
             put "/users/second_factors_backup.json"
 
-            expect(response.status).to eq(404)
+            expect(response.status).to eq(403)
+            expect(response.parsed_body["error_type"]).to eq(
+              "second_factor_external_login_required",
+            )
           end
         end
 
@@ -8196,11 +9273,8 @@ RSpec.describe UsersController do
           end
         end
 
-        it "succeeds on correct password" do
-          ApplicationController
-            .any_instance
-            .expects(:server_session)
-            .returns("confirmed-session-#{user1.id}" => "true")
+        it "succeeds on a confirmed session" do
+          stub_server_session_confirmed
 
           put "/users/second_factors_backup.json"
 
@@ -8386,6 +9460,14 @@ RSpec.describe UsersController do
       expect(response.status).to eq(403)
     end
 
+    it "fails if session is not confirmed" do
+      UsersController.any_instance.unstub(:server_session_confirmed?)
+      sign_in(user1)
+      post "/u/create_passkey.json"
+
+      expect(response.status).to eq(403)
+    end
+
     it "stores the challenge in the session and returns challenge data, user id, and supported algorithms" do
       sign_in(user1)
       post "/u/create_passkey.json"
@@ -8464,6 +9546,17 @@ RSpec.describe UsersController do
 
         expect(passkey.reload.name).to eq("original name")
       end
+
+      it "does not rename a second-factor security key" do
+        security_key =
+          Fabricate(:user_security_key_with_random_credential, user: user1, name: "YubiKey")
+
+        sign_in(user1)
+        put "/u/rename_passkey/#{security_key.id}.json", params: { name: "new name" }
+
+        expect(response.status).to eq(400)
+        expect(security_key.reload.name).to eq("YubiKey")
+      end
     end
   end
 
@@ -8491,6 +9584,17 @@ RSpec.describe UsersController do
         delete "/u/delete_passkey/#{passkey.id}.json"
         expect(response.status).to eq(200)
         expect(user1.passkey_credential_ids).to eq([])
+      end
+
+      it "does not delete a second-factor security key" do
+        security_key = Fabricate(:user_security_key_with_random_credential, user: user1)
+
+        sign_in(user1)
+        expect do delete "/u/delete_passkey/#{security_key.id}.json" end.not_to change(
+          UserSecurityKey,
+          :count,
+        )
+        expect(response.status).to eq(200)
       end
 
       it "does not let an admin delete a passkey associated with user1" do
@@ -8542,6 +9646,15 @@ RSpec.describe UsersController do
       before do
         stub_server_session_confirmed
         sign_in(user1)
+      end
+
+      it "does not modify a first-factor passkey" do
+        passkey = Fabricate(:passkey_with_random_credential, user: user1, name: "Original name")
+
+        put "/u/security_key.json", params: { id: passkey.id, name: "new name", disable: "true" }
+
+        expect(response).to have_http_status(:bad_request)
+        expect(passkey.reload).to have_attributes(name: "Original name", enabled: true)
       end
 
       it "returns 400 for an invalid security key id" do
@@ -8779,18 +9892,19 @@ RSpec.describe UsersController do
     context "while logged in" do
       before { 2.times { sign_in(user1) } }
 
-      it "logs user out" do
-        subscription = Fabricate(:push_subscription, user: user1)
-        ids = user1.user_auth_tokens.order(:created_at).pluck(:id)
+      it "revokes only the selected device and its push subscription" do
+        revoked, current = user1.user_auth_tokens.order(:id)
+        Fabricate(:push_subscription, user: user1, user_auth_token: revoked)
+        current_push = Fabricate(:push_subscription, user: user1, user_auth_token: current)
 
-        post "/u/#{user1.username}/preferences/revoke-auth-token.json", params: { token_id: ids[0] }
+        post "/u/#{user1.username}/preferences/revoke-auth-token.json",
+             params: {
+               token_id: revoked.id,
+             }
 
         expect(response.status).to eq(200)
-
-        user1.user_auth_tokens.reload
-        expect(user1.user_auth_tokens.count).to eq(1)
-        expect(user1.user_auth_tokens.first.id).to eq(ids[1])
-        expect(PushSubscription.exists?(subscription.id)).to eq(true)
+        expect(user1.user_auth_tokens).to contain_exactly(current)
+        expect(user1.push_subscriptions).to contain_exactly(current_push)
       end
 
       it "checks if token exists" do
@@ -8838,6 +9952,18 @@ RSpec.describe UsersController do
         expect(user1.push_subscriptions).to be_empty
         expect(PushSubscription.exists?(other_subscription.id)).to eq(true)
       end
+
+      it "notifies only the target user's sessions when staff log them out from everywhere" do
+        sign_in(admin)
+
+        messages =
+          MessageBus.track_publish do
+            post "/u/#{user1.username}/preferences/revoke-auth-token.json"
+          end
+
+        logout_channels = messages.map(&:channel).grep(%r{\A/logout/})
+        expect(logout_channels).to contain_exactly("/logout/#{user1.id}")
+      end
     end
   end
 
@@ -8862,7 +9988,15 @@ RSpec.describe UsersController do
     context "when local logins are not enabled" do
       before { SiteSetting.enable_local_logins = false }
 
-      it "does not allow access" do
+      it "requires a recent external login when external auth 2FA is enabled" do
+        post "/u/second_factors.json"
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["external_login_required"]).to eq(true)
+      end
+
+      it "does not allow access when enforce_second_factor_on_external_auth is false" do
+        SiteSetting.enforce_second_factor_on_external_auth = false
+
         post "/u/second_factors.json"
         expect(response.status).to eq(404)
       end
@@ -8874,20 +10008,33 @@ RSpec.describe UsersController do
         SiteSetting.enable_discourse_connect = false
       end
 
-      it "returns unconfirmed session response when user was created more than N minutes ago" do
-        user1.created_at = 10.minutes.ago
-        user1.save!(validate: false)
+      it "returns unconfirmed session response with available methods when session is not confirmed" do
+        user1.update!(password: "acoolpassword")
+        user1.activate
+        sign_in(user1)
 
-        post "/u/second_factors.json"
+        post "/u/second_factors.json", params: { webauthn_supported: true }
 
         expect(response.status).to eq(200)
-        response_body = response.parsed_body
-        expect(response_body["unconfirmed_session"]).to eq(true)
+        expect(response.parsed_body).to eq(
+          "success" => "OK",
+          "unconfirmed_session" => true,
+          "methods" => {
+            "password" => true,
+            "passkey" => false,
+            "email_code" => true,
+            "external_providers" => [],
+          },
+        )
       end
 
-      it "returns empty list for a recently created user" do
-        user1.created_at = 1.minute.ago
-        user1.save!(validate: false)
+      it "returns empty list for a fresh login session and requires confirmation once expired" do
+        freeze_time
+        user1.update!(password: "acoolpassword")
+        EmailToken.confirm(Fabricate(:email_token, user: user1).token)
+
+        post "/session.json", params: { login: user1.username, password: "acoolpassword" }
+        expect(response.status).to eq(200)
 
         post "/u/second_factors.json"
 
@@ -8896,6 +10043,11 @@ RSpec.describe UsersController do
 
         expect(response_body["unconfirmed_session"]).to eq(nil)
         expect(response_body["security_keys"]).to eq([])
+
+        freeze_time 6.minutes.from_now
+        post "/u/second_factors.json"
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["unconfirmed_session"]).to eq(true)
       end
 
       context "when the session is confirmed" do
@@ -8962,11 +10114,13 @@ RSpec.describe UsersController do
       end
 
       context "when params are incorrect" do
-        it "returns 400 response if no password or passkey is supplied" do
+        it "returns 400 response if no password, passkey, or email code is supplied" do
           post "/u/confirm-session.json"
 
           expect(response.status).to eq(400)
-          expect(response.parsed_body["errors"][0]).to include("Missing password or passkey")
+          expect(response.parsed_body["errors"][0]).to include(
+            "Missing password, passkey, or email code",
+          )
         end
 
         it "returns incorrect response on a wrong password" do
@@ -9053,6 +10207,130 @@ RSpec.describe UsersController do
           expect(json["errors"][0]).to eq(I18n.t("webauthn.validation.ownership_error"))
         end
       end
+
+      context "with email code" do
+        before { user1.activate }
+
+        it "sends and verifies an email confirmation code for the current session" do
+          post "/u/confirm-session/email-code.json"
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to eq("success" => "OK", "email" => user1.email)
+
+          enqueued = Jobs::SendSessionConfirmationCode.jobs.last
+          expect(enqueued["args"].first["to_address"]).to eq(user1.email)
+          code = enqueued["args"].first["code"]
+
+          post "/u/confirm-session.json", params: { email_code: code }
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["success"]).to eq("OK")
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["success"]).to eq("OK")
+
+          post "/u/confirm-session.json", params: { email_code: code }
+          expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+        end
+
+        it "does not offer or send email confirmation codes when 2FA is enabled" do
+          [
+            -> { Fabricate(:user_second_factor_totp, user: user1) },
+            -> do
+              Fabricate(
+                :user_security_key,
+                user: user1,
+                factor_type: UserSecurityKey.factor_types[:second_factor],
+              )
+            end,
+            -> { Fabricate(:user_second_factor_backup, user: user1) },
+          ].each do |enable_factor|
+            user1.user_second_factors.destroy_all
+            user1.security_keys.destroy_all
+            enable_factor.call
+
+            get "/u/trusted-session.json"
+            expect(response.status).to eq(200)
+            expect(response.parsed_body.dig("methods", "email_code")).to eq(false)
+
+            expect { post "/u/confirm-session/email-code.json" }.not_to change {
+              Jobs::SendSessionConfirmationCode.jobs.size
+            }
+            expect(response.status).to eq(404)
+          end
+        end
+
+        it "rejects email code verification with 404 if 2FA was enabled after the code was issued" do
+          post "/u/confirm-session/email-code.json"
+          expect(response.status).to eq(200)
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+          Fabricate(:user_second_factor_totp, user: user1)
+
+          post "/u/confirm-session.json", params: { email_code: code }
+          expect(response.status).to eq(404)
+
+          get "/u/trusted-session.json"
+          expect(response.parsed_body["failed"]).to eq("FAILED")
+        end
+
+        it "rejects wrong codes, expires after MAX_ATTEMPTS, and rejects login/password-reset codes" do
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+          wrong_code = code == "000000" ? "000001" : "000000"
+
+          EmailLoginCode::MAX_ATTEMPTS.times do
+            post "/u/confirm-session.json", params: { email_code: wrong_code }
+            expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+          end
+
+          post "/u/confirm-session.json", params: { email_code: code }
+          expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+
+          login_code = EmailLoginCode.generate!(email: user1.email, purpose: :login)
+          post "/u/confirm-session.json", params: { email_code: login_code.code }
+          expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+        end
+
+        it "does not accept a code issued in a different session" do
+          post "/u/confirm-session/email-code.json"
+          code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
+
+          reset!
+          sign_in(user1)
+
+          post "/u/confirm-session.json", params: { email_code: code }
+          expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
+        end
+
+        it "returns 404 when enable_local_logins_via_email is false" do
+          SiteSetting.enable_local_logins_via_email = false
+
+          post "/u/confirm-session/email-code.json"
+          expect(response.status).to eq(404)
+
+          post "/u/confirm-session.json", params: { email_code: "123456" }
+          expect(response.status).to eq(404)
+        end
+
+        it "rate limits email code requests" do
+          RateLimiter.enable
+
+          3.times do
+            post "/u/confirm-session/email-code.json"
+            expect(response.status).to eq(200)
+          end
+
+          post "/u/confirm-session/email-code.json"
+          expect(response.status).to eq(429)
+        end
+
+        it "returns 404 when the user email is not confirmed" do
+          unconfirmed_user = Fabricate(:user)
+          sign_in(unconfirmed_user)
+
+          post "/u/confirm-session/email-code.json"
+          expect(response.status).to eq(404)
+        end
+      end
     end
   end
 
@@ -9062,24 +10340,43 @@ RSpec.describe UsersController do
       expect(response.status).to eq(403)
     end
 
-    it "responds with a 'failed' result by default" do
+    it "responds with a 'failed' result and available methods by default" do
+      user1.update!(password: "8555039dd212cc66ec68")
+      user1.activate
       sign_in(user1)
 
+      get "/u/trusted-session.json", params: { webauthn_supported: false }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq(
+        "failed" => "FAILED",
+        "methods" => {
+          "password" => true,
+          "passkey" => false,
+          "email_code" => true,
+          "external_providers" => [],
+        },
+      )
+    end
+
+    it "responds with 'success' during a fresh local login and 'failed' after it expires" do
+      freeze_time
+      user2 = Fabricate(:user, password: "8555039dd212cc66ec68")
+      EmailToken.confirm(Fabricate(:email_token, user: user2).token)
+
+      post "/session.json", params: { login: user2.username, password: "8555039dd212cc66ec68" }
+      expect(response.status).to eq(200)
+
+      get "/u/trusted-session.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["success"]).to eq("OK")
+
+      freeze_time 6.minutes.from_now
       get "/u/trusted-session.json"
       expect(response.status).to eq(200)
       expect(response.parsed_body["failed"]).to eq("FAILED")
     end
 
-    it "responds with a 'success' result if user was recently created" do
-      sign_in(user1)
-      user1.update(created_at: Time.now.utc - 4.minutes)
-
-      get "/u/trusted-session.json"
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["success"]).to eq("OK")
-    end
-
-    it "response with 'success' on a confirmed session" do
+    it "responds with 'success' on a confirmed session" do
       user2 = Fabricate(:user, password: "8555039dd212cc66ec68")
       sign_in(user2)
 
@@ -9089,6 +10386,19 @@ RSpec.describe UsersController do
       get "/u/trusted-session.json"
       expect(response.status).to eq(200)
       expect(response.parsed_body["success"]).to eq("OK")
+    end
+
+    it "returns 'failed' for API requests even if user has a confirmed browser session" do
+      user2 = Fabricate(:user, password: "8555039dd212cc66ec68")
+      api_key = Fabricate(:api_key, user: user2)
+
+      get "/u/trusted-session.json",
+          headers: {
+            "Api-Key" => api_key.key,
+            "Api-Username" => user2.username,
+          }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["failed"]).to eq("FAILED")
     end
   end
 
@@ -9434,7 +10744,7 @@ RSpec.describe UsersController do
 
       it "displays the localized fancy title in the user's locale when content_localization_enabled enabled" do
         SiteSetting.content_localization_enabled = true
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         sign_in(user1)
 
         get "/u/#{user1.username}/bookmarks.json"
@@ -9447,7 +10757,7 @@ RSpec.describe UsersController do
 
       it "does not display the localized fancy title in the user's locale when content_localization_enabled disabled" do
         SiteSetting.content_localization_enabled = false
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         sign_in(user1)
 
         get "/u/#{user1.username}/bookmarks.json"
@@ -9460,9 +10770,9 @@ RSpec.describe UsersController do
 
   describe "#bookmarks excerpts" do
     fab!(:user)
-    let!(:topic) { Fabricate(:topic, user: user) }
-    let!(:topic_post) { Fabricate(:post, topic: topic) }
-    let!(:bookmark) { Fabricate(:bookmark, name: "Test", user: user, bookmarkable: topic) }
+    fab!(:topic) { Fabricate(:topic, user: user) }
+    fab!(:topic_post) { Fabricate(:post, topic: topic) }
+    fab!(:bookmark) { Fabricate(:bookmark, name: "Test", user: user, bookmarkable: topic) }
 
     it "uses the first post of the topic for the bookmarks excerpt" do
       TopicUser.change(

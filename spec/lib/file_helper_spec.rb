@@ -162,6 +162,18 @@ RSpec.describe FileHelper do
     end
   end
 
+  describe ".contained_path" do
+    it "returns the expanded path when it is inside one of the directories" do
+      expect(FileHelper.contained_path("/a/b/../c/d", "/x", "/a/c")).to eq("/a/c/d")
+    end
+
+    it "returns nil when the path is outside of the directories" do
+      expect(FileHelper.contained_path("/a/c", "/a/c")).to be_nil
+      expect(FileHelper.contained_path("/a/cd/e", "/a/c")).to be_nil
+      expect(FileHelper.contained_path("/a/c/../d", "/a/c")).to be_nil
+    end
+  end
+
   describe ".optimize_image!" do
     def with_optimizer_input(fixture)
       Tempfile.create(["optimizer-spec-", File.extname(fixture)]) do |file|
@@ -264,7 +276,6 @@ RSpec.describe FileHelper do
         expect(FileHelper.is_inline_safe?("photo.jpeg")).to eq(true)
         expect(FileHelper.is_inline_safe?("image.gif")).to eq(true)
         expect(FileHelper.is_inline_safe?("picture.webp")).to eq(true)
-        expect(FileHelper.is_inline_safe?("pic.avif")).to eq(true)
         expect(FileHelper.is_inline_safe?("icon.ico")).to eq(true)
       end
 
@@ -313,7 +324,7 @@ RSpec.describe FileHelper do
     describe ".inline_safe_files" do
       it "includes non-SVG images" do
         safe_files = FileHelper.inline_safe_files
-        expect(safe_files).to include("png", "jpg", "jpeg", "gif", "webp", "avif", "ico")
+        expect(safe_files).to include("png", "jpg", "jpeg", "gif", "webp", "ico")
       end
 
       it "includes PDF" do

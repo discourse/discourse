@@ -27,6 +27,24 @@ RSpec.describe "Several blogs", type: :request do
     publish_blog_draft(publication, admin)
   end
 
+  describe "GET /site.json" do
+    before { engineering.update!(published: false) }
+
+    it "leaves unpublished blogs out for visitors without a blog role" do
+      get "/site.json"
+      expect(response.parsed_body["blogs"].map { _1["id"] }).to contain_exactly(
+        Blog::Instance.default_blog.id,
+      )
+
+      sign_in(admin)
+      get "/site.json"
+      expect(response.parsed_body["blogs"].map { _1["id"] }).to contain_exactly(
+        Blog::Instance.default_blog.id,
+        engineering.id,
+      )
+    end
+  end
+
   describe "without custom domains" do
     let!(:main_article) do
       publish_article(Blog::Instance.default_blog, path: "/story", raw: "A story on the main blog.")
@@ -61,7 +79,7 @@ RSpec.describe "Several blogs", type: :request do
     end
 
     it "keeps another blog under the forum when the default blog moves to its own domain" do
-      SiteSetting.blog_url = "https://#{BlogSpecHelpers::BLOG_HOST}"
+      update_default_blog(url: "https://#{BlogSpecHelpers::BLOG_HOST}")
 
       get "/blog/engineering/story"
       expect(response.status).to eq(200)
@@ -151,6 +169,22 @@ RSpec.describe "Several blogs", type: :request do
         blog_id: engineering.id,
         path: "/#{Time.current.year}/notes-from-the-engineering-offsite",
       )
+    end
+
+    it "starts a new draft as a page" do
+      sign_in(writer)
+
+      post "/posts.json",
+           params: {
+             title: "How to get in touch with us",
+             raw: "Write to the team and we will reply within two working days.",
+             category: drafts.id,
+             blog_page: true,
+           }
+
+      expect(response.status).to eq(200)
+      publication = Blog::Publication.find_by!(topic_id: response.parsed_body["topic_id"])
+      expect(publication).to have_attributes(page: true, path: "/how-to-get-in-touch-with-us")
     end
 
     it "moves a draft to another blog until it is published" do

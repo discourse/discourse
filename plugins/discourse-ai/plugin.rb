@@ -20,12 +20,14 @@ register_asset "stylesheets/common/streaming.scss"
 register_asset "stylesheets/common/ai-blinking-animation.scss"
 register_asset "stylesheets/common/ai-user-settings.scss"
 register_asset "stylesheets/common/ai-features.scss"
+register_asset "stylesheets/common/ai-review-bulk.scss"
 register_asset "stylesheets/common/ai-payload-viewer.scss"
 register_asset "stylesheets/common/ai-decoded-transcript.scss"
 
 register_asset "stylesheets/admin/ai-features-editor.scss", :admin
 register_asset "stylesheets/admin/ai-logs.scss", :admin
 register_asset "stylesheets/admin/ai-tool-arguments.scss", :admin
+register_asset "stylesheets/admin/ai-concepts.scss", :admin
 
 register_asset "stylesheets/modules/translation/admin/translations.scss", :admin
 
@@ -133,6 +135,14 @@ after_initialize do
     DiscourseAi::AdminDashboard::AskAi.build(start_date:, end_date:, current_user:)
   end
 
+  register_modifier(:discourse_workflows_stats_summary) do |stats, context|
+    if SiteSetting.discourse_ai_enabled && context[:workflow_id].present?
+      stats.merge(ai_usage: DiscourseAi::WorkflowUsage.for(**context))
+    else
+      stats
+    end
+  end
+
   register_modifier(:site_setting_result) do |setting_result|
     if setting_result[:setting] == :ai_discover_enabled && !SiteSetting.ai_discover_enabled
       setting_result[:disabled] = true
@@ -193,10 +203,7 @@ after_initialize do
 
     automated ||
       scores
-        .where(
-          "context LIKE ?",
-          "#{ReviewableScore.sanitize_sql_like(DiscourseAi::Automation::TRIAGE_AUTOMATION_SCORE_CONTEXT_PREFIX)}%",
-        )
+        .merge(DiscourseAi::Automation.triage_scores)
         .or(
           scores.where(
             user_id: SiteSetting.ai_spam_detection_user_id.presence,
@@ -229,18 +236,20 @@ after_initialize do
                SiteSetting.ai_reviewable_action_suggestions_enabled
         next false
       end
-      name = object.ai_reviewable_suggestion&.action_name
-      name.present? &&
-        bundled_actions.any? do |bundle|
-          bundle.actions.any? { |action| action.action_name == name }
-        end
+      suggestion = object.ai_reviewable_suggestion
+      next false unless suggestion&.actionable?
+      name = suggestion.action_name
+      bundled_actions.any? { |bundle| bundle.actions.any? { |action| action.action_name == name } }
     end,
   ) { object.ai_reviewable_suggestion.action_name }
 
-  on(:reviewable_created) do |reviewable|
-    if reviewable.pending? && SiteSetting.ai_reviewable_action_suggestions_enabled &&
-         SiteSetting.ai_reviewable_action_decision_model.present?
-      Jobs.enqueue(:suggest_reviewable_action, reviewable_id: reviewable.id)
+  on(:reviewable_created) { |reviewable| Jobs::SuggestReviewableAction.enqueue_for(reviewable) }
+
+  # Invalidate even while the plugin is disabled so re-enabling it cannot expose an old decision.
+  DiscourseEvent.on(:reviewable_transitioned_to) do |status, reviewable| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
+    if status == :pending && reviewable.is_a?(ReviewableFlaggedProfile)
+      AiReviewableSuggestion.where(reviewable_id: reviewable.id).delete_all
+      Jobs::SuggestReviewableAction.enqueue_for(reviewable)
     end
   end
 
@@ -367,6 +376,7 @@ after_initialize do
     face-angry
     circle-info
     discourse-ai
+    code-merge
   ]
   plugin_icons.each { |icon| register_svg_icon(icon) }
 
@@ -390,22 +400,13 @@ after_initialize do
     [
       :ai_triage_automation_id,
       Proc.new do |results, value|
-        context = "#{DiscourseAi::Automation::TRIAGE_AUTOMATION_SCORE_CONTEXT_PREFIX}%"
         if value != :all
           automation_id = value.is_a?(Integer) ? value : value.to_s[/\A\d+\z/]&.to_i
           next results if !automation_id || automation_id <= 0
-
-          context = DiscourseAi::Automation.triage_automation_score_context(automation_id)
         end
-
-        results.where(<<~SQL, context:)
-            EXISTS (
-              SELECT 1
-              FROM reviewable_scores
-              WHERE reviewable_scores.reviewable_id = reviewables.id
-              AND reviewable_scores.context LIKE :context
-            )
-          SQL
+        results.where(
+          id: DiscourseAi::Automation.triage_scores(automation_id).select(:reviewable_id),
+        )
       end,
     ],
     type_filter: {

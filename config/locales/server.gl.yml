@@ -20,8 +20,9 @@ gl:
       category_not_found: "Non foi posíbel atopar a categoría"
       topic_not_found: "Non foi posíbel atopar o tema"
     oauth:
-      deny: "Rexeitar"
+      scope_ids: "Ámbitos"
       approve: "Autorizar"
+      cancel: "Cancelar"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -210,9 +211,7 @@ gl:
       s3_backup_requires_s3_settings: "Non se pode utilizar S3 como localización da copia de seguranza a menos que proporcionara '%{setting_name}'."
       s3_bucket_reused: "Non pode utilizar o mesmo contedor (bucket) para 's3_upload_bucket' e 's3_backup_bucket'. Elixa un contedor diferente ou utilice un camiño distinto para cada un deles."
       share_quote_facebook_requirements: "Debe definir un ID de aplicación de Facebook para activar o reparto de cota para Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Non pode aplicar 2FA se os inicios de sesión locais están desactivados."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Non pode forzar 2FA se DiscourseConnect está activado."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Non pode desactivar o inicio de sesión local se se aplica 2FA. Deshabilite 2FA antes de deshabilitar os inicios de sesión locais."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Non pode activar as cargas S3 porque xa están habilitadas globalmente e habilitar este nivel de sitio podería provocar problemas moi graves coas cargas"
       cors_origins_should_not_have_trailing_slash: "Non debe engadir a barra final (/) ás orixes de CORS."
     conflicting_google_user_id: 'O ID de conta de Google desta conta cambiou; requírese a intervención do equipo por razóns de seguranza. Contacte con el e envíelle esta referencia <br><a href="https://meta.discourse.org/t/76575">https://meta.discourse.org/t/76575</a>'
@@ -710,6 +709,7 @@ gl:
       title: "Confirmar Conta de administrador"
       description: "Confirma que quere converter a <b>%{target_username} (%{target_email})</b> en administrador?"
       grant: "Conceder permiso de administrador"
+      cancel: "Cancelar"
       complete: "<b>%{target_username}</b> é agora administrador."
       back_to: "Volver a %{title}"
   reviewable_score_types:
@@ -845,7 +845,6 @@ gl:
     otp_confirmation:
       confirm_title: Continuar a %{site_name}
       logging_in_as: Iniciando sesión como %{username}
-      confirm_button: Finalizar inicio de sesión
     no_trust_level: "Sentímolo, non ten o nivel de confianza que se necesita para acceder á API de usuario"
     generic_error: "Sentimolo, non nos é posible emitir chaves API de usuario, pois esta funcionalidade debeu ser desactivada polo administrador do sitio"
     scopes:
@@ -3380,7 +3379,6 @@ gl:
       summer: "Verán"
       grey_amber: "Gris ámbar"
       latte: "Latte"
-      dark_rose: "Rosa escuro"
   wizard:
     title: "Configuración de Discourse"
     step:
@@ -3502,6 +3500,8 @@ gl:
         title: "Si"
       approve_post:
         title: "Si"
+      deny_and_delete_post:
+        complete: "Publicación eliminada."
       approve_post_closed:
         title: "Si"
         confirm: "Este tema está pechado. Gustaríalle crear a publicación igualmente?"

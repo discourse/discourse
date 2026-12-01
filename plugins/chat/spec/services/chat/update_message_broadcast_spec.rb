@@ -74,6 +74,19 @@ RSpec.describe Chat::UpdateMessageBroadcast do
       it "broadcasts the reply into the dm channel stream" do
         expect { result }.to change { dm_reply.reload.broadcasted }.to(true)
       end
+
+      context "when the user is staff but not a participant" do
+        fab!(:moderator)
+        let(:current_user) { moderator }
+
+        it { is_expected.to fail_a_policy(:can_manage_broadcast) }
+      end
+    end
+
+    context "when the thread original message is trashed" do
+      before { thread.original_message.trash! }
+
+      it { is_expected.to fail_a_policy(:can_manage_broadcast) }
     end
 
     context "when the channel has threading disabled" do

@@ -233,8 +233,6 @@ ja:
         replace_dates: "スマート日付"
     share_ai:
       read_more: "トランスクリプト全文を読む"
-      onebox_title: "%{llm_name} で AI 会話"
-      formatted_excerpt: "%{llm_name} で AI 会話:\n %{excerpt}"
       title: "%{title} - AI 会話 - %{site_name}"
       errors:
         not_allowed: "このトピックを共有できません"
@@ -298,6 +296,8 @@ ja:
           text_color: "テキストの色"
         approve_label: "はい"
         reject_label: "いいえ"
+        category_access_levels:
+          readonly: "閲覧"
         empty_value: "空"
       agents:
         cannot_have_duplicate_tools: "重複するツールは使用できません"
@@ -459,6 +459,7 @@ ja:
         suspend_user: "ユーザーを凍結する"
         silence_user: "ユーザーを投稿禁止にする"
         edit_post: "投稿を編集する"
+        delete_category: "カテゴリを削除する"
         search: "検索"
         tags: "タグをリスト"
         time: "時刻"
@@ -578,6 +579,8 @@ ja:
         errors:
           not_found: "トピックが見つかりませんでした."
     appearance_authoring:
+      component_on: "オン"
+      component_off: "オフ"
       default_theme: "デフォルトのテーマ"
       colors:
         light:

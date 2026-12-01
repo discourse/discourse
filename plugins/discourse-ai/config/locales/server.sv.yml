@@ -5,6 +5,27 @@
 # https://translate.discourse.org/
 
 sv:
+  site_settings:
+    ai_bot_show_model_name: "Visa modellnamnet på AI-botens inlägg och chattsvar."
+    ai_reviewable_action_suggestions_enabled: "Skapa åtgärdsförslag för objekt i kön för granskning."
+    ai_reviewable_action_decision_model: "Skicka objekt i kön för granskning, även flaggat privat innehåll, till den här beslutsmodellen för åtgärdsförslag. Lämna tomt för att inaktivera."
+    ai_reviewable_action_min_confidence: "Lägsta konfidensnivå för att visa ett föreslaget granskningsbeslut, från 0 till 1."
+    inferred_concepts_enabled: "Aktivera automatisk upptäckt, rensning och matchning av upptäckta begrepp i forumdiskussioner. Kräver {{setting:ai_embeddings_enabled}}. Privata meddelanden, olistade ämnen och borttaget innehåll undantas."
+    inferred_concepts_daily_topics_limit: "Högsta antal populära ämnen som analyseras varje dag för att upptäcka och tilldela begrepp. Ange 0 för att inaktivera daglig ämnesupptäckt."
+    inferred_concepts_min_posts: "Minsta antal inlägg ett ämne måste ha för att kunna väljas ut för daglig begreppsupptäckt."
+    inferred_concepts_min_likes: "Minsta totala antal gilla-markeringar ett ämne måste ha för att kunna väljas ut för daglig begreppsupptäckt."
+    inferred_concepts_min_views: "Minsta antal visningar ett ämne måste ha för att kunna väljas ut för daglig begreppsupptäckt."
+    inferred_concepts_lookback_days: "Antal senaste dagar att ta hänsyn till när populära ämnen och inlägg väljs ut för daglig begreppsupptäckt."
+    inferred_concepts_daily_posts_limit: "Högsta antal populära svarsinlägg som analyseras varje dag för att upptäcka och tilldela begrepp. Ange 0 för att inaktivera daglig inläggsupptäckt."
+    inferred_concepts_post_min_likes: "Minsta antal gilla-markeringar ett svarsinlägg måste ha för att kunna väljas ut för daglig begreppsupptäckt."
+    inferred_concepts_generate_agent: "Agent som används vid den första analysen och den dagliga upptäckten för att klassificera innehåll och föreslå nya begrepp."
+    inferred_concepts_match_agent: "Agent som används för att matcha innehåll mot befintliga begrepp när {{setting:inferred_concepts_match_decision_model}} är tom."
+    inferred_concepts_deduplicate_agent: "Agent som används vid den veckovisa rensningen och efter den första analysen för att slå ihop dubbletter och förbättra beskrivningar."
+    inferred_concepts_match_decision_model: "Valfri beslutsmodell som används för att matcha ämnen och inlägg mot befintliga begrepp. Den är snabbare och billigare än en språkmodell. Lämna tomt för att använda {{setting:inferred_concepts_match_agent}}."
+    inferred_concepts_backfill_maximum_topics_per_hour: "Högsta antal ämnen utan begrepp som matchas mot aktiva begrepp per timme. De senaste ämnena prioriteras, och äldre ämnen kompletteras med återstående kvot. Ange 0 för att inaktivera löpande matchning och komplettering. Används {{setting:inferred_concepts_match_decision_model}} om den är konfigurerad, annars {{setting:inferred_concepts_match_agent}}. Kräver befintliga ämnesinbäddningar och minst ett aktivt begrepp. Privata meddelanden, olistade ämnen och borttaget innehåll undantas."
+    inferred_concepts_backfill_max_age_days: "Ämnen som skapats inom det här antalet dagar tas med vid historisk komplettering när {{setting:inferred_concepts_backfill_maximum_topics_per_hour}} är större än 0. Ange 0 för att ta med ämnen oavsett ålder."
+    inferred_concepts_backfill_minimum_word_count: "Minsta antal ord ett ämne måste innehålla för att tas med vid historisk begreppskomplettering när {{setting:inferred_concepts_backfill_maximum_topics_per_hour}} är större än 0."
+    inferred_concepts_seed_topics_limit: "Högsta antal ämnen med stort engagemang som hämtas från olika kategorier när de första begreppen skapas från administratörssidan Begrepp."
   reports:
     overall_sentiment:
       yaxis: "Datum"
@@ -15,6 +36,10 @@ sv:
       presets:
         image_generation_custom:
           name: "Anpassad"
+    share_ai:
+      conversation: "AI-samtal"
+      conversation_with_agent: "AI-samtal med %{agent_name}"
+      conversation_excerpt: "%{conversation}:\n %{excerpt}"
     ai_bot:
       navigation:
         users:
@@ -34,6 +59,11 @@ sv:
       read_post:
         unknown_post: "inlägg"
       chat_tool_approval:
+        save_appearance_title:
+          component: "Spara utseende: %{name}"
+        save_appearance_details:
+          component: "Sparar det här utseendet som en komponent i det aktuella temat, inaktiverad så att du kan förhandsgranska den först. Temat och dess layout behålls."
+        activate_component_details: "Aktiverar komponenten för alla så snart du godkänner. %{theme} behåller sin layout. [Förhandsgranska först](%{preview_url}). Du kan återställa ändringen senare."
         topic_states:
           open: "Öppen"
           closed: "Stängd"
@@ -52,15 +82,25 @@ sv:
           color: "färg"
         approve_label: "Ja"
         reject_label: "Nej"
+        category_access_levels:
+          readonly: "Se"
+      agents:
+        admin_assistant:
+          name: "Adminassistent"
+          description: "AI-bot som besvarar frågor om Discourse och hjälper administratörer att hantera webbplatsinställningar"
       tool_summary:
+        load_admin_tools: "Läs in administrationsverktyg"
         suspend_user: "Stäng av användare"
         silence_user: "Tysta användare"
         search: "Sök"
         time: "Tid"
         summarize: "Sammanfatta"
       tool_help:
+        load_admin_tools: "Läs in de administrationsverktyg som behövs för en begäran."
         delete_topic: "Ta bort ett ämne"
         create_category: "Skapa en ny kategori"
+      tool_description:
+        load_admin_tools: "Läser in administrationsverktyg"
       close_topic:
         errors:
           not_found: "Ämnet hittades inte."
@@ -74,6 +114,12 @@ sv:
         errors:
           not_found: "Ämnet hittades inte."
       edit_category:
+        errors:
+          not_found: "Kategorin hittades inte."
+      set_category_permissions:
+        errors:
+          not_found: "Kategorin hittades inte."
+      delete_category:
         errors:
           not_found: "Kategorin hittades inte."
       change_topic_category:
@@ -93,6 +139,11 @@ sv:
         errors:
           not_found: "Ämnet hittades inte."
     appearance_authoring:
+      component_target: "Utseende läggs till i %{theme} som en komponent, så att dess layout behålls"
+      component_version_target: "En ny version av %{name} läggs till i %{theme} som en komponent. Den nuvarande versionen behålls så att du kan återställa den."
+      component_label: "Komponent: %{name}"
+      component_on: "På"
+      component_off: "Av"
       colors:
         light:
           header_background: "Sidhuvud"
@@ -118,6 +169,17 @@ sv:
           neutral: "Neutralt 😐"
         sentiment_analysis:
           neutral: "Neutralt"
+    embeddings:
+      configuration:
+        enable_embeddings_first: "Du måste aktivera AI-inbäddningar och välja en inbäddningsmodell innan du aktiverar den här funktionen."
     ai_staff_action_logger:
       updated: "uppdaterade"
       removed: "borttagen"
+    concepts:
+      errors:
+        invalid_status: "Begreppets status måste vara aktiv, föreslagen eller inaktiv."
+        invalid_parent: "Det överordnade begreppet måste finnas och får inte vara inaktivt."
+        invalid_merge: "Välj ett giltigt målbegrepp som inte är inaktivt."
+        curation_unavailable: "Aktivera upptäckta begrepp och AI-inbäddningar innan du kör rensningen."
+        seed_unavailable: "Aktivera upptäckta begrepp och AI-inbäddningar innan du skapar begrepp."
+        seed_in_progress: "Begrepp skapas redan."

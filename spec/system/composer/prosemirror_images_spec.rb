@@ -82,37 +82,20 @@ describe "Composer - ProseMirror - Images" do
   end
 
   describe "image alt text display and editing" do
-    it "shows alt text input when image is selected" do
+    it "shows alt text and lets the user edit or clear it with Enter" do
       open_composer
       paste_and_click_image
       expect(page).to have_css("[data-identifier='composer-image-alt-text']")
-      expect(page).to have_css(".image-alt-text-input__display")
-    end
+      expect(page).to have_css(".image-alt-text-input__display", text: "image")
 
-    it "allows editing alt text by clicking on display" do
-      open_composer
-      paste_and_click_image
       find(".image-alt-text-input__display").click
       expect(page).to have_css(".image-alt-text-input.--expanded")
       expect(page).to have_css(".image-alt-text-input__field")
       find(".image-alt-text-input__field").fill_in(with: "updated alt text")
       find(".image-alt-text-input__field").send_keys(:enter)
-      expect(rich.find(".composer-image-node img")["alt"]).to eq("updated alt text")
-    end
+      expect(rich).to have_css(".composer-image-node img[alt='updated alt text']")
+      expect(page).to have_css(".image-alt-text-input__display", text: "updated alt text")
 
-    it "saves alt text when leaving the input field" do
-      open_composer
-      paste_and_click_image
-      find(".image-alt-text-input__display").click
-      find(".image-alt-text-input__field").fill_in(with: "new alt text")
-      rich.find("p").click
-      expect(rich.find(".composer-image-node img")["alt"]).to eq("new alt text")
-    end
-
-    it "displays the placeholder if alt text is empty" do
-      open_composer
-      paste_and_click_image
-      expect(page).to have_css(".image-alt-text-input__display", text: "image")
       find(".image-alt-text-input__display").click
       find(".image-alt-text-input__field").fill_in(with: "")
       find(".image-alt-text-input__field").send_keys(:enter)
@@ -121,39 +104,43 @@ describe "Composer - ProseMirror - Images" do
         text: I18n.t("js.composer.image_alt_text.title"),
       )
     end
+
+    it "saves alt text when leaving the input field" do
+      open_composer
+      paste_and_click_image
+      find(".image-alt-text-input__display").click
+      find(".image-alt-text-input__field").fill_in(with: "new alt text")
+      rich.find("p").click
+      expect(rich).to have_css(".composer-image-node img[alt='new alt text']")
+    end
   end
 
   describe "image grid functionality" do
     context "when images are outside a grid" do
-      it "shows 'Add to Grid' button for images outside grids" do
-        open_composer
-        composer.type_content("![image1](upload://test1.png)")
-        expect(composer.image_grid).to have_add_to_grid_toolbar
-      end
-
-      it "creates single-image grid" do
+      it "offers to put a standalone image in a new grid" do
         open_composer
         composer.type_content("![image1](upload://test1.png)")
         expect(composer.image_grid).to have_images(1)
+        expect(composer.image_grid).to have_add_to_grid_toolbar
+
         composer.image_grid.add_image_to_grid
         expect(composer.image_grid).to have_grid_images(1)
       end
     end
 
     context "when images are within a grid" do
-      it "shows 'Move outside grid' button for images inside grids" do
+      it "offers to move a selected image out of a grid" do
         open_composer
         composer.type_content("[grid]![image1](upload://test1.png)![image2](upload://test2.png)")
-        composer.image_grid.select_first_grid_image
+        expect(composer.image_grid).to have_grid_images(2)
         expect(composer.image_grid).to have_move_outside_grid_toolbar
-      end
 
-      it "moves image outside grid" do
-        open_composer
-        composer.type_content("[grid]![image1](upload://test1.png)![image2](upload://test2.png)")
         composer.image_grid.move_image_outside_grid
         expect(composer.image_grid).to have_grid_images(1)
         expect(composer.image_grid).to have_images(2) # One in grid, one standalone
+
+        composer.image_grid.select_first_grid_image
+        expect(composer.image_grid).to have_move_outside_grid_toolbar
       end
 
       it "moves last image outside grid" do

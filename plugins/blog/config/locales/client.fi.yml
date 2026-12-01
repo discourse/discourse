@@ -16,6 +16,13 @@ fi:
         desktop: Työpöytä
         mobile: Mobiili
         save: Tallenna
+        about_tab: Tietoja
+        blog_slug: Polkutunnus
+        settings_tab: Asetukset
+        theme_tab: Värimaailma
+        column_name: Nimi
+        column_category: Luokka
+        column_status: Tila
         path_formats:
           custom: Mukautettu
         back_to_themes: Takaisin teemoihin
@@ -40,6 +47,7 @@ fi:
           title: otsikko
           body: leipäteksti
           tags: tunnisteet
+        settings_button: Asetukset
       review:
         create: Luo linkki
         copy: Kopioi
@@ -62,5 +70,7 @@ fi:
       drafts: Luonnokset
       pages: Sivut
       preview: Esikatselu
+      article_settings:
+        kind_page: Sivu
       unpublish: Peru julkaisu
       appearance_link: Ulkoasu

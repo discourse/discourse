@@ -18,6 +18,7 @@ class UsersController < ApplicationController
                    disable_second_factor
                    list_second_factors
                    confirm_session
+                   send_confirm_session_email_code
                    trusted_session
                    update_second_factor
                    create_second_factor_backup
@@ -73,7 +74,7 @@ class UsersController < ApplicationController
                        user_menu_messages
                      ]
 
-  before_action :check_confirmed_session,
+  before_action :check_second_factor_management_session,
                 only: %i[
                   create_second_factor_totp
                   enable_second_factor_totp
@@ -82,9 +83,10 @@ class UsersController < ApplicationController
                   create_second_factor_backup
                   register_second_factor_security_key
                   create_second_factor_security_key
+                  update_security_key
+                  create_passkey
                   register_passkey
                   delete_passkey
-                  update_security_key
                 ]
   before_action :respond_to_suspicious_request, only: [:create]
   before_action :ensure_random_username_access, only: [:generate_random_username]
@@ -726,7 +728,7 @@ class UsersController < ApplicationController
 
   def user_from_params_or_current_user
     return current_user if !params[:for_user_id]
-    return User.find(params[:for_user_id]) if current_user&.admin?
+    return User.find(params[:for_user_id]) if current_user&.staff?
 
     if current_user&.id == params[:for_user_id].to_i
       guardian.ensure_can_edit_username!(current_user)
@@ -841,6 +843,11 @@ class UsersController < ApplicationController
     if user.save
       authentication.finish
       activation.finish
+      if expires_at = authentication.enrollment_proof_expires_at
+        Auth::SessionConfirmation.mark_fresh_login!(request, user, expires_at:)
+      elsif Auth::SessionConfirmation.browser_token(request, user)
+        Auth::SessionConfirmation.mark_fresh_login!(request, user)
+      end
       associations.each { |a| a.update!(user: user) }
       user.update_timezone_if_missing(params[:timezone])
 
@@ -907,6 +914,7 @@ class UsersController < ApplicationController
         security_key_required: @user.security_keys_enabled?,
         backup_enabled: @user.backup_codes_enabled?,
         multiple_second_factor_methods: @user.has_multiple_second_factor_methods?,
+        has_connected_apps: @user.has_connected_apps?,
       }
     end
 
@@ -995,7 +1003,8 @@ class UsersController < ApplicationController
         @user.update_timezone_if_missing(params[:timezone]) if params[:timezone]
         @user.password = params[:password]
         @user.password_required!
-        @user.user_auth_tokens.destroy_all
+        @user.revoke_connected_apps_on_password_change =
+          ActiveModel::Type::Boolean.new.cast(params[:revoke_connected_apps])
 
         if @user.save
           Invite.invalidate_for_email(@user.email) # invite link can't be used to log in anymore
@@ -1006,10 +1015,19 @@ class UsersController < ApplicationController
             @user.user_associated_accounts.destroy_all
           end
 
+          history_details =
+            @user
+              .revoked_connected_apps
+              &.select { |_, count| count > 0 }
+              &.map { |type, count| "revoked_#{type}: #{count}" }
+              &.join("\n")
+              .presence
+
           UserHistory.create!(
             target_user: @user,
             acting_user: @user,
             action: UserHistory.actions[:change_password],
+            details: history_details,
           )
 
           reset_csrf_token(request)
@@ -1031,11 +1049,12 @@ class UsersController < ApplicationController
           security_key_required: @user.security_keys_enabled?,
           backup_enabled: @user.backup_codes_enabled?,
           multiple_second_factor_methods: @user.has_multiple_second_factor_methods?,
+          has_connected_apps: @user.has_connected_apps?,
         }.merge(DiscourseWebauthn.allowed_credentials(@user, server_session))
 
         store_preloaded("password_reset", MultiJson.dump(security_params))
 
-        return redirect_to(wizard_path) if Wizard.user_requires_completion?(@user)
+        return redirect_to(wizard_path) if !@login_error && Wizard.user_requires_completion?(@user)
 
         render "password_reset"
       end
@@ -1055,7 +1074,9 @@ class UsersController < ApplicationController
                    success: true,
                    message: @success,
                    requires_approval: !Guardian.new(@user).can_access_forum?,
-                   redirect_to: Wizard.user_requires_completion?(@user) ? wizard_path : nil,
+                   login_error: @login_error,
+                   redirect_to:
+                     !@login_error && Wizard.user_requires_completion?(@user) ? wizard_path : nil,
                  }
         end
       end
@@ -1070,13 +1091,16 @@ class UsersController < ApplicationController
 
   def logon_after_password_reset
     message =
-      if Guardian.new(@user).can_access_forum?
-        # Log in the user
-        log_on_user(@user, replay_anonymous_action: true)
-        "password_reset.success"
-      else
+      if !Guardian.new(@user).can_access_forum?
         @requires_approval = true
         "password_reset.success_unapproved"
+      elsif ScreenedIpAddress.block_admin_login?(@user, request.remote_ip)
+        @login_error = I18n.t("login.admin_not_allowed_from_ip_address", username: @user.username)
+        "password_reset.success_unapproved"
+      else
+        log_on_user(@user, replay_anonymous_action: true)
+        Auth::SessionConfirmation.mark_fresh_login!(request, @user)
+        "password_reset.success"
       end
 
     @success = I18n.t(message)
@@ -1117,16 +1141,26 @@ class UsersController < ApplicationController
 
     RateLimiter.new(nil, "email-login-hour-#{request.remote_ip}", 6, 1.hour).performed!
     RateLimiter.new(nil, "email-login-min-#{request.remote_ip}", 3, 1.minute).performed!
+    login_key = Digest::SHA256.hexdigest(User.normalize_username(params[:login].to_s.strip).to_s)
+    RateLimiter.new(nil, "email-login-param-hour-#{login_key}", 6, 1.hour).performed!
+    RateLimiter.new(nil, "email-login-param-min-#{login_key}", 3, 1.minute).performed!
+
     user = User.real.find_by_username_or_email(params[:login])
     user_presence = user.present? && !user.staged
 
     if user
-      RateLimiter.new(nil, "email-login-hour-#{user.id}", 6, 1.hour).performed!
-      RateLimiter.new(nil, "email-login-min-#{user.id}", 3, 1.minute).performed!
+      hourly_limit =
+        RateLimiter.new(nil, "email-login-hour-#{user.id}", 6, 1.hour).performed!(
+          raise_error: !SiteSetting.hide_email_address_taken,
+        )
+      minute_limit =
+        RateLimiter.new(nil, "email-login-min-#{user.id}", 3, 1.minute).performed!(
+          raise_error: !SiteSetting.hide_email_address_taken,
+        )
 
       raise Discourse::ReadOnly if @staff_writes_only_mode && !user.staff?
 
-      if user_presence
+      if user_presence && hourly_limit != false && minute_limit != false
         DiscourseEvent.trigger(:before_email_login, user)
 
         email_token =
@@ -1150,11 +1184,18 @@ class UsersController < ApplicationController
   end
 
   def toggle_anon
-    user =
-      AnonymousShadowCreator.get_master(current_user) || AnonymousShadowCreator.get(current_user)
+    return render json: failed_json, status: :forbidden unless SiteSetting.allow_anonymous_mode
 
-    if user
-      log_on_user(user)
+    target =
+      with_authenticated_session do |identity|
+        user = identity == current_user ? AnonymousShadowCreator.get(identity) : identity
+        next unless user&.active? && !user.suspended?
+
+        log_on_user(user, { anonymous_mode_exchange: identity })
+        user
+      end
+
+    if target
       render json: success_json
     else
       render json: failed_json, status: :forbidden
@@ -1209,14 +1250,24 @@ class UsersController < ApplicationController
     raise Discourse::NotFound if current_user.present?
 
     if @user = EmailToken.confirm(params[:token], scope: EmailToken.scopes[:signup])
+      if ScreenedIpAddress.block_admin_login?(@user, request.remote_ip)
+        return(
+          render_json_error(
+            I18n.t("login.admin_not_allowed_from_ip_address", username: @user.username),
+            status: 403,
+          )
+        )
+      end
+
       # Log in the user unless they need to be approved or have a second factor
       if !Guardian.new(@user).can_access_forum?
         @needs_approval = true
-      elsif @user.totp_or_backup_codes_enabled? || @user.security_keys_enabled?
+      elsif @user.requires_second_factor_for_login?
         @redirect_to = path("/login")
       else
         @user.enqueue_welcome_message("welcome_user") if @user.send_welcome_message
         log_on_user(@user, replay_anonymous_action: true)
+        Auth::SessionConfirmation.mark_fresh_login!(request, @user)
 
         # invites#perform_accept_invitation already sets destination_url, but
         # sometimes it is lost (user changes browser, uses incognito, etc)
@@ -1291,13 +1342,28 @@ class UsersController < ApplicationController
       raise Discourse::InvalidAccess.new if @user.active?
 
       revoke_approval = SiteSetting.must_approve_users? && @user.approved? && @user.email_confirmed?
+      # Automatic approval only holds while the unconfirmed address would still be
+      # auto-approved; staff approvals stand.
+      auto_approved =
+        SiteSetting.must_approve_users? && @user.approved? &&
+          (@user.approved_by_id.blank? || @user.approved_by_id == Discourse::SYSTEM_USER_ID)
 
       primary_email = @user.primary_email
       primary_email.email = params[:email]
       primary_email.skip_validate_email = false
 
       if primary_email.save
-        @user.revoke_approval! if revoke_approval
+        if primary_email.saved_change_to_email? && InvitedUser.exists?(user_id: @user.id)
+          raise Discourse::InvalidAccess.new(
+                  nil,
+                  nil,
+                  custom_message: "activation.email_change_not_allowed_after_invite",
+                )
+        end
+
+        if revoke_approval || (auto_approved && !EmailValidator.can_auto_approve_user?(@user.email))
+          @user.revoke_approval!
+        end
         @email_token =
           @user.email_tokens.create!(email: @user.email, scope: EmailToken.scopes[:signup])
         EmailToken.enqueue_signup_email(@email_token, to_address: @user.email)
@@ -1318,11 +1384,14 @@ class UsersController < ApplicationController
 
     @user = User.find_by_username_or_email(params[:username].to_s) if params[:username].present?
 
-    raise Discourse::NotFound unless @user
-
-    if !current_user&.staff? && @user.id != session[SessionController::ACTIVATE_USER_KEY]
+    # Authorize before reporting a missing account, otherwise the 403/404 split
+    # reveals to non-staff callers whether an email address is registered.
+    if !current_user&.staff? &&
+         (@user.blank? || @user.id != session[SessionController::ACTIVATE_USER_KEY])
       raise Discourse::InvalidAccess.new
     end
+
+    raise Discourse::NotFound if @user.blank?
 
     session.delete(SessionController::ACTIVATE_USER_KEY)
 
@@ -1536,20 +1605,24 @@ class UsersController < ApplicationController
     if params[:notification_level] == "ignore"
       @error_message = "ignore_error"
       guardian.ensure_can_ignore_user!(target_user)
+      raise Discourse::InvalidAccess if acting_user == target_user
+
+      expiring_at =
+        begin
+          Time.zone.parse(params.require(:expiring_at).to_s)
+        rescue ArgumentError
+          nil
+        end
+      raise Discourse::InvalidParameters.new(:expiring_at) if expiring_at.nil?
+
       MutedUser.where(user: acting_user, muted_user: target_user).delete_all
-      ignored_user = IgnoredUser.find_by(user: acting_user, ignored_user: target_user)
-      if ignored_user.present?
-        ignored_user.update(expiring_at: DateTime.parse(params[:expiring_at]))
-      else
-        IgnoredUser.create!(
-          user: acting_user,
-          ignored_user: target_user,
-          expiring_at: Time.parse(params[:expiring_at]),
-        )
-      end
+      IgnoredUser.find_or_initialize_by(user: acting_user, ignored_user: target_user).update!(
+        expiring_at:,
+      )
     elsif params[:notification_level] == "mute"
       @error_message = "mute_error"
       guardian.ensure_can_mute_user!(target_user)
+      raise Discourse::InvalidAccess if acting_user == target_user
       IgnoredUser.where(user: acting_user, ignored_user: target_user).delete_all
       MutedUser.find_or_create_by!(user: acting_user, muted_user: target_user)
     elsif params[:notification_level] == "normal"
@@ -1651,30 +1724,61 @@ class UsersController < ApplicationController
     end
   end
 
+  def send_confirm_session_email_code
+    if current_user.anonymous? || current_user.is_impersonating || is_api? || is_user_api?
+      raise Discourse::InvalidAccess
+    end
+    raise Discourse::NotFound unless email_code_confirmation_allowed?
+
+    RateLimiter.new(nil, "confirm-session-email-hr-#{request.remote_ip}", 30, 1.hour).performed!
+    RateLimiter.new(nil, "confirm-session-email-min-#{request.remote_ip}", 6, 1.minute).performed!
+    RateLimiter.new(current_user, "confirm-session-email-user-hr", 6, 1.hour).performed!
+    RateLimiter.new(current_user, "confirm-session-email-user-min", 3, 1.minute).performed!
+
+    login_code = Auth::SessionConfirmation.issue_email_code!(request, current_user)
+    raise Discourse::InvalidAccess if login_code.nil?
+
+    render json: success_json.merge(email: current_user.email)
+  end
+
   def confirm_session
     if SiteSetting.enable_discourse_connect || !SiteSetting.enable_local_logins
       raise Discourse::NotFound
+    end
+    if current_user.anonymous? || current_user.is_impersonating || is_api? || is_user_api?
+      raise Discourse::InvalidAccess
     end
 
     if confirm_server_session
       render json: success_json
     else
-      render json: failed_json.merge(error: I18n.t("login.incorrect_password_or_passkey"))
+      render json:
+               failed_json.merge(
+                 error: @confirm_session_error || I18n.t("login.incorrect_password_or_passkey"),
+               )
     end
   rescue ::DiscourseWebauthn::SecurityKeyError => err
     render_json_error(err.message, status: 401)
   end
 
   def trusted_session
-    render json: session_is_trusted? ? success_json : failed_json
+    if session_is_trusted?
+      render json: success_json
+    else
+      webauthn_supported =
+        params.key?(:webauthn_supported) ? params[:webauthn_supported].to_s == "true" : true
+      render json: failed_json.merge(methods: confirm_session_methods(webauthn_supported:))
+    end
   end
 
   def list_second_factors
-    if SiteSetting.enable_discourse_connect || !SiteSetting.enable_local_logins
-      raise Discourse::NotFound
-    end
+    raise Discourse::NotFound unless second_factor_management_enabled?
 
-    if session_is_trusted?
+    webauthn_supported =
+      params.key?(:webauthn_supported) ? params[:webauthn_supported].to_s == "true" : true
+
+    case second_factor_management_access(webauthn_supported:)
+    when :allowed
       totp_second_factors =
         current_user
           .totps
@@ -1691,8 +1795,16 @@ class UsersController < ApplicationController
           .as_json(only: %i[id user_id credential_id public_key factor_type enabled name last_used])
 
       render json: success_json.merge(totps: totp_second_factors, security_keys: security_keys)
+    when :external_login_required
+      render json: success_json.merge(external_login_required: true)
+    when :confirmation_required
+      render json:
+               success_json.merge(
+                 unconfirmed_session: true,
+                 methods: confirm_session_methods(webauthn_supported:),
+               )
     else
-      render json: success_json.merge(unconfirmed_session: true)
+      raise Discourse::InvalidAccess
     end
   end
 
@@ -1790,9 +1902,13 @@ class UsersController < ApplicationController
   def delete_passkey
     raise Discourse::NotFound unless SiteSetting.enable_passkeys
 
-    security_key = current_user.security_keys.find_by(id: params[:id].to_i)
+    security_key =
+      current_user.security_keys.find_by(
+        id: params[:id].to_i,
+        factor_type: UserSecurityKey.factor_types[:first_factor],
+      )
 
-    if security_key&.first_factor? && current_user.passkey_credential_ids.length == 1
+    if security_key && current_user.passkey_credential_ids.length == 1
       if !current_user.has_password? && current_user.associated_accounts.blank?
         return render json: { success: false, message: I18n.t("user.cannot_remove_all_auth") }
       end
@@ -1809,7 +1925,11 @@ class UsersController < ApplicationController
     params.require(:id)
     params.require(:name)
 
-    passkey = current_user.security_keys.find_by(id: params[:id].to_i)
+    passkey =
+      current_user.security_keys.find_by(
+        id: params[:id].to_i,
+        factor_type: UserSecurityKey.factor_types[:first_factor],
+      )
     raise Discourse::InvalidParameters.new(:id) unless passkey
 
     passkey.update!(name: params[:name])
@@ -1817,7 +1937,7 @@ class UsersController < ApplicationController
   end
 
   def update_security_key
-    user_security_key = current_user.security_keys.find_by(id: params[:id].to_i)
+    user_security_key = current_user.second_factor_security_keys.find_by(id: params[:id].to_i)
     raise Discourse::InvalidParameters unless user_security_key
 
     user_security_key.update!(name: params[:name]) if params[:name] && params[:name].present?
@@ -1898,19 +2018,6 @@ class UsersController < ApplicationController
     render json: success_json
   end
 
-  def user_just_created
-    current_user.created_at > 5.minutes.ago
-  end
-
-  def check_confirmed_session
-    if SiteSetting.enable_discourse_connect || !SiteSetting.enable_local_logins
-      raise Discourse::NotFound
-    end
-
-    raise Discourse::InvalidAccess.new if !current_user
-    raise Discourse::InvalidAccess.new unless session_is_trusted?
-  end
-
   def revoke_account
     user = fetch_user_from_params
     guardian.ensure_can_edit!(user)
@@ -1949,19 +2056,16 @@ class UsersController < ApplicationController
     guardian.ensure_can_edit!(user)
 
     if params[:token_id]
-      token = UserAuthToken.find_by(id: params[:token_id], user_id: user.id)
-      # The user should not be able to revoke the auth token of current session.
-      if !token || guardian.auth_token == token.auth_token
-        raise Discourse::InvalidParameters.new(:token_id)
-      end
-      UserAuthToken.where(id: params[:token_id], user_id: user.id).each(&:destroy!)
+      UserAuthToken.revoke_device!(
+        user,
+        params[:token_id],
+        current_login_id: guardian.current_login_id,
+      )
 
       MessageBus.publish "/file-change", ["refresh"], user_ids: [user.id]
     else
-      UserAuthToken.transaction do
-        UserAuthToken.where(user_id: user.id).each(&:destroy!)
-        PushNotificationPusher.clear_subscriptions(user)
-      end
+      user.revoke_family_sessions!
+      user.logged_out
     end
 
     render json: success_json
@@ -2354,8 +2458,17 @@ class UsersController < ApplicationController
       1.minute,
     ).performed!
 
-    if !params[:password].present? && !params[:publicKeyCredential].present?
-      raise Discourse::InvalidParameters.new "Missing password or passkey"
+    if !params[:password].present? && !params[:publicKeyCredential].present? &&
+         !params[:email_code].present?
+      raise Discourse::InvalidParameters.new "Missing password, passkey, or email code"
+    end
+
+    if params[:email_code].present?
+      raise Discourse::NotFound unless email_code_confirmation_allowed?
+    end
+
+    if params[:publicKeyCredential].present?
+      raise Discourse::NotFound unless SiteSetting.enable_passkeys
     end
 
     if params[:password].present?
@@ -2374,15 +2487,103 @@ class UsersController < ApplicationController
       return false if !passkey
     end
 
-    server_session["confirmed-session-#{current_user.id}"] = "true"
+    if params[:email_code].present?
+      unless Auth::SessionConfirmation.verify_email_code!(
+               request,
+               current_user,
+               params[:email_code],
+             )
+        @confirm_session_error = I18n.t("email_login_code.invalid_code")
+        return false
+      end
+      return true
+    end
+
+    Auth::SessionConfirmation.mark_confirmed!(request, current_user, local: true)
   end
 
   def server_session_confirmed?
-    server_session["confirmed-session-#{current_user.id}"] == "true"
+    Auth::SessionConfirmation.confirmed?(
+      request,
+      current_user,
+      local_logins_available:
+        SiteSetting.enable_local_logins && !SiteSetting.enable_discourse_connect,
+    )
   end
 
   def session_is_trusted?
-    server_session_confirmed? || user_just_created
+    if !current_user || current_user.anonymous? || current_user.is_impersonating || is_api? ||
+         is_user_api? || SiteSetting.enable_discourse_connect
+      return false
+    end
+
+    server_session_confirmed? || Auth::SessionConfirmation.fresh_login?(request, current_user)
+  end
+
+  def email_code_confirmation_allowed?
+    !SiteSetting.enable_discourse_connect && SiteSetting.enable_local_logins &&
+      SiteSetting.enable_local_logins_via_email && current_user&.active? &&
+      current_user.email_confirmed? && !current_user.requires_second_factor_for_login?
+  end
+
+  def confirm_session_methods(webauthn_supported: true)
+    if !current_user || current_user.anonymous? || current_user.is_impersonating || is_api? ||
+         is_user_api? || SiteSetting.enable_discourse_connect
+      return { password: false, passkey: false, email_code: false, external_providers: [] }
+    end
+
+    local_logins_available = SiteSetting.enable_local_logins
+    {
+      password: local_logins_available && current_user.has_password?,
+      passkey:
+        local_logins_available && webauthn_supported && SiteSetting.enable_passkeys &&
+          current_user.passkey_credential_ids.any?,
+      email_code: email_code_confirmation_allowed?,
+      external_providers: Auth::SessionConfirmation.connected_external_providers(current_user),
+    }
+  end
+
+  def any_confirm_session_method?(methods)
+    methods[:password] || methods[:passkey] || methods[:email_code] ||
+      methods[:external_providers].present?
+  end
+
+  def second_factor_management_access(webauthn_supported: true)
+    if !current_user || current_user.anonymous? || current_user.is_impersonating || is_api? ||
+         is_user_api? || SiteSetting.enable_discourse_connect
+      return :denied
+    end
+
+    return :allowed if session_is_trusted?
+
+    if any_confirm_session_method?(confirm_session_methods(webauthn_supported:))
+      :confirmation_required
+    else
+      :external_login_required
+    end
+  end
+
+  def check_second_factor_management_session
+    raise Discourse::NotFound unless second_factor_management_enabled?
+
+    case second_factor_management_access
+    when :allowed
+      nil
+    when :external_login_required
+      render_json_error(
+        I18n.t("login.second_factor_external_login_required"),
+        status: :forbidden,
+        skip_error_prefix: true,
+        type: "second_factor_external_login_required",
+      )
+    else
+      raise Discourse::InvalidAccess
+    end
+  end
+
+  def second_factor_management_enabled?
+    !SiteSetting.enable_discourse_connect &&
+      (SiteSetting.enable_local_logins || SiteSetting.enforce_second_factor_on_external_auth)
   end
 
   def summary_cache_key(user)

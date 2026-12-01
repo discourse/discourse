@@ -206,24 +206,62 @@ en:
       user_deactivation_pending_review: "Review this user's pending approval before deactivating the account."
       user_not_found: "User not found"
       user_update_required: "Provide at least one profile field to update"
+    # %{tool} is the name of a tool the agent calls.
+    setup_guide_instructions: "When an administrator asks for help setting up or changing this community, call %{tool} first and follow it."
     oauth:
-      authorize_title: "Authorize MCP client"
-      client_request: "%{client_name} is requesting access to %{site_name}."
-      client_id: "Client ID"
-      redirect_uri: "Redirect URI"
+      # %{client_name} is the name of the app asking for access.
+      page_title: 'Authorize "%{client_name}" - %{site_name}'
+      authorize_title_html: 'Authorize "%{client_name}"'
+      logged_in_as: "Logged in as"
+      unverified_client: '"%{client_name}" registered itself when it connected, so its name isn''t verified. Only authorize it if you just asked an app to connect to this site.'
+      permissions_header_html: 'This will allow "%{client_name}" to:'
+      scope_sections:
+        member: "Use the site as you"
+        manage: "Manage the site"
+      withheld_permissions:
+        one: "%{count} requested permission won't be granted"
+        other: "%{count} requested permissions won't be granted"
+      withheld_explanation: "Your account can't give these permissions, so some of the app's features may not work."
+      acts_as_you: "The app acts as you, so it can only do what your account can do. Anything it reads through this connection is sent to it."
+      # %{host} is the website, or the address of an app on this device, that authorizing opens.
+      redirect_html: "Authorizing will redirect you to %{host}."
+      redirect_local_html: "Authorizing will redirect you to an app on this device (%{host})."
+      app_details: "App details"
+      client_id: "App ID"
+      redirect_url: "Redirect URL"
       resource: "MCP server"
-      requested_permission_count:
-        one: "%{client_name} requested %{count} permission."
-        other: "%{client_name} requested %{count} permissions."
-      eligible_permission_count:
-        one: "Your account is eligible for %{count}."
-        other: "Your account is eligible for %{count}."
-      granted_permissions:
-        one: "The following permission will be granted"
-        other: "The following permissions will be granted"
-      guardian_notice: "The client acts as your account and remains subject to your normal Discourse permissions."
-      deny: "Deny"
+      scope_ids: "Scopes"
       approve: "Authorize"
+      cancel: "Cancel"
+      disconnect_html: 'You can disconnect the app at any time from <a href="%{url}">MCP Apps</a> in your security preferences.'
+      # Each completes the sentence "This will allow "App" to:".
+      scopes:
+        mcp_profile_read: "See your username and profile"
+        mcp_profile_write: "Update your profile"
+        mcp_content_read: "Read and search topics, posts, and profiles, plus your notifications and bookmarks"
+        mcp_content_write: "Create and edit topics and posts, delete your posts, and upload files"
+        mcp_private_messages_read: "Read your personal messages"
+        mcp_private_messages_write: "Send personal messages and add people to them"
+        mcp_drafts_read: "Read your drafts"
+        mcp_drafts_write: "Save and delete your drafts"
+        mcp_groups_read: "See groups, their members, and membership requests"
+        mcp_groups_write: "Create, edit, and delete groups, and manage their members"
+        mcp_repository_read: "Read Discourse's source code and authoring guides"
+        mcp_site_settings_read: "See site settings"
+        mcp_site_settings_write: "Change site settings"
+        mcp_themes_read: "See themes and theme components"
+        mcp_themes_write: "Install, edit, and delete themes, including their code"
+        mcp_categories_read: "See category settings"
+        mcp_categories_write: "Create, edit, and delete categories"
+        mcp_tag_groups_read: "See tag groups"
+        mcp_tag_groups_write: "Create, edit, and delete tag groups"
+        mcp_users_read: "List and filter users, as staff see them"
+        mcp_users_write: "Create users, and activate, approve, or deactivate accounts"
+        mcp_moderation_read: "See the review queue and moderation history"
+        mcp_moderation_write: "Act on flagged posts, suspend or silence users, and close or pin topics"
+        mcp_reports_read: "See site reports"
+        mcp_webhooks_read: "See webhooks and their delivery history"
+        mcp_webhooks_write: "Create, edit, and delete webhooks, which send site data to other services"
     admin:
       site_enabled: "Enable the MCP server site setting"
       primitives_enabled: "Enable at least one primitive in Capabilities"
@@ -671,9 +709,7 @@ en:
       s3_bucket_reused: "You cannot use the same bucket for 's3_upload_bucket' and 's3_backup_bucket'. Choose a different bucket or use a different path for each bucket."
       secure_uploads_requirements: "S3 uploads must be enabled before enabling secure uploads."
       share_quote_facebook_requirements: "You must set a Facebook app id to enable quote sharing for Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "You cannot enforce 2FA if local logins are disabled."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "You cannot enforce 2FA if DiscourseConnect is enabled."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "You cannot disable local login if 2FA is enforced. Disable enforced 2FA before disabling local logins."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "You cannot enable S3 uploads because S3 uploads are already globally enabled, and enabling this site-level could cause critical issues with uploads"
       cors_origins_should_not_have_trailing_slash: "You should not add the trailing slash (/) to CORS origins."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "User agents must be at least 3 characters long to avoid accidentally rate-limiting legitimate users."
@@ -747,6 +783,7 @@ en:
     file_should_be_csv: "The uploaded file should be of csv format."
     max_rows: "First %{max_bulk_invites} invites has been sent. Try splitting the file in smaller parts."
     error: "There was an error uploading that file. Please try again later."
+    invalid_locale: "Language '%{language}' for '%{email}' was ignored because it is not allowed on this site."
 
   invite_link:
     email_taken: "This email is already in use. If you already have an account please log in or reset password."
@@ -780,6 +817,9 @@ en:
   authenticator_not_found: "Authentication method does not exist, or has been disabled."
   authenticator_no_connect: "This authentication provider does not allow connection to an existing forum account."
   invalid_api_credentials: "You are not permitted to view the requested resource. The API username or key is invalid."
+  remove_password_too_soon:
+    one: "You can remove your password %{count} minute after setting it."
+    other: "You can remove your password %{count} minutes after setting it."
   scoped_api_key_html_not_allowed: "API keys with scopes cannot be used to request HTML pages. Request the JSON format instead."
   provider_not_enabled: "You are not permitted to view the requested resource. The authentication provider is not enabled."
   provider_not_found: "You are not permitted to view the requested resource. The authentication provider does not exist."
@@ -1459,10 +1499,12 @@ en:
     missing_session: "We cannot detect if your account was created, please ensure you have cookies enabled."
     activated: "Sorry, this account has already been activated."
     email_change_not_allowed: "This account has been active before, so it can only be reactivated using its current email address."
+    email_change_not_allowed_after_invite: "This account has accepted an invitation, so it can only be activated using its current email address."
     admin_confirm:
-      title: "Confirm Admin Account"
+      title: "Confirm admin account"
       description: "Are you sure you want <b>%{target_username} (%{target_email})</b> to be an administrator?"
-      grant: "Grant Admin Access"
+      grant: "Grant admin access"
+      cancel: "Cancel"
       complete: "<b>%{target_username}</b> is now an administrator."
       back_to: "Return to %{title}"
   reviewable_score_types:
@@ -1614,7 +1656,7 @@ en:
     different_user_description: "You are currently logged in as a different user than the one we emailed. Please log out, or enter anonymous mode, and try again."
     not_found_description: "Sorry, we couldn't find that subscription. It's possible the link in your email is too old and has expired?"
     user_not_found_description: "Sorry, we couldn't find a user for this subscription. You are probably attempting to unsubscribe an account that no longer exists."
-    log_out: "Log Out"
+    log_out: "Log out"
     submit: "Save preferences"
     digest_frequency:
       title: "You are receiving summary emails %{frequency}"
@@ -1651,7 +1693,7 @@ en:
     otp_confirmation:
       confirm_title: Continue to %{site_name}
       logging_in_as: Logging in as %{username}
-      confirm_button: Finish Login
+      confirm_button: "Finish logging in"
     no_trust_level: "Sorry, you do not have the required trust level to access the user API"
     generic_error: "Sorry, we are unable to issue user API keys, this feature may be disabled by the site admin"
     scopes:
@@ -2234,7 +2276,7 @@ en:
     censored_words: "Words that will be automatically replaced with &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Auto-delete any hidden posts that stay hidden for more than 30 days."
     default_locale: "The default language of this Discourse instance. You can replace the text of system generated categories and topics at <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Customize / Text</a>."
-    allow_user_locale: "Allow users to choose their own language interface preference"
+    allowed_user_locales: "Interface languages users can choose. Leave empty to use the site default for everyone. The site default is always included. Saved language choices are kept and used again if the language is allowed later."
     set_locale_from_accept_language_header: "Set interface language for anonymous users from their web browser's language headers"
     set_locale_from_cookie: "Allows setting an anonymous user's locale via the 'locale' browser cookie"
     set_locale_from_param: "Allows setting an anonymous user's locale via the 'tl' URL param, e.g. ?tl=es"
@@ -2339,8 +2381,8 @@ en:
     email_subject: "Customizable subject format for standard emails. See <a href='https://meta.discourse.org/t/customizing-specific-system-email-templates/88323' target='_blank'>Customizing specific system email templates on Meta</a>."
     simple_email_subject: "When enabled, the email subject lines will be more concise, containing only the essential information. This makes it easier for users to quickly understand the purpose of the email at a glance."
     detailed_404: "Provides more details to users about why they can’t access a particular topic. Note: This is less secure because users will know if a URL links to a valid topic."
-    enforce_second_factor: "Require users to enable two-factor authentication (2FA) before they can access the Discourse UI. This setting does not affect API or 'DiscourseConnect provider' authentication. If {{setting:enforce_second_factor_on_external_auth}} is enabled, users will not be able to log in with external authentication providers after they set up 2FA."
-    enforce_second_factor_on_external_auth: "Require users to use two-factor authentication (2FA) at all times. When enabled, this will prevent users logging in with external authentication methods like social logins if they have 2FA enabled. When disabled, users will only need to confirm their 2FA when logging in with a username and password. Also see the {{setting:enforce_second_factor}} setting."
+    enforce_second_factor: "Require users to enable two-factor authentication (2FA) before they can access the Discourse UI. This setting does not affect API or 'DiscourseConnect provider' authentication. When {{setting:enforce_second_factor_on_external_auth}} is enabled, users who set up 2FA will also be prompted for it when logging in with external authentication providers."
+    enforce_second_factor_on_external_auth: "Require users to confirm two-factor authentication (2FA) when logging in with external authentication methods like social logins if they have 2FA enabled. When disabled, users will only need to confirm their 2FA when logging in with a username and password. Also see the {{setting:enforce_second_factor}} setting."
     force_https: "Force your site to use HTTPS only. WARNING: do NOT enable this until you verify HTTPS is fully set up and working absolutely everywhere! Did you check your CDN, all social logins, and any external logos / dependencies to make sure they are all HTTPS compatible, too?"
 
     summary_score_threshold: "The minimum score required for a post to be included in 'Summarize This Topic'"
@@ -2386,6 +2428,7 @@ en:
     notify_mods_when_user_silenced: "If a user is automatically silenced, send a message to all moderators."
     flag_sockpuppets: "If a new user replies to a topic from the same IP address as the user who started the topic, flag both of their posts as potential spam."
 
+    enable_ai_content_labelling_in_composer: "Allow members to label content in the composer, including quotes, details, and code blocks, as AI generated"
     traditional_markdown_linebreaks: "Use traditional linebreaks in Markdown, which require two trailing spaces for a linebreak."
     enable_markdown_typographer: "Use typography rules to improve readability of text: replace straight quotes ' with curly quotes ’, (tm) with symbol, -- with emdash –, etc"
     enable_markdown_linkify: "Automatically treat text that looks like a link as a link: www.example.com and https://example.com will be automatically linked"
@@ -3180,6 +3223,7 @@ en:
     mcp_cache_ttl_ms: "How long MCP clients may consider a cacheable response fresh, in milliseconds. Set to 0 to make responses immediately stale."
     mcp_oauth_client_id_metadata_policy: "Choose whether OAuth clients can register using Client ID Metadata Documents (CIMD). Admin-registered clients are always allowed. Users must still approve requested access."
     mcp_oauth_client_id_metadata_domains: "Hosts allowed to provide Client ID Metadata Documents when {{setting:mcp_oauth_client_id_metadata_policy}} is set to approved domains. Subdomains are not included unless listed separately."
+    mcp_oauth_dynamic_client_registration: "Let apps register themselves through OAuth dynamic client registration when they first connect. Some AI apps need this because they can't use a Client ID Metadata Document. An app that registers this way isn't verified, so the approval page says so. Only applies when {{setting:mcp_oauth_client_id_metadata_policy}} allows any domain."
     mcp_access_token_lifetime_minutes: "How long an MCP access token remains valid, in minutes."
     mcp_refresh_token_lifetime_days: "How long an MCP refresh token family remains valid, in days."
     mcp_authorization_code_lifetime_seconds: "How long a single-use MCP OAuth authorization code remains valid, in seconds."
@@ -3288,7 +3332,8 @@ en:
     enable_composer_redesign: "Enable the redesigned composer."
     enable_new_reordering_controls: "Use the shared reordering controls on list settings, admin lists, the user directory columns and sidebar links, giving each one the same drag handle, move menu and keyboard support."
     enable_main_outlet_grid_layout_change: "Place the composer inside the main layout grid so themes can position it in a grid column, and use a narrower sidebar."
-    review_queue_consistent_answers: "Frame every review queue question so \"Yes\" always means there is a problem, and label reviewed items \"Problem confirmed\" or \"No problem found\" for every type."
+    flaggable_user_profiles: "Let members flag profiles for moderator review and visitors report illegal content on public profiles when anonymous reporting is enabled."
+    review_queue_consistent_answers: 'Use “Approve” and “Deny” for signups, queued posts, and reviews of published posts. Flags and review history show whether a problem was found.'
     enable_composer_toolbar_customization: "Let members choose which buttons appear in their composer toolbar, from their interface preferences."
     prioritize_recently_used_tags: "When adding tags while creating or editing a topic, show the tags the member has recently used on their own topics at the top of the list, before the most popular tags of the forum."
     experimental_impersonation_time_limit_minutes: "How long before an impersonation session is automatically ended."
@@ -3400,7 +3445,7 @@ en:
       pop3_polling_authentication_failed: "POP3 authentication failed. Please verify your pop3 credentials."
       reply_by_email_address_is_empty: "You must set a 'reply by email address' before enabling reply by email."
       email_polling_disabled: "You must enable either manual, POP3 polling or have a custom mail poller enabled before enabling reply by email."
-      user_locale_not_enabled: "You must first enable 'allow user locale' before enabling this setting."
+      user_locale_not_enabled: "Select at least one language in {{setting:allowed_user_locales}} before enabling this setting."
       at_least_one_group_required: "You must specify at least one group for this setting."
       invalid_random_username_word_list: "This list must contain at least one word, and every word must be usable in a username on its own."
       invalid_regex: "Regex is invalid or not allowed."
@@ -3444,7 +3489,7 @@ en:
       uncategorized_category_missing: '''allow uncategorized topics'' cannot be enabled because the "Uncategorized" category no longer exists.'
       invalid_search_ranking_weights: "Value is invalid for search_ranking_weights site setting. Example: '{0.1,0.2,0.3,1.0}'. Note that maximum value for each weight is 1.0."
       content_localization_locale_limit: "The number of supported locales cannot exceed %{max}."
-      content_localization_language_switcher_requirements: "The language switcher requires {{setting:allow_user_locale}} to be enabled, and {{setting:content_localization_supported_locales}} to have at least one language. {{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|All required settings}}"
+      content_localization_language_switcher_requirements: "The language switcher requires at least one language in both {{setting:allowed_user_locales}} and {{setting:content_localization_supported_locales}}. {{settings:content_localization_language_switcher,allowed_user_locales,content_localization_supported_locales|All required settings}}"
       content_localization_crawler_param_requirements: "You must first enable 'set locale from param' before enabling this setting."
       mediaconvert_role_arn_required: "AWS IAM role ARN is required when using AWS MediaConvert for video conversion."
       mediaconvert_output_subdirectory_required: "MediaConvert output subdirectory is required."
@@ -3456,7 +3501,7 @@ en:
       about_page_extra_groups_initial_members: "expanded members"
       about_page_extra_groups_order: "sort order"
       about_page_extra_groups_show_description: "include description"
-      allow_user_locale: "let users choose their language"
+      allowed_user_locales: "let users choose their language"
       clean_up_inactive_users_after_days: "deactivated|inactive|unactivated"
       company_url: "website"
       content_localization_crawler_param: "let search engines index translations"
@@ -3489,6 +3534,7 @@ en:
 
   search:
     extreme_load_error: "Site is under extreme load, search is disabled, try again later"
+    keyword_search_timeout: "The search took too long. Try more specific keywords."
     within_post: "#%{post_number} by %{username}"
     types:
       category: "Categories"
@@ -3643,7 +3689,7 @@ en:
       exclude_locale: "Exclude topics originally written in a specific language"
 
   discourse_connect:
-    login_error: "Login Error"
+    login_error: "Login error"
     not_found: "Your account couldn't be found. Please contact the site's administrator."
     account_not_approved: "Your account is pending approval. You will receive an email notification when you are approved."
     unknown_error: "There is a problem with your account. Please contact the site's administrator."
@@ -3758,6 +3804,9 @@ en:
     auto_deleted_by_merge: "Automatically deleted by merge."
 
   login:
+    second_factor_external_login_required: "To confirm your identity before managing two-factor authentication, please log out and log in again."
+    confirm_session_external_failed: "Unable to confirm your identity. Please try again."
+    confirm_session_external_mismatch: "The %{provider} account you signed in with does not match your current account."
     invalid_second_factor_method: "The selected two-factor method is invalid."
     not_enabled_second_factor_method: "The selected two-factor method is not enabled for your account."
     security_key_description: "When you have your physical security key prepared press the Authenticate with Security Key button below."
@@ -3835,6 +3884,8 @@ en:
         description: "For additional security measures, you need to confirm your 2FA before %{username} is granted admin access."
       discourse_connect_provider:
         description: "%{hostname} has requested that you confirm your 2FA. You'll be redirected back to the site once you confirm your 2FA."
+      confirm_session:
+        description: "Confirm your two-factor authentication to verify your identity and continue."
   admin:
     email:
       sent_test: "sent!"
@@ -3939,6 +3990,16 @@ en:
       ## %{code}
 
       This code expires in %{minutes} minutes. If you didn't request it, you can safely ignore this email.
+
+  session_confirmation_code_mailer:
+    title: "Session confirmation code"
+    subject_template: "%{code} is your confirmation code"
+    text_body_template: |
+      Use this code to confirm your identity on %{site_name}:
+
+      ## %{code}
+
+      This code expires in %{minutes} minutes. If you didn't request this code, someone may have access to your account and you should change your password or review your security settings.
 
   invite_mailer:
     title: "Invite Mailer"
@@ -5638,6 +5699,7 @@ en:
     empty: "Sorry, but the file you provided is empty."
     failed: "Sorry, but your upload failed. Please try again."
     ico_as_avatar: "Sorry, ICO images cannot be used as avatars."
+    unsupported_avatar_format: "Sorry, this file format cannot be used as an avatar."
     png_to_jpg_conversion_failure_message: "An error happened when converting from PNG to JPG."
     optimize_failure_message: "An error occurred while optimizing the uploaded image."
     download_failure: "Downloading the file from the external provider failed."
@@ -5706,15 +5768,23 @@ en:
     light: "Light"
     dark: "Dark"
     neutral: "Neutral"
+    neutral_dark: "Neutral Dark"
     grey_amber: "Grey Amber"
+    grey_amber_light: "Grey Amber Light"
     shades_of_blue: "Shades of Blue"
+    shades_of_blue_dark: "Shades of Blue Dark"
     latte: "Latte"
+    latte_light: "Latte Light"
     summer: "Summer"
+    summer_dark: "Summer Dark"
     dark_rose: "Dark Rose"
+    rose: "Rose"
     wcag: "WCAG Light"
     wcag_theme_name: "WCAG Light"
     dracula: "Dracula"
     dracula_theme_name: "Dracula"
+    dracula_light: "Dracula Light"
+    dracula_light_theme_name: "Dracula Light"
     solarized_light: "Solarized Light"
     solarized_light_theme_name: "Solarized Light"
     solarized_dark: "Solarized Dark"
@@ -5724,11 +5794,17 @@ en:
     light_theme_name: "Light"
     dark_theme_name: "Dark"
     neutral_theme_name: "Neutral"
+    neutral_dark_theme_name: "Neutral Dark"
     grey_amber_theme_name: "Grey Amber"
+    grey_amber_light_theme_name: "Grey Amber Light"
     shades_of_blue_theme_name: "Shades of Blue"
+    shades_of_blue_dark_theme_name: "Shades of Blue Dark"
     latte_theme_name: "Latte"
+    latte_light_theme_name: "Latte Light"
     summer_theme_name: "Summer"
+    summer_dark_theme_name: "Summer Dark"
     dark_rose_theme_name: "Dark Rose"
+    rose_theme_name: "Rose"
     errors:
       cannot_edit_remote_copies: "Edits to remote copies of color palettes are not allowed."
 
@@ -6098,10 +6174,12 @@ en:
     badge_title_metadata: "%{display_name} badge on %{site_title}"
 
   admin_login:
+    title: "Admin login"
+    description: "Enter the email address of your admin account, and we'll email you a link to log in."
     acknowledgement: "If an admin account with the email address %{email} exists, you will receive an email with a link to log in."
-    email_input: "Admin Email"
-    submit_button: "Send Email"
-    safe_mode: "Safe Mode: disable all themes/plugins when logging in"
+    email_input: "Admin email"
+    submit_button: "Send email"
+    safe_mode: "Safe mode: disable all themes and plugins when logging in"
 
   performance_report:
     initial_post_raw: This topic includes daily performance reports for your site.
@@ -6203,7 +6281,7 @@ en:
     no_plugins: "Disable all client-side plugin customizations"
     deprecation_error_description: "To check for compatibility with upcoming Discourse updates, you can make Javascript deprecations raise an error:"
     deprecation_error_label: Make Javascript deprecations raise an error
-    enter: "Enter Safe Mode"
+    enter: "Enter safe mode"
     must_select: "You must select at least one option to enter safe mode."
   dev_mode:
     title: "Developer Mode"
@@ -6252,7 +6330,7 @@ en:
       dracula: "Dracula"
       grey_amber: "Grey Amber"
       latte: "Latte"
-      dark_rose: "Dark Rose"
+      dark_rose: "Rose"
   wizard:
     title: "Discourse Setup"
     step:
@@ -6420,6 +6498,8 @@ en:
     post_deleted_by_author_after_penalty: >-
       Post was deleted by the author after the user was penalized for it. Review the penalty without restoring the post.
     target_user_deleted: "Automatically ignored because the user account was deleted."
+    target_user_anonymized: "Automatically ignored because the user account was anonymized."
+    last_reporter_deleted: "Automatically ignored because the last member with a pending profile flag was deleted."
     priorities:
       low: "Low"
       medium: "Medium"
@@ -6465,12 +6545,24 @@ en:
     actions:
       answer_yes:
         title: "Yes"
-        delete_post_title: "Yes, delete post"
-        keep_post_deleted_title: "Yes, keep post deleted"
       answer_no:
         title: "No"
       agree:
         title: "Yes"
+      agree_profile_flag:
+        title: "Keep profile"
+        description: "Agree with the flag and keep the profile as it is."
+        complete: "Profile kept unchanged."
+      remove_profile_content:
+        title: "Remove profile content"
+        description: "Agree with the flag and remove public profile content, including the bio and avatar."
+        confirm: "Clear the current name, bio, location, website, profile header, user card background, and public profile fields, and reset the avatar to the default? This includes edits made after the report. The member keeps their username and title."
+        complete: "Profile content cleared."
+        note: "Removed public profile content."
+      dismiss_profile_flag:
+        title: "Dismiss flag"
+        description: "Disagree with the flag and dismiss the report."
+        complete: "Profile flag dismissed."
       agree_and_keep:
         title: "Keep post"
         description: "Agree with flag but keep this post unchanged."
@@ -6513,6 +6605,7 @@ en:
       delete_and_ignore_replies:
         title: "Delete post and replies, ignore flag"
         description: "Delete the post and all of its replies, then ignore the flag by removing it from the queue; if the first post, delete the topic as well"
+        confirm_title: "Delete post and replies, ignore flag?"
         confirm: "Are you sure you want to delete the replies to the post as well?"
         complete: "Post and replies deleted."
       delete_and_agree:
@@ -6522,6 +6615,7 @@ en:
       delete_and_agree_replies:
         title: "Delete post and replies"
         description: "Agree with flag and delete this post and all of its replies; if the first post, delete the topic as well."
+        confirm_title: "Delete post and replies?"
         confirm: "Are you sure you want to delete the replies to the post as well?"
         complete: "Post and replies deleted."
       disagree_and_restore:
@@ -6567,6 +6661,21 @@ en:
         title: "Yes"
         action_title: "Approve post"
         complete: "Post approved."
+      approve_topic:
+        title: "Approve topic"
+      deny_topic:
+        title: "Deny topic"
+      deny_post:
+        title: "Deny post"
+      deny_and_delete_post:
+        title: "Deny and delete post"
+        complete: "Post deleted."
+      deny_and_delete_topic:
+        title: "Deny and delete topic"
+        complete: "Topic deleted."
+      deny_and_keep_deleted:
+        title: "Deny and keep post deleted"
+        complete: "Post kept deleted."
       approve_post_closed:
         title: "Yes"
         confirm: "This topic is closed. Would you like to create the post anyway?"
@@ -6582,17 +6691,24 @@ en:
         complete: "Avatar removed."
       approve_user:
         title: "Yes"
+        action_title: "Approve account"
         complete: "User approved."
+      deny_account:
+        title: "Deny account"
+      approve_account_review:
+        complete: "Account review approved."
       reject_user:
         title: "No"
         delete:
           title: "Delete user"
           description: "Delete the user without blocking their email or IP address"
+          confirm_title: "Delete @%{username}?"
           confirm: "Are you sure you want to delete @%{username}?"
           complete: "User deleted."
         block:
           title: "Delete and block user"
           description: "Delete the user and block their email and IP address"
+          confirm_title: "Delete and block @%{username}?"
           confirm: "Are you sure you want to delete and block @%{username}?"
           complete: "User deleted and blocked."
       confirm_spam:
@@ -6625,9 +6741,14 @@ en:
         title: Scrub record
       approve_and_restore:
         title: "Yes"
+        action_title: "Approve and restore post"
         complete: "Post approved and restored."
+      approve_and_restore_topic:
+        action_title: "Approve and restore topic"
+        complete: "Topic approved and restored."
       approve_and_unhide:
         title: "Yes"
+        action_title: "Approve and unhide post"
         complete: "Post approved and unhidden"
       silence_user:
         title: "Silence user"

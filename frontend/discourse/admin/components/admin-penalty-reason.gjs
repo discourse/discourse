@@ -94,6 +94,8 @@ export default class AdminPenaltyReason extends Component {
       {{/if}}
     </div>
 
+    {{yield}}
+
     <div class="penalty-message-controls">
       <label>{{i18n
           (if

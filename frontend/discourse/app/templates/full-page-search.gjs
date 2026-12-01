@@ -217,11 +217,15 @@ export default <template>
             </div>
           </div>
         {{/if}}
-
-        <h2 aria-live="polite" class="result-count" id="search-result-count">
-          {{trustHTML @controller.resultCountLabel}}
-        </h2>
       {{/if}}
+
+      <div aria-live="polite">
+        {{#if (and @controller.hasResults (not @controller.searching))}}
+          <h2 class="result-count" id="search-result-count">
+            {{trustHTML @controller.resultCountLabel}}
+          </h2>
+        {{/if}}
+      </div>
 
       <PluginOutlet
         @connectorTagName="div"
