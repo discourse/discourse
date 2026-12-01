@@ -1,12 +1,11 @@
 import { settled } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function mapTracker(authorizedMap) {
   const state = { fetched: 0, lastBody: authorizedMap };
@@ -17,7 +16,9 @@ function mapTracker(authorizedMap) {
   return state;
 }
 
-acceptance("dfp-config service | anonymous", function () {
+acceptance("dfp-config service | anonymous", function (needs) {
+  needs.hooks.beforeEach(() => sinon.stub(Math, "random").returns(0));
+
   test("applies the public map immediately and never fetches", async function (assert) {
     const tracker = mapTracker({});
     const site = this.owner.lookup("service:site");
@@ -39,6 +40,7 @@ acceptance("dfp-config service | anonymous", function () {
 
 acceptance("dfp-config service | logged-in member", function (needs) {
   needs.user();
+  needs.hooks.beforeEach(() => sinon.stub(Math, "random").returns(0));
 
   test("with no private config, applies the public map and does not fetch", async function (assert) {
     const tracker = mapTracker({});
@@ -85,8 +87,6 @@ acceptance("dfp-config service | logged-in member", function (needs) {
       "the public subset is NOT applied on top of the member's existing map"
     );
 
-    // let the jittered fetch fire and settle (JITTER_MS is 3000)
-    await sleep(3200);
     await settled();
 
     assert.strictEqual(

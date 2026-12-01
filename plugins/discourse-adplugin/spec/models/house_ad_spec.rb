@@ -67,6 +67,10 @@ describe AdPlugin::HouseAd do
         AdPlugin::HouseAd.all_for_logged_in_users(Guardian.new(user)).map(&:id),
       ).to contain_exactly(logged_in_ad.id)
     end
+
+    it "refuses to return every creative when no viewer is given" do
+      expect { AdPlugin::HouseAd.all_for_logged_in_users(nil) }.to raise_error(ArgumentError)
+    end
   end
 
   describe "#save" do
@@ -166,10 +170,62 @@ describe AdPlugin::HouseAd do
       ad.destroy
       expect { AdPlugin::HouseAd.find(ad.id) }.to raise_error(ActiveRecord::RecordNotFound)
     end
+
+    it "publishes the removal only after the transaction commits" do
+      ad = described_class.create!(valid_attrs)
+      AdPlugin::HouseAdSetting.update("topic_list_top", ad.name)
+      channel = AdPlugin::HouseAdSetting::CHANGED_CHANNEL
+      position = MessageBus.last_id(channel)
+
+      messages =
+        MessageBus.track_publish(channel) do
+          described_class.transaction do
+            ad.destroy!
+            expect(MessageBus.last_id(channel)).to eq(position)
+          end
+        end
+
+      expect(messages.map(&:data)).to eq([{ refresh: true }])
+      expect(AdPlugin::HouseAdSetting.settings_and_ads(nil)[:creatives]).to be_empty
+    end
   end
 
   describe "#update" do
     let(:ad) { AdPlugin::HouseAd.create(valid_attrs) }
+
+    it "publishes the refresh only after the transaction commits" do
+      AdPlugin::HouseAdSetting.update("topic_list_top", ad.name)
+      channel = AdPlugin::HouseAdSetting::CHANGED_CHANNEL
+      position = MessageBus.last_id(channel)
+
+      messages =
+        MessageBus.track_publish(channel) do
+          described_class.transaction do
+            ad.update!(html: "<div>Updated offer</div>")
+            expect(MessageBus.last_id(channel)).to eq(position)
+          end
+        end
+
+      expect(messages.map(&:data)).to eq([{ refresh: true }])
+      expect(AdPlugin::HouseAdSetting.settings_and_ads(nil)[:creatives][ad.name][:html]).to eq(
+        "<div>Updated offer</div>",
+      )
+    end
+
+    it "does not publish a refresh for a rolled back update" do
+      AdPlugin::HouseAdSetting.update("topic_list_top", ad.name)
+
+      messages =
+        MessageBus.track_publish do
+          described_class.transaction(requires_new: true) do
+            ad.update!(html: "<div>Rolled back offer</div>")
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(messages).to be_empty
+      expect(ad.reload.html).to eq(valid_attrs[:html])
+    end
 
     it "updates existing record" do
       expect(

@@ -13,13 +13,22 @@ export default {
     const messageBus = container.lookup("service:message-bus");
     const currentUser = container.lookup("service:current-user");
 
-    const houseAdsChannel = currentUser
-      ? "/site/house-creatives/logged-in"
-      : "/site/house-creatives/anonymous";
-
-    messageBus.subscribe(houseAdsChannel, function (houseAdsSettings) {
-      Site.currentProp("house_creatives", houseAdsSettings);
-    });
+    // Anonymous viewers are pushed the set they would be served anyway, which is
+    // identical for all of them. A member's set depends on their groups and
+    // category access, so members get a ping and refetch their own.
+    if (currentUser) {
+      const houseCreatives = container.lookup("service:house-creatives-config");
+      messageBus.subscribe("/site/house-creatives/changed", function () {
+        houseCreatives.onSignal();
+      });
+    } else {
+      messageBus.subscribe(
+        "/site/house-creatives/anonymous",
+        function (houseCreatives) {
+          Site.currentProp("house_creatives", houseCreatives);
+        }
+      );
+    }
 
     const dfpConfig = container.lookup("service:dfp-config");
     messageBus.subscribe(

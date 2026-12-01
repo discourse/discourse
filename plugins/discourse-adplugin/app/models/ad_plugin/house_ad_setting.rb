@@ -12,6 +12,9 @@ module AdPlugin
       above_site_header: "",
     }
 
+    ANONYMOUS_CHANNEL = "/site/house-creatives/anonymous"
+    CHANGED_CHANNEL = "/site/house-creatives/changed"
+
     def self.all
       settings = DEFAULTS.dup
 
@@ -23,16 +26,26 @@ module AdPlugin
       settings
     end
 
-    def self.settings_and_ads(for_anons: true, scope: nil)
+    # scope is the viewer's Guardian; nil or an anonymous Guardian means the
+    # anonymous set, which is what a logged out visitor is served anyway.
+    def self.settings_and_ads(scope)
       settings = AdPlugin::HouseAdSetting.all
       ad_names = settings.values.map { |v| v.split("|") }.flatten.uniq
 
-      if for_anons
-        ads = AdPlugin::HouseAd.all_for_anons
-      else
-        ads = AdPlugin::HouseAd.all_for_logged_in_users(scope)
-      end
+      anonymous = scope.nil? || scope.anonymous?
+      secured_category_ids = anonymous ? nil : Category.secured(scope).pluck(:id)
+
+      ads =
+        if anonymous
+          AdPlugin::HouseAd.all_for_anons
+        else
+          AdPlugin::HouseAd.all_for_logged_in_users(
+            scope,
+            secured_category_ids: secured_category_ids,
+          )
+        end
       ads = ads.select { |ad| ad_names.include?(ad.name) }
+      category_ids = target_category_ids(ads, secured_category_ids)
 
       {
         settings:
@@ -43,16 +56,35 @@ module AdPlugin
             house_ads_frequency: SiteSetting.house_ads_frequency,
           ),
         creatives:
-          ads.inject({}) do |h, ad|
-            h[ad.name] = {
-              id: ad.id,
-              html: ad.html,
-              category_ids: ad.category_ids,
-              routes: ad.routes.pluck(:route_name),
-            }
-            h
+          ads.to_h do |ad|
+            [
+              ad.name,
+              {
+                id: ad.id,
+                html: ad.html,
+                category_ids: category_ids[ad.id] || [],
+                routes: ad.routes.map(&:route_name),
+              },
+            ]
           end,
       }
+    end
+
+    # Delivered whenever a viewer can see any one target category, so only the
+    # targets that viewer can open are named back to them.
+    def self.target_category_ids(ads, secured_category_ids)
+      return {} if ads.empty?
+
+      rows =
+        AdPlugin::HouseAd
+          .joins(:categories)
+          .where(id: ads.map(&:id))
+          .pluck("ad_plugin_house_ads.id", "ad_plugin_house_ads_categories.category_id")
+
+      by_ad = rows.group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+      return by_ad if secured_category_ids.nil?
+
+      by_ad.transform_values { |ids| ids & secured_category_ids }
     end
 
     def self.update(setting_name, value)
@@ -77,11 +109,18 @@ module AdPlugin
     end
 
     def self.publish_settings
-      MessageBus.publish("/site/house-creatives/anonymous", settings_and_ads(for_anons: true))
+      # The anonymous set is the same for every logged out visitor, so it is
+      # pushed and nobody on that channel has to ask for it.
+      MessageBus.publish(ANONYMOUS_CHANNEL, settings_and_ads(nil))
+
+      # Which creatives a member may see depends on their groups and category
+      # access, so the member channel carries only a ping and each member
+      # refetches their own set from AdPlugin::HouseCreativesController.
       MessageBus.publish(
-        "/site/house-creatives/logged-in",
-        settings_and_ads(for_anons: false),
+        CHANGED_CHANNEL,
+        { refresh: true },
         group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+        max_backlog_size: 1,
       )
     end
   end
