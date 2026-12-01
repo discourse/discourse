@@ -52,8 +52,11 @@ DiscourseAi::Agents::Agent.system_agents.each do |agent_class, id|
       if agent_class == DiscourseAi::Agents::ChatSummarizer
         summarizer_agent = AiAgent.find_by(id: SiteSetting.ai_summarization_agent)
         agent.allowed_group_ids =
-          summarizer_agent&.allowed_group_ids.presence ||
+          if summarizer_agent
+            summarizer_agent.allowed_group_ids
+          else
             from_setting("ai_custom_summarization_allowed_groups") || default_groups
+          end
       else
         setting_name = "ai_custom_summarization_allowed_groups"
         if agent_class == DiscourseAi::Agents::ShortSummarizer
