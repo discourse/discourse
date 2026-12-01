@@ -416,6 +416,47 @@ RSpec.describe DiscourseAi::Admin::AiFeaturesController do
       expect(automation_modules.map { |m| m["enabled_setting"] }).to all(be_nil)
     end
 
+    describe "inferred concepts" do
+      def concepts_module
+        get "/admin/plugins/discourse-ai/ai-features.json"
+        response.parsed_body["ai_features"].find { |m| m["module_name"] == "concepts" }
+      end
+
+      it "exposes inferred concepts and its configured decision model" do
+        SiteSetting.ai_embeddings_enabled = false
+        concepts = concepts_module
+
+        expect(concepts).to be_present
+        expect(concepts["features"].map { |f| f["name"] }).to eq(
+          %w[generate_concepts match_concepts deduplicate_concepts],
+        )
+        expect(concepts["enabled_setting"]).to eq(
+          "name" => "inferred_concepts_enabled",
+          "value" => false,
+          "can_enable" => false,
+        )
+
+        embedding = Fabricate(:embedding_definition)
+        decision_model = Fabricate(:decision_model)
+        SiteSetting.ai_embeddings_selected_model = embedding.id
+        SiteSetting.ai_embeddings_enabled = true
+        SiteSetting.inferred_concepts_match_decision_model = decision_model.id
+
+        concepts = concepts_module
+        features = concepts["features"].index_by { |f| f["name"] }
+
+        expect(concepts["enabled_setting"]).to eq(
+          "name" => "inferred_concepts_enabled",
+          "value" => false,
+          "can_enable" => true,
+        )
+        expect(features["match_concepts"]["decision_model"]).to eq(
+          "id" => decision_model.id,
+          "display_name" => decision_model.display_name,
+        )
+      end
+    end
+
     it "reflects changes to the spam detector agent's default language model" do
       hosted_model = Fabricate(:seeded_model)
       agent_id = DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::SpamDetector]

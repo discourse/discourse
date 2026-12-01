@@ -115,10 +115,10 @@ module("Unit | Lib | ai-feature-setting-groups", function () {
     assert.strictEqual(groups.length, 2, "discord should have 2 groups");
   });
 
-  test("returns correct groups for inference", function (assert) {
-    const groups = getSettingGroupsForFeature("inference");
+  test("returns correct groups for concepts", function (assert) {
+    const groups = getSettingGroupsForFeature("concepts");
 
-    assert.strictEqual(groups.length, 5, "inference should have 5 groups");
+    assert.strictEqual(groups.length, 5, "concepts should have 5 groups");
     assert.deepEqual(
       groups.map((group) => group.key),
       [

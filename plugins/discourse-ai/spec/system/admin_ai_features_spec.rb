@@ -239,6 +239,42 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_no_feature_groups("emotion")
   end
 
+  it "surfaces inferred concepts, hides groups, and opens its settings" do
+    embedding = Fabricate(:embedding_definition)
+    decision_model = Fabricate(:decision_model)
+    SiteSetting.ai_embeddings_selected_model = embedding.id
+    SiteSetting.ai_embeddings_enabled = true
+    SiteSetting.inferred_concepts_enabled = true
+    SiteSetting.inferred_concepts_match_decision_model = decision_model.id
+
+    ai_features_page.visit
+    ai_features_page.toggle_enabled
+    ai_features_page.expand_module("concepts")
+
+    expect(ai_features_page).to have_feature(
+      "generate_concepts",
+      I18n.t("js.discourse_ai.features.concepts.generate_concepts"),
+    )
+    expect(ai_features_page).to have_feature(
+      "match_concepts",
+      I18n.t("js.discourse_ai.features.concepts.match_concepts"),
+    )
+    expect(ai_features_page).to have_feature(
+      "deduplicate_concepts",
+      I18n.t("js.discourse_ai.features.concepts.deduplicate_concepts"),
+    )
+    expect(ai_features_page).to have_feature_decision_model("match_concepts", decision_model)
+    expect(ai_features_page).to have_no_feature_groups("generate_concepts")
+    expect(ai_features_page).to have_no_feature_groups("match_concepts")
+    expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")
+
+    ai_features_page.click_edit_module("concepts")
+    expect(page).to have_current_path(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::CONCEPTS_ID}/edit",
+    )
+    expect(page).to have_css(".ai-feature-editor")
+  end
+
   it "lets admins switch sentiment backends before saving and retain their selections" do
     decision_model = Fabricate(:decision_model)
     SiteSetting.ai_sentiment_sentiment_decision_model = decision_model.id
