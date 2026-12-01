@@ -130,6 +130,93 @@ RSpec.describe DiscourseEvents::EventsController do
       )
     end
 
+    it "includes a final recurring occurrence spanning New Year in both paging directions" do
+      event =
+        Fabricate(
+          :event,
+          original_starts_at: Time.utc(2025, 12, 22, 20),
+          original_ends_at: Time.utc(2025, 12, 27, 20),
+          recurrence: "every_week",
+          recurrence_until: Time.utc(2025, 12, 29, 21),
+        )
+
+      overnight =
+        Fabricate(
+          :event,
+          original_starts_at: Time.utc(2025, 12, 30, 23, 30),
+          original_ends_at: nil,
+          recurrence: "every_day",
+          recurrence_until: Time.utc(2025, 12, 31, 23, 45),
+        )
+
+      { "later" => "2026-01-01", "earlier" => "2026-01-10" }.each do |direction, anchor|
+        get "/discourse-post-event/events/agenda.json",
+            params: {
+              after: "2026-01-01",
+              before: "2027-01-01",
+              anchor:,
+              direction:,
+              timezone: "UTC",
+            }
+
+        expect(response.status).to eq(200)
+        expect(
+          response.parsed_body["events"].to_h { |item| [item["id"], item["occurrences"]] },
+        ).to eq(
+          event.id => [
+            { "starts_at" => "2025-12-29T20:00:00.000Z", "ends_at" => "2026-01-03T20:00:00.000Z" },
+          ],
+          overnight.id => [
+            { "starts_at" => "2025-12-31T23:30:00.000Z", "ends_at" => "2026-01-01T00:30:00.000Z" },
+          ],
+        )
+      end
+    end
+
+    it "uses the effective end of the first recurrence at the year boundary" do
+      user = Fabricate(:user)
+      ends_at = Time.utc(2026, 1, 1)
+      events =
+        [ends_at - 1.hour, ends_at - 30.minutes].map do |starts_at|
+          event =
+            Fabricate(
+              :event,
+              original_starts_at: starts_at,
+              original_ends_at: nil,
+              recurrence: "every_week",
+              recurrence_until: starts_at.end_of_day,
+            )
+          event.create_invitees(
+            [
+              {
+                user_id: user.id,
+                status: DiscourseEvents::Events::Invitee.statuses[:going],
+                recurring: false,
+              },
+            ],
+          )
+          event
+        end
+      sign_in(user)
+
+      [nil, user.username].each do |attending_user|
+        get "/discourse-post-event/events/agenda.json",
+            params: {
+              after: "2026-01-01",
+              before: "2027-01-01",
+              attending_user:,
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["events"]).to contain_exactly(
+          a_hash_including(
+            "id" => events.last.id,
+            "occurrences" => [{ "starts_at" => "2025-12-31T23:30:00.000Z", "ends_at" => nil }],
+          ),
+        )
+      end
+    end
+
     it "keeps floating final occurrences across the extreme timezone offsets" do
       events =
         %w[Pacific/Kiritimati Etc/GMT+12].map do |timezone|

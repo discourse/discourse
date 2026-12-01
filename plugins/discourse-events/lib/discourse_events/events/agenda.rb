@@ -41,10 +41,7 @@ module DiscourseEvents
         # Floating and all-day dates can lie outside the viewer's UTC year boundaries.
         @events =
           Finder
-            .search(
-              user,
-              params.merge(after: @after - 2.days, before: @before + 2.days, include_ongoing: true),
-            )
+            .search(user, params.merge(after: nil, before: @before + 2.days))
             .limit(nil)
             .reorder(nil)
       end
@@ -136,10 +133,14 @@ module DiscourseEvents
         ends =
           "CASE WHEN recurrence IS NULL THEN original_ends_at ELSE COALESCE(latest_event_dates.ends_at, original_ends_at) END"
         sort_time = display_sql(starts)
-        end_time = display_sql(ends)
+        implicit_end =
+          "CASE WHEN recurrence IS NOT NULL AND NOT all_day THEN (#{starts}) + INTERVAL '#{Event::DEFAULT_DURATION_SECONDS} seconds' END"
+        end_time = display_sql("COALESCE(#{ends}, #{implicit_end})")
+        overlaps_start =
+          "CASE WHEN recurrence IS NULL OR all_day THEN #{end_time} >= :after ELSE #{end_time} > :after END"
         scope =
-          scope.where(
-            "#{sort_time} < :before AND (#{sort_time} >= :after OR (recurrence IS NULL AND #{end_time} >= :after))",
+          scope.where("COALESCE(#{ends}, #{starts}) >= ?", @after - 2.days).where(
+            "#{sort_time} < :before AND (#{sort_time} >= :after OR #{overlaps_start})",
             after: @after_time,
             before: @before_time,
           )
@@ -185,25 +186,22 @@ module DiscourseEvents
       def recurring_scope
         scope = @events.where.not(recurrence: nil)
         bound = @cursor_time || @anchor
-        if later?
-          # Keep ongoing occurrences and allow for floating dates and implicit end times.
+        # A series can end before the window while its final occurrence is still ongoing.
+        scope =
           scope.where(
             "recurrence_until IS NULL OR GREATEST(recurrence_until, original_starts_at) + COALESCE(original_ends_at - original_starts_at, INTERVAL '0') + INTERVAL '2 days' >= ?",
-            bound,
+            later? ? bound : @after,
           )
-        else
-          scope.where("original_starts_at <= ?", bound + 2.days)
-        end
+        later? ? scope : scope.where("original_starts_at <= ?", bound + 2.days)
       end
 
       def recurring_occurrences(event)
         Enumerator.new do |output|
-          after = instant(event, @after_time)
+          duration = event.original_ends_at ? event.original_ends_at - event.original_starts_at : 0
+          after = instant(event, @after_time) - duration - 1.day
           before = instant(event, @before_time)
           bound = instant(event, @cursor_time || @anchor_time)
           if later?
-            duration =
-              event.original_ends_at ? event.original_ends_at - event.original_starts_at : 0
             # Civil cursors can fall in a DST gap or repeated hour.
             from = [after, (@cursor_time ? bound : bound - duration) - 1.day].max
             event.each_recurring_occurrence(after: from, before: before) do |date|
@@ -228,6 +226,11 @@ module DiscourseEvents
       end
 
       def eligible?(item)
+        if item[:sort_time] < @after_time
+          ending = item[:end_time] || item[:sort_time]
+          ending += 1.day if item[:event].all_day
+          return false if ending <= @after_time
+        end
         upcoming =
           item[:sort_time] >= @anchor_time || (item[:end_time] && item[:end_time] >= @anchor_time)
         return false if later? ? !upcoming : upcoming
@@ -237,12 +240,16 @@ module DiscourseEvents
       end
 
       def occurrence(event, starts_at, ends_at)
+        effective_end = ends_at
+        if !effective_end && event.recurring? && !event.all_day
+          effective_end = starts_at + Event::DEFAULT_DURATION_SECONDS
+        end
         {
           event:,
           starts_at:,
           ends_at:,
           sort_time: display_time(event, starts_at),
-          end_time: display_time(event, ends_at),
+          end_time: display_time(event, effective_end),
         }
       end
 

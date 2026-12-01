@@ -104,6 +104,10 @@
 }
 
 .upcoming-events-agenda {
+  &:not(.has-loaded) .fc-view-harness {
+    display: none;
+  }
+
   &__pagination {
     display: flex;
     justify-content: center;

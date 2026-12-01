@@ -1,6 +1,7 @@
-import { click, find, render } from "@ember/test-helpers";
+import { click, find, render, rerender, waitUntil } from "@ember/test-helpers";
 import moment from "moment";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -102,6 +103,116 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     assert
       .dom(".fc-toolbar-title")
       .hasText("2027", "preserves the year heading");
+  });
+
+  test("shows the empty state only after the first page returns", async function (assert) {
+    let pendingRequest;
+    pretender.get(
+      "/discourse-post-event/events/agenda",
+      (request) => {
+        pendingRequest = request;
+        return response({ events: [], has_earlier: false, has_later: false });
+      },
+      true
+    );
+    const rendering = render(
+      <template>
+        <UpcomingEventsCalendar
+          @initialView="year"
+          @updateRouteOnDatesChange={{false}}
+        />
+      </template>
+    );
+    await waitUntil(() => pendingRequest);
+    await rerender();
+
+    assert
+      .dom(".upcoming-events-agenda [role=status]")
+      .isVisible("indicates that the first page is loading");
+    assert
+      .dom(".fc-list-empty")
+      .isNotVisible("waits for the response before declaring the year empty");
+
+    pretender.resolve(pendingRequest);
+    await rendering;
+
+    assert
+      .dom(".upcoming-events-agenda [role=status]")
+      .doesNotExist("clears the loading indicator");
+    assert
+      .dom(".fc-list-empty")
+      .isVisible("shows the calendar's empty state for an empty response");
+  });
+
+  test("preserves scrolling while earlier events are loading", async function (assert) {
+    const url = "/discourse-post-event/events/agenda";
+    pretender.get(url, () =>
+      response({
+        events: [event(1, "2026-05-10T12:00:00Z")],
+        has_earlier: true,
+        has_later: false,
+      })
+    );
+    await render(
+      <template>
+        <div
+          class="scrollport"
+          style="height: 80px; overflow: auto; overflow-anchor: none"
+        >
+          <UpcomingEventsCalendar
+            @initialDate="2026-05-10"
+            @initialView="year"
+            @updateRouteOnDatesChange={{false}}
+          />
+        </div>
+      </template>
+    );
+
+    const scrollBy = sinon.stub(window, "scrollBy");
+    let pendingRequest;
+    pretender.get(
+      url,
+      (request) => {
+        pendingRequest = request;
+        return response({
+          events: [event(2, "2026-05-09T12:00:00Z")],
+          has_earlier: true,
+          has_later: false,
+        });
+      },
+      true
+    );
+    const clicking = click(".upcoming-events-agenda__earlier");
+    await waitUntil(() => pendingRequest);
+    const scrollport = find(".scrollport");
+    scrollport.scrollTop = 40;
+    assert.strictEqual(scrollport.scrollTop, 40, "scrolls during the request");
+    const day = `.fc-list-day[data-date="${find(".fc-list-day").dataset.date}"]`;
+    const top = find(day).getBoundingClientRect().top;
+    pretender.resolve(pendingRequest);
+    await clicking;
+    await new Promise(requestAnimationFrame);
+    const insertedHeight = find(day).getBoundingClientRect().top - top;
+
+    assert.true(
+      insertedHeight > 0,
+      "earlier events move the original day down"
+    );
+    assert.true(
+      scrollBy.calledOnceWithExactly(0, insertedHeight),
+      "compensates only for the new rows"
+    );
+
+    scrollBy.resetHistory();
+    pretender.get(url, () =>
+      response({ events: [], has_earlier: false, has_later: false })
+    );
+    await click(".upcoming-events-agenda__earlier");
+    await new Promise(requestAnimationFrame);
+    assert.false(
+      scrollBy.called,
+      "an empty page leaves the scroll position alone"
+    );
   });
 
   test("starts today and loads each direction only on demand", async function (assert) {

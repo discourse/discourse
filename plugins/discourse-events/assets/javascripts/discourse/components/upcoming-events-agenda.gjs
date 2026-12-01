@@ -30,6 +30,7 @@ export default class UpcomingEventsAgenda extends Component {
   @tracked error = null;
   @tracked hasEarlier = false;
   @tracked hasLater = false;
+  @tracked hasLoaded = false;
   @tracked loading = null;
 
   #anchor;
@@ -86,6 +87,7 @@ export default class UpcomingEventsAgenda extends Component {
     this.events = [];
     this.hasEarlier = false;
     this.hasLater = false;
+    this.hasLoaded = false;
     this.#load("later", true);
   }
 
@@ -115,9 +117,6 @@ export default class UpcomingEventsAgenda extends Component {
     this.#busy = true;
     const generation = this.#generation;
     const cursor = this.#cursors[direction];
-    const firstDay = this.#calendar?.el.querySelector(".fc-list-day");
-    const anchorDate = firstDay?.dataset.date;
-    const previousTop = firstDay?.getBoundingClientRect().top;
     const region = this.#calendar.el.closest(".upcoming-events-agenda");
     const hadFocus =
       region.contains(document.activeElement) &&
@@ -161,7 +160,14 @@ export default class UpcomingEventsAgenda extends Component {
         }
       }
       const added = events.size - this.events.length;
+      const firstDay =
+        direction === "earlier" && added > 0
+          ? this.#calendar.el.querySelector(".fc-list-day")
+          : null;
+      const anchorDate = firstDay?.dataset.date;
+      const previousTop = firstDay?.getBoundingClientRect().top;
       this.events = [...events.values()];
+      this.hasLoaded = true;
       if (!initial) {
         const key = added ? "loaded" : "no_more";
         this.a11y.announce(
@@ -180,7 +186,7 @@ export default class UpcomingEventsAgenda extends Component {
         this.hasLater = result.has_later;
       }
 
-      if (direction === "earlier" && anchorDate) {
+      if (anchorDate) {
         requestAnimationFrame(() => {
           if (generation === this.#generation) {
             const anchor = this.#calendar?.el.querySelector(
@@ -224,7 +230,7 @@ export default class UpcomingEventsAgenda extends Component {
   <template>
     <div
       aria-label={{i18n "discourse_post_event.upcoming_events.title"}}
-      class="upcoming-events-agenda"
+      class="upcoming-events-agenda {{if this.hasLoaded 'has-loaded'}}"
       role="region"
       tabindex="-1"
       ...attributes
@@ -243,6 +249,9 @@ export default class UpcomingEventsAgenda extends Component {
         @rightHeaderToolbar={{@rightHeaderToolbar}}
       >
         <:beforeEvents>
+          {{#unless (or this.hasLoaded this.error)}}
+            <p role="status">{{i18n "loading"}}</p>
+          {{/unless}}
           {{#if (and this.error (not this.hasLaterError))}}
             <PageError @message={{this.error}} @retry={{this.retry}} />
           {{/if}}
