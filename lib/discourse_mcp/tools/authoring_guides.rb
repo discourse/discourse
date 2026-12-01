@@ -88,20 +88,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[path],
-          path: {
-            type: "string",
-            minLength: 1,
-            maxLength: 1000,
-          },
-          start_line: {
-            type: "integer",
-            minimum: 1,
-          },
-          max_lines: {
-            type: "integer",
-            minimum: 1,
-            maximum: 400,
-          },
+          path: SchemaDefinition.string(min_length: 1, max_length: 1000),
+          start_line: SchemaDefinition.integer(minimum: 1),
+          max_lines: SchemaDefinition.integer(minimum: 1, maximum: 400),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

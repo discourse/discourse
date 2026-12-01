@@ -181,39 +181,18 @@ module DiscourseMcp
           required: [],
           categories: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 200,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 200),
             maxItems: 50,
           },
-          plugin: {
-            type: "string",
-            minLength: 1,
-            maxLength: 200,
-          },
+          plugin: SchemaDefinition.string(min_length: 1, max_length: 200),
           names: {
             type: "array",
-            items: {
-              type: "string",
-              pattern: "^[a-z0-9_]+$",
-              maxLength: 200,
-            },
+            items: SchemaDefinition.string(pattern: "^[a-z0-9_]+$", max_length: 200),
             maxItems: 100,
           },
           overridden_only: SchemaDefinition::BOOLEAN,
-          offset: {
-            type: "integer",
-            minimum: 0,
-            default: 0,
-          },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 500,
-            default: 100,
-          },
+          offset: SchemaDefinition.integer(minimum: 0, default: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 500, default: 100),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -256,13 +235,13 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::SITE_SETTINGS_WRITE].freeze
       SETTING_VALUE_SCHEMA = {
         oneOf: [
-          { type: "string", maxLength: 20_000 },
+          SchemaDefinition.string(max_length: 20_000),
           { type: "number" },
           SchemaDefinition::BOOLEAN,
           {
             type: "array",
             items: {
-              oneOf: [{ type: "string", maxLength: 2_000 }, { type: "number" }],
+              oneOf: [SchemaDefinition.string(max_length: 2_000), { type: "number" }],
             },
             maxItems: 200,
           },
@@ -272,15 +251,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[setting operation expected_current_value confirm_change],
-          setting: {
-            type: "string",
-            pattern: "^[a-z0-9_]+$",
-            maxLength: 200,
-          },
-          operation: {
-            type: "string",
-            enum: %w[set reset_to_default],
-          },
+          setting: SchemaDefinition.string(pattern: "^[a-z0-9_]+$", max_length: 200),
+          operation: SchemaDefinition.string(enum: %w[set reset_to_default]),
           value: SETTING_VALUE_SCHEMA,
           expected_current_value: SETTING_VALUE_SCHEMA,
           confirm_change: {

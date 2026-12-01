@@ -16,6 +16,16 @@ module DiscourseMcp
 
     module_function
 
+    def string(min_length: nil, max_length: nil, format: nil, nullable: false, **keywords)
+      schema = nullable ? STRING_OR_NULL : STRING
+      schema.merge({ minLength: min_length, maxLength: max_length, format: }.compact, keywords)
+    end
+
+    def integer(minimum: nil, maximum: nil, nullable: false, **keywords)
+      schema = nullable ? INTEGER_OR_NULL : INTEGER
+      schema.merge({ minimum:, maximum: }.compact, keywords)
+    end
+
     def object(optional: [], required: nil, **properties)
       {
         type: "object",

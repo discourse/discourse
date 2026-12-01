@@ -218,70 +218,20 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          offset: {
-            type: "integer",
-            minimum: 0,
-            default: 0,
-          },
-          status: {
-            type: "string",
-            enum: ModerationSupport::STATUSES,
-            default: "pending",
-          },
-          type: {
-            type: "string",
-            minLength: 1,
-            maxLength: 200,
-          },
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          category_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          priority: {
-            type: "string",
-            enum: %w[low medium high],
-          },
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          reviewed_by: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          claimed_by: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          flagged_by: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          from_date: {
-            type: "string",
-            format: "date-time",
-          },
-          to_date: {
-            type: "string",
-            format: "date-time",
-          },
-          sort_order: {
-            type: "string",
-            enum: %w[score score_asc created_at created_at_asc],
-          },
-          score_type: {
-            type: "string",
-            minLength: 1,
-            maxLength: 200,
-          },
+          offset: SchemaDefinition.integer(minimum: 0, default: 0),
+          status: SchemaDefinition.string(enum: ModerationSupport::STATUSES, default: "pending"),
+          type: SchemaDefinition.string(min_length: 1, max_length: 200),
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          category_id: SchemaDefinition.integer(minimum: 1),
+          priority: SchemaDefinition.string(enum: %w[low medium high]),
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          reviewed_by: SchemaDefinition.string(min_length: 1, max_length: 60),
+          claimed_by: SchemaDefinition.string(min_length: 1, max_length: 60),
+          flagged_by: SchemaDefinition.string(min_length: 1, max_length: 60),
+          from_date: SchemaDefinition.string(format: "date-time"),
+          to_date: SchemaDefinition.string(format: "date-time"),
+          sort_order: SchemaDefinition.string(enum: %w[score score_asc created_at created_at_asc]),
+          score_type: SchemaDefinition.string(min_length: 1, max_length: 200),
         )
       OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
@@ -321,17 +271,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          offset: {
-            type: "integer",
-            minimum: 0,
-            default: 0,
-          },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 100,
-            default: 100,
-          },
+          offset: SchemaDefinition.integer(minimum: 0, default: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100, default: 100),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -409,10 +350,7 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[reviewable_id],
-          reviewable_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          reviewable_id: SchemaDefinition.integer(minimum: 1),
           include_explanation: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA = SchemaDefinition::OBJECT
@@ -441,7 +379,7 @@ module DiscourseMcp
     class GetUserModerationSummary
       REQUIRED_SCOPES = [Scopes::MODERATION_READ].freeze
       INPUT_SCHEMA =
-        SchemaDefinition.object(username: { type: "string", minLength: 1, maxLength: 60 })
+        SchemaDefinition.object(username: SchemaDefinition.string(min_length: 1, max_length: 60))
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           username: SchemaDefinition::STRING,
@@ -477,12 +415,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[post_id],
-          post_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          post_id: SchemaDefinition.integer(minimum: 1),
           revision: {
-            oneOf: [{ const: "latest" }, { type: "integer", minimum: 2 }],
+            oneOf: [{ const: "latest" }, SchemaDefinition.integer(minimum: 2)],
             default: "latest",
           },
         )
@@ -521,19 +456,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[reviewable_id action_id confirm],
-          reviewable_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          action_id: {
-            type: "string",
-            minLength: 1,
-            maxLength: 200,
-          },
-          expected_version: {
-            type: "integer",
-            minimum: 0,
-          },
+          reviewable_id: SchemaDefinition.integer(minimum: 1),
+          action_id: SchemaDefinition.string(min_length: 1, max_length: 200),
+          expected_version: SchemaDefinition.integer(minimum: 0),
           additional_fields: {
             type: "object",
             maxProperties: 20,
@@ -542,9 +467,9 @@ module DiscourseMcp
             },
             additionalProperties: {
               oneOf: [
-                { type: "string", maxLength: 2_000 },
+                SchemaDefinition.string(max_length: 2_000),
                 SchemaDefinition::BOOLEAN,
-                SchemaDefinition::INTEGER,
+                SchemaDefinition.integer,
                 { type: "number" },
               ],
             },

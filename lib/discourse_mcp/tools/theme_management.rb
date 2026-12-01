@@ -9,10 +9,11 @@ module DiscourseMcp
       MAX_FILE_BYTES = 20 * 1024 * 1024
       MAX_ENCODED_BYTES = ((MAX_FILE_BYTES + 2) / 3) * 4
 
-      ID_SCHEMA = { type: "integer", minimum: 1 }.freeze
-      NAME_SCHEMA = { type: "string", minLength: 1, maxLength: 255 }.freeze
+      ID_SCHEMA = SchemaDefinition.integer(minimum: 1).freeze
+      NAME_SCHEMA = SchemaDefinition.string(min_length: 1, max_length: 255).freeze
       FILENAME_SCHEMA = NAME_SCHEMA.merge(not: { pattern: '[/\\\\\u0000\r\n]' }).freeze
-      ENCODED_FILE_SCHEMA = { type: "string", minLength: 1, maxLength: MAX_ENCODED_BYTES }.freeze
+      ENCODED_FILE_SCHEMA =
+        SchemaDefinition.string(min_length: 1, max_length: MAX_ENCODED_BYTES).freeze
 
       module_function
 
@@ -67,15 +68,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 100,
-          },
-          offset: {
-            type: "integer",
-            minimum: 0,
-          },
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100),
+          offset: SchemaDefinition.integer(minimum: 0),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -130,11 +124,7 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[confirm_external_code],
-          remote_url: {
-            type: "string",
-            minLength: 1,
-            maxLength: 10_000,
-          },
+          remote_url: SchemaDefinition.string(min_length: 1, max_length: 10_000),
           branch: ThemeManagementSupport::NAME_SCHEMA,
           archive_data: ThemeManagementSupport::ENCODED_FILE_SCHEMA,
           filename: ThemeManagementSupport::FILENAME_SCHEMA,
@@ -144,10 +134,7 @@ module DiscourseMcp
           confirm_external_code: SchemaDefinition::BOOLEAN,
           run_migrations: SchemaDefinition::BOOLEAN,
           confirm_run_migrations: SchemaDefinition::BOOLEAN,
-          components: {
-            type: "string",
-            enum: %w[none merge sync],
-          },
+          components: SchemaDefinition.string(enum: %w[none merge sync]),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -233,15 +220,8 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: %w[theme_id action],
           theme_id: ThemeManagementSupport::ID_SCHEMA,
-          action: {
-            type: "string",
-            enum: %w[check update],
-          },
-          expected_remote_url: {
-            type: "string",
-            minLength: 1,
-            maxLength: 10_000,
-          },
+          action: SchemaDefinition.string(enum: %w[check update]),
+          expected_remote_url: SchemaDefinition.string(min_length: 1, max_length: 10_000),
           confirm_external_code: SchemaDefinition::BOOLEAN,
           confirm_run_migrations: SchemaDefinition::BOOLEAN,
         )
@@ -320,15 +300,12 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[theme_id name operation],
-          theme_id: SchemaDefinition::INTEGER,
+          theme_id: SchemaDefinition.integer,
           name: ThemeManagementSupport::NAME_SCHEMA,
-          operation: {
-            type: "string",
-            enum: %w[set revert],
-          },
+          operation: SchemaDefinition.string(enum: %w[set revert]),
           value: {
             anyOf: [
-              { type: "string", maxLength: 500_000 },
+              SchemaDefinition.string(max_length: 500_000),
               { type: "number" },
               SchemaDefinition::BOOLEAN,
               { type: "array", maxItems: 100, items: { type: "object", maxProperties: 100 } },
@@ -387,13 +364,9 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
-          theme_id: SchemaDefinition::INTEGER,
+          theme_id: SchemaDefinition.integer,
           expected_name: ThemeManagementSupport::NAME_SCHEMA,
-          locale: {
-            type: "string",
-            minLength: 1,
-            maxLength: 20,
-          },
+          locale: SchemaDefinition.string(min_length: 1, max_length: 20),
           translations: {
             type: "object",
             minProperties: 1,
@@ -401,10 +374,7 @@ module DiscourseMcp
             propertyNames: {
               maxLength: 255,
             },
-            additionalProperties: {
-              type: "string",
-              maxLength: 10_000,
-            },
+            additionalProperties: SchemaDefinition.string(max_length: 10_000),
           },
         )
       OUTPUT_SCHEMA =

@@ -41,20 +41,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          query: {
-            type: "string",
-            enum: QUERIES,
-            default: "active",
-          },
-          filter: {
-            type: "string",
-            minLength: 1,
-            maxLength: 500,
-          },
-          order: {
-            type: "string",
-            enum: ORDERS,
-          },
+          query: SchemaDefinition.string(enum: QUERIES, default: "active"),
+          filter: SchemaDefinition.string(min_length: 1, max_length: 500),
+          order: SchemaDefinition.string(enum: ORDERS),
           ascending: {
             type: "boolean",
             default: false,
@@ -63,17 +52,8 @@ module DiscourseMcp
             type: "boolean",
             default: false,
           },
-          page: {
-            type: "integer",
-            minimum: 0,
-            default: 0,
-          },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 100,
-            default: 100,
-          },
+          page: SchemaDefinition.integer(minimum: 0, default: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100, default: 100),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -149,38 +129,23 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[username email name password],
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          email: {
-            type: "string",
-            format: "email",
-            maxLength: 508,
-          },
-          name: {
-            type: "string",
-            minLength: 1,
-            maxLength: 255,
-          },
-          password: {
-            type: "string",
-            minLength: 1,
-            maxLength: 200,
-          },
-          invite_code: {
-            type: "string",
-            maxLength: 1000,
-          },
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          email: SchemaDefinition.string(format: "email", max_length: 508),
+          name: SchemaDefinition.string(min_length: 1, max_length: 255),
+          password: SchemaDefinition.string(min_length: 1, max_length: 200),
+          invite_code: SchemaDefinition.string(max_length: 1000),
           user_fields: {
             type: "object",
             additionalProperties: false,
             patternProperties: {
               "^[1-9][0-9]*$" => {
                 oneOf: [
-                  { type: "string", maxLength: 2048 },
-                  { type: "array", maxItems: 2048, items: { type: "string", maxLength: 2048 } },
+                  SchemaDefinition.string(max_length: 2048),
+                  {
+                    type: "array",
+                    maxItems: 2048,
+                    items: SchemaDefinition.string(max_length: 2048),
+                  },
                 ],
               },
             },
@@ -193,10 +158,7 @@ module DiscourseMcp
             type: "boolean",
             default: true,
           },
-          upload_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          upload_id: SchemaDefinition.integer(minimum: 1),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -239,15 +201,8 @@ module DiscourseMcp
       ACTIONS = %w[activate approve activate_and_approve deactivate].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          action: {
-            type: "string",
-            enum: ACTIONS,
-          },
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          action: SchemaDefinition.string(enum: ACTIONS),
           confirm: {
             const: true,
           },
@@ -306,47 +261,22 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[period],
-          period: {
-            type: "string",
-            enum: %w[daily weekly monthly quarterly yearly all],
-          },
-          order: {
-            type: "string",
-            pattern: "^[a-z0-9_]+$",
-          },
+          period: SchemaDefinition.string(enum: %w[daily weekly monthly quarterly yearly all]),
+          order: SchemaDefinition.string(pattern: "^[a-z0-9_]+$"),
           ascending: SchemaDefinition::BOOLEAN,
-          group: {
-            type: "string",
-            minLength: 1,
-          },
-          page: {
-            type: "integer",
-            minimum: 0,
-            maximum: PAGE_LIMIT,
-            default: 0,
-          },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: PAGE_SIZE,
-            default: PAGE_SIZE,
-          },
-          name: SchemaDefinition::STRING,
-          username: SchemaDefinition::STRING,
+          group: SchemaDefinition.string(min_length: 1),
+          page: SchemaDefinition.integer(minimum: 0, maximum: PAGE_LIMIT, default: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: PAGE_SIZE, default: PAGE_SIZE),
+          name: SchemaDefinition.string,
+          username: SchemaDefinition.string,
           exclude_groups: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-            },
+            items: SchemaDefinition.string(min_length: 1),
             maxItems: 50,
           },
           exclude_usernames: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-            },
+            items: SchemaDefinition.string(min_length: 1),
             maxItems: 100,
           },
         )
@@ -438,7 +368,7 @@ module DiscourseMcp
     class GetUser
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        SchemaDefinition.object(username: { type: "string", minLength: 1, maxLength: 60 })
+        SchemaDefinition.object(username: SchemaDefinition.string(min_length: 1, max_length: 60))
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           id: SchemaDefinition::INTEGER,
@@ -473,20 +403,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[username],
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          page: {
-            type: "integer",
-            minimum: 0,
-          },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-          },
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          page: SchemaDefinition.integer(minimum: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 50),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -537,7 +456,7 @@ module DiscourseMcp
         can_see_user_actions
       ].freeze
       INPUT_SCHEMA =
-        SchemaDefinition.object(username: { type: "string", minLength: 1, maxLength: 60 })
+        SchemaDefinition.object(username: SchemaDefinition.string(min_length: 1, max_length: 60))
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           username: SchemaDefinition::STRING,
@@ -604,34 +523,16 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[username],
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          acting_username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          acting_username: SchemaDefinition.string(min_length: 1, max_length: 60),
           action_types: {
             type: "array",
-            items: {
-              type: "string",
-              enum: ACTION_TYPES.keys,
-            },
+            items: SchemaDefinition.string(enum: ACTION_TYPES.keys),
             minItems: 1,
             uniqueItems: true,
           },
-          offset: {
-            type: "integer",
-            minimum: 0,
-          },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 100,
-          },
+          offset: SchemaDefinition.integer(minimum: 0),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -733,51 +634,17 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[username],
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          name: {
-            type: "string",
-            maxLength: 255,
-          },
-          bio_raw: {
-            type: "string",
-            maxLength: 3_000,
-          },
-          location: {
-            type: "string",
-            maxLength: 1_000,
-          },
-          website: {
-            type: "string",
-            maxLength: 2_048,
-          },
-          title: {
-            type: "string",
-            maxLength: 255,
-          },
-          date_of_birth: {
-            type: "string",
-            format: "date",
-          },
-          locale: {
-            type: "string",
-            maxLength: 20,
-          },
-          profile_background_upload_url: {
-            type: "string",
-            maxLength: 2_048,
-          },
-          card_background_upload_url: {
-            type: "string",
-            maxLength: 2_048,
-          },
-          upload_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          name: SchemaDefinition.string(max_length: 255),
+          bio_raw: SchemaDefinition.string(max_length: 3_000),
+          location: SchemaDefinition.string(max_length: 1_000),
+          website: SchemaDefinition.string(max_length: 2_048),
+          title: SchemaDefinition.string(max_length: 255),
+          date_of_birth: SchemaDefinition.string(format: "date"),
+          locale: SchemaDefinition.string(max_length: 20),
+          profile_background_upload_url: SchemaDefinition.string(max_length: 2_048),
+          card_background_upload_url: SchemaDefinition.string(max_length: 2_048),
+          upload_id: SchemaDefinition.integer(minimum: 1),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -854,18 +721,9 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: [],
           clear: SchemaDefinition::BOOLEAN,
-          description: {
-            type: "string",
-            maxLength: 100,
-          },
-          emoji: {
-            type: "string",
-            maxLength: 100,
-          },
-          ends_at: {
-            type: "string",
-            format: "date-time",
-          },
+          description: SchemaDefinition.string(max_length: 100),
+          emoji: SchemaDefinition.string(max_length: 100),
+          ends_at: SchemaDefinition.string(format: "date-time"),
         ).merge(
           oneOf: [
             { properties: { clear: { const: true } }, required: %w[clear] },

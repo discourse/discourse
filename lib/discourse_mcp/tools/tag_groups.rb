@@ -26,8 +26,8 @@ module DiscourseMcp
         )
       ATTRIBUTES = %w[name tags parent_tag one_per_topic permissions].freeze
 
-      ID_SCHEMA = { type: "integer", minimum: 1 }.freeze
-      NAME_SCHEMA = { type: "string", minLength: 1, maxLength: 100 }.freeze
+      ID_SCHEMA = SchemaDefinition.integer(minimum: 1).freeze
+      NAME_SCHEMA = SchemaDefinition.string(min_length: 1, max_length: 100).freeze
       SELECTOR_SCHEMA = {
         oneOf: [SchemaDefinition.object(id: ID_SCHEMA), SchemaDefinition.object(name: NAME_SCHEMA)],
       }.freeze
@@ -53,10 +53,7 @@ module DiscourseMcp
               pattern: "[^0-9]",
             },
           },
-          additionalProperties: {
-            type: "string",
-            enum: %w[full readonly],
-          },
+          additionalProperties: SchemaDefinition.string(enum: %w[full readonly]),
         },
         allow_tag_creation: SchemaDefinition::BOOLEAN,
       }.freeze
@@ -138,21 +135,14 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          q: {
-            type: "string",
-            maxLength: 250,
-          },
+          q: SchemaDefinition.string(max_length: 250),
           names: {
             type: "array",
             minItems: 1,
             maxItems: 100,
             items: TagGroupSupport::NAME_SCHEMA,
           },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 1000,
-          },
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 1000),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -189,16 +179,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 100,
-          },
-          offset: {
-            type: "integer",
-            minimum: 0,
-            maximum: 1_000_000,
-          },
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100),
+          offset: SchemaDefinition.integer(minimum: 0, maximum: 1_000_000),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

@@ -46,12 +46,12 @@ module DiscourseMcp
           end + FILES
         ).freeze
 
-      INPUT_MODE = {
-        type: "string",
-        enum: %w[committed working_tree],
-        description:
-          "Defaults to committed: the site's reported revision. working_tree explicitly reads current tracked files on disk, including local edits.",
-      }.freeze
+      INPUT_MODE =
+        SchemaDefinition.string(
+          enum: %w[committed working_tree],
+          description:
+            "Defaults to committed: the site's reported revision. working_tree explicitly reads current tracked files on disk, including local edits.",
+        ).freeze
 
       module_function
 
@@ -214,21 +214,10 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[path],
-          path: {
-            type: "string",
-            minLength: 1,
-            maxLength: 1000,
-          },
+          path: SchemaDefinition.string(min_length: 1, max_length: 1000),
           mode: SourceSupport::INPUT_MODE,
-          start_line: {
-            type: "integer",
-            minimum: 1,
-          },
-          max_lines: {
-            type: "integer",
-            minimum: 1,
-            maximum: 400,
-          },
+          start_line: SchemaDefinition.integer(minimum: 1),
+          max_lines: SchemaDefinition.integer(minimum: 1, maximum: 400),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -280,17 +269,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[query],
-          query: {
-            type: "string",
-            minLength: 3,
-            maxLength: 200,
-          },
+          query: SchemaDefinition.string(min_length: 3, max_length: 200),
           mode: SourceSupport::INPUT_MODE,
-          max_results: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-          },
+          max_results: SchemaDefinition.integer(minimum: 1, maximum: 50),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

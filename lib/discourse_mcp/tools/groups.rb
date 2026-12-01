@@ -58,19 +58,12 @@ module DiscourseMcp
         associated_group_ids
       ].freeze
 
-      NAME_SCHEMA = { type: "string", minLength: 1, maxLength: 100 }.freeze
+      NAME_SCHEMA = SchemaDefinition.string(min_length: 1, max_length: 100).freeze
       PAGINATION_PROPERTIES = {
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: 100,
-        },
-        offset: {
-          type: "integer",
-          minimum: 0,
-        },
+        limit: SchemaDefinition.integer(minimum: 1, maximum: 100),
+        offset: SchemaDefinition.integer(minimum: 0),
       }.freeze
-      ID_SCHEMA = { type: "integer", minimum: 1 }.freeze
+      ID_SCHEMA = SchemaDefinition.integer(minimum: 1).freeze
 
       module_function
 
@@ -159,30 +152,13 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          page: {
-            type: "integer",
-            minimum: 0,
-          },
+          page: SchemaDefinition.integer(minimum: 0),
           limit: GroupSupport::PAGINATION_PROPERTIES[:limit],
-          order: {
-            type: "string",
-            enum: %w[name user_count],
-          },
+          order: SchemaDefinition.string(enum: %w[name user_count]),
           ascending: SchemaDefinition::BOOLEAN,
-          filter: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-          },
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          type: {
-            type: "string",
-            enum: %w[my owner public close automatic non_automatic],
-          },
+          filter: SchemaDefinition.string(min_length: 1, max_length: 100),
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          type: SchemaDefinition.string(enum: %w[my owner public close automatic non_automatic]),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -248,10 +224,7 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          id: {
-            type: "integer",
-            minimum: 1,
-          },
+          id: SchemaDefinition.integer(minimum: 1),
           name: GroupSupport::NAME_SCHEMA,
         )
       OUTPUT_SCHEMA = SchemaDefinition.object(group: SchemaDefinition::OBJECT)
@@ -271,15 +244,8 @@ module DiscourseMcp
           required: %w[name],
           name: GroupSupport::NAME_SCHEMA,
           **GroupSupport::PAGINATION_PROPERTIES,
-          filter: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-          },
-          order: {
-            type: "string",
-            enum: %w[username last_posted_at last_seen_at added_at],
-          },
+          filter: SchemaDefinition.string(min_length: 1, max_length: 100),
+          order: SchemaDefinition.string(enum: %w[username last_posted_at last_seen_at added_at]),
           ascending: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
@@ -346,11 +312,7 @@ module DiscourseMcp
           required: %w[name],
           name: GroupSupport::NAME_SCHEMA,
           **GroupSupport::PAGINATION_PROPERTIES,
-          filter: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-          },
+          filter: SchemaDefinition.string(min_length: 1, max_length: 100),
           ascending: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
@@ -411,94 +373,41 @@ module DiscourseMcp
       MAX_TEMPLATE_LENGTH = 1_000
       MAX_INITIAL_USERNAMES = 100
       SETTINGS_PROPERTIES = {
-        full_name: {
-          type: %w[string null],
-          maxLength: MAX_NAME_LENGTH,
-        },
-        title: {
-          type: %w[string null],
-          maxLength: MAX_NAME_LENGTH,
-        },
-        bio_raw: {
-          type: %w[string null],
-          maxLength: MAX_BIO_LENGTH,
-        },
-        visibility_level: {
-          type: "integer",
-          enum: VISIBILITY_LEVELS,
-        },
-        members_visibility_level: {
-          type: "integer",
-          enum: VISIBILITY_LEVELS,
-        },
-        mentionable_level: {
-          type: "integer",
-          enum: ALIAS_LEVELS,
-        },
-        messageable_level: {
-          type: "integer",
-          enum: ALIAS_LEVELS,
-        },
-        default_notification_level: {
-          type: "integer",
-          enum: NOTIFICATION_LEVELS,
-        },
+        full_name: SchemaDefinition.string(nullable: true, max_length: MAX_NAME_LENGTH),
+        title: SchemaDefinition.string(nullable: true, max_length: MAX_NAME_LENGTH),
+        bio_raw: SchemaDefinition.string(nullable: true, max_length: MAX_BIO_LENGTH),
+        visibility_level: SchemaDefinition.integer(enum: VISIBILITY_LEVELS),
+        members_visibility_level: SchemaDefinition.integer(enum: VISIBILITY_LEVELS),
+        mentionable_level: SchemaDefinition.integer(enum: ALIAS_LEVELS),
+        messageable_level: SchemaDefinition.integer(enum: ALIAS_LEVELS),
+        default_notification_level: SchemaDefinition.integer(enum: NOTIFICATION_LEVELS),
         public_admission: SchemaDefinition::BOOLEAN,
         public_exit: SchemaDefinition::BOOLEAN,
         allow_membership_requests: SchemaDefinition::BOOLEAN,
-        membership_request_template: {
-          type: %w[string null],
-          maxLength: MAX_TEMPLATE_LENGTH,
-        },
+        membership_request_template:
+          SchemaDefinition.string(nullable: true, max_length: MAX_TEMPLATE_LENGTH),
         primary_group: SchemaDefinition::BOOLEAN,
         publish_read_state: SchemaDefinition::BOOLEAN,
-        grant_trust_level: {
-          type: %w[integer null],
-          minimum: 0,
-          maximum: 4,
-        },
-        automatic_membership_email_domains: {
-          type: %w[string null],
-          maxLength: 1_000,
-        },
-        flair_icon: {
-          type: %w[string null],
-          maxLength: 100,
-        },
-        flair_bg_color: {
-          type: %w[string null],
-          maxLength: 20,
-        },
-        flair_color: {
-          type: %w[string null],
-          maxLength: 20,
-        },
+        grant_trust_level: SchemaDefinition.integer(nullable: true, minimum: 0, maximum: 4),
+        automatic_membership_email_domains:
+          SchemaDefinition.string(nullable: true, max_length: 1_000),
+        flair_icon: SchemaDefinition.string(nullable: true, max_length: 100),
+        flair_bg_color: SchemaDefinition.string(nullable: true, max_length: 20),
+        flair_color: SchemaDefinition.string(nullable: true, max_length: 20),
       }.freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[name],
-          name: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_NAME_LENGTH,
-          },
+          name: SchemaDefinition.string(min_length: 1, max_length: MAX_NAME_LENGTH),
           **SETTINGS_PROPERTIES,
           owner_usernames: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 60,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 60),
             maxItems: MAX_INITIAL_USERNAMES,
           },
           usernames: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 60,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 60),
             maxItems: MAX_INITIAL_USERNAMES,
           },
         )
@@ -546,19 +455,12 @@ module DiscourseMcp
           .each_with_object({}) do |level, schema|
             schema[:"#{level}_category_ids"] = {
               type: "array",
-              items: {
-                type: "integer",
-                minimum: 1,
-              },
+              items: SchemaDefinition.integer(minimum: 1),
               maxItems: 100,
             }
             schema[:"#{level}_tags"] = {
               type: "array",
-              items: {
-                type: "string",
-                minLength: 1,
-                maxLength: 100,
-              },
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
               maxItems: 100,
             }
           end
@@ -567,11 +469,7 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: %w[group_id],
           group_id: GroupSupport::ID_SCHEMA,
-          name: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_NAME_LENGTH,
-          },
+          name: SchemaDefinition.string(min_length: 1, max_length: MAX_NAME_LENGTH),
           **CreateGroup::SETTINGS_PROPERTIES,
           **NOTIFICATION_DEFAULT_PROPERTIES,
           update_existing_users: SchemaDefinition::BOOLEAN,
@@ -611,11 +509,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           group_id: GroupSupport::ID_SCHEMA,
-          expected_name: {
-            type: "string",
-            minLength: 1,
-            maxLength: UpdateGroup::MAX_NAME_LENGTH,
-          },
+          expected_name:
+            SchemaDefinition.string(min_length: 1, max_length: UpdateGroup::MAX_NAME_LENGTH),
           confirm: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
@@ -651,31 +546,19 @@ module DiscourseMcp
       USER_SELECTOR_PROPERTIES = {
         usernames: {
           type: "array",
-          items: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
+          items: SchemaDefinition.string(min_length: 1, max_length: 60),
           minItems: 1,
           maxItems: MAX_SELECTED_USERS,
         },
         user_ids: {
           type: "array",
-          items: {
-            type: "integer",
-            minimum: 1,
-          },
+          items: SchemaDefinition.integer(minimum: 1),
           minItems: 1,
           maxItems: MAX_SELECTED_USERS,
         },
         user_emails: {
           type: "array",
-          items: {
-            type: "string",
-            format: "email",
-            minLength: 3,
-            maxLength: 513,
-          },
+          items: SchemaDefinition.string(format: "email", min_length: 3, max_length: 513),
           minItems: 1,
           maxItems: MAX_SELECTED_USERS,
         },
@@ -684,10 +567,7 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: %w[group_id action],
           group_id: GroupSupport::ID_SCHEMA,
-          action: {
-            type: "string",
-            enum: ACTIONS,
-          },
+          action: SchemaDefinition.string(enum: ACTIONS),
           **USER_SELECTOR_PROPERTIES,
           notify_users: SchemaDefinition::BOOLEAN,
         )
@@ -742,12 +622,7 @@ module DiscourseMcp
           group_id: GroupSupport::ID_SCHEMA,
           emails: {
             type: "array",
-            items: {
-              type: "string",
-              format: "email",
-              minLength: 3,
-              maxLength: 513,
-            },
+            items: SchemaDefinition.string(format: "email", min_length: 3, max_length: 513),
             minItems: 1,
             maxItems: MAX_EMAILS,
           },
@@ -792,10 +667,7 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: %w[group_id action],
           group_id: GroupSupport::ID_SCHEMA,
-          action: {
-            type: "string",
-            enum: ACTIONS,
-          },
+          action: SchemaDefinition.string(enum: ACTIONS),
           **ManageGroupMembers::USER_SELECTOR_PROPERTIES,
           notify_users: SchemaDefinition::BOOLEAN,
         )
@@ -838,15 +710,8 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: %w[group_id action],
           group_id: GroupSupport::ID_SCHEMA,
-          action: {
-            type: "string",
-            enum: ACTIONS,
-          },
-          reason: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_REASON_LENGTH,
-          },
+          action: SchemaDefinition.string(enum: ACTIONS),
+          reason: SchemaDefinition.string(min_length: 1, max_length: MAX_REASON_LENGTH),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -895,15 +760,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           group_id: GroupSupport::ID_SCHEMA,
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          action: {
-            type: "string",
-            enum: ACTIONS,
-          },
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          action: SchemaDefinition.string(enum: ACTIONS),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -943,23 +801,10 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: %w[name],
           name: GroupSupport::NAME_SCHEMA,
-          before_post_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          before: {
-            type: "string",
-            format: "date-time",
-          },
-          category_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 20,
-          },
+          before_post_id: SchemaDefinition.integer(minimum: 1),
+          before: SchemaDefinition.string(format: "date-time"),
+          category_id: SchemaDefinition.integer(minimum: 1),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 20),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

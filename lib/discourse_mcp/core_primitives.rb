@@ -1226,7 +1226,7 @@ module DiscourseMcp
         implementation: Resources::Topic,
         input_schema:
           object_schema(
-            { uri: { type: "string", pattern: "^discourse://topic/[0-9]+$" } },
+            { uri: SchemaDefinition.string(pattern: "^discourse://topic/[0-9]+$") },
             required: %w[uri],
           ),
         annotations: READ_ONLY,
@@ -1240,7 +1240,7 @@ module DiscourseMcp
         implementation: Resources::Post,
         input_schema:
           object_schema(
-            { uri: { type: "string", pattern: "^discourse://post/[0-9]+$" } },
+            { uri: SchemaDefinition.string(pattern: "^discourse://post/[0-9]+$") },
             required: %w[uri],
           ),
         annotations: READ_ONLY,
@@ -1257,7 +1257,7 @@ module DiscourseMcp
         implementation: Prompts::ResearchTopic,
         input_schema:
           object_schema(
-            { question: { type: "string", minLength: 1, maxLength: 1000 } },
+            { question: SchemaDefinition.string(min_length: 1, max_length: 1000) },
             required: %w[question],
           ),
         annotations: READ_ONLY,
@@ -1272,14 +1272,8 @@ module DiscourseMcp
         input_schema:
           object_schema(
             {
-              topic_id: {
-                type: "integer",
-                minimum: 1,
-              },
-              instructions: {
-                type: "string",
-                maxLength: 1000,
-              },
+              topic_id: SchemaDefinition.integer(minimum: 1),
+              instructions: SchemaDefinition.string(max_length: 1000),
             },
             required: %w[topic_id],
           ),

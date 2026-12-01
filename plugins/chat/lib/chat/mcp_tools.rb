@@ -41,28 +41,11 @@ module Chat
       INPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
           required: ["channel_id"],
-          channel_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          page_size: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-            default: 50,
-          },
-          target_message_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          direction: {
-            type: "string",
-            enum: %w[past future],
-          },
-          target_date: {
-            type: "string",
-            format: "date-time",
-          },
+          channel_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          page_size: DiscourseMcp::SchemaDefinition.integer(minimum: 1, maximum: 50, default: 50),
+          target_message_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          direction: DiscourseMcp::SchemaDefinition.string(enum: %w[past future]),
+          target_date: DiscourseMcp::SchemaDefinition.string(format: "date-time"),
         )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
@@ -131,16 +114,10 @@ module Chat
       INPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
           required: %w[channel_id message],
-          channel_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          message: {
-            type: "string",
-            minLength: 1,
-          },
-          thread_id: DiscourseMcp::SchemaDefinition::INTEGER,
-          reply_to_message_id: DiscourseMcp::SchemaDefinition::INTEGER,
+          channel_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          message: DiscourseMcp::SchemaDefinition.string(min_length: 1),
+          thread_id: DiscourseMcp::SchemaDefinition.integer,
+          reply_to_message_id: DiscourseMcp::SchemaDefinition.integer,
         )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(

@@ -63,44 +63,23 @@ module DiscourseMcp
           content_omitted: SchemaDefinition::BOOLEAN,
         )
 
-      ID_SCHEMA = { type: "integer", minimum: 1 }.freeze
+      ID_SCHEMA = SchemaDefinition.integer(minimum: 1).freeze
       IDS_SCHEMA = { type: "array", maxItems: 100, uniqueItems: true, items: ID_SCHEMA }.freeze
-      FINGERPRINT_SCHEMA = {
-        type: "string",
-        minLength: 64,
-        maxLength: 64,
-        pattern: "^[a-f0-9]{64}$",
-      }.freeze
+      FINGERPRINT_SCHEMA =
+        SchemaDefinition.string(min_length: 64, max_length: 64, pattern: "^[a-f0-9]{64}$").freeze
       PAGINATION_PROPERTIES = {
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: PAGE_LIMIT,
-        },
-        offset: {
-          type: "integer",
-          minimum: 0,
-          maximum: 1_000_000,
-        },
+        limit: SchemaDefinition.integer(minimum: 1, maximum: PAGE_LIMIT),
+        offset: SchemaDefinition.integer(minimum: 0, maximum: 1_000_000),
       }.freeze
       IDENTITY_PROPERTIES = {
         webhook_id: ID_SCHEMA,
         expected_destination_fingerprint: FINGERPRINT_SCHEMA,
       }.freeze
       INPUT_PROPERTIES = {
-        payload_url: {
-          type: "string",
-          minLength: 1,
-          maxLength: 2_048,
-        },
-        content_type: {
-          type: "string",
-          enum: %w[application/json application/x-www-form-urlencoded],
-        },
-        secret: {
-          type: "string",
-          maxLength: 1_024,
-        },
+        payload_url: SchemaDefinition.string(min_length: 1, max_length: 2_048),
+        content_type:
+          SchemaDefinition.string(enum: %w[application/json application/x-www-form-urlencoded]),
+        secret: SchemaDefinition.string(max_length: 1_024),
         active: SchemaDefinition::BOOLEAN,
         verify_certificate: SchemaDefinition::BOOLEAN,
         wildcard_web_hook: SchemaDefinition::BOOLEAN,
@@ -333,10 +312,7 @@ module DiscourseMcp
           required: [],
           **WebHookSupport::PAGINATION_PROPERTIES,
           active: SchemaDefinition::BOOLEAN,
-          delivery_status: {
-            type: "string",
-            enum: %w[inactive failed successful disabled],
-          },
+          delivery_status: SchemaDefinition.string(enum: %w[inactive failed successful disabled]),
           include_catalog: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
@@ -417,17 +393,11 @@ module DiscourseMcp
           required: %w[webhook_id],
           **WebHookSupport::PAGINATION_PROPERTIES,
           webhook_id: WebHookSupport::ID_SCHEMA,
-          status: {
-            type: "string",
-            enum: %w[all successful failed],
-          },
+          status: SchemaDefinition.string(enum: %w[all successful failed]),
           include_content: SchemaDefinition::BOOLEAN,
           confirm_sensitive_content: SchemaDefinition::BOOLEAN,
-          content_limit: {
-            type: "integer",
-            minimum: 100,
-            maximum: WebHookSupport::MAX_CONTENT_LENGTH,
-          },
+          content_limit:
+            SchemaDefinition.integer(minimum: 100, maximum: WebHookSupport::MAX_CONTENT_LENGTH),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -629,11 +599,7 @@ module DiscourseMcp
           ],
           **WebHookSupport::IDENTITY_PROPERTIES,
           event_id: WebHookSupport::ID_SCHEMA,
-          expected_event_status: {
-            type: "integer",
-            minimum: -1,
-            maximum: 999,
-          },
+          expected_event_status: SchemaDefinition.integer(minimum: -1, maximum: 999),
           confirm_redelivery: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =

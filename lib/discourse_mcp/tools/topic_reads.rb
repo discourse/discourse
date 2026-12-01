@@ -14,39 +14,20 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id selection_mode],
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          selection_mode: {
-            type: "string",
-            enum: %w[latest earliest post_ids around_post usernames],
-          },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          selection_mode:
+            SchemaDefinition.string(enum: %w[latest earliest post_ids around_post usernames]),
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 50),
           post_ids: {
             type: "array",
-            items: {
-              type: "integer",
-              minimum: 1,
-            },
+            items: SchemaDefinition.integer(minimum: 1),
             minItems: 1,
             maxItems: 50,
           },
-          post_number: {
-            type: "integer",
-            minimum: 1,
-          },
+          post_number: SchemaDefinition.integer(minimum: 1),
           usernames: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 60,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 60),
             minItems: 1,
             maxItems: 50,
           },
@@ -186,19 +167,13 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[post_id],
-          post_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          mode: {
-            type: "string",
-            enum: %w[reply_ids direct_replies reply_history],
-            default: "reply_ids",
-          },
-          after_post_number: {
-            type: "integer",
-            minimum: 0,
-          },
+          post_id: SchemaDefinition.integer(minimum: 1),
+          mode:
+            SchemaDefinition.string(
+              enum: %w[reply_ids direct_replies reply_history],
+              default: "reply_ids",
+            ),
+          after_post_number: SchemaDefinition.integer(minimum: 0),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -318,10 +293,7 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          before_post_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          before_post_id: SchemaDefinition.integer(minimum: 1),
           replies_only: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
@@ -375,18 +347,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id],
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          from: {
-            type: "string",
-            pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-          },
-          to: {
-            type: "string",
-            pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          from: SchemaDefinition.string(pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
+          to: SchemaDefinition.string(pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -439,20 +402,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id],
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          post_limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-            default: 5,
-          },
-          start_post_number: {
-            type: "integer",
-            minimum: 1,
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          post_limit: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 5),
+          start_post_number: SchemaDefinition.integer(minimum: 1),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -507,7 +459,7 @@ module DiscourseMcp
 
     class GetPost
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
-      INPUT_SCHEMA = SchemaDefinition.object(post_id: { type: "integer", minimum: 1 })
+      INPUT_SCHEMA = SchemaDefinition.object(post_id: SchemaDefinition.integer(minimum: 1))
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           optional: %w[accepted_answer topic_accepted_answer],
@@ -545,7 +497,10 @@ module DiscourseMcp
     class ListTopics
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        SchemaDefinition.object(required: [], limit: { type: "integer", minimum: 1, maximum: 50 })
+        SchemaDefinition.object(
+          required: [],
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 50),
+        )
       OUTPUT_SCHEMA = SchemaDefinition.object(topics: SchemaDefinition::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)
@@ -587,7 +542,10 @@ module DiscourseMcp
     class ListTags
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA =
-        SchemaDefinition.object(required: [], limit: { type: "integer", minimum: 1, maximum: 200 })
+        SchemaDefinition.object(
+          required: [],
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 200),
+        )
       OUTPUT_SCHEMA = SchemaDefinition.object(tags: SchemaDefinition::OBJECT_ARRAY)
 
       def self.call(arguments:, request_context:)

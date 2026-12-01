@@ -11,28 +11,11 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[upload_type],
-          upload_type: {
-            type: "string",
-            enum: UPLOAD_TYPES,
-          },
-          image_data: {
-            type: "string",
-            minLength: 1,
-          },
-          url: {
-            type: "string",
-            minLength: 1,
-            maxLength: 2_048,
-          },
-          filename: {
-            type: "string",
-            minLength: 1,
-            maxLength: 255,
-          },
-          user_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          upload_type: SchemaDefinition.string(enum: UPLOAD_TYPES),
+          image_data: SchemaDefinition.string(min_length: 1),
+          url: SchemaDefinition.string(min_length: 1, max_length: 2_048),
+          filename: SchemaDefinition.string(min_length: 1, max_length: 255),
+          user_id: SchemaDefinition.integer(minimum: 1),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

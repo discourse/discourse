@@ -5,11 +5,7 @@ module DiscourseMcp
     module UserModerationSupport
       MAX_DURATION_DAYS = 36_500
       RESTRICTION_INPUT_PROPERTIES = {
-        username: {
-          type: "string",
-          minLength: 1,
-          maxLength: 255,
-        },
+        username: SchemaDefinition.string(min_length: 1, max_length: 255),
         confirm: {
           type: "boolean",
           const: true,
@@ -23,22 +19,14 @@ module DiscourseMcp
         SchemaDefinition.object(
           optional: %w[message],
           **RESTRICTION_INPUT_PROPERTIES,
-          duration_days: {
-            type: "integer",
-            minimum: 1,
-            maximum: MAX_DURATION_DAYS,
-          },
-          reason: {
-            type: "string",
-            minLength: 1,
-            maxLength: 300,
-          },
-          message: {
-            type: "string",
-            maxLength: 2000,
-            description:
-              "Optional explanation for the user. Standard site moderation notices and audit logging still apply.",
-          },
+          duration_days: SchemaDefinition.integer(minimum: 1, maximum: MAX_DURATION_DAYS),
+          reason: SchemaDefinition.string(min_length: 1, max_length: 300),
+          message:
+            SchemaDefinition.string(
+              max_length: 2000,
+              description:
+                "Optional explanation for the user. Standard site moderation notices and audit logging still apply.",
+            ),
         ).freeze
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

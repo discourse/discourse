@@ -6,15 +6,8 @@ module DiscourseReactions
       REQUIRED_SCOPES = %w[discourse-reactions:write].freeze
       INPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          post_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          reaction: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-          },
+          post_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          reaction: DiscourseMcp::SchemaDefinition.string(min_length: 1, max_length: 100),
         )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(

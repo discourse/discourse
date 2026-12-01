@@ -34,36 +34,33 @@ module DiscourseMcp
       MAX_LIMIT = 50
       REQUIRED_SCOPES = ListReports::REQUIRED_SCOPES
       SCALAR_FILTER_SCHEMA = {
-        anyOf: [{ type: "string", maxLength: 250 }, { type: "number" }, SchemaDefinition::BOOLEAN],
+        anyOf: [
+          SchemaDefinition.string(max_length: 250),
+          { type: "number" },
+          SchemaDefinition::BOOLEAN,
+        ],
       }.freeze
-      DATE_SCHEMA = {
-        type: "string",
-        pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-        maxLength: 10,
-      }.freeze
+      DATE_SCHEMA =
+        SchemaDefinition.string(pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", max_length: 10).freeze
 
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[report_type],
-          report_type: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-            pattern: "^[a-z0-9_-]+$",
-            not: {
-              pattern: "[^a-z0-9_-]",
-            },
-          },
+          report_type:
+            SchemaDefinition.string(
+              min_length: 1,
+              max_length: 100,
+              pattern: "^[a-z0-9_-]+$",
+              not: {
+                pattern: "[^a-z0-9_-]",
+              },
+            ),
           start_date: DATE_SCHEMA,
           end_date: DATE_SCHEMA,
           facets: {
             type: "array",
             maxItems: 20,
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 50,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 50),
           },
           filters: {
             type: "object",
@@ -79,11 +76,7 @@ module DiscourseMcp
               ],
             },
           },
-          limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: MAX_LIMIT,
-          },
+          limit: SchemaDefinition.integer(minimum: 1, maximum: MAX_LIMIT),
           cache: SchemaDefinition::BOOLEAN,
           include_related_items: SchemaDefinition::BOOLEAN,
         )

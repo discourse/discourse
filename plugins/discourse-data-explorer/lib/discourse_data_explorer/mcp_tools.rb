@@ -46,7 +46,10 @@ module DiscourseDataExplorer
           default: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
           nullable: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
-      INPUT_SCHEMA = DiscourseMcp::SchemaDefinition.object(id: { type: "integer", minimum: 1 })
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+        )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
           id: DiscourseMcp::SchemaDefinition::INTEGER,
@@ -88,15 +91,14 @@ module DiscourseDataExplorer
       INPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
           required: ["id"],
-          id: DiscourseMcp::SchemaDefinition::INTEGER,
+          id: DiscourseMcp::SchemaDefinition.integer,
           params: DiscourseMcp::SchemaDefinition::OBJECT,
           limit: {
             anyOf: [
-              {
-                type: "integer",
+              DiscourseMcp::SchemaDefinition.integer(
                 minimum: 1,
                 maximum: DiscourseDataExplorer::QUERY_RESULT_MAX_LIMIT,
-              },
+              ),
               { const: "ALL" },
             ],
           },

@@ -7,15 +7,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[draft_key],
-          draft_key: {
-            type: "string",
-            minLength: 1,
-            maxLength: 40,
-          },
-          sequence: {
-            type: "integer",
-            minimum: 0,
-          },
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          sequence: SchemaDefinition.integer(minimum: 0),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -86,43 +79,17 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[draft_key reply],
-          draft_key: {
-            type: "string",
-            minLength: 1,
-            maxLength: 40,
-          },
-          reply: {
-            type: "string",
-            minLength: 1,
-            maxLength: 50_000,
-          },
-          title: {
-            type: "string",
-            minLength: 1,
-            maxLength: 300,
-          },
-          category_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          reply: SchemaDefinition.string(min_length: 1, max_length: 50_000),
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          category_id: SchemaDefinition.integer(minimum: 1),
           tags: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 100,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 100),
             maxItems: 10,
           },
-          sequence: {
-            type: "integer",
-            minimum: 0,
-            default: 0,
-          },
-          action: {
-            type: "string",
-            enum: %w[createTopic reply edit privateMessage],
-          },
+          sequence: SchemaDefinition.integer(minimum: 0, default: 0),
+          action: SchemaDefinition.string(enum: %w[createTopic reply edit privateMessage]),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -185,15 +152,8 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::DRAFTS_WRITE].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
-          draft_key: {
-            type: "string",
-            minLength: 1,
-            maxLength: 40,
-          },
-          sequence: {
-            type: "integer",
-            minimum: 0,
-          },
+          draft_key: SchemaDefinition.string(min_length: 1, max_length: 40),
+          sequence: SchemaDefinition.integer(minimum: 0),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

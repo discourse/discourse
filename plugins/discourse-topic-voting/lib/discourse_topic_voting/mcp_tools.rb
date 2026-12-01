@@ -6,10 +6,7 @@ module DiscourseTopicVoting
       REQUIRED_SCOPES = %w[discourse-topic-voting:write].freeze
       INPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          topic_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
           voted: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =

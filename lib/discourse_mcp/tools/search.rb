@@ -7,17 +7,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[query],
-          query: {
-            type: "string",
-            minLength: 1,
-            maxLength: 500,
-          },
-          max_results: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-            default: 10,
-          },
+          query: SchemaDefinition.string(min_length: 1, max_length: 500),
+          max_results: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 10),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -53,30 +44,11 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          filter: {
-            type: "string",
-            maxLength: 1_000,
-          },
-          view: {
-            type: "string",
-            enum: %w[filtered top hot],
-            default: "filtered",
-          },
-          top_period: {
-            type: "string",
-            enum: TOP_PERIODS,
-          },
-          page: {
-            type: "integer",
-            minimum: 0,
-            default: 0,
-          },
-          per_page: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-            default: 20,
-          },
+          filter: SchemaDefinition.string(max_length: 1_000),
+          view: SchemaDefinition.string(enum: %w[filtered top hot], default: "filtered"),
+          top_period: SchemaDefinition.string(enum: TOP_PERIODS),
+          page: SchemaDefinition.integer(minimum: 0, default: 0),
+          per_page: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 20),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -152,17 +124,8 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[query],
-          query: {
-            type: "string",
-            minLength: 1,
-            maxLength: 500,
-          },
-          page: {
-            type: "integer",
-            minimum: 1,
-            maximum: 10,
-            default: 1,
-          },
+          query: SchemaDefinition.string(min_length: 1, max_length: 500),
+          page: SchemaDefinition.integer(minimum: 1, maximum: 10, default: 1),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

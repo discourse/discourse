@@ -85,39 +85,19 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[name],
-          name: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_NAME_LENGTH,
-          },
-          color: {
-            type: "string",
-            pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-          },
-          text_color: {
-            type: "string",
-            pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-          },
-          emoji: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_STYLE_VALUE_LENGTH,
-            description:
-              "Emoji shortcode name without surrounding colons, for example dog or paw_prints. Colon-wrapped names are normalized.",
-          },
-          icon: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_STYLE_VALUE_LENGTH,
-          },
-          parent_category_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          description: {
-            type: "string",
-            maxLength: MAX_DESCRIPTION_LENGTH,
-          },
+          name: SchemaDefinition.string(min_length: 1, max_length: MAX_NAME_LENGTH),
+          color: SchemaDefinition.string(pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"),
+          text_color: SchemaDefinition.string(pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"),
+          emoji:
+            SchemaDefinition.string(
+              min_length: 1,
+              max_length: MAX_STYLE_VALUE_LENGTH,
+              description:
+                "Emoji shortcode name without surrounding colons, for example dog or paw_prints. Colon-wrapped names are normalized.",
+            ),
+          icon: SchemaDefinition.string(min_length: 1, max_length: MAX_STYLE_VALUE_LENGTH),
+          parent_category_id: SchemaDefinition.integer(minimum: 1),
+          description: SchemaDefinition.string(max_length: MAX_DESCRIPTION_LENGTH),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -147,7 +127,7 @@ module DiscourseMcp
 
     class GetCategory
       REQUIRED_SCOPES = [Scopes::CATEGORIES_READ].freeze
-      INPUT_SCHEMA = SchemaDefinition.object(category_id: { type: "integer", minimum: 1 })
+      INPUT_SCHEMA = SchemaDefinition.object(category_id: SchemaDefinition.integer(minimum: 1))
       OUTPUT_SCHEMA = SchemaDefinition.object(category: CategorySupport::CATEGORY_SCHEMA)
 
       def self.call(arguments:, request_context:)
@@ -166,48 +146,21 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[category_id],
-          category_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          name: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_NAME_LENGTH,
-          },
-          slug: {
-            type: "string",
-            minLength: 1,
-            maxLength: 255,
-          },
-          color: {
-            type: "string",
-            pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-          },
-          text_color: {
-            type: "string",
-            pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
-          },
-          emoji: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_STYLE_VALUE_LENGTH,
-            description:
-              "Emoji shortcode name without surrounding colons, for example dog or paw_prints. Colon-wrapped names are normalized.",
-          },
-          icon: {
-            type: "string",
-            minLength: 1,
-            maxLength: MAX_STYLE_VALUE_LENGTH,
-          },
-          parent_category_id: {
-            type: %w[integer null],
-            minimum: 1,
-          },
-          description: {
-            type: "string",
-            maxLength: MAX_DESCRIPTION_LENGTH,
-          },
+          category_id: SchemaDefinition.integer(minimum: 1),
+          name: SchemaDefinition.string(min_length: 1, max_length: MAX_NAME_LENGTH),
+          slug: SchemaDefinition.string(min_length: 1, max_length: 255),
+          color: SchemaDefinition.string(pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"),
+          text_color: SchemaDefinition.string(pattern: "^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"),
+          emoji:
+            SchemaDefinition.string(
+              min_length: 1,
+              max_length: MAX_STYLE_VALUE_LENGTH,
+              description:
+                "Emoji shortcode name without surrounding colons, for example dog or paw_prints. Colon-wrapped names are normalized.",
+            ),
+          icon: SchemaDefinition.string(min_length: 1, max_length: MAX_STYLE_VALUE_LENGTH),
+          parent_category_id: SchemaDefinition.integer(nullable: true, minimum: 1),
+          description: SchemaDefinition.string(max_length: MAX_DESCRIPTION_LENGTH),
         )
       OUTPUT_SCHEMA = SchemaDefinition.object(category: CategorySupport::CATEGORY_SCHEMA)
 
@@ -232,15 +185,9 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::CATEGORIES_WRITE].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
-          category_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          expected_name: {
-            type: "string",
-            minLength: 1,
-            maxLength: UpdateCategory::MAX_NAME_LENGTH,
-          },
+          category_id: SchemaDefinition.integer(minimum: 1),
+          expected_name:
+            SchemaDefinition.string(min_length: 1, max_length: UpdateCategory::MAX_NAME_LENGTH),
           confirm: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =

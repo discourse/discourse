@@ -8,32 +8,11 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          mailbox: {
-            type: "string",
-            enum: MAILBOXES,
-            default: "inbox",
-          },
-          group_name: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-          },
-          page: {
-            type: "integer",
-            minimum: 0,
-            default: 0,
-          },
-          per_page: {
-            type: "integer",
-            minimum: 1,
-            maximum: 100,
-            default: 30,
-          },
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          mailbox: SchemaDefinition.string(enum: MAILBOXES, default: "inbox"),
+          group_name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          page: SchemaDefinition.integer(minimum: 0, default: 0),
+          per_page: SchemaDefinition.integer(minimum: 1, maximum: 100, default: 30),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -175,20 +154,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id],
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          post_limit: {
-            type: "integer",
-            minimum: 1,
-            maximum: 50,
-            default: 5,
-          },
-          start_post_number: {
-            type: "integer",
-            minimum: 1,
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          post_limit: SchemaDefinition.integer(minimum: 1, maximum: 50, default: 5),
+          start_post_number: SchemaDefinition.integer(minimum: 1),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -266,47 +234,24 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[title raw],
-          title: {
-            type: "string",
-            minLength: 1,
-            maxLength: 300,
-          },
-          raw: {
-            type: "string",
-            minLength: 1,
-            maxLength: 30_000,
-          },
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
           usernames: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 60,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 60),
             maxItems: 100,
           },
           group_names: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 100,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 100),
             maxItems: 100,
           },
           email_addresses: {
             type: "array",
-            items: {
-              type: "string",
-              format: "email",
-            },
+            items: SchemaDefinition.string(format: "email"),
             maxItems: 100,
           },
-          author_username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -368,24 +313,10 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id raw],
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          raw: {
-            type: "string",
-            minLength: 1,
-            maxLength: 30_000,
-          },
-          reply_to_post_number: {
-            type: "integer",
-            minimum: 1,
-          },
-          author_username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          reply_to_post_number: SchemaDefinition.integer(minimum: 1),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -425,35 +356,13 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id],
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
-          group_name: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-          },
-          email_address: {
-            type: "string",
-            format: "email",
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          username: SchemaDefinition.string(min_length: 1, max_length: 60),
+          group_name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          email_address: SchemaDefinition.string(format: "email"),
           notify_group_members: SchemaDefinition::BOOLEAN,
-          custom_message: {
-            type: "string",
-            minLength: 1,
-            maxLength: 3_000,
-          },
-          author_username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
+          custom_message: SchemaDefinition.string(min_length: 1, max_length: 3_000),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

@@ -6,10 +6,7 @@ module DiscourseSolved
       REQUIRED_SCOPES = %w[discourse-solved:write].freeze
       INPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          post_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          post_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
           accepted: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =

@@ -6,10 +6,7 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
           closed: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
@@ -44,14 +41,8 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          mode: {
-            type: "string",
-            enum: %w[category global unpin],
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          mode: SchemaDefinition.string(enum: %w[category global unpin]),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -96,27 +87,15 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[title raw],
-          title: {
-            type: "string",
-            minLength: 1,
-            maxLength: 300,
-          },
-          raw: {
-            type: "string",
-            minLength: 1,
-            maxLength: 30_000,
-          },
-          category_id: SchemaDefinition::INTEGER,
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          category_id: SchemaDefinition.integer,
           tags: {
             type: "array",
-            items: SchemaDefinition::STRING,
+            items: SchemaDefinition.string,
             maxItems: 10,
           },
-          author_username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -171,24 +150,10 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id raw],
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          raw: {
-            type: "string",
-            minLength: 1,
-            maxLength: 30_000,
-          },
-          reply_to_post_number: {
-            type: "integer",
-            minimum: 1,
-          },
-          author_username: {
-            type: "string",
-            minLength: 1,
-            maxLength: 60,
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          reply_to_post_number: SchemaDefinition.integer(minimum: 1),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -239,19 +204,9 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[post_id raw],
-          post_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          raw: {
-            type: "string",
-            minLength: 1,
-            maxLength: 30_000,
-          },
-          edit_reason: {
-            type: "string",
-            maxLength: 500,
-          },
+          post_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          edit_reason: SchemaDefinition.string(max_length: 500),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -292,43 +247,19 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[topic_id],
-          topic_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          title: {
-            type: "string",
-            minLength: 1,
-            maxLength: 300,
-          },
-          category_id: {
-            type: "integer",
-            minimum: 0,
-          },
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          category_id: SchemaDefinition.integer(minimum: 0),
           tags: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 100,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 100),
             maxItems: 10,
           },
-          featured_link: {
-            type: "string",
-            maxLength: 2_048,
-          },
-          original_title: {
-            type: "string",
-            maxLength: 300,
-          },
+          featured_link: SchemaDefinition.string(max_length: 2_048),
+          original_title: SchemaDefinition.string(max_length: 300),
           original_tags: {
             type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-              maxLength: 100,
-            },
+            items: SchemaDefinition.string(min_length: 1, max_length: 100),
             maxItems: 10,
           },
         )
@@ -442,10 +373,7 @@ module DiscourseMcp
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
-          post_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          post_id: SchemaDefinition.integer(minimum: 1),
           deleted: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =

@@ -40,37 +40,27 @@ module DiscourseMcp
       FIELD_INPUT_SCHEMA = {
         type: "object",
         properties: {
-          name: {
-            type: "string",
-            minLength: 1,
-            maxLength: 255,
-          },
-          target: {
-            type: "string",
-            enum: TARGETS,
-          },
-          value: {
-            type: "string",
-            maxLength: 1_000_000,
-            description:
-              "Inline source code or text for this field. Put CSS, SCSS, JavaScript, HTML, and YAML source here. An empty string removes an existing inline field.",
-          },
-          type: {
-            type: "string",
-            enum: FIELD_TYPES,
-          },
-          type_id: {
-            type: "integer",
-            minimum: 0,
-            description:
-              "Advanced numeric field type. Prefer type or allow inference from name and target.",
-          },
-          upload_id: {
-            type: "integer",
-            minimum: 1,
-            description:
-              "An existing upload ID returned by an upload tool. Only valid with type theme_upload_var or theme_screenshot_upload_var. Omit value when supplying upload_id. For inline source code, use value and omit upload_id.",
-          },
+          name: SchemaDefinition.string(min_length: 1, max_length: 255),
+          target: SchemaDefinition.string(enum: TARGETS),
+          value:
+            SchemaDefinition.string(
+              max_length: 1_000_000,
+              description:
+                "Inline source code or text for this field. Put CSS, SCSS, JavaScript, HTML, and YAML source here. An empty string removes an existing inline field.",
+            ),
+          type: SchemaDefinition.string(enum: FIELD_TYPES),
+          type_id:
+            SchemaDefinition.integer(
+              minimum: 0,
+              description:
+                "Advanced numeric field type. Prefer type or allow inference from name and target.",
+            ),
+          upload_id:
+            SchemaDefinition.integer(
+              minimum: 1,
+              description:
+                "An existing upload ID returned by an upload tool. Only valid with type theme_upload_var or theme_screenshot_upload_var. Omit value when supplying upload_id. For inline source code, use value and omit upload_id.",
+            ),
         },
         required: %w[name target],
         additionalProperties: false,
@@ -240,19 +230,10 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[theme_id expected_code_revision],
-          theme_id: SchemaDefinition::INTEGER,
-          expected_code_revision: {
-            type: "string",
-            pattern: "^[0-9a-f]{64}$",
-          },
-          css: {
-            type: "string",
-            maxLength: 65_536,
-          },
-          javascript: {
-            type: "string",
-            maxLength: 65_536,
-          },
+          theme_id: SchemaDefinition.integer,
+          expected_code_revision: SchemaDefinition.string(pattern: "^[0-9a-f]{64}$"),
+          css: SchemaDefinition.string(max_length: 65_536),
+          javascript: SchemaDefinition.string(max_length: 65_536),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -331,7 +312,7 @@ module DiscourseMcp
 
     class GetTheme
       REQUIRED_SCOPES = [Scopes::THEMES_READ].freeze
-      INPUT_SCHEMA = SchemaDefinition.object(theme_id: SchemaDefinition::INTEGER)
+      INPUT_SCHEMA = SchemaDefinition.object(theme_id: SchemaDefinition.integer)
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
@@ -348,19 +329,12 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[name],
-          name: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-          },
+          name: SchemaDefinition.string(min_length: 1, max_length: 100),
           user_selectable: {
             type: "boolean",
             default: false,
           },
-          color_scheme_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          color_scheme_id: SchemaDefinition.integer(minimum: 1),
           component: {
             type: "boolean",
             default: false,
@@ -407,20 +381,10 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[theme_id],
-          theme_id: SchemaDefinition::INTEGER,
-          name: {
-            type: "string",
-            minLength: 1,
-            maxLength: 100,
-          },
-          color_scheme_id: {
-            type: "integer",
-            minimum: 1,
-          },
-          dark_color_scheme_id: {
-            type: "integer",
-            minimum: 1,
-          },
+          theme_id: SchemaDefinition.integer,
+          name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          color_scheme_id: SchemaDefinition.integer(minimum: 1),
+          dark_color_scheme_id: SchemaDefinition.integer(minimum: 1),
           user_selectable: SchemaDefinition::BOOLEAN,
           component: {
             type: "boolean",
@@ -437,15 +401,12 @@ module DiscourseMcp
           },
           child_theme_ids: {
             type: "array",
-            items: {
-              type: "integer",
-              minimum: 1,
-            },
+            items: SchemaDefinition.integer(minimum: 1),
             maxItems: 50,
           },
           parent_theme_ids: {
             type: "array",
-            items: SchemaDefinition::INTEGER,
+            items: SchemaDefinition.integer,
             maxItems: 50,
           },
         )
