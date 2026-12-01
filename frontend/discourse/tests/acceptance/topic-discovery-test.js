@@ -4,6 +4,7 @@ import { LOAD_MORE_ROOT_MARGIN } from "discourse/components/discovery/topics";
 import { cloneJSON } from "discourse/lib/object";
 import discoveryFixtures from "discourse/tests/fixtures/discovery-fixtures";
 import topFixtures from "discourse/tests/fixtures/top-fixtures";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   publishToMessageBus,
@@ -234,3 +235,22 @@ acceptance("Topic Discovery | Footer", function (needs) {
     }
   });
 });
+
+acceptance(
+  "Topic Discovery | period with new select controls",
+  function (needs) {
+    needs.settings({ enable_new_select_controls: true });
+
+    test("picking a period keeps the other filters", async function (assert) {
+      await visit("/top?status=closed");
+      const period = ".discovery-period-trigger";
+
+      assert.dSelect(period).hasValue("yearly");
+
+      await dSelect(period).open();
+      await dSelect(period).select("weekly");
+
+      assert.strictEqual(currentURL(), "/top?period=weekly&status=closed");
+    });
+  }
+);

@@ -1,0 +1,56 @@
+// The period reads as the title of the list it filters, so the field is sized to its words and
+// drawn without a box until it is hovered or focused.
+.d-select__trigger.d-select-period {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: var(--space-1) var(--space-2);
+  justify-content: flex-start;
+  background: transparent;
+  border-color: transparent;
+  font-size: var(--font-up-1);
+  font-weight: bold;
+
+  &:hover {
+    background: var(--d-hover);
+  }
+
+  .d-select__selection-icon {
+    color: var(--primary-medium);
+  }
+
+  .d-select__value {
+    white-space: nowrap;
+  }
+}
+
+// Wide enough for the longest dates, so the panel doesn't take the trigger's narrower width.
+// The six periods, each with its dates beneath, are listed without scrolling; the panel's own
+// height cap still applies.
+.d-select__content.--kind-select-period {
+  --d-select-menu-min-width: 18em;
+
+  .d-select__panel .d-virtual-list {
+    max-height: none;
+  }
+
+  // The dates beneath each name, in the same muted color as the trigger's.
+  .d-select__option-description {
+    color: var(--primary-700);
+  }
+}
+
+// Muted, yet above 4.5:1 on light and dark backgrounds.
+.d-select-period__dates {
+  color: var(--primary-700);
+  font-size: var(--font-down-1);
+  font-weight: normal;
+
+  // A separator for the eye only; screen readers already pause between the name and the dates.
+  &::before {
+    content: "·" / "";
+    margin-inline: var(--space-1) var(--space-2);
+    color: var(--primary-low-mid);
+  }
+}

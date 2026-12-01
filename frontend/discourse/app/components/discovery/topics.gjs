@@ -21,6 +21,7 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DCountI18n from "discourse/ui-kit/d-count-i18n";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 
 export const LOAD_MORE_ROOT_MARGIN = "0px 0px 600px 0px";
 
@@ -29,6 +30,7 @@ export default class DiscoveryTopics extends Component {
   @service currentUser;
   @service topicTrackingState;
   @service site;
+  @service siteSettings;
 
   get redirectedReason() {
     return this.currentUser?.user_option.redirected_to_top?.reason;
@@ -233,11 +235,21 @@ export default class DiscoveryTopics extends Component {
       {{/if}}
       {{#if this.top}}
         <div class="top-lists">
-          <PeriodChooser
-            @action={{@changePeriod}}
-            @fullDay={{false}}
-            @period={{@period}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectPeriod
+              class="top-lists__period"
+              @identifier="discovery-period"
+              @onChange={{@changePeriod}}
+              @value={{@period}}
+            />
+          {{else}}
+            <PeriodChooser
+              @action={{@changePeriod}}
+              @fullDay={{false}}
+              @period={{@period}}
+            />
+          {{/if}}
         </div>
       {{else}}
         {{#if (or this.topicTrackingState.hasIncoming @model.loadingBefore)}}

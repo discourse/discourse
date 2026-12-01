@@ -209,6 +209,16 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
 ### Wave 4: generic value selects and native selects
 
 - ☐ `ComboBox` and `MultiSelect` with static content, period chooser, notifications filter.
+  - ☑ Period chooser: a `DSelectPeriod` recipe (`ui-kit/select/recipes/periods`) on the Top list,
+    the users directory and the gamification leaderboard (which can disable it). A static select
+    named "Filter by period" that always holds a period and checks it. Each row is named by the
+    period and described by its dates on a second line (the old rows read "MonthNov 1 – Dec 1" as
+    one name). The trigger is a flat title with a calendar icon, one step above body size, and
+    reads "Month · Nov 1 – Dec 1"; the dates are no longer uppercase. `@legacyKind` keeps the `.period-chooser` root class; the
+    `-header` and `-row` classes, and the `.date-section` and `.top-date-string` spans, are gone.
+    Outside repositories (`rg -uu`, checked 2026-12-01): 60 files in 50 repositories style those
+    classes, and two themes import `PeriodChooser` directly (the official user card directory and
+    one customer theme), which keep the old control until they switch.
 - ☐ **FormKit `select` and `DNativeSelect`:** decide between new control types and a switch inside
   the shared control; preserve value types, empty values, disabled state, labels and errors, form
   participation, and query parameters (`d-filter-controls`). Deprecate `DNativeSelect`.

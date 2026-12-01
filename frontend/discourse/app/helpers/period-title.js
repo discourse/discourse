@@ -10,16 +10,16 @@ const TITLE_SUBS = {
   custom: "custom",
 };
 
-export default function periodTitle(
-  period,
-  { showDateRange, fullDay, startDate, endDate } = {}
-) {
-  const title = i18n("filters.top." + (TITLE_SUBS[period] || "this_week"));
+/** A period's name, such as "Month" for `monthly`. */
+export function periodName(period) {
+  return i18n("filters.top." + (TITLE_SUBS[period] || "this_week"));
+}
 
-  if (!showDateRange) {
-    return trustHTML(title);
-  }
-
+/**
+ * The dates a period covers, such as "Nov 1 – Dec 1" for `monthly`, ending today or, with
+ * `fullDay`, yesterday. Empty for `all`, and for `custom` without both dates.
+ */
+export function periodDateRange(period, { fullDay, startDate, endDate } = {}) {
   let dateString = "";
   let finish;
 
@@ -82,6 +82,21 @@ export default function periodTitle(
       dateString = finish.clone().format(i18n("dates.full_no_year_no_time"));
       break;
   }
+
+  return dateString;
+}
+
+export default function periodTitle(
+  period,
+  { showDateRange, fullDay, startDate, endDate } = {}
+) {
+  const title = periodName(period);
+
+  if (!showDateRange) {
+    return trustHTML(title);
+  }
+
+  const dateString = periodDateRange(period, { fullDay, startDate, endDate });
 
   return trustHTML(
     `<span class="date-section">${title}</span><span class='top-date-string'>${dateString}</span>`

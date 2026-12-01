@@ -15,6 +15,7 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -40,11 +41,20 @@ export default <template>
           </span>
           <div class="directory-controls">
             <div class="period-controls">
-              <PeriodChooser
-                @fullDay={{false}}
-                @onChange={{fn (mut @controller.period)}}
-                @period={{@controller.period}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if @controller.siteSettings.enable_new_select_controls}}
+                <DSelectPeriod
+                  @identifier="directory-period"
+                  @onChange={{fn (mut @controller.period)}}
+                  @value={{@controller.period}}
+                />
+              {{else}}
+                <PeriodChooser
+                  @fullDay={{false}}
+                  @onChange={{fn (mut @controller.period)}}
+                  @period={{@controller.period}}
+                />
+              {{/if}}
               {{#if @controller.lastUpdatedAt}}
                 <div class="directory-last-updated">
                   {{i18n "directory.last_updated"}}

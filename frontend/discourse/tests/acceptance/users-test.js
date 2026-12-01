@@ -1,8 +1,15 @@
-import { click, findAll, triggerKeyEvent, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  findAll,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import directoryFixtures from "discourse/tests/fixtures/directory-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -269,3 +276,33 @@ acceptance("User directory - Editing columns", function (needs) {
     ]);
   });
 });
+
+acceptance(
+  "User Directory | period with new select controls",
+  function (needs) {
+    needs.settings({ enable_new_select_controls: true });
+
+    test("picking a period lists the users for it", async function (assert) {
+      let requestedPeriod;
+      pretender.get("/directory_items", (request) => {
+        requestedPeriod = request.queryParams.period;
+        return response(cloneJSON(directoryFixtures["directory_items"]));
+      });
+
+      await visit("/u");
+      const period = ".directory-period-trigger";
+
+      assert.dSelect(period).hasValue("weekly");
+
+      await dSelect(period).open();
+      await dSelect(period).select("all");
+
+      assert.strictEqual(
+        new URL(currentURL(), "http://localhost").searchParams.get("period"),
+        "all"
+      );
+      assert.strictEqual(requestedPeriod, "all", "asks for the period's users");
+      assert.dSelect(period).hasValue("all");
+    });
+  }
+);

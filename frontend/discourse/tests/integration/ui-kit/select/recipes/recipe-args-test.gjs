@@ -13,6 +13,7 @@ import DSelectBadge from "discourse/ui-kit/select/recipes/badges/d-select-badge"
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
@@ -86,6 +87,7 @@ const RECIPES = [
     single: true,
   },
   { name: "DSelectBadge", component: DSelectBadge, single: true },
+  { name: "DSelectPeriod", component: DSelectPeriod, single: true },
 ];
 
 /** A chip's remove button, locked or not. */
