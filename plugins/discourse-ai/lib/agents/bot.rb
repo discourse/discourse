@@ -819,6 +819,7 @@ module DiscourseAi
         show_placeholder = !context.skip_show_thinking && !tool.class.allow_partial_tool_calls?
 
         update_blk.call("", build_placeholder(tool.summary, ""), :thinking) if show_placeholder
+        context.tool_started_callback&.call(tool)
 
         result =
           tool.invoke do |progress, render_raw|
