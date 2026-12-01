@@ -11,6 +11,7 @@ import { makeArray } from "discourse/lib/helpers";
 import decorateLinkCounts from "discourse/lib/post-cooked-html-decorators/link-counts";
 import decorateLocalizedOneboxes from "discourse/lib/post-cooked-html-decorators/localized-oneboxes";
 import decorateMentions from "discourse/lib/post-cooked-html-decorators/mentions";
+import preserveOneboxHeights from "discourse/lib/post-cooked-html-decorators/onebox-heights";
 import decorateQuoteControls from "discourse/lib/post-cooked-html-decorators/quote-controls";
 import decorateQuoteHighlight from "discourse/lib/post-cooked-html-decorators/quote-highlight";
 import decorateSearchHighlight from "discourse/lib/post-cooked-html-decorators/search-highlight";
@@ -32,6 +33,7 @@ const POST_COOKED_DECORATORS = [
   decorateSearchHighlight,
   decorateQuoteHighlight,
   decorateMentions,
+  preserveOneboxHeights,
 ];
 
 export const STREAM_HTML_DECORATOR = Symbol("stream-html-decorator");

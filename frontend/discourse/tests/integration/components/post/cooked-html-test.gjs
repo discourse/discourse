@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { trackedMap } from "@ember/reactive/collections";
-import { click, render, settled } from "@ember/test-helpers";
+import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import PostCookedHtml from "discourse/components/post/cooked-html";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -208,6 +208,67 @@ module("Integration | Component | Post | PostCookedHtml", function (hooks) {
       [1, 2],
       "the decorator receives the state it stored in the previous render"
     );
+  });
+
+  test("reserves onebox height only during restoration's first layout", async function (assert) {
+    const decoratorState = trackedMap();
+    const visible = tracked(true);
+    const post = this.post;
+    post.cooked = `<aside class="onebox" style="height: 80px; min-height: 20px; box-sizing: border-box">Preview</aside>`;
+
+    await render(
+      <template>
+        <div class="topic-post" style="width: 300px">
+          {{#if visible.value}}
+            <PostCookedHtml
+              @decoratorState={{decoratorState}}
+              @post={{post}}
+              @streamElement={{true}}
+            />
+          {{/if}}
+        </div>
+      </template>
+    );
+
+    await new Promise((resolve) => {
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(find("aside.onebox"));
+    });
+
+    visible.value = false;
+    await settled();
+
+    const reservations = [];
+    const observer = new MutationObserver((records) => {
+      records.forEach(({ addedNodes }) => {
+        addedNodes.forEach((node) => {
+          const onebox = node.querySelector?.("aside.onebox");
+          if (onebox) {
+            reservations.push(onebox.style.minHeight);
+          }
+        });
+      });
+    });
+    observer.observe(find(".topic-post"), { childList: true, subtree: true });
+
+    try {
+      visible.value = true;
+      await settled();
+      assert.true(
+        reservations.includes("80px"),
+        "the onebox already reserves its measured height when inserted"
+      );
+
+      await waitUntil(() => find("aside.onebox").style.minHeight === "20px");
+      assert
+        .dom("aside.onebox")
+        .hasStyle({ "min-height": "20px" }, "the authored minimum is restored");
+    } finally {
+      observer.disconnect();
+    }
   });
 
   test("it does not retain the decorators in the shared `@decoratorState`", async function (assert) {

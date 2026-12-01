@@ -1,5 +1,6 @@
-import { render, settled, waitFor } from "@ember/test-helpers";
+import { find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import preserveOneboxHeights from "discourse/lib/post-cooked-html-decorators/onebox-heights";
 import PostStreamViewportTracker, {
   disableCloaking,
   enableCloaking,
@@ -164,6 +165,58 @@ module(
       assert
         .dom(postSelector(post2, { cloaked: true }))
         .exists("post 2 is still cloaked");
+    });
+
+    test("validates cached onebox sizes before uncloaking a resized post", async function (assert) {
+      const post = this.posts[2];
+      const container = find(postSelector(post, { cloaked: false }));
+      container.classList.add("topic-post");
+      container.style.width = "600px";
+
+      const cooked = document.createElement("div");
+      const onebox = document.createElement("aside");
+      onebox.className = "onebox";
+      onebox.style.height = "120px";
+      onebox.textContent = "Preview";
+      cooked.append(onebox);
+      const context = {
+        cooked: "original",
+        decoratorState: new Map(),
+        streamElement: true,
+      };
+      const cleanup = preserveOneboxHeights(cooked, context);
+      let cleanupRestored;
+      container.append(cooked);
+
+      try {
+        await new Promise((resolve) => {
+          const observer = new ResizeObserver(() => {
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(cooked);
+        });
+        cleanup();
+        cooked.remove();
+
+        this.moveInsideCloakingArea(post, false);
+        await waitFor(postSelector(post, { cloaked: true }));
+        container.style.width = "400px";
+        this.moveInsideCloakingArea(post, true);
+        await waitFor(postSelector(post, { cloaked: false }));
+
+        const restored = document.createElement("div");
+        restored.append(onebox.cloneNode(true));
+        cleanupRestored = preserveOneboxHeights(restored, context);
+        assert.strictEqual(
+          restored.firstElementChild.style.minHeight,
+          "",
+          "the tracker invalidates the old width before restoration"
+        );
+      } finally {
+        cleanup();
+        cleanupRestored?.();
+      }
     });
 
     test("uncloaks a post when cloaking is prevented for it", async function (assert) {
