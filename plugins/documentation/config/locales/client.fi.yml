@@ -6,7 +6,7 @@
 
 fi:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Päivitetty"
       category_settings:

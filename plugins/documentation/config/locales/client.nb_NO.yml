@@ -6,7 +6,7 @@
 
 nb_NO:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Oppdatert"
       category_settings:

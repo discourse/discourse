@@ -6,7 +6,7 @@
 
 da:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Opdateret"
       category_settings:

@@ -17,7 +17,7 @@ en:
         index_category: "Index Category"
         item: "Item"
         reason: "Reason"
-  doc_categories:
+  documentation:
     errors:
       private_topic: "Topics in other private categories cannot be included in this index."
       only_one_auto_index_section: "Only one auto-index section is allowed per index."

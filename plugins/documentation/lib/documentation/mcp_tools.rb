@@ -220,7 +220,7 @@ module Documentation
           end
           on_failure do
             raise DiscourseMcp::ToolError,
-                  I18n.t("doc_categories.errors.unindexed_topics_unavailable")
+                  I18n.t("documentation.errors.unindexed_topics_unavailable")
           end
         end
       end
@@ -249,21 +249,21 @@ module Documentation
             raise DiscourseMcp::ToolError, contract.errors.full_messages.join(", ")
           end
           on_failed_policy(:can_edit_index) do
-            raise DiscourseMcp::ToolError, I18n.t("doc_categories.errors.index_admin_required")
+            raise DiscourseMcp::ToolError, I18n.t("documentation.errors.index_admin_required")
           end
           on_model_not_found(:category) do
             raise DiscourseMcp::ToolError, I18n.t("mcp_tools.errors.category_not_found")
           end
           on_failed_policy(:index_editor_enabled) do
-            raise DiscourseMcp::ToolError, I18n.t("doc_categories.errors.index_editor_unavailable")
+            raise DiscourseMcp::ToolError, I18n.t("documentation.errors.index_editor_unavailable")
           end
           on_failed_policy(:not_topic_managed) do
-            raise DiscourseMcp::ToolError, I18n.t("doc_categories.errors.index_topic_managed")
+            raise DiscourseMcp::ToolError, I18n.t("documentation.errors.index_topic_managed")
           end
           on_failed_step(:prepare_patch) { |step| raise DiscourseMcp::ToolError, step.error }
           on_failed_step(:apply_patch) { |step| raise DiscourseMcp::ToolError, step.error }
           on_failure do
-            raise DiscourseMcp::ToolError, I18n.t("doc_categories.errors.index_patch_failed")
+            raise DiscourseMcp::ToolError, I18n.t("documentation.errors.index_patch_failed")
           end
         end
       end

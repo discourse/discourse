@@ -6,7 +6,7 @@
 
 gl:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Actualizado"
       category_settings:

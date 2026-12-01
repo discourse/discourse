@@ -6,7 +6,7 @@
 
 bs_BA:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Ažurirano"
       category_settings:

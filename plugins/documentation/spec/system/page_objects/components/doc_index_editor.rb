@@ -13,7 +13,7 @@ module PageObjects
         find(".doc-category-index-tab__mode-selector .fk-d-menu__trigger").click
         find(
           ".doc-category-index-tab__mode-option-label",
-          text: I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.#{mode_key}"),
+          text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.#{mode_key}"),
         ).click
         self
       end
@@ -26,14 +26,14 @@ module PageObjects
       def has_mode_option?(mode_key)
         has_css?(
           ".doc-category-index-tab__mode-option-label",
-          text: I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.#{mode_key}"),
+          text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.#{mode_key}"),
         )
       end
 
       def has_no_mode_option?(mode_key)
         has_no_css?(
           ".doc-category-index-tab__mode-option-label",
-          text: I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.#{mode_key}"),
+          text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.#{mode_key}"),
         )
       end
 
@@ -56,7 +56,7 @@ module PageObjects
       def add_section(title:)
         find(
           "button",
-          text: I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.add_section"),
+          text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_section"),
         ).click
 
         within all(".doc-category-index-editor__section").last do
@@ -88,7 +88,7 @@ module PageObjects
 
         find(
           "button",
-          text: I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.add_section"),
+          text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_section"),
         ).click
         has_css?(".doc-category-index-editor__section", count: expected)
 
@@ -105,7 +105,7 @@ module PageObjects
       def add_section_without_title
         find(
           "button",
-          text: I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.add_section"),
+          text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_section"),
         ).click
         self
       end
@@ -123,7 +123,7 @@ module PageObjects
           ".doc-category-index-editor__section-title-label.--placeholder",
           text:
             I18n.t(
-              "js.doc_categories.category_settings.sidebar_structure_editor.first_section_no_title",
+              "js.documentation.category_settings.sidebar_structure_editor.first_section_no_title",
             ),
         )
       end
@@ -139,7 +139,7 @@ module PageObjects
         end
         find(
           "button",
-          text: I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.add_link"),
+          text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_link"),
         ).click
 
         within all(".doc-category-index-editor__section").last do
@@ -193,7 +193,7 @@ module PageObjects
       def toggle_batch_mode
         find(
           "button",
-          text: I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.batch_edit"),
+          text: I18n.t("js.documentation.category_settings.sidebar_structure_editor.batch_edit"),
         ).click
         self
       end
@@ -224,7 +224,7 @@ module PageObjects
           ".doc-category-index-editor__batch-count",
           text:
             I18n.t(
-              "js.doc_categories.category_settings.sidebar_structure_editor.batch_selected_items",
+              "js.documentation.category_settings.sidebar_structure_editor.batch_selected_items",
               count: count,
             ),
         )
@@ -234,9 +234,7 @@ module PageObjects
         has_css?(
           ".doc-category-index-editor__batch-count",
           text:
-            I18n.t(
-              "js.doc_categories.category_settings.sidebar_structure_editor.batch_select_hint",
-            ),
+            I18n.t("js.documentation.category_settings.sidebar_structure_editor.batch_select_hint"),
         )
       end
 

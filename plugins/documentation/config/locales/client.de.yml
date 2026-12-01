@@ -18,7 +18,7 @@ de:
         categories:
           documentation: "Dokumentationskategorien"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         show_comments:
           one: "%{count} Kommentar anzeigen"

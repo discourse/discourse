@@ -53,7 +53,7 @@ RSpec.describe "Doc index capacity" do
     expect(page).to have_button("Add section", disabled: true)
     expect(page).to have_content(
       I18n.t(
-        "js.doc_categories.category_settings.sidebar_structure_editor.section_limit",
+        "js.documentation.category_settings.sidebar_structure_editor.section_limit",
         count: Documentation::Index::MAX_SECTIONS,
       ),
     )
@@ -78,7 +78,7 @@ RSpec.describe "Doc index capacity" do
       ".fk-d-toast",
       text:
         I18n.t(
-          "js.doc_categories.category_settings.sidebar_structure_editor.link_limit",
+          "js.documentation.category_settings.sidebar_structure_editor.link_limit",
           count: Documentation::Index::MAX_LINKS_PER_SECTION,
         ),
     )
@@ -108,7 +108,7 @@ RSpec.describe "Doc index capacity" do
     editor.save_category
     expect(page).to have_content(
       I18n.t(
-        "js.doc_categories.category_settings.sidebar_structure_editor.link_limit",
+        "js.documentation.category_settings.sidebar_structure_editor.link_limit",
         count: Documentation::Index::MAX_LINKS_PER_SECTION,
       ),
     )

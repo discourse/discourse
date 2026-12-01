@@ -18,7 +18,7 @@ es:
         categories:
           documentation: "Categorías de documentación"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Actualizada"
       category_settings:

@@ -6,7 +6,7 @@
 
 pt:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Atualizado"
       category_settings:

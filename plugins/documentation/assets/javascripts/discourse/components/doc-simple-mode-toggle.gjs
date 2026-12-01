@@ -57,9 +57,9 @@ export default class DocSimpleModeToggle extends Component {
 
   get toggleLabel() {
     if (this.commentsVisible) {
-      return i18n("doc_categories.simple_mode.hide_comments");
+      return i18n("documentation.simple_mode.hide_comments");
     }
-    return i18n("doc_categories.simple_mode.show_comments", {
+    return i18n("documentation.simple_mode.show_comments", {
       count: this.replyCount,
     });
   }

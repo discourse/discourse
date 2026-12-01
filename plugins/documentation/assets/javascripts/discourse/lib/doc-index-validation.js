@@ -17,7 +17,7 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
   if (entries.length > MAX_SECTIONS) {
     errors.add(
       i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.section_limit",
+        "documentation.category_settings.sidebar_structure_editor.section_limit",
         {
           count: MAX_SECTIONS,
         }
@@ -31,7 +31,7 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
     if (ancestors.length >= MAX_SECTION_DEPTH) {
       errors.add(
         i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.section_depth_limit",
+          "documentation.category_settings.sidebar_structure_editor.section_depth_limit",
           {
             count: MAX_SECTION_DEPTH,
           }
@@ -41,7 +41,7 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
     if (links.length > MAX_LINKS_PER_SECTION) {
       errors.add(
         i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.link_limit",
+          "documentation.category_settings.sidebar_structure_editor.link_limit",
           {
             count: MAX_LINKS_PER_SECTION,
           }
@@ -52,7 +52,7 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
     if ((section !== sections[0] || hasChildren) && !section.title?.trim()) {
       errors.add(
         i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.validation_empty_section_title"
+          "documentation.category_settings.sidebar_structure_editor.validation_empty_section_title"
         )
       );
     }
@@ -63,7 +63,7 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
     ) {
       errors.add(
         i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.validation_empty_section"
+          "documentation.category_settings.sidebar_structure_editor.validation_empty_section"
         )
       );
     }
@@ -71,14 +71,14 @@ export default function validateDocIndexSections(sections, emptySectionIds) {
       if (!link.title?.trim() && link.type !== "topic") {
         errors.add(
           i18n(
-            "doc_categories.category_settings.sidebar_structure_editor.validation_empty_link_title"
+            "documentation.category_settings.sidebar_structure_editor.validation_empty_link_title"
           )
         );
       }
       if (!link.href?.trim()) {
         errors.add(
           i18n(
-            "doc_categories.category_settings.sidebar_structure_editor.validation_empty_link_url"
+            "documentation.category_settings.sidebar_structure_editor.validation_empty_link_url"
           )
         );
       }

@@ -18,7 +18,7 @@ el:
         categories:
           documentation: "Κατηγορίες τεκμηρίωσης"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Ενημερώθηκε"
       category_settings:

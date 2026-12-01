@@ -6,7 +6,7 @@
 
 vi:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Cập nhật"
       category_settings:

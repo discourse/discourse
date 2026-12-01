@@ -18,7 +18,7 @@ cs:
         categories:
           documentation: "Dokumentované kategorie"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Aktualizováno"
       category_settings:

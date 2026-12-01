@@ -41,7 +41,7 @@ module ::Documentation
           raise Discourse::InvalidAccess.new(
                   "index managed by a topic",
                   nil,
-                  custom_message: "doc_categories.errors.index_topic_managed",
+                  custom_message: "documentation.errors.index_topic_managed",
                 )
         end
         on_failed_step(:parse_and_validate_sections) do |step|

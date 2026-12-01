@@ -97,7 +97,7 @@ module(
         .dom(".empty-state__body")
         .hasText(
           i18n(
-            "doc_categories.category_settings.sidebar_structure_editor.empty"
+            "documentation.category_settings.sidebar_structure_editor.empty"
           )
         );
     });
@@ -525,7 +525,7 @@ module(
 );
 
 const UNINDEXED =
-  "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics";
+  "documentation.category_settings.sidebar_structure_editor.unindexed_topics";
 
 /** Saved sections with topic links, a manual topic URL and an external URL. */
 function topicIndexData() {
@@ -729,7 +729,7 @@ module(
     test("full destinations offer a new section with a unique title", async function (assert) {
       stubUnindexedTopics(2);
       const base = i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.all_topics_section"
+        "documentation.category_settings.sidebar_structure_editor.all_topics_section"
       );
       const links = Array.from({ length: 200 }, (_, index) => ({
         text: `Link ${index}`,
@@ -766,7 +766,7 @@ module(
     test("new-section capacity errors name the same unique title offered in the picker", async function (assert) {
       stubUnindexedTopics(2);
       const base = i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.all_topics_section"
+        "documentation.category_settings.sidebar_structure_editor.all_topics_section"
       );
       const editor = await renderTopicEditor([
         { id: 10, text: base, links: [] },
@@ -890,7 +890,7 @@ module(
         )
         .includesText(
           i18n(
-            "doc_categories.category_settings.sidebar_structure_editor.section_depth_limit",
+            "documentation.category_settings.sidebar_structure_editor.section_depth_limit",
             { count: 3 }
           )
         );

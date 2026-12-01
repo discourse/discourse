@@ -66,7 +66,7 @@ export class IndexEditorLink extends Component {
     return (
       this.args.link.title ||
       i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.link_title_placeholder"
+        "documentation.category_settings.sidebar_structure_editor.link_title_placeholder"
       )
     );
   }
@@ -262,12 +262,12 @@ export class IndexEditorLink extends Component {
   #validateLink() {
     if (!this._editHref?.trim()) {
       return i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.validation_empty_link_url"
+        "documentation.category_settings.sidebar_structure_editor.validation_empty_link_url"
       );
     }
     if (!this._editTitle?.trim() && this._editType !== "topic") {
       return i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.validation_empty_link_title"
+        "documentation.category_settings.sidebar_structure_editor.validation_empty_link_title"
       );
     }
     return null;
@@ -294,7 +294,7 @@ export class IndexEditorLink extends Component {
       <DTooltip
         class="doc-category-index-editor__duplicate-icon"
         @content={{i18n
-          "doc_categories.category_settings.sidebar_structure_editor.duplicate_warning"
+          "documentation.category_settings.sidebar_structure_editor.duplicate_warning"
         }}
       >
         <:trigger>
@@ -323,7 +323,7 @@ export class IndexEditorLink extends Component {
             placeholder={{or
               this._topicOriginalTitle
               (i18n
-                "doc_categories.category_settings.sidebar_structure_editor.link_title_placeholder"
+                "documentation.category_settings.sidebar_structure_editor.link_title_placeholder"
               )
             }}
             type="text"
@@ -350,7 +350,7 @@ export class IndexEditorLink extends Component {
                   @options={{hash
                     additionalFilters=@searchFilters
                     docCategoryId=@categoryId
-                    none="doc_categories.category_settings.sidebar_structure_editor.select_topic"
+                    none="documentation.category_settings.sidebar_structure_editor.select_topic"
                   }}
                   @value={{null}}
                 />
@@ -370,14 +370,14 @@ export class IndexEditorLink extends Component {
                 class="btn-flat btn-small"
                 @action={{this.startSwap}}
                 @icon="arrows-rotate"
-                @label="doc_categories.category_settings.sidebar_structure_editor.replace_topic"
+                @label="documentation.category_settings.sidebar_structure_editor.replace_topic"
               />
             {{/if}}
           {{else}}
             <input
               class="doc-category-index-editor__link-url"
               placeholder={{i18n
-                "doc_categories.category_settings.sidebar_structure_editor.link_url_placeholder"
+                "documentation.category_settings.sidebar_structure_editor.link_url_placeholder"
               }}
               type="text"
               value={{this._editHref}}
@@ -392,14 +392,14 @@ export class IndexEditorLink extends Component {
               class="btn-flat btn-small"
               @action={{this.switchToManualLink}}
               @icon="link"
-              @label="doc_categories.category_settings.sidebar_structure_editor.switch_to_url"
+              @label="documentation.category_settings.sidebar_structure_editor.switch_to_url"
             />
           {{else}}
             <DButton
               class="btn-flat btn-small"
               @action={{this.switchToTopicLink}}
               @icon="file"
-              @label="doc_categories.category_settings.sidebar_structure_editor.switch_to_topic"
+              @label="documentation.category_settings.sidebar_structure_editor.switch_to_topic"
             />
           {{/if}}
           <DButton
@@ -407,7 +407,7 @@ export class IndexEditorLink extends Component {
             @action={{this.confirmEdit}}
             @disabled={{not this.canConfirm}}
             @icon="check"
-            @title="doc_categories.category_settings.sidebar_structure_editor.confirm_edit"
+            @title="documentation.category_settings.sidebar_structure_editor.confirm_edit"
           />
           <DButton
             class="btn-flat btn-small doc-category-index-editor__cancel-edit-btn"
@@ -450,7 +450,7 @@ export class IndexEditorLink extends Component {
             <DTooltip
               class="doc-category-index-editor__item-badge"
               @content={{i18n
-                "doc_categories.category_settings.sidebar_structure_editor.auto_title_tooltip"
+                "documentation.category_settings.sidebar_structure_editor.auto_title_tooltip"
               }}
             >
               <:trigger>
@@ -463,7 +463,7 @@ export class IndexEditorLink extends Component {
               class="btn-flat btn-small doc-category-index-editor__edit-btn"
               @action={{this.enterEdit}}
               @icon="pencil"
-              @title="doc_categories.category_settings.sidebar_structure_editor.edit_link"
+              @title="documentation.category_settings.sidebar_structure_editor.edit_link"
             />
             {{#if @controls.remove}}
               <@controls.remove

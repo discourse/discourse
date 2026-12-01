@@ -12,7 +12,7 @@ en:
         categories:
           documentation: "Documentation Categories"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         show_comments:
           one: "Show %{count} comment"

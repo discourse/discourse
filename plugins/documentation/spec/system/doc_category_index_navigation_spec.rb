@@ -74,7 +74,7 @@ RSpec.describe "Doc index unsaved navigation" do
   it "warns about unfinished links and discards their validation state" do
     editor.visit_doc_index_tab(category)
     find(".doc-category-index-editor__section-actions .d-combo-button-menu").click
-    click_button I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.add_link"),
+    click_button I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_link"),
                  exact: true
     switch_tab("general")
     click_button "Discard and leave"

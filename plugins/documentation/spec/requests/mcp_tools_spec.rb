@@ -457,7 +457,7 @@ describe "Documentation index MCP tools" do
           topic_ids: [second_topic.id, first_topic.id],
         )
       end.not_to change { subsection.sidebar_links.pluck(:id) }
-      expect_patch_error("doc_categories.errors.index_topic_unavailable")
+      expect_patch_error("documentation.errors.index_topic_unavailable")
     end
 
     it "rejects making an untitled first section into a subsection" do
@@ -472,7 +472,7 @@ describe "Documentation index MCP tools" do
           relative_section_id: other_section.id,
         )
       end.not_to change { section.reload.parent_section_id }
-      expect_patch_error("doc_categories.errors.index_section_title_required")
+      expect_patch_error("documentation.errors.index_section_title_required")
     end
 
     it "rejects inserting a section before an untitled first section" do
@@ -488,7 +488,7 @@ describe "Documentation index MCP tools" do
           relative_section_id: section.id,
         )
       end.not_to change { index.sidebar_sections.pluck(:id, :position) }
-      expect_patch_error("doc_categories.errors.index_section_title_required")
+      expect_patch_error("documentation.errors.index_section_title_required")
     end
 
     it "requires the write scope even when the token has the read scope" do
@@ -512,7 +512,7 @@ describe "Documentation index MCP tools" do
         expect { call_patch_index(operation: "add_section", title: "UI") }.not_to change {
           index.sidebar_sections.count
         }
-        expect_patch_error("doc_categories.errors.index_admin_required")
+        expect_patch_error("documentation.errors.index_admin_required")
       end
     end
 
@@ -738,7 +738,7 @@ describe "Documentation index MCP tools" do
           relative_section_id: subsection.id,
         )
       end.not_to change { index.sidebar_sections.pluck(:id, :parent_section_id, :position) }
-      expect_patch_error("doc_categories.errors.invalid_section_move")
+      expect_patch_error("documentation.errors.invalid_section_move")
     end
 
     it "rejects section IDs from a different category's index" do
@@ -753,7 +753,7 @@ describe "Documentation index MCP tools" do
           relative_section_id: unrelated_section.id,
         )
       end.not_to change(Documentation::SidebarSection, :count)
-      expect_patch_error("doc_categories.errors.index_section_not_found")
+      expect_patch_error("documentation.errors.index_section_not_found")
     end
 
     it "rejects the entire patch when a topic comes from another private category" do
@@ -768,7 +768,7 @@ describe "Documentation index MCP tools" do
           topic_ids: [first_topic.id, private_topic.id],
         )
       end.not_to change { subsection.sidebar_links.pluck(:topic_id) }
-      expect_patch_error("doc_categories.errors.index_topic_unavailable")
+      expect_patch_error("documentation.errors.index_topic_unavailable")
     end
 
     it "leaves a topic-managed index intact" do
@@ -778,7 +778,7 @@ describe "Documentation index MCP tools" do
       expect {
         call_patch_index(operation: "remove_section", section_id: section.id)
       }.not_to change { index.sidebar_sections.pluck(:id) }
-      expect_patch_error("doc_categories.errors.index_topic_managed")
+      expect_patch_error("documentation.errors.index_topic_managed")
       expect(index.reload).to be_mode_topic
     end
   end

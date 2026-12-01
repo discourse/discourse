@@ -6,7 +6,7 @@
 
 ko:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "업데이트"
       category_settings:

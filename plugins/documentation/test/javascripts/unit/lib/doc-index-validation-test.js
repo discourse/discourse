@@ -26,13 +26,13 @@ module("Unit | Lib | doc-index-validation", function () {
       validateDocIndexSections(sections),
       [
         i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.section_limit",
+          "documentation.category_settings.sidebar_structure_editor.section_limit",
           {
             count: MAX_SECTIONS,
           }
         ),
         i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.link_limit",
+          "documentation.category_settings.sidebar_structure_editor.link_limit",
           {
             count: MAX_LINKS_PER_SECTION,
           }

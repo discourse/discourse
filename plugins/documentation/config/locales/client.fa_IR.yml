@@ -6,7 +6,7 @@
 
 fa_IR:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "به روز شده"
       category_settings:

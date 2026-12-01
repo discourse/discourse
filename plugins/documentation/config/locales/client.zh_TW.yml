@@ -6,7 +6,7 @@
 
 zh_TW:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "更新時間"
       category_settings:

@@ -65,7 +65,7 @@ RSpec.describe Documentation::IndexSaver do
       it "rejects the save without replacing the existing index" do
         expect(result).to fail_a_step(:validate_topic_visibility)
         expect(result["result.step.validate_topic_visibility"].error).to eq(
-          I18n.t("doc_categories.errors.private_topic"),
+          I18n.t("documentation.errors.private_topic"),
         )
         expect(index.reload.sidebar_sections.pluck(:id)).to eq([section.id])
         expect(section.sidebar_links.pluck(:id)).to eq([link.id])

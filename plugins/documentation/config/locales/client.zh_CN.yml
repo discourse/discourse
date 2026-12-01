@@ -18,7 +18,7 @@ zh_CN:
         categories:
           documentation: "文档类别"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         show_comments:
           other: "显示 %{count} 条评论"

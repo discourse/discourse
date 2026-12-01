@@ -15,7 +15,7 @@ ur:
             include_topic_from_subcategories:
               label: "ذیلی زمرہ جات سے موضوعات شامل کریں"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "اپ ڈیٹ"
       category_settings:

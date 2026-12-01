@@ -130,7 +130,7 @@ module Documentation
     def apply_patch(patch:)
       Documentation::Action::ApplyPatch.call(patch:)
     rescue ActiveRecord::RecordNotUnique
-      fail!(I18n.t("doc_categories.errors.index_patch_conflict"))
+      fail!(I18n.t("documentation.errors.index_patch_conflict"))
     end
 
     def publish_changes(category:)

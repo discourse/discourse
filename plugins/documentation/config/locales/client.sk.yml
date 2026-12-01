@@ -6,7 +6,7 @@
 
 sk:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Aktualizované"
       category_settings:

@@ -99,15 +99,15 @@ export default class DocIndexModeState {
   get currentModeLabel() {
     if (this.isTopicMode) {
       return i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.mode_topic"
+        "documentation.category_settings.sidebar_structure_editor.mode_topic"
       );
     } else if (this.isDirectMode) {
       return i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.mode_direct"
+        "documentation.category_settings.sidebar_structure_editor.mode_direct"
       );
     }
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.mode_none"
+      "documentation.category_settings.sidebar_structure_editor.mode_none"
     );
   }
 
@@ -125,13 +125,13 @@ export default class DocIndexModeState {
 
     if (this.indexTopicId && !this.indexTopic) {
       return i18n(
-        "doc_categories.category_settings.index_topic.errors.topic_not_found"
+        "documentation.category_settings.index_topic.errors.topic_not_found"
       );
     }
 
     if (this.indexTopic && this.indexTopic.category_id !== this.#category.id) {
       return i18n(
-        "doc_categories.category_settings.index_topic.errors.mismatched_category",
+        "documentation.category_settings.index_topic.errors.mismatched_category",
         { category_name: this.indexTopic.category?.name }
       );
     }
@@ -178,7 +178,7 @@ export default class DocIndexModeState {
     if (this.isTopicMode && this.indexTopicId) {
       this.#dialog.yesNoConfirm({
         message: i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.switch_to_direct_warning"
+          "documentation.category_settings.sidebar_structure_editor.switch_to_direct_warning"
         ),
         didConfirm: () => {
           this.mode = MODE_DIRECT;

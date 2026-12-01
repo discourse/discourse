@@ -225,7 +225,7 @@ describe "Doc Category Index Editor" do
       editor.save_category
       expect(page).to have_content(
         I18n.t(
-          "js.doc_categories.category_settings.sidebar_structure_editor.validation_empty_section",
+          "js.documentation.category_settings.sidebar_structure_editor.validation_empty_section",
         ),
       )
       expect(category.reload.doc_categories_index).to be_nil

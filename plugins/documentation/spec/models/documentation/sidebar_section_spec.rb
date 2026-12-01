@@ -50,7 +50,7 @@ describe Documentation::SidebarSection do
     expect(section).to be_valid
     expect(duplicate).not_to be_valid
     expect(duplicate.errors[:auto_index]).to contain_exactly(
-      I18n.t("doc_categories.errors.only_one_auto_index_section"),
+      I18n.t("documentation.errors.only_one_auto_index_section"),
     )
   end
 

@@ -6,7 +6,7 @@
 
 uk:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Оновлено"
       category_settings:

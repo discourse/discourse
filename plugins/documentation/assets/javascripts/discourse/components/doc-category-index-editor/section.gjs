@@ -74,7 +74,7 @@ export class IndexEditorSection extends Component {
 
   get linkLimitMessage() {
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.link_limit",
+      "documentation.category_settings.sidebar_structure_editor.link_limit",
       {
         count: MAX_LINKS_PER_SECTION,
       }
@@ -112,7 +112,7 @@ export class IndexEditorSection extends Component {
 
   get depthLimitMessage() {
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.section_depth_limit",
+      "documentation.category_settings.sidebar_structure_editor.section_depth_limit",
       {
         count: MAX_SECTION_DEPTH,
       }
@@ -134,7 +134,7 @@ export class IndexEditorSection extends Component {
       return null;
     }
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.validation_empty_section_title"
+      "documentation.category_settings.sidebar_structure_editor.validation_empty_section_title"
     );
   }
 
@@ -151,12 +151,12 @@ export class IndexEditorSection extends Component {
 
     if (this.isFirstSection) {
       return i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.first_section_no_title"
+        "documentation.category_settings.sidebar_structure_editor.first_section_no_title"
       );
     }
 
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.section_title_placeholder"
+      "documentation.category_settings.sidebar_structure_editor.section_title_placeholder"
     );
   }
 
@@ -176,7 +176,7 @@ export class IndexEditorSection extends Component {
   confirmTitleEdit() {
     if (!this._editSectionTitle?.trim() && !this.isFirstSection) {
       this.titleValidationError = i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.validation_empty_section_title"
+        "documentation.category_settings.sidebar_structure_editor.validation_empty_section_title"
       );
       return;
     }
@@ -340,7 +340,7 @@ export class IndexEditorSection extends Component {
     return (
       link.title ||
       i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.link_title_placeholder"
+        "documentation.category_settings.sidebar_structure_editor.link_title_placeholder"
       )
     );
   }
@@ -417,7 +417,7 @@ export class IndexEditorSection extends Component {
           <input
             class="doc-category-index-editor__section-title"
             placeholder={{i18n
-              "doc_categories.category_settings.sidebar_structure_editor.section_title_placeholder"
+              "documentation.category_settings.sidebar_structure_editor.section_title_placeholder"
             }}
             type="text"
             value={{this._editSectionTitle}}
@@ -429,7 +429,7 @@ export class IndexEditorSection extends Component {
             class="btn-flat btn-small doc-category-index-editor__confirm-title-btn"
             @action={{this.confirmTitleEdit}}
             @icon="check"
-            @title="doc_categories.category_settings.sidebar_structure_editor.confirm_edit"
+            @title="documentation.category_settings.sidebar_structure_editor.confirm_edit"
           />
           <DButton
             class="btn-flat btn-small doc-category-index-editor__cancel-title-btn"
@@ -454,7 +454,7 @@ export class IndexEditorSection extends Component {
           <span
             class="doc-category-index-editor__duplicate-icon"
             title={{i18n
-              "doc_categories.category_settings.sidebar_structure_editor.duplicate_title_warning"
+              "documentation.category_settings.sidebar_structure_editor.duplicate_title_warning"
             }}
           >
             {{icon "triangle-exclamation"}}
@@ -466,7 +466,7 @@ export class IndexEditorSection extends Component {
             <span
               class="doc-category-index-editor__duplicate-icon"
               title={{i18n
-                "doc_categories.category_settings.sidebar_structure_editor.duplicate_warning"
+                "documentation.category_settings.sidebar_structure_editor.duplicate_warning"
               }}
             >
               {{icon "triangle-exclamation"}}
@@ -482,33 +482,33 @@ export class IndexEditorSection extends Component {
             class="btn-flat btn-small"
             @action={{fn @selectAllInSection @section}}
             @icon="check-double"
-            @title="doc_categories.category_settings.sidebar_structure_editor.batch_select_all"
+            @title="documentation.category_settings.sidebar_structure_editor.batch_select_all"
           />
           <DButton
             class="btn-flat btn-small"
             @action={{fn @invertSelectionInSection @section}}
             @icon="right-left"
-            @title="doc_categories.category_settings.sidebar_structure_editor.batch_invert"
+            @title="documentation.category_settings.sidebar_structure_editor.batch_invert"
           />
           <DButton
             class="btn-flat btn-small"
             @action={{fn @clearAllInSection @section}}
             @icon="eraser"
-            @title="doc_categories.category_settings.sidebar_structure_editor.batch_clear_selection"
+            @title="documentation.category_settings.sidebar_structure_editor.batch_clear_selection"
           />
         {{else}}{{#unless this.editingTitle}}
             <DButton
               class="btn-flat btn-small doc-category-index-editor__edit-btn"
               @action={{this.enterTitleEdit}}
               @icon="pencil"
-              @title="doc_categories.category_settings.sidebar_structure_editor.edit_section_title"
+              @title="documentation.category_settings.sidebar_structure_editor.edit_section_title"
             />
             {{#if (@canMoveOut @section)}}
               <DButton
                 class="btn-flat btn-small doc-category-index-editor__move-out"
                 @action={{fn @onMoveOut @section}}
                 @icon="arrow-turn-up"
-                @title="doc_categories.category_settings.sidebar_structure_editor.move_section_out"
+                @title="documentation.category_settings.sidebar_structure_editor.move_section_out"
               />
             {{/if}}
             {{#if @controls.remove}}
@@ -557,7 +557,7 @@ export class IndexEditorSection extends Component {
             }}
           >
             {{i18n
-              "doc_categories.category_settings.sidebar_structure_editor.drop_sections_inside"
+              "documentation.category_settings.sidebar_structure_editor.drop_sections_inside"
             }}
           </div>
         {{/if}}
@@ -621,7 +621,7 @@ export class IndexEditorSection extends Component {
                   @options={{hash
                     additionalFilters=@searchFilters
                     docCategoryId=@categoryId
-                    none="doc_categories.category_settings.sidebar_structure_editor.select_topic"
+                    none="documentation.category_settings.sidebar_structure_editor.select_topic"
                   }}
                   @value={{null}}
                 />
@@ -643,7 +643,7 @@ export class IndexEditorSection extends Component {
                     @action={{this.showTopicChooser}}
                     @disabled={{this.linkLimitReached}}
                     @icon="plus"
-                    @label="doc_categories.category_settings.sidebar_structure_editor.add_topic"
+                    @label="documentation.category_settings.sidebar_structure_editor.add_topic"
                   />
                   <combo.Menu
                     class="btn-default btn-small"
@@ -657,7 +657,7 @@ export class IndexEditorSection extends Component {
                           @action={{this.addManualLink}}
                           @disabled={{this.linkLimitReached}}
                           @icon="link"
-                          @label="doc_categories.category_settings.sidebar_structure_editor.add_link"
+                          @label="documentation.category_settings.sidebar_structure_editor.add_link"
                         />
                       </dropdown.item>
                       <dropdown.divider />
@@ -666,7 +666,7 @@ export class IndexEditorSection extends Component {
                           class="btn-transparent doc-category-index-editor__review-section-topics"
                           @action={{this.reviewUnindexedTopics}}
                           @icon="list-check"
-                          @label="doc_categories.category_settings.sidebar_structure_editor.add_missing_topics"
+                          @label="documentation.category_settings.sidebar_structure_editor.add_missing_topics"
                         />
                       </dropdown.item>
                     </DDropdownMenu>
@@ -679,7 +679,7 @@ export class IndexEditorSection extends Component {
                   @action={{fn @onAddSection @section}}
                   @disabled={{@sectionLimitReached}}
                   @icon="plus"
-                  @label="doc_categories.category_settings.sidebar_structure_editor.add_subsection"
+                  @label="documentation.category_settings.sidebar_structure_editor.add_subsection"
                 />
               {{else if this.depthLimitReached}}
                 <span class="doc-category-index-editor__capacity-message">

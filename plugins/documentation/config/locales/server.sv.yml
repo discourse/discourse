@@ -23,7 +23,7 @@ sv:
         index_category: "Indexkategori"
         item: "Post"
         reason: "Orsak"
-  doc_categories:
+  documentation:
     errors:
       private_topic: "Ämnen från andra privata kategorier kan inte tas med i sidofältsstrukturen."
       only_one_auto_index_section: "Det får bara finnas ett automatiskt indexavsnitt per index."

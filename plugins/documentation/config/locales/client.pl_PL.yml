@@ -6,7 +6,7 @@
 
 pl_PL:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Zaktualizowane"
       category_settings:

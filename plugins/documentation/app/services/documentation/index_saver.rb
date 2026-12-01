@@ -54,7 +54,7 @@ module Documentation
       private
 
       def invalid_sections
-        I18n.t("doc_categories.errors.invalid_sections")
+        I18n.t("documentation.errors.invalid_sections")
       end
 
       def section_items(section)
@@ -70,7 +70,7 @@ module Documentation
         if depth > Documentation::Index::MAX_SECTION_DEPTH
           return(
             I18n.t(
-              "doc_categories.errors.section_depth_limit",
+              "documentation.errors.section_depth_limit",
               max: Documentation::Index::MAX_SECTION_DEPTH,
             )
           )
@@ -81,7 +81,7 @@ module Documentation
           if (counts[:sections] += 1) > Documentation::Index::MAX_SECTIONS
             return(
               I18n.t(
-                "doc_categories.errors.too_many_sections",
+                "documentation.errors.too_many_sections",
                 max: Documentation::Index::MAX_SECTIONS,
               )
             )
@@ -99,7 +99,7 @@ module Documentation
           if links.size > Documentation::Index::MAX_LINKS_PER_SECTION
             return(
               I18n.t(
-                "doc_categories.errors.too_many_links",
+                "documentation.errors.too_many_links",
                 max: Documentation::Index::MAX_LINKS_PER_SECTION,
               )
             )
@@ -192,7 +192,7 @@ module Documentation
           .where(id: params.referenced_topic_ids(built_sections))
           .includes(:category, :shared_draft)
       unless topics.all? { |topic| TopicEligibility.allowed?(topic, category_id: category.id) }
-        fail!(I18n.t("doc_categories.errors.private_topic"))
+        fail!(I18n.t("documentation.errors.private_topic"))
       end
     end
 

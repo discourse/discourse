@@ -18,7 +18,7 @@ ar:
         categories:
           documentation: "فئات المستندات"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         show_comments:
           zero: "لا توجد تعليقات لعرضها"

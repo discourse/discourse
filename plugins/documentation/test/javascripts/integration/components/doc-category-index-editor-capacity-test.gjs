@@ -9,7 +9,7 @@ import {
   MAX_SECTIONS,
 } from "discourse/plugins/documentation/discourse/lib/constants";
 
-const PREFIX = "doc_categories.category_settings.sidebar_structure_editor";
+const PREFIX = "documentation.category_settings.sidebar_structure_editor";
 
 function links(count) {
   return Array.from({ length: count }, (_, index) => ({

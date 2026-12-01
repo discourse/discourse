@@ -168,7 +168,7 @@ module(
         .dom(".select-kit-error")
         .hasText(
           i18n(
-            "doc_categories.category_settings.sidebar_structure_editor.private_topics_help"
+            "documentation.category_settings.sidebar_structure_editor.private_topics_help"
           )
         );
     });

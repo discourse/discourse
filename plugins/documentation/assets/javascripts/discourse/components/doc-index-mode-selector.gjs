@@ -13,7 +13,7 @@ const DocIndexModeSelector = <template>
   >
     <:trigger>
       <span><strong>{{i18n
-            "doc_categories.category_settings.sidebar_structure_editor.select_mode"
+            "documentation.category_settings.sidebar_structure_editor.select_mode"
           }}</strong>
         {{@currentModeLabel}}</span>
       {{icon "angle-down"}}
@@ -28,12 +28,12 @@ const DocIndexModeSelector = <template>
             >
               <div class="doc-category-index-tab__mode-option-texts">
                 <span class="doc-category-index-tab__mode-option-label">{{i18n
-                    "doc_categories.category_settings.sidebar_structure_editor.mode_direct"
+                    "documentation.category_settings.sidebar_structure_editor.mode_direct"
                   }}</span>
                 <span
                   class="doc-category-index-tab__mode-option-description"
                 >{{i18n
-                    "doc_categories.category_settings.sidebar_structure_editor.mode_direct_description"
+                    "documentation.category_settings.sidebar_structure_editor.mode_direct_description"
                   }}</span>
               </div>
             </DButton>
@@ -46,12 +46,12 @@ const DocIndexModeSelector = <template>
           >
             <div class="doc-category-index-tab__mode-option-texts">
               <span class="doc-category-index-tab__mode-option-label">{{i18n
-                  "doc_categories.category_settings.sidebar_structure_editor.mode_topic"
+                  "documentation.category_settings.sidebar_structure_editor.mode_topic"
                 }}</span>
               <span
                 class="doc-category-index-tab__mode-option-description"
               >{{i18n
-                  "doc_categories.category_settings.sidebar_structure_editor.mode_topic_description"
+                  "documentation.category_settings.sidebar_structure_editor.mode_topic_description"
                 }}</span>
             </div>
           </DButton>
@@ -63,12 +63,12 @@ const DocIndexModeSelector = <template>
           >
             <div class="doc-category-index-tab__mode-option-texts">
               <span class="doc-category-index-tab__mode-option-label">{{i18n
-                  "doc_categories.category_settings.sidebar_structure_editor.mode_none"
+                  "documentation.category_settings.sidebar_structure_editor.mode_none"
                 }}</span>
               <span
                 class="doc-category-index-tab__mode-option-description"
               >{{i18n
-                  "doc_categories.category_settings.sidebar_structure_editor.mode_none_description"
+                  "documentation.category_settings.sidebar_structure_editor.mode_none_description"
                 }}</span>
             </div>
           </DButton>

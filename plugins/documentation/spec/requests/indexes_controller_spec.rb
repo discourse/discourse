@@ -350,9 +350,7 @@ RSpec.describe ::Documentation::IndexesController do
             }
 
         expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"]).to eq(
-          [I18n.t("doc_categories.errors.private_topic")],
-        )
+        expect(response.parsed_body["errors"]).to eq([I18n.t("documentation.errors.private_topic")])
         expect(index.sidebar_sections.pluck(:id)).to eq([section.id])
       end
 
@@ -370,7 +368,7 @@ RSpec.describe ::Documentation::IndexesController do
 
         expect(response.status).to eq(400)
         expect(response.parsed_body["errors"].join).to include(
-          I18n.t("doc_categories.errors.private_topic"),
+          I18n.t("documentation.errors.private_topic"),
         )
         expect(category.reload.name).to eq(original_name)
         expect(index.sidebar_sections.pluck(:id)).to eq([section.id])
@@ -884,7 +882,7 @@ RSpec.describe ::Documentation::IndexesController do
 
         expect(response.status).to eq(400)
         expect(response.parsed_body["errors"]).to eq(
-          [I18n.t("doc_categories.errors.section_depth_limit", max: 3)],
+          [I18n.t("documentation.errors.section_depth_limit", max: 3)],
         )
         expect(index.sidebar_sections.pluck(:id)).to eq([existing.id])
       end

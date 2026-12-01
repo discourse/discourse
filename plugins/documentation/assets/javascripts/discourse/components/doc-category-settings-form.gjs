@@ -73,11 +73,11 @@ export default class DocCategorySettingsForm extends Component {
       {{didInsert this.loadIndexTopic}}
       {{didUpdate this.loadIndexTopic this.indexTopicId}}
     >
-      <h3>{{i18n "doc_categories.category_settings.title"}}</h3>
+      <h3>{{i18n "documentation.category_settings.title"}}</h3>
       <@outletArgs.form.Field
         @format="large"
         @name="doc_index_topic_id"
-        @title={{i18n "doc_categories.category_settings.index_topic.label"}}
+        @title={{i18n "documentation.category_settings.index_topic.label"}}
         @type="custom"
         as |field|
       >

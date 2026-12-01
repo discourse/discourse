@@ -213,7 +213,7 @@ export default class DocCategoryIndexEditor extends Component {
 
   get sectionLimitMessage() {
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.section_limit",
+      "documentation.category_settings.sidebar_structure_editor.section_limit",
       {
         count: MAX_SECTIONS,
       }
@@ -254,7 +254,7 @@ export default class DocCategoryIndexEditor extends Component {
     if (this.editingCount > 0) {
       errors.push(
         i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.validation_pending_changes"
+          "documentation.category_settings.sidebar_structure_editor.validation_pending_changes"
         )
       );
     }
@@ -313,11 +313,11 @@ export default class DocCategoryIndexEditor extends Component {
   get unindexedTopicsMessage() {
     if (this.#unindexedCounter.isLoading) {
       return i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.checking"
+        "documentation.category_settings.sidebar_structure_editor.unindexed_topics.checking"
       );
     }
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.count",
+      "documentation.category_settings.sidebar_structure_editor.unindexed_topics.count",
       { count: this.#unindexedCounter.count }
     );
   }
@@ -367,17 +367,17 @@ export default class DocCategoryIndexEditor extends Component {
     const sections = this.selectedSections.size;
     if (items > 0 && sections > 0) {
       return i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.batch_selected_mixed",
+        "documentation.category_settings.sidebar_structure_editor.batch_selected_mixed",
         { items, sections }
       );
     } else if (sections > 0) {
       return i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.batch_selected_sections",
+        "documentation.category_settings.sidebar_structure_editor.batch_selected_sections",
         { count: sections }
       );
     }
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.batch_selected_items",
+      "documentation.category_settings.sidebar_structure_editor.batch_selected_items",
       { count: items }
     );
   }
@@ -425,10 +425,10 @@ export default class DocCategoryIndexEditor extends Component {
     }
 
     let message =
-      "doc_categories.category_settings.sidebar_structure_editor.confirm_remove_section";
+      "documentation.category_settings.sidebar_structure_editor.confirm_remove_section";
     if (section.items.some(isIndexSection)) {
       message =
-        "doc_categories.category_settings.sidebar_structure_editor.confirm_remove_section_tree";
+        "documentation.category_settings.sidebar_structure_editor.confirm_remove_section_tree";
     }
     return this.dialog.yesNoConfirm({
       message: i18n(message),
@@ -492,7 +492,7 @@ export default class DocCategoryIndexEditor extends Component {
       });
       this.a11y.announce(
         i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.moved_section_out",
+          "documentation.category_settings.sidebar_structure_editor.moved_section_out",
           {
             section: this.#sectionLabel(section),
           }
@@ -626,7 +626,7 @@ export default class DocCategoryIndexEditor extends Component {
       if (this.entries.length >= MAX_SECTIONS) {
         return {
           error: i18n(
-            "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.too_many_sections"
+            "documentation.category_settings.sidebar_structure_editor.unindexed_topics.too_many_sections"
           ),
         };
       }
@@ -637,7 +637,7 @@ export default class DocCategoryIndexEditor extends Component {
       if (!section) {
         return {
           error: i18n(
-            "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.destination_missing"
+            "documentation.category_settings.sidebar_structure_editor.unindexed_topics.destination_missing"
           ),
         };
       }
@@ -653,8 +653,8 @@ export default class DocCategoryIndexEditor extends Component {
       return {
         error: i18n(
           room === 0
-            ? "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.section_full"
-            : "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.section_room",
+            ? "documentation.category_settings.sidebar_structure_editor.unindexed_topics.section_full"
+            : "documentation.category_settings.sidebar_structure_editor.unindexed_topics.section_room",
           {
             section: section
               ? this.#sectionLabel(section)
@@ -691,7 +691,7 @@ export default class DocCategoryIndexEditor extends Component {
         actions: [
           {
             label: i18n(
-              "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.undo"
+              "documentation.category_settings.sidebar_structure_editor.unindexed_topics.undo"
             ),
             icon: "arrow-rotate-left",
             class: "btn-flat doc-category-index-editor__undo-add",
@@ -736,7 +736,7 @@ export default class DocCategoryIndexEditor extends Component {
     this._saveToTransientData();
     this.a11y.announce(
       i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.undone"
+        "documentation.category_settings.sidebar_structure_editor.unindexed_topics.undone"
       )
     );
   }
@@ -831,7 +831,7 @@ export default class DocCategoryIndexEditor extends Component {
   bulkDelete() {
     this.dialog.yesNoConfirm({
       message: i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.batch_delete_confirm"
+        "documentation.category_settings.sidebar_structure_editor.batch_delete_confirm"
       ),
       didConfirm: () => {
         for (const section of this.selectedSections) {
@@ -861,7 +861,7 @@ export default class DocCategoryIndexEditor extends Component {
     }
     this.dialog.yesNoConfirm({
       message: i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.clear_sidebar_confirm"
+        "documentation.category_settings.sidebar_structure_editor.clear_sidebar_confirm"
       ),
       didConfirm: () => {
         this.sections.splice(0, this.sections.length);
@@ -978,7 +978,7 @@ export default class DocCategoryIndexEditor extends Component {
       key: "doc-index-section-move",
       data: {
         message: i18n(
-          `doc_categories.category_settings.sidebar_structure_editor.${message}`,
+          `documentation.category_settings.sidebar_structure_editor.${message}`,
           {
             count: MAX_SECTION_DEPTH,
           }
@@ -1022,7 +1022,7 @@ export default class DocCategoryIndexEditor extends Component {
     return (
       section.title?.trim() ||
       i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.first_section_no_title"
+        "documentation.category_settings.sidebar_structure_editor.first_section_no_title"
       )
     );
   }
@@ -1148,7 +1148,7 @@ export default class DocCategoryIndexEditor extends Component {
       key: "doc-index-capacity",
       data: {
         message: i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.link_limit",
+          "documentation.category_settings.sidebar_structure_editor.link_limit",
           {
             count: MAX_LINKS_PER_SECTION,
           }
@@ -1168,7 +1168,7 @@ export default class DocCategoryIndexEditor extends Component {
       destinations.push({
         value: NEW_SECTION,
         label: i18n(
-          "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.new_section",
+          "documentation.category_settings.sidebar_structure_editor.unindexed_topics.new_section",
           { title: this.#newSectionTitle() }
         ),
         linkCount: 0,
@@ -1179,7 +1179,7 @@ export default class DocCategoryIndexEditor extends Component {
 
   #newSectionTitle() {
     const base = i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.all_topics_section"
+      "documentation.category_settings.sidebar_structure_editor.all_topics_section"
     );
     const titles = new Set(
       this.allSections.map((section) => section.title?.trim().toLowerCase())
@@ -1188,7 +1188,7 @@ export default class DocCategoryIndexEditor extends Component {
     let count = 1;
     while (titles.has(title.toLowerCase())) {
       title = i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.numbered_section",
+        "documentation.category_settings.sidebar_structure_editor.unindexed_topics.numbered_section",
         { title: base, count: ++count }
       );
     }
@@ -1202,7 +1202,7 @@ export default class DocCategoryIndexEditor extends Component {
 
   #additionSummary(addition) {
     return i18n(
-      "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.added",
+      "documentation.category_settings.sidebar_structure_editor.unindexed_topics.added",
       {
         count: addition.links.length,
         section: this.#sectionLabel(addition.section),
@@ -1248,7 +1248,7 @@ export default class DocCategoryIndexEditor extends Component {
     >
       <p class="doc-category-index-editor__private-topics-help">
         {{i18n
-          "doc_categories.category_settings.sidebar_structure_editor.private_topics_help"
+          "documentation.category_settings.sidebar_structure_editor.private_topics_help"
         }}
       </p>
       <DConditionalInElement @append={{true}} @element={{@toolbarElement}}>
@@ -1266,7 +1266,7 @@ export default class DocCategoryIndexEditor extends Component {
               @action={{this.toggleBatchMode}}
               @disabled={{not this.canToggleBatchMode}}
               @icon="list-check"
-              @label="doc_categories.category_settings.sidebar_structure_editor.batch_edit"
+              @label="documentation.category_settings.sidebar_structure_editor.batch_edit"
             />
             <DMenu
               @disabled={{@isPreview}}
@@ -1284,7 +1284,7 @@ export default class DocCategoryIndexEditor extends Component {
                       class="btn-transparent doc-category-index-editor__clear-index-btn"
                       @action={{fn this.clearIndex menuArgs.close}}
                       @icon="trash-can"
-                      @label="doc_categories.category_settings.sidebar_structure_editor.clear_sidebar"
+                      @label="documentation.category_settings.sidebar_structure_editor.clear_sidebar"
                     />
                   </dropdown.item>
                 </DDropdownMenu>
@@ -1300,7 +1300,7 @@ export default class DocCategoryIndexEditor extends Component {
             <DDragHandle
               class="doc-category-index-editor__batch-drag-handle"
               @label={{i18n
-                "doc_categories.category_settings.sidebar_structure_editor.drag_selection"
+                "documentation.category_settings.sidebar_structure_editor.drag_selection"
               }}
               {{dDragAndDropSource
                 type=this.batchSourceType
@@ -1316,7 +1316,7 @@ export default class DocCategoryIndexEditor extends Component {
               {{this.selectionLabel}}
             {{else}}
               {{i18n
-                "doc_categories.category_settings.sidebar_structure_editor.batch_select_hint"
+                "documentation.category_settings.sidebar_structure_editor.batch_select_hint"
               }}
             {{/if}}
           </span>
@@ -1327,32 +1327,32 @@ export default class DocCategoryIndexEditor extends Component {
                 class="btn-flat btn-small doc-category-index-editor__batch-delete-btn"
                 @action={{this.bulkDelete}}
                 @icon="trash-can"
-                @title="doc_categories.category_settings.sidebar_structure_editor.batch_delete"
+                @title="documentation.category_settings.sidebar_structure_editor.batch_delete"
               />
             {{/if}}
             <DButton
               class="btn-flat btn-small"
               @action={{this.selectAll}}
               @icon="check-double"
-              @title="doc_categories.category_settings.sidebar_structure_editor.batch_select_all"
+              @title="documentation.category_settings.sidebar_structure_editor.batch_select_all"
             />
             <DButton
               class="btn-flat btn-small"
               @action={{this.invertSelection}}
               @icon="right-left"
-              @title="doc_categories.category_settings.sidebar_structure_editor.batch_invert"
+              @title="documentation.category_settings.sidebar_structure_editor.batch_invert"
             />
             <DButton
               class="btn-flat btn-small"
               @action={{this.clearSelection}}
               @icon="eraser"
-              @title="doc_categories.category_settings.sidebar_structure_editor.batch_clear_selection"
+              @title="documentation.category_settings.sidebar_structure_editor.batch_clear_selection"
             />
             <DButton
               class="btn-flat btn-small"
               @action={{this.toggleBatchMode}}
               @icon="xmark"
-              @title="doc_categories.category_settings.sidebar_structure_editor.batch_close"
+              @title="documentation.category_settings.sidebar_structure_editor.batch_close"
             />
           </div>
         </div>
@@ -1367,7 +1367,7 @@ export default class DocCategoryIndexEditor extends Component {
           <DButton
             class="btn-default btn-small doc-category-index-editor__review-topics"
             @action={{this.reviewUnindexedTopics}}
-            @label="doc_categories.category_settings.sidebar_structure_editor.unindexed_topics.review"
+            @label="documentation.category_settings.sidebar_structure_editor.unindexed_topics.review"
           />
         </div>
       {{/if}}
@@ -1392,10 +1392,10 @@ export default class DocCategoryIndexEditor extends Component {
                 @body={{if
                   @isPreview
                   (i18n
-                    "doc_categories.category_settings.sidebar_structure_editor.create_category_first"
+                    "documentation.category_settings.sidebar_structure_editor.create_category_first"
                   )
                   (i18n
-                    "doc_categories.category_settings.sidebar_structure_editor.empty"
+                    "documentation.category_settings.sidebar_structure_editor.empty"
                   )
                 }}
               />
@@ -1425,7 +1425,7 @@ export default class DocCategoryIndexEditor extends Component {
               @action={{fn this.addSection null}}
               @disabled={{or @isPreview this.sectionLimitReached}}
               @icon="plus"
-              @label="doc_categories.category_settings.sidebar_structure_editor.add_section"
+              @label="documentation.category_settings.sidebar_structure_editor.add_section"
             />
             {{#if this.sectionLimitReached}}
               <span class="doc-category-index-editor__capacity-message">

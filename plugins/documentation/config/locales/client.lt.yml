@@ -6,7 +6,7 @@
 
 lt:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Atnaujinta"
       category_settings:

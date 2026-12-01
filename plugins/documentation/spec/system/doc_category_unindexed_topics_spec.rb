@@ -156,7 +156,7 @@ RSpec.describe "Review unindexed documentation topics" do
     find(
       "button",
       text:
-        I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.add_missing_topics"),
+        I18n.t("js.documentation.category_settings.sidebar_structure_editor.add_missing_topics"),
       exact_text: true,
     ).click
 
@@ -207,7 +207,7 @@ RSpec.describe "Review unindexed documentation topics" do
     find(".doc-category-unindexed-topics__add").click
 
     expect(editor).to have_section_title(
-      I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.all_topics_section"),
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.all_topics_section"),
     )
     expect(page).to have_css(
       ".doc-category-index-editor__link-label",
@@ -227,7 +227,7 @@ RSpec.describe "Review unindexed documentation topics" do
     expect(editor).to have_section_title("Start here")
     expect(editor).to have_section_title("Reference")
     expect(editor).to have_section_title(
-      I18n.t("js.doc_categories.category_settings.sidebar_structure_editor.all_topics_section"),
+      I18n.t("js.documentation.category_settings.sidebar_structure_editor.all_topics_section"),
     )
     expect(page).to have_css(
       ".doc-category-index-editor__link-label",

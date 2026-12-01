@@ -6,7 +6,7 @@
 
 ca:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "Actualitzat"
       category_settings:

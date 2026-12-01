@@ -60,7 +60,7 @@ const sidebarPanelClassBuilder = (BaseCustomSidebarPanel) =>
       };
 
       return trustHTML(
-        i18n("doc_categories.sidebar.filter.no_results.description", params)
+        i18n("documentation.sidebar.filter.no_results.description", params)
       );
     }
   };

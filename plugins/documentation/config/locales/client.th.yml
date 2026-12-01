@@ -6,7 +6,7 @@
 
 th:
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "อัปเดตแล้ว"
       category_settings:

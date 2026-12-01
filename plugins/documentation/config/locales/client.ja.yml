@@ -18,7 +18,7 @@ ja:
         categories:
           documentation: "ドキュメントのカテゴリ"
   js:
-    doc_categories:
+    documentation:
       simple_mode:
         updated: "更新"
       category_settings:

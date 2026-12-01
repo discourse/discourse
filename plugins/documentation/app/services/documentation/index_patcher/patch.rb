@@ -183,7 +183,7 @@ module Documentation
       end
 
       def reject_patch(error, **args)
-        raise Invalid, I18n.t("doc_categories.errors.#{error}", **args)
+        raise Invalid, I18n.t("documentation.errors.#{error}", **args)
       end
     end
   end

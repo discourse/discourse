@@ -157,19 +157,19 @@ module("Unit | Lib | doc-index-mode-state", function (hooks) {
     assert.strictEqual(
       buildState({ id: 1, doc_index_topic_id: 7 }).currentModeLabel,
       i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.mode_topic"
+        "documentation.category_settings.sidebar_structure_editor.mode_topic"
       )
     );
     assert.strictEqual(
       buildState({ id: 1, doc_index_topic_id: -1 }).currentModeLabel,
       i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.mode_direct"
+        "documentation.category_settings.sidebar_structure_editor.mode_direct"
       )
     );
     assert.strictEqual(
       buildState({ id: 1, doc_index_topic_id: null }).currentModeLabel,
       i18n(
-        "doc_categories.category_settings.sidebar_structure_editor.mode_none"
+        "documentation.category_settings.sidebar_structure_editor.mode_none"
       )
     );
   });
@@ -193,7 +193,7 @@ module("Unit | Lib | doc-index-mode-state", function (hooks) {
     assert.strictEqual(
       state.topicErrorMessage,
       i18n(
-        "doc_categories.category_settings.index_topic.errors.topic_not_found"
+        "documentation.category_settings.index_topic.errors.topic_not_found"
       )
     );
   });
@@ -216,7 +216,7 @@ module("Unit | Lib | doc-index-mode-state", function (hooks) {
     assert.strictEqual(
       state.topicErrorMessage,
       i18n(
-        "doc_categories.category_settings.index_topic.errors.mismatched_category",
+        "documentation.category_settings.index_topic.errors.mismatched_category",
         { category_name: "Elsewhere" }
       )
     );

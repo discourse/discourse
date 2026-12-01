@@ -8,7 +8,7 @@ import { i18n } from "discourse-i18n";
 import UnindexedTopicsModal from "discourse/plugins/documentation/discourse/components/doc-category-index-editor/unindexed-topics-modal";
 
 const PREFIX =
-  "doc_categories.category_settings.sidebar_structure_editor.unindexed_topics";
+  "documentation.category_settings.sidebar_structure_editor.unindexed_topics";
 
 function topic(id, categoryId = 1) {
   return {
