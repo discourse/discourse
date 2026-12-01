@@ -105,6 +105,54 @@ RSpec.describe DiscourseEvents::EventsController do
       end
     end
 
+    it "scans the same earlier window for short and long daily occurrences" do
+      start = Time.utc(2024, 1, 1)
+      events =
+        [1.day, 365.days].map do |duration|
+          Fabricate(
+            :event,
+            original_starts_at: start,
+            original_ends_at: start + duration,
+            recurrence: "every_day",
+          )
+        end
+      windows = Hash.new { |hash, id| hash[id] = [] }
+      iterator = DiscourseEvents::Events::Event.instance_method(:each_recurring_occurrence)
+      trace =
+        TracePoint.new(:call) do |call|
+          windows[call.self.id] << [
+            call.binding.local_variable_get(:after),
+            call.binding.local_variable_get(:before),
+          ]
+        end
+
+      page =
+        trace.enable(target: iterator) do
+          agenda_page(
+            {
+              after: "2026-01-01",
+              before: "2027-01-01",
+              anchor: "2026-01-03",
+              direction: "earlier",
+              timezone: "UTC",
+            },
+          )
+        end
+
+      widths =
+        events.map do |event|
+          occurrences =
+            page.fetch("events").find { |item| item["id"] == event.id }.fetch("occurrences")
+          expect(occurrences.pluck("ends_at")).to eq(
+            %w[2026-01-02T00:00:00.000Z 2026-01-03T00:00:00.000Z],
+          )
+          starts, finishes = windows.fetch(event.id).transpose
+          finishes.max - starts.min
+        end
+      expect(widths.last).to be <= widths.first
+      expect(widths.max).to be <= 4.days
+    end
+
     it "keeps the final recurring occurrence while it is still ongoing" do
       event =
         Fabricate(

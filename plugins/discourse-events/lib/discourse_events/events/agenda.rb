@@ -200,7 +200,8 @@ module DiscourseEvents
           duration = event.original_ends_at ? event.original_ends_at - event.original_starts_at : 0
           after = instant(event, @after_time) - duration - 1.day
           before = instant(event, @before_time)
-          bound = instant(event, @cursor_time || @anchor_time)
+          anchor = instant(event, @anchor_time)
+          bound = @cursor_time ? instant(event, @cursor_time) : anchor
           if later?
             # Civil cursors can fall in a DST gap or repeated hour.
             from = [after, (@cursor_time ? bound : bound - duration) - 1.day].max
@@ -209,7 +210,8 @@ module DiscourseEvents
               output << item if eligible?(item)
             end
           else
-            finish = [before, bound + 1.day].min
+            # Earlier occurrences must end by the anchor; the cursor bounds their starts.
+            finish = [before, [anchor - duration, bound].min + 1.day].min
             days = 7
             while finish > after
               from = [after, finish - days.days].max
