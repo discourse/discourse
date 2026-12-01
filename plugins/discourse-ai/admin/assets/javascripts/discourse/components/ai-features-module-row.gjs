@@ -19,7 +19,7 @@ const MODULES_WITHOUT_GROUPS = [
   "spam",
   "sentiment",
   "review_queue",
-  "inference",
+  "concepts",
 ];
 
 /**

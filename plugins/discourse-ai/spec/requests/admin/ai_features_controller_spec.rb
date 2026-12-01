@@ -416,20 +416,20 @@ RSpec.describe DiscourseAi::Admin::AiFeaturesController do
     end
 
     describe "inferred concepts" do
-      def inference_module
+      def concepts_module
         get "/admin/plugins/discourse-ai/ai-features.json"
-        response.parsed_body["ai_features"].find { |m| m["module_name"] == "inference" }
+        response.parsed_body["ai_features"].find { |m| m["module_name"] == "concepts" }
       end
 
       it "exposes inferred concepts and its configured decision model" do
         SiteSetting.ai_embeddings_enabled = false
-        inference = inference_module
+        concepts = concepts_module
 
-        expect(inference).to be_present
-        expect(inference["features"].map { |f| f["name"] }).to eq(
+        expect(concepts).to be_present
+        expect(concepts["features"].map { |f| f["name"] }).to eq(
           %w[generate_concepts match_concepts deduplicate_concepts],
         )
-        expect(inference["enabled_setting"]).to eq(
+        expect(concepts["enabled_setting"]).to eq(
           "name" => "inferred_concepts_enabled",
           "value" => false,
           "can_enable" => false,
@@ -441,10 +441,10 @@ RSpec.describe DiscourseAi::Admin::AiFeaturesController do
         SiteSetting.ai_embeddings_enabled = true
         SiteSetting.inferred_concepts_match_decision_model = decision_model.id
 
-        inference = inference_module
-        features = inference["features"].index_by { |f| f["name"] }
+        concepts = concepts_module
+        features = concepts["features"].index_by { |f| f["name"] }
 
-        expect(inference["enabled_setting"]).to eq(
+        expect(concepts["enabled_setting"]).to eq(
           "name" => "inferred_concepts_enabled",
           "value" => false,
           "can_enable" => true,

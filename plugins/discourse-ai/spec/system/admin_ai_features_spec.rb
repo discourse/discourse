@@ -249,28 +249,28 @@ RSpec.describe "Admin AI features configuration" do
 
     ai_features_page.visit
     ai_features_page.toggle_enabled
-    ai_features_page.expand_module("inference")
+    ai_features_page.expand_module("concepts")
 
     expect(ai_features_page).to have_feature(
       "generate_concepts",
-      I18n.t("js.discourse_ai.features.inference.generate_concepts"),
+      I18n.t("js.discourse_ai.features.concepts.generate_concepts"),
     )
     expect(ai_features_page).to have_feature(
       "match_concepts",
-      I18n.t("js.discourse_ai.features.inference.match_concepts"),
+      I18n.t("js.discourse_ai.features.concepts.match_concepts"),
     )
     expect(ai_features_page).to have_feature(
       "deduplicate_concepts",
-      I18n.t("js.discourse_ai.features.inference.deduplicate_concepts"),
+      I18n.t("js.discourse_ai.features.concepts.deduplicate_concepts"),
     )
     expect(ai_features_page).to have_feature_decision_model("match_concepts", decision_model)
     expect(ai_features_page).to have_no_feature_groups("generate_concepts")
     expect(ai_features_page).to have_no_feature_groups("match_concepts")
     expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")
 
-    ai_features_page.click_edit_module("inference")
+    ai_features_page.click_edit_module("concepts")
     expect(page).to have_current_path(
-      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::INFERENCE_ID}/edit",
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::CONCEPTS_ID}/edit",
     )
     expect(page).to have_css(".ai-feature-editor")
   end

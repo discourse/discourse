@@ -627,12 +627,12 @@ en:
           setting_groups:
             settings: "Basic Settings"
             discord_configuration: "Discord Configuration"
-        inference:
-          name: "Inferred concepts"
+        concepts:
+          name: "Concepts"
           description: "Classifies topics and posts into areas of interest / labels."
-          generate_concepts: "Concepts inference"
-          match_concepts: "Concepts matching"
-          deduplicate_concepts: "Concepts deduplication"
+          generate_concepts: "Concept discovery"
+          match_concepts: "Concept matching"
+          deduplicate_concepts: "Concept deduplication"
           setting_groups:
             settings: "Basic Settings"
             seeding_and_backfill: "Seeding and backfill"
