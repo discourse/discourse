@@ -103,6 +103,10 @@ $composer-picker-panel-height: 420px;
     }
   }
 
+  &__close-btn {
+    padding-inline: var(--space-3);
+  }
+
   &__content {
     flex: 1 1 auto;
     overflow-y: auto;
@@ -131,7 +135,7 @@ $composer-picker-panel-height: 420px;
     font-weight: normal;
   }
 
-  &__loading-categories {
+  &__loading {
     flex: 1 1 auto;
     display: flex;
     justify-content: center;
