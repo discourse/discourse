@@ -1,0 +1,384 @@
+import Component from "@glimmer/component";
+import { cached, tracked } from "@glimmer/tracking";
+import { fn, hash } from "@ember/helper";
+import { on } from "@ember/modifier";
+import { action } from "@ember/object";
+import { trustHTML } from "@ember/template";
+import { ajax } from "discourse/lib/ajax";
+import DButton from "discourse/ui-kit/d-button";
+import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DNativeSelect from "discourse/ui-kit/d-native-select";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
+import Inspector from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy/inspector";
+import Lineage from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy/lineage";
+import {
+  layoutDepthMap,
+  matchesConceptFilter,
+} from "discourse/plugins/discourse-ai/discourse/lib/concept-hierarchy";
+
+const SCOPES = ["deep", "top", "all"];
+const METRICS = ["concepts", "topics"];
+const SCOPE_MIN_TREES = 12;
+const NEIGHBORS_LIMIT = 5;
+const COMPACT_SHARE = 0.05;
+const MINIMAL_SHARE = 0.025;
+
+const percent = (share) => Math.round(share * 10000) / 100;
+
+export default class DepthMap extends Component {
+  #details = tracked(null);
+  #detailsCache = new Map();
+  #filter = tracked("");
+  #focusId = tracked(null);
+  #metric = tracked("concepts");
+  #scope = tracked("auto");
+
+  constructor() {
+    super(...arguments);
+
+    const selectedNode = this.selectedNode;
+    if (selectedNode) {
+      const root = selectedNode.ancestors[0] ?? selectedNode;
+      const shownRoots = layoutDepthMap(this.args.forest.roots).columns[0];
+
+      if (!shownRoots?.cells.some((cell) => cell.node === root)) {
+        this.#scope.value = "all";
+      }
+
+      this.#loadDetails(selectedNode.id);
+    }
+  }
+
+  get filter() {
+    return this.#filter.value;
+  }
+
+  get metric() {
+    return this.#metric.value;
+  }
+
+  get metricOptions() {
+    return METRICS.map((value) => ({
+      value,
+      label: i18n(`discourse_ai.concepts.hierarchy.depth_map.metrics.${value}`),
+    }));
+  }
+
+  get scopeOptions() {
+    const { stats } = this.args.forest;
+
+    return SCOPES.filter(
+      (value) => value !== "deep" || stats.deepTreeCount
+    ).map((value) => ({
+      value,
+      label: i18n(`discourse_ai.concepts.hierarchy.depth_map.scopes.${value}`),
+    }));
+  }
+
+  get canChangeScope() {
+    return (
+      !this.focusNode && this.args.forest.stats.treeCount > SCOPE_MIN_TREES
+    );
+  }
+
+  get focusNode() {
+    return this.args.forest.byId.get(this.#focusId.value) || null;
+  }
+
+  get selectedNode() {
+    return this.args.forest.byId.get(this.args.selectedId) || null;
+  }
+
+  get selectedDetails() {
+    const details = this.#details.value;
+    return details?.id === this.selectedNode?.id ? details : null;
+  }
+
+  get neighbors() {
+    const node = this.selectedNode;
+    const rootOf = (other) => other.ancestors[0] ?? other;
+
+    return (this.selectedDetails?.neighbors || [])
+      .map((neighbor) => ({
+        node: this.args.forest.byId.get(neighbor.id),
+        similarity: i18n("discourse_ai.concepts.hierarchy.percent", {
+          value: Math.round((neighbor.similarity || 0) * 100),
+        }),
+      }))
+      .filter(
+        (neighbor) => neighbor.node && rootOf(neighbor.node) !== rootOf(node)
+      )
+      .slice(0, NEIGHBORS_LIMIT);
+  }
+
+  @cached
+  get layout() {
+    return layoutDepthMap(this.args.forest.roots, {
+      metric: this.metric,
+      scope: this.#scope.value,
+      focusNode: this.focusNode,
+    });
+  }
+
+  @cached
+  get columns() {
+    const { forest, levelFilter } = this.args;
+    const query = this.filter.trim().toLowerCase();
+    const selectedNode = this.selectedNode;
+    let highlighted = null;
+
+    if (query || levelFilter !== null) {
+      highlighted = new Set();
+
+      for (const node of forest.allNodes) {
+        if (
+          (!query || matchesConceptFilter(node, query)) &&
+          (levelFilter === null || node.depth === levelFilter)
+        ) {
+          highlighted.add(node);
+          node.ancestors.forEach((ancestor) => highlighted.add(ancestor));
+        }
+      }
+    }
+
+    return this.layout.columns.map((column) => ({
+      ...column,
+      cells: column.cells.map(({ node, top, share }) => ({
+        node,
+        isSelected: node === selectedNode,
+        isDimmed: Boolean(highlighted) && !highlighted.has(node),
+        isCompact: share < COMPACT_SHARE,
+        isMinimal: share < MINIMAL_SHARE,
+        style: trustHTML(
+          `inset-block-start: ${percent(top)}%; block-size: ${percent(share)}%`
+        ),
+      })),
+    }));
+  }
+
+  get gridStyle() {
+    return trustHTML(
+      `--ai-concepts-depth-map-columns: ${this.layout.columns.length}`
+    );
+  }
+
+  @action
+  onFilterInput(event) {
+    this.#filter.value = event.target.value;
+  }
+
+  @action
+  clearFilter() {
+    this.#filter.value = "";
+  }
+
+  @action
+  setScope(value) {
+    this.#scope.value = value;
+  }
+
+  @action
+  setMetric(value) {
+    this.#metric.value = value;
+  }
+
+  @action
+  select(node) {
+    this.args.onSelect?.(node.id);
+    this.#loadDetails(node.id);
+  }
+
+  @action
+  zoom(node) {
+    this.#focusId.value = node?.id ?? null;
+  }
+
+  async #loadDetails(conceptId) {
+    if (!this.#detailsCache.has(conceptId)) {
+      try {
+        const response = await ajax(
+          `/admin/plugins/discourse-ai/ai-concepts/${conceptId}.json`
+        );
+        this.#detailsCache.set(conceptId, {
+          id: conceptId,
+          description: response.ai_concept?.description,
+          neighbors: response.neighbor_concepts || [],
+        });
+      } catch {
+        // the inspector still works from the tree data alone
+        return;
+      }
+    }
+
+    if (!this.isDestroying) {
+      this.#details.value = this.#detailsCache.get(conceptId);
+    }
+  }
+
+  <template>
+    <div class="ai-concepts-depth-map">
+      <div class="ai-concepts-depth-map__toolbar">
+        <DFilterInput
+          placeholder={{i18n
+            "discourse_ai.concepts.hierarchy.filter_placeholder"
+          }}
+          @containerClass="ai-concepts-depth-map__filter"
+          @filterAction={{this.onFilterInput}}
+          @icons={{hash left="magnifying-glass"}}
+          @onClearInput={{this.clearFilter}}
+          @value={{this.filter}}
+        />
+        {{#if this.canChangeScope}}
+          <DNativeSelect
+            aria-label={{i18n
+              "discourse_ai.concepts.hierarchy.depth_map.scope_label"
+            }}
+            class="ai-concepts-depth-map__scope"
+            @includeNone={{false}}
+            @onChange={{this.setScope}}
+            @value={{this.layout.scope}}
+            as |select|
+          >
+            {{#each this.scopeOptions as |option|}}
+              <select.Option @value={{option.value}}>
+                {{option.label}}
+              </select.Option>
+            {{/each}}
+          </DNativeSelect>
+        {{/if}}
+        <DNativeSelect
+          aria-label={{i18n
+            "discourse_ai.concepts.hierarchy.depth_map.metric_label"
+          }}
+          class="ai-concepts-depth-map__metric"
+          @includeNone={{false}}
+          @onChange={{this.setMetric}}
+          @value={{this.metric}}
+          as |select|
+        >
+          {{#each this.metricOptions as |option|}}
+            <select.Option @value={{option.value}}>
+              {{option.label}}
+            </select.Option>
+          {{/each}}
+        </DNativeSelect>
+      </div>
+
+      {{#if this.focusNode}}
+        <Lineage
+          class="ai-concepts-depth-map__focus"
+          @node={{this.focusNode}}
+          @onReset={{fn this.zoom null}}
+          @onSelect={{this.zoom}}
+          @resetLabel="discourse_ai.concepts.hierarchy.all_concepts"
+        />
+      {{/if}}
+
+      <div class="ai-concepts-depth-map__body">
+        <div class="ai-concepts-depth-map__canvas">
+          {{#if this.columns.length}}
+            <div class="ai-concepts-depth-map__scroller">
+              <div class="ai-concepts-depth-map__grid" style={{this.gridStyle}}>
+                {{#each this.columns key="level" as |column|}}
+                  <div
+                    class={{dConcatClass
+                      "ai-concepts-depth-map__column"
+                      (if column.isDeep "--deep")
+                    }}
+                    data-level={{column.level}}
+                  >
+                    <div class="ai-concepts-depth-map__column-heading">
+                      {{#if column.isDeep}}
+                        {{dIcon "triangle-exclamation"}}
+                      {{/if}}
+                      {{i18n
+                        "discourse_ai.concepts.hierarchy.level"
+                        level=column.level
+                      }}
+                    </div>
+                    <div class="ai-concepts-depth-map__cells">
+                      {{#each column.cells key="node.id" as |cell|}}
+                        <button
+                          aria-pressed={{if cell.isSelected "true" "false"}}
+                          class={{dConcatClass
+                            "ai-concepts-depth-map__cell"
+                            (if cell.node.isInversion "--inversion")
+                            (if cell.isCompact "--compact")
+                            (if cell.isMinimal "--minimal")
+                            (if cell.isDimmed "--dimmed")
+                          }}
+                          data-concept-id={{cell.node.id}}
+                          style={{cell.style}}
+                          title={{cell.node.name}}
+                          type="button"
+                          {{on "click" (fn this.select cell.node)}}
+                        >
+                          <span class="ai-concepts-depth-map__cell-name">
+                            {{#if cell.node.isInversion}}
+                              {{dIcon "triangle-exclamation"}}
+                            {{/if}}
+                            {{cell.node.name}}
+                          </span>
+                          <span class="ai-concepts-depth-map__cell-meta">
+                            {{i18n
+                              "discourse_ai.concepts.hierarchy.topics_count"
+                              count=cell.node.totalTopics
+                            }}
+                          </span>
+                        </button>
+                      {{/each}}
+                    </div>
+                  </div>
+                {{/each}}
+              </div>
+            </div>
+          {{else}}
+            <p class="ai-concepts-depth-map__empty">
+              {{i18n "discourse_ai.concepts.hierarchy.depth_map.empty"}}
+            </p>
+          {{/if}}
+
+          <p class="ai-concepts-depth-map__footnote">
+            {{#if (gt this.layout.hiddenTreeCount 0)}}
+              {{i18n
+                "discourse_ai.concepts.hierarchy.depth_map.hidden_trees"
+                count=this.layout.hiddenTreeCount
+              }}
+            {{/if}}
+            {{#if (gt @forest.stats.standaloneCount 0)}}
+              {{i18n
+                "discourse_ai.concepts.hierarchy.depth_map.standalone"
+                count=@forest.stats.standaloneCount
+              }}
+            {{/if}}
+            <DButton
+              class="btn-link ai-concepts-depth-map__show-tree"
+              @action={{@onShowTree}}
+              @label="discourse_ai.concepts.hierarchy.depth_map.show_tree"
+            />
+          </p>
+        </div>
+
+        {{#if this.selectedNode}}
+          <Inspector
+            @details={{this.selectedDetails}}
+            @isSaving={{@isSaving}}
+            @neighbors={{this.neighbors}}
+            @node={{this.selectedNode}}
+            @onDetach={{@onDetach}}
+            @onMerge={{@onMerge}}
+            @onMoveUp={{@onMoveUp}}
+            @onSelect={{this.select}}
+            @onZoom={{this.zoom}}
+          />
+        {{else}}
+          <aside class="ai-concepts-inspector --empty">
+            {{i18n "discourse_ai.concepts.hierarchy.inspector.empty"}}
+          </aside>
+        {{/if}}
+      </div>
+    </div>
+  </template>
+}

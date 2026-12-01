@@ -667,4 +667,93 @@ module("Integration | Component | AiConceptsList", function (hooks) {
       .dom('[data-concept-id="99"]')
       .doesNotExist("ignores stale out-of-order search response");
   });
+
+  test("switches between the list, tree, and depth map views", async function (assert) {
+    pretender.get("/admin/plugins/discourse-ai/ai-concepts/tree.json", () =>
+      response(200, {
+        nodes: [
+          {
+            id: 1,
+            name: "Hosting",
+            status: "active",
+            aliases: [],
+            parent_id: null,
+            topics_count: 4,
+            usage_count: 4,
+          },
+          {
+            id: 2,
+            name: "Docker",
+            status: "active",
+            aliases: [],
+            parent_id: 1,
+            topics_count: 2,
+            usage_count: 2,
+          },
+        ],
+        meta: { max_depth: 3 },
+      })
+    );
+
+    const model = {
+      ai_concepts: [
+        {
+          id: 1,
+          name: "Hosting",
+          status: "active",
+          aliases: [],
+          topics_count: 4,
+          posts_count: 0,
+        },
+      ],
+      meta: {
+        total: 1,
+        has_more: false,
+        counts: { active: 1, candidate: 0, retired: 0 },
+        enabled: true,
+      },
+    };
+
+    await render(<template><AiConceptsList @model={{model}} /></template>);
+
+    assert
+      .dom(".ai-concepts-list__table")
+      .exists("shows the list view by default");
+
+    await click("[data-view='tree']");
+
+    assert
+      .dom(".ai-concepts-tree__row[data-concept-id='2']")
+      .exists("renders the tree view");
+    assert
+      .dom(".ai-concepts-list__table")
+      .doesNotExist("replaces the list view");
+
+    await click("[data-view='depth_map']");
+
+    assert
+      .dom(".ai-concepts-depth-map__cell[data-concept-id='2']")
+      .exists("renders the depth map view");
+  });
+
+  test("opens the view named by the route", async function (assert) {
+    pretender.get("/admin/plugins/discourse-ai/ai-concepts/tree.json", () =>
+      response(200, { nodes: [], meta: { max_depth: 3 } })
+    );
+
+    const model = {
+      ai_concepts: [{ id: 1, name: "Hosting", status: "active", aliases: [] }],
+      meta: {
+        total: 1,
+        counts: { active: 1, candidate: 0, retired: 0 },
+        enabled: true,
+      },
+    };
+
+    await render(
+      <template><AiConceptsList @model={{model}} @view="tree" /></template>
+    );
+
+    assert.dom(".ai-concepts-tree").exists("starts on the tree view");
+  });
 });

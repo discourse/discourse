@@ -267,6 +267,7 @@ Discourse::Application.routes.draw do
         post :promote_to_tag, path: "promote-to-tag"
       end
       collection do
+        get :tree
         post :curate
         post :seed
       end
