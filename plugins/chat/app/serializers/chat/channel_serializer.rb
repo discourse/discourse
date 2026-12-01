@@ -150,7 +150,10 @@ module Chat
       data[:can_delete_self] = scope.can_delete_own_chats?(object.chatable)
       data[:can_delete_others] = scope.can_delete_other_chats?(object.chatable)
       data[:can_remove_members] = scope.can_remove_members?(object)
-      data[:can_manage_pins] = scope.can_manage_chat_channel_pins?(object)
+      data[:can_manage_pins] = scope.can_manage_chat_channel_pins?(
+        object,
+        post_allowed_category_ids: @opts[:post_allowed_category_ids],
+      )
 
       data
     end
