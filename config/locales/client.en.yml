@@ -1056,26 +1056,6 @@ en:
         enable_plugins: "Enable plugins"
         delete_confirm: "Are you sure you want to delete all review queue items created by disabled plugins?"
         ignore_success: "All review queue items created by disabled plugins have been deleted."
-      explain:
-        why: "explain why this item ended up in the queue"
-        title: "Review Queue Item Scoring"
-        formula: "Formula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Minimum Score for Visibility"
-        score_to_hide: "Score to Hide Post"
-        take_action_bonus:
-          name: "took action"
-          title: "When a staff member chooses to take action the flag is given a bonus."
-        user_accuracy_bonus:
-          name: "user accuracy"
-          title: "Users whose flags have been historically agreed with are given a bonus."
-        trust_level_bonus:
-          name: "trust level"
-          title: "Flags created by higher trust level users have a higher score."
-        type_bonus:
-          name: "type bonus"
-          title: "Certain flag types can be assigned a bonus by staff to make them a higher priority."
       revise_and_reject_post:
         title: "Revise"
         reason: "Reason"
@@ -1147,19 +1127,6 @@ en:
           confirm_button: "Confirm removal"
           cancel_button: "Cancel"
 
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (of last flag)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (of last %{count} flags)"
-        agreed:
-          one: "%{count}% agree"
-          other: "%{count}% agree"
-        disagreed:
-          one: "%{count}% disagree"
-          other: "%{count}% disagree"
-        ignored:
-          one: "%{count}% ignore"
-          other: "%{count}% ignore"
       topics:
         topic: "Topic"
         reviewable_count: "Count"
@@ -1948,7 +1915,6 @@ en:
         perm_default: "Turn on notifications"
         perm_denied_btn: "Permission denied"
         perm_denied_expl: "You denied permission for notifications. Allow notifications via your browser settings."
-        disable: "Disable notifications"
         enable: "Enable notifications"
         enable_failed: "Could not enable notifications. Your browser blocked the request or its push service is unavailable."
         each_browser_note: "Note: You have to change this setting on every browser you use. All notifications will be disabled if you pause notifications from user menu, regardless of this setting."
@@ -8932,22 +8898,17 @@ en:
             title: "More options"
         themes_and_components:
           breadcrumb_title: "Customize"
-          install: "Install"
           theme_site_settings:
             title: "Theme site settings"
             description: "Settings that allow themes to have greater control over the full site experience by overriding a small subset of core site settings."
           themes:
             title: "Themes"
             description: "Site-wide themes that change the overall look and feel of your site for all users."
-            themes_intro: "Install a new theme to get started, or create your own from scratch using these resources."
-            new_theme: "New theme"
             back: "Back to themes"
             install: "Install"
           components:
             title: "Components"
             description: "Customizations that change surface elements of your forum design, or add extra front-end features"
-            components_intro: "Install a new component to get started, or create your own from scratch using these resources."
-            new_component: "New component"
             back: "Back to components"
             install: "Install"
             name: "Name"
@@ -9159,9 +9120,6 @@ en:
         install: "Install"
         delete: "Delete"
         delete_confirm: 'Are you sure you want to delete "%{theme_name}"?'
-        bulk_delete: "Are you sure?"
-        bulk_themes_delete_confirm: "This will uninstall the following themes, they will no longer be usable by any users on your site:"
-        bulk_components_delete_confirm: "This will uninstall the following components, they will no longer be usable by any users on your site:"
         color: "Color"
         opacity: "Opacity"
         copy: "Duplicate"
@@ -9203,9 +9161,6 @@ en:
           themes_intro_new: "Install a new theme to get started, or create your own from scratch using these resources."
           components_intro_new: "Install a new component to get started, or create your own from scratch using these resources."
           themes_intro_img_alt: "New theme placeholder"
-          beginners_guide_title: "Beginner’s guide to using Discourse Themes"
-          developers_guide_title: "Developer’s guide to Discourse Themes"
-          browse_themes: "Browse community themes"
           install_more_themes: "Install more themes"
           install_more_themes_description: "Browse popular community themes or install one from a file or git repository."
           customize_desc: "Customize:"
@@ -9272,16 +9227,9 @@ en:
             one: "%{count} selected"
             other: "%{count} selected"
           cancel: "Cancel"
-          broken_theme_tooltip: "This theme has errors in its CSS, HTML or YAML"
           broken_theme: "Disable broken theme"
-          disabled_component_tooltip: "This component has been disabled"
-          default_theme_tooltip: "This theme is the site's default theme"
           updates_available_tooltip: "Updates are available for this theme"
           update_available: "Needs update"
-          and_x_more:
-            one: "and %{count} more."
-            other: "and %{count} more."
-          collapse: Collapse
           uploads: "Uploads"
           no_uploads: "You can upload assets associated with your theme such as fonts and images"
           add_upload: "Add Upload"
