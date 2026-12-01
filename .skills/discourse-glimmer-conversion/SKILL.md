@@ -76,8 +76,9 @@ port would require widespread typing work. See
    they choose different tags. Attach replacement listeners on the same element to receive
    bubbling events, and preserve the old effects of returning `false` where needed.
    See [wrapper and event recipes](references/feature-mapping.md#wrapper-element).
-3. **Lifecycle.** Use Glimmer construction and destruction for instance work and
-   `modifier()` for DOM setup and teardown. Keep mount-only reads separate from reactive
+3. **Lifecycle.** Use Glimmer construction and destruction for instance work,
+   `modifier()` for DOM setup and teardown, and `helperFn` for reactive effects that never
+   touch the DOM. Keep mount-only reads separate from reactive
    effects and avoid adding `@ember/render-modifiers`. Preserve the original reset
    trigger, including hooks that kept local state when an arg cleared. Defer effects
    that must write state the current render already read. See [lifecycle recipes](references/feature-mapping.md#lifecycle).
@@ -102,7 +103,7 @@ report against the classic behavior and describe any fix separately.
   specs with `bin/rspec`. Treat analyzer matches as candidates and confirm they exercise
   the changed behavior. For DOM-heavy changes, exercise the real page.
 - Run `scripts/self-args.py` from this skill on the converted files to flag template
-  `@name` reads that match class members. Review the template reads directly as well.
+  `@name` reads that match class members, and modifiers that never take their element. Review the template reads directly as well.
 - Run `bin/lint --fix` on the changed files after implementation and `pnpm lint:types`
   for `.gts`. Remove obsolete classic suppressions. Use the narrowest supported exception
   when preserving a specific contract requires one. The event and guarded-reset recipes

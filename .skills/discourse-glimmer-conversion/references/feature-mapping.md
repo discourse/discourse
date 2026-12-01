@@ -269,9 +269,10 @@ setContent = modifier(() => {
   this.skipChangePropagation = false;
 });
 // <div class="ace" ...attributes {{this.setContent}}>
-// Use modifier() for reactive DOM work. Read each dependency in its body.
+// Use modifier() for reactive DOM work. Read each dependency in its body. A modifier
+// that never touches the DOM is a helperFn, even when an element is there to attach it to.
 
-// 3. non-DOM side effect with cleanup → helperFn (user-tip.gjs)
+// 3. non-DOM side effect → helperFn (user-tip.gjs; on.cleanup is optional)
 registerTip = helperFn((_, on) => {
   const tip = { id: this.args.id, priority: this.args.priority ?? 0 };
   this.userTips.addAvailableTip(tip);

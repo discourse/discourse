@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""List template `@name` reads that match a member of the same Glimmer class.
+"""List template `@name` reads that match a member of the same Glimmer class, and
+modifiers that never take their element.
 
 A blanket `this.` -> `@` rewrite can turn a method reference into an arg nobody passes.
 Legitimate reads can also match a member, such as a getter providing an arg default.
+A modifier without an element parameter is a helperFn unless it reaches the DOM another way.
 
 Usage: .skills/discourse-glimmer-conversion/scripts/self-args.py [files...]
 With no files, looks for Glimmer imports in .gjs and .gts files in core and bundled plugins.
@@ -23,6 +25,7 @@ CLASS = re.compile(
 MEMBER = re.compile(r"^  (?:@\w+(?:\([^)]*\))?\s+)*(?:get |set |async |static )?#?(\w+)\s*(?:=[^=]|\(|;)", re.M)
 # value reads only: `{{@x}}`, `(fn @x)`, `@x.y`; not `@x=` arguments passed to children
 ARG_READ = re.compile(r"(?<![\w-])@(\w+)(?=[}\s).|])")
+ELEMENTLESS_MODIFIER = re.compile(r"^  #?(\w+)\s*=\s*modifier\(\s*\(\s*(?:_\w*)?\s*[,)]", re.M)
 
 
 def default_files():
@@ -36,7 +39,7 @@ def default_files():
 
 def main():
     files = sys.argv[1:] or default_files()
-    checked = skipped = failed = hits = 0
+    checked = skipped = failed = hits = modifier_hits = 0
     for path in files:
         try:
             with open(path, encoding="utf-8") as f:
@@ -60,9 +63,18 @@ def main():
             hits += 1
             print(f"{path} {component['name']}: {', '.join('@' + name for name in shadowed)}")
 
+        elementless = ELEMENTLESS_MODIFIER.findall(component["body"])
+        if elementless:
+            modifier_hits += 1
+            print(
+                f"{path} {component['name']}: modifier without an element: "
+                f"{', '.join(elementless)} (helperFn unless it touches the DOM)"
+            )
+
     print(
         f"{checked} files checked, {skipped} skipped, {failed} failed, "
-        f"{hits} with template args matching own members",
+        f"{hits} with template args matching own members, "
+        f"{modifier_hits} with modifiers that take no element",
         file=sys.stderr,
     )
     return int(failed > 0)
