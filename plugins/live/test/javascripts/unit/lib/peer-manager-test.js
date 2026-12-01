@@ -1,5 +1,7 @@
 import { module, test } from "qunit";
-import PeerManager from "discourse/plugins/live/discourse/lib/live/peer-manager";
+import PeerManager, {
+  setPeerTimingForTesting,
+} from "discourse/plugins/live/discourse/lib/live/peer-manager";
 
 class FakeRTCPeerConnection {
   signalingState = "stable";
@@ -68,6 +70,7 @@ module("Live | Unit | Lib | peer-manager", function (hooks) {
   });
 
   hooks.afterEach(function () {
+    setPeerTimingForTesting(null);
     this.manager?.destroyAll();
     globalThis.RTCPeerConnection = this.originalRTCPeerConnection;
   });
@@ -436,5 +439,164 @@ module("Live | Unit | Lib | peer-manager", function (hooks) {
       1,
       "gives the sender a stream so receivers treat it as a microphone"
     );
+  });
+
+  test("onicecandidate skips empty end-of-candidates strings and omits null fields", async function (assert) {
+    const sentSignals = [];
+    let flushCount = 0;
+
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      sendSignal: async (_roomId, _userId, signal) => {
+        sentSignals.push(signal);
+      },
+      flushQueuedSignals: async () => {
+        flushCount++;
+      },
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const pc = await manager.create(1, 2);
+
+    pc.onicecandidate({
+      candidate: {
+        toJSON: () => ({
+          candidate: "candidate:1 1 UDP 2122252543 192.0.2.1 54321 typ host",
+          sdpMid: "0",
+          sdpMLineIndex: 0,
+          usernameFragment: null,
+        }),
+      },
+    });
+    pc.onicecandidate({
+      candidate: {
+        candidate: "",
+        sdpMid: null,
+        sdpMLineIndex: null,
+        usernameFragment: null,
+      },
+    });
+
+    assert.deepEqual(
+      sentSignals,
+      [
+        {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:1 1 UDP 2122252543 192.0.2.1 54321 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+          },
+        },
+      ],
+      "sends valid candidate fields without null entries and skips empty end-of-candidates"
+    );
+    assert.strictEqual(
+      flushCount,
+      1,
+      "flushes queued signals on empty-string end-of-candidates"
+    );
+  });
+
+  test("oniceconnectionstatechange recovery cancels a pending disconnected restart", async function (assert) {
+    let restartCount = 0;
+
+    setPeerTimingForTesting({
+      restartDisconnectedDelayMs: 40,
+      restartImmediateDelayMs: 40,
+      maxRestartDelayMs: 200,
+      connectionTimeoutMs: 60_000,
+      connectingTimeoutMs: 60_000,
+    });
+
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      sendSignal: async () => {
+        restartCount++;
+      },
+      flushQueuedSignals: async () => {},
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const pc = await manager.create(1, 2);
+
+    pc.iceConnectionState = "disconnected";
+    pc.oniceconnectionstatechange();
+    pc.iceConnectionState = "connected";
+    pc.oniceconnectionstatechange();
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    assert.strictEqual(
+      restartCount,
+      0,
+      "does not restart after ICE recovers to connected"
+    );
+
+    pc.iceConnectionState = "disconnected";
+    pc.oniceconnectionstatechange();
+    pc.iceConnectionState = "completed";
+    pc.oniceconnectionstatechange();
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    assert.strictEqual(
+      restartCount,
+      0,
+      "does not restart after ICE recovers to completed"
+    );
+  });
+
+  test("restarts peers stuck in connecting past connectingTimeoutMs unless connected in time", async function (assert) {
+    const sentSignals = [];
+
+    setPeerTimingForTesting({
+      connectionTimeoutMs: 30,
+      connectingTimeoutMs: 80,
+      restartImmediateDelayMs: 20,
+      maxRestartDelayMs: 200,
+    });
+
+    const manager = (this.manager = new PeerManager({
+      getIceServers: () => [],
+      getLocalStream: () => null,
+      sendSignal: async (_roomId, _userId, signal) => {
+        sentSignals.push(signal);
+      },
+      flushQueuedSignals: async () => {},
+      onTrack: () => {},
+      clearSignalQueue: () => {},
+      onPeerDestroyed: () => {},
+    }));
+
+    const slowConnectedPc = await manager.create(1, 2);
+    slowConnectedPc.connectionState = "connecting";
+    await new Promise((resolve) => setTimeout(resolve, 45));
+    slowConnectedPc.connectionState = "connected";
+    slowConnectedPc.onconnectionstatechange();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+
+    assert.strictEqual(
+      sentSignals.length,
+      0,
+      "does not restart a connecting peer that connects before connectingTimeoutMs"
+    );
+
+    const wedgedPc = await manager.create(1, 3);
+    wedgedPc.connectionState = "connecting";
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    assert.strictEqual(
+      sentSignals.length,
+      1,
+      "restarts a peer that remains stuck in connecting past connectingTimeoutMs"
+    );
+    assert.strictEqual(sentSignals[0].type, "offer");
   });
 });

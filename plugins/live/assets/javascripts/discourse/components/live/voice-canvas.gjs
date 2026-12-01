@@ -40,7 +40,11 @@ export default class LiveVoiceCanvas extends Component {
           class="live-voice-canvas__voice"
           playsinline
           {{didInsert (fn this.liveWebrtc.attachStream stream)}}
-          {{didUpdate (fn this.liveWebrtc.attachStream stream) stream}}
+          {{didUpdate
+            (fn this.liveWebrtc.attachStream stream)
+            stream
+            this.liveWebrtc.remoteStreamsRevision
+          }}
         />
       {{/each}}
 
@@ -50,7 +54,11 @@ export default class LiveVoiceCanvas extends Component {
           class="live-voice-canvas__screen-audio"
           playsinline
           {{didInsert (fn this.liveWebrtc.attachStream stream)}}
-          {{didUpdate (fn this.liveWebrtc.attachStream stream) stream}}
+          {{didUpdate
+            (fn this.liveWebrtc.attachStream stream)
+            stream
+            this.liveWebrtc.remoteStreamsRevision
+          }}
         />
       {{/each}}
     </section>
