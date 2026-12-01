@@ -34,10 +34,13 @@ class TopicRetriever
     # It's possible another process or job found the embed already. So if that happened bail out.
     return if TopicEmbed.where(embed_url: @embed_url).exists?
 
-    username =
-      SiteSetting.embed_by_username.presence || SiteSetting.site_contact_username.presence ||
-        Discourse.system_user.username
+    user =
+      if SiteSetting.embed_by_username.present?
+        User.find_by_username(SiteSetting.embed_by_username)
+      else
+        Discourse.site_contact_user
+      end
 
-    TopicEmbed.import_remote(@embed_url, user: User.find_by(username_lower: username.downcase))
+    TopicEmbed.import_remote(@embed_url, user:)
   end
 end
