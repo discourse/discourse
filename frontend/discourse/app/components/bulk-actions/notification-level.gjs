@@ -1,5 +1,7 @@
 import Component from "@glimmer/component";
-import { action, computed } from "@ember/object";
+import { tracked } from "@glimmer/tracking";
+import { fn } from "@ember/helper";
+import { action } from "@ember/object";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import { topicLevels } from "discourse/lib/notification-levels";
@@ -10,9 +12,8 @@ import { i18n } from "discourse-i18n";
 // Support for changing the notification level of various topics
 export default class NotificationLevel extends Component {
   /** @type {string | null | undefined} */
-  notificationLevelId = null;
+  @tracked notificationLevelId = null;
 
-  @computed("notificationLevelId")
   get disabled() {
     return isEmpty(this.notificationLevelId);
   }
@@ -40,6 +41,7 @@ export default class NotificationLevel extends Component {
           <label class="radio notification-level-radio checkbox-label">
             <DRadioButton
               @name="notification_level"
+              @onChange={{fn (mut this.notificationLevelId)}}
               @selection={{this.notificationLevelId}}
               @value={{level.id}}
             />

@@ -13,6 +13,7 @@ export default class InstallThemeItem extends Component {
       <DRadioButton
         @id={{@value}}
         @name="install-items"
+        @onChange={{@onChange}}
         @selection={{@selection}}
         @value={{@value}}
       />
