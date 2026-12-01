@@ -17,10 +17,8 @@ class UserAuthenticator
   end
 
   def start
-    if authenticated?
-      @user.active = true
-      @auth_result.apply_user_attributes!
-    end
+    @user.active = true if authenticated?
+    @auth_result.apply_user_attributes! if @auth_result && (authenticated? || !email_valid?)
 
     @user.password_required! if !@auth_result && @require_password
     @user.skip_email_validation = true if @auth_result && @auth_result.skip_email_validation
