@@ -16,6 +16,7 @@ import getURL from "discourse/lib/get-url";
 import { sanitize } from "discourse/lib/text";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dIconOrImage from "discourse/ui-kit/helpers/d-icon-or-image";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const FORM_FIELDS = [
@@ -486,22 +487,51 @@ export default class AdminBadgesShow extends Component {
         {{/if}}
 
         <form.Section @title={{i18n "admin.badges.sections.settings"}}>
-          <form.Field
-            @name="badge_grouping_id"
-            @title={{i18n "admin.badges.badge_grouping"}}
-            @type="menu"
-            @validation="required"
-            as |field|
-          >
-            <field.Control
-              @selection={{this.currentBadgeGrouping data}}
-              as |menu|
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <form.Field
+              @name="badge_grouping_id"
+              @title={{i18n "admin.badges.badge_grouping"}}
+              @type="custom"
+              @validation="required"
+              as |field|
             >
-              {{#each this.badgeGroupings as |grouping|}}
-                <menu.Item @value={{grouping.id}}>{{grouping.name}}</menu.Item>
-              {{/each}}
-            </field.Control>
-          </form.Field>
+              <field.Control>
+                <DSelect
+                  @clearMode="never"
+                  @describedBy={{field.describedBy}}
+                  @disabled={{field.disabled}}
+                  @id={{field.id}}
+                  @invalid={{if field.error true false}}
+                  @onChange={{field.set}}
+                  @options={{this.badgeGroupings}}
+                  @selectedIcon="check"
+                  @texts={{hash ariaLabel=field.title}}
+                  @value={{field.value}}
+                  @variant="static"
+                />
+              </field.Control>
+            </form.Field>
+          {{else}}
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            <form.Field
+              @name="badge_grouping_id"
+              @title={{i18n "admin.badges.badge_grouping"}}
+              @type="menu"
+              @validation="required"
+              as |field|
+            >
+              <field.Control
+                @selection={{this.currentBadgeGrouping data}}
+                as |menu|
+              >
+                {{#each this.badgeGroupings as |grouping|}}
+                  <menu.Item @value={{grouping.id}}>
+                    {{~grouping.name~}}
+                  </menu.Item>
+                {{/each}}
+              </field.Control>
+            </form.Field>
+          {{/if}}
 
           <form.CheckboxGroup
             @title={{i18n "admin.badges.usage_heading"}}

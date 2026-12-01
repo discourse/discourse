@@ -109,12 +109,14 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
         the cursor, shown with their shortcuts, and the list rows toggle (picking the current
         list type removes it), so they aren't value pickers. Their rows don't say which one is
         active; that is a separate fix (`menuitemradio` with `aria-checked`).
-    - ☐ FormKit's `menu` control (`form-kit/components/fk/control/menu.gjs`). A form value
-      picker: the trigger shows the selection and nothing saves until submit. Its one live use
-      is the badge grouping field (`admin/components/admin-badges-show.gjs`), to port like the
-      DSA form (`@type="custom"` with a `DSelect`). The DSA form's flag-off branch, the
-      styleguide and the control's tests also use it. The control itself joins the FormKit
-      `select` decision in wave 4. No outside repository uses `@type="menu"`.
+    - ◐ FormKit's `menu` control (`form-kit/components/fk/control/menu.gjs`). A form value
+      picker: the trigger shows the selection and nothing saves until submit. The DSA form's
+      flag-off branch, the styleguide and the control's tests also use it. The control itself
+      joins the FormKit `select` decision in wave 4. No outside repository uses `@type="menu"`.
+      - ☑ Badge grouping (`admin/components/admin-badges-show.gjs`), its one live use. Ported
+        like the DSA form: a `@type="custom"` field holding a static `DSelect` that can't be
+        emptied. It is named by the field's "Group" label, and the list checks the badge's
+        grouping, which the old menu never marked. The system specs still drive the old menu.
     - ☑ Admin dashboard date range (`admin/components/dashboard/date-range.gjs`). Stays on
       `DMenu`: its panel is a small form that ends with Cancel and Apply buttons, so nothing is
       picked until Apply, and a listbox that commits on each pick doesn't fit it.
@@ -164,21 +166,16 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
       replaces. The trigger shows the number; the list marks both ends with the existing priority
       strings. Rows are list items without a tab stop of their own. Rows are now keyed by option id
       (#46941), so focus stays on the option just ranked.
-    - ☐ live:
-      - ☐ The voice and video settings modals: nine select-kit `ComboBox`es, each a labelled
-        field holding a value. Voice (`modal/live-voice-settings.gjs`): input device, output
-        device, noise suppression, and, when shown, the subtitles model and voice quality. Video
-        (`modal/live-video-settings.gjs`): camera, and, when shown, camera quality, screen quality
-        and screen content.
-      - ☐ The audio and video quick menus (`live/call-controls.gjs`). Their rows show the current
-        input and output device, noise suppression mode and camera, and open a submenu
-        (`live/call-submenu.gjs`) of plain buttons marked `-selected`. Each row becomes a
-        captioned `DSelect` in the same place, opening to the right as today. The plugin closes
-        the parent menu after a pick itself, and the port keeps that. To mock up before coding;
-        a `DSelect` inside a `DMenu` on mobile is unchecked.
-      - ☐ The layout row in the room's "More" menu (`live/room-page.gjs`). Its label is fixed,
-        but its icon shows the current layout, as color mode's does. Same treatment as the quick
-        menus.
+    - ☑ live:
+      - ☑ The voice and video settings modals (`modal/live-voice-settings.gjs`,
+        `modal/live-video-settings.gjs`). Every field is a `DSelect`; the device fields use
+        `SelectLiveDevice`, which keeps a held device that is no longer listed as "Unavailable"
+        (`614d9479e42`).
+      - ☑ The audio and video quick menus (`live/call-controls.gjs`). Their device and noise
+        suppression rows are `@menuItem` selects instead of submenus (`614d9479e42`,
+        `d1ffd8884e6`).
+      - ☑ The layout row in the room's "More" menu (`live/room-page.gjs`). An `@menuItem` select
+        whose icon shows the current layout (`d1ffd8884e6`).
     - ☑ discourse-workflows: the reference picker (`variable/reference-property-picker.gjs`). A
       single `DSelectList` in the menu the pill opens, opening on the current property, with the
       properties sorted by name. Any pick closes it through `@onSelect`, a re-pick included.
