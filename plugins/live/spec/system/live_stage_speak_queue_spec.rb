@@ -33,19 +33,9 @@ describe "Live stage speak queue" do
     visit("/live/r/#{room.slug}")
     click_button(I18n.t("js.live.room.join"))
     expect(page).to have_css(".live-room-page__leave")
-    wait_for_message_bus_poll(user)
-  end
-
-  # MessageBus starts polling only once the page has fully loaded, and a
-  # publish that races its first poll is held back until the next one.
-  def wait_for_message_bus_poll(user)
-    page.driver.with_playwright_page do |playwright_page|
-      playwright_page.wait_for_function(
-        "(channel) => MessageBus.callbacks.some((c) => c.channel === channel && c.last_id >= 0)",
-        arg: "/live/call-ring/#{user.id}",
-        timeout: Capybara.default_max_wait_time * 1000,
-      ).dispose
-    end
+    # MessageBus starts polling only once the page has fully loaded, and a
+    # publish that races its first poll is held back until the next one.
+    wait_for_message_bus_subscription("/live/call-ring/#{user.id}")
   end
 
   def open_speak_queue

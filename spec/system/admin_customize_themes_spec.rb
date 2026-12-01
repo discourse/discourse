@@ -538,14 +538,7 @@ describe "Admin Customize Themes" do
         visible: false,
       )
 
-      # Wait for the `/client_settings` subscription's first poll to finish.
-      try_until_success do
-        expect(
-          page.evaluate_script(
-            "window.MessageBus.callbacks.find((c) => c.channel === '/client_settings')?.last_id ?? -1",
-          ),
-        ).to be >= 0
-      end
+      wait_for_message_bus_subscription("/client_settings")
 
       using_session(:admin) do
         sign_in(admin)

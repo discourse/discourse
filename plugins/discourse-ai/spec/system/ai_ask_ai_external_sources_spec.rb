@@ -54,11 +54,7 @@ describe "Ask AI external sources" do
   # knows its position on the channel, so the reply waits for that.
   def run_reply_job
     try_until_success { expect(Jobs::StreamDiscoverReply.jobs).to be_present }
-    try_until_success(timeout: 10) { expect(page.evaluate_script(<<~JS)).to eq(true) }
-        MessageBus.callbacks.some(
-          (callback) => callback.channel === "/discourse-ai/discoveries" && callback.last_id !== -1
-        )
-      JS
+    wait_for_message_bus_subscription("/discourse-ai/discoveries", timeout: 10)
 
     # the wait above is not the queue delay the job guards against
     args = Jobs::StreamDiscoverReply.jobs.last["args"].first.except("queued_at", "current_site_id")

@@ -251,20 +251,11 @@ module PageObjects
       end
 
       def wait_for_channel(channel = "/discourse-ai/discoveries")
-        # Publishing before the subscription knows its position would skip the update.
-        try_until_success(timeout: 10) { expect(page.evaluate_script(<<~JS)).to eq(true) }
-          MessageBus.callbacks.some(
-            (callback) => callback.channel === #{channel.to_json} && callback.last_id !== -1
-          )
-        JS
+        wait_for_message_bus_subscription(channel, timeout: 10)
       end
 
       def wait_for_answer_delivery(message_id)
-        try_until_success { expect(page.evaluate_script(<<~JS)).to eq(true) }
-            MessageBus.callbacks.some(
-              (callback) => callback.channel === "/discourse-ai/discoveries" && callback.last_id >= #{message_id}
-            )
-          JS
+        wait_for_message_bus_subscription("/discourse-ai/discoveries", last_id: message_id)
         wait_for_client
       end
 

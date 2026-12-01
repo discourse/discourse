@@ -102,6 +102,26 @@ module SystemHelpers
     expect(behind).to be_blank, "MessageBus client is still behind: #{behind.inspect}"
   end
 
+  # Waits until the browser's subscription to `channel` has reached `last_id`.
+  # The default waits for its first poll: a channel subscribed without a
+  # position skips anything published before then.
+  def wait_for_message_bus_subscription(
+    channel,
+    last_id: 0,
+    timeout: Capybara.default_max_wait_time
+  )
+    page.driver.with_playwright_page do |playwright_page|
+      playwright_page.wait_for_function(
+        "([channel, lastId]) => window.MessageBus.callbacks.some((c) => c.channel === channel && c.last_id >= lastId)",
+        arg: [channel, last_id],
+        timeout: timeout * 1000,
+      ).dispose
+    end
+  rescue Playwright::TimeoutError
+    raise RSpec::Expectations::ExpectationNotMetError,
+          "MessageBus subscription to #{channel} did not reach #{last_id}"
+  end
+
   def try_until_success(timeout: Capybara.default_max_wait_time, frequency: 0.01, reason: nil)
     start ||= Time.zone.now
     backoff ||= frequency
