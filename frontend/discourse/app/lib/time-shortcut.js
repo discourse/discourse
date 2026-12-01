@@ -287,7 +287,7 @@ export function hideDynamicTimeShortcuts(
     shortcutsToHide.add(TIME_SHORTCUT_TYPES.LATER_TODAY);
   }
 
-  if (_now.day === MOMENT_SUNDAY || _now.day() >= MOMENT_THURSDAY) {
+  if (_now.day() === MOMENT_SUNDAY || _now.day() >= MOMENT_THURSDAY) {
     shortcutsToHide.add(TIME_SHORTCUT_TYPES.LATER_THIS_WEEK);
   }
 

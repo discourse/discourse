@@ -67,6 +67,30 @@ module(
       );
     });
 
+    test("hides 'Later This Week' on Sundays", function (assert) {
+      const timezone = moment.tz.guess();
+      const shortcuts = defaultTimeShortcuts(timezone);
+
+      this.clock = fakeTime("2100-04-19 08:00:00", timezone, true); // Monday
+      let result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
+        (item) => item.id
+      );
+      assert.true(
+        result.includes("later_this_week"),
+        "shows later_this_week on Mondays"
+      );
+
+      this.clock.restore();
+      this.clock = fakeTime("2100-04-25 08:00:00", timezone, true); // Sunday
+      result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
+        (item) => item.id
+      );
+      assert.false(
+        result.includes("later_this_week"),
+        "doesn't show later_this_week on Sundays"
+      );
+    });
+
     test("hides 'This Weekend' on Fridays, Saturdays and Sundays", function (assert) {
       const siteSettings = { suggest_weekends_in_date_pickers: true };
       const timezone = moment.tz.guess();
