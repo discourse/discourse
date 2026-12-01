@@ -440,16 +440,12 @@ RSpec.describe DiscourseEvents::EventsController do
       params = { after: "2026-01-01", before: "2027-01-01", anchor: "2026-11-27", timezone: "UTC" }
 
       stub_const(DiscourseEvents::Events::Agenda, :PAGE_SIZE, 2) do
-        get "/discourse-post-event/events/agenda.json", params: params
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["events"].pluck("id")).to eq([floating.id, timed.first.id])
-        cursor = response.parsed_body.fetch("next_cursor")
+        first = agenda_page(params)
+        expect(first.fetch("events").pluck("id")).to eq([floating.id, timed.first.id])
 
-        get "/discourse-post-event/events/agenda.json",
-            params: params.merge(cursor_time: cursor.fetch("time"), cursor_id: cursor.fetch("id"))
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["events"].pluck("id")).to eq([timed.last.id])
-        expect(response.parsed_body["has_later"]).to eq(false)
+        second = agenda_page(params, cursor: first.fetch("next_cursor"))
+        expect(second.fetch("events").pluck("id")).to eq([timed.last.id])
+        expect(second.fetch("has_later")).to eq(false)
       end
     end
 
@@ -632,7 +628,7 @@ RSpec.describe DiscourseEvents::EventsController do
       expect(response.parsed_body["events"].map { |item| item["id"] }).to eq([event.id])
     end
 
-    it "limits a single-occurrence RSVP to the current occurrence in My events" do
+    it "shows only the RSVP'd occurrence in My events when it falls inside the year" do
       user = Fabricate(:user)
       event =
         Fabricate(:event, original_starts_at: Time.utc(2026, 11, 28, 10), recurrence: "every_week")
@@ -648,45 +644,15 @@ RSpec.describe DiscourseEvents::EventsController do
       )
       sign_in(user)
 
-      get "/discourse-post-event/events/agenda.json",
-          params: {
-            after: "2026-11-27",
-            before: "2026-12-27",
-            attending_user: user.username,
-          }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].pluck("id")).to eq([event.id])
-      expect(response.parsed_body["events"].sole.fetch("occurrences").pluck("starts_at")).to eq(
+      params = { after: "2026-01-01", before: "2027-01-01", attending_user: user.username }
+      events = agenda_page(params).fetch("events")
+      expect(events.pluck("id")).to eq([event.id])
+      expect(events.sole.fetch("occurrences").pluck("starts_at")).to eq(
         ["2026-11-28T10:00:00.000Z"],
       )
-    end
 
-    it "excludes a single-occurrence RSVP whose current date is outside the selected year" do
-      user = Fabricate(:user)
-      event =
-        Fabricate(:event, original_starts_at: Time.utc(2026, 11, 28, 10), recurrence: "every_week")
-      event.create_invitees(
-        [
-          {
-            user_id: user.id,
-            status: DiscourseEvents::Events::Invitee.statuses[:going],
-            recurring: false,
-          },
-        ],
-      )
       event.event_dates.update_all(starts_at: Time.utc(2027, 1, 2, 10))
-      sign_in(user)
-
-      get "/discourse-post-event/events/agenda.json",
-          params: {
-            after: "2026-01-01",
-            before: "2027-01-01",
-            attending_user: user.username,
-          }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"]).to eq([])
+      expect(agenda_page(params).fetch("events")).to be_empty
     end
 
     it "seeks earlier recurring occurrences across a repeated DST hour" do
@@ -707,15 +673,11 @@ RSpec.describe DiscourseEvents::EventsController do
         direction: "earlier",
       }
       stub_const(DiscourseEvents::Events::Agenda, :PAGE_SIZE, 1) do
-        get "/discourse-post-event/events/agenda.json", params: params
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["events"].pluck("id")).to eq([timed.id])
-        cursor = response.parsed_body.fetch("next_cursor")
+        first = agenda_page(params)
+        expect(first.fetch("events").pluck("id")).to eq([timed.id])
 
-        get "/discourse-post-event/events/agenda.json",
-            params: params.merge(cursor_time: cursor.fetch("time"), cursor_id: cursor.fetch("id"))
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["events"].pluck("id")).to eq([recurring.id])
+        second = agenda_page(params, cursor: first.fetch("next_cursor"))
+        expect(second.fetch("events").pluck("id")).to eq([recurring.id])
       end
     end
 
@@ -835,6 +797,14 @@ RSpec.describe DiscourseEvents::EventsController do
             params: { after: "2026-11-27", before: "2026-12-27" }.merge(invalid)
         expect(response.status).to eq(400)
       end
+    end
+
+    def agenda_page(params, cursor: nil)
+      params =
+        params.merge(cursor_time: cursor.fetch("time"), cursor_id: cursor.fetch("id")) if cursor
+      get "/discourse-post-event/events/agenda.json", params: params
+      expect(response.status).to eq(200)
+      response.parsed_body
     end
   end
 end

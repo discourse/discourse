@@ -66,15 +66,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
         has_later: false,
       });
     });
-    await render(
-      <template>
-        <UpcomingEventsCalendar
-          @initialDate="2026-11-27"
-          @initialView="year"
-          @updateRouteOnDatesChange={{false}}
-        />
-      </template>
-    );
+    await renderYear("2026-11-27");
     assert
       .dom(".fc-listYear-view")
       .exists("uses the existing FullCalendar Year view");
@@ -115,14 +107,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       },
       true
     );
-    const rendering = render(
-      <template>
-        <UpcomingEventsCalendar
-          @initialView="year"
-          @updateRouteOnDatesChange={{false}}
-        />
-      </template>
-    );
+    const rendering = renderYear();
     await waitUntil(() => pendingRequest);
     await rerender();
 
@@ -160,15 +145,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
         has_later: false,
       })
     );
-    await render(
-      <template>
-        <UpcomingEventsCalendar
-          @initialDate="2026-05-10"
-          @initialView="year"
-          @updateRouteOnDatesChange={{false}}
-        />
-      </template>
-    );
+    await renderYear("2026-05-10");
 
     assert
       .dom('.fc-list-event-title a[href="/t/-/1/1"]')
@@ -350,14 +327,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
         has_later: requests === 1,
       });
     });
-    await render(
-      <template>
-        <UpcomingEventsCalendar
-          @initialView="year"
-          @updateRouteOnDatesChange={{false}}
-        />
-      </template>
-    );
+    await renderYear();
     assert
       .dom(".fc-list-event")
       .exists({ count: 2 }, "renders both occurrences from one event");
@@ -401,14 +371,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
             has_later: true,
           })
     );
-    await render(
-      <template>
-        <UpcomingEventsCalendar
-          @initialView="year"
-          @updateRouteOnDatesChange={{false}}
-        />
-      </template>
-    );
+    await renderYear();
 
     assert
       .dom(".fc-list-event")
@@ -444,14 +407,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       });
     });
 
-    await render(
-      <template>
-        <UpcomingEventsCalendar
-          @initialView="year"
-          @updateRouteOnDatesChange={{false}}
-        />
-      </template>
-    );
+    await renderYear();
 
     assert
       .dom(".upcoming-events-agenda__later")
@@ -491,14 +447,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
         : response({ events: [], has_earlier: false, has_later: false });
     });
 
-    await render(
-      <template>
-        <UpcomingEventsCalendar
-          @initialView="year"
-          @updateRouteOnDatesChange={{false}}
-        />
-      </template>
-    );
+    await renderYear();
 
     assert
       .dom("[role=alert]")
@@ -541,6 +490,18 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     });
   }
 });
+
+function renderYear(initialDate) {
+  return render(
+    <template>
+      <UpcomingEventsCalendar
+        @initialDate={{initialDate}}
+        @initialView="year"
+        @updateRouteOnDatesChange={{false}}
+      />
+    </template>
+  );
+}
 
 function pinMidyearDate() {
   sinon.useFakeTimers({
