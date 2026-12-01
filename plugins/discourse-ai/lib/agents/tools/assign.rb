@@ -63,7 +63,7 @@ module DiscourseAi
           topic = Topic.find_by(id: parameters[:topic_id])
           return error_response(I18n.t("discourse_ai.ai_bot.assign.errors.not_found")) if !topic
 
-          if !guardian.can_assign?
+          if !guardian.can_see?(topic) || !guardian.can_assign?(topic)
             return error_response(I18n.t("discourse_ai.ai_bot.assign.errors.not_allowed"))
           end
 
