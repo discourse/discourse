@@ -220,14 +220,26 @@ Applied to the ambiguous consumers:
   category and tag admin dropdowns, and bulk-select bookmarks. These still have to run
   `modifySelectKit` callbacks registered on their identifiers, since DMenu has no bridge.
 - **Per registration:** `registerTopicFooterDropdown` gets an opt-in key.
-- **Open decision: the notification-level family.** Topic, category and tag notifications, and a
-  group's messages, use the DMenu-based `NotificationsTracking`
-  (`frontend/discourse/app/components/notifications-tracking.gjs`). Group settings still render the
-  select-kit `NotificationsButton` for the default level
-  (`frontend/discourse/app/components/groups-form-interaction-fields.gjs:162`), and plugins and
-  themes subclass it. Two themes show the level's `label` in the trigger, which
-  `NotificationsTracking` doesn't. The choice is between reusing `NotificationsTracking` and a
-  notification-level `DSelect` recipe.
+- **Decided 2026-11-30: the notification-level family stays on `NotificationsTracking`.** Topic,
+  category and tag notifications, and a group's messages, keep the DMenu-based
+  `NotificationsTracking` (`frontend/discourse/app/components/notifications-tracking.gjs`); no
+  notification-level `DSelect` recipe for now. The reason is theme fallout. An audit of the outside
+  repositories on 2026-11-30 (`rg -uu`, 31 files in 21 repositories) found:
+  - many themes styling its trigger as a `.btn` button;
+  - five restyling its rows by their BEM names (`notifications-tracking-btn__icons`, `__label`
+    and the rest);
+  - one rewriting the trigger's label and icon in the DOM;
+  - one importing the component directly.
+
+  Reusing it breaks none of them.
+  - Still open: group settings render the select-kit `NotificationsButton` for the default level
+    (`frontend/discourse/app/components/groups-form-interaction-fields.gjs:162`), which a customer
+    patches with `modifyClass` and two themes show the level's `label` in. Its route under this
+    decision is `NotificationsTracking`, behind the flag.
+  - If a recipe is ever built, it drops the `notifications-tracking-icons` outlet (decided
+    2026-11-30). No connector exists in core, its plugins or the outside repositories (`rg -uu`,
+    checked 2026-11-30). A content step's `icon` setting, or `api.replaceIcon` on the `d-watching`
+    family, covers what it offered.
 
 ## Waves
 

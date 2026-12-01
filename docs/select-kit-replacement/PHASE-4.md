@@ -10,9 +10,9 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
 ### Wave 3: menu-shaped value selects and action menus
 
 - ☐ **DSelect:** the group dropdown, and value-type `DropdownSelectBox` uses (composer
-  translation selector, sidebar edit filter). The notification-level family (group settings'
-  `NotificationsButton` and its plugin and theme subclasses) waits on the route decision in
-  `ROLLOUT.md`.
+  translation selector, sidebar edit filter). The notification-level family stays on
+  `NotificationsTracking` (decided 2026-11-30, see `ROLLOUT.md`); group settings'
+  `NotificationsButton` moves to it.
   - ☑ Group dropdown (`components/group-navigation.gjs`). The call site configures
     `DSelectGroup` and navigates on a pick, as the breadcrumbs do with the category filter; the
     styleguide's group nav pills example still renders the old one. Seven theme and plugin
@@ -39,14 +39,13 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
   rule field (PHASE-3), notification tracking (the open decision in `ROLLOUT.md`), and
   `DMultiSelect` (PHASE-1).
   - Core:
-    - ☐ Revision visibility (`components/modal/history/visibility-menu.gjs`). The trigger shows
+    - ☑ Revision visibility (`components/modal/history/visibility-menu.gjs`) stays on `DMenu`
+      with the notification-level family (decided 2026-11-30). The trigger shows
       the current visibility, and a pick saves it on the server at once (`modal/history.gjs`,
       `changeVisibility`). Its list leaves out the current value, which a `DSelect` would keep,
-      and it ends with "Delete revision" after a divider when the viewer can delete. Paused
-      2026-11-25: every pick saves at once, as a notification level does, so it is decided with
-      the notification-level family in `ROLLOUT.md`.
-    - ☐ Pinned options (`components/pinned-options.gjs`). Waits on the notification-level
-      decision. The trigger shows "Pinned" or "Unpinned" and the menu offers both, with
+      and it ends with "Delete revision" after a divider when the viewer can delete.
+    - ☑ Pinned options (`components/pinned-options.gjs`) stays on `DMenu` with the
+      notification-level family (decided 2026-11-30). The trigger shows "Pinned" or "Unpinned" and the menu offers both, with
       descriptions. A pick sets the user's own pin state for the topic
       (`TopicUser.cleared_pinned_at`, through `Topic#clear_pin_for` and `#re_pin_for`), so it
       belongs with the topic's notification level.
@@ -135,7 +134,8 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
         with `menuitemradio` rows and `aria-checked`, so porting them gains the least. `"menu"`
         is outside `FloatContentRole`; the `.gjs` files skip the type check, and its runtime
         effect is unchecked.
-      - ☐ Notification level. Waits on the notification-level decision. Its row in the channel's
+      - ☑ Notification level stays on `DMenu` with the notification-level family (decided
+        2026-11-30). Its row in the channel's
         context menu has a fixed label ("Notification settings"), and the submenu marks the
         level with a `-selected` class. A pick saves at once. The mute submenu next to it lists
         durations to mute for, which are commands, so it stays on `DMenu`.
