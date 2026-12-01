@@ -45,6 +45,7 @@ export default class SidebarApiSection extends Component {
             {{#if @section.moreLinksInline}}
               {{#each this.moreLinks as |sectionLink|}}
                 <MoreSectionLink
+                  @role="treeitem"
                   @scrollIntoView={{and
                     @scrollActiveLinkIntoView
                     (eq sectionLink @section.activeLink)
@@ -133,6 +134,7 @@ export default class SidebarApiSection extends Component {
             {{#if @section.moreLinksInline}}
               {{#each this.moreLinks as |sectionLink|}}
                 <MoreSectionLink
+                  @role="treeitem"
                   @scrollIntoView={{and
                     @scrollActiveLinkIntoView
                     (eq sectionLink @section.activeLink)

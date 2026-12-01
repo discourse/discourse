@@ -135,7 +135,7 @@ export default class SidebarCustomSection extends Component {
       {{#if this.section.moreLinks}}
         {{#if this.navigationMenu.isDesktopDropdownMode}}
           {{#each this.section.moreLinks as |sectionLink|}}
-            <MoreSectionLink @sectionLink={{sectionLink}} />
+            <MoreSectionLink @role="treeitem" @sectionLink={{sectionLink}} />
           {{/each}}
 
           {{#if this.section.moreSectionButtonAction}}

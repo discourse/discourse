@@ -89,6 +89,7 @@ export default class SidebarMoreSectionLinks extends Component {
   <template>
     {{#if (and this.hoistActiveLink this.activeSectionLink)}}
       <MoreSectionLink
+        @role="treeitem"
         @scrollIntoView={{@scrollActiveLinkIntoView}}
         @sectionLink={{this.activeSectionLink}}
       />
