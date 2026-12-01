@@ -9,25 +9,36 @@ class BindAudioStreamModifier extends Modifier {
   #element = null;
   #liveWebrtc = null;
   #stream = null;
+  #revision = null;
 
   constructor(owner, args) {
     super(owner, args);
     registerDestructor(this, () => this.#detach());
   }
 
-  modify(element, [liveWebrtc, stream]) {
-    if (
-      this.#element &&
+  modify(element, [liveWebrtc, stream, revision]) {
+    const targetChanged =
+      this.#element !== null &&
       (this.#element !== element ||
         this.#liveWebrtc !== liveWebrtc ||
-        this.#stream !== stream)
-    ) {
+        this.#stream !== stream);
+
+    if (targetChanged) {
       this.#detach();
+    }
+
+    if (
+      this.#element !== null &&
+      !targetChanged &&
+      this.#revision === revision
+    ) {
+      return;
     }
 
     this.#element = element;
     this.#liveWebrtc = liveWebrtc;
     this.#stream = stream;
+    this.#revision = revision;
     liveWebrtc.attachStream(stream, element);
   }
 
@@ -39,6 +50,7 @@ class BindAudioStreamModifier extends Modifier {
     this.#element = null;
     this.#liveWebrtc = null;
     this.#stream = null;
+    this.#revision = null;
 
     if (!element || !stream || !liveWebrtc) {
       return;

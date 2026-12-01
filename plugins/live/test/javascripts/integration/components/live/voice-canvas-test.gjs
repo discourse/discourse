@@ -11,6 +11,7 @@ class LiveWebrtcStub extends Service {
   @tracked remoteStreams = [];
   @tracked remoteScreenAudioStreams = [];
   @tracked activeRemoteScreenAudioStreams = null;
+  @tracked remoteStreamsRevision = 0;
   attachCalls = [];
   detachCalls = [];
 
@@ -110,6 +111,22 @@ module("Integration | Component | live/voice-canvas", function (hooks) {
 
     this.liveWebrtc.activeRemoteScreenAudioStreams = [activeScreenAudio];
     await settled();
+
+    const voiceAttachCountBeforeRevision = this.liveWebrtc.attachCalls.length;
+    const detachCountBeforeRevision = this.liveWebrtc.detachCalls.length;
+    this.liveWebrtc.remoteStreamsRevision++;
+    await settled();
+
+    assert.strictEqual(
+      this.liveWebrtc.attachCalls.length,
+      voiceAttachCountBeforeRevision + 2,
+      "re-runs attachStream when remoteStreamsRevision increments"
+    );
+    assert.strictEqual(
+      this.liveWebrtc.detachCalls.length,
+      detachCountBeforeRevision,
+      "does not detach unchanged streams when remoteStreamsRevision increments"
+    );
 
     assert
       .dom(".live-voice-canvas__screen-audio")
