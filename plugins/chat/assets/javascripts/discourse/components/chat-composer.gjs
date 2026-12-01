@@ -7,7 +7,7 @@ import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { cancel, next } from "@ember/runloop";
+import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isPresent } from "@ember/utils";
 import { normalizeEmoji } from "pretty-text/emoji";
@@ -48,7 +48,6 @@ import ChatComposerMessageDetails from "discourse/plugins/chat/discourse/compone
 import ChatComposerUploads from "discourse/plugins/chat/discourse/components/chat-composer-uploads";
 import ChatReplyingIndicator from "discourse/plugins/chat/discourse/components/chat-replying-indicator";
 import { chatComposerButtons } from "discourse/plugins/chat/discourse/lib/chat-composer-buttons";
-import { refreshTextareaHeight } from "discourse/plugins/chat/discourse/lib/chat-composer-service";
 import ChatFormattingToolbar, {
   SELECTION_TOOLBAR_BUTTONS,
 } from "discourse/plugins/chat/discourse/lib/chat-formatting-toolbar";
@@ -60,7 +59,6 @@ import LocalDatesCreateModal from "discourse/plugins/discourse-local-dates/disco
 const CHAT_PRESENCE_KEEP_ALIVE = 5 * 1000; // 5 seconds
 
 export default class ChatComposer extends Component {
-  @service appEvents;
   @service site;
   @service siteSettings;
   @service capabilities;
@@ -393,22 +391,10 @@ export default class ChatComposer extends Component {
   @action
   setup() {
     this.composer.scroller = this.args.scroller;
-    this.appEvents.on("chat:modify-selection", this, "modifySelection");
-    this.appEvents.on(
-      "chat:open-insert-link-modal",
-      this,
-      "openInsertLinkModal"
-    );
   }
 
   @action
   teardown() {
-    this.appEvents.off("chat:modify-selection", this, "modifySelection");
-    this.appEvents.off(
-      "chat:open-insert-link-modal",
-      this,
-      "openInsertLinkModal"
-    );
     this.composer.stopAwaitingEditor(this);
     this.pane.sending = false;
   }
@@ -580,28 +566,6 @@ export default class ChatComposer extends Component {
 
     this.forceScrollPosition();
     this.isFocused = true;
-  }
-
-  // the two events below are triggered by plugins and themes
-  @action
-  modifySelection(event, { type, context } = {}) {
-    const surround = { bold: "**", italic: "_", code: "`" }[type];
-    if (context !== this.context || !surround) {
-      return;
-    }
-
-    buildToolbarEvent(this.editor).applySurround(
-      surround,
-      surround,
-      `${type}_text`
-    );
-  }
-
-  @action
-  openInsertLinkModal(event, { context } = {}) {
-    if (context === this.context) {
-      this.openLinkModal(buildToolbarEvent(this.editor));
-    }
   }
 
   @action
@@ -801,7 +765,17 @@ export default class ChatComposer extends Component {
   }
 
   #refreshTextareaHeight() {
-    refreshTextareaHeight(this.editor?.element);
+    const textarea = this.editor?.element;
+    if (textarea?.tagName !== "TEXTAREA") {
+      return;
+    }
+
+    schedule("afterRender", () => {
+      // `auto` first, or the textarea won't shrink
+      textarea.style.height = "auto";
+      // +1 avoids a scrollbar from rounding on some browsers
+      textarea.style.height = `${textarea.scrollHeight + 1}px`;
+    });
   }
 
   #deleteEmptyMessage() {
