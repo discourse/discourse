@@ -634,6 +634,33 @@ RSpec.describe PostsController do
         expect(post2.reload.deleted_at).to be_present
       end
 
+      context "when the author can no longer see the topic" do
+        fab!(:author) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
+        fab!(:restricted_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+        fab!(:author_topic) do
+          Fabricate(:topic, user: author, category: Fabricate(:category), created_at: 1.hour.ago)
+        end
+        fab!(:author_post) { Fabricate(:post, topic: author_topic, user: author, post_number: 1) }
+
+        before do
+          author_topic.update!(posts_count: 1)
+          sign_in(admin)
+          put "/t/#{author_topic.id}.json", params: { category_id: restricted_category.id }
+          sign_in(author)
+        end
+
+        it "does not delete the first post of the topic" do
+          original_raw = author_post.reload.raw
+
+          delete "/posts/destroy_many.json", params: { post_ids: [author_post.id] }
+
+          expect(response.status).to eq(403)
+          expect(author_post.reload.user_deleted).to eq(false)
+          expect(author_post.raw).to eq(original_raw)
+          expect(author_topic.reload.closed?).to eq(false)
+        end
+      end
+
       # bookmark
       it "triggers DiscourseEvent with :posts_destroyed and correct params" do
         sign_in(poster)

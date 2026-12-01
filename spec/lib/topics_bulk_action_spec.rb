@@ -586,6 +586,24 @@ RSpec.describe TopicsBulkAction do
       expect(topic.reload).not_to be_trashed
     end
 
+    it "skips the author's own topic when the author can no longer see it" do
+      restricted_category = Fabricate(:private_category, group: Fabricate(:group))
+      own_topic =
+        Fabricate(
+          :topic,
+          user: user,
+          category: restricted_category,
+          created_at: 1.hour.ago,
+          posts_count: 1,
+        )
+      Fabricate(:post, topic: own_topic, user: user, post_number: 1)
+
+      tba = TopicsBulkAction.new(user, [own_topic.id], type: "delete")
+
+      expect(tba.perform!).to be_empty
+      expect(own_topic.reload.closed?).to eq(false)
+    end
+
     it "deletes the topic when its first post was already deleted" do
       reply = Fabricate(:post, topic: topic)
       topic.first_post.trash!(moderator)
