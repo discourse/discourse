@@ -4,6 +4,7 @@ RSpec.describe Boards::CreateCard do
   describe described_class::Contract, type: :model do
     it { is_expected.to validate_presence_of(:board_id) }
     it { is_expected.to validate_presence_of(:column_id) }
+    it { is_expected.to validate_length_of(:notes).is_at_most(Boards::Card::MAX_NOTES_LENGTH) }
   end
 
   describe ".call" do

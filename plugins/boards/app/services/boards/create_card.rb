@@ -19,6 +19,7 @@ module Boards
 
       validates :board_id, presence: true
       validates :column_id, presence: true
+      validates :notes, length: { maximum: ::Boards::Card::MAX_NOTES_LENGTH }, allow_nil: true
     end
 
     model :board

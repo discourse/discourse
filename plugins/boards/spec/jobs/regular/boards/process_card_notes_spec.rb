@@ -25,6 +25,50 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     execute
   end
 
+  context "with links to this site" do
+    fab!(:topic) { Fabricate(:topic_with_op, title: "A public topic about kittens") }
+
+    it "leaves full previews as plain links" do
+      card.update!(notes: topic.url)
+
+      execute
+
+      expect(card.reload.cooked_notes).not_to include("aside")
+      expect(card.cooked_notes).not_to include(topic.title)
+    end
+
+    it "leaves inline previews as plain links" do
+      card.update!(notes: "See #{topic.url} for details")
+
+      execute
+
+      expect(card.reload.cooked_notes).not_to include(topic.title)
+    end
+
+    it "never fetches them, whatever the path or hostname case" do
+      Oneboxer.expects(:onebox).never
+      InlineOneboxer.expects(:lookup).never
+      unrouted = "#{Discourse.base_url}/not-a-real-route"
+      uppercase = topic.url.sub(Discourse.current_hostname, Discourse.current_hostname.upcase)
+      card.update!(notes: "#{unrouted}\n\n#{uppercase}\n\nSee #{topic.url} here")
+
+      execute
+    end
+  end
+
+  it "only previews the first few external links" do
+    urls =
+      (1..(Boards::CardNotesProcessor::MAX_PREVIEWS + 2)).map { |i| "https://example.com/#{i}" }
+    card.update!(notes: urls.join("\n\n"))
+    Oneboxer.expects(:onebox).times(Boards::CardNotesProcessor::MAX_PREVIEWS).returns(onebox_html)
+
+    execute
+
+    expect(card.reload.cooked_notes.scan("Article preview").size).to eq(
+      Boards::CardNotesProcessor::MAX_PREVIEWS,
+    )
+  end
+
   context "when the notes are edited while oneboxes are fetched" do
     it "keeps the newer notes" do
       Oneboxer

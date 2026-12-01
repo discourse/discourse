@@ -447,6 +447,28 @@ RSpec.describe Boards::Card do
     end
   end
 
+  describe "notes length" do
+    it "rejects notes over the limit" do
+      card =
+        Fabricate.build(
+          :boards_card,
+          board:,
+          column:,
+          notes: "a" * (described_class::MAX_NOTES_LENGTH + 1),
+        )
+
+      expect(card).not_to be_valid
+      expect(card.errors[:notes]).to be_present
+    end
+
+    it "still saves other changes to a card whose existing notes are over the limit" do
+      card = Fabricate(:boards_card, board:, column:)
+      card.update_columns(notes: "a" * (described_class::MAX_NOTES_LENGTH + 1))
+
+      expect(card.reload.update(title: "Renamed")).to eq(true)
+    end
+  end
+
   describe "#cooked_notes" do
     it "cooks notes when they are saved" do
       card = Fabricate(:boards_card, board:, column:, notes: "Some **bold** notes")

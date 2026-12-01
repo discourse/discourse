@@ -699,6 +699,22 @@ RSpec.describe Boards::Api::CardsController do
       expect(response.status).to eq(200)
     end
 
+    it "rejects notes over the length limit before cooking them" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      sign_in(writer)
+      PrettyText.expects(:cook).never
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              notes: "a" * (Boards::Card::MAX_NOTES_LENGTH + 1),
+            },
+          }
+
+      expect(response.status).to eq(400)
+      expect(card.reload.notes).to be_nil
+    end
+
     it "does not enqueue notes processing when notes are unchanged" do
       card = Fabricate(:boards_card, board:, column: col_todo, notes: "https://example.com")
       sign_in(writer)

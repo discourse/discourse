@@ -14,10 +14,12 @@ module Boards
     self.ignored_columns = %w[membership_mode labels]
 
     RECENCY_WINDOW = 1.week
+    MAX_NOTES_LENGTH = 32_000
 
     enum :card_type, { floater: 0, topic: 1 }, default: :floater
 
     validates :position, presence: true
+    validates :notes, length: { maximum: MAX_NOTES_LENGTH }, if: :will_save_change_to_notes?
     validates :column_id, presence: true
 
     validate :validate_type_integrity
