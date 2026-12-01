@@ -102,3 +102,55 @@
     }
   }
 }
+
+.chat-modal-channel-summary {
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    margin-bottom: 1em;
+  }
+
+  &__label {
+    color: var(--primary-high);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .summarization-since {
+    min-width: 12em;
+  }
+
+  .ai-summary-box {
+    min-height: 4em;
+  }
+
+  &__empty {
+    color: var(--primary-medium);
+    margin: 0;
+  }
+
+  .generated-summary {
+    p:first-child,
+    ul:first-child {
+      margin-top: 0;
+    }
+
+    p:last-child,
+    ul:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .d-modal__footer {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+  }
+
+  &__model {
+    margin-right: auto;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+}

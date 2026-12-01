@@ -584,8 +584,9 @@ en:
             background_processing: "Background processing"
         summarization:
           name: "Summaries"
-          description: "Makes a summarization button available that allows visitors to summarize topics"
+          description: "Makes a summarization button available that allows visitors to summarize topics and chat channels"
           topic_summaries: "Topic summaries"
+          chat_summaries: "Chat summaries"
           gists: "Topic list's short summaries"
           setting_groups:
             settings: "Basic Settings"
@@ -2215,12 +2216,17 @@ en:
 
       summarization:
         chat:
-          title: "Summarize messages"
-          description: "Select an option below to summarize the conversation sent during the desired timeframe."
-          summarize: "Summarize"
+          title: "Summarize with AI"
+          modal_title: "Channel summary"
+          timeframe_label: "Timeframe"
+          since_last_visit: "Since last visit"
+          error: "Something went wrong while generating the summary. Please try again."
           since:
             one: "Last hour"
             other: "Last %{count} hours"
+          since_days:
+            one: "Last day"
+            other: "Last %{count} days"
         topic:
           title: "Topic summary"
           close: "Close summary panel"

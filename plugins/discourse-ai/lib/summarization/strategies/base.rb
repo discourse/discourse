@@ -60,6 +60,14 @@ module DiscourseAi
           "summarize"
         end
 
+        def resource_url
+          "#{Discourse.base_path}/t/-/#{target.id}"
+        end
+
+        def format_item(item)
+          "(#{item[:id]} #{item[:poster]} said: #{item[:text]} "
+        end
+
         private
 
         def output_locale

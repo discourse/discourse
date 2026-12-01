@@ -127,6 +127,7 @@ export default class ChatChannel extends Component {
     this.#userScrolled = true;
   };
   #userScrollEvents = ["wheel", "touchmove", "pointerdown"];
+  #entryLastReadMessageId = null;
   _mentionWarningsSeen = {};
   _unreachableGroupMentions = [];
   _overMembersLimitGroupMentions = [];
@@ -180,6 +181,7 @@ export default class ChatChannel extends Component {
     );
     // cleared on teardown (not setup) so a pins-panel click can set it pre-mount
     this.args.channel.activePinnedMessageId = null;
+    this.args.channel.lastVisitMessageId = null;
     this.#cancelHandlers();
     this.paneState.teardown();
     this.subscriptionManager.teardown();
@@ -213,6 +215,14 @@ export default class ChatChannel extends Component {
     }
 
     this.messagesManager.clear();
+
+    this.#entryLastReadMessageId =
+      this.currentUserMembership?.lastReadMessageId ?? null;
+    this.args.channel.lastVisitMessageId =
+      this.#entryLastReadMessageId &&
+      this.args.channel.lastMessage?.id > this.#entryLastReadMessageId
+        ? this.#entryLastReadMessageId
+        : null;
 
     if (
       this.args.channel.isDirectMessageChannel &&
@@ -500,6 +510,13 @@ export default class ChatChannel extends Component {
         messageData.id > this.currentUserMembership?.lastReadMessageId
       ) {
         foundFirstNew = true;
+        if (
+          this.#entryLastReadMessageId &&
+          !channel.lastVisitMessageId &&
+          messageData.id > this.#entryLastReadMessageId
+        ) {
+          channel.lastVisitMessageId = this.#entryLastReadMessageId;
+        }
         if (message !== channel.lastMessage) {
           channel.newestMessage = message;
         } else {

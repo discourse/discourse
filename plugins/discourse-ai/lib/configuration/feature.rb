@@ -17,6 +17,12 @@ module DiscourseAi
               DiscourseAi::Configuration::Module::SUMMARIZATION,
             ),
             new(
+              "chat_summaries",
+              "ai_chat_summarization_agent",
+              DiscourseAi::Configuration::Module::SUMMARIZATION_ID,
+              DiscourseAi::Configuration::Module::SUMMARIZATION,
+            ),
+            new(
               "gists",
               "ai_summary_gists_agent",
               DiscourseAi::Configuration::Module::SUMMARIZATION_ID,
