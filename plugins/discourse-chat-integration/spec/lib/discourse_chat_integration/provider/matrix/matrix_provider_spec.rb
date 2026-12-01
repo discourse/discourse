@@ -43,6 +43,20 @@ RSpec.describe DiscourseChatIntegration::Provider::MatrixProvider do
     end
   end
 
+  describe ".generate_matrix_message" do
+    it "escapes the display name, title and excerpt in the HTML body" do
+      post.user.update!(name: "Tom <Ops> & co")
+      post.topic.update!(title: "AT&T says 1 < 2")
+      post.update!(raw: "AT&T says 1 < 2")
+
+      message = described_class.generate_matrix_message(post)
+
+      expect(message[:formatted_body]).to include("Tom &lt;Ops&gt; &amp; co")
+      expect(message[:formatted_body]).to include("AT&amp;T says 1 &lt; 2")
+      expect(message[:body]).to include("Tom <Ops> & co")
+    end
+  end
+
   describe ".get_channel_by_name" do
     it "returns the right channel" do
       expected =
