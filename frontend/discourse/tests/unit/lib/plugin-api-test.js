@@ -360,6 +360,69 @@ module("Unit | Utility | plugin-api", function (hooks) {
     });
   });
 
+  module("retired select-kit classes", function (nestedHooks) {
+    const DEPRECATION_ID = "discourse.select-kit-rollout.modify-class";
+
+    nestedHooks.beforeEach(function () {
+      disableRaiseOnDeprecation();
+      // the deprecations below are expected, keep them out of the test output
+      // and out of the counter
+      sinon.stub(console, "warn");
+      this.counterStub = sinon.stub(
+        DeprecationCounter.prototype,
+        "incrementCount"
+      );
+    });
+
+    nestedHooks.afterEach(function () {
+      enableRaiseOnDeprecation();
+    });
+
+    test("modifyClass deprecates a patch on a class core no longer renders", function (assert) {
+      withPluginApi((api) => {
+        api.modifyClass(
+          "component:notifications-button",
+          (Superclass) => class extends Superclass {}
+        );
+      });
+
+      assert.true(this.counterStub.calledWith(DEPRECATION_ID));
+    });
+
+    test("modifyClass deprecates a patch on a retired subclass", function (assert) {
+      withPluginApi((api) => {
+        api.modifyClass(
+          "component:tag-notifications-button",
+          (Superclass) => class extends Superclass {}
+        );
+      });
+
+      assert.true(this.counterStub.calledWith(DEPRECATION_ID));
+    });
+
+    test("modifyClassStatic deprecates a patch on a class core no longer renders", function (assert) {
+      withPluginApi((api) => {
+        api.modifyClassStatic("component:notifications-button", {
+          pluginId: "plugin-api-test",
+          retiredStaticProbe() {},
+        });
+      });
+
+      assert.true(this.counterStub.calledWith(DEPRECATION_ID));
+    });
+
+    test("does not deprecate a patch on a select-kit class core still renders", function (assert) {
+      withPluginApi((api) => {
+        api.modifyClass(
+          "component:combo-box",
+          (Superclass) => class extends Superclass {}
+        );
+      });
+
+      assert.false(this.counterStub.calledWith(DEPRECATION_ID));
+    });
+  });
+
   module("Block APIs", function (nestedHooks) {
     nestedHooks.beforeEach(function () {
       resetBlockRegistryForTesting();

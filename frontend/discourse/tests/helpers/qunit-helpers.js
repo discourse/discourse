@@ -72,6 +72,7 @@ import { clearTopicFooterButtons } from "discourse/lib/register-topic-footer-but
 import { clearTopicFooterDropdowns } from "discourse/lib/register-topic-footer-dropdown";
 import { clearTagsHtmlCallbacks } from "discourse/lib/render-tags";
 import { resetLogSearchLinkClickedCallbacks } from "discourse/lib/search";
+import { resetRetiredSelectKitRenderNotices } from "discourse/lib/select-kit-retired-families";
 import { clearAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { resetDefaultSectionLinks as resetTopicsSectionLinks } from "discourse/lib/sidebar/custom-community-section-links";
 import { resetSidebarPanels } from "discourse/lib/sidebar/custom-sections";
@@ -285,6 +286,7 @@ export function testCleanup(app) {
   resetAdminPluginConfigNav();
   resetTransformers();
   rollbackAllPrepends();
+  resetRetiredSelectKitRenderNotices();
   clearAboutPageActivities();
   clearPluginHeaderActionComponents();
   clearRegisteredTabs();

@@ -105,11 +105,14 @@ acceptance("New Group - Authenticated", function (needs) {
       .doesNotExist("it should disable the membership requests checkbox");
 
     assert
-      .dom(".groups-form-default-notification-level .selected-name .name")
-      .hasText(
-        i18n("groups.notifications.watching.title"),
+      .notificationsTracking(".groups-form-default-notification-level")
+      .hasSelectedLevelName(
+        "watching",
         "has a default selection for notification level"
       );
+    assert
+      .dom(".groups-form-default-notification-level .d-button-label")
+      .hasText(i18n("groups.notifications.watching.title"));
   });
 
   test("Creating a group adds it to site groups", async function (assert) {

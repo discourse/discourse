@@ -1,14 +1,14 @@
 import Component from "@glimmer/component";
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
+import { fn } from "@ember/helper";
 import { get } from "@ember/object";
 import { service } from "@ember/service";
+import NotificationsTracking from "discourse/components/notifications-tracking";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import ComboBox from "discourse/select-kit/components/combo-box";
-import NotificationsButton from "discourse/select-kit/components/notifications-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 
@@ -142,11 +142,11 @@ export default class GroupsFormInteractionFields extends Component {
       <div class="control-group">
         <label>{{i18n "groups.notification_level"}}</label>
 
-        <NotificationsButton
+        <NotificationsTracking
           class="groups-form-default-notification-level"
+          @levelId={{this.defaultNotificationLevel}}
           @onChange={{fn (mut @model.default_notification_level)}}
-          @options={{hash i18nPrefix="groups.notifications"}}
-          @value={{this.defaultNotificationLevel}}
+          @prefix="groups.notifications"
         />
       </div>
 
