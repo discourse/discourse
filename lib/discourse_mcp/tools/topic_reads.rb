@@ -35,9 +35,9 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          topic_id: SchemaDefinition::INTEGER,
-          selection_mode: SchemaDefinition::STRING,
-          posts: SchemaDefinition::OBJECT_ARRAY,
+          topic_id: SchemaDefinition.integer,
+          selection_mode: SchemaDefinition.string,
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -178,10 +178,10 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           optional: %w[posts replies],
-          post_id: SchemaDefinition::INTEGER,
-          mode: SchemaDefinition::STRING,
-          posts: SchemaDefinition::OBJECT_ARRAY,
-          replies: SchemaDefinition::OBJECT_ARRAY,
+          post_id: SchemaDefinition.integer,
+          mode: SchemaDefinition.string,
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          replies: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -298,7 +298,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          posts: SchemaDefinition::OBJECT_ARRAY,
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -353,8 +353,8 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          topic_id: SchemaDefinition::INTEGER,
-          view_stats: SchemaDefinition::OBJECT_ARRAY,
+          topic_id: SchemaDefinition.integer,
+          view_stats: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -408,18 +408,18 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          id: SchemaDefinition::INTEGER,
-          title: SchemaDefinition::STRING,
-          slug: SchemaDefinition::STRING,
-          category_id: SchemaDefinition::INTEGER_OR_NULL,
-          tags: SchemaDefinition::STRING_ARRAY,
-          posts_count: SchemaDefinition::INTEGER,
-          created_at: SchemaDefinition::STRING,
-          last_posted_at: SchemaDefinition::STRING_OR_NULL,
+          id: SchemaDefinition.integer,
+          title: SchemaDefinition.string,
+          slug: SchemaDefinition.string,
+          category_id: SchemaDefinition.integer(nullable: true),
+          tags: SchemaDefinition.array(items: SchemaDefinition.string),
+          posts_count: SchemaDefinition.integer,
+          created_at: SchemaDefinition.string,
+          last_posted_at: SchemaDefinition.string(nullable: true),
           closed: SchemaDefinition::BOOLEAN,
           archived: SchemaDefinition::BOOLEAN,
-          url: SchemaDefinition::STRING,
-          posts: SchemaDefinition::OBJECT_ARRAY,
+          url: SchemaDefinition.string,
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -463,13 +463,13 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           optional: %w[accepted_answer topic_accepted_answer],
-          id: SchemaDefinition::INTEGER,
-          topic_id: SchemaDefinition::INTEGER,
-          topic_slug: SchemaDefinition::STRING_OR_NULL,
-          post_number: SchemaDefinition::INTEGER,
-          username: SchemaDefinition::STRING_OR_NULL,
-          created_at: SchemaDefinition::STRING,
-          raw: SchemaDefinition::STRING,
+          id: SchemaDefinition.integer,
+          topic_id: SchemaDefinition.integer,
+          topic_slug: SchemaDefinition.string(nullable: true),
+          post_number: SchemaDefinition.integer,
+          username: SchemaDefinition.string(nullable: true),
+          created_at: SchemaDefinition.string,
+          raw: SchemaDefinition.string,
           truncated: SchemaDefinition::BOOLEAN,
           accepted_answer: SchemaDefinition::BOOLEAN_OR_NULL,
           topic_accepted_answer: SchemaDefinition::BOOLEAN_OR_NULL,
@@ -501,7 +501,8 @@ module DiscourseMcp
           required: [],
           limit: SchemaDefinition.integer(minimum: 1, maximum: 50),
         )
-      OUTPUT_SCHEMA = SchemaDefinition.object(topics: SchemaDefinition::OBJECT_ARRAY)
+      OUTPUT_SCHEMA =
+        SchemaDefinition.object(topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT))
 
       def self.call(arguments:, request_context:)
         limit = arguments.fetch("limit", 30).to_i.clamp(1, 50)
@@ -520,7 +521,8 @@ module DiscourseMcp
     class ListCategories
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
       INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
-      OUTPUT_SCHEMA = SchemaDefinition.object(categories: SchemaDefinition::OBJECT_ARRAY)
+      OUTPUT_SCHEMA =
+        SchemaDefinition.object(categories: SchemaDefinition.array(items: SchemaDefinition::OBJECT))
 
       def self.call(arguments:, request_context:)
         categories = Category.secured(request_context.guardian).order(:position, :id).limit(500)
@@ -546,7 +548,8 @@ module DiscourseMcp
           required: [],
           limit: SchemaDefinition.integer(minimum: 1, maximum: 200),
         )
-      OUTPUT_SCHEMA = SchemaDefinition.object(tags: SchemaDefinition::OBJECT_ARRAY)
+      OUTPUT_SCHEMA =
+        SchemaDefinition.object(tags: SchemaDefinition.array(items: SchemaDefinition::OBJECT))
 
       def self.call(arguments:, request_context:)
         column = Tag.topic_count_column(request_context.guardian)

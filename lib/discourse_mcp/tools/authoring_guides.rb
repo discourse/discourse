@@ -45,9 +45,9 @@ module DiscourseMcp
       INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          skills: SchemaDefinition::OBJECT_ARRAY,
-          theme_guides: SchemaDefinition::STRING_ARRAY,
-          roots: SchemaDefinition::STRING_ARRAY,
+          skills: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          theme_guides: SchemaDefinition.array(items: SchemaDefinition.string),
+          roots: SchemaDefinition.array(items: SchemaDefinition.string),
         )
 
       def self.call(arguments:, request_context:)
@@ -94,11 +94,11 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          path: SchemaDefinition::STRING,
-          content: SchemaDefinition::STRING,
-          start_line: SchemaDefinition::INTEGER,
-          total_lines: SchemaDefinition::INTEGER,
-          next_line: SchemaDefinition::INTEGER_OR_NULL,
+          path: SchemaDefinition.string,
+          content: SchemaDefinition.string,
+          start_line: SchemaDefinition.integer,
+          total_lines: SchemaDefinition.integer,
+          next_line: SchemaDefinition.integer(nullable: true),
         )
 
       def self.call(arguments:, request_context:)

@@ -162,7 +162,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          groups: SchemaDefinition::OBJECT_ARRAY,
+          groups: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -250,7 +250,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          members: SchemaDefinition::OBJECT_ARRAY,
+          members: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -317,7 +317,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          requests: SchemaDefinition::OBJECT_ARRAY,
+          requests: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -413,9 +413,9 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          id: SchemaDefinition::INTEGER,
-          name: SchemaDefinition::STRING,
-          full_name: SchemaDefinition::STRING_OR_NULL,
+          id: SchemaDefinition.integer,
+          name: SchemaDefinition.string,
+          full_name: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -514,7 +514,7 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           deleted: SchemaDefinition::BOOLEAN,
-          group_id: SchemaDefinition::INTEGER,
+          group_id: SchemaDefinition.integer,
         )
 
       def self.call(arguments:, request_context:)
@@ -571,11 +571,11 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          action: SchemaDefinition::STRING,
-          group_id: SchemaDefinition::INTEGER,
-          usernames: SchemaDefinition::STRING_ARRAY,
-          skipped_usernames: SchemaDefinition::STRING_ARRAY,
-          user_count: SchemaDefinition::INTEGER,
+          action: SchemaDefinition.string,
+          group_id: SchemaDefinition.integer,
+          usernames: SchemaDefinition.array(items: SchemaDefinition.string),
+          skipped_usernames: SchemaDefinition.array(items: SchemaDefinition.string),
+          user_count: SchemaDefinition.integer,
         )
 
       def self.call(arguments:, request_context:)
@@ -628,9 +628,9 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          group_id: SchemaDefinition::INTEGER,
-          usernames: SchemaDefinition::STRING_ARRAY,
-          emails: SchemaDefinition::STRING_ARRAY,
+          group_id: SchemaDefinition.integer,
+          usernames: SchemaDefinition.array(items: SchemaDefinition.string),
+          emails: SchemaDefinition.array(items: SchemaDefinition.string),
         )
 
       def self.call(arguments:, request_context:)
@@ -671,9 +671,9 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          action: SchemaDefinition::STRING,
-          group_id: SchemaDefinition::INTEGER,
-          usernames: SchemaDefinition::STRING_ARRAY,
+          action: SchemaDefinition.string,
+          group_id: SchemaDefinition.integer,
+          usernames: SchemaDefinition.array(items: SchemaDefinition.string),
         )
 
       def self.call(arguments:, request_context:)
@@ -713,11 +713,11 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          action: SchemaDefinition::STRING,
-          group_id: SchemaDefinition::INTEGER,
+          action: SchemaDefinition.string,
+          group_id: SchemaDefinition.integer,
           changed: SchemaDefinition::BOOLEAN,
           member: SchemaDefinition::BOOLEAN,
-          topic_id: SchemaDefinition::INTEGER_OR_NULL,
+          topic_id: SchemaDefinition.integer(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -763,9 +763,9 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          group_id: SchemaDefinition::INTEGER,
-          username: SchemaDefinition::STRING,
-          action: SchemaDefinition::STRING,
+          group_id: SchemaDefinition.integer,
+          username: SchemaDefinition.string,
+          action: SchemaDefinition.string,
           accepted: SchemaDefinition::BOOLEAN,
         )
 
@@ -806,7 +806,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          posts: SchemaDefinition::OBJECT_ARRAY,
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 

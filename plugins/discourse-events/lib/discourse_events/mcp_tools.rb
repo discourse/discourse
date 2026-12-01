@@ -10,19 +10,19 @@ module DiscourseEvents
         ).except(:required)
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          events: {
-            type: "array",
-            items:
-              DiscourseMcp::SchemaDefinition.object(
-                id: DiscourseMcp::SchemaDefinition::INTEGER,
-                post_id: DiscourseMcp::SchemaDefinition::INTEGER,
-                topic_id: DiscourseMcp::SchemaDefinition::INTEGER,
-                name: DiscourseMcp::SchemaDefinition::STRING,
-                starts_at: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
-                ends_at: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
-                status: DiscourseMcp::SchemaDefinition::ANY,
-              ),
-          },
+          events:
+            DiscourseMcp::SchemaDefinition.array(
+              items:
+                DiscourseMcp::SchemaDefinition.object(
+                  id: DiscourseMcp::SchemaDefinition.integer,
+                  post_id: DiscourseMcp::SchemaDefinition.integer,
+                  topic_id: DiscourseMcp::SchemaDefinition.integer,
+                  name: DiscourseMcp::SchemaDefinition.string,
+                  starts_at: DiscourseMcp::SchemaDefinition.string(nullable: true),
+                  ends_at: DiscourseMcp::SchemaDefinition.string(nullable: true),
+                  status: DiscourseMcp::SchemaDefinition::ANY,
+                ),
+            ),
         )
 
       def self.call(arguments:, request_context:)

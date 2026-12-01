@@ -193,10 +193,10 @@ module DiscourseMcp
       INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          count: SchemaDefinition::INTEGER,
-          unit: SchemaDefinition::STRING,
-          status: SchemaDefinition::STRING,
-          scope: SchemaDefinition::STRING,
+          count: SchemaDefinition.integer,
+          unit: SchemaDefinition.string,
+          status: SchemaDefinition.string,
+          scope: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -276,7 +276,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          topics: SchemaDefinition::OBJECT_ARRAY,
+          topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -382,14 +382,14 @@ module DiscourseMcp
         SchemaDefinition.object(username: SchemaDefinition.string(min_length: 1, max_length: 60))
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          username: SchemaDefinition::STRING,
-          deleted_posts: SchemaDefinition::INTEGER,
-          flags_received: SchemaDefinition::INTEGER,
-          flags_given: SchemaDefinition::INTEGER,
-          silencings: SchemaDefinition::INTEGER,
-          suspensions: SchemaDefinition::INTEGER,
-          warnings_received: SchemaDefinition::INTEGER,
-          rejected_posts: SchemaDefinition::INTEGER,
+          username: SchemaDefinition.string,
+          deleted_posts: SchemaDefinition.integer,
+          flags_received: SchemaDefinition.integer,
+          flags_given: SchemaDefinition.integer,
+          silencings: SchemaDefinition.integer,
+          suspensions: SchemaDefinition.integer,
+          warnings_received: SchemaDefinition.integer,
+          rejected_posts: SchemaDefinition.integer,
         )
 
       def self.call(arguments:, request_context:)

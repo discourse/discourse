@@ -196,7 +196,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          site_settings: SchemaDefinition::OBJECT_ARRAY,
+          site_settings: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -264,8 +264,8 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           updated: SchemaDefinition::BOOLEAN,
-          setting: SchemaDefinition::STRING,
-          operation: SchemaDefinition::STRING,
+          setting: SchemaDefinition.string,
+          operation: SchemaDefinition.string,
           before: SchemaDefinition::OBJECT,
           after: SchemaDefinition::OBJECT,
           verified: SchemaDefinition::BOOLEAN,

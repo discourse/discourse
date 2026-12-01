@@ -27,8 +27,8 @@ module DiscourseMcp
       INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          guide_version: SchemaDefinition::INTEGER,
-          guide: SchemaDefinition::STRING,
+          guide_version: SchemaDefinition.integer,
+          guide: SchemaDefinition.string,
           site: SchemaDefinition::OBJECT,
         )
 

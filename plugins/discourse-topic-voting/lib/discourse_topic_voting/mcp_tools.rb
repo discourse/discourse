@@ -11,7 +11,7 @@ module DiscourseTopicVoting
         )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          topic_id: DiscourseMcp::SchemaDefinition::INTEGER,
+          topic_id: DiscourseMcp::SchemaDefinition.integer,
           voted: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
 

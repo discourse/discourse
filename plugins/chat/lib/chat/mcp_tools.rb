@@ -7,16 +7,16 @@ module Chat
       INPUT_SCHEMA = DiscourseMcp::SchemaDefinition::EMPTY_INPUT
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          channels: {
-            type: "array",
-            items:
-              DiscourseMcp::SchemaDefinition.object(
-                id: DiscourseMcp::SchemaDefinition::INTEGER,
-                title: DiscourseMcp::SchemaDefinition::STRING,
-                status: DiscourseMcp::SchemaDefinition::STRING,
-                direct_message: DiscourseMcp::SchemaDefinition::BOOLEAN,
-              ),
-          },
+          channels:
+            DiscourseMcp::SchemaDefinition.array(
+              items:
+                DiscourseMcp::SchemaDefinition.object(
+                  id: DiscourseMcp::SchemaDefinition.integer,
+                  title: DiscourseMcp::SchemaDefinition.string,
+                  status: DiscourseMcp::SchemaDefinition.string,
+                  direct_message: DiscourseMcp::SchemaDefinition::BOOLEAN,
+                ),
+            ),
         )
 
       def self.call(arguments:, request_context:)
@@ -49,22 +49,22 @@ module Chat
         )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          channel_id: DiscourseMcp::SchemaDefinition::INTEGER,
-          messages: {
-            type: "array",
-            items:
-              DiscourseMcp::SchemaDefinition.object(
-                id: DiscourseMcp::SchemaDefinition::INTEGER,
-                channel_id: DiscourseMcp::SchemaDefinition::INTEGER,
-                user_id: DiscourseMcp::SchemaDefinition::INTEGER_OR_NULL,
-                username: DiscourseMcp::SchemaDefinition::STRING_OR_NULL,
-                message: DiscourseMcp::SchemaDefinition::STRING,
-                created_at: DiscourseMcp::SchemaDefinition::STRING,
-                edited: DiscourseMcp::SchemaDefinition::BOOLEAN,
-                thread_id: DiscourseMcp::SchemaDefinition::INTEGER_OR_NULL,
-                in_reply_to_id: DiscourseMcp::SchemaDefinition::INTEGER_OR_NULL,
-              ),
-          },
+          channel_id: DiscourseMcp::SchemaDefinition.integer,
+          messages:
+            DiscourseMcp::SchemaDefinition.array(
+              items:
+                DiscourseMcp::SchemaDefinition.object(
+                  id: DiscourseMcp::SchemaDefinition.integer,
+                  channel_id: DiscourseMcp::SchemaDefinition.integer,
+                  user_id: DiscourseMcp::SchemaDefinition.integer(nullable: true),
+                  username: DiscourseMcp::SchemaDefinition.string(nullable: true),
+                  message: DiscourseMcp::SchemaDefinition.string,
+                  created_at: DiscourseMcp::SchemaDefinition.string,
+                  edited: DiscourseMcp::SchemaDefinition::BOOLEAN,
+                  thread_id: DiscourseMcp::SchemaDefinition.integer(nullable: true),
+                  in_reply_to_id: DiscourseMcp::SchemaDefinition.integer(nullable: true),
+                ),
+            ),
           meta: DiscourseMcp::SchemaDefinition::OBJECT,
         )
 
@@ -121,9 +121,9 @@ module Chat
         )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          id: DiscourseMcp::SchemaDefinition::INTEGER,
-          channel_id: DiscourseMcp::SchemaDefinition::INTEGER,
-          created_at: DiscourseMcp::SchemaDefinition::STRING,
+          id: DiscourseMcp::SchemaDefinition.integer,
+          channel_id: DiscourseMcp::SchemaDefinition.integer,
+          created_at: DiscourseMcp::SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)

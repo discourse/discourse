@@ -15,20 +15,20 @@ module DiscourseMcp
       ].freeze
       CATEGORY_SCHEMA =
         SchemaDefinition.object(
-          id: SchemaDefinition::INTEGER,
-          name: SchemaDefinition::STRING,
-          slug: SchemaDefinition::STRING,
-          description: SchemaDefinition::STRING_OR_NULL,
-          parent_category_id: SchemaDefinition::INTEGER_OR_NULL,
-          color: SchemaDefinition::STRING,
-          text_color: SchemaDefinition::STRING,
-          style_type: SchemaDefinition::STRING,
-          emoji: SchemaDefinition::STRING_OR_NULL,
-          icon: SchemaDefinition::STRING_OR_NULL,
-          position: SchemaDefinition::INTEGER,
-          topic_count: SchemaDefinition::INTEGER,
+          id: SchemaDefinition.integer,
+          name: SchemaDefinition.string,
+          slug: SchemaDefinition.string,
+          description: SchemaDefinition.string(nullable: true),
+          parent_category_id: SchemaDefinition.integer(nullable: true),
+          color: SchemaDefinition.string,
+          text_color: SchemaDefinition.string,
+          style_type: SchemaDefinition.string,
+          emoji: SchemaDefinition.string(nullable: true),
+          icon: SchemaDefinition.string(nullable: true),
+          position: SchemaDefinition.integer,
+          topic_count: SchemaDefinition.integer,
           can_delete: SchemaDefinition::BOOLEAN,
-          updated_at: SchemaDefinition::STRING,
+          updated_at: SchemaDefinition.string,
         )
 
       module_function
@@ -101,9 +101,9 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          id: SchemaDefinition::INTEGER,
-          slug: SchemaDefinition::STRING,
-          name: SchemaDefinition::STRING,
+          id: SchemaDefinition.integer,
+          slug: SchemaDefinition.string,
+          name: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)
@@ -193,7 +193,7 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           deleted: SchemaDefinition::BOOLEAN,
-          category_id: SchemaDefinition::INTEGER,
+          category_id: SchemaDefinition.integer,
         )
 
       def self.call(arguments:, request_context:)

@@ -13,8 +13,8 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           optional: %w[sequence data],
-          draft_key: SchemaDefinition::STRING,
-          sequence: SchemaDefinition::INTEGER,
+          draft_key: SchemaDefinition.string,
+          sequence: SchemaDefinition.integer,
           found: SchemaDefinition::BOOLEAN,
           data: SchemaDefinition::OBJECT,
         )
@@ -93,8 +93,8 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          draft_key: SchemaDefinition::STRING,
-          sequence: SchemaDefinition::INTEGER,
+          draft_key: SchemaDefinition.string,
+          sequence: SchemaDefinition.integer,
           saved: SchemaDefinition::BOOLEAN,
         )
 
@@ -157,7 +157,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          draft_key: SchemaDefinition::STRING,
+          draft_key: SchemaDefinition.string,
           deleted: SchemaDefinition::BOOLEAN,
         )
 

@@ -73,9 +73,9 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          themes: SchemaDefinition::OBJECT_ARRAY,
+          themes: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           has_more: SchemaDefinition::BOOLEAN,
-          next_offset: SchemaDefinition::INTEGER_OR_NULL,
+          next_offset: SchemaDefinition.integer(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -102,7 +102,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          theme_id: SchemaDefinition::INTEGER,
+          theme_id: SchemaDefinition.integer,
           deleted: SchemaDefinition::BOOLEAN,
         )
 
@@ -139,7 +139,7 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           theme: SchemaDefinition::OBJECT,
-          skipped_components: SchemaDefinition::OBJECT_ARRAY,
+          skipped_components: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
         )
 
       def self.call(arguments:, request_context:)
@@ -228,9 +228,9 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           theme: SchemaDefinition::OBJECT,
-          local_version: SchemaDefinition::STRING_OR_NULL,
-          remote_version: SchemaDefinition::STRING_OR_NULL,
-          skipped_components: SchemaDefinition::OBJECT_ARRAY,
+          local_version: SchemaDefinition.string(nullable: true),
+          remote_version: SchemaDefinition.string(nullable: true),
+          skipped_components: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
         )
 
       def self.call(arguments:, request_context:)
@@ -273,7 +273,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          upload_id: SchemaDefinition::INTEGER,
+          upload_id: SchemaDefinition.integer,
           attached: SchemaDefinition::BOOLEAN,
         )
 
@@ -314,7 +314,7 @@ module DiscourseMcp
           confirm: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =
-        SchemaDefinition.object(name: SchemaDefinition::STRING, value: SchemaDefinition::ANY)
+        SchemaDefinition.object(name: SchemaDefinition.string, value: SchemaDefinition::ANY)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -379,8 +379,8 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          locale: SchemaDefinition::STRING,
-          translations: SchemaDefinition::OBJECT_ARRAY,
+          locale: SchemaDefinition.string,
+          translations: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
         )
 
       def self.call(arguments:, request_context:)

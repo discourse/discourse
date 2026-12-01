@@ -5,22 +5,16 @@ module DiscourseMcp
     module TagGroupSupport
       TAG_SCHEMA =
         SchemaDefinition.object(
-          id: SchemaDefinition::INTEGER,
-          name: SchemaDefinition::STRING,
-          slug: SchemaDefinition::STRING,
+          id: SchemaDefinition.integer,
+          name: SchemaDefinition.string,
+          slug: SchemaDefinition.string,
         )
       GROUP_SCHEMA =
         SchemaDefinition.object(
-          id: SchemaDefinition::INTEGER,
-          name: SchemaDefinition::STRING,
-          tags: {
-            type: "array",
-            items: TAG_SCHEMA,
-          },
-          parent_tag: {
-            type: "array",
-            items: TAG_SCHEMA,
-          },
+          id: SchemaDefinition.integer,
+          name: SchemaDefinition.string,
+          tags: SchemaDefinition.array(items: TAG_SCHEMA),
+          parent_tag: SchemaDefinition.array(items: TAG_SCHEMA),
           one_per_topic: SchemaDefinition::BOOLEAN,
           permissions: SchemaDefinition::OBJECT,
         )
@@ -142,18 +136,15 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          results: {
-            type: "array",
-            items:
-              SchemaDefinition.object(
-                name: SchemaDefinition::STRING,
-                tags: {
-                  type: "array",
-                  items: TagGroupSupport::TAG_SCHEMA,
-                },
-              ),
-          },
-          limit: SchemaDefinition::INTEGER,
+          results:
+            SchemaDefinition.array(
+              items:
+                SchemaDefinition.object(
+                  name: SchemaDefinition.string,
+                  tags: SchemaDefinition.array(items: TagGroupSupport::TAG_SCHEMA),
+                ),
+            ),
+          limit: SchemaDefinition.integer,
           truncated: SchemaDefinition::BOOLEAN,
         )
 
@@ -180,10 +171,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          tag_groups: {
-            type: "array",
-            items: TagGroupSupport::GROUP_SCHEMA,
-          },
+          tag_groups: SchemaDefinition.array(items: TagGroupSupport::GROUP_SCHEMA),
           has_more: SchemaDefinition::BOOLEAN,
         )
 
@@ -265,7 +253,7 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           deleted: SchemaDefinition::BOOLEAN,
-          tag_group_id: SchemaDefinition::INTEGER,
+          tag_group_id: SchemaDefinition.integer,
         )
 
       def self.call(arguments:, request_context:)

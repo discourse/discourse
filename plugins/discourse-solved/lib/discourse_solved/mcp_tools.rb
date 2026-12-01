@@ -11,7 +11,7 @@ module DiscourseSolved
         )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          post_id: DiscourseMcp::SchemaDefinition::INTEGER,
+          post_id: DiscourseMcp::SchemaDefinition.integer,
           accepted: DiscourseMcp::SchemaDefinition::BOOLEAN,
         )
 

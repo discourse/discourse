@@ -30,7 +30,7 @@ module DiscourseMcp
         ).freeze
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          operation: SchemaDefinition::STRING,
+          operation: SchemaDefinition.string,
           changed: SchemaDefinition::BOOLEAN,
           user: SchemaDefinition::OBJECT,
           actor: SchemaDefinition::OBJECT,

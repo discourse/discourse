@@ -222,13 +222,13 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           source: SchemaDefinition::OBJECT,
-          path: SchemaDefinition::STRING,
-          mode: SchemaDefinition::STRING,
-          content: SchemaDefinition::STRING,
-          start_line: SchemaDefinition::INTEGER,
-          total_lines: SchemaDefinition::INTEGER,
-          next_line: SchemaDefinition::INTEGER_OR_NULL,
-          public_url: SchemaDefinition::STRING_OR_NULL,
+          path: SchemaDefinition.string,
+          mode: SchemaDefinition.string,
+          content: SchemaDefinition.string,
+          start_line: SchemaDefinition.integer,
+          total_lines: SchemaDefinition.integer,
+          next_line: SchemaDefinition.integer(nullable: true),
+          public_url: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -276,8 +276,8 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           source: SchemaDefinition::OBJECT,
-          mode: SchemaDefinition::STRING,
-          matches: SchemaDefinition::OBJECT_ARRAY,
+          mode: SchemaDefinition.string,
+          matches: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           truncated: SchemaDefinition::BOOLEAN,
         )
 

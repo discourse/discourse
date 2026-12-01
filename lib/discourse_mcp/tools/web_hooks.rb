@@ -28,11 +28,11 @@ module DiscourseMcp
         /secret|token|password|passphrase|private.?key|api.?key|access.?key|authorization|cookie|signature|credential/i
       HOOK_SCHEMA =
         SchemaDefinition.object(
-          id: SchemaDefinition::INTEGER,
-          destination_origin: SchemaDefinition::STRING_OR_NULL,
-          destination_fingerprint: SchemaDefinition::STRING,
-          content_type: SchemaDefinition::STRING_OR_NULL,
-          last_delivery_status: SchemaDefinition::STRING_OR_NULL,
+          id: SchemaDefinition.integer,
+          destination_origin: SchemaDefinition.string(nullable: true),
+          destination_fingerprint: SchemaDefinition.string,
+          content_type: SchemaDefinition.string(nullable: true),
+          last_delivery_status: SchemaDefinition.string(nullable: true),
           active: SchemaDefinition::BOOLEAN,
           wildcard_web_hook: SchemaDefinition::BOOLEAN,
           verify_certificate: SchemaDefinition::BOOLEAN,
@@ -51,14 +51,14 @@ module DiscourseMcp
             content_truncated
             content_omitted
           ],
-          id: SchemaDefinition::INTEGER,
-          webhook_id: SchemaDefinition::INTEGER,
-          status: SchemaDefinition::INTEGER,
-          duration_ms: SchemaDefinition::INTEGER,
-          created_at: SchemaDefinition::STRING_OR_NULL,
+          id: SchemaDefinition.integer,
+          webhook_id: SchemaDefinition.integer,
+          status: SchemaDefinition.integer,
+          duration_ms: SchemaDefinition.integer,
+          created_at: SchemaDefinition.string(nullable: true),
           redelivering: SchemaDefinition::BOOLEAN,
-          request_payload_preview: SchemaDefinition::STRING_OR_NULL,
-          response_body_preview: SchemaDefinition::STRING_OR_NULL,
+          request_payload_preview: SchemaDefinition.string(nullable: true),
+          response_body_preview: SchemaDefinition.string(nullable: true),
           content_truncated: SchemaDefinition::BOOLEAN,
           content_omitted: SchemaDefinition::BOOLEAN,
         )
@@ -319,12 +319,9 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           optional: %w[catalog],
-          webhooks: {
-            type: "array",
-            items: WebHookSupport::HOOK_SCHEMA,
-          },
+          webhooks: SchemaDefinition.array(items: WebHookSupport::HOOK_SCHEMA),
           has_more: SchemaDefinition::BOOLEAN,
-          next_offset: SchemaDefinition::INTEGER_OR_NULL,
+          next_offset: SchemaDefinition.integer(nullable: true),
           catalog: SchemaDefinition::OBJECT,
         )
 
@@ -402,13 +399,10 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          webhook_id: SchemaDefinition::INTEGER,
-          events: {
-            type: "array",
-            items: WebHookSupport::EVENT_SCHEMA,
-          },
+          webhook_id: SchemaDefinition.integer,
+          events: SchemaDefinition.array(items: WebHookSupport::EVENT_SCHEMA),
           has_more: SchemaDefinition::BOOLEAN,
-          next_offset: SchemaDefinition::INTEGER_OR_NULL,
+          next_offset: SchemaDefinition.integer(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -534,7 +528,7 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           deleted: SchemaDefinition::BOOLEAN,
-          webhook_id: SchemaDefinition::INTEGER,
+          webhook_id: SchemaDefinition.integer,
         )
 
       def self.call(arguments:, request_context:)
@@ -561,7 +555,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          webhook_id: SchemaDefinition::INTEGER,
+          webhook_id: SchemaDefinition.integer,
           enqueued: SchemaDefinition::BOOLEAN,
           delivery_succeeded: SchemaDefinition::BOOLEAN_OR_NULL,
         )
@@ -605,8 +599,8 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          webhook_id: SchemaDefinition::INTEGER,
-          event_id: SchemaDefinition::INTEGER,
+          webhook_id: SchemaDefinition.integer,
+          event_id: SchemaDefinition.integer,
           attempted: SchemaDefinition::BOOLEAN,
           delivery_succeeded: SchemaDefinition::BOOLEAN,
           event: WebHookSupport::EVENT_SCHEMA,

@@ -7,19 +7,19 @@ module DiscourseMcp
       INPUT_SCHEMA = SchemaDefinition.object
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          reports: {
-            type: "array",
-            items:
-              SchemaDefinition.object(
-                optional: %w[plugin plugin_display_name],
-                type: SchemaDefinition::STRING,
-                title: SchemaDefinition::STRING,
-                description: SchemaDefinition::STRING_OR_NULL,
-                description_link: SchemaDefinition::STRING_OR_NULL,
-                plugin: SchemaDefinition::STRING,
-                plugin_display_name: SchemaDefinition::STRING_OR_NULL,
-              ),
-          },
+          reports:
+            SchemaDefinition.array(
+              items:
+                SchemaDefinition.object(
+                  optional: %w[plugin plugin_display_name],
+                  type: SchemaDefinition.string,
+                  title: SchemaDefinition.string,
+                  description: SchemaDefinition.string(nullable: true),
+                  description_link: SchemaDefinition.string(nullable: true),
+                  plugin: SchemaDefinition.string,
+                  plugin_display_name: SchemaDefinition.string(nullable: true),
+                ),
+            ),
         )
 
       def self.call(arguments:, request_context:)

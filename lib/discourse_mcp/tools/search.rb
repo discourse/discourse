@@ -12,7 +12,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          results: SchemaDefinition::OBJECT_ARRAY,
+          results: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -52,7 +52,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          results: SchemaDefinition::OBJECT_ARRAY,
+          results: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           meta: SchemaDefinition::OBJECT,
         )
 
@@ -129,12 +129,12 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          posts: SchemaDefinition::OBJECT_ARRAY,
-          topics: SchemaDefinition::OBJECT_ARRAY,
-          users: SchemaDefinition::OBJECT_ARRAY,
-          categories: SchemaDefinition::OBJECT_ARRAY,
+          posts: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          users: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          categories: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
           groups: SchemaDefinition::ARRAY,
-          tags: SchemaDefinition::STRING_ARRAY,
+          tags: SchemaDefinition.array(items: SchemaDefinition.string),
           meta: SchemaDefinition::OBJECT,
         )
 

@@ -20,16 +20,16 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           optional: %w[short_url short_path extension width height filesize human_filesize],
-          id: SchemaDefinition::INTEGER,
-          url: SchemaDefinition::STRING,
-          short_url: SchemaDefinition::STRING,
-          short_path: SchemaDefinition::STRING,
-          original_filename: SchemaDefinition::STRING,
-          extension: SchemaDefinition::STRING_OR_NULL,
-          width: SchemaDefinition::INTEGER_OR_NULL,
-          height: SchemaDefinition::INTEGER_OR_NULL,
-          filesize: SchemaDefinition::INTEGER,
-          human_filesize: SchemaDefinition::STRING,
+          id: SchemaDefinition.integer,
+          url: SchemaDefinition.string,
+          short_url: SchemaDefinition.string,
+          short_path: SchemaDefinition.string,
+          original_filename: SchemaDefinition.string,
+          extension: SchemaDefinition.string(nullable: true),
+          width: SchemaDefinition.integer(nullable: true),
+          height: SchemaDefinition.integer(nullable: true),
+          filesize: SchemaDefinition.integer,
+          human_filesize: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)

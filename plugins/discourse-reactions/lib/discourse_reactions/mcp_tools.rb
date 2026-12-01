@@ -11,8 +11,8 @@ module DiscourseReactions
         )
       OUTPUT_SCHEMA =
         DiscourseMcp::SchemaDefinition.object(
-          post_id: DiscourseMcp::SchemaDefinition::INTEGER,
-          reaction: DiscourseMcp::SchemaDefinition::STRING,
+          post_id: DiscourseMcp::SchemaDefinition.integer,
+          reaction: DiscourseMcp::SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)

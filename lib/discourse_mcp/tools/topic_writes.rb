@@ -11,7 +11,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          topic_id: SchemaDefinition::INTEGER,
+          topic_id: SchemaDefinition.integer,
           closed: SchemaDefinition::BOOLEAN,
           archived: SchemaDefinition::BOOLEAN,
         )
@@ -46,10 +46,10 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          topic_id: SchemaDefinition::INTEGER,
+          topic_id: SchemaDefinition.integer,
           pinned: SchemaDefinition::BOOLEAN,
           pinned_globally: SchemaDefinition::BOOLEAN,
-          pinned_until: SchemaDefinition::STRING_OR_NULL,
+          pinned_until: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -96,12 +96,12 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           queued: SchemaDefinition::BOOLEAN,
-          id: SchemaDefinition::INTEGER_OR_NULL,
-          topic_id: SchemaDefinition::INTEGER_OR_NULL,
-          slug: SchemaDefinition::STRING_OR_NULL,
-          title: SchemaDefinition::STRING,
-          username: SchemaDefinition::STRING,
-          requested_author: SchemaDefinition::STRING_OR_NULL,
+          id: SchemaDefinition.integer(nullable: true),
+          topic_id: SchemaDefinition.integer(nullable: true),
+          slug: SchemaDefinition.string(nullable: true),
+          title: SchemaDefinition.string,
+          username: SchemaDefinition.string,
+          requested_author: SchemaDefinition.string(nullable: true),
           author_applied: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
@@ -154,11 +154,11 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           queued: SchemaDefinition::BOOLEAN,
-          id: SchemaDefinition::INTEGER_OR_NULL,
-          topic_id: SchemaDefinition::INTEGER,
-          post_number: SchemaDefinition::INTEGER_OR_NULL,
-          username: SchemaDefinition::STRING,
-          requested_author: SchemaDefinition::STRING_OR_NULL,
+          id: SchemaDefinition.integer(nullable: true),
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer(nullable: true),
+          username: SchemaDefinition.string,
+          requested_author: SchemaDefinition.string(nullable: true),
           author_applied: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
@@ -206,12 +206,12 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          id: SchemaDefinition::INTEGER,
-          topic_id: SchemaDefinition::INTEGER,
-          post_number: SchemaDefinition::INTEGER,
-          raw: SchemaDefinition::STRING,
-          updated_at: SchemaDefinition::STRING,
-          edit_reason: SchemaDefinition::STRING_OR_NULL,
+          id: SchemaDefinition.integer,
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer,
+          raw: SchemaDefinition.string,
+          updated_at: SchemaDefinition.string,
+          edit_reason: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -262,8 +262,8 @@ module DiscourseMcp
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
           success: SchemaDefinition::BOOLEAN,
-          topic_id: SchemaDefinition::INTEGER,
-          updated_fields: SchemaDefinition::STRING_ARRAY,
+          topic_id: SchemaDefinition.integer,
+          updated_fields: SchemaDefinition.array(items: SchemaDefinition.string),
           topic: SchemaDefinition::OBJECT,
         )
 
@@ -374,7 +374,7 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
-          post_id: SchemaDefinition::INTEGER,
+          post_id: SchemaDefinition.integer,
           deleted: SchemaDefinition::BOOLEAN,
         )
 
