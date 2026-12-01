@@ -164,6 +164,11 @@
       > .d-icon {
         margin-right: 0;
       }
+
+      &.select-kit-selected-color {
+        border-bottom-width: 5px;
+        border-bottom-style: solid;
+      }
     }
 
     .btn-clear {
