@@ -1,10 +1,8 @@
 import Component from "@glimmer/component";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
-import { scheduleOnce } from "@ember/runloop";
 import { underscore } from "@ember/string";
 import { isEmpty } from "@ember/utils";
-import { addUniqueValueToArray } from "discourse/lib/array-tools";
 import getURL from "discourse/lib/get-url";
 import { deepEqual } from "discourse/lib/object";
 import DiscourseURL from "discourse/lib/url";
@@ -12,11 +10,6 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 export default class EditCategoryTab extends Component {
-  constructor() {
-    super(...arguments);
-    scheduleOnce("afterRender", this, this.#addToCollection);
-  }
-
   get newCategory() {
     return isEmpty(this.args.params?.slug);
   }
@@ -55,10 +48,6 @@ export default class EditCategoryTab extends Component {
     } else {
       DiscourseURL.routeTo(this.fullSlug);
     }
-  }
-
-  #addToCollection() {
-    addUniqueValueToArray(this.args.panels, this.tabClassName);
   }
 
   <template>

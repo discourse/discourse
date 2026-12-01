@@ -10,7 +10,7 @@ export default class ComposerUserSelector extends Component {
 
   focusOnInsert = modifier((element) => {
     if (this.#focusUsernames) {
-      element.querySelector(".select-kit .select-kit-header").focus();
+      element.querySelector("#private-message-users-header").focus();
     }
   });
 

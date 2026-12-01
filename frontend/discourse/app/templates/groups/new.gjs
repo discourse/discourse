@@ -60,7 +60,7 @@ export default <template>
           class="btn-primary group-form-save"
           type="submit"
           @action={{@controller.save}}
-          @disabled={{@controller.saving}}
+          @disabled={{or @controller.saving (not @controller.model.name)}}
           @label="admin.groups.new.create"
         />
 

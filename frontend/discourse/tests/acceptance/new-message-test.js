@@ -23,6 +23,7 @@ acceptance("New Message - Authenticated", function (needs) {
 
   test("hides the warning option for a group recipient", async function (assert) {
     await visit("/new-message");
+    assert.dom("#private-message-users-header").isFocused();
 
     const privateMessageUsers = selectKit("#private-message-users");
     await privateMessageUsers.expand();

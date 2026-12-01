@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import EmberObject, { action } from "@ember/object";
-import { schedule } from "@ember/runloop";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import GroupFlairInputs from "discourse/components/group-flair-inputs";
@@ -24,14 +23,6 @@ export default class GroupsFormProfileFields extends Component {
   /** @type {string | null | undefined} */
   @tracked nameInput = this.args.model?.name || null;
   @tracked uniqueNameValidation;
-
-  constructor() {
-    super(...arguments);
-
-    if (!this.nameInput) {
-      schedule("afterRender", () => this.args.setDisableSave?.(true));
-    }
-  }
 
   get canEdit() {
     return !this.args.model?.automatic;
@@ -83,10 +74,10 @@ export default class GroupsFormProfileFields extends Component {
     Group.checkName(this.nameInput)
       .then((response) => {
         if (response.available) {
-          this.uniqueNameValidation = EmberObject.create({
+          this.uniqueNameValidation = {
             ok: true,
             reason: i18n("admin.groups.new.name.available"),
-          });
+          };
 
           this.args.setDisableSave?.(false);
           this.args.model.set("name", this.nameInput);
@@ -113,7 +104,7 @@ export default class GroupsFormProfileFields extends Component {
     if (reason) {
       options.reason = reason;
     }
-    this.basicNameValidation = EmberObject.create(options);
+    this.basicNameValidation = options;
   }
 
   <template>
