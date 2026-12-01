@@ -6901,6 +6901,8 @@ en:
         last_month: "Last month"
         last_year: "Last year"
     discovery:
+      list_actions: "Topic actions"
+      list_filters: "Topic filters"
       headings:
         all:
           latest: "All latest topics"

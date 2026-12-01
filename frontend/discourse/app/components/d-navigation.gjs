@@ -1,8 +1,11 @@
 /* eslint-disable ember/no-classic-components */
+import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
 import { hash } from "@ember/helper";
 import { action, computed } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { service } from "@ember/service";
 import { tagName } from "@ember-decorators/component";
 import BreadCrumbs from "discourse/components/bread-crumbs";
@@ -27,7 +30,15 @@ import NavItem from "discourse/models/nav-item";
 import CategoriesAdminDropdown from "discourse/select-kit/components/categories-admin-dropdown";
 import TagCategoryAdminDropdown from "discourse/select-kit/components/tag-category-admin-dropdown";
 import DButton from "discourse/ui-kit/d-button";
+import dRovingFocus from "discourse/ui-kit/modifiers/d-roving-focus";
 import dScrollEdges from "discourse/ui-kit/modifiers/d-scroll-edges";
+import { i18n } from "discourse-i18n";
+
+// Only the bar's own controls, not the search fields and options a
+// dropdown renders inside it while open.
+const FILTER_ITEM =
+  ".category-breadcrumb .select-kit-header, #navigation-bar > li > a";
+const ACTION_ITEM = ":is(button, .select-kit-header):not(.select-kit-body *)";
 
 @tagName("")
 export default class DNavigation extends Component {
@@ -37,6 +48,10 @@ export default class DNavigation extends Component {
   @service currentUser;
   @service discovery;
   @service mobileTabBar;
+
+  @tracked toolbarRevision = 0;
+
+  #toolbarObservers = new Map();
 
   #topicCreator = {
     canCreate: () => this.canCreateTopic,
@@ -260,6 +275,21 @@ export default class DNavigation extends Component {
   }
 
   @action
+  watchToolbar(element) {
+    // Controls come and go with the list, and the keyboard engine only
+    // learns of them when its key changes.
+    const observer = new MutationObserver(() => this.toolbarRevision++);
+    observer.observe(element, { childList: true, subtree: true });
+    this.#toolbarObservers.set(element, observer);
+  }
+
+  @action
+  unwatchToolbar(element) {
+    this.#toolbarObservers.get(element)?.disconnect();
+    this.#toolbarObservers.delete(element);
+  }
+
+  @action
   async changeTagNotificationLevel(notificationLevel) {
     const response = await this.tagNotification.update({
       notification_level: notificationLevel,
@@ -332,74 +362,100 @@ export default class DNavigation extends Component {
   }
 
   <template>
-    {{#if this.showBreadCrumbs}}
-      <BreadCrumbs
-        @additionalTags={{this.additionalTags}}
-        @categories={{this.categories}}
-        @category={{this.category}}
-        @noSubcategories={{this.noSubcategories}}
-        @tag={{this.tag}}
-      />
-    {{/if}}
-
-    <PluginOutlet
-      @name="after-breadcrumbs"
-      @outletArgs={{lazyHash
-        categories=this.categories
-        category=this.category
-        tag=this.tag
-        additionalTags=this.additionalTags
+    <div
+      aria-label={{i18n "discovery.list_filters"}}
+      class="navigation-filters"
+      role="toolbar"
+      {{didInsert this.watchToolbar}}
+      {{willDestroy this.unwatchToolbar}}
+      {{dRovingFocus
+        entryFocus="first"
+        itemSelector=FILTER_ITEM
+        itemsKey=this.toolbarRevision
+        orientation="horizontal"
       }}
-    />
-
-    {{#unless this.additionalTags}}
-      {{! nav bar doesn't work with tag intersections }}
-      {{#if this.mobileTabBar.enabled}}
-        {{! Within the thumb's reach, in the strip the tab bar keeps for a
-          section's views; it's gone while the bar is hidden }}
-        <MobileTabBarViews>
-          {{! Fades the edge with views past it, as the tabs do }}
-          <NavigationBar
-            @category={{this.category}}
-            @countAsBadge={{true}}
-            @filterMode={{this.filterMode}}
-            @navItems={{this.navItems}}
-            @tag={{this.tag}}
-            {{dScrollEdges}}
-          />
-          {{! Admins can fix category positions to reorder; others reorder
-            only once they're fixed }}
-          <NavigationOptionsMenu
-            @bulkSelectHelper={{@bulkSelectHelper}}
-            @canChangeCategorySettings={{and
-              this.showCategoryAdmin
-              this.currentUser.admin
-            }}
-            @canReorderCategories={{and
-              this.showCategoryAdmin
-              (or this.currentUser.admin this.fixedCategoryPositions)
-            }}
-            @dismissRead={{@dismissRead}}
-            @model={{@model}}
-            @reorderCategories={{this.reorderCategories}}
-            @resetNew={{@resetNew}}
-            @showBulkSelect={{this.showBulkSelectInNavControls}}
-            @showDismissRead={{@showDismissRead}}
-            @showNewDismissCombo={{this.showNewDismissCombo}}
-            @showResetNew={{@showResetNew}}
-          />
-        </MobileTabBarViews>
-      {{else}}
-        <NavigationBar
+    >
+      {{#if this.showBreadCrumbs}}
+        <BreadCrumbs
+          @additionalTags={{this.additionalTags}}
+          @categories={{this.categories}}
           @category={{this.category}}
-          @filterMode={{this.filterMode}}
-          @navItems={{this.navItems}}
+          @noSubcategories={{this.noSubcategories}}
           @tag={{this.tag}}
         />
       {{/if}}
-    {{/unless}}
 
-    <div class="navigation-controls">
+      <PluginOutlet
+        @name="after-breadcrumbs"
+        @outletArgs={{lazyHash
+          categories=this.categories
+          category=this.category
+          tag=this.tag
+          additionalTags=this.additionalTags
+        }}
+      />
+
+      {{#unless this.additionalTags}}
+        {{! nav bar doesn't work with tag intersections }}
+        {{#if this.mobileTabBar.enabled}}
+          {{! Within the thumb's reach, in the strip the tab bar keeps for a
+            section's views; it's gone while the bar is hidden }}
+          <MobileTabBarViews>
+            {{! Fades the edge with views past it, as the tabs do }}
+            <NavigationBar
+              @category={{this.category}}
+              @countAsBadge={{true}}
+              @filterMode={{this.filterMode}}
+              @navItems={{this.navItems}}
+              @tag={{this.tag}}
+              {{dScrollEdges}}
+            />
+            {{! Admins can fix category positions to reorder; others reorder
+              only once they're fixed }}
+            <NavigationOptionsMenu
+              @bulkSelectHelper={{@bulkSelectHelper}}
+              @canChangeCategorySettings={{and
+                this.showCategoryAdmin
+                this.currentUser.admin
+              }}
+              @canReorderCategories={{and
+                this.showCategoryAdmin
+                (or this.currentUser.admin this.fixedCategoryPositions)
+              }}
+              @dismissRead={{@dismissRead}}
+              @model={{@model}}
+              @reorderCategories={{this.reorderCategories}}
+              @resetNew={{@resetNew}}
+              @showBulkSelect={{this.showBulkSelectInNavControls}}
+              @showDismissRead={{@showDismissRead}}
+              @showNewDismissCombo={{this.showNewDismissCombo}}
+              @showResetNew={{@showResetNew}}
+            />
+          </MobileTabBarViews>
+        {{else}}
+          <NavigationBar
+            @category={{this.category}}
+            @filterMode={{this.filterMode}}
+            @navItems={{this.navItems}}
+            @tag={{this.tag}}
+          />
+        {{/if}}
+      {{/unless}}
+    </div>
+
+    <div
+      aria-label={{i18n "discovery.list_actions"}}
+      class="navigation-controls"
+      role="toolbar"
+      {{didInsert this.watchToolbar}}
+      {{willDestroy this.unwatchToolbar}}
+      {{dRovingFocus
+        entryFocus="first"
+        itemSelector=ACTION_ITEM
+        itemsKey=this.toolbarRevision
+        orientation="horizontal"
+      }}
+    >
       {{#if (and this.showBulkSelectInNavControls (not this.optionsInTabBar))}}
         <BulkSelectToggle @bulkSelectHelper={{@bulkSelectHelper}} />
       {{/if}}
