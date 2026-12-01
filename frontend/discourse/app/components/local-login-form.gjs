@@ -194,7 +194,6 @@ export default class LocalLoginForm extends Component {
             disabled={{@showSecondFactor}}
             id="login-account-name"
             inputmode="email"
-            tabindex="1"
             @type="text"
             @value={{@loginName}}
             {{on "focusin" this.scrollInputIntoView}}
@@ -205,12 +204,7 @@ export default class LocalLoginForm extends Component {
           </label>
           {{#if @canLoginLocalWithEmail}}
             {{#if @onShowCodeLogin}}
-              <a
-                href
-                id="one-time-code-link"
-                tabindex="3"
-                {{on "click" this.showCodeLogin}}
-              >
+              <a href id="one-time-code-link" {{on "click" this.showCodeLogin}}>
                 {{i18n "code_login.email_me_code"}}
               </a>
             {{else}}
@@ -218,7 +212,6 @@ export default class LocalLoginForm extends Component {
                 class={{if @loginName "" "no-login-filled"}}
                 href
                 id="email-login-link"
-                tabindex="3"
                 {{on "click" this.emailLogin}}
               >
                 {{i18n "email_login.login_link"}}
@@ -233,7 +226,6 @@ export default class LocalLoginForm extends Component {
             disabled={{this.disableLoginFields}}
             id="login-account-password"
             maxlength="200"
-            tabindex="1"
             type={{if this.maskPassword "password" "text"}}
             value={{@loginPassword}}
             @capsLockOn={{this.capsLockOn}}
@@ -245,7 +237,6 @@ export default class LocalLoginForm extends Component {
           </label>
           {{#if @loginPassword}}
             <DTogglePasswordMask
-              tabindex="3"
               @maskPassword={{this.maskPassword}}
               @togglePasswordMask={{this.togglePasswordMask}}
             />
@@ -254,7 +245,6 @@ export default class LocalLoginForm extends Component {
             <a
               href
               id="forgot-password-link"
-              tabindex="2"
               {{on "click" this.handleForgotPassword}}
             >
               {{i18n "forgot_password.action"}}
