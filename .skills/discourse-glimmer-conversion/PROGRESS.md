@@ -210,3 +210,5 @@
   - group-manage-save-button
 - [#47101](https://github.com/discourse/discourse/pull/47101) (removed as unused)
   - admin/silence-details
+- [#47102](https://github.com/discourse/discourse/pull/47102)
+  - groups-form-profile-fields
