@@ -3,7 +3,9 @@
 module DiscourseAi
   module InferredConcepts
     class TagPromoter
-      Result = Data.define(:tag, :tagged_topics_count)
+      SYNC_TOPIC_LIMIT = 100
+
+      Result = Data.define(:tag, :tagged_topics_count, :queued)
 
       class InvalidTagError < StandardError
       end
@@ -44,69 +46,50 @@ module DiscourseAi
         end
 
         cleaned_description = tag_description.to_s.strip.presence
-        tag = nil
-        inserted_topic_ids = []
+        tag = Tag.new(name: cleaned_name, description: cleaned_description)
+        raise InvalidTagError, tag.errors.full_messages.join(", ") if !tag.save
 
-        ActiveRecord::Base.transaction do
-          tag = Tag.new(name: cleaned_name, description: cleaned_description)
-          raise InvalidTagError, tag.errors.full_messages.join(", ") if !tag.save
+        eligible_count = self.class.eligible_topic_links(concept, guardian: guardian).count
 
-          eligible_topics_sql =
-            self.class.eligible_topic_links(concept, guardian: guardian).select(:topic_id).to_sql
-
-          inserted_topic_ids = DB.query_single(<<~SQL, tag_id: tag.id)
-                INSERT INTO topic_tags (topic_id, tag_id, created_at, updated_at)
-                SELECT DISTINCT eligible_topics.topic_id, :tag_id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-                FROM (#{eligible_topics_sql}) eligible_topics
-                ON CONFLICT (topic_id, tag_id) DO NOTHING
-                RETURNING topic_id
-              SQL
-
-          recalculate_tag_counts!(tag) if inserted_topic_ids.present?
+        if eligible_count > SYNC_TOPIC_LIMIT
+          Jobs.enqueue(
+            :promote_inferred_concept_to_tag,
+            concept_id: concept.id,
+            tag_id: tag.id,
+            user_id: guardian.user&.id || Discourse.system_user.id,
+          )
+          return Result.new(tag: tag.reload, tagged_topics_count: eligible_count, queued: true)
         end
 
-        Result.new(tag: tag.reload, tagged_topics_count: inserted_topic_ids.size)
+        tagged_count = apply_tag_to_topics!(concept: concept, tag: tag, guardian: guardian)
+
+        Result.new(tag: tag.reload, tagged_topics_count: tagged_count, queued: false)
       rescue ActiveRecord::RecordNotUnique
         raise InvalidTagError,
               I18n.t("discourse_ai.concepts.errors.tag_already_exists", name: cleaned_name)
       end
 
-      private
+      def apply_tag_to_topics!(concept:, tag:, guardian:)
+        eligible_topic_ids =
+          self.class.eligible_topic_links(concept, guardian: guardian).select(:topic_id)
 
-      def recalculate_tag_counts!(tag)
-        DB.exec(<<~SQL, tag_id: tag.id)
-          UPDATE tags
-          SET
-            staff_topic_count = counts.staff_count,
-            public_topic_count = counts.public_count
-          FROM (
-            SELECT
-              COUNT(topics.id) AS staff_count,
-              COUNT(topics.id) FILTER (WHERE categories.read_restricted IS FALSE) AS public_count
-            FROM topic_tags
-            INNER JOIN topics
-              ON topics.id = topic_tags.topic_id
-              AND topics.deleted_at IS NULL
-              AND topics.archetype != 'private_message'
-            LEFT JOIN categories ON categories.id = topics.category_id
-            WHERE topic_tags.tag_id = :tag_id
-          ) counts
-          WHERE tags.id = :tag_id
-        SQL
+        tagged_count = 0
 
-        DB.exec(<<~SQL, tag_id: tag.id)
-          INSERT INTO category_tag_stats (category_id, tag_id, topic_count)
-          SELECT topics.category_id, :tag_id, COUNT(topics.id)
-          FROM topic_tags
-          INNER JOIN topics
-            ON topics.id = topic_tags.topic_id
-            AND topics.deleted_at IS NULL
-            AND topics.category_id IS NOT NULL
-          WHERE topic_tags.tag_id = :tag_id
-          GROUP BY topics.category_id
-          ON CONFLICT (category_id, tag_id)
-          DO UPDATE SET topic_count = EXCLUDED.topic_count
-        SQL
+        Topic
+          .where(id: eligible_topic_ids)
+          .where.not(id: TopicTag.where(tag_id: tag.id).select(:topic_id))
+          .includes(:category, :tags)
+          .find_each do |topic|
+            unless DiscourseTagging.tag_topic_by_names(topic, guardian, [tag.name], append: true)
+              next
+            end
+            next unless topic.tags.any? { |t| t.id == tag.id }
+
+            topic.save(validate: false)
+            tagged_count += 1
+          end
+
+        tagged_count
       end
     end
   end

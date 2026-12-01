@@ -226,6 +226,7 @@ module DiscourseAi
                    url: result.tag.url,
                  },
                  tagged_topics_count: result.tagged_topics_count,
+                 queued: result.queued,
                },
                status: :created
       rescue DiscourseAi::InferredConcepts::TagPromoter::InvalidTagError => e

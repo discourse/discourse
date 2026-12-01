@@ -20,8 +20,9 @@ RSpec.describe DiscourseAi::InferredConcepts::TagPromoter do
   end
 
   describe "#promote!" do
-    it "creates a tag, tags visible regular topics, and updates tag and category stats" do
-      public_topic = Fabricate(:topic, category: public_category)
+    it "creates a tag, tags visible regular topics while preserving existing tags, and updates counts" do
+      existing_tag = Fabricate(:tag, name: "existing")
+      public_topic = Fabricate(:topic, category: public_category, tags: [existing_tag])
       private_topic = Fabricate(:topic, category: private_category)
       deleted_topic = Fabricate(:topic, category: public_category, deleted_at: 1.day.ago)
       pm_topic = Fabricate(:private_message_topic)
@@ -38,13 +39,14 @@ RSpec.describe DiscourseAi::InferredConcepts::TagPromoter do
           guardian: admin.guardian,
         )
 
+      expect(result.queued).to eq(false)
       expect(result.tag.name).to eq("service-mesh")
       expect(result.tag.description).to eq("Traffic management with mTLS")
       expect(result.tagged_topics_count).to eq(2)
       expect(result.tag.staff_topic_count).to eq(2)
       expect(result.tag.public_topic_count).to eq(1)
 
-      expect(public_topic.reload.tags).to contain_exactly(result.tag)
+      expect(public_topic.reload.tags).to contain_exactly(existing_tag, result.tag)
       expect(private_topic.reload.tags).to contain_exactly(result.tag)
       expect(deleted_topic.tags).to be_empty
       expect(pm_topic.tags).to be_empty
@@ -57,6 +59,84 @@ RSpec.describe DiscourseAi::InferredConcepts::TagPromoter do
       ).to eq(1)
     end
 
+    it "queues search reindexing for affected posts so search finds the promoted tag" do
+      SearchIndexer.enable
+      topic = Fabricate(:topic, category: public_category, title: "Cluster networking guide")
+      post = Fabricate(:post, topic: topic, raw: "Detailed instructions for ingress routing")
+      InferredConceptTopic.create!(inferred_concept: concept, topic: topic)
+
+      expect(post.post_search_data.reload.version).to eq(SearchIndexer::POST_INDEX_VERSION)
+
+      result =
+        described_class.new.promote!(
+          concept: concept,
+          tag_name: "service-mesh",
+          guardian: admin.guardian,
+        )
+
+      expect(result.tagged_topics_count).to eq(1)
+      expect(post.post_search_data.reload.version).to eq(SearchIndexer::REINDEX_VERSION)
+
+      Jobs::ReindexSearch.new.execute({})
+
+      expect(Search.execute("service-mesh", guardian: admin.guardian).posts).to include(post)
+    end
+
+    it "respects category tag restrictions when applying the promoted tag" do
+      allowed_tag = Fabricate(:tag, name: "allowed-only")
+      restricted_category = Fabricate(:category, allow_global_tags: false, tags: [allowed_tag])
+      restricted_topic = Fabricate(:topic, category: restricted_category)
+      open_topic = Fabricate(:topic, category: public_category)
+
+      InferredConceptTopic.create!(inferred_concept: concept, topic: restricted_topic)
+      InferredConceptTopic.create!(inferred_concept: concept, topic: open_topic)
+
+      result =
+        described_class.new.promote!(
+          concept: concept,
+          tag_name: "service-mesh",
+          guardian: admin.guardian,
+        )
+
+      expect(result.tagged_topics_count).to eq(1)
+      expect(open_topic.reload.tags).to contain_exactly(result.tag)
+      expect(restricted_topic.reload.tags).to be_empty
+    end
+
+    it "enqueues a background job when eligible topics exceed SYNC_TOPIC_LIMIT" do
+      stub_const(described_class, "SYNC_TOPIC_LIMIT", 1) do
+        topic1 = Fabricate(:topic, category: public_category)
+        topic2 = Fabricate(:topic, category: public_category)
+        InferredConceptTopic.create!(inferred_concept: concept, topic: topic1)
+        InferredConceptTopic.create!(inferred_concept: concept, topic: topic2)
+
+        result = nil
+        expect do
+          result =
+            described_class.new.promote!(
+              concept: concept,
+              tag_name: "service-mesh",
+              guardian: admin.guardian,
+            )
+        end.to change { Jobs::PromoteInferredConceptToTag.jobs.size }.by(1)
+
+        expect(result.queued).to eq(true)
+        expect(result.tagged_topics_count).to eq(2)
+        expect(topic1.reload.tags).to be_empty
+
+        job_args = Jobs::PromoteInferredConceptToTag.jobs.last["args"].first.symbolize_keys
+        Jobs::PromoteInferredConceptToTag.new.execute(job_args)
+
+        expect(topic1.reload.tags).to contain_exactly(result.tag)
+        expect(topic2.reload.tags).to contain_exactly(result.tag)
+        expect(result.tag.reload.staff_topic_count).to eq(2)
+
+        expect do Jobs::PromoteInferredConceptToTag.new.execute(job_args) end.not_to change {
+          TopicTag.where(tag: result.tag).count
+        }
+      end
+    end
+
     it "creates a tag cleanly when the concept has zero eligible topics" do
       result =
         described_class.new.promote!(
@@ -65,6 +145,7 @@ RSpec.describe DiscourseAi::InferredConcepts::TagPromoter do
           guardian: admin.guardian,
         )
 
+      expect(result.queued).to eq(false)
       expect(result.tag).to be_persisted
       expect(result.tagged_topics_count).to eq(0)
       expect(result.tag.staff_topic_count).to eq(0)

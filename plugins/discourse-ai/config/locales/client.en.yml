@@ -1524,6 +1524,9 @@ en:
           success:
             one: "Promoted to tag \"%{tag}\" and tagged %{count} topic."
             other: "Promoted to tag \"%{tag}\" and tagged %{count} topics."
+          success_queued:
+            one: "Created tag \"%{tag}\" and queued tagging for %{count} topic."
+            other: "Created tag \"%{tag}\" and queued tagging for %{count} topics."
           success_none: "Created tag \"%{tag}\"."
 
       decision_models:

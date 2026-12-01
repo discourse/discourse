@@ -368,6 +368,7 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(json["tag"]["name"]).to eq("service-mesh")
       expect(json["tag"]["description"]).to eq("Service mesh topics")
       expect(json["tagged_topics_count"]).to eq(1)
+      expect(json["queued"]).to eq(false)
 
       tag = Tag.find(json["tag"]["id"])
       expect(public_topic.reload.tags).to contain_exactly(tag)
