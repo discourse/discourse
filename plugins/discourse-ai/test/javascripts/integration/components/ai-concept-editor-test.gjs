@@ -1,6 +1,7 @@
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -346,5 +347,139 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       300,
       "saves the searched parent_id"
     );
+  });
+
+  test("promotes a concept to a tag via modal with auto-filled fields and affected count", async function (assert) {
+    this.siteSettings.tagging_enabled = true;
+    this.siteSettings.max_tag_length = 20;
+    this.siteSettings.force_lowercase_tags = true;
+
+    let submittedPayload = null;
+    pretender.post(
+      "/admin/plugins/discourse-ai/ai-concepts/7/promote-to-tag.json",
+      (request) => {
+        submittedPayload = JSON.parse(request.requestBody);
+        return response(201, {
+          tag: {
+            id: 11,
+            name: submittedPayload.tag_name,
+            slug: submittedPayload.tag_name,
+            description: submittedPayload.tag_description,
+            url: `/tag/${submittedPayload.tag_name}/11`,
+          },
+          eligible_topics_count: 14,
+        });
+      }
+    );
+
+    const model = {
+      isNew: false,
+      concept: {
+        id: 7,
+        name: "Service Mesh!",
+        slug: "service-mesh",
+        description: "East-west traffic and mTLS",
+        aliases: [],
+        status: "active",
+        parent_id: null,
+        parent_name: null,
+      },
+      children: [],
+      topics: [],
+      topicsTotal: 14,
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    await render(
+      <template>
+        <AiConceptEditor @model={{model}} />
+        <ModalContainer />
+      </template>
+    );
+
+    assert
+      .dom(".ai-concept-editor__promote-tag-btn")
+      .exists("shows promote to tag button when tagging is enabled");
+
+    await click(".ai-concept-editor__promote-tag-btn");
+
+    assert
+      .dom(".ai-concept-promote-tag-modal")
+      .exists("opens the promote to tag modal");
+    assert
+      .dom(".ai-concept-promote-tag-modal__summary")
+      .includesText("up to 14 topics", "shows the number of topics affected");
+    assert
+      .dom('.ai-concept-promote-tag-modal input[name="tag_name"]')
+      .hasValue("service-mesh", "auto-fills a normalized tag name");
+    assert
+      .dom('.ai-concept-promote-tag-modal textarea[name="tag_description"]')
+      .hasValue(
+        "East-west traffic and mTLS",
+        "auto-fills the concept description"
+      );
+
+    await fillIn(
+      '.ai-concept-promote-tag-modal input[name="tag_name"]',
+      "mesh-ops"
+    );
+    await fillIn(
+      '.ai-concept-promote-tag-modal textarea[name="tag_description"]',
+      "Service mesh operations"
+    );
+    await click(".ai-concept-promote-tag-modal__submit");
+
+    assert.deepEqual(
+      submittedPayload,
+      {
+        tag_name: "mesh-ops",
+        tag_description: "Service mesh operations",
+      },
+      "submits the tag name and description"
+    );
+    assert
+      .dom(".ai-concept-promote-tag-modal")
+      .doesNotExist("closes the modal after promoting");
+  });
+
+  test("hides promote to tag button when tagging is disabled or concept is retired", async function (assert) {
+    const activeModel = {
+      isNew: false,
+      concept: {
+        id: 7,
+        name: "Service Mesh",
+        status: "active",
+      },
+      children: [],
+      topics: [],
+      topicsTotal: 2,
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    this.siteSettings.tagging_enabled = false;
+    await render(
+      <template><AiConceptEditor @model={{activeModel}} /></template>
+    );
+    assert
+      .dom(".ai-concept-editor__promote-tag-btn")
+      .doesNotExist("hides button when tagging is disabled");
+
+    this.siteSettings.tagging_enabled = true;
+    const retiredModel = {
+      ...activeModel,
+      concept: {
+        id: 8,
+        name: "Legacy VM",
+        status: "retired",
+      },
+    };
+    await render(
+      <template><AiConceptEditor @model={{retiredModel}} /></template>
+    );
+    assert
+      .dom(".ai-concept-editor__promote-tag-btn")
+      .doesNotExist("hides button when concept is retired");
   });
 });
