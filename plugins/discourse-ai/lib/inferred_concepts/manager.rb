@@ -252,7 +252,7 @@ module DiscourseAi
         return existing.retired? ? nil : existing if existing
 
         parent = candidates_by_id[entry[:parent_concept_id]]
-        parent = nil if parent&.retired?
+        parent = Hierarchy.clamp_parent_for_depth(parent, max_depth: Hierarchy::MAX_AUTO_DEPTH)
 
         concept =
           InferredConcept.create!(
