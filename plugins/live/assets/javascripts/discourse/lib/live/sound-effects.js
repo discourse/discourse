@@ -1,6 +1,7 @@
 import { RING_SECONDS } from "./call-constants.js";
 
 let sharedCtx = null;
+let contextEpoch = 0;
 let idleSuspendTimer = null;
 let lastCueEndAt = 0;
 
@@ -13,13 +14,18 @@ function cancelIdleSuspend() {
 
 async function getAudioContext() {
   cancelIdleSuspend();
+  const epoch = contextEpoch;
   if (!sharedCtx || sharedCtx.state === "closed") {
     sharedCtx = new AudioContext();
   }
-  if (sharedCtx.state !== "running") {
-    await sharedCtx.resume();
+  const ctx = sharedCtx;
+  if (ctx.state !== "running") {
+    await ctx.resume();
   }
-  return sharedCtx;
+  if (epoch !== contextEpoch || ctx !== sharedCtx) {
+    return null;
+  }
+  return ctx;
 }
 
 const CUE_PATTERNS = {
@@ -472,24 +478,36 @@ function scheduleIdleSuspend(delayMs) {
 // report the state we actually reached.
 async function runningAudioContext() {
   cancelIdleSuspend();
+  const epoch = contextEpoch;
   if (!sharedCtx || sharedCtx.state === "closed") {
     sharedCtx = new AudioContext();
   }
-  if (sharedCtx.state !== "running") {
-    await Promise.race([
-      sharedCtx.resume().catch(() => {}),
-      new Promise((resolve) => setTimeout(resolve, 300)),
-    ]);
+  const ctx = sharedCtx;
+  if (ctx.state !== "running") {
+    let resumeTimer;
+    try {
+      await Promise.race([
+        ctx.resume().catch(() => {}),
+        new Promise((resolve) => {
+          resumeTimer = setTimeout(resolve, 300);
+        }),
+      ]);
+    } finally {
+      clearTimeout(resumeTimer);
+    }
   }
-  return sharedCtx.state === "running" ? sharedCtx : null;
+  if (epoch !== contextEpoch || ctx !== sharedCtx) {
+    return null;
+  }
+  return ctx.state === "running" ? ctx : null;
 }
 
 // Warms up the shared AudioContext inside a user gesture so sounds scheduled
 // after later awaits (e.g. once a call request round-trips) still play.
 export function unlockAudio() {
   getAudioContext()
-    .then(() => {
-      if (!ringtoneTimer && !waitingTimer) {
+    .then((ctx) => {
+      if (ctx && !ringtoneTimer && !waitingTimer) {
         scheduleIdleSuspend(Math.max(1500, lastCueEndAt - Date.now()));
       }
     })
@@ -641,6 +659,7 @@ export function stopCallSounds() {
 }
 
 export function resetSoundEffectsForTesting() {
+  contextEpoch++;
   cancelIdleSuspend();
   lastCueEndAt = 0;
   stopCallSounds();

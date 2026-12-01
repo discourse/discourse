@@ -325,4 +325,36 @@ module("Unit | Lib | sound-effects", function (hooks) {
       clock.restore();
     }
   });
+
+  test("an in-flight cue from before reset does not play on a new AudioContext", async function (assert) {
+    let resolveStaleResume;
+    this.context.state = "suspended";
+    this.context.resume = () =>
+      new Promise((resolve) => {
+        resolveStaleResume = resolve;
+      });
+
+    const staleCue = playDisconnectedSound("classic");
+
+    resetSoundEffectsForTesting();
+
+    const freshContext = new MockAudioContext();
+    window.AudioContext = class {
+      constructor() {
+        return freshContext;
+      }
+    };
+
+    await playUserJoinedSound("classic");
+    assert.strictEqual(freshContext.oscillators.length, 1);
+
+    resolveStaleResume();
+    await staleCue;
+
+    assert.strictEqual(
+      freshContext.oscillators.length,
+      1,
+      "does not schedule stale oscillators on the new AudioContext after reset"
+    );
+  });
 });
