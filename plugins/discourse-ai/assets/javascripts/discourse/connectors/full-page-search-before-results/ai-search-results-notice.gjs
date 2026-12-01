@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
-import { modifier } from "ember-modifier";
+import helperFn from "discourse/helpers/helper-fn";
 import { i18n } from "discourse-i18n";
 
 const AI_RESULTS_TOGGLED = "full-page-search:ai-results-toggled";
@@ -15,7 +15,7 @@ export default class AiSearchResultsNotice extends Component {
 
   @tracked showNotice = false;
 
-  listenForAiResults = modifier(() => {
+  listenForAiResults = helperFn((_, on) => {
     const onToggled = ({ enabled, autoEnabled }) => {
       this.showNotice = enabled && autoEnabled;
     };
@@ -26,14 +26,15 @@ export default class AiSearchResultsNotice extends Component {
     this.appEvents.on(AI_RESULTS_TOGGLED, onToggled);
     this.appEvents.on("full-page-search:trigger-search", onNewSearch);
 
-    return () => {
+    on.cleanup(() => {
       this.appEvents.off(AI_RESULTS_TOGGLED, onToggled);
       this.appEvents.off("full-page-search:trigger-search", onNewSearch);
-    };
+    });
   });
 
   <template>
-    <span {{this.listenForAiResults}}>
+    {{this.listenForAiResults}}
+    <span>
       {{#if this.showNotice}}
         <div class="ai-search-results-notice">
           {{i18n "discourse_ai.embeddings.ai_results_notice.no_results"}}
