@@ -211,6 +211,9 @@ module("Integration | Component | AiConceptsHierarchy", function (hooks) {
 
   test("depth map zooms into a branch", async function (assert) {
     const selected = tracked(2);
+    pretender.get("/admin/plugins/discourse-ai/ai-concepts/2.json", () =>
+      response(200, { ai_concept: { id: 2 }, neighbor_concepts: [] })
+    );
 
     await render(
       <template>
