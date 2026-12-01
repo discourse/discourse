@@ -327,6 +327,86 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
     end
   end
 
+  describe "#promote_to_tag" do
+    before { SiteSetting.tagging_enabled = true }
+
+    it "rejects non-admin users" do
+      concept = Fabricate(:inferred_concept, name: "Kubernetes", status: :active)
+      sign_in(user)
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+           params: {
+             tag_name: "kubernetes",
+           }
+      expect(response.status).to eq(404)
+    end
+
+    it "creates the tag, applies it to visible topics, and logs a staff action" do
+      concept =
+        Fabricate(
+          :inferred_concept,
+          name: "Service Mesh",
+          description: "Traffic management",
+          status: :active,
+        )
+      public_topic = Fabricate(:topic)
+      deleted_topic = Fabricate(:topic, deleted_at: 1.day.ago)
+      pm_topic = Fabricate(:private_message_topic)
+
+      [public_topic, deleted_topic, pm_topic].each do |topic|
+        InferredConceptTopic.create!(inferred_concept: concept, topic: topic)
+      end
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+           params: {
+             tag_name: "service-mesh",
+             tag_description: "Service mesh topics",
+           }
+
+      expect(response.status).to eq(201)
+      json = response.parsed_body
+      expect(json["tag"]["name"]).to eq("service-mesh")
+      expect(json["tag"]["description"]).to eq("Service mesh topics")
+      expect(json["tagged_topics_count"]).to eq(1)
+
+      tag = Tag.find(json["tag"]["id"])
+      expect(public_topic.reload.tags).to contain_exactly(tag)
+      expect(deleted_topic.tags).to be_empty
+      expect(pm_topic.tags).to be_empty
+      expect(
+        UserHistory.where(
+          action: UserHistory.actions[:custom_staff],
+          custom_type: "promote_ai_concept_to_tag",
+        ).exists?,
+      ).to eq(true)
+    end
+
+    it "returns 422 when duplicate tag name, retired concept, or disabled tagging" do
+      concept = Fabricate(:inferred_concept, name: "Service Mesh", status: :active)
+      retired = Fabricate(:inferred_concept, name: "Legacy VM", status: :retired)
+      Fabricate(:tag, name: "existing-tag")
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+           params: {
+             tag_name: "existing-tag",
+           }
+      expect(response.status).to eq(422)
+
+      post "/admin/plugins/discourse-ai/ai-concepts/#{retired.id}/promote-to-tag.json",
+           params: {
+             tag_name: "legacy-vm",
+           }
+      expect(response.status).to eq(422)
+
+      SiteSetting.tagging_enabled = false
+      post "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}/promote-to-tag.json",
+           params: {
+             tag_name: "service-mesh",
+           }
+      expect(response.status).to eq(422)
+    end
+  end
+
   describe "#curate" do
     it "enqueues the curation job when enabled and returns 422 when disabled" do
       expect do post "/admin/plugins/discourse-ai/ai-concepts/curate.json" end.to change {

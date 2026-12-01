@@ -206,6 +206,31 @@ describe "Admin AI concepts" do
     expect(topic_list).to have_no_topic(untagged_topic)
   end
 
+  it "promotes a concept to a tag with confirmation modal" do
+    SiteSetting.tagging_enabled = true
+
+    visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
+
+    find(".ai-concept-editor__promote-tag-btn").click
+
+    expect(page).to have_css(".ai-concept-promote-tag-modal")
+    expect(page).to have_css(".ai-concept-promote-tag-modal__summary", text: "2 topics")
+    expect(find('.ai-concept-promote-tag-modal input[name="tag_name"]').value).to eq("kubernetes")
+    expect(find('.ai-concept-promote-tag-modal textarea[name="tag_description"]').value).to eq(
+      "Container orchestration, clusters, and workloads",
+    )
+
+    find(".ai-concept-promote-tag-modal__submit").click
+
+    expect(page).to have_no_css(".ai-concept-promote-tag-modal")
+
+    tag = Tag.find_by!(name: "kubernetes")
+    expect(tag.description).to eq("Container orchestration, clusters, and workloads")
+    expect(tag.staff_topic_count).to eq(2)
+    expect(k8s_topic.reload.tags).to contain_exactly(tag)
+    expect(helm_topic.reload.tags).to contain_exactly(tag)
+  end
+
   it "explains and starts initial concept seeding from the empty state" do
     InferredConceptTopic.delete_all
     InferredConceptPost.delete_all

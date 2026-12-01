@@ -1511,6 +1511,20 @@ en:
           target_placeholder: "Select a concept..."
           submit: "Merge concept"
           success: "Merged into \"%{target}\"."
+        promote_to_tag:
+          action: "Promote to tag"
+          title: "Promote \"%{name}\" to tag"
+          affected_topics:
+            one: "This will create a new tag and apply it to %{count} topic."
+            other: "This will create a new tag and apply it to %{count} topics."
+          affected_topics_none: "This will create a new tag. No topics are currently tagged with this concept."
+          tag_name: "Tag name"
+          tag_description: "Tag description"
+          submit: "Promote to tag"
+          success:
+            one: "Promoted to tag \"%{tag}\" and tagged %{count} topic."
+            other: "Promoted to tag \"%{tag}\" and tagged %{count} topics."
+          success_none: "Created tag \"%{tag}\"."
 
       decision_models:
         seeded_description: "Pre-configured model"

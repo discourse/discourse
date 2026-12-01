@@ -52,11 +52,10 @@ module DiscourseAi
         concept = InferredConcept.includes(:parent, :children).find(params[:id])
 
         visible_links_scope =
-          InferredConceptTopic
-            .where(inferred_concept_id: concept.id)
-            .joins(:topic)
-            .where(topics: { deleted_at: nil, archetype: Archetype.default })
-            .merge(Topic.secured(guardian))
+          DiscourseAi::InferredConcepts::TagPromoter.eligible_topic_links(
+            concept,
+            guardian: guardian,
+          )
 
         topics_total = visible_links_scope.count
 
@@ -197,6 +196,40 @@ module DiscourseAi
         )
 
         render json: { ai_concept: serialize_concept(canonical.reload) }
+      end
+
+      def promote_to_tag
+        concept = InferredConcept.find(params[:id])
+
+        result =
+          DiscourseAi::InferredConcepts::TagPromoter.new.promote!(
+            concept: concept,
+            tag_name: params[:tag_name],
+            tag_description: params[:tag_description],
+            guardian: guardian,
+          )
+
+        StaffActionLogger.new(current_user).log_custom(
+          "promote_ai_concept_to_tag",
+          concept_id: concept.id,
+          tag_id: result.tag.id,
+          subject: "#{concept.name} -> #{result.tag.name}",
+          tagged_topics_count: result.tagged_topics_count,
+        )
+
+        render json: {
+                 tag: {
+                   id: result.tag.id,
+                   name: result.tag.name,
+                   slug: result.tag.slug,
+                   description: result.tag.description,
+                   url: result.tag.url,
+                 },
+                 tagged_topics_count: result.tagged_topics_count,
+               },
+               status: :created
+      rescue DiscourseAi::InferredConcepts::TagPromoter::InvalidTagError => e
+        render_json_error(e.message, status: 422)
       end
 
       def curate

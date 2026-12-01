@@ -208,3 +208,11 @@ a.ai-concept-pill {
     color: var(--primary-high);
   }
 }
+
+.ai-concept-promote-tag-modal {
+  &__summary {
+    margin-top: 0;
+    margin-bottom: var(--space-4);
+    color: var(--primary-high);
+  }
+}

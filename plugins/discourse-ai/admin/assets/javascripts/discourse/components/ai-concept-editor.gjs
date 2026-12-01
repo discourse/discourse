@@ -14,6 +14,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import AiConceptChooser from "discourse/plugins/discourse-ai/discourse/components/ai-concept-chooser";
 import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
+import AiConceptPromoteTagModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-promote-tag-modal";
 
 const CONCEPT_STATUSES = ["active", "candidate", "retired"];
 
@@ -25,6 +26,7 @@ export default class AiConceptEditor extends Component {
   @service dialog;
   @service modal;
   @service router;
+  @service siteSettings;
   @service toasts;
 
   #savedConcept = tracked(null);
@@ -53,6 +55,14 @@ export default class AiConceptEditor extends Component {
 
   get canMerge() {
     return !this.args.model.isNew && this.concept.status !== "retired";
+  }
+
+  get canPromoteToTag() {
+    return (
+      !this.args.model.isNew &&
+      this.concept.status !== "retired" &&
+      this.siteSettings.tagging_enabled
+    );
   }
 
   get cardHeading() {
@@ -175,6 +185,16 @@ export default class AiConceptEditor extends Component {
             canonical.id
           );
         },
+      },
+    });
+  }
+
+  @action
+  openPromoteTagModal() {
+    this.modal.show(AiConceptPromoteTagModal, {
+      model: {
+        concept: this.concept,
+        topicsCount: this.topicsTotal,
       },
     });
   }
@@ -323,6 +343,15 @@ export default class AiConceptEditor extends Component {
 
             <form.Actions>
               <form.Submit />
+
+              {{#if this.canPromoteToTag}}
+                <form.Button
+                  class="btn-default ai-concept-editor__promote-tag-btn"
+                  @action={{this.openPromoteTagModal}}
+                  @icon="tag"
+                  @label="discourse_ai.concepts.promote_to_tag.action"
+                />
+              {{/if}}
 
               {{#if this.canMerge}}
                 <form.Button
