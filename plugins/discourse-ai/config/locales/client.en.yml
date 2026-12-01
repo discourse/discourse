@@ -2219,6 +2219,8 @@ en:
         chat:
           title: "Summarize with AI"
           modal_title: "Channel summary"
+          panel_title: "Summary"
+          close: "Close summary"
           timeframe_label: "Timeframe"
           since_last_visit: "Since last visit"
           error: "Something went wrong while generating the summary. Please try again."

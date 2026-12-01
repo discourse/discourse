@@ -8,6 +8,8 @@ import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
@@ -916,6 +918,10 @@ export default class ChatChannel extends Component {
 
       <div class="chat-channel__overlays" {{this.elevateOverlays}}>
         {{yield to="aboveMessages"}}
+        <PluginOutlet
+          @name="chat-channel-above-messages"
+          @outletArgs={{lazyHash channel=@channel}}
+        />
         <ChatNotices @channel={{@channel}} />
       </div>
 
