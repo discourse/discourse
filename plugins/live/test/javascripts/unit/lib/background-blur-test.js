@@ -133,6 +133,7 @@ module("Live | Unit | Lib | background-blur", function (hooks) {
     const height = 48;
     const maskWidth = 16;
     const maskHeight = 12;
+    let segmentSource = null;
 
     setVisionLoaderForTesting(async () => ({
       FilesetResolver: {
@@ -140,7 +141,8 @@ module("Live | Unit | Lib | background-blur", function (hooks) {
       },
       ImageSegmenter: {
         createFromOptions: async () => ({
-          segmentForVideo: (_video, _timestamp, callback) => {
+          segmentForVideo: (source, _timestamp, callback) => {
+            segmentSource = source;
             // Left quarter is sharp red background, center/right is person.
             const values = new Float32Array(maskWidth * maskHeight);
             for (let y = 0; y < maskHeight; y++) {
@@ -164,10 +166,13 @@ module("Live | Unit | Lib | background-blur", function (hooks) {
 
     const originalCreateElement = document.createElement.bind(document);
     const originalCaptureStream = HTMLCanvasElement.prototype.captureStream;
+    const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage;
     let dimsReady = false;
     let hiddenVideo = null;
     let outputCanvas = null;
     const captureCalls = [];
+    const videoDrawOps = [];
+    let usedDestinationIn = false;
 
     document.createElement = (tagName, options) => {
       if (tagName === "video") {
@@ -213,6 +218,16 @@ module("Live | Unit | Lib | background-blur", function (hooks) {
       return originalCaptureStream.call(this, fps);
     };
 
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (hiddenVideo && source === hiddenVideo) {
+        videoDrawOps.push(this.globalCompositeOperation);
+      }
+      if (this.globalCompositeOperation === "destination-in") {
+        usedDestinationIn = true;
+      }
+      return originalDrawImage.call(this, source, ...args);
+    };
+
     try {
       const rawStream = {
         getVideoTracks: () => [
@@ -233,6 +248,27 @@ module("Live | Unit | Lib | background-blur", function (hooks) {
         captureCalls,
         [{ fps: 30, width, height }],
         "waits for non-zero video dimensions before calling captureStream(30)"
+      );
+      assert.true(
+        segmentSource instanceof HTMLCanvasElement,
+        "segments the captured canvas frame rather than the raw video element"
+      );
+      assert.notStrictEqual(
+        segmentSource,
+        hiddenVideo,
+        "does not pass the hidden video directly to segmentForVideo"
+      );
+      assert.true(
+        videoDrawOps.length > 0,
+        "captures the video element via drawImage"
+      );
+      assert.true(
+        videoDrawOps.every((op) => op === "source-over"),
+        "always draws the video element with source-over so WebKit never ignores masking"
+      );
+      assert.true(
+        usedDestinationIn,
+        "applies the segmentation mask using destination-in compositing"
       );
 
       const outputData = outputCanvas
@@ -270,6 +306,7 @@ module("Live | Unit | Lib | background-blur", function (hooks) {
         "removes hidden video element from the document on teardown"
       );
     } finally {
+      CanvasRenderingContext2D.prototype.drawImage = originalDrawImage;
       document.createElement = originalCreateElement;
       HTMLCanvasElement.prototype.captureStream = originalCaptureStream;
     }
