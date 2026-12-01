@@ -1,4 +1,5 @@
 import { getOwner } from "@ember/owner";
+import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -16,10 +17,49 @@ module("Unit | Service | chat-channel-composer", function (hooks) {
   });
 
   test("keeps the editor reachable under its previous name", function (assert) {
-    const editor = { addText() {} };
+    const editor = {
+      element: document.createElement("textarea"),
+      addText() {},
+    };
+    sinon.spy(editor, "addText");
     this.composer.registerEditor(editor);
 
-    assert.strictEqual(this.composer.textarea, editor);
+    this.composer.textarea.addText("selection", "text");
+
+    assert.true(editor.addText.calledOnceWith("selection", "text"));
+    assert.strictEqual(this.composer.textarea.textarea, editor.element);
+    assert.strictEqual(this.composer.textarea, this.composer.textarea);
+  });
+
+  test("the previous name keeps the members the editor lacks", async function (assert) {
+    const element = document.createElement("textarea");
+    document.getElementById("ember-testing").append(element);
+    this.composer.registerEditor({ element });
+
+    const inputs = [];
+    element.addEventListener("input", () => inputs.push(element.value));
+    this.composer.textarea.value = "hello";
+
+    assert.deepEqual(
+      inputs,
+      ["hello"],
+      "setting the value notifies the editor"
+    );
+
+    element.selectionStart = element.selectionEnd = 0;
+    this.composer.textarea.ensureCaretAtEnd();
+    this.composer.textarea.refreshHeight();
+    await settled();
+
+    assert.strictEqual(element.selectionStart, 5);
+    assert.true(element.style.height.endsWith("px"));
+
+    element.focus();
+    this.composer.textarea.blur();
+    await settled();
+
+    assert.notStrictEqual(document.activeElement, element);
+    element.remove();
   });
 
   test("replying to a broadcasted copy joins its thread instead of rooting a new one", async function (assert) {
