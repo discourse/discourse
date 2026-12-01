@@ -44,6 +44,8 @@
   container-type: size;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 
   @media (width <= 768px) {
     border: none;
@@ -102,14 +104,13 @@
 }
 
 .rewind__scroll-wrapper {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--rewind-black);
-  height: 100%;
   width: 100%;
   position: relative;
-  display: flex;
-  flex-direction: column;
   padding-bottom: var(--safe-area-inset-bottom);
   padding-top: 2em;
 
@@ -252,10 +253,17 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  height: 100cqh;
   gap: 1em;
   box-sizing: border-box;
   background: var(--rewind-black);
+
+  .rewind > & {
+    flex: 1;
+  }
+
+  &.--more {
+    padding-block: var(--space-4);
+  }
 
   &__text {
     font-weight: 700;
