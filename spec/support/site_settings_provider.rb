@@ -17,7 +17,10 @@ class TestLocalProcessProvider < SiteSettings::LocalProcessProvider
   def self.install!
     SiteSetting.current.each do |k, v|
       # skip setting defaults for settings that are in unloaded plugins
-      SiteSetting.defaults.set_regardless_of_locale(k, v) if SiteSetting.respond_to? k
+      # current values include defaults whose referenced records may not exist in tests
+      if SiteSetting.respond_to?(k)
+        SiteSetting.defaults.set_regardless_of_locale(k, v, validate: false)
+      end
     end
 
     # Gravatar downloads hit the network, so force the default off.

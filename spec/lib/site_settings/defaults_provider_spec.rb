@@ -114,6 +114,17 @@ RSpec.describe SiteSettings::DefaultsProvider do
         )
       end
 
+      it "can copy an existing value without validating it again" do
+        settings.defaults.set_regardless_of_locale(
+          :test_default,
+          "regex will fail",
+          validate: false,
+        )
+
+        expect(settings.defaults.get(:test_default)).to eq("regex will fail")
+        expect(settings.defaults.get(:test_default, "zh_CN")).to eq("regex will fail")
+      end
+
       it "raises when the value is not valid" do
         expect {
           settings.defaults.set_regardless_of_locale(:test_default, "regex will fail")

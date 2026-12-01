@@ -90,12 +90,12 @@ class SiteSettings::DefaultsProvider
   alias [] get
 
   # Used to override site settings in dev/test env
-  def set_regardless_of_locale(name, value)
+  def set_regardless_of_locale(name, value, validate: true)
     name = name.to_sym
     if name == :default_locale || @site_setting.has_setting?(name)
       @defaults.each { |_, hash| hash.delete(name) }
       @defaults[DEFAULT_LOCALE.to_sym][name] = value
-      value, type = @site_setting.type_supervisor.to_db_value(name, value)
+      value, type = @site_setting.type_supervisor.to_db_value(name, value, validate:)
       @defaults[SiteSetting.default_locale.to_sym] ||= {}
       @defaults[SiteSetting.default_locale.to_sym][
         name

@@ -209,9 +209,9 @@ class SiteSettings::TypeSupervisor
     end
   end
 
-  def to_db_value(name, value)
+  def to_db_value(name, value, validate: true)
     val, type = normalize_input(name, value)
-    validate_value(name, type, val)
+    validate_value(name, type, val) if validate
     [val, type]
   end
 
