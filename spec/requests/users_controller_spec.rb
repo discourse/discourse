@@ -2182,27 +2182,6 @@ RSpec.describe UsersController do
           json = response.parsed_body
           expect(json["success"]).to eq(true)
         end
-
-        it "doesn't use provided username/name if sso_overrides is enabled" do
-          SiteSetting.auth_overrides_username = true
-          SiteSetting.auth_overrides_name = true
-          post "/u.json",
-               params: {
-                 username: "attemptednewname",
-                 name: "Attempt At New Name",
-                 password: "strongpassword",
-                 email: "osama@mail.com",
-               }
-
-          expect(response.status).to eq(200)
-          json = response.parsed_body
-          expect(json["success"]).to eq(true)
-
-          user = User.last
-
-          expect(user.username).to eq("testosama")
-          expect(user.name).to eq("Osama Test")
-        end
       end
 
       context "with no email in the auth payload" do
@@ -2238,6 +2217,66 @@ RSpec.describe UsersController do
           json = response.parsed_body
           expect(json["success"]).to eq(true)
         end
+      end
+    end
+
+    context "when external signup overrides profile fields" do
+      include OmniauthHelpers
+
+      before do
+        SiteSetting.auth_overrides_username = true
+        SiteSetting.auth_overrides_name = true
+        enable_auth_provider(:google_oauth2)
+        OmniAuth.config.test_mode = true
+      end
+
+      after { reset_omniauth_config(:google_oauth2) }
+
+      shared_examples "provider profile overrides" do |email, verified|
+        it "uses the provider profile and only activates verified email" do
+          mock_google_auth(email: email, name: "Provider 猫", verified: verified)
+          OmniAuth.config.mock_auth[:google_oauth2].info.nickname = "providerusername"
+          get "/auth/google_oauth2/callback"
+
+          post_user(username: "visitorusername", name: "Visitor name")
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body).to include("success" => true, "active" => verified)
+          expect(User.find_by_email(post_user_params[:email])).to have_attributes(
+            username: "providerusername",
+            name: "Provider 猫",
+          )
+        end
+      end
+
+      context "with unverified email" do
+        before { Fabricate(:staged, email: post_user_params[:email]) }
+
+        include_examples "provider profile overrides", "provider@example.com", false
+      end
+
+      context "with missing email" do
+        include_examples "provider profile overrides", nil, false
+      end
+
+      context "with verified email" do
+        include_examples "provider profile overrides", "foobar@example.com", true
+      end
+
+      it "does not rename a staged user when the verified provider email does not match" do
+        staged_user = Fabricate(:staged, email: post_user_params[:email])
+        original_profile = staged_user.attributes.slice("username", "name")
+        mock_google_auth(email: "provider@example.com", name: "Provider 猫")
+        OmniAuth.config.mock_auth[:google_oauth2].info.nickname = "providerusername"
+        get "/auth/google_oauth2/callback"
+
+        post_user(username: "visitorusername", name: "Visitor name")
+
+        expect(response.parsed_body).to include(
+          "success" => false,
+          "message" => I18n.t("login.incorrect_username_email_or_password"),
+        )
+        expect(staged_user.reload.attributes.slice("username", "name")).to eq(original_profile)
       end
     end
 
