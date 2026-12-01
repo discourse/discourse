@@ -1,0 +1,67 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ar:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "الفئة"
+            include_topic_from_subcategories:
+              label: "تضمين موضوعات من الفئات الفرعية"
+      site_settings:
+        categories:
+          doc_categories: "فئات المستندات"
+  js:
+    doc_categories:
+      simple_mode:
+        show_comments:
+          zero: "لا توجد تعليقات لعرضها"
+          one: "عرض تعليق واحد (%{count})"
+          two: "عرض تعليقين (%{count})"
+          few: "عرض %{count} تعليقات"
+          many: "عرض %{count} تعليقًا"
+          other: "عرض %{count} تعليق"
+        hide_comments: "إخفاء التعليقات"
+        updated: "تاريخ التحديث"
+      category_settings:
+        title: "وضع المستندات"
+        index_topic:
+          label: "موضوع الفهرس"
+          errors:
+            topic_not_found: "لم يتم العثور على الموضوع! لن يتم عرض الفهرس"
+        sidebar_structure_editor:
+          stay: "البقاء"
+          mode_none: "متوقفة"
+          mode_direct: "المحرِّر"
+          section_title_placeholder: "عنوان القسم"
+          remove_link: "إزالة الرابط"
+          include_subcategories: "تضمين الفئات الفرعية"
+          edit_link: "تعديل الرابط"
+          all_topics_section: "كل الموضوعات"
+          save: "حفظ"
+          batch_select_all: "تحديد الكل"
+          batch_delete: "احذف المحدّد"
+          unindexed_topics:
+            numbered_section: "‏%{title} ‏(%{count})"
+            search_field: "البحث"
+            search_placeholder: "التصفية حسب العنوان"
+            selected:
+              zero: "المحدَّدة: %{count}"
+              one: "المحدَّدة: %{count}"
+              two: "المحدَّدة: %{count}"
+              few: "المحدَّدة: %{count}"
+              many: "المحدَّدة: %{count}"
+              other: "المحدَّدة: %{count}"
+            retry: "إعادة المحاولة"
+            undo: "تراجع"
+            dismiss: "تجاهل"
+      sidebar:
+        filter:
+          no_results:
+            description: 'لم نتمكن من العثور على أي شيء يطابق ''%{filter}''.<br><br>هل تريد إجراء <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">بحث في هذه الفئة</a> أو <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">بحث على مستوى الموقع</a> بدلًا من ذلك؟'

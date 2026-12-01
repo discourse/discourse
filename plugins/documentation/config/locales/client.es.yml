@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+es:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categoría"
+            include_topic_from_subcategories:
+              label: "Incluir temas de subcategorías"
+      site_settings:
+        categories:
+          doc_categories: "Categorías de documentación"
+  js:
+    doc_categories:
+      simple_mode:
+        updated: "Actualizada"
+      category_settings:
+        title: "Modo de documentación"
+        index_topic:
+          label: "Tema del índice"
+          errors:
+            topic_not_found: "Tema no encontrado. No se mostrará el índice."
+        sidebar_structure_editor:
+          stay: "Permanecer"
+          mode_none: "Desactivado"
+          mode_direct: "Editor"
+          section_title_placeholder: "Título de la sección"
+          remove_link: "Eliminar enlace"
+          edit_link: "Editar enlace"
+          all_topics_section: "Todos los temas"
+          save: "Guardar"
+          batch_select_all: "Seleccionar todo"
+          batch_delete: "Eliminar selección"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Buscar"
+            search_placeholder: "Filtrar por título"
+            selected:
+              one: "%{count} seleccionados"
+              other: "%{count} seleccionados"
+            retry: "Reintentar"
+            undo: "Deshacer"
+            dismiss: "Descartar"
+      sidebar:
+        filter:
+          no_results:
+            description: 'No hemos podido encontrar nada que coincida con «%{filter}».<br><br>¿Quieres realizar una <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">búsqueda en esta categoría</a> o una <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">búsqueda en todo el sitio</a>?'

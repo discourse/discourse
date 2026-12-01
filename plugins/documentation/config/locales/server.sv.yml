@@ -1,0 +1,57 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sv:
+  category_types:
+    documentation:
+      name: "Dokumentation"
+      description: "Ordna dokumentationsämnen med sidofältsredigeraren."
+  reports:
+    doc_categories_missing_topics:
+      title: "Docs - Ämnen som saknas i sidofältet"
+      description: "Lista ämnen från dokumentationskategorierna som saknas i sidofältet"
+      labels:
+        index_category: "Indexkategori"
+        topic: "Ämne"
+    doc_categories_extraneous_items:
+      title: "Docs - Överflödiga poster"
+      description: "Lista indexposter i dokumentationskategorierna som inte motsvarar något ämne i kategorin"
+      labels:
+        index_category: "Indexkategori"
+        item: "Post"
+        reason: "Orsak"
+  doc_categories:
+    errors:
+      private_topic: "Ämnen från andra privata kategorier kan inte tas med i sidofältsstrukturen."
+      only_one_auto_index_section: "Det får bara finnas ett automatiskt indexavsnitt per index."
+      index_topic_managed: "Det här indexet styrs av ett ämne. Koppla bort indexämnet innan du redigerar indexet direkt."
+      section_depth_limit: "Avsnitt kan nästlas i högst %{max} nivåer."
+      too_many_sections: "För många avsnitt. Högsta tillåtna antal är %{max}."
+      too_many_links: "För många länkar i ett avsnitt. Högsta tillåtna antal är %{max}."
+      invalid_sections: "Avsnitten måste anges i en lista."
+      index_admin_required: "Endast webbplatsadministratörer får redigera dokumentationsindexet."
+      index_editor_unavailable: "Redigeraren för dokumentationsindexet är inte tillgänglig för den här kategorin."
+      index_section_not_found: "Avsnittet hittades inte i dokumentationsindexet."
+      index_section_title_required: "Endast det första avsnittet på översta nivån får sakna rubrik, och det får inte innehålla underavsnitt."
+      index_topic_unavailable: "Det gick inte att hitta ämnet eller så går det inte att länka till det."
+      index_topic_link_not_found: "Det angivna avsnittet länkar inte till det här ämnet."
+      invalid_section_move: "Ett avsnitt kan inte flyttas i förhållande till sig självt eller in i något av sina underavsnitt."
+      auto_index_section_must_be_at_root: "Det automatiska indexavsnittet måste ligga på översta nivån."
+      auto_index_section_cannot_have_subsections: "Det automatiska indexavsnittet kan inte ha underavsnitt."
+      index_patch_conflict: "Dokumentationsindexet ändrades medan det redigerades. Läs in det igen innan du försöker igen."
+      index_patch_failed: "Det gick inte att uppdatera dokumentationsindexet."
+      unindexed_topics_unavailable: "Det gick inte att lista ämnen som saknas i sidofältet."
+  site_settings:
+    doc_categories_enabled: "Aktivera insticksmodulen Discourse Doc Categories"
+    doc_categories_simple_mode: "Aktivera enkelt läge för dokumentationskategorier. Det förenklar ämneslistorna och döljer svar bakom en knapp på ämnessidor."
+    doc_categories_index_editor: "Aktivera den visuella indexredigeraren för dokumentationskategorier. Då kan du bygga sidofältsindex direkt i stället för att använda ett ämne."
+    doc_categories_docs_legacy_enabled: "Aktivera omdirigeringar från äldre URL:er för insticksmodulen Docs. Den här inställningen gäller inte om insticksmodulen Docs är installerad och aktiverad"
+    doc_categories_homepage: "När `doc_categories_docs_legacy_enabled` är aktiverat omdirigeras den gamla startsidan för Docs till den här adressen."
+  mcp_tools:
+    index_page_structured: "Resultatsidan från dokumentationsindexet finns i det strukturerade resultatet."
+    errors:
+      category_not_found: "Kategorin hittades inte eller så saknar du behörighet att visa den."
+      index_entry_too_large: "En post i dokumentationsindexet är för stor för att skickas."

@@ -1,0 +1,28 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+da:
+  js:
+    doc_categories:
+      simple_mode:
+        updated: "Opdateret"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Bliv"
+          mode_none: "Deaktiveret"
+          mode_direct: "Redaktør"
+          section_title_placeholder: "Sektionens titel"
+          edit_link: "Rediger link"
+          all_topics_section: "Alle emner"
+          save: "Gem"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Søg"
+            selected:
+              one: "%{count} valgt"
+              other: "%{count} valgt"
+            undo: "Fortryd"
+            dismiss: "Afvis alle"

@@ -1,0 +1,58 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+nl:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categorie"
+            include_topic_from_subcategories:
+              label: "Topics uit subcategorieën opnemen"
+      site_settings:
+        categories:
+          doc_categories: "Documentatiecategorieën"
+  js:
+    doc_categories:
+      simple_mode:
+        show_comments:
+          one: "%{count} reactie weergeven"
+          other: "%{count} reacties weergeven"
+        hide_comments: "Reacties verbergen"
+        updated: "Bijgewerkt"
+      category_settings:
+        title: "Documentatiemodus"
+        index_topic:
+          label: "Indextopic"
+          errors:
+            topic_not_found: "Topic niet gevonden! De index wordt niet weergegeven."
+        sidebar_structure_editor:
+          stay: "Blijven"
+          mode_none: "Uitgeschakeld"
+          mode_direct: "Bewerker"
+          section_title_placeholder: "Sectietitel"
+          remove_link: "Link verwijderen"
+          edit_link: "Link bewerken"
+          all_topics_section: "Alle topics"
+          save: "Opslaan"
+          batch_select_all: "Selecteer alles"
+          batch_delete: "Geselecteerde verwijderen"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Zoeken"
+            search_placeholder: "Filteren op titel"
+            selected:
+              one: "%{count} geselecteerd"
+              other: "%{count} geselecteerd"
+            retry: "Opnieuw proberen"
+            undo: "Ongedaan maken"
+            dismiss: "Sluiten"
+      sidebar:
+        filter:
+          no_results:
+            description: 'We kunnen niets vinden dat overeenkomt met ''%{filter}''.<br><br>Wil je in plaats daarvan een <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">zoekopdracht op deze categorie</a> of een <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">sitebrede zoekopdracht</a> uitvoeren?'

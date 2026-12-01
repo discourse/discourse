@@ -1,0 +1,49 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+he:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "קטגוריה"
+            include_topic_from_subcategories:
+              label: "לכלול נושאים מתת־קטגוריות"
+      site_settings:
+        categories:
+          doc_categories: "קטגוריות תיעוד"
+  js:
+    doc_categories:
+      simple_mode:
+        show_comments:
+          one: "הצגת תגובה"
+          two: "הצגת שתי תגובות"
+          other: "הצגת %{count} תגובות"
+        hide_comments: "הסתרת תגובות"
+        updated: "עודכן"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "להישאר"
+          mode_none: "כבוי"
+          mode_direct: "עורכים"
+          section_title_placeholder: "כותרת מקטע"
+          remove_link: "הסרת קישור"
+          edit_link: "עריכת קישור"
+          all_topics_section: "כל הנושאים"
+          save: "שמירה"
+          batch_select_all: "בחירה בהכול"
+          batch_delete: "מחיקת הנבחרים"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "חיפוש"
+            selected:
+              one: "%{count} נבחרו"
+              two: "%{count} נבחרו"
+              other: "%{count} נבחרו"
+            undo: "לבטל פעולה"
+            dismiss: "דחה"

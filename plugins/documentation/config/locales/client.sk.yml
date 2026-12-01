@@ -1,0 +1,32 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sk:
+  js:
+    doc_categories:
+      simple_mode:
+        updated: "Aktualizované"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Ponechať"
+          mode_none: "Vypnuté"
+          mode_direct: "Editor"
+          section_title_placeholder: "Názov sekcie"
+          remove_link: "Odstrániť odkaz"
+          edit_link: "Upraviť odkaz"
+          all_topics_section: "Všetky témy"
+          save: "Uložiť"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Hľadať"
+            selected:
+              one: "%{count} vybrané"
+              few: "%{count} vybrané"
+              many: "%{count} vybrané"
+              other: "%{count} vybrané"
+            retry: "Skúsiť znova"
+            undo: "Späť"
+            dismiss: "Zahodiť"

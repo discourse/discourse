@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+pt_BR:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Categoria"
+            include_topic_from_subcategories:
+              label: "Incluir tópicos de subcategorias"
+      site_settings:
+        categories:
+          doc_categories: "Categorias de documentação"
+  js:
+    doc_categories:
+      simple_mode:
+        updated: "Atualizado(a)"
+      category_settings:
+        title: "Modo de documentação"
+        index_topic:
+          label: "Tópico do índice"
+          errors:
+            topic_not_found: "Tópico não encontrado! O índice não será exibido"
+        sidebar_structure_editor:
+          stay: "Permanecer"
+          mode_none: "Desativados"
+          mode_direct: "Editor(a)"
+          section_title_placeholder: "Título da seção"
+          remove_link: "Remover link"
+          edit_link: "Editar link"
+          all_topics_section: "Todos os tópicos"
+          save: "Salvar"
+          batch_select_all: "Selecionar tudo"
+          batch_delete: "Excluir selecionados"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Pesquisar"
+            search_placeholder: "Filtrar pelo título"
+            selected:
+              one: "Selecionou %{count}"
+              other: "Selecionou %{count}"
+            retry: "Tentar novamente"
+            undo: "Desfazer"
+            dismiss: "Descartar"
+      sidebar:
+        filter:
+          no_results:
+            description: 'Não encontramos nada que corresponda a ''%{filter}''.<br><br>Deseja realizar uma <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">pesquisa nesta categoria</a> ou uma <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">pesquisa em todo o site</a>?'

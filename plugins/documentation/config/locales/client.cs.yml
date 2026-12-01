@@ -1,0 +1,56 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+cs:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategorie"
+            include_topic_from_subcategories:
+              label: "Zahrnout témata v podkategoriích"
+      site_settings:
+        categories:
+          doc_categories: "Dokumentované kategorie"
+  js:
+    doc_categories:
+      simple_mode:
+        updated: "Aktualizováno"
+      category_settings:
+        title: "Dokumentace"
+        index_topic:
+          label: "Téma s obsahem"
+          errors:
+            topic_not_found: "Téma nebylo nalezeno! Obsah se nezobrazí."
+        sidebar_structure_editor:
+          stay: "Stay"
+          mode_none: "Vypnuto"
+          mode_direct: "Uživatel"
+          section_title_placeholder: "Název sekce"
+          remove_link: "Odebrat odkaz"
+          edit_link: "Upravit odkaz"
+          all_topics_section: "Všechna témata"
+          save: "Uložit"
+          batch_select_all: "Vybrat vše"
+          batch_delete: "Smazat vybrané"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Vyhledávání"
+            search_placeholder: "Filtrovat podle názvu"
+            selected:
+              one: "%{count} vybraná"
+              few: "%{count} vybraná"
+              many: "%{count} vybrané"
+              other: "%{count} vybraná"
+            retry: "Zkuste znovu"
+            undo: "Zpět"
+            dismiss: "Označit jako přečtené"
+      sidebar:
+        filter:
+          no_results:
+            description: 'Nenalezli jsme nic, co by vyhovovalo filtru ‘%{filter}’.<br><br>Chcete <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">prohledat tuto kategorii</a> nebo <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">celý web</a>?'
