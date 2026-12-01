@@ -454,7 +454,13 @@ export default class PeerManager {
     }
 
     pc.ontrack = (event) => {
-      this.#onTrack(roomId, remoteUserId, event.track, event.streams);
+      this.#onTrack(
+        roomId,
+        remoteUserId,
+        event.track,
+        event.streams,
+        event.receiver
+      );
     };
 
     pc.onicecandidate = (event) => {
