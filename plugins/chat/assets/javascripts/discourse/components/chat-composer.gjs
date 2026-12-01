@@ -117,6 +117,12 @@ export default class ChatComposer extends Component {
     return this.siteSettings.enable_composer_picker_and_rich_chat;
   }
 
+  // mobile keeps its buttons beside the input box until the formatting rows,
+  // which need them inside it, are available
+  get buttonsBesideInput() {
+    return this.site.mobileView && !this.canUseRichEditor;
+  }
+
   get useRichEditor() {
     return this.canUseRichEditor && !!this.currentUser?.useRichEditor;
   }
@@ -785,7 +791,12 @@ export default class ChatComposer extends Component {
     {{! eslint-disable ember/template-no-pointer-down-event-binding }}
     {{! eslint-disable ember/template-no-invalid-interactive }}
 
-    <div class="chat-composer__wrapper">
+    <div
+      class={{dConcatClass
+        "chat-composer__wrapper"
+        (if this.buttonsBesideInput "--buttons-beside-input")
+      }}
+    >
       {{#if this.shouldRenderMessageDetails}}
         <ChatComposerMessageDetails
           @cancelAction={{this.resetDraft}}
@@ -811,6 +822,13 @@ export default class ChatComposer extends Component {
         {{willDestroy this.cancelPersistDraft}}
       >
         <div class="chat-composer__outer-container">
+          {{#if this.buttonsBesideInput}}
+            <ChatComposerDropdown
+              @buttons={{this.dropdownButtons}}
+              @isDisabled={{this.disabled}}
+            />
+          {{/if}}
+
           <div class="chat-composer__inner-container">
             {{#if
               (and
@@ -836,10 +854,12 @@ export default class ChatComposer extends Component {
             {{/if}}
 
             <div class="chat-composer__input-row">
-              <ChatComposerDropdown
-                @buttons={{this.dropdownButtons}}
-                @isDisabled={{this.disabled}}
-              />
+              {{#unless this.buttonsBesideInput}}
+                <ChatComposerDropdown
+                  @buttons={{this.dropdownButtons}}
+                  @isDisabled={{this.disabled}}
+                />
+              {{/unless}}
 
               <div
                 class="chat-composer__input-container"
@@ -899,19 +919,35 @@ export default class ChatComposer extends Component {
                 @outletArgs={{lazyHash composer=this channel=@channel}}
               />
 
-              <DButton
-                class="-send"
-                disabled={{or this.disabled (not this.sendEnabled)}}
-                tabindex={{if this.sendEnabled 0 -1}}
-                title={{i18n "chat.composer.send"}}
-                @icon="paper-plane"
-                {{on "click" this.onSend}}
-                {{on "mousedown" this.trapMouseDown}}
-                {{on "focus" (fn this.computeIsFocused true)}}
-                {{on "blur" (fn this.computeIsFocused false)}}
-              />
+              {{#unless this.buttonsBesideInput}}
+                <DButton
+                  class="-send"
+                  disabled={{or this.disabled (not this.sendEnabled)}}
+                  tabindex={{if this.sendEnabled 0 -1}}
+                  title={{i18n "chat.composer.send"}}
+                  @icon="paper-plane"
+                  {{on "click" this.onSend}}
+                  {{on "mousedown" this.trapMouseDown}}
+                  {{on "focus" (fn this.computeIsFocused true)}}
+                  {{on "blur" (fn this.computeIsFocused false)}}
+                />
+              {{/unless}}
             </div>
           </div>
+
+          {{#if this.buttonsBesideInput}}
+            <DButton
+              class="-send"
+              disabled={{or this.disabled (not this.sendEnabled)}}
+              tabindex={{if this.sendEnabled 0 -1}}
+              title={{i18n "chat.composer.send"}}
+              @icon="paper-plane"
+              {{on "click" this.onSend}}
+              {{on "mousedown" this.trapMouseDown}}
+              {{on "focus" (fn this.computeIsFocused true)}}
+              {{on "blur" (fn this.computeIsFocused false)}}
+            />
+          {{/if}}
         </div>
 
         {{#if this.showBroadcastOption}}
