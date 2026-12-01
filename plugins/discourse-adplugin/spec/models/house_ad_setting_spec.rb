@@ -100,35 +100,28 @@ describe AdPlugin::HouseAdSetting do
 
     before { AdPlugin::HouseAdSetting.update("topic_list_top", "logged-in-ad|anon-ad") }
 
-    it "publishes different payloads to different channels for anons and logged in users" do
+    it "pushes the anonymous set and pings members without naming their creatives" do
       messages = MessageBus.track_publish { AdPlugin::HouseAdSetting.publish_settings }
-      expect(messages.size).to eq(2)
 
-      anon_message = messages.find { |m| m.channel == "/site/house-creatives/anonymous" }
-      logged_in_message = messages.find { |m| m.channel == "/site/house-creatives/logged-in" }
+      anonymous = messages.find { |m| m.channel == AdPlugin::HouseAdSetting::ANONYMOUS_CHANNEL }
+      changed = messages.find { |m| m.channel == AdPlugin::HouseAdSetting::CHANGED_CHANNEL }
 
-      expect(anon_message.data[:creatives]).to match(
-        "anon-ad" => {
-          html: '<div id="anon-banner" style="color: red" data-campaign="spring">anon ad</div>',
-          category_ids: [],
-          id: a_kind_of(Integer),
-          routes: [],
-        },
-      )
-      expect(anon_message.group_ids).to eq(nil)
-      expect(anon_message.user_ids).to eq(nil)
+      expect(anonymous.data[:creatives].keys).to contain_exactly("anon-ad")
+      expect(anonymous.group_ids).to eq(nil)
 
-      expect(logged_in_message.data[:creatives]).to match(
-        "logged-in-ad" => {
-          html:
-            '<section id="logged-in-banner" data-track="true"><a href="https://example.com" target="_blank" rel="noopener">logged-in ad</a></section>',
-          category_ids: [],
-          id: a_kind_of(Integer),
-          routes: [],
-        },
-      )
-      expect(logged_in_message.group_ids).to eq([Group::AUTO_GROUPS[:trust_level_0]])
-      expect(logged_in_message.user_ids).to eq(nil)
+      expect(changed.data).to eq(refresh: true)
+      expect(changed.group_ids).to eq([Group::AUTO_GROUPS[:trust_level_0]])
+
+      # The member channel used to carry every logged in creative, restricted or not.
+      expect(messages.map { |m| m.data.to_json }.join).not_to include("logged-in-banner")
+    end
+
+    it "serves the anonymous set to a nil or anonymous scope" do
+      anon_payload = AdPlugin::HouseAdSetting.settings_and_ads(nil)
+      anonymous_guardian_payload = AdPlugin::HouseAdSetting.settings_and_ads(Guardian.new(nil))
+
+      expect(anon_payload).to eq(anonymous_guardian_payload)
+      expect(anon_payload[:creatives].keys).to contain_exactly("anon-ad")
     end
   end
 end

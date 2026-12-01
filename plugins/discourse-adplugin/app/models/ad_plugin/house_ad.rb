@@ -40,19 +40,19 @@ module AdPlugin
     scope :for_anons, -> { where(visible_to_anons: true) }
     scope :for_logged_in, -> { where(visible_to_logged_in_users: true) }
 
-    after_destroy :clear_cache
-    after_save :clear_cache
+    after_commit :clear_cache, on: %i[create update destroy]
 
     def self.all_for_anons
-      for_anons.to_a
+      for_anons.preload(:routes).to_a
     end
 
-    def self.all_for_logged_in_users(scope)
-      query = for_logged_in
-      return query if scope.nil?
+    def self.all_for_logged_in_users(scope, secured_category_ids: nil)
+      raise ArgumentError, "scope is required to filter logged in creatives" if scope.nil?
+
+      secured_category_ids ||= Category.secured(scope).pluck(:id)
 
       query =
-        query
+        for_logged_in
           .left_joins(:groups)
           .where(
             "ad_plugin_house_ads_groups.group_id IN (?) OR ad_plugin_house_ads_groups.group_id = ? OR ad_plugin_house_ads_groups.group_id IS NULL",
@@ -61,17 +61,16 @@ module AdPlugin
           )
           .distinct
 
-      category_ids = Category.secured(scope).pluck(:id)
       query =
         query
           .left_joins(:categories)
           .where(
             "ad_plugin_house_ads_categories.category_id IN (?) OR ad_plugin_house_ads_categories.category_id IS NULL",
-            category_ids,
+            secured_category_ids,
           )
           .distinct
 
-      query.to_a
+      query.preload(:routes).to_a
     end
 
     def route_names

@@ -25,6 +25,7 @@ require_relative "lib/ad_plugin/ad_type"
 after_initialize do
   require_relative "app/controllers/ad_plugin/house_ad_settings_controller"
   require_relative "app/controllers/ad_plugin/house_ads_controller"
+  require_relative "app/controllers/ad_plugin/house_creatives_controller"
   require_relative "app/controllers/ad_plugin/dfp_category_settings_controller"
   require_relative "app/controllers/adstxt_controller"
   require_relative "app/controllers/ad_plugin/ad_impressions_controller"
@@ -51,6 +52,7 @@ after_initialize do
     post "/ad_plugin/ad_impressions/:id" => "ad_plugin/ad_impressions#update"
     patch "/ad_plugin/ad_impressions/:id" => "ad_plugin/ad_impressions#update"
     post "/ad_plugin/ad_impressions" => "ad_plugin/ad_impressions#create"
+    get "/ad_plugin/house_creatives" => "ad_plugin/house_creatives#show"
     get "/ad_plugin/dfp_category_settings" => "ad_plugin/dfp_category_settings#map"
 
     mount AdPlugin::Engine, at: "/admin/plugins/pluginad", constraints: AdminConstraint.new
@@ -81,7 +83,7 @@ after_initialize do
   end
 
   add_to_serializer :site, :house_creatives do
-    AdPlugin::HouseAdSetting.settings_and_ads(for_anons: scope.anonymous?, scope: scope)
+    AdPlugin::HouseAdSetting.settings_and_ads(scope)
   end
 
   add_to_serializer :site, :ad_types do
