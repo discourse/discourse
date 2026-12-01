@@ -184,6 +184,28 @@ describe "Admin AI concepts" do
     expect(page).to have_no_current_path(/filter=/)
   end
 
+  it "links from a concept to /filter and supports multi-concept filtering" do
+    untagged_topic = Fabricate(:topic, title: "General community discussion without concepts")
+    topic_list = PageObjects::Components::TopicList.new
+    topic_query_filter = PageObjects::Components::TopicQueryFilter.new
+
+    visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
+
+    find(".ai-concept-editor__filter-link").click
+
+    expect(page).to have_current_path("/filter?q=concept%3Akubernetes")
+    expect(topic_query_filter).to have_input_text("concept:kubernetes")
+    expect(topic_list).to have_topic(k8s_topic)
+    expect(topic_list).to have_topic(helm_topic)
+    expect(topic_list).to have_no_topic(untagged_topic)
+
+    topic_query_filter.fill_in("concept:kubernetes+helm")
+
+    expect(topic_list).to have_topic(helm_topic)
+    expect(topic_list).to have_no_topic(k8s_topic)
+    expect(topic_list).to have_no_topic(untagged_topic)
+  end
+
   it "explains and starts initial concept seeding from the empty state" do
     InferredConceptTopic.delete_all
     InferredConceptPost.delete_all

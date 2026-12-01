@@ -52,6 +52,7 @@ import { clearDesktopNotificationHandlers } from "discourse/lib/desktop-notifica
 import { visible as isVisible } from "discourse/lib/dom-utils";
 import { clearRegisteredEditCategoryTabs } from "discourse/lib/edit-category-tabs";
 import { resetElementClassLeasesForTesting } from "discourse/lib/element-class-lease";
+import { resetFilterTypeSuggesters } from "discourse/lib/filter-suggestions";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { restoreBaseUri } from "discourse/lib/get-url";
 import { cleanUpHashtagTypeClasses } from "discourse/lib/hashtag-type-registry";
@@ -306,6 +307,7 @@ export function testCleanup(app) {
   resetDragSourcesForTesting();
   resetPointerDragForTesting();
   resetElementClassLeasesForTesting();
+  resetFilterTypeSuggesters();
   clearBacklog();
 }
 

@@ -10,6 +10,7 @@ import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import AiConceptChooser from "discourse/plugins/discourse-ai/discourse/components/ai-concept-chooser";
 import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
@@ -92,6 +93,16 @@ export default class AiConceptEditor extends Component {
     }
 
     return null;
+  }
+
+  get filterQuery() {
+    if (this.concept.status === "retired" || this.topicsTotal <= 0) {
+      return null;
+    }
+
+    const token =
+      this.concept.slug?.trim() || this.#quoteFilterTerm(this.concept.name);
+    return `concept:${token}`;
   }
 
   @cached
@@ -204,6 +215,15 @@ export default class AiConceptEditor extends Component {
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
+  }
+
+  #quoteFilterTerm(value) {
+    const trimmed = String(value || "").trim();
+    if (!/[\s,+'"()]/.test(trimmed)) {
+      return trimmed;
+    }
+
+    return trimmed.includes('"') ? `'${trimmed}'` : `"${trimmed}"`;
   }
 
   <template>
@@ -437,6 +457,18 @@ export default class AiConceptEditor extends Component {
           @translatedDescription={{this.topicsSummary}}
           @translatedHeading={{this.taggedTopicsHeading}}
         >
+          <:headerAction>
+            {{#if this.filterQuery}}
+              <LinkTo
+                class="btn btn-default btn-small ai-concept-editor__filter-link"
+                @query={{hash q=this.filterQuery}}
+                @route="discovery.filter"
+              >
+                {{dIcon "filter"}}
+                <span>{{i18n "discourse_ai.concepts.view_in_filter"}}</span>
+              </LinkTo>
+            {{/if}}
+          </:headerAction>
           <:content>
             {{#if @model.topics.length}}
               <table class="d-table ai-concept-editor__topics-table">
