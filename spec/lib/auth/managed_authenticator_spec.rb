@@ -211,6 +211,32 @@ RSpec.describe Auth::ManagedAuthenticator do
         expect(result.email).to eq(hash.info.email)
         expect(result.name).to eq(nil)
       end
+
+      it "ignores the name when it differs from the email address only by case" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { name: "Awesome@Example.com" }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "ignores the name when the email address is supplied only as first_name" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { first_name: hash.info.email }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "ignores the name when it has surrounding whitespace" do
+        result =
+          authenticator.after_authenticate(hash.deep_merge(info: { name: "  #{hash.info.email} " }))
+        expect(result.email).to eq(hash.info.email)
+        expect(result.name).to eq(nil)
+      end
+
+      it "keeps a name that is not the email address" do
+        result = authenticator.after_authenticate(hash)
+        expect(result.name).to eq("Best Display Name")
+      end
     end
 
     describe "avatar on update" do
