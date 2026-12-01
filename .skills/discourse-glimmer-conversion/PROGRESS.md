@@ -200,11 +200,13 @@
 - [#47049](https://github.com/discourse/discourse/pull/47049) ☑️
   - composer-messages
   - topic-timer-info
-- [#47050](https://github.com/discourse/discourse/pull/47050)
+- [#47050](https://github.com/discourse/discourse/pull/47050) ☑️
   - topic-progress
-- [#47051](https://github.com/discourse/discourse/pull/47051)
+- [#47051](https://github.com/discourse/discourse/pull/47051) ☑️
   - tag-groups-form
-- [#47053](https://github.com/discourse/discourse/pull/47053)
+- [#47053](https://github.com/discourse/discourse/pull/47053) ☑️
   - ui-kit/d-save-controls
-- [#47066](https://github.com/discourse/discourse/pull/47066)
+- [#47066](https://github.com/discourse/discourse/pull/47066) ☑️
   - group-manage-save-button
+- [#47101](https://github.com/discourse/discourse/pull/47101) (removed as unused)
+  - admin/silence-details
