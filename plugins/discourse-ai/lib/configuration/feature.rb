@@ -80,6 +80,11 @@ module DiscourseAi
               "inferred_concepts_match_agent",
               DiscourseAi::Configuration::Module::INFERENCE_ID,
               DiscourseAi::Configuration::Module::INFERENCE,
+              metadata_lookup: -> do
+                decision_model_metadata(
+                  DiscourseAi::InferredConcepts::DecisionMatcher.decision_model,
+                )
+              end,
             ),
             new(
               "deduplicate_concepts",
