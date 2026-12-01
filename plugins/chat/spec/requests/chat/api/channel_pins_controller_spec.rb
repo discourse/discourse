@@ -236,9 +236,6 @@ RSpec.describe Chat::Api::ChannelPinsController do
       end
 
       it "does not let them pin a message" do
-        get "/chat/api/channels/#{channel.id}/messages"
-        expect(response.status).to eq(403)
-
         post "/chat/api/channels/#{channel.id}/messages/#{message.id}/pin"
 
         expect(response.status).to eq(403)

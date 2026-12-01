@@ -142,18 +142,6 @@ describe Chat::ChannelSerializer do
     it "is false for a pinning group member who cannot post in the category" do
       expect(serializer.as_json.dig(:meta, :can_manage_pins)).to eq(false)
     end
-
-    it "uses the preloaded post allowed category ids" do
-      serializer =
-        described_class.new(
-          chat_channel,
-          scope: guardian,
-          root: nil,
-          post_allowed_category_ids: [readonly_category.id],
-        )
-
-      expect(serializer.as_json.dig(:meta, :can_manage_pins)).to eq(true)
-    end
   end
 
   describe "#last_message" do

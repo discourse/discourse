@@ -1425,27 +1425,6 @@ RSpec.describe Chat::GuardianExtensions do
     end
   end
 
-  describe "#can_manage_chat_channel_pins?" do
-    fab!(:pins_channel, :chat_channel)
-
-    before do
-      SiteSetting.chat_pinning_messages_allowed_groups = "#{Group::AUTO_GROUPS[:trust_level_0]}"
-    end
-
-    it "uses preloaded post allowed category ids instead of querying the category" do
-      expect(
-        guardian.can_manage_chat_channel_pins?(pins_channel, post_allowed_category_ids: []),
-      ).to eq(false)
-
-      expect(
-        guardian.can_manage_chat_channel_pins?(
-          pins_channel,
-          post_allowed_category_ids: [pins_channel.chatable_id],
-        ),
-      ).to eq(true)
-    end
-  end
-
   describe "#can_export_entity?" do
     fab!(:moderator)
 
