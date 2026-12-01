@@ -82,7 +82,7 @@ module Auth
       login_code
     end
 
-    def self.verify_email_code!(request, user, submitted_code)
+    def self.verify_email_code!(request, user, submitted_code, mark_confirmed: true)
       token = browser_token(request, user)
       return false if !token
 
@@ -114,6 +114,8 @@ module Auth
       end
 
       request.server_session.delete(EMAIL_CODE_SESSION_KEY)
+      return true unless mark_confirmed
+
       mark_confirmed!(request, user, local: true)
     end
 
