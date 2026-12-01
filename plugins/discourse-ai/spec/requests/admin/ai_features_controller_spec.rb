@@ -51,6 +51,7 @@ RSpec.describe DiscourseAi::Admin::AiFeaturesController do
         "can_enable" => true,
       )
       expect(features["topic_summaries"]["enabled_setting"]).to be_nil
+      expect(features["chat_summaries"]["enabled_setting"]).to be_nil
       expect(modules["search"]["enabled_setting"]).to be_nil
     end
 

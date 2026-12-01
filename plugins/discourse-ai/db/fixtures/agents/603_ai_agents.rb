@@ -8,7 +8,11 @@ ai_agents_is_view =
   ).present?
 return if ai_agents_is_view
 
-summarization_agents = [DiscourseAi::Agents::Summarizer, DiscourseAi::Agents::ShortSummarizer]
+summarization_agents = [
+  DiscourseAi::Agents::Summarizer,
+  DiscourseAi::Agents::ShortSummarizer,
+  DiscourseAi::Agents::ChatSummarizer,
+]
 external_agent_ids =
   DiscourseAi::Agents::Agent.system_agents.filter_map do |klass, id|
     id unless DiscourseAi::Agents::Agent.send(:builtin_system_agents).key?(klass)
@@ -45,13 +49,20 @@ DiscourseAi::Agents::Agent.system_agents.each do |agent_class, id|
       # Copy group permissions from site settings.
       default_groups = [Group::AUTO_GROUPS[:staff], Group::AUTO_GROUPS[:trust_level_1]]
 
-      setting_name = "ai_custom_summarization_allowed_groups"
-      if agent_class == DiscourseAi::Agents::ShortSummarizer
-        setting_name = "ai_summary_gists_allowed_groups"
-        default_groups = [Group::AUTO_GROUPS[:everyone]]
-      end
+      if agent_class == DiscourseAi::Agents::ChatSummarizer
+        summarizer_agent = AiAgent.find_by(id: SiteSetting.ai_summarization_agent)
+        agent.allowed_group_ids =
+          summarizer_agent&.allowed_group_ids.presence ||
+            from_setting("ai_custom_summarization_allowed_groups") || default_groups
+      else
+        setting_name = "ai_custom_summarization_allowed_groups"
+        if agent_class == DiscourseAi::Agents::ShortSummarizer
+          setting_name = "ai_summary_gists_allowed_groups"
+          default_groups = [Group::AUTO_GROUPS[:everyone]]
+        end
 
-      agent.allowed_group_ids = from_setting(setting_name) || default_groups
+        agent.allowed_group_ids = from_setting(setting_name) || default_groups
+      end
     elsif agent_class == DiscourseAi::Agents::CustomPrompt
       setting_name = "ai_helper_custom_prompts_allowed_groups"
       default_groups = [Group::AUTO_GROUPS[:staff]]
