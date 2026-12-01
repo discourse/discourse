@@ -43,6 +43,8 @@ export default class UpcomingEventsCalendar extends Component {
 
   @tracked hasPersonalEvents = knownPersonalEvents(this.currentUser);
 
+  #calendar;
+
   constructor() {
     super(...arguments);
     this.#checkPersonalEvents();
@@ -87,6 +89,21 @@ export default class UpcomingEventsCalendar extends Component {
         text: i18n(label),
         click: () =>
           this.router.replaceWith(route, ...this.calendarRouteModels),
+      };
+    }
+    if (!this.isAgenda && this.args.updateRouteOnDatesChange !== false) {
+      buttons.listYear = {
+        text: i18n("discourse_events.toolbar_button.year"),
+        click: () => {
+          const date = this.#calendar.formatIso(this.#calendar.getDate(), true);
+          this.router.replaceWith(
+            this.router.currentRouteName,
+            "year",
+            moment(date).year(),
+            1,
+            1
+          );
+        },
       };
     }
     return buttons;
@@ -190,6 +207,7 @@ export default class UpcomingEventsCalendar extends Component {
 
   @action
   async onDatesChange(info) {
+    this.#calendar = info.view.calendar;
     if (!this.viewsInFooter) {
       this.applyCustomButtonsState(info.view.calendar.el);
     }
