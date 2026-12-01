@@ -99,7 +99,8 @@ export function chatComposerButtons(composer, position, context) {
           button,
           "translatedAriaLabel"
         );
-        result.ariaLabel = translatedAriaLabel || result.label;
+        result.ariaLabel =
+          translatedAriaLabel || (label ? i18n(label) : result.label);
       }
 
       const title = computeButton(composer, button, "title");
