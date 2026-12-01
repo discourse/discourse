@@ -2181,6 +2181,11 @@ en:
       messages:
         all: "all inboxes"
         inbox: "Inbox"
+        inboxes: "Inboxes"
+        has_new_or_unread: "has new or unread messages"
+        new_or_unread_count:
+          one: "%{count} new or unread message"
+          other: "%{count} new or unread messages"
         personal: "Personal"
         latest: "Latest"
         sent: "Sent"

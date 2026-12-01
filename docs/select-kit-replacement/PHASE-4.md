@@ -85,7 +85,14 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
       captions. The wizard's fonts are keyed by `key` and listed popular first, so the recipe gained
       `@valueField` and `@sortByName`. The panel renders outside the wizard, so `DSelect` gained
       `@contentClass` to give it the wizard's colors and stacking.
-    - ☐ Messages inbox (`components/user-nav/messages-dropdown.gjs`). Its rows navigate.
+    - ☑ Messages inbox (`components/user-nav/messages-dropdown.gjs`). A static `DSelect` that
+      can't be emptied, named "Inboxes", with a check on the current inbox. A pick opens that
+      inbox. New and unread messages show as a dot, or as a count when the user shows counts,
+      and screen readers hear them in words. Rows added through the plugin API are listed. It
+      keeps its identifier, so `.messages-dropdown-trigger` and `-content` still match; the old
+      rows' `.dropdown-menu__item .btn` classes are gone. Outside repositories style only
+      select-kit's `.user-nav-messages-dropdown`, which main's `DMenu` already dropped (`rg -uu`,
+      checked 2026-12-01).
     - ☐ Mobile navigation dropdown (`components/navigation-bar.gjs`). Its rows navigate, and
       the `extra-nav-item` outlet renders after them.
     - ☑ Filter controls sort (`ui-kit/d-filter-controls.gts`). A static `DSelect` named "Sort by",
