@@ -3,6 +3,17 @@
 RSpec.describe AppearanceChange::InstallTheme do
   describe described_class::Contract, type: :model do
     it { is_expected.to validate_presence_of(:remote_url) }
+    it { is_expected.to validate_inclusion_of(:core_theme).in_array(%w[foundation horizon]) }
+
+    it "takes a popular theme or a core theme, not both" do
+      contract =
+        described_class.new(
+          remote_url: "https://github.com/discourse/graceful",
+          core_theme: "horizon",
+        )
+
+      expect(contract).not_to be_valid
+    end
   end
 
   describe ".call" do
@@ -66,9 +77,96 @@ RSpec.describe AppearanceChange::InstallTheme do
     end
 
     context "when the site already has the theme" do
-      before { RemoteTheme.create!(remote_url: "#{remote_url.upcase}.git") }
+      fab!(:existing_theme) do
+        Fabricate(
+          :theme,
+          name: "Mint Theme",
+          color_scheme: light_palette,
+          remote_theme:
+            RemoteTheme.create!(
+              remote_url: "https://GitHub.com/discourse/discourse-mint-theme.git",
+            ),
+        )
+      end
 
-      it { is_expected.to fail_a_policy(:not_installed) }
+      it { is_expected.to run_successfully }
+
+      it "saves it as it is, without installing it again" do
+        expect(result[:appearance_change]).to have_attributes(
+          kind: "existing_theme",
+          name: "Mint Theme",
+          theme: existing_theme,
+          light_color_scheme: light_palette,
+          dark_color_scheme: nil,
+          activated_at: nil,
+        )
+        expect(RemoteTheme).not_to have_received(:import_theme)
+      end
+
+      it "reuses a change already saved for it that isn't live" do
+        first = described_class.call(params:, **dependencies)[:appearance_change]
+        first.update_columns(created_at: 8.days.ago, updated_at: 8.days.ago)
+
+        expect { result }.not_to change { AppearanceChange.count }
+        expect(result[:appearance_change]).to eq(first)
+        expect(AppearanceChange.abandoned_drafts).not_to include(first)
+      end
+
+      context "when the user can't create new themes" do
+        before { allow_any_instance_of(Guardian).to receive(:can_create_theme?).and_return(false) }
+
+        it { is_expected.to run_successfully }
+      end
+
+      context "when it's already the default theme" do
+        before { existing_theme.set_default! }
+
+        it { is_expected.to fail_a_policy(:not_default) }
+      end
+
+      context "when the user can't edit it" do
+        before { allow_any_instance_of(Guardian).to receive(:can_edit_theme?).and_return(false) }
+
+        it { is_expected.to fail_a_policy(:can_edit_theme) }
+      end
+    end
+
+    context "with a core theme" do
+      let(:params) { { core_theme: "horizon" } }
+      let(:horizon) { Theme.horizon_theme }
+
+      before { SystemThemesManager.sync_theme!("horizon") }
+
+      it { is_expected.to run_successfully }
+
+      it "saves it as it is, without installing anything" do
+        expect(result[:appearance_change]).to have_attributes(
+          kind: "existing_theme",
+          theme: horizon,
+          name: horizon.name,
+          light_color_scheme_id: horizon.color_scheme_id,
+          activated_at: nil,
+        )
+        expect(RemoteTheme).not_to have_received(:import_theme)
+      end
+
+      context "when the user can't create new themes" do
+        before { allow_any_instance_of(Guardian).to receive(:can_create_theme?).and_return(false) }
+
+        it { is_expected.to run_successfully }
+      end
+
+      context "when it's already the default theme" do
+        before { horizon.set_default! }
+
+        it { is_expected.to fail_a_policy(:not_default) }
+      end
+
+      context "when the site doesn't have it" do
+        before { Theme.where(id: horizon.id).delete_all }
+
+        it { is_expected.to fail_a_policy(:core_theme_exists) }
+      end
     end
 
     context "when the theme can't be imported" do

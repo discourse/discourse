@@ -4,11 +4,16 @@ module DiscourseMcp
   module Tools
     class SetTopicClosed
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          closed: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          closed: OutputSchema::BOOLEAN,
-          archived: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer,
+          closed: SchemaDefinition::BOOLEAN,
+          archived: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -34,12 +39,17 @@ module DiscourseMcp
 
     class SetTopicPin
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          mode: SchemaDefinition.string(enum: %w[category global unpin]),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          pinned: OutputSchema::BOOLEAN,
-          pinned_globally: OutputSchema::BOOLEAN,
-          pinned_until: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer,
+          pinned: SchemaDefinition::BOOLEAN,
+          pinned_globally: SchemaDefinition::BOOLEAN,
+          pinned_until: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -74,16 +84,25 @@ module DiscourseMcp
 
     class CreateTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[title raw],
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          category_id: SchemaDefinition.integer,
+          tags: SchemaDefinition.array(items: SchemaDefinition.string, max_items: 10),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          queued: OutputSchema::BOOLEAN,
-          id: OutputSchema::INTEGER_OR_NULL,
-          topic_id: OutputSchema::INTEGER_OR_NULL,
-          slug: OutputSchema::STRING_OR_NULL,
-          title: OutputSchema::STRING,
-          username: OutputSchema::STRING,
-          requested_author: OutputSchema::STRING_OR_NULL,
-          author_applied: OutputSchema::BOOLEAN_OR_NULL,
+        SchemaDefinition.object(
+          queued: SchemaDefinition::BOOLEAN,
+          id: SchemaDefinition.integer(nullable: true),
+          topic_id: SchemaDefinition.integer(nullable: true),
+          slug: SchemaDefinition.string(nullable: true),
+          title: SchemaDefinition.string,
+          username: SchemaDefinition.string,
+          requested_author: SchemaDefinition.string(nullable: true),
+          author_applied: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -124,15 +143,23 @@ module DiscourseMcp
 
     class ReplyTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id raw],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          reply_to_post_number: SchemaDefinition.integer(minimum: 1),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          queued: OutputSchema::BOOLEAN,
-          id: OutputSchema::INTEGER_OR_NULL,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER_OR_NULL,
-          username: OutputSchema::STRING,
-          requested_author: OutputSchema::STRING_OR_NULL,
-          author_applied: OutputSchema::BOOLEAN_OR_NULL,
+        SchemaDefinition.object(
+          queued: SchemaDefinition::BOOLEAN,
+          id: SchemaDefinition.integer(nullable: true),
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer(nullable: true),
+          username: SchemaDefinition.string,
+          requested_author: SchemaDefinition.string(nullable: true),
+          author_applied: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -170,14 +197,21 @@ module DiscourseMcp
 
     class EditPost
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[post_id raw],
+          post_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          edit_reason: SchemaDefinition.string(max_length: 500),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          raw: OutputSchema::STRING,
-          updated_at: OutputSchema::STRING,
-          edit_reason: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer,
+          raw: SchemaDefinition.string,
+          updated_at: SchemaDefinition.string,
+          edit_reason: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -206,12 +240,31 @@ module DiscourseMcp
     class UpdateTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       MUTABLE_FIELDS = %w[title category_id tags featured_link].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          category_id: SchemaDefinition.integer(minimum: 0),
+          tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
+          featured_link: SchemaDefinition.string(max_length: 2_048),
+          original_title: SchemaDefinition.string(max_length: 300),
+          original_tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          success: OutputSchema::BOOLEAN,
-          topic_id: OutputSchema::INTEGER,
-          updated_fields: OutputSchema::STRING_ARRAY,
-          topic: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          success: SchemaDefinition::BOOLEAN,
+          topic_id: SchemaDefinition.integer,
+          updated_fields: SchemaDefinition.array(items: SchemaDefinition.string),
+          topic: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -314,8 +367,16 @@ module DiscourseMcp
 
     class SetPostDeleted
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          post_id: SchemaDefinition.integer(minimum: 1),
+          deleted: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(post_id: OutputSchema::INTEGER, deleted: OutputSchema::BOOLEAN)
+        SchemaDefinition.object(
+          post_id: SchemaDefinition.integer,
+          deleted: SchemaDefinition::BOOLEAN,
+        )
 
       def self.call(arguments:, request_context:)
         posts = arguments.fetch("deleted") ? Post.all : Post.with_deleted

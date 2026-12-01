@@ -87,6 +87,7 @@ module ::Blog
       topics = topics.where.not(id: Category.select(:topic_id).where.not(topic_id: nil))
       topics = topics.where.not(id: SharedDraft.select(:topic_id))
       joins(:published_revision, discussion_topic: :first_post)
+        .where(blog_id: Instance.cached.select(&:published).map(&:id))
         .where(published: true, discussion_topic_id: topics.select(:id))
         .where("blog_publications.published_at <= ?", Time.current)
         .where(posts: { hidden: false, deleted_at: nil, post_type: Post.types[:regular] })
@@ -213,6 +214,13 @@ module ::Blog
       values = attributes.slice(*METADATA).as_json.merge(draft_metadata)
       values["published_at"] ||= published_at&.iso8601
       values
+    end
+
+    def generated_paths
+      return if published_revision_id || draft_metadata["custom_path"]
+      { article: false, page: true }.transform_values do |page|
+        generated_path(published_at, page:) || path
+      end
     end
 
     # Names of the article pieces that differ between the working copy and the live revision.

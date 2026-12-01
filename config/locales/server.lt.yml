@@ -79,8 +79,12 @@ lt:
       user_create_failed: "Vartotojo sukurti nepavyko"
       user_deactivation_pending_review: "Prieš deaktyvuodami paskyrą, peržiūrėkite šio vartotojo patvirtinimo laukiančią paraišką."
     oauth:
-      deny: "Atsisakyti"
+      authorize_title_html: 'Suteikti leidimą "%{client_name}"'
+      logged_in_as: "Prisijungta kaip"
+      permissions_header_html: 'Tai leis „%{client_name}“:'
+      scope_ids: "Apimtis"
       approve: "Leisti"
+      cancel: "Atšaukti"
   llms_txt:
     sections:
       optional: "Pasirinktinai"
@@ -254,9 +258,7 @@ lt:
       enable_s3_uploads_is_required: "Negalite įgalinti S3 inventoriaus naudojimo, nebent įjungėte S3 įkėlimus."
       s3_backup_requires_s3_settings: "Negalite naudoti S3 kaip atsarginės vietos, nebent nurodėte „%{setting_name}“."
       share_quote_facebook_requirements: "Jei norite įgalinti „Facebook“ citatų bendrinimą, turite nustatyti „Facebook“ programos ID."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Negalite vykdyti 2FA, jei vietiniai prisijungimai išjungti."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Negalite vykdyti 2FA, jei DiscoureConnect yra įjungtas."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Negalite išjungti vietinio prisijungimo, jei taikomas 2FA. Prieš išjungdami vietinius prisijungimus, išjunkite priverstinį 2FA."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Negalite įgalinti S3 įkėlimų, nes S3 įkėlimai jau įgalinti visame pasaulyje, o įjungus šį svetainės lygį gali kilti kritinių įkėlimų problemų"
       cors_origins_should_not_have_trailing_slash: "Neturėtumėte pridėti galinio brūkšnio (/) prie CORS šaltinių."
       slow_down_crawler_user_agent_cannot_be_popular_browsers: "Prie nustatymo negalite pridėti nė vienos iš šių reikšmių: %{values}."
@@ -798,6 +800,7 @@ lt:
     admin_confirm:
       title: "Patvirtinkite administratoriaus paskyrą"
       grant: "Svetainės valdytojo priėjimas"
+      cancel: "Atšaukti"
       complete: "<b>%{target_username}</b>dabar administratorius."
       back_to: "Grįžti į %{title}"
   reviewable_score_types:
@@ -929,7 +932,6 @@ lt:
     otp_confirmation:
       confirm_title: Tęsti į %{site_name}
       logging_in_as: Prisijungiama kaip %{username}
-      confirm_button: Baigti prisijungimą
     no_trust_level: "Atsiprašome, jūs neturite reikiamo patikimumo lygio, kad galėtumėte pasiekti vartotojo API"
     generic_error: "Atsiprašome, negalime išduoti vartotojo API raktų, šią funkciją gali išjungti svetainės administratorius"
     scopes:
@@ -2662,7 +2664,6 @@ lt:
       summer: "Vasara"
       grey_amber: "Pilkas Gintaras"
       latte: "Latte"
-      dark_rose: "Tamsi rožė"
   wizard:
     title: "Discourse sąranka"
     step:
@@ -2788,6 +2789,8 @@ lt:
         title: "Taip"
       approve_post:
         title: "Taip"
+      deny_and_delete_post:
+        complete: "Įrašas ištrintas."
       approve_post_closed:
         title: "Taip"
         complete: "Įrašas patvirtintas."

@@ -459,9 +459,6 @@ fi:
       fonts:
         base_font: "Leipäteksti"
         heading_font: "Otsikot"
-      logo:
-        description: "Näkyy sivuston ylänavigoinnissa sekä sivuston sähköposti-ilmoitusten yläosassa."
-        help_text: "Suositeltava koko on 600 x 80 pikseliä."
       homepage:
         topics: "Aiheet"
         categories: "Kategoriat"
@@ -875,7 +872,6 @@ fi:
         is_this_post: "Onko tämä %{reviewable_type} %{reviewable_human_score_types}?"
         delimiter: "tai"
         something_else_wrong: "Onko tämä %{reviewable_type} jollakin tavalla viallinen?"
-        something_wrong_with_post: "Onko tässä viestissä jotain vikaa?"
       types:
         reviewable_flagged_post:
           title: "Liputettu viesti"
@@ -1773,9 +1769,6 @@ fi:
         show_key_description: "Syötä manuaalisesti"
         short_description: |
           Suojaa tilisi kertakäyttöisillä suojauskoodeilla tai fyysisillä suojauslaitteilla.
-        extended_description: |
-          Kaksivaiheinen tunnistus lisää tilisi turvallisuutta vaatimalla kertakäyttöisen koodin salasanasi lisäksi. Koodeja voi luoda <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android-</a> ja <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>-laitteilla.
-        oauth_enabled_warning: "Huomioi, ettet voi kirjautua some-tilien avulla, jos kaksivaiheinen tunnistus on käytössä tililläsi."
         use: "Käytä Authenticator-sovellusta"
         enforced_with_oauth_notice: "Sinun täyty ottaa kaksivaiheinen tunnistus käyttöön. Sinua pyydetään käyttämään tätä vain kirjautuessasi salasanalla, ei ulkoisella todennuksella tai yhteisökirjautumisella."
         enforced_notice: "Kaksivaiheinen tunnistus täytyy ottaa käyttöön, jotta voit käyttää sivustoa."
@@ -2582,7 +2575,6 @@ fi:
       not_allowed_from_ip_address: "Tästä IP-osoitteesta ei voi kirjautua."
       admin_not_allowed_from_ip_address: "Et voi kirjautua ylläpitäjänä tästä IP-osoitteesta."
       resend_activation_email: "Klikkaa tästä lähettääksesi aktivointiviestin uudelleen."
-      omniauth_disallow_totp: "Käyttäjätilisi käyttää kaksivaiheista tunnistusta. Kirjaudu salasanasi avulla."
       activate_account: "Aktivoi tili"
       resend_title: "Lähetä aktivointisähköposti uudelleen"
       change_email: "Vaihda sähköpostiosoitetta"
@@ -3580,7 +3572,7 @@ fi:
         back_description: "Siirry takaisin ensimmäiseen lukemattomaan viestiin"
         replies_short: "%{current} / %{total}"
       progress:
-        title: ketjun edistyminen
+        title: "ketjun edistyminen"
         jump_prompt: "siirry…"
         jump_prompt_of:
           one: "%{count} viestistä"
@@ -4185,27 +4177,19 @@ fi:
       save_error: Alueen tallennuksessa tapahtui virhe.
       validations:
         icon_required: "Valitse kuvake."
+      icon_search_placeholder: "Hae…"
       description: "Kuvaus"
       logo_description: "Suositeltu kuvasuhde on 1:1 ja vähimmäiskoko 200 pikseliä. Jos tämä jätetään tyhjäksi, kuvaa ei näytetä."
       style: "Tyyli"
-      icon: "Kuvake"
-      emoji: "Emojit"
       background_color: "Väri"
       foreground_color: "Tekstin väri"
       color_validations:
         cant_be_empty: "ei voi olla tyhjä"
       styles:
-        type: "Tyyli"
         icon: "Kuvake"
         emoji: "Emojit"
         square: "Neliö"
-        options:
-          square: "Neliö"
-          icon: "Kuvake"
-          emoji: "Emojit"
       color_used: "Väri käytössä"
-      predefined_colors: "Ennalta määritetyt värivaihtoehdot"
-      color_placeholder: "Mikä tahansa verkkoväri"
       delete_confirm: "Oletko varma, että haluat poistaa tämän alueen?"
       delete_error: "Alueen poistossa tapahtui virhe."
       list: "Listaa alueet"
@@ -4833,7 +4817,6 @@ fi:
         other: "Luonnokset (%{count})"
     safe_mode:
       enabled: "Vikasietotila on käytössä, poistu vikasietotilasta sulkemalla selainikkuna"
-    theme_preview_notice: "Esikatselet parhaillaan teemaa, sulje tämä selaimen välilehti tai ikkuna palataksesi normaaliin sivuston määritykseen."
     image_removed: "(kuva poistettu)"
     pause_notifications:
       title: "Keskeytä ilmoitukset…"
@@ -6820,8 +6803,6 @@ fi:
           dark: "tumma"
           title: "Värit"
           edit: "Muokkaa"
-          set_default_light: "Aseta vaaleaksi paletiksi oletusteemaan (%{theme})"
-          set_default_dark: "Aseta tummaksi paletiksi oletusteemaan (%{theme})"
           set_default_success: "%{schemeName} asetettiin oletuspaletiksi teemalle %{themeName}"
           saved_refreshing: "Tallennettu! Päivitetään värejä..."
           from_theme: "Teemasta: %{name}"

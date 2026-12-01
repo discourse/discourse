@@ -495,9 +495,6 @@ hr:
       fonts:
         base_font: "Tijelo"
         heading_font: "Naslovi"
-      logo:
-        description: "Pojavljuje se na gornjoj navigaciji web stranice, kao i na vrhu obavijesti putem e-pošte web stranice."
-        help_text: "Preporučena veličina je 600 x 80 piksela."
       homepage:
         topics: "Tema"
         categories: "Kategorije"
@@ -1871,9 +1868,6 @@ hr:
         show_key_description: "Unesite ručno"
         short_description: |
           Zaštitite svoj račun jednokratnim sigurnosnim kodovima ili fizičkim sigurnosnim ključevima.
-        extended_description: |
-          Dvofaktorna provjera autentičnosti dodaje dodatnu sigurnost vašem računu tako da uz lozinku zahtijeva jednokratni token. Tokeni se mogu generirati na <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> i <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> uređajima.
-        oauth_enabled_warning: "Imajte na umu da će prijave na društvene mreže biti onemogućene nakon što je omogućena dva faktora autentifikacije na vašem računu."
         use: "Korištenje aplikacije Authenticator"
         enforced_with_oauth_notice: "Morate omogućiti dvofaktorsku provjeru autentičnosti. Od vas će se tražiti da to koristite samo kada se prijavite lozinkom, a ne vanjskom autentifikacijom ili metodom prijave s društvenih mreža."
         enforced_notice: "Morate omogućiti dvofaktorsku autentifikaciju prije pristupa ovoj stranici."
@@ -2703,7 +2697,6 @@ hr:
       not_allowed_from_ip_address: "Ne možete se prijaviti s te IP adrese."
       admin_not_allowed_from_ip_address: "Ne možete se prijaviti kao administrator s te IP adrese."
       resend_activation_email: "Pritisnite ovjde da ponovno pošaljemo aktivacijski e-mail."
-      omniauth_disallow_totp: "Na vašem je računu omogućena dvofaktorska provjera autentičnosti. Molimo prijavite se zaporkom."
       activate_account: "Aktiviraj račun"
       resend_title: "Ponovno pošaljite e-mail za aktivaciju"
       change_email: "Promijeni e-mail adresu"
@@ -3759,7 +3752,7 @@ hr:
         back_description: "Vrati se na posljednju nepročitanu poruku"
         replies_short: "%{current} / %{total}"
       progress:
-        title: napredak teme
+        title: "napredak teme"
         jump_prompt: "idite na"
         jump_prompt_of:
           one: "od %{count} objava"
@@ -4396,27 +4389,19 @@ hr:
       save_error: Dogodila se greška pri spremanju kategorije.
       validations:
         icon_required: "Odaberi ikonu."
+      icon_search_placeholder: "Traži…"
       description: "Opis"
       logo_description: "Preporučeni omjer slike 1:1 s minimalnom veličinom od 200 px. Ako je ostavljeno prazno, slika neće biti prikazana."
       style: "Stil"
-      icon: "Ikona"
-      emoji: "Emoji"
       background_color: "Boja"
       foreground_color: "Boja teksta"
       color_validations:
         cant_be_empty: "ne može biti prazno"
       styles:
-        type: "Stil"
         icon: "Ikona"
         emoji: "Emoji"
         square: "Kvadrat"
-        options:
-          square: "Kvadrat"
-          icon: "Ikona"
-          emoji: "Emoji"
       color_used: "Boja u upotrebi"
-      predefined_colors: "Unaprijed definirane opcije boja"
-      color_placeholder: "bilo koja boja"
       delete_confirm: "Jeste li sigurni da želite izbrisati ovu kategoriju?"
       delete_error: "Dogodila se greška pri brisanju kategrije."
       no_description: "Molimo dodajte opis ovoj kategoriji."
@@ -5067,7 +5052,6 @@ hr:
         other: "Skice (%{count})"
     safe_mode:
       enabled: "Omogućen je siguran način rada, da biste izašli iz sigurnog načina rada, zatvorite ovaj prozor preglednika"
-    theme_preview_notice: "Trenutno pregledavate temu, zatvorite ovu karticu ili prozor preglednika da biste se vratili na uobičajenu konfiguraciju web stranice."
     image_removed: "(slika uklonjena)"
     pause_notifications:
       title: "Pauzirajte obavijesti za"

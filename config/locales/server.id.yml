@@ -21,8 +21,8 @@ id:
       draft_too_long: "Draf terlalu panjang"
       topic_not_found: "Tidak ada topik"
     oauth:
-      deny: "Menolak"
       approve: "Izinkan"
+      cancel: "Batal"
   llms_txt:
     sections:
       optional: "Opsional"
@@ -230,9 +230,7 @@ id:
       s3_bucket_reused: "Anda tidak dapat menggunakan keranjang yang sama untuk 's3_upload_bucket' dan 's3_backup_bucket'. Pilih keranjang yang berbeda atau gunakan jalur yang berbeda untuk setiap keranjang."
       secure_uploads_requirements: "Unggahan S3 harus diaktifkan sebelum mengaktifkan unggahan aman."
       share_quote_facebook_requirements: "Anda harus mengatur id app Facebook untuk mengaktifkan berbagi kutipan untuk Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Anda tidak dapat menerapkan 2FA jika login lokal dinonaktifkan."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Anda tidak dapat menerapkan 2FA jika DiscourseConnect diaktifkan."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Anda tidak dapat menonaktifkan login lokal jika 2FA diterapkan. Nonaktifkan 2FA yang diberlakukan sebelum menonaktifkan login lokal."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Anda tidak dapat mengaktifkan unggahan S3 karena unggahan S3 sudah diaktifkan secara global, dan mengaktifkan site-level ini dapat menyebabkan masalah kritis pada unggahan"
       cors_origins_should_not_have_trailing_slash: "Anda tidak boleh menambahkan garis miring (/) ke CORS origins."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Agen pengguna harus memiliki panjang minimal 3 karakter untuk menghindari pengguna sah yang secara tidak sengaja dibatasi lajunya."
@@ -746,6 +744,7 @@ id:
       title: "Konfirmasi Akun Admin"
       description: "Anda yakin ingin <b>%{target_username} (%{target_email})</b> menjadi administrator?"
       grant: "Berikan Akses Admin"
+      cancel: "Batal"
       complete: "<b>%{target_username}</b> sekarang menjadi administrator."
       back_to: "Kembali ke %{title}"
   reviewable_score_types:
@@ -893,7 +892,6 @@ id:
     otp_confirmation:
       confirm_title: Lanjut ke %{site_name}
       logging_in_as: Masuk sebagai %{username}
-      confirm_button: Selesai Login
     no_trust_level: "Maaf, Anda tidak memiliki trust level yang diperlukan untuk mengakses API pengguna"
     generic_error: "Maaf, kami tidak dapat mengeluarkan kunci API pengguna, fitur ini mungkin dinonaktifkan oleh admin situs"
     scopes:
@@ -1634,6 +1632,7 @@ id:
       delete_and_agree_replies:
         title: "Hapus postingan dan balasan"
         description: "Setuju dengan penanda dan hapus post ini dan semua balasannya; jika post pertama, hapus topiknya juga."
+        confirm_title: "Hapus postingan dan balasan?"
       disagree_and_restore:
         title: "Pulihkan post"
       disagree_bundle:
@@ -1656,6 +1655,8 @@ id:
       approve_post:
         title: "Ya"
         complete: "Post disetujui."
+      deny_and_delete_post:
+        complete: "Pos dihapus."
       approve_post_closed:
         title: "Ya"
         complete: "Post disetujui."

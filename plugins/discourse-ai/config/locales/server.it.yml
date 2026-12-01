@@ -196,8 +196,6 @@ it:
         replace_dates: "Date smart"
     share_ai:
       read_more: "Leggi la trascrizione completa"
-      onebox_title: "Conversazione IA con %{llm_name}"
-      formatted_excerpt: "Conversazione IA con %{llm_name}:\n %{excerpt}"
       title: "%{title} - Conversazione IA - %{site_name}"
       errors:
         not_allowed: "Non hai l'autorizzazione a condividere questo argomento"
@@ -259,6 +257,8 @@ it:
           text_color: "colore del testo"
         approve_label: "Sì"
         reject_label: "No"
+        category_access_levels:
+          readonly: "Vedi"
       agents:
         cannot_have_duplicate_tools: "Non sono ammessi strumenti duplicati"
         github_helper:
@@ -513,6 +513,12 @@ it:
       edit_category:
         errors:
           not_found: "Categoria non trovata."
+      set_category_permissions:
+        errors:
+          not_found: "Categoria non trovata."
+      delete_category:
+        errors:
+          not_found: "Categoria non trovata."
       change_topic_category:
         errors:
           not_found: "Argomento non trovato."
@@ -530,6 +536,8 @@ it:
         errors:
           not_found: "Argomento non trovato."
     appearance_authoring:
+      component_on: "On"
+      component_off: "Off"
       default_theme: "Tema predefinito"
       colors:
         light:

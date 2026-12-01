@@ -20,9 +20,13 @@ zh_TW:
     errors:
       topic_not_found: "未找到話題"
     oauth:
+      authorize_title_html: '授權「%{client_name}」'
+      logged_in_as: "登入身分"
+      permissions_header_html: '這將允許「%{client_name}」執行以下操作：'
       resource: "MCP 服務器"
-      deny: "拒絕"
+      scope_ids: "範圍"
       approve: "授權"
+      cancel: "取消"
   llms_txt:
     sections:
       optional: "選填"
@@ -360,9 +364,7 @@ zh_TW:
       s3_bucket_reused: "「s3_upload_bucket」與「s3_backup_bucket」不能使用相同的儲存貯體。請選擇不同的儲存貯體，或為每個儲存貯體使用不同路徑。"
       secure_uploads_requirements: "啟用安全上傳前，必須先啟用 S3 上傳。"
       share_quote_facebook_requirements: "您必須設定 Facebook 應用程式 ID，才能啟用 Facebook 引文分享。"
-      second_factor_cannot_be_enforced_with_disabled_local_login: "若已停用本機登入，則無法強制使用雙因素驗證。"
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "若已啟用 DiscourseConnect，則無法強制使用雙因素驗證。"
-      local_login_cannot_be_disabled_if_second_factor_enforced: "強制使用雙因素驗證時，無法停用本機登入。請先停用強制雙因素驗證，再停用本機登入。"
       cannot_enable_s3_uploads_when_s3_enabled_globally: "無法啟用 S3 上傳，因為 S3 上傳已在全域啟用；若在網站層級再次啟用，可能會造成嚴重的上傳問題"
       cors_origins_should_not_have_trailing_slash: "不應在 CORS 來源結尾加上斜線（/）。"
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "使用者代理字串必須至少有 3 個字元，以免意外對合法使用者套用速率限制。"
@@ -1022,6 +1024,7 @@ zh_TW:
       title: "確認管理員帳號"
       description: "您確定要將 <b>%{target_username}（%{target_email}）</b> 設為管理員嗎？"
       grant: "授予管理員權限"
+      cancel: "取消"
       complete: "<b>%{target_username}</b> 現在是管理員了。"
       back_to: "返回%{title}"
   reviewable_score_types:
@@ -1196,7 +1199,6 @@ zh_TW:
     otp_confirmation:
       confirm_title: 繼續訪問 %{site_name}
       logging_in_as: 正以 %{username} 的身分登入
-      confirm_button: 完成登入
     no_trust_level: "抱歉，您沒有訪問使用者 API 所需的信任級別"
     generic_error: "抱歉，我們無法發布使用者 API 密鑰，此功能可能被網站管理員禁用"
     scopes:
@@ -1862,8 +1864,6 @@ zh_TW:
     email_subject: "標準電子郵件的可自訂主旨格式。請參閱 Meta 上的<a href='https://meta.discourse.org/t/customizing-specific-system-email-templates/88323' target='_blank'>自訂特定系統電子郵件範本</a>。"
     simple_email_subject: "啟用後，電子郵件主旨會更加精簡，只包含必要資訊，讓使用者能一眼快速瞭解電子郵件目的。"
     detailed_404: "向使用者提供更多無法存取特定主題的原因。注意：安全性較低，因為使用者會知道某個 URL 是否連結至有效主題。"
-    enforce_second_factor: "要求使用者先啟用雙因素驗證（2FA）才能存取 Discourse 介面。此設定不影響 API 或「DiscourseConnect 提供者」驗證。若已啟用 {{setting:enforce_second_factor_on_external_auth}}，使用者設定 2FA 後將無法透過外部驗證提供者登入。"
-    enforce_second_factor_on_external_auth: "要求使用者隨時使用雙因素驗證（2FA）。啟用後，已啟用 2FA 的使用者將無法透過社群登入等外部驗證方式登入。停用後，使用者只有在使用使用者名稱與密碼登入時才需確認 2FA。另請參閱 {{setting:enforce_second_factor}} 設定。"
     force_https: "強制您的網站僅使用 HTTPS。警告：在您驗證 HTTPS 已完全設置并在任何地方都可以正常工作之前，請勿啟用此功能！您是否檢查過您的 CDN、所有社交登錄以及任何外部徽標/依賴項，以確保它們都與 HTTPS 兼容？"
     summary_score_threshold: "將貼文包含在“總結此主題”中所需的最低分數"
     summary_posts_required: "啟用「摘要此主題」前，主題所需的最少貼文數。此設定的變更會在一週內追溯套用。"
@@ -5030,7 +5030,6 @@ zh_TW:
     acknowledgement: "若存在使用電子郵件地址 %{email} 的管理員帳號，您將收到含登入連結的電子郵件。"
     email_input: "管理員電子郵件"
     submit_button: "發送電子郵件"
-    safe_mode: "安全模式：登入時停用所有佈景主題／外掛程式"
   performance_report:
     initial_post_raw: 此主題包括您網站的每日表現報告。
     initial_topic_title: 網站表現報告
@@ -5130,7 +5129,6 @@ zh_TW:
       dracula: "德古拉"
       grey_amber: "灰琥珀色"
       latte: "拿鐵"
-      dark_rose: "深玫瑰"
   wizard:
     title: "Discourse 設置"
     step:
@@ -5360,6 +5358,7 @@ zh_TW:
       delete_and_ignore_replies:
         title: "刪除貼文與回復，并忽略檢舉"
         description: "刪除貼文及其所有回復，忽略檢舉，并將其從隊列中移除；如果是第一個貼文，同時刪除主題"
+        confirm_title: "刪除貼文與回復，并忽略檢舉?"
         confirm: "您確定也要刪除此貼文的回覆嗎？"
         complete: "貼文及回覆已刪除。"
       delete_and_agree:
@@ -5369,6 +5368,7 @@ zh_TW:
       delete_and_agree_replies:
         title: "刪除貼文和回復"
         description: "同意檢舉并刪除此貼文及其所有回復；如果是第一個貼文，同時刪除主題。"
+        confirm_title: "刪除貼文和回復?"
         confirm: "您確定也要刪除此貼文的回覆嗎？"
         complete: "貼文及回覆已刪除。"
       disagree_and_restore:
@@ -5408,6 +5408,10 @@ zh_TW:
       approve_post:
         title: "是"
         complete: "貼文已核准。"
+      deny_and_delete_post:
+        complete: "貼文已刪除。"
+      deny_and_keep_deleted:
+        complete: "貼文保持刪除狀態。"
       approve_post_closed:
         title: "是"
         confirm: "此主題已被關閉。仍要創建貼文嗎？"

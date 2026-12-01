@@ -19,6 +19,7 @@ be:
       topic_not_found: "Тэма не знойдзена"
     oauth:
       approve: "Аўтарызаваць"
+      cancel: "Скасаваць"
   llms_txt:
     links:
       search:
@@ -494,6 +495,7 @@ be:
     admin_confirm:
       title: "Пацвярджэнне акаўнта адміністратара"
       grant: "Дараваць доступ адміністратара"
+      cancel: "Скасаваць"
       complete: "<b>%{target_username}</b> зараз адмін."
       back_to: "Вяртанне да %{title}"
   reviewable_score_types:
@@ -2308,7 +2310,6 @@ be:
       summer: "лета"
       grey_amber: "шэры Amber"
       latte: "Latte"
-      dark_rose: "Dark Rose"
   wizard:
     title: "дыскурс Setup"
     step:

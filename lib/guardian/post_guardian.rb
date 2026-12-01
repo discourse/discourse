@@ -41,7 +41,7 @@ module PostGuardian
       return false
     end
 
-    taken = opts[:taken_actions].try(:keys).to_a
+    taken_actions = opts[:taken_actions]
     post_action_type_view = opts[:post_action_type_view] || PostActionTypeView.new
     is_flag =
       if opts[:notify_flag_types] && opts[:additional_message_types]
@@ -50,10 +50,14 @@ module PostGuardian
         post_action_type_view.notify_flag_types[action_key] ||
           post_action_type_view.additional_message_types[action_key]
       end
-    already_taken_this_action =
-      taken.any? && taken.include?(post_action_type_view.types[action_key])
-    already_did_flagging =
-      taken.any? && (taken & post_action_type_view.notify_flag_types.values).any?
+    if taken_actions.present?
+      taken = taken_actions.keys
+      already_taken_this_action = taken.include?(post_action_type_view.types[action_key])
+      already_did_flagging = taken.intersect?(post_action_type_view.notify_flag_type_ids)
+    else
+      already_taken_this_action = false
+      already_did_flagging = false
+    end
 
     result =
       if authenticated? && post
@@ -78,9 +82,7 @@ module PostGuardian
         # post made by staff, but we don't allow staff flags
         return false if is_flag && !SiteSetting.allow_flagging_staff? && post&.user&.staff?
 
-        if is_flag && post_action_type_view.disabled_flag_types.keys.include?(action_key)
-          return false
-        end
+        return false if is_flag && post_action_type_view.disabled_flag_types.key?(action_key)
 
         if action_key == :notify_user &&
              !@user.in_any_groups?(SiteSetting.personal_message_enabled_groups_map)
@@ -173,6 +175,8 @@ module PostGuardian
     # Must be staff to edit a locked post
     return false if post.locked? && !is_staff?
 
+    return false if !is_staff? && visible_post_types.exclude?(post.post_type)
+
     # Staff in edit groups skip visibility (e.g. deleted topics); non-staff must pass it
     if is_in_edit_post_groups?
       return can_create_post?(post.topic) if is_staff?
@@ -199,7 +203,6 @@ module PostGuardian
     return false if !trusted_with_post_edits?
 
     if is_my_own?(post)
-      return false if !is_staff? && !visible_post_types.include?(post.post_type)
       return false if @user.silenced?
 
       return can_edit_hidden_post?(post) if post.hidden?
@@ -527,7 +530,14 @@ module PostGuardian
 
   def topic_memoize_key(topic)
     # Milliseconds precision on Topic#updated_at so that we don't use memoized results after topic has been updated.
-    "#{topic.id}-#{(topic.updated_at.to_f * 1000).to_i}"
+    updated_at_ms = (topic.updated_at.to_f * 1000).to_i
+    if @last_memoized_topic_id == topic.id && @last_memoized_topic_ms == updated_at_ms
+      return @last_memoized_topic_key
+    end
+
+    @last_memoized_topic_id = topic.id
+    @last_memoized_topic_ms = updated_at_ms
+    @last_memoized_topic_key = -"#{topic.id}-#{updated_at_ms}"
   end
 
   def visible_post_state_sql

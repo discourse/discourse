@@ -10,7 +10,7 @@ export default class SidebarCommonAllTagsSectionLink extends Component {
   get scrollIntoView() {
     return (
       this.args.scrollActiveLinkIntoView &&
-      isActiveLink({ route: "tags" }, this.router)
+      isActiveLink({ route: "tags.index" }, this.router)
     );
   }
 
@@ -21,7 +21,7 @@ export default class SidebarCommonAllTagsSectionLink extends Component {
       @prefixType="icon"
       @prefixValue="list"
       @role="treeitem"
-      @route="tags"
+      @route="tags.index"
       @scrollIntoView={{this.scrollIntoView}}
     />
   </template>

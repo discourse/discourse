@@ -99,8 +99,15 @@ export function trackedObjectWithComputedSupport<T extends object>(obj: T): T {
   return outer;
 }
 
+/**
+ * A read never writes tracked state: a render may already have consumed it, as a modifier that
+ * read the value does when it re-runs, and Glimmer refuses that write. So the set value and the
+ * upstream it was checked against are plain fields, and only a set bumps `version` to re-render.
+ */
 class ResettableTrackedState {
-  @tracked currentValue: unknown;
+  @tracked version = 0;
+  hasSetValue = false;
+  setValue: unknown;
   previousUpstreamValue: unknown;
 }
 
@@ -159,73 +166,21 @@ export function resettableTracked(
       const upstreamValue = descriptor!.initializer?.call(this);
 
       if (upstreamValue !== state.previousUpstreamValue) {
-        state.currentValue = upstreamValue;
+        state.hasSetValue = false;
         state.previousUpstreamValue = upstreamValue;
       }
 
-      return state.currentValue;
+      // A set bumps it, so reading it lets a set value re-render.
+      void state.version;
+
+      return state.hasSetValue ? state.setValue : upstreamValue;
     },
 
     set(this: object, value: unknown) {
       const state = getOrCreateState(states, this);
-      state.currentValue = value;
-    },
-  };
-}
-
-/**
- * @decorator
- *
- * Same as `@tracked`, but skips notifying about updates if the value is unchanged. This introduces some
- * performance overhead, so should only be used where excessive downstream re-evaluations are a problem.
- *
- * @example
- *
- * ```js
- * class UserRenameForm {
- *   ⁣@dedupeTracked fullName;
- * }
- *
- * const form = new UserRenameForm();
- * form.fullName = "Alice"; // Downstream consumers will be notified
- * form.fullName = "Alice"; // Downstream consumers will not be re-notified
- * form.fullName = "Bob"; // Downstream consumers will be notified
- * ```
- *
- */
-export function dedupeTracked(target: object, key: string): void;
-export function dedupeTracked(
-  target: object,
-  key: string,
-  desc: FieldDescriptor
-): TrackedAccessor;
-export function dedupeTracked(
-  target: object,
-  key: string,
-  desc?: FieldDescriptor
-): TrackedAccessor {
-  // Babel supplies desc even though TypeScript checks fields with two arguments.
-  const { initializer } = desc!;
-  const { get, set } = (tracked as TrackedFieldDecorator)(target, key, desc!);
-
-  const values = new WeakMap<object, unknown>();
-
-  return {
-    get(this: object) {
-      if (!values.has(this)) {
-        const value = initializer?.call(this);
-        values.set(this, value);
-        set.call(this, value);
-      }
-
-      return get.call(this);
-    },
-
-    set(this: object, value: unknown) {
-      if (!values.has(this) || values.get(this) !== value) {
-        values.set(this, value);
-        set.call(this, value);
-      }
+      state.setValue = value;
+      state.hasSetValue = true;
+      state.version++;
     },
   };
 }

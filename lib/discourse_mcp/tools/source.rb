@@ -46,6 +46,13 @@ module DiscourseMcp
           end + FILES
         ).freeze
 
+      INPUT_MODE =
+        SchemaDefinition.string(
+          enum: %w[committed working_tree],
+          description:
+            "Defaults to committed: the site's reported revision. working_tree explicitly reads current tracked files on disk, including local edits.",
+        ).freeze
+
       module_function
 
       def available?
@@ -193,7 +200,8 @@ module DiscourseMcp
 
     class SourceVersion
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(source: OutputSchema::OBJECT)
+      INPUT_SCHEMA = SchemaDefinition::EMPTY_INPUT
+      OUTPUT_SCHEMA = SchemaDefinition.object(source: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         request_context.guardian.ensure_is_admin!
@@ -203,16 +211,24 @@ module DiscourseMcp
 
     class ReadSource
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[path],
+          path: SchemaDefinition.string(min_length: 1, max_length: 1000),
+          mode: SourceSupport::INPUT_MODE,
+          start_line: SchemaDefinition.integer(minimum: 1),
+          max_lines: SchemaDefinition.integer(minimum: 1, maximum: 400),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          source: OutputSchema::OBJECT,
-          path: OutputSchema::STRING,
-          mode: OutputSchema::STRING,
-          content: OutputSchema::STRING,
-          start_line: OutputSchema::INTEGER,
-          total_lines: OutputSchema::INTEGER,
-          next_line: OutputSchema::INTEGER_OR_NULL,
-          public_url: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          source: SchemaDefinition::OBJECT,
+          path: SchemaDefinition.string,
+          mode: SchemaDefinition.string,
+          content: SchemaDefinition.string,
+          start_line: SchemaDefinition.integer,
+          total_lines: SchemaDefinition.integer,
+          next_line: SchemaDefinition.integer(nullable: true),
+          public_url: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -250,12 +266,19 @@ module DiscourseMcp
 
     class SearchSource
       REQUIRED_SCOPES = [Scopes::REPOSITORY_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[query],
+          query: SchemaDefinition.string(min_length: 3, max_length: 200),
+          mode: SourceSupport::INPUT_MODE,
+          max_results: SchemaDefinition.integer(minimum: 1, maximum: 50),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          source: OutputSchema::OBJECT,
-          mode: OutputSchema::STRING,
-          matches: OutputSchema::OBJECT_ARRAY,
-          truncated: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          source: SchemaDefinition::OBJECT,
+          mode: SchemaDefinition.string,
+          matches: SchemaDefinition.array(items: SchemaDefinition::OBJECT),
+          truncated: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)

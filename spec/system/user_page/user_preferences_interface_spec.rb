@@ -7,42 +7,37 @@ describe "User preferences | Interface" do
 
   before { sign_in(user) }
 
-  describe "Bookmarks" do
-    it "changes the bookmark after notification preference" do
-      user_preferences_page.visit(user)
-      click_link(I18n.t("js.user.preferences_nav.interface"))
+  it "changes the bookmark and send shortcut preferences" do
+    SiteSetting.content_localization_enabled = true
 
-      dropdown = PageObjects::Components::SelectKit.new("#bookmark-after-notification-mode")
+    user_preferences_page.visit(user)
+    click_link(I18n.t("js.user.preferences_nav.interface"))
 
-      # preselects the default user_option.bookmark_auto_delete_preference value of 3 (clear_reminder)
-      expect(dropdown).to have_selected_value(Bookmark.auto_delete_preferences[:clear_reminder])
-
-      dropdown.select_row_by_value(Bookmark.auto_delete_preferences[:when_reminder_sent])
-      click_button(I18n.t("js.save"))
-
-      expect(
-        UserOption.exists?(
-          user_id: user.id,
-          bookmark_auto_delete_preference: Bookmark.auto_delete_preferences[:when_reminder_sent],
-        ),
-      ).to be_truthy
+    resize_window(width: 320) do
+      expect(user_preferences_interface_page).to have_understood_languages_picker_within_form
     end
-  end
 
-  describe "Send shortcut" do
-    it "changes the send shortcut preference" do
-      user_preferences_page.visit(user)
-      click_link(I18n.t("js.user.preferences_nav.interface"))
+    bookmark_dropdown = PageObjects::Components::SelectKit.new("#bookmark-after-notification-mode")
+    send_shortcut_dropdown = PageObjects::Components::SelectKit.new("#user-send-shortcut")
 
-      dropdown = PageObjects::Components::SelectKit.new("#user-send-shortcut")
+    # preselects the default user_option.bookmark_auto_delete_preference value of 3 (clear_reminder)
+    expect(bookmark_dropdown).to have_selected_value(
+      Bookmark.auto_delete_preferences[:clear_reminder],
+    )
+    expect(send_shortcut_dropdown).to have_selected_value("enter")
 
-      expect(dropdown).to have_selected_value("enter")
+    bookmark_dropdown.select_row_by_value(Bookmark.auto_delete_preferences[:when_reminder_sent])
+    send_shortcut_dropdown.select_row_by_value("meta_enter")
+    click_button(I18n.t("js.save"))
 
-      dropdown.select_row_by_value("meta_enter")
-      click_button(I18n.t("js.save"))
-
-      expect(UserOption.exists?(user_id: user.id, send_shortcut: "meta_enter")).to be_truthy
-    end
+    expect(page).to have_css(".saved")
+    expect(
+      UserOption.exists?(
+        user_id: user.id,
+        bookmark_auto_delete_preference: Bookmark.auto_delete_preferences[:when_reminder_sent],
+        send_shortcut: "meta_enter",
+      ),
+    ).to be_truthy
   end
 
   describe "Default Home Page" do
@@ -190,7 +185,7 @@ describe "User preferences | Interface" do
         expect(user_preferences_interface_page).to have_dark_scheme_css(color_scheme_dark_3)
       end
 
-      it "can change the color mode for the current device only" do
+      it "syncs the preferences with sidebar changes and can save a mode for this device only" do
         user_preferences_interface_page.visit(user)
 
         expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
@@ -201,6 +196,47 @@ describe "User preferences | Interface" do
           I18n.t("js.user.color_schemes.interface_modes.auto"),
         ),
         "the default value should be auto mode"
+
+        mode_selector_in_sidebar.expand
+        mode_selector_in_sidebar.dark_option.click
+
+        expect(interface_color_mode).to have_dark_mode_forced, "the interface switches to dark mode"
+        expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
+        "the selector in the sidebar should show dark mode as selected"
+
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
+          UserOption::DARK_MODE,
+        ),
+        "the dropdown should now have dark mode selected"
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
+          I18n.t("js.user.color_schemes.interface_modes.dark"),
+        ),
+        "the dropdown should now have dark mode selected"
+
+        page.refresh
+
+        expect(interface_color_mode).to have_dark_mode_forced,
+        "the interface should still be in dark mode after a page refresh"
+        expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
+        "the selector in the sidebar should still show dark mode as selected after a page refresh"
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
+          UserOption::DARK_MODE,
+        ),
+        "the dropdown should still have dark mode selected after a page refresh"
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
+          I18n.t("js.user.color_schemes.interface_modes.dark"),
+        ),
+        "the dropdown should still have dark mode selected after a page refresh"
+
+        mode_selector_in_sidebar.expand
+        mode_selector_in_sidebar.auto_option.click
+        expect(mode_selector_in_sidebar).to have_auto_as_current_mode
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
+          UserOption::AUTO_MODE,
+        )
+        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
+          I18n.t("js.user.color_schemes.interface_modes.auto"),
+        )
 
         user_preferences_interface_page.color_mode_dropdown.expand
         user_preferences_interface_page.color_mode_dropdown.select_row_by_value(
@@ -259,50 +295,6 @@ describe "User preferences | Interface" do
         "the interface should still be in dark mode after a page refresh"
         expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
         "the selector in the sidebar should still show dark mode as selected"
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
-          UserOption::DARK_MODE,
-        ),
-        "the dropdown should still have dark mode selected after a page refresh"
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
-          I18n.t("js.user.color_schemes.interface_modes.dark"),
-        ),
-        "the dropdown should still have dark mode selected after a page refresh"
-      end
-
-      it "updates the selected color mode in preferences when the color mode is changed in the sidebar" do
-        user_preferences_interface_page.visit(user)
-
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
-          UserOption::AUTO_MODE,
-        ),
-        "the default value should be auto mode"
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
-          I18n.t("js.user.color_schemes.interface_modes.auto"),
-        ),
-        "the default value should be auto mode"
-
-        mode_selector_in_sidebar.expand
-        mode_selector_in_sidebar.dark_option.click
-
-        expect(interface_color_mode).to have_dark_mode_forced, "the interface switches to dark mode"
-        expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
-        "the selector in the sidebar should show dark mode as selected"
-
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
-          UserOption::DARK_MODE,
-        ),
-        "the dropdown should now have dark mode selected"
-        expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_name(
-          I18n.t("js.user.color_schemes.interface_modes.dark"),
-        ),
-        "the dropdown should now have dark mode selected"
-
-        page.refresh
-
-        expect(interface_color_mode).to have_dark_mode_forced,
-        "the interface should still be in dark mode after a page refresh"
-        expect(mode_selector_in_sidebar).to have_dark_as_current_mode,
-        "the selector in the sidebar should still show dark mode as selected after a page refresh"
         expect(user_preferences_interface_page.color_mode_dropdown).to have_selected_value(
           UserOption::DARK_MODE,
         ),

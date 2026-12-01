@@ -41,6 +41,7 @@ if Rails.env.test?
 
   class BlockRequestsMiddleware
     RSPEC_CURRENT_EXAMPLE_COOKIE_STRING = "rspec_current_example_location"
+    RESET_PAGE_PATH = "/__system_spec_reset__"
 
     cattr_accessor :current_example_location
 
@@ -60,6 +61,15 @@ if Rails.env.test?
 
     def call(env)
       request = Rack::Request.new(env)
+
+      if @@block_requests && ENV["DISCOURSE_SYSTEM_TEST_REUSE_PAGE"] == "1" && request.get? &&
+           request.path == RESET_PAGE_PATH
+        return [
+          200,
+          { "content-type" => "text/plain", "cache-control" => "no-store" },
+          ["System spec reset"]
+        ]
+      end
 
       if @@block_requests ||
            (
