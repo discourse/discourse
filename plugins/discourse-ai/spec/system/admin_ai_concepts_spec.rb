@@ -211,6 +211,9 @@ describe "Admin AI concepts" do
 
     visit "/admin/plugins/discourse-ai/ai-concepts/#{kubernetes.id}/edit"
 
+    expect(page).to have_css(".ai-concept-editor__promote-tag-btn")
+    screenshot_marker(label: "ai-concept-promote-tag-button", only: :desktop)
+
     find(".ai-concept-editor__promote-tag-btn").click
 
     expect(page).to have_css(".ai-concept-promote-tag-modal")
@@ -219,6 +222,7 @@ describe "Admin AI concepts" do
     expect(find('.ai-concept-promote-tag-modal textarea[name="tag_description"]').value).to eq(
       "Container orchestration, clusters, and workloads",
     )
+    screenshot_marker(label: "ai-concept-promote-tag-modal", only: :desktop)
 
     find(".ai-concept-promote-tag-modal__submit").click
 
