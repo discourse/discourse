@@ -74,3 +74,7 @@ hu:
           topic_list_between:
             title: "Témák között"
             description: "A témák között, minden N. téma után megjelenő hirdetések."
+        dfp_settings:
+          category: "Kategória"
+          not_set: "Nincs beállítva"
+          save: "Mentés"

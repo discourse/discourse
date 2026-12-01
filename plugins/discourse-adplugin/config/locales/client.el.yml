@@ -31,3 +31,7 @@ el:
           edit: "Επεξεργασία"
           tabs:
             settings: "Ρυθμίσεις"
+        dfp_settings:
+          category: "Κατηγορία"
+          not_set: "Δεν έχει οριστεί"
+          save: "Αποθήκευση"

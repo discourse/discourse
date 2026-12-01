@@ -298,8 +298,6 @@ ru:
           text_color: "цвет текста"
         approve_label: "Да"
         reject_label: "Нет"
-        category_access_levels:
-          readonly: "Просматривать"
         empty_value: "Пустой"
       agents:
         cannot_have_duplicate_tools: "Не может быть дублирующихся инструментов"

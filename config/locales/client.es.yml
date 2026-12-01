@@ -971,6 +971,8 @@ es:
         approve_post: "¿Aprobar esta publicación?"
         approve_topic: "¿Aprobar este tema?"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicación denunciada"
           flagged_by: "Denunciada por"
@@ -2362,6 +2364,7 @@ es:
         cannot_send_password_reset_email: "No se ha podido enviar el correo electrónico de restablecimiento de contraseña."
         instructions: "Confirma tu identidad para completar esta acción."
         fine_print: "Te pedimos que confirmes tu identidad porque se trata de una acción potencialmente sensible. Una vez autentificado, solo se te pedirá que vuelvas a autentificarte tras unas horas de inactividad."
+        confirm_code: "Confirmar"
       password:
         title: "Contraseña"
         too_short:
@@ -4781,6 +4784,8 @@ es:
         left:
           one: "%{count} restante"
           other: "%{count} restantes"
+    flagging_profile:
+      action: "Denunciar"
     flagging_topic:
       title: "¡Gracias por ayudar a mantener una comunidad civilizada!"
       action: "Denunciar tema"

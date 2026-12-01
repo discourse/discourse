@@ -8,6 +8,12 @@ pl_PL:
   js:
     adplugin:
       advertisement_label: "REKLAMA"
+      gam_adunit: "Jednostka reklamowa GAM"
+      gam_adunit_placeholder: "np. /6355419/Podróże/Europa/Francja/Paryż"
+      gam_keywords: "Słowa kluczowe GAM"
+      gam_keywords_placeholder: "Rozdzielone przecinkami, np. podróż,europa"
+      gtm_taxonomy: "Taksonomia GTM"
+      gtm_taxonomy_placeholder: "np. podróże/Europa/Francja/Paryż"
   admin_js:
     admin:
       site_settings:
@@ -80,3 +86,26 @@ pl_PL:
           nested_roots_between:
             title: "Między zagnieżdżonymi głównymi"
             description: "Reklamy będą wyświetlane pomiędzy odpowiedziami głównymi w widoku zagnieżdżonych odpowiedzi, po każdych N odpowiedziach głównych."
+        dfp_settings:
+          title: "DFP / GAM"
+          nav_title: "DFP / GAM"
+          description: "Ustaw jednostki reklamowe GAM, słowa kluczowe do kierowania i taksonomie GTM dla poszczególnych kategorii. Kategorie bez wpisu korzystają z globalnych ustawień DFP."
+          nav_description: "Jednostki reklamowe GAM dla poszczególnych kategorii, słowa kluczowe i taksonomie GTM."
+          category: "Kategoria"
+          category_description: "Wybierz kategorię, która będzie korzystać z tej konfiguracji. Kategorie podrzędne wymagają własnej konfiguracji."
+          gam_adunit_description: "Pełna ścieżka jednostki reklamowej Google Ad Manager. Pozostaw puste, aby użyć globalnej jednostki reklamowej."
+          gam_keywords_description: "Wartości docelowe rozdzielone przecinkami, wysyłane wraz z żądaniami reklamowymi dla tej kategorii."
+          gtm_taxonomy_description: "Opcjonalne metadane do integracji z motywami. Wysłanie ich do Menedżera tagów Google wymaga komponentu motywu."
+          add: "Dodaj konfigurację kategorii"
+          back: "Konfiguracje kategorii"
+          new_title: "Dodaj konfigurację kategorii"
+          edit_title: "Edytuj konfigurację kategorii"
+          edit: "Edytuj konfigurację kategorii"
+          delete: "Usuń konfigurację kategorii"
+          confirm_delete: "Czy na pewno chcesz usunąć tę konfigurację kategorii?"
+          empty: "Nie dodano jeszcze żadnych konfiguracji GAM specyficznych dla danej kategorii."
+          not_set: "Nie ustawiono"
+          unknown_category: "Nieznana kategoria"
+          save: "Zapisz"
+          save_success: "Konfiguracja kategorii została zapisana."
+          delete_success: "Konfiguracja kategorii została usunięta."

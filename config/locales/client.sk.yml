@@ -898,6 +898,8 @@ sk:
         delimiter: "alebo"
         something_else_wrong: "Je na tom niečo v neporiadku s %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Označený príspevok"
           flagged_by: "Označené"
@@ -2295,6 +2297,7 @@ sk:
         cannot_send_password_reset_email: "Nepodarilo sa odoslať e-mail na obnovenie hesla."
         instructions: "Na dokončenie tejto akcie potvrďte svoju totožnosť."
         fine_print: "Žiadame vás, aby ste potvrdili svoju identitu, pretože ide o citlivú akciu.O ďalšie opätovné overenie budete požiadaný až po niekoľkých hodinách nečinnosti."
+        confirm_code: "Potvrďte"
       password:
         title: "Heslo"
         too_short:
@@ -4675,6 +4678,8 @@ sk:
           few: "%{count} zostávajú"
           many: "%{count} zostáva"
           other: "%{count} zostáva"
+    flagging_profile:
+      action: "Označenie"
     flagging_topic:
       title: "Ďakujeme, že udržiavate našu komunitu civilnou!"
       action: "Označ príspevok"

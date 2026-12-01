@@ -21,3 +21,7 @@ bg:
           edit: "Редактирай"
           tabs:
             settings: "Настройки"
+        dfp_settings:
+          category: "Категория"
+          not_set: "Не е зададено"
+          save: "Запази "

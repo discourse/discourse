@@ -444,8 +444,6 @@ zh_TW:
           text_color: "文字顏色"
         approve_label: "是"
         reject_label: "否"
-        category_access_levels:
-          readonly: "觀看"
         approved: "已由 @%{username} 核准。"
         rejected: "已由 @%{username} 拒絕。"
         failed: "無法完成此動作：%{error}"

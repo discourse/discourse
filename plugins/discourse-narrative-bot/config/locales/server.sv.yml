@@ -272,6 +272,10 @@ sv:
         not_found: |-
           Åh nej, mitt elaka inlägg har inte flaggats än. :worried: Kan du flagga det som olämpligt genom funktionen **flagga** <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-flag.png" width="16" height="16">? Glöm inte att använda Visa mera knappen <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-ellipsis.png" width="16" height="16"> för att visa fler funktioner för varje inlägg.
       search:
+        instructions: |-
+          _psst_ … Jag har gömt en överraskning i det här ämnet. Om du antar utmaningen kan du **välja sökikonen** <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-search.png" width="16" height="16"> längst upp till höger &#8599;, välja ”i detta ämne” och söka efter den.
+
+          Sök efter termen ”kapy&#8203;bara” i det här ämnet
         hidden_message: |-
           Hur kunde du missa denna kapybara? :wink:
 

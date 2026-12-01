@@ -8,6 +8,12 @@ sv:
   js:
     adplugin:
       advertisement_label: "ANNONSERING"
+      gam_adunit: "GAM-annonsenhet"
+      gam_adunit_placeholder: "t.ex. /6355419/Travel/Europe/France/Paris"
+      gam_keywords: "GAM-sökord"
+      gam_keywords_placeholder: "Kommaseparerade, t.ex. resor,europa"
+      gtm_taxonomy: "GTM-taxonomi"
+      gtm_taxonomy_placeholder: "t.ex. resor/europa/frankrike/paris"
   admin_js:
     admin:
       site_settings:
@@ -52,3 +58,26 @@ sv:
           topic_list_between:
             title: "Mellan ämnen"
             description: "Annonser att visa mellan ämnen, efter varje N antal ämnen."
+        dfp_settings:
+          title: "DFP / GAM"
+          nav_title: "DFP / GAM"
+          description: "Ange GAM-annonsenheter, sökord för annonsinriktning och GTM-taxonomier för enskilda kategorier. Kategorier utan en egen post använder de globala DFP-inställningarna."
+          nav_description: "GAM-annonsenheter, sökord och GTM-taxonomier per kategori."
+          category: "Kategori"
+          category_description: "Välj vilken kategori som ska använda konfigurationen. Underkategorier behöver en egen konfiguration."
+          gam_adunit_description: "Den fullständiga sökvägen till annonsenheten i Google Ad Manager. Lämna tomt för att använda den globala annonsenheten."
+          gam_keywords_description: "Värden för annonsinriktning som skickas med annonsförfrågningar för den här kategorin, separerade med kommatecken."
+          gtm_taxonomy_description: "Valfria metadata för temaintegrationer. För att skicka dem till Google Tag Manager krävs en temakomponent."
+          add: "Lägg till kategorikonfiguration"
+          back: "Kategorikonfigurationer"
+          new_title: "Lägg till kategorikonfiguration"
+          edit_title: "Redigera kategorikonfiguration"
+          edit: "Redigera kategorikonfiguration"
+          delete: "Ta bort kategorikonfiguration"
+          confirm_delete: "Vill du ta bort den här kategorikonfigurationen?"
+          empty: "Inga GAM-konfigurationer har lagts till för kategorier ännu."
+          not_set: "Inte inställd"
+          unknown_category: "Okänd kategori"
+          save: "Spara"
+          save_success: "Kategorikonfigurationen har sparats."
+          delete_success: "Kategorikonfigurationen har tagits bort."

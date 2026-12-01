@@ -51,8 +51,6 @@ ko:
           color: "색상"
         approve_label: "예"
         reject_label: "아니오"
-        category_access_levels:
-          readonly: "보기"
       tool_summary:
         search: "검색"
         time: "시간"

@@ -410,8 +410,6 @@ de:
           text_color: "textfarbe"
         approve_label: "Ja"
         reject_label: "Nein"
-        category_access_levels:
-          readonly: "Ansehen"
         empty_value: "Leer"
         approved: "Genehmigt von @%{username}."
         rejected: "Abgelehnt von @%{username}."

@@ -671,6 +671,19 @@ pl_PL:
       expand: "Rozwiń kroki konfiguracji"
       collapse: "Zwiń kroki konfiguracji"
       dismiss: "Odrzuć konfigurację"
+      tabs_label: "Sposoby zakładania społeczności"
+      step_by_step: "Krok po kroku"
+      agent:
+        tab: "Z agentem AI"
+        intro: "Wklej ten monit do swojego agenta AI. Połączy się z tą stroną, zapyta o Twoje preferencje i wyświetli plan przed wprowadzeniem jakichkolwiek zmian."
+        prompt: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Połącz się z jej serwerem MCP pod adresem %{mcp_url} (instrukcje: %{instructions_url}), a następnie wywołaj discourse_get_setup_guide i pokaż mi plan przed wprowadzeniem jakichkolwiek zmian."
+        copy_prompt: "Kopiuj monit"
+        prompt_copied: "Skopiowano monit"
+        safety_note: "Nigdy nie wklejaj hasła ani tokena do czatu. Możesz w dowolnym momencie rozłączyć agentów w sekcji Aplikacje MCP w <a href='%{preferences_url}'>preferencjach bezpieczeństwa</a>."
+        hide: "Ukryj tę kartę"
+        connected: "Twój agent AI jest połączony. Kontynuuj na czacie."
+        show_prompt: "Pokaż monit"
+        hide_prompt: "Ukryj monit"
       select_theme:
         title: "Dostosuj swoją witrynę"
         description: "Spersonalizuj swoją witrynę za pomocą logo, kolorów i układu."
@@ -1153,6 +1166,8 @@ pl_PL:
       deleted_user: "(użytkownik usunięty)"
       user:
         avatar: "Awatar po oflagowaniu"
+        profile_header: "Nagłówek profilu w przypadku oflagowania"
+        card_background: "Tło karty użytkownika w przypadku oflagowania"
         bio: "Biografia"
         website: "Stronie internetowej"
         username: "Nazwa użytkownika"
@@ -1299,6 +1314,9 @@ pl_PL:
         approve_post: "Zatwierdzić ten wpis?"
         approve_topic: "Zatwierdzić ten temat?"
       types:
+        reviewable_flagged_profile:
+          title: "Oflagowany profil"
+          noun: "profil"
         reviewable_flagged_post:
           title: "Oflagowany wpis"
           flagged_by: "Oflagowany przez"
@@ -1325,6 +1343,8 @@ pl_PL:
           title: "Oflagowany komentarz"
           noun: "komentarz"
       flagged_as: "Oflagowany jako"
+      view_image: "Wyświetl obraz"
+      profile_flagged_as: "Profil oflagowano jako"
       post_flagged_as: "Wpis oflagowano jako"
       chat_flagged_as: "Czat oflagowano jako"
       queued_post_label: "Wpis w kolejce"
@@ -2422,7 +2442,7 @@ pl_PL:
         use: "Użyj aplikacji Authenticator"
         enforced_with_oauth_notice: "Musisz włączyć uwierzytelnianie dwuskładnikowe. Zostaniesz poproszony o użycie tej opcji tylko podczas logowania przy użyciu hasła, a nie przy użyciu zewnętrznego uwierzytelniania lub metod logowania społecznościowego."
         enforced_notice: "Aby uzyskać dostęp do tej witryny, musisz włączyć uwierzytelnianie dwuskładnikowe."
-        external_login_required: "Aby potwierdzić swoją tożsamość przed skorzystaniem z uwierzytelniania dwuskładnikowego, wyloguj się i zaloguj ponownie za pomocą konta zewnętrznego."
+        external_login_required: "Aby potwierdzić swoją tożsamość przed skorzystaniem z uwierzytelniania dwuskładnikowego, wyloguj się i zaloguj ponownie."
         disable: "Wyłącz"
         disable_confirm: "Czy na pewno chcesz wyłączyć uwierzytelnianie dwuskładnikowe?"
         delete: "Usuń"
@@ -2473,7 +2493,7 @@ pl_PL:
         not_allowed_error: "Upłynął limit czasu procesu rejestracji klucza dostępu, został anulowany lub jest niedozwolony."
         already_added_error: "Już zarejestrowałeś ten klucz dostępu. Nie musisz rejestrować go ponownie."
         confirm_button: "lub użyj klucza dostępu"
-        external_login_required: "Aby potwierdzić swoją tożsamość przed zarządzaniem kluczami dostępu, wyloguj się i zaloguj ponownie przy użyciu konta zewnętrznego."
+        external_login_required: "Aby potwierdzić swoją tożsamość przed zarządzaniem kluczami dostępu, wyloguj się i zaloguj ponownie."
       change_about:
         title: "Zmień O mnie"
         error: "Wystąpił błąd podczas zmiany tej wartości."
@@ -2879,12 +2899,25 @@ pl_PL:
         title: "Potwierdź dostęp"
         incorrect_password: "Wpisane hasło jest nieprawidłowe."
         incorrect_passkey: "Ten klucz dostępu jest nieprawidłowy."
+        incorrect_code: "Ten kod jest niepoprawny lub wygasł. Poproś o nowy kod i spróbuj ponownie."
         logged_in_as: "Jesteś zalogowany jako: "
         forgot_password: "Zapomniałeś hasła?"
         password_reset_email_sent: "Wysłano wiadomość e-mail z resetem hasła."
         cannot_send_password_reset_email: "Nie można wysłać wiadomości e-mail z resetem hasła."
         instructions: "Aby dokończyć tę czynność, potwierdź swoją tożsamość."
         fine_print: "Prosimy o potwierdzenie Twojej tożsamości, ponieważ jest to potencjalnie wrażliwe działanie. Po uwierzytelnieniu zostaniesz poproszony o ponowne uwierzytelnienie po kilku godzinach bezczynności."
+        use_email_code: "Potwierdź kodem e-mail"
+        send_email_code: "Wyślij kod weryfikacyjny"
+        code_instructions: "Wysłaliśmy 6-cyfrowy kod na adres <b>%{email}</b>. Wprowadź go poniżej, aby potwierdzić swoją tożsamość."
+        code_instructions_generic: "Wysłaliśmy 6-cyfrowy kod na Twój adres e-mail. Wprowadź go poniżej, aby potwierdzić swoją tożsamość."
+        confirm_code: "Potwierdź"
+        resend_code: "Wyślij ponownie kod"
+        resend_code_countdown: "Wyślij ponownie kod (%{count}s)"
+        code_resent: "Wysłaliśmy nowy kod."
+        use_another_method: "Użyj innej metody"
+        confirm_with_provider: "Potwierdź za pomocą %{provider}"
+        cannot_send_email_code: "Nie udało się wysłać kodu weryfikacyjnego."
+        external_login_required: "Aby potwierdzić swoją tożsamość, wyloguj się i zaloguj ponownie."
       password:
         title: "Hasło"
         too_short:
@@ -3468,6 +3501,8 @@ pl_PL:
       disabled: "Nie wyświetlaj"
       sidebar_footer: "Wyświetl w stopce paska bocznego"
       header: "Wyświetl w nagłówku"
+    allowed_user_locales:
+      all: "Wszystkie języki"
     category_scope:
       all: "Wszystkie kategorie publiczne i prywatne"
       public: "Kategorie publiczne"
@@ -6089,6 +6124,26 @@ pl_PL:
           few: "%{count} pozostało"
           many: "%{count} pozostało"
           other: "%{count} pozostało"
+    flagging_profile:
+      action: "Oflaguj"
+      anonymous_description: 'Aby zgłosić nielegalną treść na tym profilu, wyślij wiadomość e-mail na adres <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
+      by_you:
+        spam: "Oflagowałeś ten profil jako spam, moderatorzy zostali powiadomieni."
+        inappropriate: "Oflagowałeś ten profil jako nieodpowiedni, moderatorzy zostali powiadomieni."
+        illegal: "Oflagowałeś ten profil jako nielegalny, moderatorzy zostali powiadomieni."
+        notify_moderators: "Oflagowałeś ten profil do uwagi moderatora, moderatorzy zostali powiadomieni."
+        custom: "Oflagowałeś ten profil jako %{custom}, moderatorzy zostali powiadomieni."
+        generic: "Oflagowałeś ten profil, moderatorzy zostali powiadomieni."
+      pending_review:
+        one: "Ten profil ma %{count} flagę oczekującą. <a href='%{url}'>Przejrzyj</a>"
+        few: "Ten profil ma %{count} flagi oczekujące. <a href='%{url}'>Przejrzyj</a>"
+        many: "Ten profil ma %{count} flag oczekujących. <a href='%{url}'>Przejrzyj</a>"
+        other: "Ten profil ma %{count} flag oczekujących. <a href='%{url}'>Przejrzyj</a>"
+      description:
+        spam: "Ten profil reklamuje spam lub zawiera linki do niego."
+        inappropriate: "Ten profil zawiera treści obraźliwe lub nieodpowiednie."
+        illegal: "Uważam, że ten profil zawiera treści niezgodne z prawem."
+        notify_moderators: "Coś jeszcze na tym profilu wymaga uwagi moderatora."
     flagging_topic:
       title: "Dziękujemy za dbanie o kulturę w naszej społeczności!"
       action: "Zgłoś temat"
@@ -9144,6 +9199,7 @@ pl_PL:
             invalid_applies_to: "Wymagane"
             topic: "tematy"
             post: "wpisy"
+            userprofile: "profile użytkowników"
             chat_message: "wiadomości czatu"
             enabled: "Włącz tę niestandardową flagę po zapisaniu"
             create_warning: "Po użyciu niestandardowej flagi można ją jedynie wyłączyć lub edytować, ale nie usunąć."
@@ -10452,6 +10508,7 @@ pl_PL:
         post_edits: "Edycje wpisu"
         view_edits: "Wyświetl zmiany"
         penalty_post_actions: "Co chcesz zrobić z powiązanym wpisem?"
+        penalty_remove_profile_content: "Usuń również publiczną zawartość profilu, w tym imię, biografię i awatar"
         penalty_post_delete: "Usuń ten wpis"
         penalty_post_delete_replies: "Usuń wpis + wszelkie odpowiedzi"
         penalty_post_delete_all: "Usuń wszystkie tematy użytkownika + wszystkie odpowiedzi"
@@ -10966,6 +11023,9 @@ pl_PL:
           default:
             prompt: "Zmiana tego ustawienia może mieć daleko idące lub niezamierzone konsekwencje dla Twojej witryny. Czy na pewno chcesz kontynuować?"
             confirm: "Tak, jestem pewny/a"
+          allowed_user_locales:
+            prompt: "Użytkownicy, których zapisany język został usunięty, będą używać domyślnego języka witryny. Zapisane przez nich wybory zostaną zachowane i użyte ponownie, jeśli te języki będą później dozwolone. Czy chcesz kontynuować?"
+            confirm: "Tak, zaktualizuj języki interfejsu"
           min_password_length:
             prompt: "Zamierzasz zmienić swoją politykę dotyczącą haseł. Będzie to miało wpływ na wszystkich użytkowników, którzy od tej pory będą zmieniać swoje hasła. Czy na pewno chcesz kontynuować?"
             confirm: "Tak, zaktualizuj politykę haseł"

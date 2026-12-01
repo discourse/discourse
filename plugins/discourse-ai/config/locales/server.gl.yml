@@ -50,8 +50,6 @@ gl:
           color: "cor"
         approve_label: "Si"
         reject_label: "Non"
-        category_access_levels:
-          readonly: "Ver"
       tool_summary:
         search: "Buscar"
         time: "Hora"

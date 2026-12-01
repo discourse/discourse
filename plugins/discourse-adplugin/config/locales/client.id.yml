@@ -20,3 +20,6 @@ id:
           edit: "Ubah"
           tabs:
             settings: "Pengaturan"
+        dfp_settings:
+          category: "Kategori"
+          save: "Simpan"

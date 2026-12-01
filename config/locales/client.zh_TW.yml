@@ -999,6 +999,8 @@ zh_TW:
         approve_post: "核准這則貼文？"
         approve_topic: "核准此主題？"
       types:
+        reviewable_flagged_profile:
+          noun: "基本資料"
         reviewable_flagged_post:
           title: "檢舉的貼文"
           flagged_by: "檢舉者"
@@ -2392,12 +2394,17 @@ zh_TW:
         title: "確認存取"
         incorrect_password: "輸入的密碼不正確。"
         incorrect_passkey: "該密碼並不正確。"
+        incorrect_code: "該驗證碼不正確或已過期。請要求新的驗證碼後再試。"
         logged_in_as: "您的登入帳號是： "
         forgot_password: "忘記密碼？"
         password_reset_email_sent: "密碼重設電子郵件已寄出。"
         cannot_send_password_reset_email: "無法傳送密碼重設電子郵件。"
         instructions: "請確認您的身份，以便完成此操作。"
         fine_print: "我們要求您確認身份，因為這是一項潛在的敏感行動。一經認證後，只有在幾小時未使用後才會要求您再次認證。"
+        confirm_code: "確認"
+        resend_code: "重新傳送代碼"
+        resend_code_countdown: "重新傳送代碼（%{count} 秒）"
+        code_resent: "我們已傳送新的代碼。"
       password:
         title: "密碼"
         too_short:
@@ -5076,6 +5083,8 @@ zh_TW:
           other: "還差 %{count} 個"
         left:
           other: "剩餘 %{count}"
+    flagging_profile:
+      action: "檢舉"
     flagging_topic:
       title: "感謝您維護我們社區的文明！"
       action: "檢舉話題"

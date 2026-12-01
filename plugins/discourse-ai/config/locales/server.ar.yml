@@ -426,8 +426,6 @@ ar:
           text_color: "لون النص"
         approve_label: "نعم"
         reject_label: "لا"
-        category_access_levels:
-          readonly: "العرض"
         empty_value: "فارغ"
         approved: "تمت الموافقة عليه من قِبل @%{username}."
         rejected: "تم رفضه من قِبل @%{username}."

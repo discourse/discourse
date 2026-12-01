@@ -1854,7 +1854,6 @@ cs:
     censored_words: "Slova, která budou automaticky nahrazena &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Automaticky smazat všechny skryté příspěvky, které jsou skryté déle než 30 dní."
     default_locale: "Výchozí jazyk této instance Discourse. Text kategorií a témat generovaných systémem můžete nahradit v nabídce <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Přizpůsobit / Text</a>."
-    allow_user_locale: "Povolit uživatelům nastavit si jazyk fóra"
     set_locale_from_accept_language_header: "Nastavit jazyk rozhraní pro anonymní uživatele z nastavení jejich webového prohlížeče"
     set_locale_from_cookie: "Umožňuje nastavení jazyka anonymního uživatele pomocí cookie \"locale\"."
     set_locale_from_param: "Umožňuje nastavení jazyka anonymního uživatele pomocí parametru URL 'tl', např. ?tl=es"

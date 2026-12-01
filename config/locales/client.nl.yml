@@ -973,6 +973,8 @@ nl:
         approve_post: "Dit bericht goedkeuren?"
         approve_topic: "Dit topic goedkeuren?"
       types:
+        reviewable_flagged_profile:
+          noun: "profiel"
         reviewable_flagged_post:
           title: "Gemarkeerd bericht"
           flagged_by: "Gemarkeerd door"
@@ -2363,6 +2365,7 @@ nl:
         cannot_send_password_reset_email: "Kan e-mail voor wachtwoordherstel niet verzenden."
         instructions: "Bevestig je identiteit om deze actie te voltooien."
         fine_print: "We vragen je om je identiteit te bevestigen omdat dit een potentieel gevoelige actie is. Nadat je je hebt geverifieerd, wordt je pas na een paar uur inactiviteit opnieuw gevraagd om je te verifiëren."
+        confirm_code: "Bevestigen"
       password:
         title: "Wachtwoord"
         too_short:
@@ -4841,6 +4844,8 @@ nl:
         left:
           one: "%{count} resterend"
           other: "%{count} resterend"
+    flagging_profile:
+      action: "Markeren"
     flagging_topic:
       title: "Bedankt voor het beschaafd houden van onze community!"
       action: "Topic markeren"

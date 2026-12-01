@@ -361,8 +361,6 @@ nl:
           text_color: "tekstkleur"
         approve_label: "Ja"
         reject_label: "Nee"
-        category_access_levels:
-          readonly: "Weergeven"
         empty_value: "Leeg"
         unexpected_error: "er is een onverwachte fout opgetreden"
       agents:

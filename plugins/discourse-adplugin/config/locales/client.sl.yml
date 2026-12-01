@@ -24,3 +24,7 @@ sl:
           edit: "Uredi"
           tabs:
             settings: "Nastavitve"
+        dfp_settings:
+          category: "Kategorija"
+          not_set: "Ni nastavljeno"
+          save: "Shrani"

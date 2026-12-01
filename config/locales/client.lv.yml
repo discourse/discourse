@@ -504,6 +504,8 @@ lv:
       context_question:
         delimiter: "vai"
       types:
+        reviewable_flagged_profile:
+          noun: "profils"
         reviewable_flagged_post:
           title: "Marķētie ieraksts"
           flagged_by: "Atzīmēja"
@@ -2522,6 +2524,8 @@ lv:
           zero: "palikuši %{count}"
           one: "palicis %{count}"
           other: "palikuši %{count}"
+    flagging_profile:
+      action: "Sūdzība"
     flagging_topic:
       action: "Ziņot par tēmu"
       notify_action: "Ziņa"

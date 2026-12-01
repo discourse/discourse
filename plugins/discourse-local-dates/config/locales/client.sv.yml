@@ -14,6 +14,7 @@ sv:
         countdown:
           passed: datumet har passerats
       title: Ange datum/tid
+      edit: Redigera datum / tid
       edit_date: Redigera %{date}
       create:
         form:
