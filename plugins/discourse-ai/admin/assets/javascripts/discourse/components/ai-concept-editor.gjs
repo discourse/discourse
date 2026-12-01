@@ -16,7 +16,7 @@ import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/compon
 
 const CONCEPT_STATUSES = ["active", "candidate", "retired"];
 
-function formatSimilarity(value) {
+function formatPercentage(value) {
   return `${Math.round((Number(value) || 0) * 100)}%`;
 }
 
@@ -384,7 +384,7 @@ export default class AiConceptEditor extends Component {
                         {{neighbor.name}}
                       </LinkTo>
                       <span class="ai-concept-editor__related-metric">
-                        {{formatSimilarity neighbor.similarity}}
+                        {{formatPercentage neighbor.similarity}}
                       </span>
                     </li>
                   {{/each}}
@@ -498,7 +498,7 @@ export default class AiConceptEditor extends Component {
                             "discourse_ai.concepts.topic_columns.relevance"
                           }}
                         </div>
-                        {{topic.relevance}}
+                        {{formatPercentage topic.relevance}}
                       </td>
                     </tr>
                   {{/each}}

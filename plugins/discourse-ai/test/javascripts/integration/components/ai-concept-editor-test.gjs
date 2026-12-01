@@ -99,7 +99,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
           title: "Deploying Discourse on Kubernetes",
           url: "/t/deploying-discourse-on-kubernetes/99",
           primary: true,
-          relevance: 0.94,
+          relevance: 0.9685,
           concepts: [
             { id: 2, name: "Kubernetes", status: "active", primary: true },
             { id: 3, name: "Helm", status: "candidate", primary: false },
@@ -147,6 +147,9 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
         "Deploying Discourse on Kubernetes",
         "displays tagged public topics"
       );
+    assert
+      .dom(".ai-concept-editor__topics-table")
+      .includesText("97%", "formats topic relevance as an integer percentage");
     assert
       .dom(".ai-concept-editor__topic-concepts .ai-concept-pill.--current")
       .includesText("Kubernetes", "highlights current concept pill");
