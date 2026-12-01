@@ -548,32 +548,26 @@ export default class BackgroundBlurManager {
       this.#personCanvas.height = height;
     }
 
+    // Capture the video frame once via default source-over: WebKit's direct
+    // HTMLVideoElement drawImage path ignores "source-in" and can bypass
+    // canvas filters, so all subsequent compositing and segmentation read
+    // #personCanvas before masking with "destination-in".
+    const personCtx = this.#personCtx;
+    personCtx.globalCompositeOperation = "source-over";
+    personCtx.clearRect(0, 0, width, height);
+    personCtx.drawImage(video, 0, 0, width, height);
+
     const timestamp = Math.max(performance.now(), lastTimestamp + 1);
     lastTimestamp = timestamp;
 
     // Callback form: the mask is only valid inside the callback, which runs
     // synchronously, so the mask canvas is current for the composite below.
-    this.#segmenter.segmentForVideo(video, timestamp, (result) =>
+    this.#segmenter.segmentForVideo(this.#personCanvas, timestamp, (result) =>
       this.#paintMask(result)
     );
 
-    // Person cutout: upscaled + feathered mask, then keep only the video
-    // pixels where the mask is opaque.
-    const personCtx = this.#personCtx;
-    personCtx.clearRect(0, 0, width, height);
-    if (this.#useCanvasFilter) {
-      personCtx.filter = `blur(${MASK_FEATHER_PX}px)`;
-      personCtx.drawImage(this.#maskCanvas, 0, 0, width, height);
-      personCtx.filter = "none";
-    } else {
-      personCtx.drawImage(this.#maskCanvas, 0, 0, width, height);
-    }
-    personCtx.globalCompositeOperation = "source-in";
-    personCtx.drawImage(video, 0, 0, width, height);
-    personCtx.globalCompositeOperation = "source-over";
-
     // Blurred background, overscanned so the blur doesn't produce
-    // semi-transparent edges, with the person composited on top.
+    // semi-transparent edges, with the masked person cutout composited on top.
     const ctx = this.#outputCtx;
     const blurPx = Math.round(
       (this.#amount / 100) * MAX_BLUR_PX * (height / 720)
@@ -583,7 +577,7 @@ export default class BackgroundBlurManager {
       if (this.#useCanvasFilter) {
         ctx.filter = `blur(${blurPx}px)`;
         ctx.drawImage(
-          video,
+          this.#personCanvas,
           -blurPx,
           -blurPx,
           width + blurPx * 2,
@@ -591,16 +585,32 @@ export default class BackgroundBlurManager {
         );
         ctx.filter = "none";
       } else {
-        this.#drawSoftwareBlurredBackground(ctx, video, width, height, blurPx);
+        this.#drawSoftwareBlurredBackground(
+          ctx,
+          this.#personCanvas,
+          width,
+          height,
+          blurPx
+        );
       }
     } else {
-      ctx.drawImage(video, 0, 0, width, height);
+      ctx.drawImage(this.#personCanvas, 0, 0, width, height);
     }
+
+    personCtx.globalCompositeOperation = "destination-in";
+    if (this.#useCanvasFilter) {
+      personCtx.filter = `blur(${MASK_FEATHER_PX}px)`;
+      personCtx.drawImage(this.#maskCanvas, 0, 0, width, height);
+      personCtx.filter = "none";
+    } else {
+      personCtx.drawImage(this.#maskCanvas, 0, 0, width, height);
+    }
+    personCtx.globalCompositeOperation = "source-over";
 
     ctx.drawImage(this.#personCanvas, 0, 0);
   }
 
-  #drawSoftwareBlurredBackground(ctx, video, width, height, blurPx) {
+  #drawSoftwareBlurredBackground(ctx, source, width, height, blurPx) {
     const scale = Math.min(0.5, Math.max(0.125, 4 / blurPx));
     const blurWidth = Math.max(16, Math.round(width * scale));
     const blurHeight = Math.max(16, Math.round(height * scale));
@@ -615,7 +625,7 @@ export default class BackgroundBlurManager {
     }
 
     const blurCtx = this.#blurCtx;
-    blurCtx.drawImage(video, 0, 0, blurWidth, blurHeight);
+    blurCtx.drawImage(source, 0, 0, blurWidth, blurHeight);
     const imageData = blurCtx.getImageData(0, 0, blurWidth, blurHeight);
     const radius = Math.max(1, Math.round(blurPx * scale));
     boxBlurRgb(
