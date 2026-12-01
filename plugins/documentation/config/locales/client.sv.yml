@@ -1,0 +1,158 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+sv:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategori"
+            include_topic_from_subcategories:
+              label: "Ta med ämnen från underkategorier"
+      site_settings:
+        categories:
+          documentation: "Dokumentationskategorier"
+  js:
+    documentation:
+      simple_mode:
+        show_comments:
+          one: "Visa %{count} svar"
+          other: "Visa %{count} svar"
+        hide_comments: "Dölj svar"
+        updated: "Uppdaterad"
+      category_settings:
+        title: "Dokumentationsläge"
+        tab_title: "Sidofältsstruktur"
+        index_topic:
+          label: "Indexämne"
+          errors:
+            topic_not_found: "Ämnet hittades inte! Sidofältet visas inte"
+            mismatched_category: "Sidofältet visas inte eftersom ämnet tillhör en annan kategori: %{category_name}"
+        sidebar_structure_editor:
+          select_mode: "Sidofältsstruktur:"
+          unsaved_navigation: "Du har osparade ändringar i sidofältet. Vill du kasta dem och lämna den här fliken?"
+          discard_and_leave: "Släng ändringarna och lämna"
+          stay: "Stanna"
+          mode_topic: "Indexämne"
+          mode_topic_description: "Använd innehållet i ett ämne för att skapa sidofältsstrukturen"
+          topic_mode_help: 'Välj ett ämne som källa för sidofältsstrukturen. Sidofältet uppdateras automatiskt när ämnets innehåll ändras. Formatera ämnet med rubriker och länkar för att skapa sidofältsstrukturen. <a href="https://meta.discourse.org/t/322376" target="_blank" rel="noopener noreferrer">Läs mer</a>.'
+          mode_none: "Inaktiverad"
+          mode_none_description: "Ingen sidofältsstruktur för den här kategorin"
+          none_mode_help: "Här ordnar du länkar till dokumentationsämnen i avsnitt i sidofältet. Sidofältsstrukturen är inaktiverad för den här kategorin. Välj ett läge ovan för att börja bygga strukturen..."
+          inherited_mode_help: "Sidofältsstrukturen ärvs från %{category_name}. Välj ett läge ovan för att skapa en egen för den här kategorin."
+          mode_direct: "Redigerare"
+          mode_direct_description: "Skapa sidofältsstrukturen med en visuell redigerare"
+          create_category_first: "Skapa kategorin för att redigera sidofältsstrukturen."
+          switch_to_direct_warning: "Det här kopplar bort indexämnet. Ändringar i redigeraren synkroniseras inte tillbaka till ämnet."
+          add_section: "Lägg till avsnitt"
+          add_subsection: "Lägg till underavsnitt"
+          remove_section: "Ta bort avsnitt"
+          section_title_placeholder: "Avsnittstitel"
+          first_section_no_title: "Kan inte fällas ihop (utan rubrik)"
+          add_link: "Lägg till länk"
+          add_topic: "Lägg till ämne"
+          select_topic: "Välj ett ämne..."
+          remove_link: "Ta bort länk"
+          link_title_placeholder: "Länkens titel"
+          auto_title: "automatisk titel"
+          auto_title_tooltip: "Titeln har inte ändrats från ämnets titel"
+          link_url_placeholder: "URL (t.ex. https://example.com)"
+          include_subcategories: "Ta med underkategorier"
+          private_topics_help: "Ämnen från andra privata kategorier kan inte tas med i sidofältsstrukturen."
+          add_missing_topics: "Lägg till ämnen som saknas"
+          edit_link: "Redigera länk"
+          edit_section_title: "Redigera avsnittsrubrik"
+          confirm_edit: "Bekräfta ändring"
+          replace_topic: "Byt ämne"
+          switch_to_url: "Använd URL i stället"
+          switch_to_topic: "Länka till ämne i stället"
+          duplicate_warning: "Den här webbadressen förekommer flera gånger i sidofältet"
+          duplicate_title_warning: "Den här avsnittsrubriken förekommer flera gånger"
+          confirm_remove_link: "Vill du verkligen ta bort den här länken?"
+          section_depth_limit: "Du kan nästla avsnitt på högst %{count} nivåer."
+          drop_sections_inside: "Släpp avsnitt här"
+          move_section_out: "Flytta upp avsnittet en nivå"
+          moved_section_out: "Flyttade upp %{section} en nivå."
+          invalid_section_destination: "Välj ett namngivet avsnitt som ligger utanför avsnittet du flyttar."
+          move_link_to_section: "Flytta länken till ett avsnitt."
+          untitled_section_must_be_first: "Avsnittet utan rubrik måste ligga överst."
+          confirm_remove_section: "Vill du verkligen ta bort avsnittet och alla länkar i det?"
+          confirm_remove_section_tree: "Vill du verkligen ta bort avsnittet, dess underavsnitt och alla länkar i dem?"
+          all_topics_section: "Alla ämnen"
+          save: "Spara"
+          batch_edit: "Massredigering"
+          batch_select_hint: "Välj länkar eller avsnitt nedan"
+          batch_selected_items:
+            one: "%{count} länk markerad"
+            other: "%{count} länkar markerade"
+          batch_selected_sections:
+            one: "%{count} avsnitt markerat"
+            other: "%{count} avsnitt markerade"
+          batch_selected_mixed: "%{items} länkar och %{sections} avsnitt markerade"
+          batch_select_all: "Markera alla"
+          batch_clear_selection: "Rensa markering"
+          batch_invert: "Invertera markeringen"
+          batch_delete: "Ta bort markerade"
+          batch_delete_confirm: "Vill du verkligen ta bort de markerade elementen?"
+          batch_close: "Avsluta massredigering"
+          drag_selection: "Dra för att ändra ordning på markeringen"
+          clear_sidebar: "Rensa sidofältet"
+          clear_sidebar_confirm: "Alla avsnitt och länkar tas bort. Är du säker?"
+          validation_pending_changes: "Slutför redigeringen av alla länkar och rubriker innan du sparar."
+          section_limit: "Sidofältet får innehålla högst %{count} avsnitt."
+          link_limit: "Avsnitt får innehålla högst %{count} länkar."
+          validation_empty_section: "Avsnitt måste innehålla minst en länk eller ett underavsnitt."
+          validation_empty_section_title: "Avsnitt med rubrik kan fällas ihop i sidofältet. Alla avsnitt utom det första måste ha en rubrik."
+          validation_empty_link_title: "Alla länkar måste ha en titel."
+          validation_empty_link_url: "Alla länkar måste ha en webbadress."
+          empty: "Inga avsnitt har definierats. Lägg till ett avsnitt för att komma igång."
+          unindexed_topics:
+            count:
+              one: "%{count} ämne i den här kategorin saknas i sidofältet."
+              other: "%{count} ämnen i den här kategorin saknas i sidofältet."
+            checking: "Söker efter ämnen som saknas i sidofältet…"
+            review: "Gå igenom ämnen"
+            modal_title: "Lägg till ämnen i sidofältet"
+            modal_subtitle: "Valda ämnen läggs till som länkar i sidofältet."
+            section_field: "Lägg till i avsnitt"
+            new_section: "Nytt avsnitt: %{title}"
+            numbered_section: "%{title} (%{count})"
+            search_field: "Sök"
+            search_placeholder: "Filtrera efter titel"
+            topics_title: "Ämnen som saknas i sidofältet"
+            open_topic: "Öppna ”%{title}” i en ny flik"
+            shown: "Visar %{shown} av %{total}"
+            selected:
+              one: "%{count} valt ämne"
+              other: "%{count} valda ämnen"
+            select_shown: "Markera alla visade"
+            clear_selection: "Rensa markering"
+            load_more: "Läs in fler"
+            retry: "Försök igen"
+            none_found: "Alla ämnen här finns redan i sidofältet."
+            none_match: "Inga ämnen matchar sökningen."
+            add_none: "Lägg till ämnen"
+            add:
+              one: "Lägg till %{count} ämne"
+              other: "Lägg till %{count} ämnen"
+            section_full: "Avsnittet ”%{section}” är fullt. Välj ett annat avsnitt."
+            section_room:
+              one: "”%{section}” har plats för %{count} ämne till."
+              other: "”%{section}” har plats för %{count} ämnen till."
+            destination_missing: "Avsnittet finns inte längre. Välj ett annat."
+            too_many_sections: "Sidofältet innehåller redan högsta tillåtna antal avsnitt."
+            added:
+              one: "Lade till %{count} ämne i ”%{section}”."
+              other: "Lade till %{count} ämnen i ”%{section}”."
+            undo: "Ångra"
+            undone: "De tillagda ämnena har tagits bort."
+            dismiss: "Stäng"
+      sidebar:
+        filter:
+          no_results:
+            description: 'Vi hittade inget som matchar ”%{filter}”.<br><br>Vill du i stället <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">söka i den här kategorin</a> eller <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">söka på hela webbplatsen</a>?'

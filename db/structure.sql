@@ -6431,6 +6431,111 @@ ALTER SEQUENCE public.do_not_disturb_timings_id_seq OWNED BY public.do_not_distu
 
 
 --
+-- Name: doc_categories_indexes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.doc_categories_indexes (
+    id bigint NOT NULL,
+    category_id bigint NOT NULL,
+    index_topic_id bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    auto_index_include_subcategories boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: doc_categories_indexes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.doc_categories_indexes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: doc_categories_indexes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.doc_categories_indexes_id_seq OWNED BY public.doc_categories_indexes.id;
+
+
+--
+-- Name: doc_categories_sidebar_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.doc_categories_sidebar_links (
+    id bigint NOT NULL,
+    sidebar_section_id bigint NOT NULL,
+    title character varying,
+    href text NOT NULL,
+    "position" integer NOT NULL,
+    topic_id bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    icon character varying(100),
+    auto_indexed boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: doc_categories_sidebar_links_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.doc_categories_sidebar_links_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: doc_categories_sidebar_links_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.doc_categories_sidebar_links_id_seq OWNED BY public.doc_categories_sidebar_links.id;
+
+
+--
+-- Name: doc_categories_sidebar_sections; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.doc_categories_sidebar_sections (
+    id bigint NOT NULL,
+    index_id bigint NOT NULL,
+    title character varying,
+    "position" integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    auto_index boolean DEFAULT false NOT NULL,
+    parent_section_id bigint
+);
+
+
+--
+-- Name: doc_categories_sidebar_sections_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.doc_categories_sidebar_sections_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: doc_categories_sidebar_sections_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.doc_categories_sidebar_sections_id_seq OWNED BY public.doc_categories_sidebar_sections.id;
+
+
+--
 -- Name: draft_sequences; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -15636,6 +15741,27 @@ ALTER TABLE ONLY public.do_not_disturb_timings ALTER COLUMN id SET DEFAULT nextv
 
 
 --
+-- Name: doc_categories_indexes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_indexes ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_indexes_id_seq'::regclass);
+
+
+--
+-- Name: doc_categories_sidebar_links id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_sidebar_links ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_sidebar_links_id_seq'::regclass);
+
+
+--
+-- Name: doc_categories_sidebar_sections id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_sidebar_sections ALTER COLUMN id SET DEFAULT nextval('public.doc_categories_sidebar_sections_id_seq'::regclass);
+
+
+--
 -- Name: draft_sequences id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -18440,6 +18566,30 @@ ALTER TABLE ONLY public.do_not_disturb_timings
 
 
 --
+-- Name: doc_categories_indexes doc_categories_indexes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_indexes
+    ADD CONSTRAINT doc_categories_indexes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: doc_categories_sidebar_links doc_categories_sidebar_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_sidebar_links
+    ADD CONSTRAINT doc_categories_sidebar_links_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: doc_categories_sidebar_sections doc_categories_sidebar_sections_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_categories_sidebar_sections
+    ADD CONSTRAINT doc_categories_sidebar_sections_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: draft_sequences draft_sequences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20610,6 +20760,34 @@ CREATE UNIQUE INDEX idx_discourse_automation_user_global_notices ON public.disco
 --
 
 CREATE UNIQUE INDEX idx_discourse_calendar_post_event_dates_event_id_starts_at_uniq ON public.discourse_calendar_post_event_dates USING btree (event_id, starts_at);
+
+
+--
+-- Name: idx_doc_categories_indexes_on_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_categories_indexes_on_category_id ON public.doc_categories_indexes USING btree (category_id);
+
+
+--
+-- Name: idx_doc_categories_indexes_on_index_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_categories_indexes_on_index_topic_id ON public.doc_categories_indexes USING btree (index_topic_id) WHERE ((index_topic_id IS NOT NULL) AND (index_topic_id <> '-1'::integer));
+
+
+--
+-- Name: idx_doc_categories_links_on_section_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_categories_links_on_section_id_and_position ON public.doc_categories_sidebar_links USING btree (sidebar_section_id, "position");
+
+
+--
+-- Name: idx_doc_categories_sections_on_parent_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_categories_sections_on_parent_and_position ON public.doc_categories_sidebar_sections USING btree (index_id, parent_section_id, "position") NULLS NOT DISTINCT;
 
 
 --
@@ -23018,6 +23196,20 @@ CREATE INDEX index_do_not_disturb_timings_on_starts_at ON public.do_not_disturb_
 --
 
 CREATE INDEX index_do_not_disturb_timings_on_user_id ON public.do_not_disturb_timings USING btree (user_id);
+
+
+--
+-- Name: index_doc_categories_sidebar_links_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_doc_categories_sidebar_links_on_topic_id ON public.doc_categories_sidebar_links USING btree (topic_id);
+
+
+--
+-- Name: index_doc_categories_sidebar_sections_on_parent_section_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_doc_categories_sidebar_sections_on_parent_section_id ON public.doc_categories_sidebar_sections USING btree (parent_section_id);
 
 
 --
@@ -27024,6 +27216,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261201053608'),
 ('20261127183845'),
 ('20261127042422'),
 ('20261126120000'),
@@ -27059,6 +27252,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261118172233'),
 ('20261117234001'),
 ('20261117200926'),
+('20261116070116'),
 ('20261113163304'),
 ('20261113130002'),
 ('20261113090951'),
@@ -27070,6 +27264,8 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261109184113'),
 ('20261109074217'),
 ('20261109060019'),
+('20261109022141'),
+('20261109022140'),
 ('20261106020035'),
 ('20261105165644'),
 ('20261104164335'),
@@ -27382,6 +27578,7 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260408165014'),
 ('20260407093145'),
 ('20260407065612'),
+('20260406010000'),
 ('20260402141924'),
 ('20260402141912'),
 ('20260402064240'),
@@ -27391,8 +27588,11 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20260331024139'),
 ('20260330161714'),
 ('20260327040745'),
+('20260326010000'),
 ('20260326000000'),
 ('20260325120000'),
+('20260325010000'),
+('20260324230000'),
 ('20260324200000'),
 ('20260324004457'),
 ('20260323145627'),
@@ -27539,6 +27739,8 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20250919094856'),
 ('20250919061654'),
 ('20250919010400'),
+('20250918021916'),
+('20250918020855'),
 ('20250917185050'),
 ('20250916082012'),
 ('20250903091723'),

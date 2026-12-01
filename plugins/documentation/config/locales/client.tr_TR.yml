@@ -1,0 +1,58 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+tr_TR:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Kategori"
+            include_topic_from_subcategories:
+              label: "Alt kategorilerden konuları dahil edin"
+      site_settings:
+        categories:
+          documentation: "Dokümantasyon Kategorileri"
+  js:
+    documentation:
+      simple_mode:
+        show_comments:
+          one: "%{count} yorum göster"
+          other: "%{count} yorum göster"
+        hide_comments: "Yorumları gizle"
+        updated: "Güncellendi"
+      category_settings:
+        title: "Dokümantasyon Modu"
+        index_topic:
+          label: "Dizin Konusu"
+          errors:
+            topic_not_found: "Konu bulunamadı! Dizin görüntülenmeyecek."
+        sidebar_structure_editor:
+          stay: "Kal"
+          mode_none: "Devre Dışı"
+          mode_direct: "Düzenleyici"
+          section_title_placeholder: "Bölüm başlığı"
+          remove_link: "Bağlantıyı kaldır"
+          edit_link: "Bağlantıyı düzenle"
+          all_topics_section: "Tüm konular"
+          save: "Kaydet"
+          batch_select_all: "Tümünü seç"
+          batch_delete: "Seçilenleri sil"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Ara"
+            search_placeholder: "Başlığa göre filtrele"
+            selected:
+              one: "%{count} tane seçildi"
+              other: "%{count} tane seçildi"
+            retry: "Tekrar Dene"
+            undo: "Geri Al"
+            dismiss: "Kapat"
+      sidebar:
+        filter:
+          no_results:
+            description: '''%{filter}'' ile eşleşen hiçbir şey bulamadık. <br><br>Bu kategoride <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">arama</a> mı yoksa <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">site genelinde arama</a> mı yapmak istersiniz?'

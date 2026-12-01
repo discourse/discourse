@@ -66,6 +66,7 @@ packages:
 - "plugins/discourse-topic-voting"
 - "plugins/discourse-user-notes"
 - "plugins/discourse-zendesk-plugin"
+- "plugins/documentation"
 - "plugins/footnote"
 - "plugins/poll"
 - "plugins/spoiler-alert"

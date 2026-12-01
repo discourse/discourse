@@ -1,0 +1,57 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fr:
+  admin_js:
+    admin:
+      dashboard:
+        reports:
+          filters:
+            doc_category:
+              label: "Catégorie"
+            include_topic_from_subcategories:
+              label: "Inclure les sujets des sous-catégories"
+      site_settings:
+        categories:
+          documentation: "Catégories de documentation"
+  js:
+    documentation:
+      simple_mode:
+        show_comments:
+          one: "Afficher %{count} commentaire"
+          other: "Afficher %{count} commentaires"
+        hide_comments: "Masquer les commentaires"
+        updated: "Mise à jour"
+      category_settings:
+        title: "Mode documentation"
+        index_topic:
+          label: "Sujet d'index"
+          errors:
+            topic_not_found: "Sujet introuvable ! L'index ne sera pas affiché"
+        sidebar_structure_editor:
+          stay: "Rester"
+          mode_none: "Désactivées"
+          mode_direct: "Éditeur"
+          section_title_placeholder: "Titre de la section"
+          remove_link: "Supprimer le lien"
+          edit_link: "Modifier le lien"
+          all_topics_section: "Tous les sujets"
+          save: "Enregistrer"
+          batch_select_all: "Tout sélectionner"
+          batch_delete: "Supprimer la sélection"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Rechercher"
+            selected:
+              one: "Sélection : %{count}"
+              other: "Sélection : %{count}"
+            retry: "Réessayer"
+            undo: "Annuler"
+            dismiss: "Rejeter"
+      sidebar:
+        filter:
+          no_results:
+            description: 'Aucun résultat ne correspond à « %{filter} ».<br><br>Voulez-vous plutôt effectuer une <a class="docs-sidebar-suggested-category-search" href="%{content_search_url}">recherche dans cette catégorie</a> ou une <a class="docs-sidebar-suggested-site-search" href="%{site_search_url}">recherche sur tout le site</a> ?'

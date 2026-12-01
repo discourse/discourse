@@ -1,0 +1,20 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+th:
+  js:
+    documentation:
+      simple_mode:
+        updated: "อัปเดตแล้ว"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "ปิดใช้งานแล้ว"
+          save: "บันทึก"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "ค้นหา"
+            undo: "เลิกทำ"
+            dismiss: "ซ่อน"

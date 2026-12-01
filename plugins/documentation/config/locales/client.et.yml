@@ -1,0 +1,18 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+et:
+  js:
+    documentation:
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Välja lülitatud"
+          save: "Salvesta"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Otsi"
+            undo: "Ennista"
+            dismiss: "Ignoreeri"

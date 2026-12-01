@@ -1,0 +1,24 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+nb_NO:
+  js:
+    documentation:
+      simple_mode:
+        updated: "Oppdatert"
+      category_settings:
+        sidebar_structure_editor:
+          mode_none: "Deaktivert"
+          mode_direct: "Tekstbehandler"
+          save: "Lagre"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Søk"
+            selected:
+              one: "%{count} valgte"
+              other: "%{count} valgte"
+            undo: "Angre"
+            dismiss: "Avvis"

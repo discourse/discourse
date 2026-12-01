@@ -1,0 +1,31 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+fi:
+  js:
+    documentation:
+      simple_mode:
+        updated: "Päivitetty"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Jää"
+          mode_none: "Pois käytöstä"
+          mode_direct: "Muokkaaja"
+          section_title_placeholder: "Osion otsikko"
+          remove_link: "Poista linkki"
+          edit_link: "Muokkaa linkkiä"
+          all_topics_section: "Kaikki ketjut"
+          save: "Tallenna"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Hae"
+            search_placeholder: "Suodata nimen mukaan"
+            selected:
+              one: "%{count} valittu"
+              other: "%{count} valittu"
+            retry: "Yritä uudelleen"
+            undo: "Kumoa"
+            dismiss: "Selvä"

@@ -1,0 +1,22 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+gl:
+  js:
+    documentation:
+      simple_mode:
+        updated: "Actualizado"
+      category_settings:
+        sidebar_structure_editor:
+          stay: "Deixar"
+          mode_none: "Desactivado"
+          mode_direct: "Editor"
+          save: "Gardar"
+          unindexed_topics:
+            numbered_section: "%{title} (%{count})"
+            search_field: "Buscar"
+            undo: "Desfacer"
+            dismiss: "Desbotar"

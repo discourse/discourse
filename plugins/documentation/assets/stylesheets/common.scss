@@ -1,0 +1,877 @@
+.category-type-cards__card.--category-type-documentation {
+  --category-type-accent: light-dark(#7040b8, #c6a5f3);
+}
+
+.discourse-docs-sidebar-panel {
+  .sidebar-section-link-wrapper {
+    .sidebar-section-link-content-text {
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: normal;
+      text-overflow: unset;
+    }
+  }
+}
+
+// Simple mode
+//
+// NOTE: selectors below (.post__topic-map, .topic-meta-data, .post-menu-area,
+// etc.) match Core's rendered post and topic-list markup. Keep them in sync if
+// Core's class names change.
+
+// Simple mode: topic list
+.topic-list.doc-simple-mode {
+  .topic-list-item.visited a.title:not(.badge-notification) {
+    color: var(--primary);
+  }
+
+  .link-bottom-line .badge-category__wrapper,
+  .topic-excerpt {
+    display: none;
+  }
+}
+
+// Simple mode: topic view
+body.doc-simple-mode {
+  &--collapsed {
+    .timeline-container {
+      display: none;
+    }
+  }
+
+  .post__topic-map.topic-map.--op {
+    display: none;
+  }
+
+  .topic-post[data-post-number="1"] {
+    .post-menu-area .like,
+    .post-menu-area .reply {
+      display: none;
+    }
+
+    .topic-avatar {
+      display: none;
+    }
+
+    .topic-body {
+      padding-top: 0;
+    }
+
+    .topic-meta-data .names {
+      display: none;
+    }
+
+    .topic-meta-data {
+      padding-block: 0;
+      font-size: var(--font-down-1);
+      justify-content: end;
+
+      .post-infos {
+        justify-content: end;
+      }
+    }
+
+    .boxed .contents {
+      padding-top: 0;
+    }
+
+    .cooked {
+      padding-top: 0;
+    }
+
+    .topic-body {
+      position: relative;
+      width: 100%;
+      margin-left: 0;
+    }
+
+    .cooked,
+    .post-menu-area {
+      padding-left: 0;
+    }
+  }
+}
+
+.doc-simple-mode-toggle {
+  margin-top: 1em;
+  margin-bottom: 1em;
+}
+
+/* Doc category index tab */
+.doc-category-index-tab {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    margin-bottom: 1em;
+  }
+
+  &__mode-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+
+  &__mode-option {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+  }
+
+  &__mode-option-texts {
+    line-height: var(--line-height-medium);
+    flex: 1 1 0%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  &__mode-option-label {
+    font-weight: bold;
+    font-size: var(--font-0);
+    color: var(--primary);
+  }
+
+  &__mode-option-description {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+    white-space: normal;
+    text-align: left;
+  }
+
+  &__topic-mode {
+    margin-top: 1em;
+
+    > label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 0.25em;
+    }
+
+    .select-kit {
+      width: 100%;
+    }
+  }
+
+  &__none-help {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+    font-style: italic;
+    margin: 0;
+  }
+
+  &__topic-help {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+    margin: 0 0 0.75em;
+  }
+
+  &__error {
+    color: var(--danger);
+    font-size: var(--font-down-1);
+    margin-top: 0.25em;
+  }
+}
+
+/* Doc category index editor */
+.doc-category-index-editor {
+  --doc-index-section-gap: 0.75em;
+
+  /* The grip's box: its icon plus the padding around it. */
+  --doc-index-grip-size: calc(1em + 0.5em);
+
+  &__toolbar-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5em;
+    margin-left: auto;
+  }
+
+  &__options-trigger {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &__missing-topics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+    margin-bottom: 0.75em;
+    padding: 0.5em 0.75em;
+    border-radius: var(--d-border-radius);
+    font-size: var(--font-down-1);
+    background: var(--primary-very-low);
+    color: var(--primary-high);
+  }
+
+  &__missing-topics-text {
+    flex: 1 1 12em;
+  }
+
+  &__sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--doc-index-section-gap);
+  }
+
+  /* The dragging and insertion-line treatments come from the shared drag
+     primitives now, keyed off the attributes their registrations stamp. */
+
+  &__section-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35em;
+    position: relative;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible > .doc-category-index-editor__section {
+      outline: 2px solid var(--d-input-focused-color);
+      outline-offset: -2px;
+    }
+
+    /* Sections are spaced apart rather than adjacent, so a line sitting against
+       a row edge lands nearer one section than the other and the same slot
+       draws in two places depending on which row answered. Centred in the gap,
+       "after this one" and "before the next" share a position. */
+
+    &[data-drop-target].--drag-above::before {
+      top: calc(var(--doc-index-section-gap) / -2 - 1px);
+    }
+
+    &[data-drop-target].--drag-below::after {
+      bottom: calc(var(--doc-index-section-gap) / -2 - 1px);
+    }
+  }
+
+  &__section {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius);
+    padding: 0.75em;
+    background: var(--secondary);
+    transition: border-color 0.15s;
+    position: relative;
+
+    &.--nested,
+    &.--has-subsections {
+      border-color: transparent;
+      padding-inline-end: 0;
+
+      > .doc-category-index-editor__section-body {
+        border-inline-start: 1px solid var(--primary-low);
+      }
+    }
+
+    &.--error {
+      border-color: var(--danger);
+    }
+  }
+
+  &__validation-error {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    color: var(--danger);
+    font-size: var(--font-down-1);
+    margin-top: 0.25em;
+
+    /* Align with the input next to the collapse button */
+    .doc-category-index-editor__section > & {
+      margin-left: calc(1em + 0.5em + 0.25em);
+    }
+  }
+
+  &__section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+
+    > .btn {
+      flex-shrink: 0;
+    }
+  }
+
+  &__collapse-btn {
+    flex-shrink: 0;
+    padding: 0.25em;
+  }
+
+  input.doc-category-index-editor__section-title {
+    flex: 1;
+    font-weight: bold;
+    font-size: var(--font-up-1);
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  &__section-title-label {
+    flex: 1;
+    font-weight: bold;
+    font-size: var(--font-up-1);
+    min-width: 0;
+    cursor: pointer;
+    padding: 0.15em 0.35em;
+    border-radius: var(--d-border-radius);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--primary-very-low);
+    }
+
+    &:focus-visible {
+      background: var(--primary-very-low);
+      outline: 2px solid var(--tertiary);
+      outline-offset: -2px;
+    }
+
+    &.--placeholder {
+      color: var(--primary-medium);
+      font-style: italic;
+      font-weight: normal;
+    }
+  }
+
+  &__link-count {
+    background: var(--primary-low);
+    color: var(--primary-high);
+    border-radius: 10px; /* pill shape */
+    padding: 0.1em 0.5em;
+    font-size: var(--font-down-1);
+    flex-shrink: 0;
+  }
+
+  /* No reserved border: the into-this-section mark is an outline from the drag
+     primitives, which costs no layout, where the old one was a top border this
+     had to keep space for. */
+
+  &__section-body {
+    margin-top: 0.5em;
+    transition: opacity 0.15s ease-out;
+
+    &.--collapsed {
+      opacity: 0;
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+
+    /* A batch lands on the body, which an empty section has nothing to give
+       height to. Indented to the links' column so the slot sits where they will. */
+
+    &.--batch-drop-slot {
+      min-height: 2.5em;
+      margin-left: 2em;
+      border: 1px dashed var(--primary-low);
+      border-radius: var(--d-border-radius);
+    }
+  }
+
+  &__batch-section-drop {
+    margin-inline-start: 2em;
+    padding: 0.5em;
+    border: 1px dashed var(--primary-low);
+    color: var(--primary-high);
+  }
+
+  &__links {
+    display: flex;
+    flex-direction: column;
+    margin-left: 2em;
+    margin-right: -0.5em;
+    padding-left: 0.5em;
+  }
+
+  /* The reorderable list inside the indented wrapper. */
+  &__link-list {
+    display: flex;
+    flex-direction: column;
+
+    /* A section with no links is a live drop target with no height to drop
+       onto, and the list marks that state itself. Toned down from the default
+       so it reads as a slot inside a section rather than a second section. */
+
+    > .doc-category-index-editor__section-row {
+      margin-block: 0.25em;
+    }
+
+    &.--empty-drop-target {
+      min-height: 2px;
+      padding: 0.25em;
+      margin-bottom: 0;
+      border: 0;
+      font-size: var(--font-down-1);
+    }
+  }
+
+  &__link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5em;
+    padding: 0.15em 0;
+    min-height: 2em;
+    position: relative;
+
+    &:last-child {
+      padding-bottom: 0.75em;
+      margin-bottom: -0.6em;
+
+      /* The last row's own padding sits between it and the section edge, so the
+         shared below-the-row line would otherwise be drawn adrift in it. */
+
+      &.--drag-below::after {
+        bottom: calc(0.75em - 0.15em - 1px);
+      }
+    }
+
+    &.--duplicate {
+      .doc-category-index-editor__link-card {
+        border-left: 3px solid var(--primary);
+      }
+    }
+
+    input {
+      margin: 0;
+    }
+  }
+
+  &__link-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15em;
+    flex: 1;
+    min-width: 0;
+    background: var(--secondary);
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius);
+    padding: 0.35em 0.5em;
+    box-shadow: 0 1px 3px var(--shadow-color, rgb(0 0 0 / 0.06));
+    cursor: default;
+    transition:
+      box-shadow 0.15s,
+      border-color 0.15s;
+
+    &:hover {
+      border-color: var(--primary-low-mid);
+    }
+
+    &.--editing {
+      padding: 0.5em;
+      gap: 0.5em;
+      border-color: var(--tertiary);
+      box-shadow: 0 2px 6px var(--shadow-color, rgb(0 0 0 / 0.1));
+    }
+
+    &.--error {
+      border-color: var(--danger);
+    }
+
+    &.--adding {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5em;
+      padding: 0.5em;
+      border-color: var(--tertiary);
+
+      .select-kit {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+  }
+
+  &__link-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    min-width: 0;
+  }
+
+  &__link-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &.--placeholder {
+      color: var(--primary-medium);
+      font-style: italic;
+    }
+  }
+
+  &__item-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4em;
+    border-radius: var(--d-border-radius);
+    background: var(--tertiary-low);
+    color: var(--tertiary-hover);
+    font-size: var(--font-down-2);
+    font-weight: 700;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  &__link-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+    }
+  }
+
+  &__link-edit-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    margin-top: 0.25em;
+    border-top: 1px solid var(--primary-very-low);
+    padding-top: 0.35em;
+  }
+
+  &__confirm-edit-btn {
+    margin-left: auto;
+  }
+
+  &__edit-btn {
+    flex-shrink: 0;
+  }
+
+  &__duplicate-icon {
+    flex-shrink: 0;
+    margin-top: calc(var(--space-2) + var(--space-1) / 2);
+  }
+
+  &__link-title,
+  &__link-url {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__link-topic-href {
+    flex: 1;
+    min-width: 0;
+    color: var(--tertiary);
+    font-size: var(--font-down-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:not(.--readonly) {
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+
+      &:hover {
+        color: var(--tertiary-hover);
+      }
+
+      &:focus-visible {
+        color: var(--tertiary-hover);
+        outline: 2px solid var(--tertiary);
+        outline-offset: 1px;
+        border-radius: var(--d-border-radius);
+      }
+    }
+
+    &.--readonly {
+      color: var(--primary-medium);
+      cursor: default;
+    }
+  }
+
+  &__swap-chooser {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+
+    .select-kit {
+      flex: 1;
+    }
+  }
+
+  &__drag-handle {
+    cursor: grab;
+    color: var(--primary-medium);
+    padding: 0.25em;
+    flex-shrink: 0;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    /* Align with section header icons (section padding + border + header button padding) */
+    .doc-category-index-editor__section-row > & {
+      margin-top: var(--space-2);
+    }
+
+    /* Align with link card icons (link padding + card border + card padding) */
+    .doc-category-index-editor__link > & {
+      margin-top: var(--space-2);
+    }
+  }
+
+  &__remove-btn {
+    flex-shrink: 0;
+  }
+
+  &__remove-btn,
+  &__cancel-edit-btn,
+  &__cancel-title-btn {
+    .discourse-no-touch & {
+      &:hover,
+      &:focus {
+        background: var(--danger);
+        color: var(--secondary);
+
+        .d-icon {
+          color: var(--secondary);
+        }
+      }
+    }
+  }
+
+  &__confirm-edit-btn,
+  &__confirm-title-btn {
+    .discourse-no-touch & {
+      &:hover,
+      &:focus {
+        background: var(--success);
+        color: var(--secondary);
+
+        .d-icon {
+          color: var(--secondary);
+        }
+      }
+    }
+  }
+
+  &__inline-topic-chooser {
+    margin: 0.35em 0 0.35em 2em;
+    padding-left: 0.5em;
+  }
+
+  &__section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 0.5em;
+    margin-left: 2em;
+    padding-left: 0.5em;
+  }
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 1em;
+  }
+
+  &__capacity-message {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__batch-delete-btn {
+    margin-right: 1.5em;
+  }
+
+  &__batch-delete-btn,
+  &__clear-index-btn {
+    color: var(--danger);
+
+    .d-icon {
+      color: var(--danger);
+    }
+
+    .discourse-no-touch & {
+      &:hover,
+      &:focus {
+        background: var(--danger);
+        color: var(--secondary);
+
+        .d-icon {
+          color: var(--secondary);
+        }
+      }
+    }
+  }
+
+  &__batch-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    margin-left: auto;
+  }
+
+  &__batch-checkbox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0.25em;
+    flex-shrink: 0;
+
+    /* Match the width of the drag handle so checkboxes align in the same column */
+    min-width: calc(1em + 0.5em);
+
+    /* Align section checkbox with section drag handle */
+    .doc-category-index-editor__section-row > & {
+      margin-top: calc(0.75em + 0.25em);
+    }
+
+    /* Align link checkbox with link card icons */
+    .doc-category-index-editor__link > & {
+      margin-top: calc(0.15em + 0.35em);
+    }
+
+    input[type="checkbox"] {
+      margin: 0;
+      cursor: pointer;
+    }
+  }
+
+  &__batch-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.5em 0.75em;
+    margin-bottom: 0.75em;
+    background: var(--tertiary-very-low);
+    border: 1px solid var(--tertiary-low);
+    border-radius: var(--d-border-radius);
+    position: sticky;
+    top: var(--header-offset, 60px);
+    z-index: 1;
+  }
+
+  &__batch-drag-handle {
+    cursor: grab;
+    color: var(--primary-medium);
+    padding: 0.25em;
+    flex-shrink: 0;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--tertiary);
+      outline-offset: -2px;
+      border-radius: var(--d-border-radius);
+    }
+
+    &.--disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+  }
+
+  &__batch-count {
+    flex: 1;
+    font-weight: bold;
+    font-size: var(--font-down-1);
+  }
+
+  &__section.--selected,
+  &__link-card.--selected {
+    border-color: var(--tertiary);
+    background: var(--tertiary-very-low);
+  }
+}
+
+.doc-category-unindexed-topics {
+  /* FormKit lays a checkbox group out in a row, which suits a few options but
+     not a list of topics. The group forwards no class, hence the descendant. */
+
+  .form-kit__checkbox-group {
+    flex-direction: column;
+    gap: 0.5em;
+    width: 100%;
+  }
+
+  /* The open-in-new-tab link sits beside the checkbox rather than inside its
+     label, where a click would also toggle the checkbox. */
+
+  &__topic.form-kit__field .form-kit__container-content {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.5em;
+  }
+
+  &__topic .form-kit__control-checkbox-label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__topic-link {
+    flex: 0 0 auto;
+    color: var(--primary-medium);
+  }
+
+  &__list-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__counts {
+    flex: 1;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__empty {
+    margin: 0;
+    color: var(--primary-medium);
+  }
+
+  &__capacity {
+    color: var(--danger);
+    font-size: var(--font-down-1);
+  }
+}
+
+/*
+  DMenu / DComboButton dropdowns from the editor portal to #d-menu-portals,
+  which sits below the modal in z-order. Raise them above the modal overlay.
+*/
+
+.fk-d-menu.index-options-menu-content,
+.fk-d-menu.section-add-menu-content {
+  z-index: z("modal", "dialog");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-category-index-editor {
+    &__section,
+    &__section-body,
+    &__link-card {
+      transition: none;
+    }
+  }
+}
