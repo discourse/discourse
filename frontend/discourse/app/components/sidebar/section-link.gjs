@@ -136,7 +136,10 @@ export default class SectionLink extends Component {
       return currentWhen;
     }
 
-    return this.router.isActive(this.args.route, ...this.models);
+    // Links to one route that differ only by query are told apart by it, as
+    // `LinkTo` does for its active class.
+    const options = this.args.query ? [{ queryParams: this.args.query }] : [];
+    return this.router.isActive(this.args.route, ...this.models, ...options);
   }
 
   get resolvedCurrentWhen() {
