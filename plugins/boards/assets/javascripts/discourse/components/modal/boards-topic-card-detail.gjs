@@ -5,6 +5,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
+import { shortDate, smartShortDate } from "discourse/lib/formatter";
 import renderTags from "discourse/lib/render-tags";
 import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
@@ -15,7 +16,6 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
 import DModal from "discourse/ui-kit/d-modal";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
-import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { loadCategory } from "../../lib/boards-categories.js";
@@ -70,6 +70,19 @@ export default class BoardsTopicCardDetail extends Component {
     return this.topic?.last_poster;
   }
 
+  get replySummary() {
+    const lastPostedAt = this.topic?.last_posted_at;
+    if (!this.lastPoster || !lastPostedAt) {
+      return i18n("boards.board.topic_reply_count", { count: this.replyCount });
+    }
+
+    return i18n("boards.board.topic_reply_summary", {
+      count: this.replyCount,
+      username: this.lastPoster.username,
+      date: smartShortDate(new Date(lastPostedAt), shortDate),
+    });
+  }
+
   get columnData() {
     const { columnTitle, columnIcon, columnColor } = this.args.model;
     if (!columnTitle) {
@@ -120,8 +133,7 @@ export default class BoardsTopicCardDetail extends Component {
       @title={{this.topicTitle}}
       {{didInsert this.viewCard}}
     >
-      <:body>
-
+      <:belowModalTitle>
         {{#if
           (or
             this.topic.category_id
@@ -131,6 +143,17 @@ export default class BoardsTopicCardDetail extends Component {
           )
         }}
           <div class="discourse-boards-topic-card-detail__meta">
+            {{#if this.columnData}}
+              <span
+                class="discourse-boards-column__title"
+                style={{columnColorVariable this.columnData.color}}
+              >
+                {{#if this.columnData.icon}}{{dIcon
+                    this.columnData.icon
+                  }}{{/if}}
+                {{this.columnData.title}}
+              </span>
+            {{/if}}
             {{#if this.topic.category_id}}
               <DAsyncContent
                 @asyncData={{loadCategory}}
@@ -164,19 +187,10 @@ export default class BoardsTopicCardDetail extends Component {
                 >{{this.assignedGroupName}}</span>
               </span>
             {{/if}}
-            {{#if this.columnData}}
-              <span
-                class="discourse-boards-column__title"
-                style={{columnColorVariable this.columnData.color}}
-              >
-                {{#if this.columnData.icon}}{{dIcon
-                    this.columnData.icon
-                  }}{{/if}}
-                {{this.columnData.title}}
-              </span>
-            {{/if}}
           </div>
         {{/if}}
+      </:belowModalTitle>
+      <:body>
 
         <DConditionalLoadingSpinner @condition={{this.loading}}>
           {{#if this.loadError}}
@@ -192,31 +206,20 @@ export default class BoardsTopicCardDetail extends Component {
             </div>
           {{/if}}
         </DConditionalLoadingSpinner>
-
-        {{#if this.replyCount}}
-          <div class="discourse-boards-topic-card-detail__stats">
-            {{dIcon "comments"}}
-            {{i18n "boards.board.topic_reply_count" count=this.replyCount}}
-            {{#if this.lastPoster}}
-              <span
-                class="discourse-boards-topic-card-detail__separator"
-              >·</span>
-              {{i18n
-                "boards.board.topic_last_reply"
-                username=this.lastPoster.username
-              }}
-              {{dFormatDate this.topic.bumped_at format="medium"}}
-            {{/if}}
-          </div>
-        {{/if}}
       </:body>
       <:footer>
         <DButton
-          class="btn-primary"
+          class="btn-primary discourse-boards-topic-card-detail__view-topic"
           @href={{this.topicUrl}}
           @icon="up-right-from-square"
           @label="boards.board.view_topic"
         />
+        {{#if this.replyCount}}
+          <div class="discourse-boards-topic-card-detail__stats">
+            {{dIcon "comments"}}
+            <span>{{this.replySummary}}</span>
+          </div>
+        {{/if}}
       </:footer>
     </DModal>
   </template>

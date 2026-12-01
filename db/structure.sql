@@ -5274,7 +5274,8 @@ CREATE TABLE public.discourse_kanban_cards (
     assigned_to_type character varying,
     tag_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     column_changed_at timestamp(6) without time zone NOT NULL,
-    inline_onebox_data jsonb
+    inline_onebox_data jsonb,
+    cooked_notes text
 );
 
 
@@ -27024,6 +27025,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261130232309'),
 ('20261127183845'),
 ('20261127042422'),
 ('20261126120000'),

@@ -40,6 +40,9 @@
     line-height: 1.5;
     box-sizing: border-box;
     margin: 0 !important;
+
+    // Pulls the text back by its own padding and border so it lines up with the fields below.
+    margin-inline-start: calc(-1 * (var(--space-2) + 1px)) !important;
   }
 
   &__text {
@@ -69,7 +72,7 @@
 }
 
 .discourse-boards-board-settings-modal,
-.discourse-boards-card-detail-modal,
+.discourse-boards-card-detail-modal:not(.--read-only),
 .discourse-boards-column-settings-modal {
   .d-modal__body {
     display: flex;
@@ -100,12 +103,13 @@
     min-height: 0;
     gap: 0;
   }
+}
 
-  &__wrapper {
-    flex: 1;
-    width: 100%;
-    overflow-y: auto;
-  }
+.discourse-boards-board-settings-modal__wrapper,
+.discourse-boards-column-settings-modal__wrapper {
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
 }
 
 .discourse-boards-board-settings-modal {
@@ -130,6 +134,29 @@
     top: var(--space-2);
     right: var(--space-3);
     z-index: 1;
+  }
+
+  .discourse-boards-card-detail {
+    &__notes-editor img:not(.emoji) {
+      max-width: 100%;
+      height: auto;
+    }
+
+    &__tags {
+      margin-top: var(--space-1);
+      font-size: var(--font-down-1);
+    }
+
+    &__notes {
+      > :last-child {
+        margin-bottom: 0;
+      }
+
+      img:not(.emoji) {
+        max-width: 100%;
+        height: auto;
+      }
+    }
   }
 
   .form-kit__field-textarea .form-kit__container-content,

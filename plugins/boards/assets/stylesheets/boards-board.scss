@@ -509,7 +509,7 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   }
 
   &:not([data-drag-source]) {
-    cursor: not-allowed;
+    cursor: pointer;
   }
 
   &--dragging {
@@ -803,21 +803,51 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
 }
 
 .discourse-boards-topic-card-detail-modal {
-  .d-modal__container {
-    max-width: 720px;
-    width: 90vw;
+  --modal-max-width: 720px;
+
+  .d-modal__title {
+    min-width: 0;
   }
 
   .discourse-boards-topic-card-detail__meta {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0.5em;
-    margin-bottom: 1em;
-    padding-bottom: 0.75em;
-    border-bottom: 1px solid var(--primary-low);
+    margin-top: var(--space-1);
+    overflow: hidden;
+    white-space: nowrap;
     font-size: var(--font-down-1);
     color: var(--primary-medium);
+
+    > * {
+      flex-shrink: 0;
+      max-width: 50%;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .discourse-boards-topic-card-detail__tags {
+      flex-shrink: 1;
+      max-width: none;
+    }
+
+    .discourse-tags {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--tag-text-color);
+      font-size: var(--d-tag-font-size);
+
+      li,
+      .discourse-tag {
+        display: inline;
+      }
+
+      .discourse-tag {
+        vertical-align: baseline;
+      }
+    }
 
     .badge-category__wrapper {
       font-size: inherit;
@@ -829,29 +859,32 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   }
 
   .discourse-boards-topic-card-detail__cooked .cooked {
+    > :last-child {
+      margin-bottom: 0;
+    }
+
     img:not(.emoji) {
       max-width: 100%;
       height: auto;
     }
   }
 
+  .discourse-boards-topic-card-detail__view-topic {
+    margin-right: var(--space-3);
+  }
+
   .discourse-boards-topic-card-detail__stats {
+    flex: 1 1 0;
     display: flex;
-    align-items: center;
+    line-height: var(--line-height-medium);
+    align-items: baseline;
     gap: 0.35em;
-    margin-top: 1em;
-    padding-top: 0.75em;
-    border-top: 1px solid var(--primary-low);
     color: var(--primary-medium);
     font-size: $font-down-1;
 
     .d-icon {
       font-size: $font-down-1;
     }
-  }
-
-  .discourse-boards-topic-card-detail__separator {
-    margin: 0 0.1em;
   }
 
   .discourse-boards-topic-card-detail__assigned {

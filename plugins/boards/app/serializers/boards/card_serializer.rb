@@ -11,6 +11,7 @@ module Boards
                :unicode_title,
                :inline_onebox_data,
                :notes,
+               :cooked_notes,
                :tag_ids,
                :tags,
                :topic_id,
@@ -23,6 +24,10 @@ module Boards
 
     has_one :topic, serializer: CardTopicSerializer, embed: :objects
     has_many :tags, embed: :object, serializer: CardTagSerializer
+
+    def include_cooked_notes?
+      @options[:include_cooked_notes]
+    end
 
     def include_topic_id?
       object.topic?

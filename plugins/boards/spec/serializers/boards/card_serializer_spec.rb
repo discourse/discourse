@@ -59,6 +59,32 @@ RSpec.describe Boards::CardSerializer do
     expect(payload).to include(title: "Launch :rocket:", unicode_title: "Launch 🚀")
   end
 
+  it "omits cooked notes by default" do
+    floater_card = Fabricate(:boards_card, board:, column:, notes: "Some **bold** notes")
+
+    payload = described_class.new(floater_card, root: false, scope: Guardian.new(viewer)).as_json
+
+    expect(payload).to include(notes: "Some **bold** notes")
+    expect(payload).not_to have_key(:cooked_notes)
+  end
+
+  it "serializes cooked notes when requested" do
+    floater_card = Fabricate(:boards_card, board:, column:, notes: "Some **bold** notes")
+
+    payload =
+      described_class.new(
+        floater_card,
+        root: false,
+        scope: Guardian.new(viewer),
+        include_cooked_notes: true,
+      ).as_json
+
+    expect(payload).to include(
+      notes: "Some **bold** notes",
+      cooked_notes: "<p>Some <strong>bold</strong> notes</p>",
+    )
+  end
+
   it "serializes inline onebox data for floater cards" do
     onebox_data = {
       "url" => "https://github.com/discourse/discourse/pull/42462",

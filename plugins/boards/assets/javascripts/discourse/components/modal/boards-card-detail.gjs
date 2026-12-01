@@ -1,20 +1,53 @@
 import Component from "@glimmer/component";
 import { fn, hash } from "@ember/helper";
-import { action } from "@ember/object";
+import { on } from "@ember/modifier";
+import EmberObject, { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
+import renderTags from "discourse/lib/render-tags";
+import { emojiUnescape } from "discourse/lib/text";
+import { escapeExpression } from "discourse/lib/utilities";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
+import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
+import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
 import DModal from "discourse/ui-kit/d-modal";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import BoardsEditableTitle from "../boards-editable-title.gjs";
 
 export default class BoardsCardDetail extends Component {
   @service siteSettings;
   @service currentUser;
+  @service toasts;
+
+  get isReadOnly() {
+    return !this.args.model.board.canWrite;
+  }
+
+  get card() {
+    return this.args.model.card;
+  }
+
+  get titleHtml() {
+    return trustHTML(emojiUnescape(escapeExpression(this.card.title || "")));
+  }
+
+  get tagsHtml() {
+    const assignee = this.card.assigned_to;
+    // Topic-shaped so tag list callbacks append the assignee as they do for topics.
+    const topicLike = EmberObject.create({
+      tags: this.card.tags || [],
+      assigned_to_user: assignee?.type === "User" ? assignee : null,
+      assigned_to_group: assignee?.type === "Group" ? assignee : null,
+    });
+    const html = renderTags(topicLike);
+    return html ? trustHTML(html) : null;
+  }
 
   get formData() {
     const card = this.args.model.card;
@@ -29,6 +62,30 @@ export default class BoardsCardDetail extends Component {
 
   get isNew() {
     return !!this.args.model.isNew;
+  }
+
+  @action
+  async loadCookedNotes() {
+    const result = await ajax(
+      `/boards/api/boards/${this.card.board_id}/cards/${this.card.id}`
+    );
+    return result.card.cooked_notes;
+  }
+
+  /** Notes have no uploader yet, and the editor would save a pasted file as "[image]". */
+  @action
+  blockFiles(event) {
+    const transfer = event.clipboardData ?? event.dataTransfer;
+    if (![...(transfer?.items ?? [])].some((item) => item.kind === "file")) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    this.toasts.error({
+      data: { message: i18n("boards.board.notes_files_unsupported") },
+      duration: "short",
+    });
   }
 
   @action
@@ -89,95 +146,117 @@ export default class BoardsCardDetail extends Component {
 
   <template>
     <DModal
-      class="discourse-boards-card-detail-modal"
+      class={{dConcatClass
+        "discourse-boards-card-detail-modal"
+        (if this.isReadOnly "--read-only")
+      }}
       @closeModal={{@closeModal}}
       @hidden={{@hidden}}
-      @hideHeader={{true}}
+      @hideHeader={{not this.isReadOnly}}
       @inline={{@inline}}
       @submitOnEnter={{false}}
+      @title={{this.titleHtml}}
       {{didInsert this.viewCard}}
     >
+      <:belowModalTitle>
+        {{#if this.tagsHtml}}
+          <div class="discourse-boards-card-detail__tags">
+            {{this.tagsHtml}}
+          </div>
+        {{/if}}
+      </:belowModalTitle>
       <:body>
-        <Form @data={{this.formData}} @onSubmit={{this.save}} as |form data|>
-          <BoardsEditableTitle
-            @disabled={{not @model.board.canWrite}}
-            @form={{form}}
-            @name="title"
-            @placeholder={{i18n "boards.board.title_placeholder"}}
-            @showClose={{false}}
-            @title={{i18n "boards.board.title"}}
-          />
-          <form.Section>
-            <form.Field
-              @disabled={{not @model.board.canWrite}}
-              @format="max"
-              @name="notes"
-              @title={{i18n "boards.board.notes"}}
-              @type="composer"
-              as |field|
-            >
-              <field.Control
-                @forceEditorMode={{USER_OPTION_COMPOSITION_MODES.rich}}
-                @height={{300}}
-              />
-            </form.Field>
-            <form.Field
-              @disabled={{not @model.board.canWrite}}
-              @format="max"
-              @name="tags"
-              @title={{i18n "boards.board.tags"}}
-              @type="tag-chooser"
-              as |field|
-            >
-              <field.Control
-                @allowCreate={{true}}
-                @prioritizeRecentTags={{true}}
-              />
-            </form.Field>
-
-            {{#if this.siteSettings.assign_enabled}}
+        {{#if this.isReadOnly}}
+          {{#if this.card.notes}}
+            <DAsyncContent @asyncData={{this.loadCookedNotes}}>
+              <:content as |cookedNotes|>
+                {{#if cookedNotes}}
+                  <DDecoratedHtml
+                    @className="cooked discourse-boards-card-detail__notes"
+                    @html={{trustHTML cookedNotes}}
+                  />
+                {{/if}}
+              </:content>
+            </DAsyncContent>
+          {{/if}}
+        {{else}}
+          <Form @data={{this.formData}} @onSubmit={{this.save}} as |form data|>
+            <BoardsEditableTitle
+              @form={{form}}
+              @name="title"
+              @placeholder={{i18n "boards.board.title_placeholder"}}
+              @showClose={{false}}
+              @title={{i18n "boards.board.title"}}
+            />
+            <form.Section>
               <form.Field
-                @disabled={{not @model.board.canWrite}}
                 @format="max"
-                @name="assigned_to"
-                @title={{i18n "boards.board.assigned_to"}}
-                @type="custom"
+                @name="notes"
+                @title={{i18n "boards.board.notes"}}
+                @type="composer"
                 as |field|
               >
-                <field.Control>
-                  <EmailGroupUserChooser
-                    @onChange={{fn this.onAssignedChanged field}}
-                    @options={{hash
-                      disabled=(not @model.board.canWrite)
-                      maximum=1
-                      excludeCurrentUser=false
-                    }}
-                    @value={{data.assigned_to}}
+                <div
+                  class="discourse-boards-card-detail__notes-editor"
+                  {{on "paste" this.blockFiles capture=true}}
+                  {{on "drop" this.blockFiles capture=true}}
+                >
+                  <field.Control
+                    @forceEditorMode={{USER_OPTION_COMPOSITION_MODES.rich}}
+                    @height={{300}}
                   />
-                </field.Control>
+                </div>
               </form.Field>
-            {{/if}}
-          </form.Section>
+              <form.Field
+                @format="max"
+                @name="tags"
+                @title={{i18n "boards.board.tags"}}
+                @type="tag-chooser"
+                as |field|
+              >
+                <field.Control
+                  @allowCreate={{true}}
+                  @prioritizeRecentTags={{true}}
+                />
+              </form.Field>
 
-          <form.Actions>
-            {{#if @model.board.canWrite}}
+              {{#if this.siteSettings.assign_enabled}}
+                <form.Field
+                  @format="max"
+                  @name="assigned_to"
+                  @title={{i18n "boards.board.assigned_to"}}
+                  @type="custom"
+                  as |field|
+                >
+                  <field.Control>
+                    <EmailGroupUserChooser
+                      @onChange={{fn this.onAssignedChanged field}}
+                      @options={{hash maximum=1 excludeCurrentUser=false}}
+                      @value={{data.assigned_to}}
+                    />
+                  </field.Control>
+                </form.Field>
+              {{/if}}
+            </form.Section>
+
+            <form.Actions>
               <form.Submit />
-            {{/if}}
-            <form.Button
-              class="btn-flat d-modal-cancel"
-              @action={{@closeModal}}
-              @label="cancel"
-            />
-          </form.Actions>
-        </Form>
+              <form.Button
+                class="btn-flat d-modal-cancel"
+                @action={{@closeModal}}
+                @label="cancel"
+              />
+            </form.Actions>
+          </Form>
 
-        <DButton
-          class="btn-flat discourse-boards-card-detail-modal__close"
-          @action={{@closeModal}}
-          @ariaLabel="modal.close"
-          @icon="xmark"
-          @title="modal.close"
-        />
+          <DButton
+            class="btn-flat discourse-boards-card-detail-modal__close"
+            @action={{@closeModal}}
+            @ariaLabel="modal.close"
+            @icon="xmark"
+            @title="modal.close"
+          />
+        {{/if}}
       </:body>
     </DModal>
   </template>

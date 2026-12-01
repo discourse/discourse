@@ -24,6 +24,7 @@ module Boards
 
     before_validation :normalize_card_type
     before_validation :initialize_column_changed_at, on: :create
+    before_save :cook_notes, if: :will_save_change_to_notes?
     before_create :set_updated_by_id
 
     scope :with_column, -> { where.not(column_id: nil) }
@@ -154,6 +155,10 @@ module Boards
       Emoji.gsub_emoji_to_unicode(resolved_title)
     end
 
+    def cook_notes
+      self.cooked_notes = notes.present? ? PrettyText.cook(notes) : nil
+    end
+
     private
 
     def set_updated_by_id
@@ -191,6 +196,7 @@ end
 #  assigned_to_type   :string
 #  card_type          :integer          default(0), not null
 #  column_changed_at  :datetime         not null
+#  cooked_notes       :text
 #  due_at             :datetime
 #  inline_onebox_data :jsonb
 #  notes              :text

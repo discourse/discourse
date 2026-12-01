@@ -26,6 +26,15 @@ RSpec.describe Boards::CardTopicSerializer do
     expect(payload).to include(title: "Launch :rocket:", unicode_title: "Launch 🚀")
   end
 
+  it "serializes when the topic was last posted in, separately from when it was bumped" do
+    topic.update!(last_posted_at: 2.days.ago, bumped_at: 1.hour.ago)
+
+    payload = described_class.new(topic, root: false, scope: Guardian.new(viewer)).as_json
+
+    expect(payload[:last_posted_at]).to eq_time(topic.last_posted_at)
+    expect(payload[:bumped_at]).to eq_time(topic.bumped_at)
+  end
+
   it "hides assignment metadata from unauthorized users" do
     Fabricate(:topic_assignment, topic:, assigned_to: assignee)
 

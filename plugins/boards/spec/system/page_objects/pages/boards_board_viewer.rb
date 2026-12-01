@@ -200,6 +200,28 @@ module PageObjects
         )
       end
 
+      def has_card_detail_header_title?(title)
+        has_css?(".discourse-boards-card-detail-modal .d-modal__title-text", exact_text: title)
+      end
+
+      def has_card_detail_notes?(html_selector, text:)
+        has_css?(
+          ".discourse-boards-card-detail-modal .discourse-boards-card-detail__notes #{html_selector}",
+          text:,
+        )
+      end
+
+      def has_card_detail_assignee?(name)
+        has_css?(
+          ".discourse-boards-card-detail-modal .discourse-boards-card-detail__tags .assigned-to",
+          text: name,
+        )
+      end
+
+      def has_no_card_detail_form?
+        has_no_css?(".discourse-boards-card-detail-modal .form-kit")
+      end
+
       def has_no_image_with_error_handler_in_card_detail?
         has_no_css?(".discourse-boards-card-detail-modal img[onerror]", visible: :all)
       end

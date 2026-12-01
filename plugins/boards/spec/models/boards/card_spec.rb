@@ -446,4 +446,28 @@ RSpec.describe Boards::Card do
       expect(card.unicode_title).to eq("Launch 🚀")
     end
   end
+
+  describe "#cooked_notes" do
+    it "cooks notes when they are saved" do
+      card = Fabricate(:boards_card, board:, column:, notes: "Some **bold** notes")
+
+      expect(card.cooked_notes).to eq("<p>Some <strong>bold</strong> notes</p>")
+    end
+
+    it "recooks notes when they change" do
+      card = Fabricate(:boards_card, board:, column:, notes: "Before")
+
+      card.update!(notes: "After")
+
+      expect(card.cooked_notes).to eq("<p>After</p>")
+    end
+
+    it "clears cooked notes when notes are removed" do
+      card = Fabricate(:boards_card, board:, column:, notes: "Before")
+
+      card.update!(notes: "")
+
+      expect(card.cooked_notes).to be_nil
+    end
+  end
 end

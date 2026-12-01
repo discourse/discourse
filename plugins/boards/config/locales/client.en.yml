@@ -106,6 +106,7 @@ en:
         title_placeholder: "Card title..."
         notes: "Notes"
         notes_placeholder: "Add notes..."
+        notes_files_unsupported: "Images and files can't be added to card notes."
         tags: "Tags"
         assigned_to: "Assigned to"
         view_topic: "View topic"
@@ -113,7 +114,9 @@ en:
         topic_reply_count:
           one: "%{count} reply"
           other: "%{count} replies"
-        topic_last_reply: "Last by %{username}"
+        topic_reply_summary:
+          one: "%{count} reply, last by %{username} on %{date}"
+          other: "%{count} replies, last by %{username} on %{date}"
         assign: "Assign"
         assign_card: "Assign Card"
         reassign: "Reassign"

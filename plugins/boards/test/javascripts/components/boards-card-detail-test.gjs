@@ -1,4 +1,4 @@
-import { render, settled } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -8,17 +8,31 @@ import Board from "discourse/plugins/boards/discourse/models/board";
 module("Integration | Component | BoardsCardDetail", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("assignment is disabled when the board cannot be written to", async function (assert) {
+  hooks.beforeEach(function () {
     this.siteSettings.assign_enabled = true;
     pretender.post("/boards/api/boards/1/cards/2/view", () => response({}));
+    this.card = {
+      id: 2,
+      board_id: 1,
+      title: "Test card",
+      notes: "Some **bold** notes",
+      assigned_to: { type: "User", username: "martin" },
+      tags: [{ id: 1, name: "urgent", slug: "urgent" }],
+    };
+  });
+
+  test("view-only users see the rendered card instead of the form", async function (assert) {
+    pretender.get("/boards/api/boards/1/cards/2", () =>
+      response({
+        card: {
+          id: 2,
+          cooked_notes: "<p>Some <strong>bold</strong> notes</p>",
+        },
+      })
+    );
     this.model = {
-      board: Board.create({ archived: true, can_write: true }),
-      card: {
-        id: 2,
-        board_id: 1,
-        title: "Test card",
-        assigned_to: { username: "martin" },
-      },
+      board: Board.create({ can_write: false }),
+      card: this.card,
     };
 
     await render(
@@ -27,22 +41,106 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
       </template>
     );
 
+    assert.dom(".d-modal__title-text").hasText("Test card", "shows the title");
+    assert
+      .dom(".discourse-boards-card-detail__notes strong")
+      .hasText("bold", "renders the cooked notes");
+    assert
+      .dom(
+        ".discourse-boards-card-detail__tags .discourse-tag[data-tag-name='urgent']"
+      )
+      .exists("shows the tags");
+    assert.dom(".form-kit").doesNotExist("does not render the form");
+  });
+
+  test("archived boards show the rendered card", async function (assert) {
+    pretender.get("/boards/api/boards/1/cards/2", () =>
+      response({
+        card: {
+          id: 2,
+          cooked_notes: "<p>Some <strong>bold</strong> notes</p>",
+        },
+      })
+    );
+    this.model = {
+      board: Board.create({ archived: true, can_write: true }),
+      card: this.card,
+    };
+
+    await render(
+      <template>
+        <BoardsCardDetail @inline={{true}} @model={{this.model}} />
+      </template>
+    );
+
+    assert.dom(".form-kit").doesNotExist();
+    assert.dom(".discourse-boards-card-detail__notes").exists();
+  });
+
+  test("writers get the form", async function (assert) {
+    let cookedNotesRequested = false;
+    pretender.get("/boards/api/boards/1/cards/2", () => {
+      cookedNotesRequested = true;
+      return response({ card: {} });
+    });
+    this.model = {
+      board: Board.create({ can_write: true }),
+      card: this.card,
+    };
+
+    await render(
+      <template>
+        <BoardsCardDetail @inline={{true}} @model={{this.model}} />
+      </template>
+    );
+
+    assert.dom(".form-kit").exists();
     assert
       .dom(".email-group-user-chooser")
-      .hasClass("is-disabled", "archived card assignment is disabled");
-
-    this.model.board.archived = false;
-    await settled();
-
+      .doesNotHaveClass("is-disabled", "the form is editable");
     assert
-      .dom(".email-group-user-chooser")
-      .doesNotHaveClass("is-disabled", "writable cards allow assignment");
+      .dom(".discourse-boards-card-detail__notes")
+      .doesNotExist("does not render the read-only notes");
+    assert.false(cookedNotesRequested, "does not fetch the cooked notes");
+  });
 
-    this.model.board.can_write = false;
-    await settled();
+  test("writers cannot paste files into the notes", async function (assert) {
+    this.model = {
+      board: Board.create({ can_write: true }),
+      card: this.card,
+    };
 
-    assert
-      .dom(".email-group-user-chooser")
-      .hasClass("is-disabled", "view-only card assignment is disabled");
+    await render(
+      <template>
+        <BoardsCardDetail @inline={{true}} @model={{this.model}} />
+      </template>
+    );
+
+    const editor = document.querySelector(
+      ".discourse-boards-card-detail__notes-editor > *"
+    );
+    const reachedEditor = [];
+    editor.addEventListener("paste", (event) => reachedEditor.push(event));
+
+    const paste = (clipboardData) => {
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", { value: clipboardData });
+      editor.dispatchEvent(event);
+      return event;
+    };
+
+    const files = new DataTransfer();
+    files.items.add(new File(["x"], "image.png", { type: "image/png" }));
+    const filePaste = paste(files);
+
+    assert.true(filePaste.defaultPrevented, "blocks the file paste");
+    assert.strictEqual(reachedEditor.length, 0, "keeps it from the editor");
+
+    const text = new DataTransfer();
+    text.setData("text/plain", "Some text");
+    const textPaste = paste(text);
+
+    assert.false(textPaste.defaultPrevented, "allows text pastes");
+    assert.strictEqual(reachedEditor.length, 1, "passes text to the editor");
   });
 });

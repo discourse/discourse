@@ -3,7 +3,29 @@
 module Boards
   module Api
     class CardsController < ::Boards::BaseController
-      before_action :ensure_logged_in
+      before_action :ensure_logged_in, except: :show
+
+      def show
+        Boards::FetchCard.call(service_params.deep_merge(params: { card_id: params[:id] })) do
+          on_success do |card:|
+            render json: {
+                     card:
+                       CardSerializer.new(
+                         card,
+                         root: false,
+                         scope: guardian,
+                         include_cooked_notes: true,
+                       ).as_json,
+                   }
+          end
+          on_failed_contract do |contract|
+            render json: failed_json.merge(errors: contract.errors.full_messages),
+                   status: :bad_request
+          end
+          on_model_not_found(:card) { raise Discourse::NotFound }
+          on_failed_policy(:can_view_card) { raise Discourse::InvalidAccess }
+        end
+      end
 
       def create
         Boards::CreateCard.call(
@@ -32,6 +54,7 @@ module Boards
               )
             end
             Jobs.enqueue(Jobs::Boards::CardPostProcess, card_id: card.id, title: card.title)
+            Jobs.enqueue(Jobs::Boards::ProcessCardNotes, card_id: card.id) if card.notes.present?
             render json: { card: payload }, status: :created
           end
           on_model_not_found(:board) { raise Discourse::NotFound }
@@ -102,6 +125,10 @@ module Boards
 
             if raw_params.key?("title")
               Jobs.enqueue(Jobs::Boards::CardPostProcess, card_id: card.id, title: card.title)
+            end
+
+            if card.saved_change_to_notes? && card.notes.present?
+              Jobs.enqueue(Jobs::Boards::ProcessCardNotes, card_id: card.id)
             end
 
             render json: { card: response, adopted_floater_id: adopted_floater_id }
