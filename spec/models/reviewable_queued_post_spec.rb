@@ -275,7 +275,7 @@ RSpec.describe ReviewableQueuedPost, type: :model do
 
       context "with revise_and_reject_post" do
         fab!(:contact_group, :group)
-        fab!(:contact_user, :user)
+        fab!(:contact_user, :moderator)
 
         before do
           SiteSetting.site_contact_group_name = contact_group.id.to_s
