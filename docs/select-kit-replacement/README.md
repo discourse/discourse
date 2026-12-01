@@ -25,6 +25,8 @@ Status legend: ☐ pending · ◐ in progress · ☑ done
 
 ## Side trackers
 
+- [`PAYLOAD-ANALYSIS.md`](PAYLOAD-ANALYSIS.md) — production JavaScript measurements comparing
+  the new selects with select-kit, measured cleanup savings and loading-boundary opportunities.
 - [`PR-SPLIT.md`](PR-SPLIT.md) — **read this before touching the branch.** `select-kit-rework` is an
   integration branch with upstream layers being peeled off into separate PRs against `main`. Carries
   the per-layer status table, the merge-`main`-in-never-rebase rule and why, the shared files that
