@@ -47,6 +47,32 @@ class FileHelper
     path if path.start_with?(*directories.map { File.join(File.expand_path(it), "") })
   end
 
+  def self.path_has_dot_segments?(path)
+    path.split("/").intersect?(%w[. ..])
+  end
+
+  # Allow symlinked roots. This check assumes the directory tree is not concurrently modified.
+  def self.contained_path_without_symlinks(path, *directories)
+    directory = directories.find { |root| contained_path(path, root) }
+    return if !directory
+
+    root = File.expand_path(directory)
+    expanded_path = File.expand_path(path)
+    current = root
+    expanded_path
+      .delete_prefix(File.join(root, ""))
+      .split("/")
+      .each do |segment|
+        current = File.join(current, segment)
+        return nil if File.lstat(current).symlink?
+      end
+    expanded_path
+  rescue Errno::ENOENT
+    expanded_path
+  rescue SystemCallError
+    nil
+  end
+
   # https://guides.rubyonrails.org/security.html#file-uploads
   def self.sanitize_filename(filename)
     filename.strip.tap do |name|
