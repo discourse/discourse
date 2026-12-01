@@ -400,16 +400,16 @@ module DiscourseMcp
           required: %w[name],
           name: SchemaDefinition.string(min_length: 1, max_length: MAX_NAME_LENGTH),
           **SETTINGS_PROPERTIES,
-          owner_usernames: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 60),
-            maxItems: MAX_INITIAL_USERNAMES,
-          },
-          usernames: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 60),
-            maxItems: MAX_INITIAL_USERNAMES,
-          },
+          owner_usernames:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 60),
+              max_items: MAX_INITIAL_USERNAMES,
+            ),
+          usernames:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 60),
+              max_items: MAX_INITIAL_USERNAMES,
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -453,16 +453,14 @@ module DiscourseMcp
       NOTIFICATION_DEFAULT_PROPERTIES =
         GroupUpdater::NOTIFICATION_DEFAULT_LEVELS
           .each_with_object({}) do |level, schema|
-            schema[:"#{level}_category_ids"] = {
-              type: "array",
+            schema[:"#{level}_category_ids"] = SchemaDefinition.array(
               items: SchemaDefinition.integer(minimum: 1),
-              maxItems: 100,
-            }
-            schema[:"#{level}_tags"] = {
-              type: "array",
+              max_items: 100,
+            )
+            schema[:"#{level}_tags"] = SchemaDefinition.array(
               items: SchemaDefinition.string(min_length: 1, max_length: 100),
-              maxItems: 100,
-            }
+              max_items: 100,
+            )
           end
           .freeze
       INPUT_SCHEMA =
@@ -544,24 +542,24 @@ module DiscourseMcp
       ACTIONS = %w[add remove].freeze
       MAX_SELECTED_USERS = 100
       USER_SELECTOR_PROPERTIES = {
-        usernames: {
-          type: "array",
-          items: SchemaDefinition.string(min_length: 1, max_length: 60),
-          minItems: 1,
-          maxItems: MAX_SELECTED_USERS,
-        },
-        user_ids: {
-          type: "array",
-          items: SchemaDefinition.integer(minimum: 1),
-          minItems: 1,
-          maxItems: MAX_SELECTED_USERS,
-        },
-        user_emails: {
-          type: "array",
-          items: SchemaDefinition.string(format: "email", min_length: 3, max_length: 513),
-          minItems: 1,
-          maxItems: MAX_SELECTED_USERS,
-        },
+        usernames:
+          SchemaDefinition.array(
+            items: SchemaDefinition.string(min_length: 1, max_length: 60),
+            min_items: 1,
+            max_items: MAX_SELECTED_USERS,
+          ),
+        user_ids:
+          SchemaDefinition.array(
+            items: SchemaDefinition.integer(minimum: 1),
+            min_items: 1,
+            max_items: MAX_SELECTED_USERS,
+          ),
+        user_emails:
+          SchemaDefinition.array(
+            items: SchemaDefinition.string(format: "email", min_length: 3, max_length: 513),
+            min_items: 1,
+            max_items: MAX_SELECTED_USERS,
+          ),
       }.freeze
       INPUT_SCHEMA =
         SchemaDefinition.object(
@@ -620,12 +618,12 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: %w[group_id emails],
           group_id: GroupSupport::ID_SCHEMA,
-          emails: {
-            type: "array",
-            items: SchemaDefinition.string(format: "email", min_length: 3, max_length: 513),
-            minItems: 1,
-            maxItems: MAX_EMAILS,
-          },
+          emails:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(format: "email", min_length: 3, max_length: 513),
+              min_items: 1,
+              max_items: MAX_EMAILS,
+            ),
           skip_email: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =

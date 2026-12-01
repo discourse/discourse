@@ -18,19 +18,19 @@ module DiscourseMcp
           selection_mode:
             SchemaDefinition.string(enum: %w[latest earliest post_ids around_post usernames]),
           limit: SchemaDefinition.integer(minimum: 1, maximum: 50),
-          post_ids: {
-            type: "array",
-            items: SchemaDefinition.integer(minimum: 1),
-            minItems: 1,
-            maxItems: 50,
-          },
+          post_ids:
+            SchemaDefinition.array(
+              items: SchemaDefinition.integer(minimum: 1),
+              min_items: 1,
+              max_items: 50,
+            ),
           post_number: SchemaDefinition.integer(minimum: 1),
-          usernames: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 60),
-            minItems: 1,
-            maxItems: 50,
-          },
+          usernames:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 60),
+              min_items: 1,
+              max_items: 50,
+            ),
           replies_only: SchemaDefinition::BOOLEAN,
         )
       OUTPUT_SCHEMA =

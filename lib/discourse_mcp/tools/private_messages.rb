@@ -236,21 +236,18 @@ module DiscourseMcp
           required: %w[title raw],
           title: SchemaDefinition.string(min_length: 1, max_length: 300),
           raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
-          usernames: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 60),
-            maxItems: 100,
-          },
-          group_names: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 100),
-            maxItems: 100,
-          },
-          email_addresses: {
-            type: "array",
-            items: SchemaDefinition.string(format: "email"),
-            maxItems: 100,
-          },
+          usernames:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 60),
+              max_items: 100,
+            ),
+          group_names:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 100,
+            ),
+          email_addresses:
+            SchemaDefinition.array(items: SchemaDefinition.string(format: "email"), max_items: 100),
           author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
         )
       OUTPUT_SCHEMA =

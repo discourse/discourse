@@ -308,7 +308,7 @@ module DiscourseMcp
               SchemaDefinition.string(max_length: 500_000),
               { type: "number" },
               SchemaDefinition::BOOLEAN,
-              { type: "array", maxItems: 100, items: { type: "object", maxProperties: 100 } },
+              SchemaDefinition.array(items: { type: "object", maxProperties: 100 }, max_items: 100),
             ],
           },
           confirm: SchemaDefinition::BOOLEAN,

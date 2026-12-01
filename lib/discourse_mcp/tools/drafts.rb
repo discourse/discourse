@@ -83,11 +83,11 @@ module DiscourseMcp
           reply: SchemaDefinition.string(min_length: 1, max_length: 50_000),
           title: SchemaDefinition.string(min_length: 1, max_length: 300),
           category_id: SchemaDefinition.integer(minimum: 1),
-          tags: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 100),
-            maxItems: 10,
-          },
+          tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
           sequence: SchemaDefinition.integer(minimum: 0, default: 0),
           action: SchemaDefinition.string(enum: %w[createTopic reply edit privateMessage]),
         )

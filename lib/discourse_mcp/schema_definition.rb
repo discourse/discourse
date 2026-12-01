@@ -26,6 +26,12 @@ module DiscourseMcp
       schema.merge({ minimum:, maximum: }.compact, keywords)
     end
 
+    def array(items:, min_items: nil, max_items: nil, unique_items: nil)
+      ARRAY.merge(
+        { items:, minItems: min_items, maxItems: max_items, uniqueItems: unique_items }.compact,
+      )
+    end
+
     def object(optional: [], required: nil, **properties)
       {
         type: "object",

@@ -90,11 +90,7 @@ module DiscourseMcp
           title: SchemaDefinition.string(min_length: 1, max_length: 300),
           raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
           category_id: SchemaDefinition.integer,
-          tags: {
-            type: "array",
-            items: SchemaDefinition.string,
-            maxItems: 10,
-          },
+          tags: SchemaDefinition.array(items: SchemaDefinition.string, max_items: 10),
           author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
         )
       OUTPUT_SCHEMA =
@@ -250,18 +246,18 @@ module DiscourseMcp
           topic_id: SchemaDefinition.integer(minimum: 1),
           title: SchemaDefinition.string(min_length: 1, max_length: 300),
           category_id: SchemaDefinition.integer(minimum: 0),
-          tags: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 100),
-            maxItems: 10,
-          },
+          tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
           featured_link: SchemaDefinition.string(max_length: 2_048),
           original_title: SchemaDefinition.string(max_length: 300),
-          original_tags: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 100),
-            maxItems: 10,
-          },
+          original_tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(

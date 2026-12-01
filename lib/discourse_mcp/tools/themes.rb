@@ -343,11 +343,8 @@ module DiscourseMcp
             type: "boolean",
             default: false,
           },
-          theme_fields: {
-            type: "array",
-            items: ThemeSupport::FIELD_INPUT_SCHEMA,
-            maxItems: 100,
-          },
+          theme_fields:
+            SchemaDefinition.array(items: ThemeSupport::FIELD_INPUT_SCHEMA, max_items: 100),
         )
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
@@ -394,21 +391,11 @@ module DiscourseMcp
           enabled: SchemaDefinition::BOOLEAN,
           auto_update: SchemaDefinition::BOOLEAN,
           default: SchemaDefinition::BOOLEAN,
-          theme_fields: {
-            type: "array",
-            items: ThemeSupport::FIELD_INPUT_SCHEMA,
-            maxItems: 100,
-          },
-          child_theme_ids: {
-            type: "array",
-            items: SchemaDefinition.integer(minimum: 1),
-            maxItems: 50,
-          },
-          parent_theme_ids: {
-            type: "array",
-            items: SchemaDefinition.integer,
-            maxItems: 50,
-          },
+          theme_fields:
+            SchemaDefinition.array(items: ThemeSupport::FIELD_INPUT_SCHEMA, max_items: 100),
+          child_theme_ids:
+            SchemaDefinition.array(items: SchemaDefinition.integer(minimum: 1), max_items: 50),
+          parent_theme_ids: SchemaDefinition.array(items: SchemaDefinition.integer, max_items: 50),
         )
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 

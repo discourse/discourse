@@ -64,7 +64,8 @@ module DiscourseMcp
         )
 
       ID_SCHEMA = SchemaDefinition.integer(minimum: 1).freeze
-      IDS_SCHEMA = { type: "array", maxItems: 100, uniqueItems: true, items: ID_SCHEMA }.freeze
+      IDS_SCHEMA =
+        SchemaDefinition.array(items: ID_SCHEMA, max_items: 100, unique_items: true).freeze
       FINGERPRINT_SCHEMA =
         SchemaDefinition.string(min_length: 64, max_length: 64, pattern: "^[a-f0-9]{64}$").freeze
       PAGINATION_PROPERTIES = {

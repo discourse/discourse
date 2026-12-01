@@ -141,11 +141,10 @@ module DiscourseMcp
               "^[1-9][0-9]*$" => {
                 oneOf: [
                   SchemaDefinition.string(max_length: 2048),
-                  {
-                    type: "array",
-                    maxItems: 2048,
+                  SchemaDefinition.array(
                     items: SchemaDefinition.string(max_length: 2048),
-                  },
+                    max_items: 2048,
+                  ),
                 ],
               },
             },
@@ -269,16 +268,10 @@ module DiscourseMcp
           limit: SchemaDefinition.integer(minimum: 1, maximum: PAGE_SIZE, default: PAGE_SIZE),
           name: SchemaDefinition.string,
           username: SchemaDefinition.string,
-          exclude_groups: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1),
-            maxItems: 50,
-          },
-          exclude_usernames: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1),
-            maxItems: 100,
-          },
+          exclude_groups:
+            SchemaDefinition.array(items: SchemaDefinition.string(min_length: 1), max_items: 50),
+          exclude_usernames:
+            SchemaDefinition.array(items: SchemaDefinition.string(min_length: 1), max_items: 100),
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
@@ -525,12 +518,12 @@ module DiscourseMcp
           required: %w[username],
           username: SchemaDefinition.string(min_length: 1, max_length: 60),
           acting_username: SchemaDefinition.string(min_length: 1, max_length: 60),
-          action_types: {
-            type: "array",
-            items: SchemaDefinition.string(enum: ACTION_TYPES.keys),
-            minItems: 1,
-            uniqueItems: true,
-          },
+          action_types:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(enum: ACTION_TYPES.keys),
+              min_items: 1,
+              unique_items: true,
+            ),
           offset: SchemaDefinition.integer(minimum: 0),
           limit: SchemaDefinition.integer(minimum: 1, maximum: 100),
         )

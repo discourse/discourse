@@ -179,17 +179,17 @@ module DiscourseMcp
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: [],
-          categories: {
-            type: "array",
-            items: SchemaDefinition.string(min_length: 1, max_length: 200),
-            maxItems: 50,
-          },
+          categories:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 200),
+              max_items: 50,
+            ),
           plugin: SchemaDefinition.string(min_length: 1, max_length: 200),
-          names: {
-            type: "array",
-            items: SchemaDefinition.string(pattern: "^[a-z0-9_]+$", max_length: 200),
-            maxItems: 100,
-          },
+          names:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(pattern: "^[a-z0-9_]+$", max_length: 200),
+              max_items: 100,
+            ),
           overridden_only: SchemaDefinition::BOOLEAN,
           offset: SchemaDefinition.integer(minimum: 0, default: 0),
           limit: SchemaDefinition.integer(minimum: 1, maximum: 500, default: 100),
@@ -238,13 +238,12 @@ module DiscourseMcp
           SchemaDefinition.string(max_length: 20_000),
           { type: "number" },
           SchemaDefinition::BOOLEAN,
-          {
-            type: "array",
+          SchemaDefinition.array(
             items: {
               oneOf: [SchemaDefinition.string(max_length: 2_000), { type: "number" }],
             },
-            maxItems: 200,
-          },
+            max_items: 200,
+          ),
         ],
       }.freeze
 

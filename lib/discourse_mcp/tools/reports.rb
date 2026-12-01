@@ -57,11 +57,11 @@ module DiscourseMcp
             ),
           start_date: DATE_SCHEMA,
           end_date: DATE_SCHEMA,
-          facets: {
-            type: "array",
-            maxItems: 20,
-            items: SchemaDefinition.string(min_length: 1, max_length: 50),
-          },
+          facets:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 50),
+              max_items: 20,
+            ),
           filters: {
             type: "object",
             maxProperties: 20,
@@ -72,7 +72,7 @@ module DiscourseMcp
             additionalProperties: {
               anyOf: [
                 SCALAR_FILTER_SCHEMA,
-                { type: "array", maxItems: 100, items: SCALAR_FILTER_SCHEMA },
+                SchemaDefinition.array(items: SCALAR_FILTER_SCHEMA, max_items: 100),
               ],
             },
           },

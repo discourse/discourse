@@ -33,11 +33,7 @@ module DiscourseMcp
       }.freeze
       INPUT_PROPERTIES = {
         name: NAME_SCHEMA,
-        tags: {
-          type: "array",
-          maxItems: 1000,
-          items: SELECTOR_SCHEMA,
-        },
+        tags: SchemaDefinition.array(items: SELECTOR_SCHEMA, max_items: 1000),
         parent_tag: {
           anyOf: [SELECTOR_SCHEMA, { type: "null" }],
         },
@@ -136,12 +132,12 @@ module DiscourseMcp
         SchemaDefinition.object(
           required: [],
           q: SchemaDefinition.string(max_length: 250),
-          names: {
-            type: "array",
-            minItems: 1,
-            maxItems: 100,
-            items: TagGroupSupport::NAME_SCHEMA,
-          },
+          names:
+            SchemaDefinition.array(
+              items: TagGroupSupport::NAME_SCHEMA,
+              min_items: 1,
+              max_items: 100,
+            ),
           limit: SchemaDefinition.integer(minimum: 1, maximum: 1000),
         )
       OUTPUT_SCHEMA =
