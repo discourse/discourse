@@ -150,6 +150,40 @@ RSpec.describe FileHelper do
     end
   end
 
+  describe ".contained_path" do
+    it "returns the expanded path when it is inside one of the directories" do
+      expect(FileHelper.contained_path("/a/b/../c/d", "/x", "/a/c")).to eq("/a/c/d")
+    end
+
+    it "returns nil when the path is outside of the directories" do
+      expect(FileHelper.contained_path("/a/c", "/a/c")).to be_nil
+      expect(FileHelper.contained_path("/a/cd/e", "/a/c")).to be_nil
+      expect(FileHelper.contained_path("/a/c/../d", "/a/c")).to be_nil
+    end
+  end
+
+  describe ".contained_path_without_symlinks" do
+    it "allows a symlinked root but rejects symlinked files and directories beneath it" do
+      Dir.mktmpdir do |directory|
+        target = File.join(directory, "storage")
+        root = File.join(directory, "uploads")
+        FileUtils.mkdir_p(File.join(target, "original"))
+        File.symlink(target, root)
+        File.symlink(File.join(target, "original"), File.join(target, "alias"))
+        File.symlink(File.join(target, "original/file.png"), File.join(target, "alias.png"))
+
+        path = File.join(root, "original/file.png")
+        expect(FileHelper.contained_path_without_symlinks(path, root)).to eq(path)
+        expect(
+          FileHelper.contained_path_without_symlinks(File.join(root, "alias/file.png"), root),
+        ).to be_nil
+        expect(
+          FileHelper.contained_path_without_symlinks(File.join(root, "alias.png"), root),
+        ).to be_nil
+      end
+    end
+  end
+
   describe ".optimize_image!" do
     def with_optimizer_input(fixture)
       Tempfile.create(["optimizer-spec-", File.extname(fixture)]) do |file|
