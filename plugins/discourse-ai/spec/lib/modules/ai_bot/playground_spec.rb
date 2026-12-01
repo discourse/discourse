@@ -1294,6 +1294,40 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         )
       end
 
+      it "shows which tool is running until the answer replaces it" do
+        agent.update!(tools: ["ListCategories"])
+        tool_call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "categories",
+            id: "categories",
+            parameters: {
+            },
+          )
+        status =
+          "_#{I18n.t("discourse_ai.ai_bot.tool_status", status: I18n.t("discourse_ai.ai_bot.tool_summary.categories"))}_"
+
+        message = nil
+        published =
+          MessageBus
+            .track_publish do
+              DiscourseAi::Completions::Llm.with_prepared_responses(
+                [tool_call, "There is one category."],
+              ) do
+                message =
+                  ChatSDK::Message.create(channel_id: dm_channel.id, raw: "Categories?", guardian:)
+              end
+            end
+            .filter_map do |bus_message|
+              next if !bus_message.data.is_a?(Hash)
+              bus_message.data.with_indifferent_access.dig(:chat_message, :message)
+            end
+
+        expect(published).to include(status)
+
+        replies = ChatSDK::Thread.messages(thread_id: message.reload.thread_id, guardian:)
+        expect(replies.map(&:message)).to eq(["Categories?", "There is one category."])
+      end
+
       it "can reply to a chat message" do
         message =
           DiscourseAi::Completions::Llm.with_prepared_responses(["World"]) do
