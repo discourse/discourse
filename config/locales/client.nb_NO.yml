@@ -689,6 +689,8 @@ nb_NO:
       context_question:
         delimiter: "eller"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Rapportert innlegg"
           flagged_by: "Rapportert av"
@@ -1901,6 +1903,7 @@ nb_NO:
         cannot_send_password_reset_email: "Kunne ikke sende e-post om tilbakestilling av passord."
         instructions: "Vennligst bekreft identiteten din for å fullføre denne handlingen."
         fine_print: "Vi ber deg om å bekrefte identiteten din fordi dette er en potensielt sensitiv handling. Når du er autentisert, vil du bare bli bedt om å autentisere deg på nytt etter noen timers inaktivitet."
+        confirm_code: "Bekreft"
       password:
         title: "Passord"
         too_short:
@@ -3853,6 +3856,8 @@ nb_NO:
         left:
           one: "%{count} gjenstående"
           other: "%{count} gjenstående"
+    flagging_profile:
+      action: "Flagg"
     flagging_topic:
       title: "Takk for at du holder fellesskapet vårt sivilisert!"
       action: "Rapporter emne"

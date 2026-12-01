@@ -613,6 +613,8 @@ ca:
       context_question:
         delimiter: "o"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicació amb bandera"
           flagged_by: "Marcat amb bandera per"
@@ -1431,6 +1433,8 @@ ca:
             edit: "Edita"
         bulk_invite:
           error: "El fitxer hauria de tenir format CSV."
+      confirm_access:
+        confirm_code: "Confirma"
       password:
         title: "Contrasenya"
         common: "La contrasenya és massa freqüent."
@@ -2705,6 +2709,8 @@ ca:
         left:
           one: "%{count} restant"
           other: "%{count} restants"
+    flagging_profile:
+      action: "Bandera"
     flagging_topic:
       action: "Marca el tema amb bandera "
       notify_action: "Missatge"

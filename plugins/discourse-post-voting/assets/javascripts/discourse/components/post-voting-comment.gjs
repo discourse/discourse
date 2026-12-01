@@ -116,7 +116,7 @@ export default class PostVotingComment extends Component {
           <PostVotingButton
             @direction="up"
             @disabled={{@disabled}}
-            @loading={{@isVoting}}
+            @loading={{this.isVoting}}
             @removeVote={{this.removeVote}}
             @vote={{if this.currentUser this.vote (routeAction "showLogin")}}
             @voted={{@comment.user_voted}}

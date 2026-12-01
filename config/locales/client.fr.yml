@@ -1031,6 +1031,8 @@ fr:
         approve_post: "Approuver cette publication ?"
         approve_topic: "Approuver ce sujet ?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Message signalé"
           flagged_by: "Signalé par"
@@ -2451,12 +2453,17 @@ fr:
         title: "Confirmation de l'accès"
         incorrect_password: "Le mot de passe saisi est incorrect."
         incorrect_passkey: "Cette clé d'accès est incorrecte."
+        incorrect_code: "Ce code est incorrect ou a expiré. Veuillez demander un nouveau code et réessayer."
         logged_in_as: "Vous êtes connecté(e) en tant que : "
         forgot_password: "Mot de passe oublié ?"
         password_reset_email_sent: "E-mail de réinitialisation du mot de passe envoyé."
         cannot_send_password_reset_email: "Impossible d'envoyer l'e-mail de réinitialisation du mot de passe."
         instructions: "Veuillez confirmer votre identité afin de terminer cette action."
         fine_print: "Nous vous demandons de confirmer votre identité, car il s'agit d'une action potentiellement sensible. Une fois que vous serez authentifié(e), il ne vous sera demandé de vous réauthentifier qu'après quelques heures d'inactivité."
+        confirm_code: "Confirmer"
+        resend_code: "Renvoyer le code"
+        resend_code_countdown: "Renvoyer le code (%{count} s)"
+        code_resent: "Nous avons envoyé un nouveau code."
       password:
         title: "Mot de passe"
         too_short:
@@ -5182,6 +5189,8 @@ fr:
         left:
           one: "%{count} restant"
           other: "%{count} restants"
+    flagging_profile:
+      action: "Signalement"
     flagging_topic:
       title: "Merci d'avoir fait preuve de civisme dans notre communauté !"
       action: "Signaler le sujet"

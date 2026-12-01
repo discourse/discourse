@@ -49,3 +49,6 @@ ca:
           post_bottom:
             title: "Entre publicacions"
             description: "Anuncis que es mostraran entre publicacions després de cada N missatges."
+        dfp_settings:
+          category: "Categoria"
+          save: "Desa"

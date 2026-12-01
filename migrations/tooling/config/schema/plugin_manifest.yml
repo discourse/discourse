@@ -75,6 +75,7 @@ plugins:
         - show_thread_title_prompts
   discourse-adplugin:
     tables:
+      - ad_plugin_dfp_category_settings
       - ad_plugin_house_ads
       - ad_plugin_house_ads_categories
       - ad_plugin_house_ads_groups
@@ -93,6 +94,7 @@ plugins:
       - ai_artifact_versions
       - ai_artifacts
       - ai_document_fragments_embeddings
+      - ai_inferred_concepts_embeddings
       - ai_mcp_oauth_tokens
       - ai_mcp_servers
       - ai_moderation_settings
@@ -279,9 +281,9 @@ plugin_checksums:
   blog: d1e701a8333942468164024432bcb68e
   boards: b1410e9ce903ab8c722282afd4cf5b9f
   chat: 61e1a7d36c72cfba569044beb278bb59
-  discourse-adplugin: 9e52419decf1099c5bc301a90e6cc91a
+  discourse-adplugin: 72e1b61f69b5213fb693e340da144855
   discourse-affiliate: '08c6e1a851441a082e9be9ddddc63910'
-  discourse-ai: 16f3499f7d2a4c53d6c9bf300e326933
+  discourse-ai: 18606994be81afaf6ff9e3379bb5e795
   discourse-assign: 7a7a36e8ac0214e8a6aca1a1ed9899aa
   discourse-cakeday: a5bb91366c8dc8d267088eb0c2679187
   discourse-captcha: 9c98c6231f69399ad711b7ef2b858d87

@@ -714,6 +714,8 @@ hy:
         delimiter: "կամ"
         something_else_wrong: "Ինչ-որ բան այն չէ՞ այս %{reviewable_type}-ում:"
       types:
+        reviewable_flagged_profile:
+          noun: "պրոֆիլ"
         reviewable_flagged_post:
           title: "Բողոքված Գրառում"
           flagged_by: "Ով է բողոքել"
@@ -1899,6 +1901,7 @@ hy:
         forgot_password: "Մոռացե՞լ եք գաղտնաբառը"
         password_reset_email_sent: "Գաղտնաբառի վերակայման նամակն ուղարկվել է:"
         instructions: "Խնդրում ենք հաստատել ձեր ինքնությունը՝ այս գործողությունն ավարտելու համար:"
+        confirm_code: "Հաստատել"
       password:
         title: "Գաղտնաբառ"
         too_short:
@@ -3358,6 +3361,8 @@ hy:
         left:
           one: "%{count}-ը մնում է"
           other: "%{count} հատ է մնացել"
+    flagging_profile:
+      action: "Բողոքել"
     flagging_topic:
       title: "Շնորհակալություն մեր համայնքում կարգուկանոն պահպանելու համար։"
       action: "Բողոքել Թեման"

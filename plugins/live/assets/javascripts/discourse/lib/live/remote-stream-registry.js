@@ -60,7 +60,7 @@ export default class RemoteStreamRegistry {
     return this.#streamToParticipant.get(stream);
   }
 
-  register(roomId, userId, track, streams) {
+  register(roomId, userId, track, streams, receiver = null) {
     if (!roomId || !userId || !track) {
       return;
     }
@@ -112,7 +112,7 @@ export default class RemoteStreamRegistry {
     this.#onChange();
 
     if (track.kind === "audio" && !isScreenAudio) {
-      this.#onMicTrack(roomId, userId, entry.stream);
+      this.#onMicTrack(roomId, userId, entry.stream, receiver);
     }
   }
 

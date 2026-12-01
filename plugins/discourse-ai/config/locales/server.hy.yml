@@ -50,8 +50,6 @@ hy:
           color: "գույն"
         approve_label: "Այո"
         reject_label: "Ոչ"
-        category_access_levels:
-          readonly: "Դիտել"
       tool_summary:
         search: "Որոնում"
         time: "Ժամ"

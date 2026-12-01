@@ -1157,17 +1157,7 @@ after_initialize do
     title: "List events",
     description: "Lists upcoming events whose posts are visible to the authenticated user.",
     implementation: DiscourseEvents::McpTools::ListEvents,
-    input_schema: {
-      type: "object",
-      properties: {
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: 100,
-        },
-      },
-      additionalProperties: false,
-    },
+    input_schema: DiscourseEvents::McpTools::ListEvents::INPUT_SCHEMA,
     output_schema: DiscourseEvents::McpTools::ListEvents::OUTPUT_SCHEMA,
     required_scopes: DiscourseEvents::McpTools::ListEvents::REQUIRED_SCOPES,
     annotations: {

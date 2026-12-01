@@ -44,6 +44,7 @@ let siteInitialized = false;
  */
 class _Capabilities {
   isAndroid = ua.includes("Android");
+  isChromeOS = ua.includes("CrOS");
   isWinphone = ua.includes("Windows Phone");
   isIpadOS = ua.includes("Mac OS") && !/iPhone|iPod/.test(ua) && this.touch;
   isIOS = (/iPhone|iPod/.test(ua) || this.isIpadOS) && !window.MSStream;

@@ -23,8 +23,11 @@ class TopicsFilter
   QUOTED_VALUE_PATTERN = '"[^"]*"|\'[^\']*\''
   private_constant :QUOTED_VALUE_PATTERN
 
+  FILTER_VALUE_PATTERN = "(?:#{QUOTED_VALUE_PATTERN}|[^\\s\"']+|[\"'])+"
+  private_constant :FILTER_VALUE_PATTERN
+
   FILTER_EXTRACTION_PATTERN =
-    /(?<key_prefix>(?:-|=|-=|=-))?(?<key>[\w-]+):(?<value>#{QUOTED_VALUE_PATTERN}|[^\s]+)/
+    /(?<key_prefix>(?:-|=|-=|=-))?(?<key>[\w-]+):(?<value>#{FILTER_VALUE_PATTERN})/
   private_constant :FILTER_EXTRACTION_PATTERN
 
   CATEGORY_SLUGS_PATTERN =
@@ -36,7 +39,7 @@ class TopicsFilter
   private_constant :TAG_NAMES_PATTERN
 
   TOKENIZER_PATTERN =
-    /[\w-]+:(?:#{QUOTED_VALUE_PATTERN})|[\w-]+:[^\s]+|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
+    /(?:-|=|-=|=-)?[\w-]+:#{FILTER_VALUE_PATTERN}|(?:#{QUOTED_VALUE_PATTERN})|[^\s]+/
   private_constant :TOKENIZER_PATTERN
 
   IN_VALUES =

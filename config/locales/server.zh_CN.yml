@@ -1977,7 +1977,6 @@ zh_CN:
     censored_words: "将被自动替换为 &#9632;&#9632;&#9632;&#9632; 的字词"
     delete_old_hidden_posts: "自动删除被隐藏超过 30 天的帖子。"
     default_locale: "此 Discourse 实例的默认语言。您可以在<a href='%{base_path}/admin/customize/site_texts' target='_blank'>自定义/文本</a>中替换系统生成的类别和话题的文本。"
-    allow_user_locale: "允许用户选择他们自己的语言界面偏好设置"
     set_locale_from_accept_language_header: "从网络浏览器的语言标头为匿名用户设置界面语言"
     set_locale_from_cookie: "允许通过 'locale' 浏览器 Cookie 设置匿名用户的区域设置"
     set_locale_from_param: "允许通过 'tl' URL 参数设置匿名用户的语言区域，例如 ?tl=es"
@@ -2964,7 +2963,6 @@ zh_CN:
       pop3_polling_authentication_failed: "POP3 身份验证失败。请验证您的 pop3 凭据。"
       reply_by_email_address_is_empty: "在启用通过电子邮件回复之前，您必须先设置 'reply by email address'。"
       email_polling_disabled: "您必须先启用手动、POP3 轮询或启用自定义邮件轮询器，然后才能通过电子邮件进行回复。"
-      user_locale_not_enabled: "在启用此设置之前，您必须先启用 'allow user locale'。"
       at_least_one_group_required: "您必须为此设置至少指定一个群组。"
       invalid_random_username_word_list: "此列表必须至少包含一个单词，并且每个单词都必须能够单独用作用户名。"
       invalid_regex: "正则表达式无效或不被允许。"
@@ -3007,7 +3005,6 @@ zh_CN:
       uncategorized_category_missing: '“允许未分类主题”功能无法启用，因为“未分类”类别已不存在。'
       invalid_search_ranking_weights: "该值对于 search_ranking_weights 站点设置无效。示例：'{0.1,0.2,0.3,1.0}'。注意，每个权重的最大值为 1.0。"
       content_localization_locale_limit: "支持的语言环境数量不能超过 %{max} 个。"
-      content_localization_language_switcher_requirements: "语言切换器需要启用 {{setting:allow_user_locale}} ，并且 {{setting:content_localization_supported_locales}} 至少包含一种语言。 {{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|All required settings}}"
       content_localization_crawler_param_requirements: "在启用此设置之前，您必须先启用 'set locale from param'。"
       mediaconvert_role_arn_required: "使用 AWS MediaConvert 进行视频转换时需要具有 AWS IAM 角色 ARN。"
       mediaconvert_output_subdirectory_required: "MediaConvert 输出子目录为必选项。"

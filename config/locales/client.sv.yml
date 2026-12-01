@@ -525,6 +525,19 @@ sv:
       pm_title: "Föreslagna meddelanden"
     admin_onboarding_banner:
       congrats_onboarding_complete: "Gratulerar, du har slutfört introduktionen!"
+      tabs_label: "Så konfigurerar du din gemenskap"
+      step_by_step: "Steg för steg"
+      agent:
+        tab: "Med en AI-agent"
+        intro: "Klistra in den här instruktionen i din AI-agent. Den ansluter till webbplatsen, frågar vad du vill göra och visar en plan innan den ändrar något."
+        prompt: "Hjälp mig att konfigurera min Discourse-webbplats på %{site_url}. Anslut till dess MCP-server på %{mcp_url} (instruktioner: %{instructions_url}) och anropa discourse_get_setup_guide. Visa mig sedan en plan innan du ändrar något."
+        copy_prompt: "Kopiera instruktionen"
+        prompt_copied: "Instruktionen har kopierats"
+        safety_note: "Klistra aldrig in ett lösenord eller en token i chatten. Du kan när som helst koppla från agenter under MCP-appar i <a href='%{preferences_url}'>säkerhetsinställningarna</a>."
+        hide: "Dölj den här fliken"
+        connected: "Din AI-agent är ansluten. Fortsätt chatta med den."
+        show_prompt: "Visa instruktionen"
+        hide_prompt: "Dölj instruktionen"
       select_theme:
         title: "Anpassa webbplatsen"
         show_light_screenshot: "Visa skärmbild i ljust läge"
@@ -889,6 +902,8 @@ sv:
       deleted_post: "(inlägg raderat)"
       deleted_user: "(användare raderad)"
       user:
+        profile_header: "Profilens sidhuvud vid anmälan"
+        card_background: "Användarkortets bakgrund vid anmälan"
         bio: "Bio"
         website: "Webbplats"
         username: "Användarnamn"
@@ -1015,6 +1030,9 @@ sv:
         approve_post: "Ska det här inlägget godkännas?"
         approve_topic: "Ska det här ämnet godkännas?"
       types:
+        reviewable_flagged_profile:
+          title: "Anmäld profil"
+          noun: "profil"
         reviewable_flagged_post:
           title: "Flaggat inlägg"
           flagged_by: "Flaggat av"
@@ -1041,6 +1059,8 @@ sv:
           title: "Anmäld kommentar"
           noun: "kommentar"
       flagged_as: "Flaggad som"
+      view_image: "Visa bild"
+      profile_flagged_as: "Profil anmäld som"
       post_flagged_as: "Inlägg anmält som"
       chat_flagged_as: "Chatt anmäld som"
       queued_post_label: "Inlägg i kön"
@@ -1996,7 +2016,7 @@ sv:
         use: "Använd autentiseringsappen"
         enforced_with_oauth_notice: "Du måste aktivera tvåfaktorsautentisering. Du uppmanas bara att använda den när du loggar in med lösenord, inte med extern autentisering eller via social inloggning."
         enforced_notice: "Du måste aktivera tvåfaktorsautentisering innan du kan besöka denna sida."
-        external_login_required: "Logga ut och logga sedan in igen med ditt externa konto för att bekräfta din identitet innan du hanterar tvåfaktorsautentisering."
+        external_login_required: "Logga ut och logga in igen för att bekräfta din identitet innan du hanterar tvåfaktorsautentisering."
         disable: "Inaktivera"
         disable_confirm: "Är du säker på att du vill inaktivera tvåfaktorsautentisering?"
         delete: "Radera"
@@ -2047,7 +2067,7 @@ sv:
         not_allowed_error: "Registreringsprocessen för inloggningsnycklar dröjde antingen för länge, avbröts eller tillåts inte."
         already_added_error: "Du har redan registrerat denna inloggningsnyckel.\nDu behöver inte registrera den igen."
         confirm_button: "eller använd en inloggningsnyckel"
-        external_login_required: "Logga ut och logga sedan in igen med ditt externa konto för att bekräfta din identitet innan du hanterar passnycklar."
+        external_login_required: "Logga ut och logga in igen för att bekräfta din identitet innan du hanterar inloggningsnycklar."
       change_about:
         title: "Ändra Om mig"
         error: "Ett fel inträffade vid ändringen av det här värdet."
@@ -2416,12 +2436,25 @@ sv:
         title: "Bekräfta åtkomst"
         incorrect_password: "Det angivna lösenordet är felaktigt."
         incorrect_passkey: "Det lösenordet är felaktigt."
+        incorrect_code: "Koden är felaktig eller har gått ut. Begär en ny kod och försök igen."
         logged_in_as: "Du är inloggad som: "
         forgot_password: "Har du glömt ditt lösenord?"
         password_reset_email_sent: "E-postmeddelande om lösenordsåterställning har skickats."
         cannot_send_password_reset_email: "Det gick inte att skicka e-postmeddelande om lösenordsåterställning."
         instructions: "Bekräfta din identitet för att slutföra denna åtgärd."
         fine_print: "Vi ber dig bekräfta din identitet eftersom detta är en potentiellt känslig åtgärd. När du har autentiserats kommer du bara att bli ombedd att autentisera igen efter några timmars inaktivitet."
+        use_email_code: "Bekräfta med kod via e-post"
+        send_email_code: "Skicka verifieringskod"
+        code_instructions: "Vi har skickat en kod med 6 siffror till <b>%{email}</b>. Ange den nedan för att bekräfta din identitet."
+        code_instructions_generic: "Vi har skickat en kod med 6 siffror till din e-postadress. Ange den nedan för att bekräfta din identitet."
+        confirm_code: "Bekräfta"
+        resend_code: "Skicka verifieringskoden igen"
+        resend_code_countdown: "Skicka verifieringskoden igen (%{count} s)"
+        code_resent: "Vi har skickat en ny kod."
+        use_another_method: "Använd en annan metod"
+        confirm_with_provider: "Bekräfta med %{provider}"
+        cannot_send_email_code: "Det gick inte att skicka verifieringskoden."
+        external_login_required: "Logga ut och logga in igen för att bekräfta din identitet."
       password:
         title: "Lösenord"
         too_short:
@@ -2927,6 +2960,8 @@ sv:
       disabled: "Visa inte"
       sidebar_footer: "Visa längst ned i sidomenyn"
       header: "Visa i sidhuvudet"
+    allowed_user_locales:
+      all: "Alla språk"
     welcome_banner_location:
       above_topic_content: "Ovanför ämnesinnehållet"
       below_site_header: "Under webbplatsens sidhuvud"
@@ -4207,7 +4242,7 @@ sv:
         back_description: "Gå tillbaka till ditt senaste olästa inlägg"
         replies_short: "%{current} / %{total}"
       progress:
-        title: "ämnesförlopp"
+        title: "Ämnesförlopp"
         position: "Ämnesförlopp, %{current} av %{total}"
         jump_prompt: "hoppa till…"
         jump_prompt_of:
@@ -5123,6 +5158,24 @@ sv:
         left:
           one: "%{count} kvar"
           other: "%{count} kvar"
+    flagging_profile:
+      action: "Flagga"
+      anonymous_description: 'Om du vill anmäla olagligt innehåll i den här profilen skickar du e-post till <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
+      by_you:
+        spam: "Du har flaggat den här profilen som skräppost. Moderatorerna har meddelats."
+        inappropriate: "Du har flaggat den här profilen som olämplig. Moderatorerna har meddelats."
+        illegal: "Du har flaggat den här profilen för olagligt innehåll. Moderatorerna har meddelats."
+        notify_moderators: "Du har flaggat den här profilen för moderatorernas uppmärksamhet. Moderatorerna har meddelats."
+        custom: "Du har flaggat den här profilen med skälet %{custom}. Moderatorerna har meddelats."
+        generic: "Du har flaggat den här profilen. Moderatorerna har meddelats."
+      pending_review:
+        one: "Den här profilen har %{count} flagga som väntar på granskning. <a href='%{url}'>Granska</a>"
+        other: "Den här profilen har %{count} flaggor som väntar på granskning. <a href='%{url}'>Granska</a>"
+      description:
+        spam: "Den här profilen gör reklam för eller länkar till skräppost."
+        inappropriate: "Den här profilen innehåller kränkande eller olämpligt innehåll."
+        illegal: "Jag anser att den här profilen innehåller olagligt innehåll."
+        notify_moderators: "Något annat på den här profilen bör uppmärksammas av moderatorerna."
     flagging_topic:
       title: "Tack för att du hjälper till att hålla vår gemenskap trevlig!"
       action: "Flagga ämne"
@@ -7448,6 +7501,7 @@ sv:
             invalid_applies_to: "Krävs"
             topic: "ämnen"
             post: "inlägg"
+            userprofile: "användarprofiler"
             chat_message: "chattmeddelanden"
             enabled: "Aktivera den här anpassade flaggtypen när den har sparats"
             create_warning: "När en anpassad anmälningsorsak har använts kan den bara inaktiveras eller redigeras, inte tas bort."
@@ -8622,6 +8676,7 @@ sv:
         post_edits: "Publicera redigeringar"
         view_edits: "Visa redigeringar"
         penalty_post_actions: "Vad vill du göra med de kopplade inläggen?"
+        penalty_remove_profile_content: "Ta även bort användarens offentliga profilinnehåll, till exempel namn, biografi och profilbild"
         penalty_post_delete: "Radera inlägget"
         penalty_post_delete_replies: "Radera inlägget + alla svar"
         penalty_post_delete_all: "Ta bort alla ämnen som användaren har skapat och alla svar"
@@ -9062,6 +9117,9 @@ sv:
           default:
             prompt: "Om du ändrar den här inställningen kan det få långtgående eller oavsiktliga följder för webbplatsen. Är du säker på att du vill fortsätta?"
             confirm: "Ja, jag är säker"
+          allowed_user_locales:
+            prompt: "Användare vars valda gränssnittsspråk tas bort får webbplatsens standardspråk. Språkvalen sparas och används igen om språken tillåts senare. Vill du fortsätta?"
+            confirm: "Ja, uppdatera gränssnittsspråken"
           min_password_length:
             prompt: "Du håller på att ändra lösenordspolicyn. Det påverkar alla användare som ändrar sina lösenord framöver. Vill du fortsätta?"
             confirm: "Ja, uppdatera lösenordspolicyn"

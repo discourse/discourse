@@ -61,6 +61,21 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
         ],
       })
     );
+    server.put("/admin/config/upcoming-changes/toggle", () =>
+      helper.response({ success: "OK" })
+    );
+  });
+
+  test("filters by the updated state after a toggle", async function (assert) {
+    await visit("/admin/config/upcoming-changes");
+    await click(
+      ".upcoming-change-row[data-upcoming-change='beta_sidebar'] .upcoming-change__enabled"
+    );
+    await fillIn(".d-filter-controls__dropdown--enabled", "enabled");
+
+    assert
+      .dom(".upcoming-change-row[data-upcoming-change='beta_sidebar']")
+      .doesNotExist();
   });
 
   test("preserves the legacy changeNamesFilter parameter", async function (assert) {

@@ -43,3 +43,6 @@ th:
           post_bottom:
             title: "ระหว่างโพสต์"
             description: "โฆษณาที่จะแสดงระหว่างโพสต์หลังจากทุกๆ N โพสต์"
+        dfp_settings:
+          category: "หมวดหมู่"
+          save: "บันทึก"

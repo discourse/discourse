@@ -8,6 +8,8 @@ import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
@@ -127,6 +129,7 @@ export default class ChatChannel extends Component {
     this.#userScrolled = true;
   };
   #userScrollEvents = ["wheel", "touchmove", "pointerdown"];
+  #entryLastReadMessageId = null;
   _mentionWarningsSeen = {};
   _unreachableGroupMentions = [];
   _overMembersLimitGroupMentions = [];
@@ -180,6 +183,7 @@ export default class ChatChannel extends Component {
     );
     // cleared on teardown (not setup) so a pins-panel click can set it pre-mount
     this.args.channel.activePinnedMessageId = null;
+    this.args.channel.lastVisitMessageId = null;
     this.#cancelHandlers();
     this.paneState.teardown();
     this.subscriptionManager.teardown();
@@ -213,6 +217,14 @@ export default class ChatChannel extends Component {
     }
 
     this.messagesManager.clear();
+
+    this.#entryLastReadMessageId =
+      this.currentUserMembership?.lastReadMessageId ?? null;
+    this.args.channel.lastVisitMessageId =
+      this.#entryLastReadMessageId &&
+      this.args.channel.lastMessage?.id > this.#entryLastReadMessageId
+        ? this.#entryLastReadMessageId
+        : null;
 
     if (
       this.args.channel.isDirectMessageChannel &&
@@ -500,6 +512,13 @@ export default class ChatChannel extends Component {
         messageData.id > this.currentUserMembership?.lastReadMessageId
       ) {
         foundFirstNew = true;
+        if (
+          this.#entryLastReadMessageId &&
+          !channel.lastVisitMessageId &&
+          messageData.id > this.#entryLastReadMessageId
+        ) {
+          channel.lastVisitMessageId = this.#entryLastReadMessageId;
+        }
         if (message !== channel.lastMessage) {
           channel.newestMessage = message;
         } else {
@@ -899,6 +918,10 @@ export default class ChatChannel extends Component {
 
       <div class="chat-channel__overlays" {{this.elevateOverlays}}>
         {{yield to="aboveMessages"}}
+        <PluginOutlet
+          @name="chat-channel-above-messages"
+          @outletArgs={{lazyHash channel=@channel}}
+        />
         <ChatNotices @channel={{@channel}} />
       </div>
 

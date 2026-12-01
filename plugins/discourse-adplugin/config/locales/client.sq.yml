@@ -21,3 +21,7 @@ sq:
           edit: "Redaktoni"
           tabs:
             settings: "Rregullimet"
+        dfp_settings:
+          category: "Kategori"
+          not_set: "Nuk është vendosur"
+          save: "Ruani"

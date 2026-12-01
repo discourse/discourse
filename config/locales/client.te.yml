@@ -647,6 +647,8 @@ te:
         delimiter: "లేదా"
         something_else_wrong: "ఈ %{reviewable_type} లో ఏదైనా తప్పు ఉందా?"
       types:
+        reviewable_flagged_profile:
+          noun: "ప్రొఫైల్"
         reviewable_flagged_post:
           title: "ఫిర్యాదుతో ఉన్న పోస్ట"
           flagged_by: "ద్వారా ఫిర్యాదు చేయబడింది"
@@ -1774,6 +1776,7 @@ te:
         cannot_send_password_reset_email: "పాస్వర్డ్ రీసెట్ ఇమెయిల్ పంపడం సాధ్యం కాలేదు."
         instructions: "ఈ చర్యను పూర్తి చేయడానికి దయచేసి మీ గుర్తింపును నిర్ధారించండి."
         fine_print: "ఇది సంభావ్య సున్నితమైన చర్య అయినందున మీ గుర్తింపును నిర్ధారించమని మేము మిమ్మల్ని అడుగుతున్నాము. ఒకసారి ప్రామాణీకరించబడిన తర్వాత, మీరు కొన్ని గంటలపాటు నిష్క్రియంగా ఉన్న తర్వాత మాత్రమే మళ్లీ ప్రామాణీకరించమని అడగబడతారు."
+        confirm_code: "నిర్ధారించండి"
       password:
         title: "సంకేతపదం"
         common: "ఆ సంకేతపదం మరీ సాధారణం."
@@ -3643,6 +3646,8 @@ te:
         left:
           one: "%{count} మిగిలి ఉంది"
           other: "%{count} మిగిలి ఉన్నాయి"
+    flagging_profile:
+      action: "ఫిర్యాదు"
     flagging_topic:
       action: "విషయాన్ని ఫిర్యాదు చెయ్యండి"
       notify_action: "సందేశం పంపించండి"

@@ -50,8 +50,6 @@ ca:
           color: "color"
         approve_label: "Sí"
         reject_label: "No"
-        category_access_levels:
-          readonly: "Mira"
       tool_summary:
         search: "Cerca"
         time: "Hora"

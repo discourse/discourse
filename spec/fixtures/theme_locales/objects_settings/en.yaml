@@ -14,12 +14,12 @@ en:
                   name:
                     label: Name
                     description: "Name of the link"
-                  url:
-                    label: URL
-                    description: "URL of the link"
                   child_links:
                     schema:
                       properties:
                         title:
                           label: Title
                           description: "Title of the child link"
+              url:
+                label: URL
+                description: "URL of the link"

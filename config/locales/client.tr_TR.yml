@@ -986,6 +986,8 @@ tr_TR:
         approve_post: "Bu gönderiyi onaylıyor musunuz?"
         approve_topic: "Bu konuyu onaylıyor musunuz?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Bayrak Eklenen Gönderi"
           flagged_by: "Bayrak Ekleyen Kişi"
@@ -2377,6 +2379,7 @@ tr_TR:
         cannot_send_password_reset_email: "Şifre sıfırlama e-postası gönderilemedi."
         instructions: "Bu eylemi tamamlamak için lütfen kimliğinizi doğrulayın."
         fine_print: "Bu potansiyel olarak hassas bir eylem olduğu için sizden kimliğinizi doğrulamanızı istiyoruz. Kimliğiniz doğrulandıktan sonra, yalnızca birkaç saat işlem yapılmaması durumunda yeniden kimlik doğrulamanız istenir."
+        confirm_code: "Onayla"
       password:
         title: "Şifre"
         too_short:
@@ -4867,6 +4870,8 @@ tr_TR:
         left:
           one: "%{count} kaldı"
           other: "%{count} kaldı"
+    flagging_profile:
+      action: "Bayrak ekle"
     flagging_topic:
       title: "Topluluğumuzun medeni kalmasını sağladığınız için teşekkürler!"
       action: "Konuya Bayrak Ekle"

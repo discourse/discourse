@@ -74,3 +74,7 @@ pt_BR:
           topic_list_between:
             title: "Entre tópicos"
             description: "Anúncios para mostrar entre tópicos, após cada N tópicos."
+        dfp_settings:
+          category: "Categoria"
+          not_set: "Não configurado"
+          save: "Salvar"

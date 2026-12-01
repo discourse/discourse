@@ -1,71 +1,53 @@
-/* eslint-disable ember/no-classic-components */
-import Component from "@ember/component";
+import Component from "@glimmer/component";
 import { on } from "@ember/modifier";
-import { action, computed } from "@ember/object";
-import { scheduleOnce } from "@ember/runloop";
+import { action } from "@ember/object";
 import { underscore } from "@ember/string";
 import { isEmpty } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
-import { addUniqueValueToArray } from "discourse/lib/array-tools";
 import getURL from "discourse/lib/get-url";
 import { deepEqual } from "discourse/lib/object";
 import DiscourseURL from "discourse/lib/url";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class EditCategoryTab extends Component {
-  @computed("params.slug")
   get newCategory() {
-    return isEmpty(this.params?.slug);
+    return isEmpty(this.args.params?.slug);
   }
 
-  @computed("selectedTab", "tab")
   get active() {
-    return deepEqual(this.selectedTab, this.tab);
+    return deepEqual(this.args.selectedTab, this.args.tab);
   }
 
-  @computed("tab")
   get tabClassName() {
-    return `edit-category-${this.tab}`;
+    return `edit-category-${this.args.tab}`;
   }
 
-  @computed("tab", "tabTitle")
   get title() {
-    return this.tabTitle ?? i18n(`category.${underscore(this.tab)}`);
+    return this.args.tabTitle ?? i18n(`category.${underscore(this.args.tab)}`);
   }
 
-  @computed("params.slug", "params.parentSlug")
   get fullSlug() {
+    const { params } = this.args;
     const slugPart =
-      this.params?.parentSlug && this.params?.slug
-        ? `${this.params?.parentSlug}/${this.params?.slug}`
-        : this.params?.slug;
-    return getURL(`/c/${slugPart}/edit/${this.tab}`);
-  }
-
-  didInsertElement() {
-    super.didInsertElement(...arguments);
-    scheduleOnce("afterRender", this, this._addToCollection);
+      params?.parentSlug && params?.slug
+        ? `${params.parentSlug}/${params.slug}`
+        : params?.slug;
+    return getURL(`/c/${slugPart}/edit/${this.args.tab}`);
   }
 
   @action
   select(event) {
     event?.preventDefault();
-    if (this.selectedTab === this.tab) {
+    if (this.args.selectedTab === this.args.tab) {
       return;
     }
 
-    this.set("selectedTab", this.tab);
+    this.args.onSelect?.(this.args.tab);
     if (this.newCategory) {
-      DiscourseURL.routeTo(getURL(`/new-category/${this.tab}`));
+      DiscourseURL.routeTo(getURL(`/new-category/${this.args.tab}`));
     } else {
       DiscourseURL.routeTo(this.fullSlug);
     }
-  }
-
-  _addToCollection() {
-    addUniqueValueToArray(this.panels, this.tabClassName);
   }
 
   <template>

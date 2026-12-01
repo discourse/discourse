@@ -39,12 +39,76 @@
     .login-title {
       text-wrap: pretty;
     }
+
+    .login-subheader {
+      margin-top: var(--space-3);
+      font-size: var(--font-0);
+    }
   }
 
   &__email-step {
     display: flex;
     flex-direction: column;
     gap: 1em;
+
+    // Mirror the password form's floating-label input (`.input-group`
+    // `.alt-placeholder` in login-signup-page.scss) so both login paths match.
+    .form-kit__field[data-name="email"] {
+      --code-login-input-height: 2.75rem;
+      --code-login-input-inset: 0.77rem;
+      position: relative;
+
+      .form-kit__container-title {
+        position: absolute;
+        top: calc(var(--code-login-input-height) / 2);
+        left: calc(var(--code-login-input-inset) - 0.25rem);
+        z-index: 2; // FormKit lifts the input to z-index 1
+        width: max-content;
+        min-width: unset;
+        max-width: calc(100% - 2 * var(--code-login-input-inset));
+        padding: 0 0.25rem;
+        transform: translateY(-50%);
+        overflow: hidden;
+        color: var(--primary-medium);
+        font-size: var(--font-0);
+        font-weight: normal !important; // FormKit forces 600 on titles
+        line-height: normal;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        pointer-events: none;
+        transition:
+          top 0.2s ease,
+          font-size 0.2s ease;
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
+
+      // `:autofill` covers browsers that fill the field without telling the page.
+      &:focus-within,
+      &:has(.value-entered),
+      &:has(:autofill) {
+        .form-kit__container-title {
+          top: 0;
+          background-color: var(--secondary);
+          font-size: var(--font-down-1);
+        }
+      }
+
+      .form-kit__control-input {
+        height: var(--code-login-input-height);
+
+        // FormKit's default-input forces its own padding.
+        padding-inline: var(--code-login-input-inset) !important;
+
+        &:focus:not(:disabled) {
+          border-color: var(--tertiary) !important;
+          outline: none;
+          box-shadow: 0 0 0 2px rgb(var(--tertiary-rgb), 0.25);
+        }
+      }
+    }
   }
 
   &__code-step,
@@ -263,6 +327,38 @@
     color: var(--primary-high);
   }
 
+  &__code-step {
+    .code-login-form__instructions {
+      margin-bottom: var(--space-2);
+      color: var(--primary);
+    }
+
+    .d-otp {
+      width: 100%;
+    }
+
+    // The hidden input runs 40px past the slots to push password-manager
+    // icons out of view; at full width that would scroll the page sideways.
+    .d-otp-input-wrapper {
+      overflow: hidden;
+    }
+
+    .d-otp-group {
+      flex: 1;
+    }
+
+    .d-otp-slot {
+      flex: 1;
+      box-sizing: border-box;
+      aspect-ratio: 1;
+      padding: 0;
+    }
+  }
+
+  &__verify {
+    align-self: stretch;
+  }
+
   &__field-instructions {
     font-size: var(--font-down-1);
     color: var(--primary-medium);
@@ -316,8 +412,7 @@
       align-self: stretch;
     }
 
-    .code-login-form__continue,
-    .code-login-form__verify {
+    .code-login-form__continue {
       width: 100%;
     }
   }

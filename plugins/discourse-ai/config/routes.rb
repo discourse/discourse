@@ -23,6 +23,10 @@ DiscourseAi::Engine.routes.draw do
     get "quick-search" => "embeddings#quick_search"
   end
 
+  scope module: :inferred_concepts, path: "/concepts", defaults: { format: :json } do
+    get "filter/search" => "concepts#search"
+  end
+
   scope module: :discord, path: "/discord", defaults: { format: :json } do
     post "interactions" => "bot#interactions"
   end
@@ -258,7 +262,10 @@ Discourse::Application.routes.draw do
               only: %i[index show new create edit update destroy],
               path: "ai-concepts",
               controller: "discourse_ai/admin/ai_concepts" do
-      member { post :merge }
+      member do
+        post :merge
+        post :promote_to_tag, path: "promote-to-tag"
+      end
       collection do
         post :curate
         post :seed

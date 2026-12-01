@@ -326,6 +326,7 @@ module DiscourseAi
             AskAiQueryRewriter => -40,
             AskAiSynthesis => -41,
             AskAiReporter => -42,
+            ChatSummarizer => -43,
           }.freeze
         end
       end

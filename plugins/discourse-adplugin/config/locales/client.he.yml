@@ -67,3 +67,7 @@ he:
           topic_list_between:
             title: "בין נושאים"
             description: "פרסומות שתופענה בין נושאים, לאחר כל N נושאים."
+        dfp_settings:
+          category: "קטגוריה"
+          not_set: "לא מוגדר"
+          save: "שמירה"

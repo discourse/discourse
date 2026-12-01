@@ -10,13 +10,15 @@ import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import AiConceptChooser from "discourse/plugins/discourse-ai/discourse/components/ai-concept-chooser";
 import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
+import AiConceptPromoteTagModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-promote-tag-modal";
 
 const CONCEPT_STATUSES = ["active", "candidate", "retired"];
 
-function formatSimilarity(value) {
+function formatPercentage(value) {
   return `${Math.round((Number(value) || 0) * 100)}%`;
 }
 
@@ -24,6 +26,7 @@ export default class AiConceptEditor extends Component {
   @service dialog;
   @service modal;
   @service router;
+  @service siteSettings;
   @service toasts;
 
   #savedConcept = tracked(null);
@@ -52,6 +55,14 @@ export default class AiConceptEditor extends Component {
 
   get canMerge() {
     return !this.args.model.isNew && this.concept.status !== "retired";
+  }
+
+  get canPromoteToTag() {
+    return (
+      !this.args.model.isNew &&
+      this.concept.status !== "retired" &&
+      this.siteSettings.tagging_enabled
+    );
   }
 
   get cardHeading() {
@@ -92,6 +103,16 @@ export default class AiConceptEditor extends Component {
     }
 
     return null;
+  }
+
+  get filterQuery() {
+    if (this.concept.status === "retired" || this.topicsTotal <= 0) {
+      return null;
+    }
+
+    const token =
+      this.concept.slug?.trim() || this.#quoteFilterTerm(this.concept.name);
+    return `concept:${token}`;
   }
 
   @cached
@@ -169,6 +190,16 @@ export default class AiConceptEditor extends Component {
   }
 
   @action
+  openPromoteTagModal() {
+    this.modal.show(AiConceptPromoteTagModal, {
+      model: {
+        concept: this.concept,
+        topicsCount: this.topicsTotal,
+      },
+    });
+  }
+
+  @action
   deleteConcept() {
     return this.dialog.deleteConfirm({
       message: i18n("discourse_ai.concepts.confirm_delete", {
@@ -204,6 +235,15 @@ export default class AiConceptEditor extends Component {
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
+  }
+
+  #quoteFilterTerm(value) {
+    const trimmed = String(value || "").trim();
+    if (!/[\s,+'"()]/.test(trimmed)) {
+      return trimmed;
+    }
+
+    return trimmed.includes('"') ? `'${trimmed}'` : `"${trimmed}"`;
   }
 
   <template>
@@ -304,6 +344,15 @@ export default class AiConceptEditor extends Component {
             <form.Actions>
               <form.Submit />
 
+              {{#if this.canPromoteToTag}}
+                <form.Button
+                  class="btn-default ai-concept-editor__promote-tag-btn"
+                  @action={{this.openPromoteTagModal}}
+                  @icon="tag"
+                  @label="discourse_ai.concepts.promote_to_tag.action"
+                />
+              {{/if}}
+
               {{#if this.canMerge}}
                 <form.Button
                   class="btn-default ai-concept-editor__merge-btn"
@@ -384,7 +433,7 @@ export default class AiConceptEditor extends Component {
                         {{neighbor.name}}
                       </LinkTo>
                       <span class="ai-concept-editor__related-metric">
-                        {{formatSimilarity neighbor.similarity}}
+                        {{formatPercentage neighbor.similarity}}
                       </span>
                     </li>
                   {{/each}}
@@ -437,6 +486,18 @@ export default class AiConceptEditor extends Component {
           @translatedDescription={{this.topicsSummary}}
           @translatedHeading={{this.taggedTopicsHeading}}
         >
+          <:headerAction>
+            {{#if this.filterQuery}}
+              <LinkTo
+                class="btn btn-default btn-small ai-concept-editor__filter-link"
+                @query={{hash q=this.filterQuery}}
+                @route="discovery.filter"
+              >
+                {{dIcon "filter"}}
+                <span>{{i18n "discourse_ai.concepts.view_in_filter"}}</span>
+              </LinkTo>
+            {{/if}}
+          </:headerAction>
           <:content>
             {{#if @model.topics.length}}
               <table class="d-table ai-concept-editor__topics-table">
@@ -498,7 +559,7 @@ export default class AiConceptEditor extends Component {
                             "discourse_ai.concepts.topic_columns.relevance"
                           }}
                         </div>
-                        {{topic.relevance}}
+                        {{formatPercentage topic.relevance}}
                       </td>
                     </tr>
                   {{/each}}

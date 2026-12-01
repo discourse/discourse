@@ -584,8 +584,9 @@ en:
             background_processing: "Background processing"
         summarization:
           name: "Summaries"
-          description: "Makes a summarization button available that allows visitors to summarize topics"
+          description: "Makes a summarization button available that allows visitors to summarize topics and chat channels"
           topic_summaries: "Topic summaries"
+          chat_summaries: "Chat summaries"
           gists: "Topic list's short summaries"
           setting_groups:
             settings: "Basic Settings"
@@ -627,12 +628,12 @@ en:
           setting_groups:
             settings: "Basic Settings"
             discord_configuration: "Discord Configuration"
-        inference:
-          name: "Inferred concepts"
+        concepts:
+          name: "Concepts"
           description: "Classifies topics and posts into areas of interest / labels."
-          generate_concepts: "Concepts inference"
-          match_concepts: "Concepts matching"
-          deduplicate_concepts: "Concepts deduplication"
+          generate_concepts: "Concept discovery"
+          match_concepts: "Concept matching"
+          deduplicate_concepts: "Concept deduplication"
           setting_groups:
             settings: "Basic Settings"
             seeding_and_backfill: "Seeding and backfill"
@@ -1493,6 +1494,7 @@ en:
           other: "%{count} topics"
         tagged_topics: "Tagged topics"
         tagged_topics_count: "Tagged topics (%{count})"
+        view_in_filter: "View in filter"
         showing_top_topics: "Showing top %{shown} of %{total} visible topics."
         no_tagged_topics: "No visible public topics are tagged with this concept yet."
         topic_columns:
@@ -1509,6 +1511,20 @@ en:
           target_placeholder: "Select a concept..."
           submit: "Merge concept"
           success: "Merged into \"%{target}\"."
+        promote_to_tag:
+          action: "Promote to tag"
+          title: "Promote \"%{name}\" to tag"
+          affected_topics:
+            one: "This will create a new tag and apply it to up to %{count} topic in the background."
+            other: "This will create a new tag and apply it to up to %{count} topics in the background."
+          affected_topics_none: "This will create a new tag. No topics are currently tagged with this concept."
+          tag_name: "Tag name"
+          tag_description: "Tag description"
+          submit: "Promote to tag"
+          success:
+            one: "Created tag \"%{tag}\" and queued tagging for up to %{count} topic."
+            other: "Created tag \"%{tag}\" and queued tagging for up to %{count} topics."
+          success_none: "Created tag \"%{tag}\"."
 
       decision_models:
         seeded_description: "Pre-configured model"
@@ -2215,12 +2231,19 @@ en:
 
       summarization:
         chat:
-          title: "Summarize messages"
-          description: "Select an option below to summarize the conversation sent during the desired timeframe."
-          summarize: "Summarize"
+          title: "Summarize with AI"
+          modal_title: "Channel summary"
+          panel_title: "Summary"
+          close: "Close summary"
+          timeframe_label: "Timeframe"
+          since_last_visit: "Since last visit"
+          error: "Something went wrong while generating the summary. Please try again."
           since:
             one: "Last hour"
             other: "Last %{count} hours"
+          since_days:
+            one: "Last day"
+            other: "Last %{count} days"
         topic:
           title: "Topic summary"
           close: "Close summary panel"

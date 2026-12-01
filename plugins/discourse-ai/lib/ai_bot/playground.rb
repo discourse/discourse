@@ -583,6 +583,7 @@ module DiscourseAi
             force_thread: force_thread,
             cancel_manager: context.cancel_manager,
           )
+        streamer.track_tools(context)
 
         pending_approvals = []
         new_prompts =
@@ -596,7 +597,8 @@ module DiscourseAi
             streamer << partial
           end
 
-        reply = streamer.reply
+        reply = streamer.done(pending_approvals: pending_approvals.size)
+        streamer = nil
         if reply
           reply.custom_fields[CHAT_MESSAGE_AI_LLM_NAME_FIELD] = bot.model.display_name
           reply.custom_fields[CHAT_MESSAGE_AI_LLM_MODEL_ID_FIELD] = bot.model.id
@@ -606,11 +608,6 @@ module DiscourseAi
         end
         if new_prompts.length > 1 && reply
           ChatMessageCustomPrompt.create!(message_id: reply.id, custom_prompt: new_prompts)
-        end
-
-        if streamer
-          streamer.done
-          streamer = nil
         end
 
         pending_approvals.each do |pending_approval|
@@ -632,7 +629,7 @@ module DiscourseAi
         end
         partial_context = context&.partial_raw_context
         if streamer
-          streamer << error.message
+          streamer.paragraph(error.message)
           reply = streamer.reply
           if reply && partial_context.present?
             preserved = partial_context
@@ -665,14 +662,7 @@ module DiscourseAi
         end
         nil
       rescue LlmCreditAllocation::CreditLimitExceeded => e
-        if streamer && streamer.instance_variable_get(:@client_id)
-          ChatSDK::Channel.stop_reply(
-            channel_id: channel.id,
-            client_id: streamer.instance_variable_get(:@client_id),
-            guardian: guardian,
-            thread_id: message.thread_id,
-          )
-        end
+        streamer&.stop_typing
 
         reset_time = e.allocation&.formatted_reset_time || ""
         locale_key = message.user.admin? ? "limit_exceeded_admin" : "limit_exceeded_user"
@@ -684,15 +674,21 @@ module DiscourseAi
           error_message.gsub(%r{<a\s+href=['"]([^'"]+)['"][^>]*>([^<]+)</a>}i, '[\2](\1)')
 
         error_reply =
-          ChatSDK::Message.create(
-            raw: error_message,
-            channel_id: channel.id,
-            guardian: guardian,
-            thread_id: message.thread_id,
-            in_reply_to_id: in_reply_to_id,
-            force_thread: force_thread,
-            enforce_membership: !channel.direct_message_channel?,
-          )
+          if streamer&.reply
+            # The reply may already show what the bot was doing.
+            streamer.paragraph(error_message)
+            streamer.reply
+          else
+            ChatSDK::Message.create(
+              raw: error_message,
+              channel_id: channel.id,
+              guardian: guardian,
+              thread_id: message.thread_id,
+              in_reply_to_id: in_reply_to_id,
+              force_thread: force_thread,
+              enforce_membership: !channel.direct_message_channel?,
+            )
+          end
 
         if context&.partial_raw_context.present?
           entries = context.partial_raw_context

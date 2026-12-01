@@ -1233,6 +1233,8 @@ lt:
         approve_post: "Patvirtinti šį įrašą?"
         approve_topic: "Patvirtinti šią temą?"
       types:
+        reviewable_flagged_profile:
+          noun: "profilis"
         reviewable_flagged_post:
           title: "Pažymėtas pranešimas"
           flagged_by: "Pažymėjo"
@@ -2789,6 +2791,10 @@ lt:
         cannot_send_password_reset_email: "Nepavyko išsiųsti slaptažodžio atkūrimo el. laiško."
         instructions: "Norėdami užbaigti šį veiksmą, patvirtinkite savo tapatybę."
         fine_print: "Prašome patvirtinti savo tapatybę, nes tai gali būti konfidencialus veiksmas. Po tapatybės patvirtinimo jums bus paprašyta vėl patvirtinti tapatybę tik po kelių valandų neveikimo."
+        confirm_code: "Patvirtinti"
+        resend_code: "Išsiųsti kodą dar kartą"
+        resend_code_countdown: "Išsiųsti kodą dar kartą (%{count}s)"
+        code_resent: "Išsiuntėme naują kodą."
       password:
         title: "Slaptažodis"
         too_short:
@@ -5982,6 +5988,8 @@ lt:
           few: "Liko %{count}"
           many: "Liko %{count}"
           other: "Liko %{count}"
+    flagging_profile:
+      action: "Pažymėti"
     flagging_topic:
       title: "Ačiū, kad palaikote mūsų bendruomenę mandagią!"
       action: "Pažymėtos temos"

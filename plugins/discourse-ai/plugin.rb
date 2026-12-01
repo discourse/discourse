@@ -192,6 +192,8 @@ after_initialize do
     DiscourseAi::Discoveries::EntryPoint.new,
   ].each { |a_module| a_module.inject_into(self) }
 
+  DiscourseAi::InferredConcepts::TopicsFilter.register(self)
+
   register_problem_check ProblemCheck::AiLlmStatus
   register_problem_check ProblemCheck::AiSpamScanErrors
   register_problem_check ProblemCheck::AiLlmVisionDelegation
