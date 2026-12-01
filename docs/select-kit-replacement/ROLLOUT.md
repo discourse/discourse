@@ -220,26 +220,28 @@ Applied to the ambiguous consumers:
   category and tag admin dropdowns, and bulk-select bookmarks. These still have to run
   `modifySelectKit` callbacks registered on their identifiers, since DMenu has no bridge.
 - **Per registration:** `registerTopicFooterDropdown` gets an opt-in key.
-- **Decided 2026-11-30: the notification-level family stays on `NotificationsTracking`.** Topic,
-  category and tag notifications, and a group's messages, keep the DMenu-based
-  `NotificationsTracking` (`frontend/discourse/app/components/notifications-tracking.gjs`); no
-  notification-level `DSelect` recipe for now. The reason is theme fallout. An audit of the outside
-  repositories on 2026-11-30 (`rg -uu`, 31 files in 21 repositories) found:
-  - many themes styling its trigger as a `.btn` button;
-  - five restyling its rows by their BEM names (`notifications-tracking-btn__icons`, `__label`
-    and the rest);
-  - one rewriting the trigger's label and icon in the DOM;
-  - one importing the component directly.
-
-  Reusing it breaks none of them.
-  - Still open: group settings render the select-kit `NotificationsButton` for the default level
-    (`frontend/discourse/app/components/groups-form-interaction-fields.gjs:162`), which a customer
-    patches with `modifyClass` and two themes show the level's `label` in. Its route under this
-    decision is `NotificationsTracking`, behind the flag.
-  - If a recipe is ever built, it drops the `notifications-tracking-icons` outlet (decided
-    2026-11-30). No connector exists in core, its plugins or the outside repositories (`rg -uu`,
-    checked 2026-11-30). A content step's `icon` setting, or `api.replaceIcon` on the `d-watching`
-    family, covers what it offered.
+- **The notification-level family moves last (decided 2026-12-01).** Topic, category and tag
+  notifications, a group's messages, chat threads and the automation field all render through
+  `NotificationsTracking` (`frontend/discourse/app/components/notifications-tracking.gjs`). Its
+  port is a notification-level `DSelect` recipe switched inside that component, behind the flag, so
+  no call site changes. It is the branch's last migration. On 2026-11-30 it was to stay on `DMenu`
+  for good; revisited on 2026-12-01, the listbox wins because today's rows are plain buttons whose
+  current level only a `-selected` class marks, so screen readers can't tell which one is held.
+  - Theme fallout, from an audit of the outside repositories on 2026-11-30 (`rg -uu`, 31 files in
+    21 repositories): many themes style its trigger as a `.btn` button; five restyle its rows by
+    their BEM names (`notifications-tracking-btn__icons`, `__label` and the rest); one rewrites the
+    trigger's label and icon in the DOM; one imports the component directly. With
+    `@identifier="notifications-tracking"` the `-trigger` and `-content` classes keep matching;
+    the row classes don't, and need a migration-guide entry.
+  - Group settings no longer render select-kit's `NotificationsButton`: #47107 moves them to
+    `NotificationsTracking` unconditionally and deprecates the select-kit family with the rollout
+    ids.
+  - The recipe drops the `notifications-tracking-icons` outlet (decided 2026-11-30). No connector
+    exists in core, its plugins or the outside repositories (`rg -uu`, checked 2026-11-30). A
+    content step's `icon` setting, or `api.replaceIcon` on the `d-watching` family, covers what it
+    offered. The `notifications-tracking-description` transformer stays: discourse-solved uses it.
+  - Open when the work starts: whether `DSelect`'s mobile sheet shows a heading in place of
+    `DMenu`'s `@title`, and how the topic footer's icon-only trigger looks with `@iconOnly`.
 
 ## Waves
 

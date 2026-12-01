@@ -10,9 +10,9 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
 ### Wave 3: menu-shaped value selects and action menus
 
 - ☐ **DSelect:** the group dropdown, and value-type `DropdownSelectBox` uses (composer
-  translation selector, sidebar edit filter). The notification-level family stays on
-  `NotificationsTracking` (decided 2026-11-30, see `ROLLOUT.md`); group settings'
-  `NotificationsButton` moves to it.
+  translation selector, sidebar edit filter). The notification-level family is ported last, as a
+  recipe inside `NotificationsTracking` (decided 2026-12-01, see `ROLLOUT.md`); group settings'
+  `NotificationsButton` moves to it in #47107.
   - ☑ Group dropdown (`components/group-navigation.gjs`). The call site configures
     `DSelectGroup` and navigates on a pick, as the breadcrumbs do with the category filter; the
     styleguide's group nav pills example still renders the old one. Seven theme and plugin
@@ -39,13 +39,13 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
   rule field (PHASE-3), notification tracking (the open decision in `ROLLOUT.md`), and
   `DMultiSelect` (PHASE-1).
   - Core:
-    - ☑ Revision visibility (`components/modal/history/visibility-menu.gjs`) stays on `DMenu`
-      with the notification-level family (decided 2026-11-30). The trigger shows
+    - ☐ Revision visibility (`components/modal/history/visibility-menu.gjs`) moves with the
+      notification-level family, last (decided 2026-12-01). The trigger shows
       the current visibility, and a pick saves it on the server at once (`modal/history.gjs`,
       `changeVisibility`). Its list leaves out the current value, which a `DSelect` would keep,
       and it ends with "Delete revision" after a divider when the viewer can delete.
-    - ☑ Pinned options (`components/pinned-options.gjs`) stays on `DMenu` with the
-      notification-level family (decided 2026-11-30). The trigger shows "Pinned" or "Unpinned" and the menu offers both, with
+    - ☐ Pinned options (`components/pinned-options.gjs`) moves with the notification-level
+      family, last (decided 2026-12-01). The trigger shows "Pinned" or "Unpinned" and the menu offers both, with
       descriptions. A pick sets the user's own pin state for the topic
       (`TopicUser.cleared_pinned_at`, through `Topic#clear_pin_for` and `#re_pin_for`), so it
       belongs with the topic's notification level.
@@ -93,8 +93,13 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
       rows' `.dropdown-menu__item .btn` classes are gone. Outside repositories style only
       select-kit's `.user-nav-messages-dropdown`, which main's `DMenu` already dropped (`rg -uu`,
       checked 2026-12-01).
-    - ☐ Mobile navigation dropdown (`components/navigation-bar.gjs`). Its rows navigate, and
-      the `extra-nav-item` outlet renders after them.
+    - ☑ Mobile navigation dropdown (`components/navigation-bar.gjs`) stays on `DMenu` (decided
+      2026-12-01). Its rows are links, with `aria-current="page"` on the current view, which is
+      the disclosure pattern for site navigation; as listbox options they would lose link
+      semantics and opening in a new tab. The `extra-nav-item` outlet after the rows renders
+      links, toggles and whole components from plugins and themes (five outside repositories,
+      among them activity-pub, the kanban theme and topic excerpts; `rg -uu`, checked
+      2026-12-01), none of which a listbox can hold.
     - ☑ Filter controls sort (`ui-kit/d-filter-controls.gts`). A static `DSelect` named "Sort by",
       with the sort icon, and only the icon below `sm`. Only the admin Upcoming changes page passes
       sort options today. An icon-only static trigger now says its value, and `@resettableTracked`
@@ -141,8 +146,8 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
         with `menuitemradio` rows and `aria-checked`, so porting them gains the least. `"menu"`
         is outside `FloatContentRole`; the `.gjs` files skip the type check, and its runtime
         effect is unchecked.
-      - ☑ Notification level stays on `DMenu` with the notification-level family (decided
-        2026-11-30). Its row in the channel's
+      - ☐ Notification level moves with the notification-level family, last (decided
+        2026-12-01). Its row in the channel's
         context menu has a fixed label ("Notification settings"), and the submenu marks the
         level with a `-selected` class. A pick saves at once. The mute submenu next to it lists
         durations to mute for, which are commands, so it stays on `DMenu`.
