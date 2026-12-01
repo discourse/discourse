@@ -33,16 +33,9 @@ export default class LocalDatesCreate extends Component {
   @service siteSettings;
 
   @tracked advancedMode = false;
-  @tracked countdown = null;
   @tracked currentPreview;
   @tracked date = moment().format(DATE_FORMAT);
-  @tracked displayedTimezone = null;
   @tracked format = null;
-  @tracked formats = (
-    this.siteSettings.discourse_local_dates_default_formats || ""
-  )
-    .split("|")
-    .filter((f) => f);
   @tracked fromSelected = true;
   @tracked minDate = null;
   @tracked recurring = null;
@@ -52,6 +45,11 @@ export default class LocalDatesCreate extends Component {
   @tracked toDate = null;
   @tracked toSelected = false;
   @tracked toTime = null;
+  countdown = null;
+  displayedTimezone = null;
+  formats = (this.siteSettings.discourse_local_dates_default_formats || "")
+    .split("|")
+    .filter((f) => f);
   timeFormat = "HH:mm:ss";
   dateFormat = DATE_FORMAT;
   dateTimeFormat = "YYYY-MM-DD HH:mm:ss";
