@@ -23,6 +23,10 @@ DiscourseAi::Engine.routes.draw do
     get "quick-search" => "embeddings#quick_search"
   end
 
+  scope module: :inferred_concepts, path: "/concepts", defaults: { format: :json } do
+    get "filter/search" => "concepts#search"
+  end
+
   scope module: :discord, path: "/discord", defaults: { format: :json } do
     post "interactions" => "bot#interactions"
   end

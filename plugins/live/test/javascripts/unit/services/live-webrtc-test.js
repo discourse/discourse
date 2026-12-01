@@ -20,6 +20,7 @@ const SAFE_PEER_TIMING = {
   restartDisconnectedDelayMs: 60_000,
   maxRestartDelayMs: 60_000,
   connectionTimeoutMs: 60_000,
+  connectingTimeoutMs: 60_000,
 };
 
 class LiveRoomsStub extends Service {
@@ -4346,5 +4347,375 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     } finally {
       audioEnvironment.restore();
     }
+  });
+
+  test("join coalesces multiple queued offers from a peer during slow microphone acquisition", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream(
+      "raw-stream",
+      createFakeTrack("raw-track")
+    );
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed-track")
+      ),
+    });
+    const micGranted = deferred();
+    const signalRequests = [];
+    navigator.mediaDevices.getUserMedia = () =>
+      micGranted.promise.then(() => rawStream);
+
+    this.currentUser.id = 2;
+    this.room.room_type = "open";
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 50, role: "participant" },
+    ];
+
+    pretender.post("/live/rooms/1/signal", (request) => {
+      signalRequests.push(...signalsFrom(request));
+      return response({});
+    });
+
+    try {
+      const join = this.subject.join(this.room);
+      await wait(20);
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: { type: "offer", sdp: "v=0\r\na=ice-ufrag:stale1\r\n" },
+      });
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:1 1 UDP 1 192.0.2.1 1000 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+            usernameFragment: "stale1",
+          },
+        },
+      });
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: { type: "offer", sdp: "v=0\r\na=ice-ufrag:fresh2\r\n" },
+      });
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:2 1 UDP 1 192.0.2.2 2000 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+            usernameFragment: "fresh2",
+          },
+        },
+      });
+
+      micGranted.resolve();
+      await join;
+      await waitUntil(() => signalRequests.length >= 1, 1000);
+      await wait(50);
+
+      assert.strictEqual(
+        signalRequests.length,
+        1,
+        "sends only one answer for the final coalesced offer"
+      );
+      assert.strictEqual(signalRequests[0].type, "answer");
+      assert.strictEqual(FakeRTCPeerConnection.created, 1);
+      const pc = FakeRTCPeerConnection.instances[0];
+      assert.true(
+        pc.remoteDescription.sdp.includes("a=ice-ufrag:fresh2"),
+        "applies the latest offer SDP"
+      );
+      assert.deepEqual(
+        pc.addedCandidates.map((c) => c.usernameFragment),
+        ["fresh2"],
+        "drops stale-ufrag candidates from the superseded offer"
+      );
+    } finally {
+      audioEnvironment.restore();
+    }
+  });
+
+  test("serializes live MessageBus signals behind queued join replay", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream(
+      "raw-stream",
+      createFakeTrack("raw-track")
+    );
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed-track")
+      ),
+    });
+    const micGranted = deferred();
+    const replayGate = deferred();
+    const order = [];
+    navigator.mediaDevices.getUserMedia = () =>
+      micGranted.promise.then(() => rawStream);
+
+    const originalSetRemoteDescription =
+      FakeRTCPeerConnection.prototype.setRemoteDescription;
+    const originalCreateAnswer = FakeRTCPeerConnection.prototype.createAnswer;
+    const originalAddIceCandidate =
+      FakeRTCPeerConnection.prototype.addIceCandidate;
+
+    FakeRTCPeerConnection.prototype.setRemoteDescription = async function (
+      description
+    ) {
+      order.push("replay:setRemoteDescription");
+      await replayGate.promise;
+      return originalSetRemoteDescription.call(this, description);
+    };
+    FakeRTCPeerConnection.prototype.createAnswer = async function () {
+      order.push("replay:createAnswer");
+      return originalCreateAnswer.call(this);
+    };
+    FakeRTCPeerConnection.prototype.addIceCandidate = async function (
+      candidate
+    ) {
+      order.push("live:addIceCandidate");
+      return originalAddIceCandidate.call(this, candidate);
+    };
+
+    this.room.room_type = "open";
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 2, role: "participant" },
+    ];
+
+    try {
+      const join = this.subject.join(this.room);
+      await wait(20);
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 2,
+        data: { type: "offer", sdp: "v=0\r\na=ice-ufrag:u1\r\n" },
+      });
+
+      micGranted.resolve();
+      await waitUntil(
+        () => order.includes("replay:setRemoteDescription"),
+        1000
+      );
+
+      // Emit a live MessageBus signal while join is mid-replay inside the queue.
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 2,
+        data: {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:1 1 UDP 1 192.0.2.1 1000 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+          },
+        },
+      });
+      await wait(30);
+
+      assert.deepEqual(
+        order,
+        ["replay:setRemoteDescription"],
+        "defers the live signal until queued join replay completes"
+      );
+
+      replayGate.resolve();
+      await join;
+      await waitUntil(() => order.includes("live:addIceCandidate"), 1000);
+
+      assert.deepEqual(
+        order,
+        [
+          "replay:setRemoteDescription",
+          "replay:createAnswer",
+          "live:addIceCandidate",
+        ],
+        "processes the live signal strictly after join replay completes"
+      );
+    } finally {
+      FakeRTCPeerConnection.prototype.setRemoteDescription =
+        originalSetRemoteDescription;
+      FakeRTCPeerConnection.prototype.createAnswer = originalCreateAnswer;
+      FakeRTCPeerConnection.prototype.addIceCandidate = originalAddIceCandidate;
+      audioEnvironment.restore();
+    }
+  });
+
+  test("bare candidates keep pending restarts alive and newer-ufrag stable answers trigger a restart", async function (assert) {
+    assert.timeout(3000);
+
+    const rawStream = createFakeStream(
+      "raw-stream",
+      createFakeTrack("raw-track")
+    );
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed-track")
+      ),
+    });
+
+    setPeerTimingForTesting({
+      ...SAFE_PEER_TIMING,
+      restartImmediateDelayMs: 30,
+      restartDisconnectedDelayMs: 120,
+    });
+
+    this.currentUser.id = 2;
+    this.room.room_type = "open";
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 50, role: "participant" },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+      await waitUntil(() => FakeRTCPeerConnection.instances.length >= 1, 1000);
+
+      const pc1 = FakeRTCPeerConnection.instances[0];
+      await waitUntil(() => pc1.signalingState === "have-local-offer", 1000);
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: { type: "answer", sdp: "v=0\r\na=ice-ufrag:u1\r\n" },
+      });
+      await waitUntil(() => pc1.signalingState === "stable", 1000);
+
+      pc1.connectionState = "disconnected";
+      pc1.onconnectionstatechange();
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:1 1 UDP 1 192.0.2.1 1000 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+          },
+        },
+      });
+
+      await waitUntil(() => FakeRTCPeerConnection.created >= 2, 1000);
+      assert.strictEqual(
+        FakeRTCPeerConnection.created,
+        2,
+        "bare candidate does not cancel a scheduled peer restart"
+      );
+
+      const pc2 = FakeRTCPeerConnection.instances[1];
+      pc2.signalingState = "stable";
+      pc2.connectionState = "connecting";
+      pc2.remoteDescription = {
+        type: "answer",
+        sdp: "v=0\r\na=ice-ufrag:u1\r\n",
+      };
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: { type: "answer", sdp: "v=0\r\na=ice-ufrag:u2\r\n" },
+      });
+
+      await waitUntil(() => FakeRTCPeerConnection.created >= 3, 1000);
+      assert.strictEqual(
+        FakeRTCPeerConnection.created,
+        3,
+        "answer with a mismatched ufrag in stable non-connected state restarts the peer"
+      );
+    } finally {
+      audioEnvironment.restore();
+    }
+  });
+
+  test("attachStream and attachVideoStream rebind srcObject only when a matching track kind changes", function (assert) {
+    const trackElement = () => {
+      let current = null;
+      const assignments = [];
+      let playCalls = 0;
+      return {
+        assignments,
+        get playCalls() {
+          return playCalls;
+        },
+        get srcObject() {
+          return current;
+        },
+        set srcObject(value) {
+          current = value;
+          assignments.push(value);
+        },
+        play() {
+          playCalls++;
+          return Promise.resolve();
+        },
+      };
+    };
+
+    const stream = new globalThis.MediaStream();
+    const audioEl = trackElement();
+    const videoEl = trackElement();
+
+    this.subject.attachStream(stream, audioEl);
+    this.subject.attachVideoStream(stream, videoEl);
+
+    assert.deepEqual(audioEl.assignments, [stream]);
+    assert.deepEqual(videoEl.assignments, [stream]);
+    assert.strictEqual(audioEl.playCalls, 1);
+    assert.strictEqual(videoEl.playCalls, 1);
+
+    // Adding a video track triggers rebind on <video>, leaves <audio> alone.
+    stream.addTrack(createFakeTrack("video-1", "video"));
+    this.subject.attachStream(stream, audioEl);
+    this.subject.attachVideoStream(stream, videoEl);
+
+    assert.deepEqual(
+      audioEl.assignments,
+      [stream],
+      "does not rebind audio element when a video track is added"
+    );
+    assert.deepEqual(
+      videoEl.assignments,
+      [stream, null, stream],
+      "rebinds video element when a video track is added to an existing stream"
+    );
+
+    // Adding an audio track triggers rebind on <audio>, leaves <video> alone.
+    stream.addTrack(createFakeTrack("audio-1", "audio"));
+    this.subject.attachStream(stream, audioEl);
+    this.subject.attachVideoStream(stream, videoEl);
+
+    assert.deepEqual(
+      audioEl.assignments,
+      [stream, null, stream],
+      "rebinds audio element when an audio track is added to an existing stream"
+    );
+    assert.strictEqual(
+      videoEl.assignments.length,
+      3,
+      "does not rebind video element when an audio track is added"
+    );
   });
 });

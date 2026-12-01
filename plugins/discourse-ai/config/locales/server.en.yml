@@ -1807,6 +1807,11 @@ en:
         all_posts_translated: "All posts in this topic are already translated."
 
     concepts:
+      filter:
+        description: "Filter topics by inferred concept"
+        concepts_any: "Include topics matching any of these concepts"
+        concepts_all: "Include topics matching all of these concepts"
+        exclude_concept: "Exclude topics with this concept"
       errors:
         invalid_status: "Concept status must be active, candidate, or retired."
         invalid_parent: "Parent concept must exist and cannot be retired."

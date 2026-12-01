@@ -290,6 +290,13 @@ RSpec.describe Discourse do
       SiteSetting.site_contact_username = ""
       expect(Discourse.site_contact_user.username).to eq("system")
     end
+
+    it "ignores a configured username that belongs to a non-staff account" do
+      non_staff = Fabricate(:user)
+      SiteSetting.site_contact_username = non_staff.username
+      expect(Discourse.site_contact_user).not_to eq(non_staff)
+      expect(Discourse.site_contact_user.username).to eq("system")
+    end
   end
 
   describe "#site_contact_group" do

@@ -1494,6 +1494,7 @@ en:
           other: "%{count} topics"
         tagged_topics: "Tagged topics"
         tagged_topics_count: "Tagged topics (%{count})"
+        view_in_filter: "View in filter"
         showing_top_topics: "Showing top %{shown} of %{total} visible topics."
         no_tagged_topics: "No visible public topics are tagged with this concept yet."
         topic_columns:

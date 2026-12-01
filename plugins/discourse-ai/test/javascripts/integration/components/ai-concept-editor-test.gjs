@@ -79,6 +79,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       concept: {
         id: 2,
         name: "Kubernetes",
+        slug: "kubernetes",
         description: "Container orchestration",
         aliases: ["k8s"],
         status: "active",
@@ -99,7 +100,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
           title: "Deploying Discourse on Kubernetes",
           url: "/t/deploying-discourse-on-kubernetes/99",
           primary: true,
-          relevance: 0.94,
+          relevance: 0.9685,
           concepts: [
             { id: 2, name: "Kubernetes", status: "active", primary: true },
             { id: 3, name: "Helm", status: "candidate", primary: false },
@@ -148,6 +149,9 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
         "displays tagged public topics"
       );
     assert
+      .dom(".ai-concept-editor__topics-table")
+      .includesText("97%", "formats topic relevance as an integer percentage");
+    assert
       .dom(".ai-concept-editor__topic-concepts .ai-concept-pill.--current")
       .includesText("Kubernetes", "highlights current concept pill");
     assert
@@ -156,6 +160,63 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
     assert
       .dom(".ai-concept-editor__merge-btn")
       .exists("renders the merge action button for non-retired concepts");
+    assert
+      .dom(".ai-concept-editor__filter-link")
+      .hasAttribute(
+        "href",
+        "/filter?q=concept%3Akubernetes",
+        "links tagged topics card to /filter for the concept"
+      );
+  });
+
+  test("renders view in filter link only for non-retired concepts with topics and quotes names without slugs", async function (assert) {
+    const retiredModel = {
+      isNew: false,
+      concept: {
+        id: 2,
+        name: "Legacy VM",
+        slug: "legacy-vm",
+        status: "retired",
+      },
+      children: [],
+      topics: [],
+      topicsTotal: 3,
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    await render(
+      <template><AiConceptEditor @model={{retiredModel}} /></template>
+    );
+    assert
+      .dom(".ai-concept-editor__filter-link")
+      .doesNotExist("hides filter link for retired concepts");
+
+    const unsluggedModel = {
+      isNew: false,
+      concept: {
+        id: 3,
+        name: "WebRTC rooms",
+        slug: "",
+        status: "active",
+      },
+      children: [],
+      topics: [],
+      topicsTotal: 5,
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    await render(
+      <template><AiConceptEditor @model={{unsluggedModel}} /></template>
+    );
+    assert
+      .dom(".ai-concept-editor__filter-link")
+      .hasAttribute(
+        "href",
+        "/filter?q=concept%3A%22WebRTC%20rooms%22",
+        "falls back to quoted concept name when slug is blank"
+      );
   });
 
   test("renders empty states for neighbor and co-occurring concept cards", async function (assert) {
@@ -189,6 +250,9 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
         ".ai-concept-editor__co-occurring-card .ai-concept-editor__empty-related"
       )
       .exists("renders empty state when no co-occurring concepts exist");
+    assert
+      .dom(".ai-concept-editor__filter-link")
+      .doesNotExist("hides filter link when no topics are tagged");
   });
 
   test("searches and selects a parent concept from the server", async function (assert) {
@@ -234,6 +298,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       concept: {
         id: 2,
         name: "Kubernetes",
+        slug: "kubernetes",
         description: "Container orchestration",
         aliases: ["k8s"],
         status: "active",
