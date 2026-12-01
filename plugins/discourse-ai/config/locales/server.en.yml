@@ -1565,6 +1565,8 @@ en:
       installed: "Installed without making it the default theme. Share the preview link, then ask whether to make it live."
       install_failed: "The theme couldn't be installed. Try again later, or install it from Admin > Appearance > Themes."
       not_popular: "That isn't one of the ready-made themes I can install."
+      theme_not_found: "This site doesn't have that theme."
+      theme_not_selectable: "That theme can't be made the site's default theme here."
       saved_existing_theme: "Saved without changing the site. Share the preview link, then ask whether to make it live."
       already_default: "%{name} is already the default theme."
       theme_already_default: "That theme is already the default theme."

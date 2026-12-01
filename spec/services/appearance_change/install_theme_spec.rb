@@ -14,6 +14,11 @@ RSpec.describe AppearanceChange::InstallTheme do
 
       expect(contract).not_to be_valid
     end
+
+    it "takes a theme the site has by id, on its own" do
+      expect(described_class.new(theme_id: 5)).to be_valid
+      expect(described_class.new(theme_id: 5, core_theme: "horizon")).not_to be_valid
+    end
   end
 
   describe ".call" do
@@ -165,7 +170,43 @@ RSpec.describe AppearanceChange::InstallTheme do
       context "when the site doesn't have it" do
         before { Theme.where(id: horizon.id).delete_all }
 
-        it { is_expected.to fail_a_policy(:core_theme_exists) }
+        it { is_expected.to fail_a_policy(:site_theme_exists) }
+      end
+    end
+
+    context "with a theme the site has" do
+      fab!(:site_theme) { Fabricate(:theme, name: "Our theme") }
+
+      let(:params) { { theme_id: site_theme.id } }
+
+      it { is_expected.to run_successfully }
+
+      it "saves it as it is, without installing anything" do
+        expect(result[:appearance_change]).to have_attributes(
+          kind: "existing_theme",
+          theme: site_theme,
+          name: "Our theme",
+          activated_at: nil,
+        )
+        expect(RemoteTheme).not_to have_received(:import_theme)
+      end
+
+      context "when the user can't edit it" do
+        before { allow_any_instance_of(Guardian).to receive(:can_edit_theme?).and_return(false) }
+
+        it { is_expected.to fail_a_policy(:can_edit_theme) }
+      end
+
+      context "when it's a component" do
+        before { site_theme.update!(component: true) }
+
+        it { is_expected.to fail_a_policy(:site_theme_exists) }
+      end
+
+      context "when the site doesn't have it" do
+        let(:params) { { theme_id: site_theme.id + 1000 } }
+
+        it { is_expected.to fail_a_policy(:site_theme_exists) }
       end
     end
 
