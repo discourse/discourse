@@ -4,7 +4,6 @@ import { Input } from "@ember/component";
 import { hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
-import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import type { ComponentLike } from "@glint/template";
@@ -40,7 +39,7 @@ export interface DFutureDateInputShortcut {
   label: string;
 
   /** The time the shortcut stands for, as a moment. */
-  time?: unknown;
+  time?: Moment | null;
 
   /** The ID of the icon shown next to the shortcut. */
   icon?: string;
@@ -53,7 +52,7 @@ export interface DFutureDateInputShortcut {
 interface SelectorShortcut {
   id: string;
   name: string;
-  time: unknown;
+  time?: Moment | null;
   timeFormatted: string | null;
   icon?: string;
 }
@@ -136,12 +135,6 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
   @service declare siteSettings: SiteSettingsService;
 
   #state = new InputState();
-  #userTimezone: string | null | undefined;
-
-  constructor(owner: Owner, args: DFutureDateInputSignature["Args"]) {
-    super(owner, args);
-    this.#userTimezone = this.currentUser.user_option!.timezone;
-  }
 
   get includeDateTime() {
     return this.args.includeDateTime ?? true;
@@ -180,14 +173,15 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
 
   @cached
   get shortcuts(): SelectorShortcut[] {
+    const timezone = this.currentUser.user_option!.timezone;
     let shortcuts: DFutureDateInputShortcut[];
-    if (this.args.customShortcuts && this.args.customShortcuts.length) {
+    if (this.args.customShortcuts?.length) {
       shortcuts = [...this.args.customShortcuts];
     } else {
-      shortcuts = extendedDefaultTimeShortcuts(this.#userTimezone);
+      shortcuts = extendedDefaultTimeShortcuts(timezone);
     }
 
-    const shortcutsFactory = timeShortcuts(this.#userTimezone);
+    const shortcutsFactory = timeShortcuts(timezone);
     if (this.includeDateTime) {
       shortcuts.push(shortcutsFactory.custom());
     }
@@ -197,7 +191,7 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
 
     shortcuts = hideDynamicTimeShortcuts(
       shortcuts,
-      this.#userTimezone,
+      timezone,
       this.siteSettings
     );
 
@@ -262,7 +256,7 @@ export default class DFutureDateInput extends Component<DFutureDateInputSignatur
   #findClosestShortcut(dateTime: Moment) {
     return this.shortcuts.find((tf) => {
       if (tf.time) {
-        const diff = (tf.time as Moment).diff(dateTime);
+        const diff = tf.time.diff(dateTime);
         return 0 <= diff && diff < 60 * 1000;
       }
     });

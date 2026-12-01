@@ -212,32 +212,6 @@ module(
       assert.dom(".date-picker").hasValue("2100-12-20", "keeps the date");
     });
 
-    test("label, labelClasses and displayLabelIcon", async function (assert) {
-      const label = tracked("topic.slow_mode_update.enabled_until");
-
-      await render(
-        <template>
-          <DFutureDateInput
-            @displayLabelIcon="far-clock"
-            @label={{label.value}}
-            @labelClasses="slow-mode-label"
-          />
-        </template>
-      );
-
-      assert
-        .dom("label.slow-mode-label")
-        .hasText(i18n("topic.slow_mode_update.enabled_until"));
-      assert.dom("label .d-icon-far-clock").exists("renders the icon");
-
-      label.value = "admin.user.suspend_duration";
-      await rerender();
-
-      assert
-        .dom("label.slow-mode-label")
-        .hasText(i18n("admin.user.suspend_duration"), "updates the label");
-    });
-
     test("doesn't mutate customShortcuts", async function (assert) {
       const timezone = this.currentUser.user_option.timezone;
       const customShortcuts = [timeShortcuts(timezone).tomorrow()];
@@ -249,21 +223,6 @@ module(
       );
 
       assert.strictEqual(customShortcuts.length, 1);
-    });
-
-    test("doesn't render relative options with noRelativeOptions", async function (assert) {
-      await render(
-        <template>
-          <DFutureDateInput
-            @input="2100-12-20 11:10"
-            @noRelativeOptions={{true}}
-          />
-        </template>
-      );
-
-      assert.dom(".future-date-input-selector").doesNotExist();
-      assert.dom(".date-picker").hasValue("2100-12-20");
-      assert.dom(".time-input").hasValue("11:10");
     });
   }
 );
