@@ -72,6 +72,7 @@ import {
   schedulePlaybackResume,
   startWaitingSound,
   stopCallSounds,
+  unlockAudio,
 } from "../../lib/live/sound-effects.js";
 import {
   participantCanSpeak,
@@ -228,8 +229,8 @@ export default class LiveWebrtcService extends Service {
       flushQueuedSignals: (roomId, uid) =>
         this.#signaling.flushQueued(roomId, uid),
       canPublishMedia: (roomId) => this.#canPublishMediaIn(roomId),
-      onTrack: (roomId, uid, track, streams) =>
-        this.#registerRemoteTrack(roomId, uid, track, streams),
+      onTrack: (roomId, uid, track, streams, receiver) =>
+        this.#registerRemoteTrack(roomId, uid, track, streams, receiver),
       clearSignalQueue: (roomId, uid) =>
         this.#signaling.clearForPeer(roomId, uid),
       onPeerDestroyed: (roomId, uid) => {
@@ -285,8 +286,8 @@ export default class LiveWebrtcService extends Service {
         this.remoteStreamsRevision++;
         this.#localRecording.sync();
       },
-      onMicTrack: (roomId, userId, stream) => {
-        this.#audioMonitor.ensure(roomId, userId, stream, false);
+      onMicTrack: (roomId, userId, stream, receiver) => {
+        this.#audioMonitor.ensure(roomId, userId, stream, false, { receiver });
         this.#transcription.attachRemote(roomId, userId, stream);
       },
     });
@@ -427,12 +428,18 @@ export default class LiveWebrtcService extends Service {
         camera: this.effectiveCameraQuality(roomId),
         screen: this.effectiveScreenQuality(roomId),
       }),
-      onTrack: (roomId, userId, track, streams) => {
+      onTrack: (roomId, userId, track, streams, receiver) => {
         const room = this.liveRooms.roomById(roomId);
         if (userId < 0 && (!room || !participantCanSpeak(room, userId))) {
           return;
         }
-        this.#remoteStreamRegistry.register(roomId, userId, track, streams);
+        this.#remoteStreamRegistry.register(
+          roomId,
+          userId,
+          track,
+          streams,
+          receiver
+        );
       },
       removeRemoteStream: (roomId, userId) =>
         this.#removeRemoteStream(roomId, userId),
@@ -652,6 +659,29 @@ export default class LiveWebrtcService extends Service {
   get remoteScreenAudioStreams() {
     manuallyTrack(this.remoteStreamsRevision);
     return this.#remoteStreamRegistry.allScreenAudioStreams();
+  }
+
+  get activeRemoteScreenAudioStreams() {
+    manuallyTrack(this.remoteStreamsRevision);
+    const rooms = this.liveRooms?.rooms;
+    return this.#remoteStreamRegistry
+      .allScreenAudioStreams()
+      .filter((stream) => {
+        const participant = this.#remoteStreamRegistry.participantFor(stream);
+        if (!participant || !this.#isMeshRoom(participant.roomId)) {
+          return true;
+        }
+        const room = rooms?.find?.((entry) => entry.id === participant.roomId);
+        const participants =
+          room?.active_participants ??
+          this.liveRooms?.roomById(participant.roomId)?.active_participants ??
+          [];
+        return (
+          participants.find(
+            (entry) => Number(entry?.id) === Number(participant.userId)
+          )?.is_screen_sharing === true
+        );
+      });
   }
 
   get hasActiveRoom() {
@@ -941,6 +971,8 @@ export default class LiveWebrtcService extends Service {
     ) {
       return;
     }
+
+    unlockAudio();
 
     // Confirmed before any join state is touched, so cancelling leaves
     // nothing to unwind.
@@ -1291,6 +1323,27 @@ export default class LiveWebrtcService extends Service {
           liveLog.warn("[live] audio element failed to play");
         }
       }
+    }
+  }
+
+  @action
+  detachStream(stream, element) {
+    if (!element || !stream) {
+      return;
+    }
+
+    if (element.srcObject === stream) {
+      element.srcObject = null;
+    }
+
+    const participant = this.#remoteStreamRegistry.participantFor(stream);
+    if (participant) {
+      const { roomId, userId, screenAudio } = participant;
+      this.#participantAudio.untrackElement(
+        roomId,
+        userId,
+        screenAudio ? "screen" : "live"
+      );
     }
   }
 
@@ -2332,7 +2385,7 @@ export default class LiveWebrtcService extends Service {
   // remote track the sender's server-attested role, entitlements and the
   // room's media policy allow. On LiveKit the SFU enforces publish
   // permissions instead.
-  #registerRemoteTrack(roomId, userId, track, streams) {
+  #registerRemoteTrack(roomId, userId, track, streams, receiver = null) {
     const room = this.liveRooms?.roomById(roomId);
     const mesh = this.#isMeshRoom(roomId);
     if (!remoteTrackAllowed(room, userId, track, streams, { mesh })) {
@@ -2352,7 +2405,13 @@ export default class LiveWebrtcService extends Service {
       return;
     }
 
-    this.#remoteStreamRegistry.register(roomId, userId, track, streams);
+    this.#remoteStreamRegistry.register(
+      roomId,
+      userId,
+      track,
+      streams,
+      receiver
+    );
   }
 
   // Whether the local user may attach media to peers in this room. Honest
