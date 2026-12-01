@@ -225,6 +225,18 @@
     }
   }
 
+  &__description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin: 0 0 0.75em;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+
   &__constraints {
     display: flex;
     flex-wrap: wrap;

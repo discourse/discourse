@@ -95,6 +95,7 @@ body.discourse-boards-board {
     max-height: 20vh;
     overflow-y: auto;
     overscroll-behavior: contain;
+    overflow-wrap: anywhere;
     color: var(--primary-high);
 
     @include viewport.from(md) {

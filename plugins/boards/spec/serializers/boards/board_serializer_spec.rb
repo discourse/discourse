@@ -61,6 +61,20 @@ RSpec.describe Boards::BoardSerializer do
     expect(payload[:columns].first).to include(title: "Backlog", tag_id: visible_tag.id)
   end
 
+  it "serializes a plain-text description excerpt" do
+    board =
+      Fabricate(
+        :boards_board,
+        created_by: admin,
+        description_raw: "Read **the** [docs](https://example.com) :rocket:",
+      )
+
+    payload =
+      described_class.new(board, root: false, scope: Guardian.new(admin), tag_name_map: {}).as_json
+
+    expect(payload[:description_excerpt]).to eq("Read the docs 🚀")
+  end
+
   it "serializes a Unicode board name when the name contains emoji codes" do
     board = Fabricate(:boards_board, name: "Launch :rocket:", created_by: admin)
 

@@ -33,6 +33,7 @@ module Boards
     enum :card_style, { detailed: 0, simple: 1 }, default: :detailed
 
     MAX_DESCRIPTION_LENGTH = 1000
+    DESCRIPTION_EXCERPT_LENGTH = 200
 
     validates :name, :slug, presence: true
     validates :description_raw, length: { maximum: MAX_DESCRIPTION_LENGTH }
@@ -110,6 +111,20 @@ module Boards
       else
         anonymous_can_read?
       end
+    end
+
+    def description_excerpt
+      return if description_cooked.blank?
+
+      PrettyText.excerpt(
+        description_cooked,
+        DESCRIPTION_EXCERPT_LENGTH,
+        strip_links: true,
+        strip_images: true,
+        text_entities: true,
+        plain_hashtags: true,
+        remap_emoji: true,
+      ).presence
     end
 
     def unicode_name

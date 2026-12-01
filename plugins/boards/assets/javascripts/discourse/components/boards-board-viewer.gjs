@@ -25,6 +25,7 @@ import { prefersReducedMotion } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
+import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dBoundCategoryLink from "discourse/ui-kit/helpers/d-bound-category-link";
 import dDiscourseTags from "discourse/ui-kit/helpers/d-discourse-tags";
@@ -1446,7 +1447,9 @@ export default class BoardsBoardViewer extends Component {
 
           {{#if this.board.description_cooked}}
             <div class="discourse-boards-board-viewer__description cooked">
-              {{trustHTML this.board.description_cooked}}
+              <DDecoratedHtml
+                @html={{trustHTML this.board.description_cooked}}
+              />
             </div>
           {{/if}}
         </div>

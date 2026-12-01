@@ -8,6 +8,7 @@ module Boards
                :slug,
                :description_raw,
                :description_cooked,
+               :description_excerpt,
                :category_ids,
                :tag_ids,
                :tag_names,
