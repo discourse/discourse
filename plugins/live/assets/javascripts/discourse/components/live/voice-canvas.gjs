@@ -1,18 +1,56 @@
 import Component from "@glimmer/component";
+import { registerDestructor } from "@ember/destroyable";
 import { service } from "@ember/service";
-import { modifier } from "ember-modifier";
+import Modifier from "ember-modifier";
 
-const bindAudioStream = modifier((element, [liveWebrtc, stream]) => {
-  liveWebrtc.attachStream(stream, element);
+// Class-based so revision-triggered updates call attachStream without tearing
+// down an unchanged stream's element binding on every update.
+class BindAudioStreamModifier extends Modifier {
+  #element = null;
+  #liveWebrtc = null;
+  #stream = null;
 
-  return () => {
+  constructor(owner, args) {
+    super(owner, args);
+    registerDestructor(this, () => this.#detach());
+  }
+
+  modify(element, [liveWebrtc, stream]) {
+    if (
+      this.#element &&
+      (this.#element !== element ||
+        this.#liveWebrtc !== liveWebrtc ||
+        this.#stream !== stream)
+    ) {
+      this.#detach();
+    }
+
+    this.#element = element;
+    this.#liveWebrtc = liveWebrtc;
+    this.#stream = stream;
+    liveWebrtc.attachStream(stream, element);
+  }
+
+  #detach() {
+    const element = this.#element;
+    const liveWebrtc = this.#liveWebrtc;
+    const stream = this.#stream;
+
+    this.#element = null;
+    this.#liveWebrtc = null;
+    this.#stream = null;
+
+    if (!element || !stream || !liveWebrtc) {
+      return;
+    }
+
     if (typeof liveWebrtc.detachStream === "function") {
       liveWebrtc.detachStream(stream, element);
     } else if (element.srcObject === stream) {
       element.srcObject = null;
     }
-  };
-});
+  }
+}
 
 export default class LiveVoiceCanvas extends Component {
   @service liveWebrtc;
@@ -35,7 +73,11 @@ export default class LiveVoiceCanvas extends Component {
           autoplay
           class="live-voice-canvas__voice"
           playsinline
-          {{bindAudioStream this.liveWebrtc stream}}
+          {{BindAudioStreamModifier
+            this.liveWebrtc
+            stream
+            this.liveWebrtc.remoteStreamsRevision
+          }}
         />
       {{/each}}
 
@@ -44,7 +86,11 @@ export default class LiveVoiceCanvas extends Component {
           autoplay
           class="live-voice-canvas__screen-audio"
           playsinline
-          {{bindAudioStream this.liveWebrtc stream}}
+          {{BindAudioStreamModifier
+            this.liveWebrtc
+            stream
+            this.liveWebrtc.remoteStreamsRevision
+          }}
         />
       {{/each}}
     </section>

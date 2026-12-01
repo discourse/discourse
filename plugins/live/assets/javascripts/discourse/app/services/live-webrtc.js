@@ -61,6 +61,7 @@ import RemoteStreamRegistry from "../../lib/live/remote-stream-registry.js";
 import { activeRingingEntries } from "../../lib/live/ringing.js";
 import RoomMessageQueue from "../../lib/live/room-message-queue.js";
 import RosterHandler from "../../lib/live/roster-handler.js";
+import { iceUfrag } from "../../lib/live/sdp-utils.js";
 import SignalingManager from "../../lib/live/signaling.js";
 import {
   playConnectedSound,
@@ -94,6 +95,105 @@ function offerSenderIds(signalPayloads) {
       )
       .map((payload) => Number(payload.sender_id))
   );
+}
+
+// Multiple offers from the same sender queued while mic acquisition blocked join
+// mean the earlier offer(s) are dead (e.g. initial offer + ICE restart); only
+// the final offer and candidates belonging to its ufrag should be replayed.
+function coalesceQueuedSignals(signalPayloads) {
+  if (!signalPayloads.length) {
+    return signalPayloads;
+  }
+
+  const entriesBySender = new Map();
+
+  signalPayloads.forEach((payload, payloadIndex) => {
+    const senderId = Number(payload.sender_id);
+    if (!Number.isFinite(senderId) || senderId <= 0) {
+      return;
+    }
+
+    const events = Array.isArray(payload.events)
+      ? payload.events
+      : payload.data
+        ? [payload.data]
+        : [];
+    let list = entriesBySender.get(senderId);
+    if (!list) {
+      list = [];
+      entriesBySender.set(senderId, list);
+    }
+
+    events.forEach((event, eventIndex) => {
+      list.push({ payloadIndex, eventIndex, event });
+    });
+  });
+
+  const droppedByPayload = new Map();
+
+  for (const entries of entriesBySender.values()) {
+    const offerIndices = [];
+    for (let i = 0; i < entries.length; i++) {
+      if (entries[i].event?.type === "offer") {
+        offerIndices.push(i);
+      }
+    }
+
+    if (offerIndices.length <= 1) {
+      continue;
+    }
+
+    const lastOfferIdx = offerIndices.at(-1);
+    const lastUfrag = iceUfrag(entries[lastOfferIdx].event.sdp);
+
+    for (let i = 0; i < lastOfferIdx; i++) {
+      const { payloadIndex, eventIndex, event } = entries[i];
+      const keep =
+        event?.type !== "offer" &&
+        (event?.type !== "candidate" ||
+          Boolean(
+            lastUfrag && event.candidate?.usernameFragment === lastUfrag
+          ));
+
+      if (!keep) {
+        let dropped = droppedByPayload.get(payloadIndex);
+        if (!dropped) {
+          dropped = new Set();
+          droppedByPayload.set(payloadIndex, dropped);
+        }
+        dropped.add(eventIndex);
+      }
+    }
+  }
+
+  if (droppedByPayload.size === 0) {
+    return signalPayloads;
+  }
+
+  const result = [];
+  signalPayloads.forEach((payload, payloadIndex) => {
+    const dropped = droppedByPayload.get(payloadIndex);
+    if (!dropped) {
+      result.push(payload);
+      return;
+    }
+
+    const events = Array.isArray(payload.events)
+      ? payload.events
+      : payload.data
+        ? [payload.data]
+        : [];
+    const remaining = events.filter((_, idx) => !dropped.has(idx));
+    if (remaining.length === 0) {
+      return;
+    }
+
+    const copy = { ...payload, events: remaining };
+    delete copy.data;
+    result.push(copy);
+  });
+
+  return result;
 }
 
 export default class LiveWebrtcService extends Service {
@@ -151,6 +251,8 @@ export default class LiveWebrtcService extends Service {
   #roomHandlerCallbacks = new Map();
   #deferredTeardownTimers = new Map();
   #pendingPlaybackElements = new WeakSet();
+  #boundAudioTrackIds = new WeakMap();
+  #boundVideoTrackIds = new WeakMap();
   #cameraRestorePromise = null;
   #queuedCameraRestoreRoomId = null;
 
@@ -1142,30 +1244,48 @@ export default class LiveWebrtcService extends Service {
     this.#heartbeat.start(room.id);
     this.#idleTracker.start();
 
-    const latestParticipants =
-      this.#connectingParticipantSnapshots.get(room.id) ??
-      response?.room?.active_participants;
-    this.#connectingParticipantSnapshots.delete(room.id);
+    let latestParticipants = null;
 
-    const queuedSignals = this.#connectingSignalQueue.get(room.id) || [];
-    this.#connectingSignalQueue.delete(room.id);
-
-    if (latestParticipants) {
-      await this.#roster.handleParticipants(
-        room.id,
-        { participants: latestParticipants },
-        { offeringPeerIds: offerSenderIds(queuedSignals) }
-      );
-    }
-
-    if (this.#isMeshRoom(room.id)) {
-      for (const payload of queuedSignals) {
-        await this.#meshSignals.handle(room.id, payload);
+    // Serialize initial snapshot/signal replay with #roomMessageQueue so live
+    // MessageBus events cannot interleave while join finishes activating.
+    await this.#roomMessageQueue.enqueue(room.id, async () => {
+      if (
+        !this.#activeRoomIds.has(room.id) ||
+        this.#joinRevision !== revision
+      ) {
+        return;
       }
-    }
 
-    this.#connectingRoomIds.delete(room.id);
-    this.#bumpConnectionRevision();
+      latestParticipants =
+        this.#connectingParticipantSnapshots.get(room.id) ??
+        response?.room?.active_participants;
+      this.#connectingParticipantSnapshots.delete(room.id);
+
+      const rawQueuedSignals = this.#connectingSignalQueue.get(room.id) || [];
+      this.#connectingSignalQueue.delete(room.id);
+      const queuedSignals = coalesceQueuedSignals(rawQueuedSignals);
+
+      if (latestParticipants) {
+        await this.#roster.handleParticipants(
+          room.id,
+          { participants: latestParticipants },
+          { offeringPeerIds: offerSenderIds(queuedSignals) }
+        );
+      }
+
+      if (this.#isMeshRoom(room.id)) {
+        for (const payload of queuedSignals) {
+          await this.#meshSignals.handle(room.id, payload);
+        }
+      }
+
+      this.#connectingRoomIds.delete(room.id);
+      this.#bumpConnectionRevision();
+    });
+
+    if (!this.#activeRoomIds.has(room.id) || this.#joinRevision !== revision) {
+      return;
+    }
 
     if (joinedWithoutMic && this.#activeRoomIds.has(room.id)) {
       reportJoinedWithoutMic(this.#localAudio.lastAcquisitionError, {
@@ -1279,10 +1399,20 @@ export default class LiveWebrtcService extends Service {
       return;
     }
 
+    const audioTrackId = stream.getAudioTracks?.()?.[0]?.id ?? null;
+
     if (element.srcObject === stream) {
-      return;
+      if (
+        !this.#boundAudioTrackIds.has(element) ||
+        this.#boundAudioTrackIds.get(element) === audioTrackId
+      ) {
+        this.#boundAudioTrackIds.set(element, audioTrackId);
+        return;
+      }
+      element.srcObject = null;
     }
 
+    this.#boundAudioTrackIds.set(element, audioTrackId);
     element.srcObject = stream;
     element.autoplay = true;
     element.playsInline = true;
@@ -1331,6 +1461,8 @@ export default class LiveWebrtcService extends Service {
     if (!element || !stream) {
       return;
     }
+
+    this.#boundAudioTrackIds.delete(element);
 
     if (element.srcObject === stream) {
       element.srcObject = null;
@@ -1724,9 +1856,19 @@ export default class LiveWebrtcService extends Service {
       return;
     }
 
+    const videoTrackId = stream.getVideoTracks?.()?.[0]?.id ?? null;
+
     if (element.srcObject !== stream) {
       element.srcObject = stream;
+    } else if (
+      this.#boundVideoTrackIds.has(element) &&
+      this.#boundVideoTrackIds.get(element) !== videoTrackId
+    ) {
+      element.srcObject = null;
+      element.srcObject = stream;
     }
+
+    this.#boundVideoTrackIds.set(element, videoTrackId);
 
     // Remote audio plays through the voice canvas sinks; video elements stay
     // muted so the same stream never produces doubled audio.
@@ -2227,7 +2369,10 @@ export default class LiveWebrtcService extends Service {
       `[live] 📨 MessageBus message: room=${roomId}, active=${this.#activeRoomIds.has(roomId)}`
     );
 
-    if (!this.#activeRoomIds.has(roomId)) {
+    if (
+      !this.#activeRoomIds.has(roomId) ||
+      this.#connectingRoomIds.has(roomId)
+    ) {
       if (
         payload.type === "participants" &&
         this.#connectingRoomIds.has(roomId)
