@@ -4768,4 +4768,62 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       localStorage.removeItem("voice_ptt_enabled");
     }
   });
+
+  test("canToggleCamera reflects active room, video permissions, publisher limit, and stage role", async function (assert) {
+    assert.false(
+      this.subject.canToggleCamera,
+      "is false when not connected to a room"
+    );
+
+    this.siteSettings.live_video_max_publishers = 1;
+    this.room.room_type = "open";
+    this.room.video_enabled = true;
+    this.room.video_allowed = false;
+    this.room.membership = { role_name: "participant" };
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+    ];
+
+    await this.subject.join(this.room);
+    assert.false(
+      this.subject.canToggleCamera,
+      "is false when video_allowed is false"
+    );
+
+    this.room.video_enabled = false;
+    this.room.video_allowed = true;
+    assert.false(
+      this.subject.canToggleCamera,
+      "is false when room video_enabled is false"
+    );
+
+    this.room.video_enabled = true;
+    assert.true(
+      this.subject.canToggleCamera,
+      "is true when connected to an open room with video permission"
+    );
+
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 2, role: "participant", is_video_on: true },
+    ];
+    assert.false(
+      this.subject.canToggleCamera,
+      "is false when publisher limit is reached while camera is off"
+    );
+
+    this.subject.leave(this.room, { keepLocalStream: true });
+
+    this.room.room_type = "stage";
+    this.room.membership = { role_name: "listener" };
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "listener" },
+    ];
+
+    await this.subject.join(this.room);
+    assert.false(
+      this.subject.canToggleCamera,
+      "is false for a listener in a stage room"
+    );
+  });
 });

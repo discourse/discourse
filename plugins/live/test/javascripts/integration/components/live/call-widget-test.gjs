@@ -564,4 +564,84 @@ module("Integration | Component | live/call-widget", function (hooks) {
         "drops the shortcut hint from the title without a keyboard"
       );
   });
+
+  test("announces the camera shortcut on the camera button when available", async function (assert) {
+    const shortcut = formatShortcut("mod+e");
+    const cameraButtonSelector = () =>
+      `.live-call-controls__combo button[aria-label="${
+        this.liveWebrtc.localVideoKind === "camera"
+          ? i18n("live.video.camera_off")
+          : i18n("live.video.camera_on")
+      }"]`;
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(cameraButtonSelector())
+      .hasAttribute(
+        "aria-label",
+        i18n("live.video.camera_on"),
+        "keeps aria-label free of the shortcut text when off"
+      )
+      .hasAttribute(
+        "aria-keyshortcuts",
+        shortcut.aria,
+        "sets aria-keyshortcuts when camera can be enabled"
+      )
+      .hasAttribute(
+        "title",
+        `${i18n("live.video.camera_on")} (${shortcut.label})`,
+        "includes the camera shortcut in the title when off"
+      );
+
+    this.liveWebrtc.localVideoKind = "camera";
+    await settled();
+
+    assert
+      .dom(cameraButtonSelector())
+      .hasAttribute(
+        "aria-label",
+        i18n("live.video.camera_off"),
+        "updates aria-label cleanly when camera is active"
+      )
+      .hasAttribute(
+        "title",
+        `${i18n("live.video.camera_off")} (${shortcut.label})`,
+        "includes the camera shortcut in the title when active"
+      );
+
+    this.liveWebrtc.localVideoKind = null;
+    this.liveWebrtc.canPublishCamera = () => false;
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(cameraButtonSelector())
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts when camera publishing is disabled"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.video.camera_on"),
+        "drops the shortcut hint from the title when camera is disabled"
+      );
+
+    this.liveWebrtc.canPublishCamera = () => true;
+    sinon.stub(capabilities, "hasKeyboard").get(() => false);
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(cameraButtonSelector())
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts when no physical keyboard is present"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.video.camera_on"),
+        "drops the shortcut hint from the title without a keyboard"
+      );
+  });
 });

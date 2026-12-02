@@ -804,6 +804,14 @@ export default class LiveWebrtcService extends Service {
     );
   }
 
+  get canToggleCamera() {
+    return (
+      this.hasActiveRoom &&
+      (this.localVideoKind === "camera" ||
+        this.canPublishCamera(this.activeRoomId))
+    );
+  }
+
   // --- Video & screen sharing ---
 
   get screenShareSupported() {
