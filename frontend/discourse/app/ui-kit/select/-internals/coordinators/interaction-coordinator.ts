@@ -6,6 +6,7 @@ import type DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import { isTouchScreenReader } from "discourse/ui-kit/-internals/interaction-modality";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
+import { isTypeAheadKey } from "discourse/ui-kit/modifiers/d-roving-focus/type-ahead";
 import { handleFieldKeydown } from "discourse/ui-kit/select/-internals/coordinators/field-keyboard";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import VariantPresenter from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
@@ -20,6 +21,8 @@ interface InteractionCoordinatorInit {
   onClose: () => void;
   isMultiple: () => boolean | undefined;
   clearActive: () => void;
+  /** Holds a letter for the list's type-ahead until the list mounts; false once it has. */
+  holdTypeAhead: (key: string) => boolean;
 }
 
 export default class InteractionCoordinator {
@@ -81,6 +84,7 @@ export default class InteractionCoordinator {
 
   #isMultiple: () => boolean | undefined;
   #clearActive: () => void;
+  #holdTypeAhead: (key: string) => boolean;
 
   /** Set by a close request until the menu reports the close or opens again. */
   #closeRequested = false;
@@ -127,6 +131,7 @@ export default class InteractionCoordinator {
     onClose,
     isMultiple,
     clearActive,
+    holdTypeAhead,
   }: InteractionCoordinatorInit) {
     this.#engine = engine;
     this.#presenter = presenter;
@@ -136,6 +141,7 @@ export default class InteractionCoordinator {
     this.#onClose = onClose;
     this.#isMultiple = isMultiple;
     this.#clearActive = clearActive;
+    this.#holdTypeAhead = holdTypeAhead;
     // A pointer press outside the widget ends the interaction, so a focused custom-selection
     // field reverts to its resting markup. The browser leaves DOM focus on the input when the
     // press lands on a non-focusable element, so revert explicitly rather than waiting for a
@@ -393,6 +399,18 @@ export default class InteractionCoordinator {
     // Trigger chips are display-only on these roots. Keep descendant controls, such as
     // the clear button, from inheriting the root's keyboard activation and clear gestures.
     if (event.target !== event.currentTarget) {
+      return;
+    }
+    // A letter opens a static list on its match. The list's type-ahead takes letters once it
+    // mounts, so until then they are held for it.
+    if (
+      this.#presenter.isStatic &&
+      event.key !== " " &&
+      isTypeAheadKey(event) &&
+      this.#holdTypeAhead(event.key)
+    ) {
+      event.preventDefault();
+      this.#menu?.show();
       return;
     }
     const sideKey = this.#presenter.menuItem

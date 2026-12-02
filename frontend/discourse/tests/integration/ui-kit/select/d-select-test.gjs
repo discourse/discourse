@@ -1936,6 +1936,53 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
     assert.dom(".d-select__value").hasText("Cherry pie");
   });
 
+  test("a letter typed on the closed trigger opens the list on the option starting with it", async function (assert) {
+    await render(<template><Host @variant="static" /></template>);
+
+    await focus(".d-select__trigger");
+    await triggerKeyEvent(".d-select__trigger", "keydown", "C");
+
+    assert.dom("[role='listbox']").exists("the letter opens the list");
+    assert
+      .dom(".d-select__trigger")
+      .hasAttribute(
+        "aria-activedescendant",
+        optionWithText("Cherry pie").id,
+        "the highlight starts on the match"
+      )
+      .isFocused("focus stays on the combobox trigger");
+  });
+
+  test("letters typed while the list opens all narrow the match", async function (assert) {
+    const options = [
+      { id: 1, name: "Apple" },
+      { id: 2, name: "Cherry" },
+      { id: 3, name: "Chocolate" },
+    ];
+    await render(
+      <template>
+        <DefaultHost @options={{options}} @variant="static" />
+      </template>
+    );
+
+    const trigger = find(".d-select__trigger");
+    trigger.focus();
+    for (const key of ["c", "h", "o"]) {
+      trigger.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+      );
+    }
+    await settled();
+
+    assert
+      .dom(trigger)
+      .hasAttribute(
+        "aria-activedescendant",
+        optionWithText("Chocolate").id,
+        "no letter is lost to the list mounting"
+      );
+  });
+
   test("keyboard lifecycle gates aria-controls and restores trigger focus", async function (assert) {
     await render(<template><Host @variant="static" /></template>);
 

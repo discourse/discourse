@@ -190,6 +190,9 @@ export default class WindowedListCoordinator {
   #onStillLoading: () => void;
   #listboxApi: DVirtualListApi | null = null;
   #listboxRoving: DRovingFocusApi | null = null;
+
+  /** Letters typed before the list mounted, typed into its roving once it has. */
+  #heldKeys: string[] = [];
   #jumpTimer?: ReturnType<typeof nextRunloop>;
   #lastRows?: readonly ListRow[];
   #lastBoundaryIndices = new Map<number, number[]>();
@@ -331,6 +334,18 @@ export default class WindowedListCoordinator {
   @action
   registerListboxRoving(api: DRovingFocusApi | null): void {
     this.#listboxRoving = api;
+    const held = this.#heldKeys;
+    this.#heldKeys = [];
+    held.forEach((key) => api?.typeAhead(key));
+  }
+
+  /** Holds a letter for the list's type-ahead until the list mounts; false once it has. */
+  holdTypeAhead(key: string): boolean {
+    if (this.#listboxRoving) {
+      return false;
+    }
+    this.#heldKeys.push(key);
+    return true;
   }
 
   reannounceActive(): boolean {
@@ -353,6 +368,7 @@ export default class WindowedListCoordinator {
     this._activeMountedIndex = undefined;
     this.#listboxApi = null;
     this.#listboxRoving = null;
+    this.#heldKeys = [];
     this.#jumpTimer = undefined;
     this.#engine.listHidden();
   }

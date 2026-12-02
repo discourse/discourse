@@ -579,6 +579,7 @@ export default class DSelect extends Component<DSelectSignature> {
       onClose: () => this.args.onClose?.(),
       isMultiple: () => this.args.multiple,
       clearActive: () => this.listbox.clearCursor(),
+      holdTypeAhead: (key) => this.listbox.holdTypeAhead(key),
     });
     associateDestroyableChild(this, this.host);
     associateDestroyableChild(this, this.interaction);
