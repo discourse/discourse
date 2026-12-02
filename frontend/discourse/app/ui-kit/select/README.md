@@ -253,6 +253,16 @@ makes it the create option and renders `d_select.create_item` ("Create “%{labe
 hook remains the record's label, and a consumer `:option` block overrides the option's
 content.
 
+## Choosing a variant
+
+- **`static`** for a fixed list of fewer than 10 options. It has no search field. Typing a letter
+  moves to the next option whose name starts with it, and further letters narrow the match.
+- **`typeahead`** (the default), or **`button`** where the trigger must stay a button, for 10
+  options or more, and for any list that grows with the site's data (groups, locales, records).
+
+The variant doesn't change with the number of options. A list that crossed the threshold would
+change its role and keyboard model when an admin added an option.
+
 ## Compact triggers
 
 `@maxVisibleChips={{N}}` limits a multi-select trigger on every variant and device.

@@ -203,8 +203,9 @@ Based on the WAI-ARIA APG menu button and select-only combobox patterns:
 
 - **DSelect** when the control holds a current value that the list chooses among and the trigger
   reflects it: settings, filters, notification levels, breadcrumbs. Use the static variant for
-  short fixed lists and the typeahead when filtering helps. Command options inside a value select
-  are action options.
+  fixed lists of fewer than 10 options, and the typeahead (or the button variant) for 10 or more
+  and for lists that grow with the site's data. See "Choosing a variant" in the engine README.
+  Command options inside a value select are action options.
 - **DMenu** when the items run one-off commands and the trigger label is fixed.
 - **Toggle sets** are a `DSelect` with `@multiple`.
 
