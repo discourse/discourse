@@ -368,16 +368,7 @@ module DiscourseAi
       end
 
       def external_agent_params
-        fields = %i[
-          name
-          description
-          enabled
-          allow_personal_messages
-          allow_topic_mentions
-          allow_chat_direct_messages
-          allow_chat_channel_mentions
-          title_llm_model_id
-        ]
+        fields = %i[name description enabled title_llm_model_id]
         fields += %i[user_id create_bot] if action_name == "create"
         ai_agent_payload.permit(*fields, allowed_group_ids: [])
       end

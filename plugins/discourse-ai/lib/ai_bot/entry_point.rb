@@ -131,6 +131,22 @@ module DiscourseAi
           .compact
       end
 
+      # A bot-started PM leaves the inbox, so only treat it as an AI conversation
+      # when every recipient can open it there.
+      def self.external_agent_conversation_starter(topic)
+        agent = AiAgent.find_by(user_id: topic.user_id, external_bot: true, enabled: true)
+        return if !agent || topic.topic_allowed_groups.exists?
+
+        humans = User.human_users.where(id: topic.topic_allowed_users.select(:user_id)).to_a
+        allowed =
+          humans.present? &&
+            humans.all? do |user|
+              user.in_any_groups?(SiteSetting.ai_bot_allowed_groups_map) &&
+                user.in_any_groups?(agent.allowed_group_ids)
+            end
+        agent if allowed
+      end
+
       # Most errors are simply "not_allowed"
       # we do not want to reveal information about this system
       # the 2 exceptions are "other_people_in_pm" and "other_content_in_pm"
@@ -228,29 +244,23 @@ module DiscourseAi
 
         plugin.on(:topic_created) do |topic|
           next if !topic.private_message?
-          creator = topic.user
 
-          # Only process if creator is not a bot or system user
-          next if DiscourseAi::AiBot::Playground.is_bot_user_id?(creator.id)
+          if DiscourseAi::AiBot::Playground.is_bot_user_id?(topic.user_id)
+            agent = DiscourseAi::AiBot::EntryPoint.external_agent_conversation_starter(topic)
+            next if !agent
 
-          # Get all bot user IDs defined by the discourse-ai plugin
-          bot_ids = DiscourseAi::AiBot::EntryPoint.all_bot_ids
-
-          # Check if the only recipients are bots
-          recipients = topic.topic_allowed_users.pluck(:user_id)
-
-          # Remove creator from recipients for checking
-          recipients -= [creator.id]
-
-          # If all remaining recipients are AI bots and there's exactly one recipient
-          if recipients.length == 1 && (recipients - bot_ids).empty? &&
-               !AiAgent.exists?(user_id: recipients.first, external_bot: true, enabled: false)
-            # The only recipient is an AI bot - add the custom field to the topic
-            topic.custom_fields[TOPIC_AI_BOT_PM_FIELD] = true
-
-            # Save the custom fields
-            topic.save_custom_fields
+            topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD] = agent.id
+          else
+            recipients = topic.topic_allowed_users.pluck(:user_id) - [topic.user_id]
+            if recipients.length != 1 ||
+                 !DiscourseAi::AiBot::EntryPoint.all_bot_ids.include?(recipients.first) ||
+                 AiAgent.exists?(user_id: recipients.first, external_bot: true, enabled: false)
+              next
+            end
           end
+
+          topic.custom_fields[TOPIC_AI_BOT_PM_FIELD] = true
+          topic.save_custom_fields
         end
 
         plugin.register_modifier(:chat_allowed_bot_user_ids) do |user_ids, guardian|

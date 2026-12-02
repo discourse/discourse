@@ -64,6 +64,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
               user_id: replacement.id,
               name: "Updated support",
               system_prompt: "Ignored",
+              allow_topic_mentions: false,
             },
           },
           as: :json
@@ -74,6 +75,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         user_id: bot.id,
         name: "Updated support",
         system_prompt: "",
+        allow_topic_mentions: true,
       )
     end
 

@@ -15,7 +15,8 @@ module Jobs
     def self.title_agent(post)
       topic = post.topic
       if !SiteSetting.ai_bot_enabled || !topic&.private_message? ||
-           post.post_type != Post.types[:regular] || post.post_number <= 1
+           post.post_type != Post.types[:regular] || post.post_number <= 1 ||
+           DiscourseAi::AiBot::Playground.is_bot_user_id?(topic.user_id)
         return
       end
       return if topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_BOT_PM_FIELD] != "t"

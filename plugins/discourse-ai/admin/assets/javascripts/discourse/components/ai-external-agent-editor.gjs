@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { array, concat, hash } from "@ember/helper";
+import { array, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -24,11 +24,8 @@ import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/a
 
 const ROUTE = "adminPlugins.show.discourse-ai-agents";
 const API = "/admin/plugins/discourse-ai/ai-agents";
-const ACCESS_OPTIONS = ["allow_personal_messages", "allow_topic_mentions"];
-const CHAT_OPTIONS = [
-  "allow_chat_direct_messages",
-  "allow_chat_channel_mentions",
-];
+const CHECK_ACCESS_ENDPOINT =
+  "GET /discourse-ai/ai-bot/check-access.json?username=:username";
 
 const t = (key, opts) => i18n(`discourse_ai.ai_agent.external.${key}`, opts);
 
@@ -55,7 +52,6 @@ class AiExternalBotPicker extends ComboBox {
 export default class AiExternalAgentEditor extends Component {
   @service dialog;
   @service router;
-  @service siteSettings;
   @service store;
   @service toasts;
 
@@ -80,10 +76,6 @@ export default class AiExternalAgentEditor extends Component {
       allowed_group_ids: agent?.allowed_group_ids || [
         AUTO_GROUPS.trust_level_0.id,
       ],
-      allow_personal_messages: agent?.allow_personal_messages ?? true,
-      allow_topic_mentions: agent?.allow_topic_mentions ?? false,
-      allow_chat_direct_messages: agent?.allow_chat_direct_messages ?? false,
-      allow_chat_channel_mentions: agent?.allow_chat_channel_mentions ?? false,
       generate_titles: Boolean(agent?.title_llm_model_id),
       title_llm_model_id: agent?.title_llm_model_id,
       enabled: agent?.enabled ?? true,
@@ -99,12 +91,6 @@ export default class AiExternalAgentEditor extends Component {
         ? t("used_by", { name: bot.agent_name })
         : t(bot.has_api_key ? "has_api_key" : "no_api_key"),
     }));
-  }
-
-  get accessOptions() {
-    return this.siteSettings.chat_enabled
-      ? [...ACCESS_OPTIONS, ...CHAT_OPTIONS]
-      : ACCESS_OPTIONS;
   }
 
   get keyStatus() {
@@ -249,8 +235,7 @@ export default class AiExternalAgentEditor extends Component {
                       <code>/notification-alert/{{this.bot.id}}</code></li>
                     <li>{{t "read"}} <code>GET /t/:topic_id.json</code></li>
                     <li>{{t "check_access"}}
-                      <code>GET
-                        /discourse-ai/ai-bot/check-access.json?username=:username</code></li>
+                      <code>{{CHECK_ACCESS_ENDPOINT}}</code></li>
                     <li>{{t "typing"}}
                       <code>POST /presence/update</code>
                       →
@@ -328,21 +313,6 @@ export default class AiExternalAgentEditor extends Component {
                 />
               </field.Control>
             </form.Field>
-            {{#each this.accessOptions as |option|}}
-              <form.Field
-                @format="large"
-                @name={{option}}
-                @showTitle={{false}}
-                @title={{i18n (concat "discourse_ai.ai_agent." option)}}
-                @tooltip={{i18n
-                  (concat "discourse_ai.ai_agent." option "_help")
-                }}
-                @type="checkbox"
-                as |field|
-              >
-                <field.Control />
-              </form.Field>
-            {{/each}}
           </form.Section>
 
           <form.Section @title={{t "titles"}}>

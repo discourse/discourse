@@ -86,7 +86,7 @@ class AiAgent < ActiveRecord::Base
 
   before_validation :set_default_compression_threshold
   before_validation :normalize_subagent_ids
-  before_validation -> { self.system_prompt = "" }, if: :external_bot?
+  before_validation :normalize_external_bot, if: :external_bot?
 
   before_update :regenerate_rag_fragments
   after_update :sync_spam_detection_model, if: :saved_change_to_default_llm_id?
@@ -626,6 +626,17 @@ class AiAgent < ActiveRecord::Base
       update!(user_id: user.id)
     end
     user
+  end
+
+  # External bots handle every conversation they receive, so access is governed by groups alone.
+  def normalize_external_bot
+    assign_attributes(
+      system_prompt: "",
+      allow_personal_messages: true,
+      allow_topic_mentions: true,
+      allow_chat_direct_messages: true,
+      allow_chat_channel_mentions: true,
+    )
   end
 
   def normalize_subagent_ids
