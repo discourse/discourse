@@ -526,7 +526,9 @@ CREATE TABLE public.ai_agents (
     compression_threshold integer DEFAULT 80 NOT NULL,
     require_approval boolean DEFAULT false NOT NULL,
     thinking_effort character varying,
-    subagent_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL
+    subagent_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL,
+    external_bot boolean DEFAULT false NOT NULL,
+    title_llm_model_id bigint
 );
 
 
@@ -21565,6 +21567,13 @@ CREATE UNIQUE INDEX index_ai_agents_on_name ON public.ai_agents USING btree (nam
 
 
 --
+-- Name: index_ai_agents_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ai_agents_on_user_id ON public.ai_agents USING btree (user_id) WHERE external_bot;
+
+
+--
 -- Name: index_ai_api_audit_logs_on_created_at_and_feature_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27024,6 +27033,9 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261202062723'),
+('20261202061636'),
+('20261202014227'),
 ('20261127183845'),
 ('20261127042422'),
 ('20261126120000'),

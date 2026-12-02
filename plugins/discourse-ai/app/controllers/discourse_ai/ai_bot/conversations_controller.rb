@@ -84,7 +84,7 @@ module DiscourseAi
             custom_fields: {
               DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD => route.agent_id,
               DiscourseAi::AiBot::TOPIC_AI_LLM_MODEL_ID_FIELD => route.llm_model_id,
-            },
+            }.compact,
           },
         }
 

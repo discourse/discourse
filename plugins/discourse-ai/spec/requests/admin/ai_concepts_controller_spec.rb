@@ -188,6 +188,31 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
     end
   end
 
+  describe "#show hierarchy" do
+    it "returns the ancestors from the root down and each child's topic count" do
+      grandparent = Fabricate(:inferred_concept, name: "Platform")
+      parent = Fabricate(:inferred_concept, name: "Containers", parent: grandparent)
+      concept = Fabricate(:inferred_concept, name: "Docker", parent: parent)
+      child = Fabricate(:inferred_concept, name: "Networking", parent: concept)
+      InferredConceptTopic.create!(inferred_concept: child, topic: Fabricate(:topic))
+
+      get "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}.json"
+
+      expect(response.status).to eq(200)
+      json = response.parsed_body
+      expect(json["ancestors"]).to eq(
+        [
+          { "id" => grandparent.id, "name" => "Platform", "status" => "active" },
+          { "id" => parent.id, "name" => "Containers", "status" => "active" },
+        ],
+      )
+      expect(json["max_depth"]).to eq(DiscourseAi::InferredConcepts::Hierarchy::MAX_AUTO_DEPTH)
+      expect(json["children"]).to eq(
+        [{ "id" => child.id, "name" => "Networking", "status" => "active", "topics_count" => 1 }],
+      )
+    end
+  end
+
   describe "#create" do
     it "creates a concept and enqueues embedding generation" do
       expect do
@@ -277,6 +302,27 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
             },
           }
       expect(response.status).to eq(422)
+    end
+  end
+
+  describe "#update hierarchy" do
+    it "returns the new ancestors after a concept is reparented" do
+      grandparent = Fabricate(:inferred_concept, name: "Platform")
+      parent = Fabricate(:inferred_concept, name: "Containers", parent: grandparent)
+      concept = Fabricate(:inferred_concept, name: "Docker", parent: parent)
+
+      put "/admin/plugins/discourse-ai/ai-concepts/#{concept.id}.json",
+          params: {
+            ai_concept: {
+              parent_id: grandparent.id,
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["ancestors"].map { |ancestor| ancestor["id"] }).to eq(
+        [grandparent.id],
+      )
+      expect(concept.reload.parent_id).to eq(grandparent.id)
     end
   end
 
@@ -464,6 +510,57 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       SiteSetting.inferred_concepts_enabled = false
       post "/admin/plugins/discourse-ai/ai-concepts/seed.json"
       expect(response.status).to eq(422)
+    end
+  end
+
+  describe "#tree" do
+    fab!(:root) { Fabricate(:inferred_concept, name: "Infrastructure") }
+    fab!(:child) { Fabricate(:inferred_concept, name: "Kubernetes", parent: root) }
+
+    it "returns every non-retired concept as a flat node with its usage" do
+      retired = Fabricate(:inferred_concept, name: "Legacy VM", status: :retired)
+      InferredConceptTopic.create!(inferred_concept: child, topic: Fabricate(:topic))
+      InferredConceptPost.create!(inferred_concept: child, post: Fabricate(:post))
+
+      get "/admin/plugins/discourse-ai/ai-concepts/tree.json"
+
+      expect(response.status).to eq(200)
+      nodes = response.parsed_body["nodes"]
+      expect(nodes.map { |node| node["id"] }).to contain_exactly(root.id, child.id)
+      expect(nodes.find { |node| node["id"] == child.id }).to eq(
+        "id" => child.id,
+        "name" => "Kubernetes",
+        "slug" => child.slug,
+        "status" => "active",
+        "aliases" => [],
+        "parent_id" => root.id,
+        "topics_count" => 1,
+        "usage_count" => 2,
+        "usage_inversion" => false,
+      )
+      expect(response.parsed_body["meta"]).to eq(
+        "max_depth" => DiscourseAi::InferredConcepts::Hierarchy::MAX_AUTO_DEPTH,
+      )
+    end
+
+    it "flags a concept used far more than its parent with the curation rule" do
+      Fabricate
+        .times(DiscourseAi::InferredConcepts::Hierarchy::INVERSION_MIN_USAGE, :topic)
+        .each { |topic| InferredConceptTopic.create!(inferred_concept: child, topic: topic) }
+
+      get "/admin/plugins/discourse-ai/ai-concepts/tree.json"
+
+      inversions =
+        response.parsed_body["nodes"].to_h { |node| [node["id"], node["usage_inversion"]] }
+      expect(inversions).to eq(root.id => false, child.id => true)
+    end
+
+    it "denies access to non-admins" do
+      sign_in(user)
+
+      get "/admin/plugins/discourse-ai/ai-concepts/tree.json"
+
+      expect(response.status).to eq(404)
     end
   end
 

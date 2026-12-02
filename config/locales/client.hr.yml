@@ -1922,7 +1922,6 @@ hr:
         never_used: "Nikad korišteno"
         not_allowed_error: "Proces registracije pristupnog ključa je istekao, otkazan je ili nije dopušten."
         already_added_error: "Već ste registrirali ovaj pristupni ključ. Ne morate ga ponovno registrirati."
-        confirm_button: "ili koristite pristupni ključ"
       change_about:
         title: "Promijeni O meni"
         error: "Došlo je do pogreške u promjeni ove vrijednosti."

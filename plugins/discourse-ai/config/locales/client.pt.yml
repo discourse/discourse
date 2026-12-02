@@ -281,6 +281,14 @@ pt:
           deleted_stage: "Eliminado"
           save: "Guardar"
       ai_agent:
+        external:
+          replies: "Respostas:"
+          bot: "Robô"
+          read: "Lidos:"
+          reply: "Responder:"
+          access: "Acesso"
+          title_model: "Modelo"
+          status: "Estado"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -475,7 +483,7 @@ pt:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Resumir"
+          panel_title: "Resumo"
         topic:
           regenerate_summaries_option: "Resumos de tópico"
       ai_search:

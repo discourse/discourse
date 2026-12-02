@@ -787,6 +787,8 @@ en:
         details_shortened: "These details were shortened to fit in chat."
       agents:
         forced_default_llm_required: "Select a default language model before requiring this agent to always use it."
+        interactive_bot_required: "Choose an active interactive bot"
+        bot_already_connected: "This bot is already connected to an agent"
         bot_user_unsupported: "This agent is used internally by a feature and cannot have a bot user"
         cannot_delete_system_agent: "System agents cannot be deleted, please disable it instead"
         cannot_edit_system_agent: "System agents can only be renamed, you may not edit tools or system prompt, instead disable and make a copy"
@@ -1327,6 +1329,7 @@ en:
         errors:
           not_found: "Post not found."
           not_allowed: "You are not allowed to edit this post."
+          title_not_allowed: "You are not allowed to change this topic's title."
           nothing_to_edit: "Either raw or title must be provided."
           no_reason: "An edit reason is required."
           revision_failed: "Failed to revise the post."

@@ -187,6 +187,12 @@ gl:
           deleted_stage: "Eliminado"
           save: "Gardar"
       ai_agent:
+        external:
+          replies: "Réplicas:"
+          read: "Lidas:"
+          reply: "Responder:"
+          access: "Acceso"
+          status: "Estado"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -257,6 +263,8 @@ gl:
           primary: "Primario"
           relevance: "Relevancia"
         primary_badge: "Primario"
+        promote_to_tag:
+          tag_name: "Nome da etiqueta"
       decision_models:
         no_preset: "Ningunha"
         display_name: "Nome"
@@ -364,6 +372,9 @@ gl:
             tag: "Etiqueta"
           table:
             total_count: "Total"
+      summarization:
+        chat:
+          panel_title: "Resumo"
       ai_search:
         related_replies:
           one: "%{count} resposta"

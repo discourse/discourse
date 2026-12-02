@@ -10,11 +10,15 @@ import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import getURL from "discourse/lib/get-url";
+import DButton from "discourse/ui-kit/d-button";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import AiConceptChooser from "discourse/plugins/discourse-ai/discourse/components/ai-concept-chooser";
 import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
 import AiConceptPromoteTagModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-promote-tag-modal";
+import { reparentConcept } from "discourse/plugins/discourse-ai/discourse/lib/concept-hierarchy";
 
 const CONCEPT_STATUSES = ["active", "candidate", "retired"];
 
@@ -29,6 +33,7 @@ export default class AiConceptEditor extends Component {
   @service siteSettings;
   @service toasts;
 
+  #savedAncestors = tracked(null);
   #savedConcept = tracked(null);
 
   get concept() {
@@ -69,6 +74,28 @@ export default class AiConceptEditor extends Component {
     return this.args.model.isNew
       ? "discourse_ai.concepts.new"
       : "discourse_ai.concepts.edit_heading";
+  }
+
+  get ancestors() {
+    return this.#savedAncestors.value ?? this.args.model.ancestors ?? [];
+  }
+
+  get level() {
+    return this.ancestors.length + 1;
+  }
+
+  get isDeep() {
+    return this.ancestors.length > this.args.model.maxDepth;
+  }
+
+  get grandparent() {
+    return this.ancestors.at(-2);
+  }
+
+  get depthMapUrl() {
+    return getURL(
+      `/admin/plugins/discourse-ai/ai-concepts?view=depth_map&select=${this.concept.id}`
+    );
   }
 
   get coOccurringConcepts() {
@@ -163,7 +190,7 @@ export default class AiConceptEditor extends Component {
             data: JSON.stringify(payload),
           }
         );
-        this.#savedConcept.value = response.ai_concept;
+        this.#applySaved(response);
         this.toasts.success({
           data: { message: i18n("discourse_ai.concepts.saved") },
           duration: "short",
@@ -172,6 +199,27 @@ export default class AiConceptEditor extends Component {
     } catch (error) {
       popupAjaxError(error);
     }
+  }
+
+  @action
+  moveUp() {
+    return this.#reparent(
+      this.grandparent.id,
+      i18n("discourse_ai.concepts.hierarchy.moved_up", {
+        name: this.concept.name,
+        parent: this.grandparent.name,
+      })
+    );
+  }
+
+  @action
+  detach() {
+    return this.#reparent(
+      null,
+      i18n("discourse_ai.concepts.hierarchy.detached", {
+        name: this.concept.name,
+      })
+    );
   }
 
   @action
@@ -227,7 +275,22 @@ export default class AiConceptEditor extends Component {
 
   @action
   resetSavedConcept() {
+    this.#savedAncestors.value = null;
     this.#savedConcept.value = null;
+  }
+
+  #applySaved(response) {
+    this.#savedConcept.value = response.ai_concept;
+    this.#savedAncestors.value = response.ancestors ?? null;
+  }
+
+  async #reparent(parentId, message) {
+    try {
+      this.#applySaved(await reparentConcept(this.concept.id, parentId));
+      this.toasts.success({ data: { message }, duration: "short" });
+    } catch (error) {
+      popupAjaxError(error);
+    }
   }
 
   #parseAliases(raw) {
@@ -256,6 +319,77 @@ export default class AiConceptEditor extends Component {
         @label="discourse_ai.concepts.back"
         @route="adminPlugins.show.discourse-ai-concepts.index"
       />
+
+      {{#if this.ancestors.length}}
+        <AdminConfigAreaCard
+          class="ai-concept-editor__hierarchy-card"
+          @heading="discourse_ai.concepts.hierarchy.heading"
+        >
+          <:content>
+            <nav
+              aria-label={{i18n
+                "discourse_ai.concepts.hierarchy.lineage_label"
+              }}
+              class="ai-concepts-lineage"
+            >
+              {{#each this.ancestors key="id" as |ancestor|}}
+                <LinkTo
+                  class="ai-concepts-lineage__ancestor"
+                  @model={{ancestor.id}}
+                  @route="adminPlugins.show.discourse-ai-concepts.edit"
+                >
+                  {{ancestor.name}}
+                </LinkTo>
+                {{dIcon "angle-right" class="ai-concepts-lineage__separator"}}
+              {{/each}}
+              <span class="ai-concepts-lineage__current">
+                {{this.concept.name}}
+              </span>
+              <span
+                class={{dConcatClass
+                  "ai-concepts-level"
+                  (if this.isDeep "--deep")
+                }}
+              >
+                {{i18n
+                  "discourse_ai.concepts.hierarchy.level"
+                  level=this.level
+                }}
+              </span>
+            </nav>
+
+            {{#if this.isDeep}}
+              <p class="ai-concept-editor__depth-notice">
+                {{dIcon "triangle-exclamation"}}
+                {{i18n "discourse_ai.concepts.hierarchy.deep_description"}}
+              </p>
+            {{/if}}
+
+            <div class="ai-concept-editor__hierarchy-actions">
+              {{#if this.grandparent}}
+                <DButton
+                  class="btn-default btn-small ai-concept-editor__move-up-btn"
+                  @action={{this.moveUp}}
+                  @icon="arrow-up"
+                  @label="discourse_ai.concepts.hierarchy.move_up"
+                />
+              {{/if}}
+              <DButton
+                class="btn-default btn-small ai-concept-editor__detach-btn"
+                @action={{this.detach}}
+                @icon="arrow-up-from-bracket"
+                @label="discourse_ai.concepts.hierarchy.detach"
+              />
+              <DButton
+                class="btn-default btn-small ai-concept-editor__depth-map-link"
+                @href={{this.depthMapUrl}}
+                @icon="chart-bar"
+                @label="discourse_ai.concepts.hierarchy.view_in_depth_map"
+              />
+            </div>
+          </:content>
+        </AdminConfigAreaCard>
+      {{/if}}
 
       <AdminConfigAreaCard
         class="ai-concept-editor__card"
@@ -391,6 +525,12 @@ export default class AiConceptEditor extends Component {
                     >
                       {{child.name}}
                     </LinkTo>
+                    <span class="ai-concept-editor__child-topics">
+                      {{i18n
+                        "discourse_ai.concepts.hierarchy.topics_count"
+                        count=child.topics_count
+                      }}
+                    </span>
                     <span
                       class="ai-concept-status"
                       data-status={{child.status}}

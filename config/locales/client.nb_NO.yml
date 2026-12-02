@@ -1575,7 +1575,6 @@ nb_NO:
         never_used: "Aldri brukt"
         not_allowed_error: "Tilgangsnøkkel-registreringsprosessen ble enten tidsavbrutt, kansellert, eller er ikke tillatt."
         already_added_error: "Du har allerede registrert denne tilgangsnøkkelen. Du trenger ikke å registrere den på nytt."
-        confirm_button: "eller bruk en tilgangsnøkkel"
       change_about:
         title: "Rediger om meg"
         error: "Det oppstod en feil ved endring av denne verdien."

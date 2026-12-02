@@ -184,6 +184,12 @@ lv:
           deleted_stage: "Dzēsts"
           save: "Saglabāt"
       ai_agent:
+        external:
+          replies: "Atbildes:"
+          read: "Lasīts:"
+          reply: "Atbilde:"
+          access: "Piekļuve"
+          status: "Statuss"
         name: "Vārds"
         edit: "Labot"
         export: "Eksportēt"
@@ -341,6 +347,9 @@ lv:
             category: "Sadaļa"
           table:
             total_count: "Kopā"
+      summarization:
+        chat:
+          panel_title: "Kopsavilkums"
       ai_search:
         related_replies:
           zero: "%{count} atbildes"

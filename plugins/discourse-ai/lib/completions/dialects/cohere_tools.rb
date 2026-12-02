@@ -32,7 +32,7 @@ module DiscourseAi
                 parameters: params,
                 generation_id: call[:id],
               },
-              outputs: [JSON.parse(result[:content])],
+              outputs: [Prompt.tool_result_json(result[:content])],
             }
           end
         end

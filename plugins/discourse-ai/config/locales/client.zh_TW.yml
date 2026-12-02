@@ -377,7 +377,6 @@ zh_TW:
             emotion: "情緒"
         summarization:
           name: "總結"
-          description: "提供總結按鈕，允許訪客總結主題"
           topic_summaries: "主題摘要"
           gists: "主題列表的簡短總結"
           setting_groups:
@@ -411,12 +410,8 @@ zh_TW:
           setting_groups:
             settings: "基本設置"
             discord_configuration: "Discord 配置"
-        inference:
-          name: "推斷的概念"
+        concepts:
           description: "將主題和貼文分類到感興趣的領域/標簽。"
-          generate_concepts: "概念推理"
-          match_concepts: "概念匹配"
-          deduplicate_concepts: "概念去重"
           setting_groups:
             settings: "基本設置"
             topic_criteria: "主題條件"
@@ -779,6 +774,14 @@ zh_TW:
             summary_forever: "酬載保留 %{detailed} 天，摘要永久保留"
             finite: "酬載保留 %{detailed} 天，摘要保留 %{summary} 天後刪除"
       ai_agent:
+        external:
+          replies: "回覆:"
+          bot: "機器人"
+          read: "已讀:"
+          reply: "回復:"
+          access: "訪問"
+          title_model: "模型"
+          status: "狀態"
         ai_tools: "工具"
         native_tools_help: "啟用“始終使用默認語言模型”且所選默認語言模型支持提供商原生工具時，這些工具（例如網絡搜尋或頁面獲取）將顯示。"
         mcp_servers: "MCP 服務器"
@@ -1078,6 +1081,8 @@ zh_TW:
           primary: "主要"
           relevance: "相關性"
         primary_badge: "主要"
+        promote_to_tag:
+          tag_name: "標記名稱"
       decision_models:
         no_preset: "無"
         display_name: "名稱"
@@ -1599,9 +1604,7 @@ zh_TW:
             total_count: "總計"
       summarization:
         chat:
-          title: "總結消息"
-          description: "選擇以下選項，以總結在所需時間范圍內發送的對話。"
-          summarize: "總結"
+          panel_title: "摘要"
           since:
             other: "過去 %{count} 小時"
         topic:

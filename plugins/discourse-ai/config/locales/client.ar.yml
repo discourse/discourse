@@ -364,7 +364,6 @@ ar:
             emotion: "العاطفة"
         summarization:
           name: "الملخصات"
-          description: "يتيح زرًا للتلخيص يمكن للزوار استخدامه لتلخيص الموضوعات"
           topic_summaries: "ملخصات الموضوع"
           gists: "ملخصات قصيرة لقائمة الموضوعات"
           setting_groups:
@@ -398,12 +397,8 @@ ar:
           setting_groups:
             settings: "الإعدادات الأساسية"
             discord_configuration: "إعدادات Discord"
-        inference:
-          name: "المفاهيم المستنتجة"
+        concepts:
           description: "يصنّف الموضوعات والمنشورات ضمن مجالات الاهتمام أو التصنيفات."
-          generate_concepts: "استنتاج المفاهيم"
-          match_concepts: "مطابقة المفاهيم"
-          deduplicate_concepts: "إزالة التكرارات بين المفاهيم"
           setting_groups:
             settings: "الإعدادات الأساسية"
             topic_criteria: "معايير الموضوع"
@@ -812,6 +807,14 @@ ar:
           deleted_stage: "تم الحذف"
           save: "حفظ"
       ai_agent:
+        external:
+          replies: "الردود:"
+          bot: "روبوت"
+          read: "وقت القراءة:"
+          reply: "الرد:"
+          access: "الوصول"
+          title_model: "النموذج"
+          status: "الحالة"
         ai_tools: "الأدوات"
         native_tools_help: "تظهر الأدوات الأصلية لمقدِّم الخدمة، مثل البحث على الويب أو جلب الصفحة، عند تمكين \"استخدام نموذج اللغة الافتراضي دائمًا\" وعندما يدعم نموذج اللغة الافتراضي المحدَّد هذه الأدوات."
         mcp_servers: "خوادم MCP"
@@ -1123,6 +1126,8 @@ ar:
           primary: "أساسي"
           relevance: "مدى الصلة بالموضوع"
         primary_badge: "أساسي"
+        promote_to_tag:
+          tag_name: "اسم الوسم"
       decision_models:
         no_preset: "لا يوجد"
         display_name: "الاسم"
@@ -1657,9 +1662,8 @@ ar:
             total_count: "الإجمالي"
       summarization:
         chat:
-          title: "تلخيص الرسائل"
-          description: "حدِّد خيارًا أدناه لتلخيص المحادثة المُرسَلة خلال الإطار الزمني المطلوب."
-          summarize: "تلخيص"
+          title: "التلخيص باستخدام الذكاء الاصطناعي"
+          panel_title: "الملخص"
           since:
             zero: "آخر %{count} من الساعات"
             one: "آخر ساعة"

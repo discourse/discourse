@@ -749,6 +749,8 @@ class Post < ActiveRecord::Base
       # We need to do this because TopicStatusUpdater also does the decrement
       # and we don't want to double count for the OP.
       UserStatCountUpdater.decrement!(self) if should_update_user_stat
+
+      DiscourseEvent.trigger(:post_hidden, self)
     end
 
     # inform user

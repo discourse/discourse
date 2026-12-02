@@ -343,7 +343,6 @@ es:
             emotion: "Emoción"
         summarization:
           name: "Resúmenes"
-          description: "Pone a disposición un botón de resumen que permite que los visitantes puedan resumir temas"
           topic_summaries: "Resúmenes de temas"
           gists: "Resúmenes breves de la lista de temas"
           setting_groups:
@@ -374,12 +373,8 @@ es:
           setting_groups:
             settings: "Ajustes básicos"
             discord_configuration: "Configuración de Discord"
-        inference:
-          name: "Conceptos inferidos"
+        concepts:
           description: "Clasifica temas y publicaciones en áreas de interés/etiquetas."
-          generate_concepts: "Inferencia de conceptos"
-          match_concepts: "Coincidencia de conceptos"
-          deduplicate_concepts: "Duplicación de conceptos"
           setting_groups:
             settings: "Ajustes básicos"
             topic_criteria: "Criterios del tema"
@@ -638,6 +633,14 @@ es:
           deleted_stage: "Eliminado"
           save: "Guardar"
       ai_agent:
+        external:
+          replies: "Respuestas:"
+          bot: "Bot"
+          read: "Leer:"
+          reply: "Responder:"
+          access: "Acceso"
+          title_model: "Modelo"
+          status: "Estado"
         ai_tools: "Herramientas"
         mcp_servers: "Servidores MCP"
         mcp_server_tools_help: "Los servidores MCP seleccionados exponen todas sus herramientas por defecto. Limítalas por agente para reducir el uso de tokens y mantener centrada la elección de herramientas."
@@ -902,6 +905,8 @@ es:
           primary: "Principal"
           relevance: "Relevancia"
         primary_badge: "Principal"
+        promote_to_tag:
+          tag_name: "Nombre de la etiqueta"
       decision_models:
         no_preset: "Ninguna"
         display_name: "Nombre"
@@ -1372,9 +1377,8 @@ es:
             total_count: "Total"
       summarization:
         chat:
-          title: "Resumir mensajes"
-          description: "Selecciona una opción a continuación para resumir la conversación enviada durante el periodo de tiempo deseado."
-          summarize: "Resumir"
+          title: "Resumir con IA"
+          panel_title: "Resumen"
           since:
             one: "Última hora"
             other: "Últimas %{count} horas"

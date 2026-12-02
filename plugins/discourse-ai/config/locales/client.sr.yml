@@ -178,6 +178,11 @@ sr:
           summary_stage: "Rezime"
           save: "Sačuvaj"
       ai_agent:
+        external:
+          replies: "Odgovori:"
+          read: "Pročitano:"
+          reply: "Odgovori:"
+          status: "Status"
         name: "Ime foruma"
         edit: "Izmeni"
         export: "Izvoz"
@@ -337,6 +342,9 @@ sr:
             category: "Kategorija"
           table:
             total_count: "Ukupno"
+      summarization:
+        chat:
+          panel_title: "Rezime"
       ai_search:
         related_replies:
           one: "%{count} odgovor"

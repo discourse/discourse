@@ -57,8 +57,10 @@ RSpec.describe DiscourseWorkflows::Nodes::AiAgent::V1 do
       described_class.load_options_context(context)
     end
 
-    it "returns enabled AI agents for the chooser and includes resolved LLM metadata" do
-      option_ids = [agent.id, disabled_agent.id]
+    it "returns enabled LLM-backed agents for the chooser and includes resolved LLM metadata" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      external_agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      option_ids = [agent.id, disabled_agent.id, external_agent.id]
       options = load_options.select { |option| option_ids.include?(option[:id]) }
 
       expect(options).to contain_exactly(

@@ -113,7 +113,7 @@ ko:
         discord:
           setting_groups:
             settings: "기본 설정"
-        inference:
+        concepts:
           setting_groups:
             settings: "기본 설정"
         review_queue:
@@ -215,6 +215,12 @@ ko:
           deleted_stage: "삭제됨"
           save: "저장"
       ai_agent:
+        external:
+          replies: "댓글:"
+          read: "읽음:"
+          reply: "댓글쓰기:"
+          access: "접근성"
+          status: "상태"
         name: "그룹명"
         edit: "편집"
         export: "내보내기"
@@ -284,6 +290,8 @@ ko:
           primary: "기본"
           relevance: "관련성"
         primary_badge: "기본"
+        promote_to_tag:
+          tag_name: "태그명"
       decision_models:
         no_preset: "없음"
         display_name: "그룹명"
@@ -410,9 +418,7 @@ ko:
             total_count: "합계"
       summarization:
         chat:
-          title: "메시지 요약"
-          description: "선택된 시간 동안 전송된 대화 내역을 요약하기 위한 옵션을 선택하십시오."
-          summarize: "요약하기"
+          panel_title: "요약"
           since:
             other: "약 %{count}시간"
       ai_search:
