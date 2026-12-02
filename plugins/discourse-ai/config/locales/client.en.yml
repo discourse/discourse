@@ -1559,6 +1559,87 @@ en:
             one: "Created tag \"%{tag}\" and queued tagging for up to %{count} topic."
             other: "Created tag \"%{tag}\" and queued tagging for up to %{count} topics."
           success_none: "Created tag \"%{tag}\"."
+        views:
+          label: "Concept views"
+          list: "List"
+          tree: "Tree"
+          depth_map: "Depth map"
+        hierarchy:
+          heading: "Hierarchy"
+          lineage_label: "Parent concepts"
+          all_concepts: "All concepts"
+          filter_placeholder: "Filter by name or alias…"
+          level: "Level %{level}"
+          level_short: "L%{level}"
+          percent: "%{value}%"
+          topics_count:
+            one: "%{count} topic"
+            other: "%{count} topics"
+          inversion: "Usage inversion"
+          inversion_description: "Used %{ratio}× more than its parent \"%{parent}\". The broader concept is probably nested under the narrower one."
+          single_child: "Only child chain"
+          single_child_description: "This concept has a single sub-concept that carries the rest of the branch, so this level may be unnecessary."
+          deep_description: "This concept is nested deeper than automatic curation allows. Deep chains are harder to curate and browse; consider moving it up."
+          move_up: "Move up one level"
+          moved_up: "Moved \"%{name}\" under \"%{parent}\"."
+          detach: "Detach to top level"
+          detached: "\"%{name}\" is now a top-level concept."
+          view_in_depth_map: "View in depth map"
+          columns:
+            level: "Level"
+            subtree_topics: "Topics in branch"
+            sub_concepts: "Sub-concepts"
+          summary:
+            concepts: "Concepts"
+            concepts_tooltip: "%{active} active and %{candidate} candidate concepts. Retired concepts are not shown."
+            trees: "Trees"
+            trees_tooltip: "Top-level concepts that have sub-concepts. Another %{standalone} top-level concepts have none."
+            deepest_level: "Deepest level"
+            deepest_level_tooltip: "The average concept sits at level %{average}."
+            too_deep: "Nested too deep"
+            too_deep_tooltip: "Concepts nested deeper than automatic curation allows."
+            inversions: "Usage inversions"
+            inversions_tooltip: "Concepts used far more than their parent, which suggests the hierarchy is upside down."
+            levels_label: "Concepts by level"
+            level_title:
+              one: "Level %{level}: %{count} concept. Select to filter."
+              other: "Level %{level}: %{count} concepts. Select to filter."
+          tree:
+            preset_label: "Show"
+            presets:
+              all: "All concepts (%{count})"
+              deep: "Nested too deep (%{count})"
+              inversion: "Usage inversions (%{count})"
+              single_child: "Only child chains (%{count})"
+              standalone: "Standalone (%{count})"
+              candidate: "Candidates (%{count})"
+            expand_all: "Expand all"
+            collapse_all: "Collapse all"
+            toggle: "Show or hide sub-concepts"
+            focus: "Show only this branch"
+          depth_map:
+            scope_label: "Trees shown"
+            scopes:
+              deep: "Trees nested too deep"
+              top: "Largest trees"
+              all: "All trees"
+            metric_label: "Size by"
+            metrics:
+              concepts: "Size by concepts"
+              topics: "Size by topics"
+            empty: "No concepts have sub-concepts yet."
+            hidden_trees:
+              one: "%{count} other tree is not shown."
+              other: "%{count} other trees are not shown."
+            standalone:
+              one: "%{count} concept without sub-concepts is only listed in the tree."
+              other: "%{count} concepts without sub-concepts are only listed in the tree."
+            show_tree: "Open the tree view"
+          inspector:
+            empty: "Select a concept to inspect it."
+            children: "Sub-concepts"
+            neighbors: "Similar concepts in other trees"
+            zoom: "Zoom in"
 
       decision_models:
         seeded_description: "Pre-configured model"

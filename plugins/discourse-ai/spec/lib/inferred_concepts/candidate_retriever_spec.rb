@@ -109,4 +109,20 @@ RSpec.describe DiscourseAi::InferredConcepts::CandidateRetriever do
       end
     end
   end
+
+  describe ".serialize_candidates" do
+    it "includes hierarchy depth and parent_name for candidates" do
+      root = Fabricate(:inferred_concept, name: "Infrastructure", status: :active)
+      child = Fabricate(:inferred_concept, name: "Containers", parent: root, status: :active)
+      grandchild = Fabricate(:inferred_concept, name: "Docker", parent: child, status: :active)
+
+      serialized = described_class.serialize_candidates([root, grandchild])
+      by_id = serialized.index_by { |entry| entry[:id] }
+
+      expect(by_id[root.id][:depth]).to eq(0)
+      expect(by_id[root.id][:parent_name]).to be_nil
+      expect(by_id[grandchild.id][:depth]).to eq(2)
+      expect(by_id[grandchild.id][:parent_name]).to eq("Containers")
+    end
+  end
 end

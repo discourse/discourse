@@ -197,6 +197,7 @@ module DiscourseAi
 
         usage_counts = load_usage_counts(active_concepts.map(&:id))
         ordered_concepts = active_concepts.sort_by { |c| [-(usage_counts[c.id] || 0), c.id] }
+        ancestors_by_id = Hierarchy.ancestors_for(ordered_concepts.map(&:id))
         related_pairs =
           load_cluster_pair_signals(
             ordered_concepts,
@@ -207,6 +208,7 @@ module DiscourseAi
         payload = {
           concepts:
             ordered_concepts.map do |concept|
+              ancestors = ancestors_by_id[concept.id] || []
               {
                 id: concept.id,
                 name: concept.name,
@@ -214,6 +216,8 @@ module DiscourseAi
                 aliases: Array(concept.aliases),
                 status: concept.status,
                 parent_id: concept.parent_id,
+                depth: ancestors.size,
+                ancestor_path: ancestors.map { |a| a[:name] },
                 usage_count: usage_counts[concept.id] || 0,
               }
             end,
@@ -661,10 +665,25 @@ module DiscourseAi
 
         if plan[:reparents].present?
           reloaded = InferredConcept.where(id: by_id.keys).index_by(&:id)
+          reparent_usage = load_usage_counts(reloaded.keys)
           plan[:reparents].each do |entry|
             concept = reloaded[entry[:concept_id]]
             parent = reloaded[entry[:parent_concept_id]]
-            stats[:reparents_applied] += 1 if merger.reparent!(concept: concept, parent: parent)
+            next if concept.nil? || parent.nil?
+            if Hierarchy.usage_inversion?(
+                 concept_usage: reparent_usage[concept.id],
+                 parent_usage: reparent_usage[parent.id],
+               )
+              next
+            end
+
+            if merger.reparent!(
+                 concept: concept,
+                 parent: parent,
+                 max_depth: Hierarchy::MAX_AUTO_DEPTH,
+               )
+              stats[:reparents_applied] += 1
+            end
           end
         end
 
