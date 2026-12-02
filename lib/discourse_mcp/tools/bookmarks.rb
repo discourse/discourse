@@ -4,7 +4,13 @@ module DiscourseMcp
   module Tools
     class ListBookmarks
       REQUIRED_SCOPES = [Scopes::CONTENT_READ].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(bookmarks: OutputSchema::OBJECT_ARRAY)
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          limit: SchemaDefinition.integer(minimum: 1, maximum: 100),
+        )
+      OUTPUT_SCHEMA =
+        SchemaDefinition.object(bookmarks: SchemaDefinition.array(items: SchemaDefinition::OBJECT))
 
       def self.call(arguments:, request_context:)
         bookmarks = Bookmark.where(user_id: request_context.user_id)

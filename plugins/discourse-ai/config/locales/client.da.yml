@@ -213,6 +213,13 @@ da:
           deleted_stage: "Slettet"
           save: "Gem"
       ai_agent:
+        external:
+          replies: "Svar:"
+          read: "Læs:"
+          reply: "Svar:"
+          access: "Adgang"
+          title_model: "Model"
+          status: "Status"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -289,6 +296,8 @@ da:
           primary: "Primær"
           relevance: "Relevans"
         primary_badge: "Primær"
+        promote_to_tag:
+          tag_name: "Mærke navn"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"
@@ -412,7 +421,7 @@ da:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Opsummer"
+          panel_title: "Statistik"
       ai_search:
         related_replies:
           one: "%{count} svar"

@@ -7,8 +7,6 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
   let(:jpg) { plugin_file_from_fixtures("1x1.jpg") }
   let(:large_jpg) { plugin_file_from_fixtures("100x100.jpg") }
   let(:webp) { plugin_file_from_fixtures("1x1.webp") }
-  let(:avif) { plugin_file_from_fixtures("1x1.avif") }
-  let(:large_avif) { plugin_file_from_fixtures("100x100.avif") }
 
   before { enable_current_plugin }
 
@@ -122,22 +120,6 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
     expect(encoded.length).to eq(1)
     expect(encoded[0][:base64]).to be_present
     expect(encoded[0][:mime_type]).to eq("image/jpeg")
-  end
-
-  it "automatically converts avif to pngs" do
-    upload = UploadCreator.new(avif, "1x1.avif").create_for(Discourse.system_user.id)
-    encoded = described_class.encode(upload_ids: [upload.id], max_pixels: MAX_PIXELS)
-    expect(encoded.length).to eq(1)
-    expect(encoded[0][:base64]).to be_present
-    expect(encoded[0][:mime_type]).to eq("image/png")
-  end
-
-  it "resizes avif to the configured pixel area" do
-    upload = UploadCreator.new(large_avif, "100x100.avif").create_for(Discourse.system_user.id)
-
-    described_class.encode(upload_ids: [upload.id], max_pixels: 2_500)
-
-    expect(upload.optimized_images.find_by(width: 50, height: 50, extension: ".png")).to be_present
   end
 
   it "encodes uploads whose extension is not lowercase" do
@@ -262,14 +244,14 @@ RSpec.describe DiscourseAi::Completions::UploadEncoder do
 
   describe ".supported_image_upload?" do
     it "accepts every format the encoder can transcode" do
-      %w[jpg jpeg png gif webp avif].each do |extension|
+      %w[jpg jpeg png gif webp].each do |extension|
         upload = Fabricate.build(:upload, original_filename: "x.#{extension}", extension: extension)
         expect(described_class.supported_image_upload?(upload)).to eq(true), extension
       end
     end
 
     it "rejects formats the encoder cannot transcode" do
-      %w[jxl heic svg bmp pdf].each do |extension|
+      %w[jxl heic avif svg bmp pdf].each do |extension|
         upload = Fabricate.build(:upload, original_filename: "x.#{extension}", extension: extension)
         expect(described_class.supported_image_upload?(upload)).to eq(false), extension
       end

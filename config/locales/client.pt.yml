@@ -874,6 +874,8 @@ pt:
         delimiter: "ou"
         something_else_wrong: "Há algum problema com este %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicação Sinalizada"
           flagged_by: "Sinalizado por"
@@ -1817,7 +1819,6 @@ pt:
         never_used: "Nunca usado"
         not_allowed_error: "O processo de registo da senha expirou, foi cancelado ou não é permitido."
         already_added_error: "Já registou esta senha. Não precisa de a registar novamente."
-        confirm_button: "ou utilize uma senha"
       change_about:
         title: "Modificar Sobre Mim"
         error: "Ocorreu um erro ao modificar este valor."
@@ -2188,6 +2189,7 @@ pt:
         cannot_send_password_reset_email: "Não foi possível enviar o e-mail de redefinição da senha."
         instructions: "Por favor, confirme a sua identidade para completar esta ação."
         fine_print: "Pedimos que confirme a sua identidade, pois esta é uma ação potencialmente sensível. Após a autenticação, só será solicitado a autenticar-se novamente após algumas horas de inatividade."
+        confirm_code: "Confirmar"
       password:
         title: "Palavra-passe"
         too_short:
@@ -4108,6 +4110,8 @@ pt:
         left:
           one: "%{count} restante"
           other: "%{count} restantes"
+    flagging_profile:
+      action: "Sinalizar"
     flagging_topic:
       action: "Denunciar Tópico"
       notify_action: "Mensagem"

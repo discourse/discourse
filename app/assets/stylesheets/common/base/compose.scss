@@ -723,6 +723,12 @@ html.composer-open:not(.has-full-page-chat) {
   }
 }
 
+// ChromeOS's on-screen keyboard overlays the page (see DVirtualHeight)
+html.chromeos-device.keyboard-visible #reply-control.open {
+  bottom: var(--keyboard-offset, 0);
+  max-height: calc(var(--composer-vh, 1vh) * 100);
+}
+
 .md-table {
   overflow-y: auto;
   margin: 1em 0;

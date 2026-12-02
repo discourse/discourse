@@ -84,6 +84,7 @@ export default class ChatComposer extends Component {
   // chat addresses the whole channel with @all
   globalMentions = ["all"];
 
+  #registeredScroller = null;
   #addUploads;
   #richEditorLoading;
 
@@ -390,12 +391,19 @@ export default class ChatComposer extends Component {
 
   @action
   setup() {
-    this.composer.scroller = this.args.scroller;
+    this.#registeredScroller = this.args.scroller;
+    this.composer.scroller = this.#registeredScroller;
   }
 
   @action
   teardown() {
     this.composer.stopAwaitingEditor(this);
+
+    if (this.composer.scroller === this.#registeredScroller) {
+      this.composer.scroller = null;
+    }
+    this.#registeredScroller = null;
+
     this.pane.sending = false;
   }
 

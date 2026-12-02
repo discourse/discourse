@@ -87,6 +87,11 @@ class UploadCreator
       return @upload
     end
 
+    if @opts[:type] == "avatar" && !FileHelper.is_supported_image?("avatar.#{@image_info&.type}")
+      @upload.errors.add(:base, I18n.t("upload.unsupported_avatar_format"))
+      return @upload
+    end
+
     is_image = FileHelper.is_supported_image?(@filename)
     is_image ||= @image_info && FileHelper.is_supported_image?("test.#{@image_info.type}")
     is_image = false if @opts[:for_theme]
@@ -113,8 +118,6 @@ class UploadCreator
           clean_svg!
         elsif @image_info.type != :ico && (!Rails.env.test? || @opts[:force_optimize])
           case @image_info.type
-          when :heic, :heif
-            convert_heif!
           when :png
             convert_png_to_jpeg! if convert_png_to_jpeg?
           when :jpeg
@@ -351,40 +354,6 @@ class UploadCreator
 
   MIN_CONVERT_TO_JPEG_BYTES_SAVED = 75_000
   MIN_CONVERT_TO_JPEG_SAVING_RATIO = 0.70
-
-  def convert_heif!
-    jpeg_tempfile = Tempfile.new(%w[image .jpg])
-    from = @file.path
-    to = jpeg_tempfile.path
-    OptimizedImage.ensure_safe_paths!(from, to)
-
-    read = [@file.path]
-
-    if GlobalSetting.enable_vips_image_processing
-      DiscourseVips.heif_to_jpeg(
-        input_path: from,
-        output_path: to,
-        quality: SiteSetting.image_quality,
-        timeout: MAX_CONVERT_FORMAT_SECONDS,
-      )
-    else
-      ImageProcessing::OutputFile.write(to) do |temporary_path|
-        write = [temporary_path]
-        begin
-          execute_convert(from, temporary_path, {}, read:, write:)
-        rescue StandardError
-          # retry with debugging enabled
-          execute_convert(from, temporary_path, { debug: true }, read:, write:)
-        end
-      end
-    end
-
-    @file.respond_to?(:close!) ? @file.close! : @file.close
-    @file = jpeg_tempfile
-    extract_image_info!
-  ensure
-    jpeg_tempfile&.close! if jpeg_tempfile != @file
-  end
 
   MAX_CONVERT_FORMAT_SECONDS = 20
   def execute_convert(from, to, opts = {}, read: [], write: [])
@@ -727,7 +696,7 @@ class UploadCreator
         if is_animated != nil
           # FastImage will return nil if it cannot determine if animated
           is_animated
-        elsif %w[gif webp avif].include?(type)
+        elsif %w[gif webp].include?(type)
           # Only GIFs, WEBPs and a few other unsupported image types can be animated
           OptimizedImage.ensure_safe_paths!(@file.path)
 

@@ -7,7 +7,17 @@
 sv:
   js:
     discourse_math:
+      edit_math: "Redigera formel"
       edit_modal:
+        title: "Redigera formel"
+        label: "Uttryck"
         apply: "Tillämpa"
+      composer:
+        insert_math: "Infoga formel"
       insert_modal:
+        title_inline: "Infoga formel i löptext"
+        title_block: "Infoga blockformel"
+        label: "LaTeX"
+        placeholder: "E=mc^2"
         insert: "Infoga"
+        block_mode: "Blockläge (fristående formel)"

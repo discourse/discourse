@@ -169,7 +169,7 @@ module TopicGuardian
     return true if is_category_group_moderator?(topic.category) && can_see_topic?(topic)
     return true if can_delete_all_posts_and_topics?
 
-    is_my_own?(topic) && can_delete_own_topic?(topic)
+    is_my_own?(topic) && can_see_topic?(topic) && can_delete_own_topic?(topic)
   end
 
   def can_permanently_delete_topic?(topic)

@@ -234,6 +234,12 @@ ug:
           summary_stage: "خۇلاسە"
           save: "ساقلا"
       ai_agent:
+        external:
+          replies: "جاۋاب:"
+          read: "ئوقۇلدى:"
+          reply: "جاۋاب:"
+          access: "زىيارەت"
+          status: "ھالەت"
         name: "ئىسمى"
         edit: "تەھرىر"
         export: "چىقار"
@@ -312,6 +318,8 @@ ug:
           primary: "ئاساسىي"
           relevance: "مۇناسىۋىتى"
         primary_badge: "ئاساسىي"
+        promote_to_tag:
+          tag_name: "بەلگە ئىسمى"
       decision_models:
         no_preset: "يوق"
         display_name: "ئىسمى"
@@ -437,9 +445,8 @@ ug:
             total_count: "جەمئىي"
       summarization:
         chat:
-          title: "ئۇچۇرنى خۇلاسىلە"
-          description: "تۆۋەندىكى تاللانما تاللانسا لازىملىق ۋاقىت دائىرىسىدە يوللانغان سۆھبەتنى خۇلاسىلەيدۇ."
-          summarize: "خۇلاسە"
+          title: "سۈنئىي ئەقىلدە خۇلاسىلانغان"
+          panel_title: "خۇلاسە"
           since:
             one: "ئاخىرقى %{count} سائەت"
             other: "ئاخىرقى %{count} سائەت"

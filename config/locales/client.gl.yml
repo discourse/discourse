@@ -540,6 +540,8 @@ gl:
       context_question:
         delimiter: "ou"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicación sinalada"
           flagged_by: "Sinalado por"
@@ -1515,6 +1517,8 @@ gl:
             <p>Enviaráselle un convite a cada enderezo de correo que conteña o ficheiro CSV que suba e poderá xestionalo máis adiante.</p>
           success: "O ficheiro cargouse correctamente. Notificaráselle por mensaxe cando o proceso quede completado."
           error: "O ficheiro ten que ter formato CSV."
+      confirm_access:
+        confirm_code: "Confirmar"
       password:
         title: "Contrasinal"
         common: "Ese contrasinal é demasiado habitual."
@@ -2982,6 +2986,8 @@ gl:
         left:
           one: "Queda %{count}"
           other: "Quedan %{count}"
+    flagging_profile:
+      action: "Sinalar"
     flagging_topic:
       action: "Sinalar o tema"
       notify_action: "Mensaxe"

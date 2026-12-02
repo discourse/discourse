@@ -24,6 +24,7 @@ const SAFE_PEER_TIMING = {
   restartDisconnectedDelayMs: 60_000,
   maxRestartDelayMs: 60_000,
   connectionTimeoutMs: 60_000,
+  connectingTimeoutMs: 60_000,
 };
 
 class LiveRoomsStub extends Service {

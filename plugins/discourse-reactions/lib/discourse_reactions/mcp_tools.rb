@@ -4,10 +4,15 @@ module DiscourseReactions
   module McpTools
     class SetReaction
       REQUIRED_SCOPES = %w[discourse-reactions:write].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          post_id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
+          reaction: DiscourseMcp::SchemaDefinition.string(min_length: 1, max_length: 100),
+        )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          post_id: DiscourseMcp::OutputSchema::INTEGER,
-          reaction: DiscourseMcp::OutputSchema::STRING,
+        DiscourseMcp::SchemaDefinition.object(
+          post_id: DiscourseMcp::SchemaDefinition.integer,
+          reaction: DiscourseMcp::SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)

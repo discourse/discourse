@@ -961,6 +961,8 @@ hu:
         approve_post: "Jóváhagyod ezt a bejegyzést?"
         approve_topic: "Jóváhagyod ezt a témát?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Megjelölt bejegyzés"
           flagged_by: "Megjelölte"
@@ -1965,7 +1967,6 @@ hu:
         never_used: "Sosem volt használva"
         not_allowed_error: "A jelkulcs regisztrációs folyamata lejárt, megszakadt vagy nem engedélyezett."
         already_added_error: "Már regisztrálta ezt a jelkulcsot. Nem kell újból regisztrálnia."
-        confirm_button: "vagy jelkulcs használata"
       change_about:
         title: "Névjegy módosítása"
         error: "Hiba történt az érték módosításakor."
@@ -2339,6 +2340,7 @@ hu:
         cannot_send_password_reset_email: "Nem sikerült elküldeni a jelszó-visszaállítási e-mailt."
         instructions: "Erősítse meg személyazonosságát a művelet befejezéséhez."
         fine_print: "Arra kérjük, hogy erősítse meg személyazonosságát, mivel ez egy potenciálisan érzékeny művelet. A hitelesítést követően csak néhány óra inaktivitás után kérhetjük az újbóli hitelesítést."
+        confirm_code: "Megerősítés"
       password:
         title: "Jelszó"
         too_short:
@@ -4673,6 +4675,8 @@ hu:
         left:
           one: "%{count} van hátra"
           other: "%{count} van hátra"
+    flagging_profile:
+      action: "Jelölés"
     flagging_topic:
       title: "Köszönjük, hogy megőrizte közösségünket!"
       action: "Téma jelölése"
