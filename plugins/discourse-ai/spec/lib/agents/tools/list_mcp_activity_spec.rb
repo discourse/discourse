@@ -106,7 +106,49 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
 
     expect(result[:activity].map { it[:tool] }).to eq(["discourse_create_category"])
     expect(result[:tool_calls]).to eq(1)
-    expect(result[:rate_limited_requests]).to eq(described_class::MAX_ACTIVITY + 5)
+    expect(result[:rate_limit_events]).to eq(described_class::MAX_ACTIVITY + 5)
+  end
+
+  it "tells apps with the same name apart" do
+    same_name =
+      McpOauthClient.create!(
+        client_id: "another-claude",
+        name: "Claude",
+        registration_type: "pre_registered",
+        trust_state: "approved",
+        redirect_uris: ["http://127.0.0.1/callback"],
+      )
+    log_tool_call("discourse_create_category", occurred_at: 2.hours.ago)
+    McpAuditLog.create!(
+      occurred_at: 1.hour.ago,
+      user_id: admin.id,
+      mcp_oauth_client_id: same_name.id,
+      method: "tools/call",
+      tool: "discourse_create_topic",
+      outcome: "success",
+    )
+
+    expect(tool_for.invoke[:activity].map { it.slice(:app_id, :app) }).to eq(
+      [{ app_id: same_name.id, app: "Claude" }, { app_id: client.id, app: "Claude" }],
+    )
+  end
+
+  it "looks back a rolling number of days" do
+    freeze_time(Time.zone.parse("2026-12-02 00:05"))
+    log_tool_call("discourse_create_category", occurred_at: 10.minutes.ago)
+    log_tool_call("discourse_create_topic", occurred_at: 25.hours.ago)
+
+    result = tool_for({ days: 1 }).invoke
+
+    expect(result[:since]).to eq_time(1.day.ago)
+    expect(result[:activity].map { it[:tool] }).to eq(["discourse_create_category"])
+  end
+
+  it "flags a window that goes back further than the site keeps activity" do
+    SiteSetting.mcp_audit_log_retention_days = 7
+
+    expect(tool_for.invoke).to include(history_retained_days: 7, window_exceeds_history: true)
+    expect(tool_for({ days: 7 }).invoke).to include(window_exceeds_history: false)
   end
 
   it "reports whether each connection can still connect" do

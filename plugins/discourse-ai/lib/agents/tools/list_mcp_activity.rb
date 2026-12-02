@@ -21,11 +21,11 @@ module DiscourseAi
           {
             name: name,
             description:
-              "List the AI agents and apps connected to this site's MCP server and the tools they called recently, newest first. Read-only. Use it to answer what an external AI agent did on this site.",
+              "List the AI agents and apps connected to this site's MCP server and the tools they called recently, newest first. Read-only. Use it to answer what an external AI agent did on this site. `app_id` identifies an app; its name is only a label and may be shared. `rate_limit_events` counts each app and user at most once a minute, not every rejected request. Older activity than `history_retained_days` has been deleted.",
             parameters: [
               {
                 name: "days",
-                description: "How many days of activity to include (1-#{MAX_DAYS}).",
+                description: "How many days back from now to include (1-#{MAX_DAYS}).",
                 type: "integer",
               },
             ],
@@ -47,12 +47,15 @@ module DiscourseAi
           {
             mcp_server_enabled: SiteSetting.mcp_server_enabled,
             days: days,
+            since: since,
+            history_retained_days: SiteSetting.mcp_audit_log_retention_days,
+            window_exceeds_history: days > SiteSetting.mcp_audit_log_retention_days,
             url: "#{Discourse.base_url}/admin/config/mcp/activity",
             **connections,
             tool_calls: tool_calls.sum(:occurrences),
             failed_tool_calls: tool_calls.where(outcome: "error").sum(:occurrences),
-            rate_limited_requests:
-              McpAuditLog.where(occurred_at: range, outcome: "rate_limited").sum(:occurrences),
+            # one row per user, client and minute, however many requests were rejected
+            rate_limit_events: McpAuditLog.where(occurred_at: range, outcome: "rate_limited").count,
             activity: recent.map { |entry| serialize_tool_call(entry) },
             has_more_activity: has_more_activity,
           }
@@ -69,8 +72,12 @@ module DiscourseAi
           requested.positive? ? [requested, MAX_DAYS].min : DEFAULT_DAYS
         end
 
+        def since
+          @since ||= days.days.ago
+        end
+
         def range
-          (days - 1).days.ago.beginning_of_day..::Time.zone.now
+          since..
         end
 
         # Rate-limited requests are counted separately so that a client retrying
@@ -84,6 +91,7 @@ module DiscourseAi
         def serialize_tool_call(entry)
           {
             occurred_at: entry.occurred_at,
+            app_id: entry.mcp_oauth_client_id,
             app: app_name(entry.client),
             username: entry.user&.username,
             tool: DiscourseMcp.registry.find(:tool, entry.tool) ? entry.tool : UNKNOWN_TOOL,
@@ -109,6 +117,7 @@ module DiscourseAi
             connections:
               listed.map do |authorization|
                 {
+                  app_id: authorization.mcp_oauth_client_id,
                   app: app_name(authorization.client),
                   username: authorization.user.username,
                   connected_at: authorization.consented_at,
