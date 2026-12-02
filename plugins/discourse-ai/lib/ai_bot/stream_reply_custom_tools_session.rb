@@ -276,6 +276,12 @@ module DiscourseAi
         @agent = route.agent_record
         @llm_model = route.model
         @reply_user = route.speaker
+        # Same rule the controller applies to a new topic_id request: once the agent's bot is no
+        # longer in the PM, the token must die before any round is accepted. A removed user is
+        # handled later by resume_history_error, which keeps submitted results as evidence.
+        if !@topic.private_message? || !@topic.topic_allowed_users.exists?(user_id: @reply_user.id)
+          raise_invalid_resume_token!
+        end
         @source_post_number = payload["source_post_number"]
         @temperature = payload["temperature"]
         @top_p = payload["top_p"]
