@@ -274,13 +274,13 @@ RSpec.describe Jobs::MaintainBrowserPageviewRollups do
           Fabricate(
             :browser_pageview_event_with_unnormalized_referrer,
             referrer: "https://www.reddit.com/",
-            created_at: (BrowserPageviewEvent::RETENTION_PERIOD + 1.day).ago,
+            created_at: BrowserPageviewEvent.retention_cutoff - 1.day,
           )
         near_cutoff =
           Fabricate(
             :browser_pageview_event_with_unnormalized_referrer,
             referrer: "https://www.reddit.com/",
-            created_at: BrowserPageviewEvent::RETENTION_PERIOD.ago,
+            created_at: BrowserPageviewEvent.retention_cutoff,
           )
         recent =
           Fabricate(
@@ -305,7 +305,7 @@ RSpec.describe Jobs::MaintainBrowserPageviewRollups do
           Fabricate(
             :browser_pageview_event_with_unnormalized_referrer,
             referrer: "https://www.reddit.com/",
-            created_at: (BrowserPageviewEvent::RETENTION_PERIOD + 1.day).ago,
+            created_at: BrowserPageviewEvent.retention_cutoff - 1.day,
           )
 
         job.execute({})

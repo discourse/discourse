@@ -2263,6 +2263,7 @@ en:
     unavailable: "A random username could not be generated. Check the random username word lists in your site settings."
 
   site_settings:
+    browser_pageview_retention_months: "Number of months to keep individual browser pageviews and their session engagement data when cleanup is enabled."
     dsa_reporting_enabled: "Enable EU Digital Services Act (DSA) reporting and moderation tools. Requires {{setting:dsa_community_rules}}."
     dsa_notice_group: "Group receiving illegal content reports and reporter contact details. Defaults to admins."
     dsa_moderation_appeal_email: "Email address shown in moderation emails and system messages when DSA reporting is enabled. Leave blank to omit appeal instructions from those messages."

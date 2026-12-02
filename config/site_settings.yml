@@ -622,6 +622,10 @@ basic:
     default: false
     hidden: true
     client: true
+  browser_pageview_retention_months:
+    default: 3
+    min: 1
+    hidden: true
   clean_up_browser_pageview_events:
     default: true
     hidden: true
