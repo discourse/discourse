@@ -674,9 +674,9 @@ export default class FullPageSearchController extends Controller {
       this.set("loading", true);
     }
 
-    const sortOrder = this.sortOrder;
-    if (sortOrder && this.sortOrders[sortOrder].term) {
-      args.q += " " + this.sortOrders[sortOrder].term;
+    const sortTerm = this.sortOrders?.[this.sortOrder]?.term;
+    if (sortTerm) {
+      args.q = args.q?.trim() ? `${args.q} ${sortTerm}` : sortTerm;
     }
 
     this.set("q", args.q);
@@ -732,7 +732,8 @@ export default class FullPageSearchController extends Controller {
         break;
       default:
         if (this.currentUser) {
-          updateRecentSearches(this.currentUser, searchTerm);
+          // Record args.q (directives included) to match what SearchLog logs server-side.
+          updateRecentSearches(this.currentUser, args.q);
         }
         const sessionId = document.querySelector(
           "meta[name=discourse-track-view-session-id]"
