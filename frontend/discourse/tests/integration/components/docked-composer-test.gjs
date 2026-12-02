@@ -1,17 +1,21 @@
 import { getOwner } from "@ember/owner";
 import {
+  blur,
   clearRender,
   click,
   fillIn,
   find,
+  focus,
   render,
   settled,
   triggerKeyEvent,
   waitFor,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DockedComposer from "discourse/components/docked-composer";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
+import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
@@ -530,6 +534,37 @@ module("Integration | Component | DockedComposer", function (hooks) {
       metaKey: true,
     });
     assert.true(submitted, "Meta+Enter still submits from a list");
+  });
+
+  test("only uploads a pasted file while the editor itself has focus", async function (assert) {
+    // the method is bound through an accessor
+    const addFiles = sinon.fake();
+    sinon.stub(UppyUpload.prototype, "addFiles").get(() => addFiles);
+    const paste = () => {
+      const event = new Event("paste", { bubbles: true });
+      event.clipboardData = {
+        types: ["Files"],
+        files: [new File(["x"], "a.png", { type: "image/png" })],
+        getData: () => "",
+      };
+      find(".d-editor-input").dispatchEvent(event);
+    };
+
+    await render(
+      <template><DockedComposer @composerEvents={{false}} /></template>
+    );
+
+    await focus(".d-editor-input");
+    paste();
+    assert.strictEqual(addFiles.callCount, 1, "uploads from the editor");
+
+    await blur(".d-editor-input");
+    paste();
+    assert.strictEqual(
+      addFiles.callCount,
+      1,
+      "ignores a paste from a field inside it"
+    );
   });
 
   test("auto resize does not render the manual resize handle", async function (assert) {
