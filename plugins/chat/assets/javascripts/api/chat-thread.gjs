@@ -15,6 +15,7 @@ export default class LazyChatThread extends Component {
       <:content as |module|>
         <module.default
           @channel={{@channel}}
+          @initialDraft={{@initialDraft}}
           @targetMessageId={{@targetMessageId}}
           @thread={{@thread}}
         />
