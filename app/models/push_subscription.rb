@@ -9,13 +9,12 @@ class PushSubscription < ActiveRecord::Base
   # Bulk token deletions skip callbacks and can leave orphaned subscriptions.
   scope :with_unexpired_login, -> { where(user_auth_token_id: UserAuthToken.unexpired.select(:id)) }
 
-  # repeats the partial index predicate, otherwise the planner can't use the index
+  # jsonb rejects \u0000, which legacy rows can still hold
   scope :with_endpoint,
         ->(endpoint) do
           where(
-            "strpos(data, '\\u0000') = 0 AND data::jsonb ->> 'endpoint' = ? AND octet_length(data::jsonb ->> 'endpoint') <= ?",
+            "CASE WHEN strpos(data, '\\u0000') = 0 THEN data::jsonb ->> 'endpoint' END = ?",
             endpoint,
-            MAX_ENDPOINT_BYTES,
           )
         end
 
@@ -45,7 +44,6 @@ end
 #
 # Indexes
 #
-#  index_push_subscriptions_on_endpoint            ((((data)::jsonb ->> 'endpoint'::text))) WHERE ((strpos((data)::text, '\u0000'::text) = 0) AND (octet_length(((data)::jsonb ->> 'endpoint'::text)) <= 2048))
 #  index_push_subscriptions_on_user_auth_token_id  (user_auth_token_id) WHERE (user_auth_token_id IS NOT NULL)
 #  index_push_subscriptions_on_user_id             (user_id)
 #
