@@ -471,11 +471,16 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     await click(".d-modal__footer .btn-primary");
     await click(".modal-close");
 
+    // the server records the invite wherever it was created and announces it
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "invite_collaborators",
+    });
+
     step.isChecked();
     assert.deepEqual(
       loggedEvents,
-      [{ event: "step_completed", step: "invite_collaborators" }],
-      "logs a step_completed staff action once"
+      [],
+      "leaves recording the step to the server"
     );
   });
 
@@ -732,6 +737,10 @@ acceptance("Admin - Onboarding Banner - admin invites", function (needs) {
     await click(".create-invite-with-roles-modal .save-invite");
     await click(".modal-close");
 
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "invite_collaborators",
+    });
+
     step.isChecked();
   });
 });
@@ -871,13 +880,14 @@ acceptance("Admin - Onboarding Banner - AI agent tab", function (needs) {
       );
   });
 
-  test("can hide the tab", async function (assert) {
+  test("can't be hidden, so the admin can always come back to it", async function (assert) {
     await visit("/");
     await click(agentTab());
-    await click(".admin-onboarding-agent__hide");
 
-    assert.dom(".admin-onboarding-banner [role='tablist']").doesNotExist();
-    assert.dom(".onboarding-step").exists({ count: 3 });
+    assert.dom(".admin-onboarding-agent__hide").doesNotExist();
+    assert
+      .dom(".admin-onboarding-agent__restart-note")
+      .exists("warns that the agent may need a restart to see the site");
   });
 
   test("shows the moment an agent connects", async function (assert) {
