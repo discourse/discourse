@@ -708,6 +708,8 @@ sq:
         delimiter: "ose"
         something_else_wrong: "A ka diçka të gabuar me këtë %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profili"
         reviewable_flagged_post:
           title: "Postim i shënuar"
           flagged_by: "E shënuar nga"
@@ -1593,7 +1595,6 @@ sq:
         never_used: "Nuk është përdorur kurrë"
         not_allowed_error: "Procesi i regjistrimit të fjalëkalimit ose ka mbaruar, është anuluar ose nuk lejohet."
         already_added_error: "Ju e keni regjistruar tashmë këtë çelëskalim. Nuk duhet ta regjistroni përsëri."
-        confirm_button: "ose përdorni një çelëskalim"
       change_about:
         title: "Ndrysho Rreth meje"
         error: "Pati një gabim gjatë ndryshimit të kësaj të dhëne."
@@ -1952,6 +1953,7 @@ sq:
         cannot_send_password_reset_email: "Email për rivendosjen e fjalëkalimit nuk mund të dërgohej."
         instructions: "Ju lutemi konfirmoni identitetin tuaj për të përfunduar këtë veprim."
         fine_print: "Ne po ju kërkojmë të konfirmoni identitetin tuaj sepse ky është një veprim potencialisht i ndjeshëm. Pasi të vërtetoheni, do t'ju kërkohet të ri-autentikoni përsëri pas disa orësh pasiviteti."
+        confirm_code: "Konfirmoni"
       password:
         title: "Fjalëkalimi"
         too_short:
@@ -3635,6 +3637,8 @@ sq:
         left:
           one: "edhe %{count} gërmë"
           other: "edhe %{count} gërma"
+    flagging_profile:
+      action: "Sinjalizoni"
     flagging_topic:
       action: "Raporto Temën"
       notify_action: "Message"

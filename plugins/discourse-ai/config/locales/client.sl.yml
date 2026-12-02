@@ -199,6 +199,12 @@ sl:
           deleted_stage: "Izbrisano"
           save: "Shrani"
       ai_agent:
+        external:
+          replies: "Odgovori:"
+          read: "Prebrano:"
+          reply: "Odgovori:"
+          access: "Dostopnost"
+          status: "Status"
         name: "Ime"
         edit: "Uredi"
         export: "Izvozi"
@@ -372,6 +378,10 @@ sl:
             category: "Kategorija"
           table:
             total_count: "Skupaj"
+      summarization:
+        chat:
+          title: "Povzemi z AI"
+          panel_title: "Povzetek"
       ai_search:
         related_replies:
           one: "%{count} odgovor"

@@ -276,6 +276,52 @@ RSpec.describe Admin::SiteSettingsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      it "rejects content translation languages outside the allowed interface languages" do
+        SiteSetting.allowed_user_locales = "fr"
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "ja",
+            }
+
+        expect(response.status).to eq(422)
+        expect(SiteSetting.content_localization_supported_locales).to eq("")
+        expect(response.parsed_body["errors"].first).to include("ja", "allowed_user_locales")
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "en|fr",
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.content_localization_supported_locales).to eq("en|fr")
+      end
+
+      it "keeps translation targets allowed until they are removed" do
+        SiteSetting.allowed_user_locales = "fr|ja"
+        SiteSetting.content_localization_supported_locales = "ja"
+
+        put "/admin/site_settings/allowed_user_locales.json", params: { allowed_user_locales: "fr" }
+
+        expect(response.status).to eq(422)
+        expect(SiteSetting.allowed_user_locales).to eq("fr|ja")
+        expect(SiteSetting.content_localization_supported_locales).to eq("ja")
+        expect(response.parsed_body["errors"].first).to include(
+          "ja",
+          "content_localization_supported_locales",
+        )
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "",
+            }
+        expect(response.status).to eq(204)
+
+        put "/admin/site_settings/allowed_user_locales.json", params: { allowed_user_locales: "" }
+        expect(response.status).to eq(204)
+        expect(SiteSetting.allowed_user_locales).to eq("")
+      end
+
       it "sets the value when the param is present" do
         put "/admin/site_settings/title.json", params: { title: "hello" }
         expect(response.status).to eq(204)

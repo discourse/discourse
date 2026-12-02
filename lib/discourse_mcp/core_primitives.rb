@@ -132,6 +132,7 @@ module DiscourseMcp
         implementation: Tools::GetSetupGuide,
         annotations: READ_ONLY,
         risk: :read,
+        default_enabled: true,
       )
     end
 

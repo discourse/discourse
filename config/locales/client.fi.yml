@@ -873,6 +873,8 @@ fi:
         delimiter: "tai"
         something_else_wrong: "Onko tämä %{reviewable_type} jollakin tavalla viallinen?"
       types:
+        reviewable_flagged_profile:
+          noun: "profiili"
         reviewable_flagged_post:
           title: "Liputettu viesti"
           flagged_by: "Liputtaja"
@@ -1821,7 +1823,6 @@ fi:
         never_used: "Käyttämätön"
         not_allowed_error: "Suojausavaimen rekisteröintiprosessi aikakatkaistiin, peruttiin tai sitä ei sallita."
         already_added_error: "Olet jo rekisteröinyt tämän suojausavaimen. Sitä ei tarvitse rekisteröidä uudelleen."
-        confirm_button: "tai käytä suojausavainta"
       change_about:
         title: "Muokkaa kuvaustasi"
         error: "Arvon muuttamisessa tapahtui virhe."
@@ -2192,6 +2193,7 @@ fi:
         cannot_send_password_reset_email: "Salasanan palautusviestiä ei voitu lähettää."
         instructions: "Vahvista henkilöllisyytesi suorittaaksesi tämän toimenpiteen loppuun."
         fine_print: "Pyydämme sinua todentamaan henkilöllisyytesi, koska tämä voi olla arkaluonteinen toimenpide. Kun olet tunnistautunut, todennusta pyydetään uudelleen vain muutaman tunnin käyttämättömyyden kuluttua."
+        confirm_code: "Vahvista"
       password:
         title: "Salasana"
         too_short:
@@ -4345,6 +4347,8 @@ fi:
         left:
           one: "%{count} jäljellä"
           other: "%{count} jäljellä"
+    flagging_profile:
+      action: "Liputa"
     flagging_topic:
       title: "Kiitos avustasi yhteisön hyväksi!"
       action: "Liputa ketju"

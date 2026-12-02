@@ -1053,6 +1053,8 @@ de:
         approve_post: "Diesen Beitrag genehmigen?"
         approve_topic: "Dieses Thema genehmigen?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Gemeldeter Beitrag"
           flagged_by: "Gemeldet von"
@@ -2084,7 +2086,6 @@ de:
         never_used: "Nie verwendet"
         not_allowed_error: "Bei der Registrierung des Passkeys wurde entweder das Zeitlimit überschritten, der Vorgang wurde abgebrochen oder er ist nicht zulässig."
         already_added_error: "Du hast diesen Passkey bereits registriert. Du musst ihn nicht erneut registrieren."
-        confirm_button: "oder einen Passkey verwenden"
       change_about:
         title: "„Über mich“ ändern"
         error: "Beim Ändern dieses Wertes ist ein Fehler aufgetreten."
@@ -2474,12 +2475,17 @@ de:
         title: "Zugriff bestätigen"
         incorrect_password: "Das eingegebene Passwort ist falsch."
         incorrect_passkey: "Der Passkey ist falsch."
+        incorrect_code: "Dieser Code ist falsch oder abgelaufen. Fordere einen neuen Code an und versuche es erneut."
         logged_in_as: "Du bist angemeldet als: "
         forgot_password: "Passwort vergessen?"
         password_reset_email_sent: "E-Mail zum Zurücksetzen des Passworts gesendet."
         cannot_send_password_reset_email: "E-Mail zum Zurücksetzen des Passworts konnte nicht gesendet werden."
         instructions: "Bitte bestätige deine Identität, um diese Aktion abzuschließen."
         fine_print: "Wir bitten dich, deine Identität zu bestätigen, da dies eine potenziell sensible Aktion ist. Wenn du dich einmal authentifiziert hast, wirst du erst nach ein paar Stunden Inaktivität wieder aufgefordert, dich erneut zu authentifizieren."
+        confirm_code: "Bestätigen"
+        resend_code: "Code erneut senden"
+        resend_code_countdown: "Code erneut senden (%{count} Sek.)"
+        code_resent: "Wir haben einen neuen Code gesendet."
       password:
         title: "Passwort"
         too_short:
@@ -2839,7 +2845,6 @@ de:
       use_password_instead: "Stattdessen mit Passwort anmelden"
       email_me_code: "Einmaligen Anmeldecode per E-Mail senden"
       signup_title: "Erstelle dein Konto"
-      signup_instructions: "Gib deine E-Mail-Adresse ein, um dieser Community beizutreten. Wir schicken dir einen Bestätigungscode, und dann kann es losgehen!"
       user_fields_title: "Fast geschafft"
       user_fields_instructions: "Nur noch ein paar Details, um die Einrichtung deines Kontos abzuschließen."
       account_ready_continue: "Weiter"
@@ -5209,6 +5214,8 @@ de:
         left:
           one: "%{count} übrig"
           other: "%{count} übrig"
+    flagging_profile:
+      action: "Melden"
     flagging_topic:
       title: "Danke für deine Mithilfe!"
       action: "Thema melden"

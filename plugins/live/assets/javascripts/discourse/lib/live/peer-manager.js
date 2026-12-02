@@ -31,6 +31,7 @@ const DEFAULT_TIMING = {
   // over a real connect avoids tearing down a peer that is merely still
   // connecting.
   connectionTimeoutMs: 8000,
+  connectingTimeoutMs: 20000,
 };
 
 let timing = DEFAULT_TIMING;
@@ -454,12 +455,18 @@ export default class PeerManager {
     }
 
     pc.ontrack = (event) => {
-      this.#onTrack(roomId, remoteUserId, event.track, event.streams);
+      this.#onTrack(
+        roomId,
+        remoteUserId,
+        event.track,
+        event.streams,
+        event.receiver
+      );
     };
 
     pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        const candidatePayload =
+      if (event.candidate && event.candidate.candidate !== "") {
+        const raw =
           typeof event.candidate.toJSON === "function"
             ? event.candidate.toJSON()
             : {
@@ -468,6 +475,18 @@ export default class PeerManager {
                 sdpMLineIndex: event.candidate.sdpMLineIndex,
                 usernameFragment: event.candidate.usernameFragment,
               };
+
+        const candidatePayload = {};
+        for (const field of [
+          "candidate",
+          "sdpMid",
+          "sdpMLineIndex",
+          "usernameFragment",
+        ]) {
+          if (raw[field] !== null && raw[field] !== undefined) {
+            candidatePayload[field] = raw[field];
+          }
+        }
 
         this.#sendSignal(roomId, remoteUserId, {
           type: "candidate",
@@ -537,7 +556,12 @@ export default class PeerManager {
       liveLog.info(
         `[live] iceConnectionState ${pc.iceConnectionState} for peer`
       );
-      if (pc.iceConnectionState === "failed") {
+      if (
+        pc.iceConnectionState === "connected" ||
+        pc.iceConnectionState === "completed"
+      ) {
+        this.#clearPeerRestart(roomId, remoteUserId);
+      } else if (pc.iceConnectionState === "failed") {
         this.#schedulePeerRestart(roomId, remoteUserId, { immediate: true });
       } else if (pc.iceConnectionState === "disconnected") {
         this.#schedulePeerRestart(roomId, remoteUserId);
@@ -556,6 +580,7 @@ export default class PeerManager {
       resetRestartAttempts = true,
       closeConnection = true,
       keepPendingCandidates = false,
+      keepCandidatesForUfrag = null,
     } = {}
   ) {
     const peers = this.#peerConnections.get(roomId);
@@ -588,7 +613,19 @@ export default class PeerManager {
     }
     this.#clearConnectionTimeout(roomId, remoteUserId);
     if (!keepPendingCandidates) {
-      this.#clearPendingCandidates(roomId, remoteUserId);
+      if (keepCandidatesForUfrag) {
+        const key = PeerManager.peerKey(roomId, remoteUserId);
+        const filtered = (this.#pendingCandidates.get(key) || []).filter(
+          (candidate) => candidate?.usernameFragment === keepCandidatesForUfrag
+        );
+        if (filtered.length > 0) {
+          this.#pendingCandidates.set(key, filtered);
+        } else {
+          this.#pendingCandidates.delete(key);
+        }
+      } else {
+        this.#clearPendingCandidates(roomId, remoteUserId);
+      }
     }
     this.#clearSignalQueue(roomId, remoteUserId);
     this.#onPeerDestroyed(roomId, remoteUserId);
@@ -676,6 +713,10 @@ export default class PeerManager {
 
   clearPeerRestart(roomId, remoteUserId) {
     this.#clearPeerRestart(roomId, remoteUserId);
+  }
+
+  scheduleRestart(roomId, remoteUserId, options = {}) {
+    this.#schedulePeerRestart(roomId, remoteUserId, options);
   }
 
   queuePendingCandidate(roomId, remoteUserId, candidate) {
@@ -767,23 +808,50 @@ export default class PeerManager {
       return;
     }
 
+    const isCurrentPeer = () =>
+      !this.#destroyed &&
+      this.#peerConnections.get(roomId)?.get(remoteUserId) === pc;
+
     const timer = setTimeout(() => {
       this.#connectionTimeouts.delete(key);
 
-      // Only rescue a peer that never started ICE (still "new" — e.g. a
-      // relay-only transport whose relay allocation produced no candidate).
-      // A peer in "connecting"/"checking" is mid-negotiation and may simply
-      // need more time (relay-to-relay checks can take >10s); restarting it
-      // here throws away progress and re-floods signaling, which can trip
-      // rate limits and turn a slow connect into an endless restart storm.
-      // ICE's own failure detection (oniceconnectionstatechange -> "failed")
-      // and the disconnected/failed handlers restart those if checks truly
-      // fail, so they are covered without an app-level teardown.
+      if (!isCurrentPeer()) {
+        return;
+      }
+
       if (pc.connectionState === "new") {
         liveLog.warn(
           `[live] connection stuck in "new" (${timing.connectionTimeoutMs}ms) for peer; restarting`
         );
         this.#schedulePeerRestart(roomId, remoteUserId, { immediate: true });
+      } else if (pc.connectionState === "connecting") {
+        // Relay-to-relay checks can outlast connectionTimeoutMs, so allow up
+        // to connectingTimeoutMs before restarting a wedged "connecting" peer.
+        const remainingMs = Math.max(
+          0,
+          timing.connectingTimeoutMs - timing.connectionTimeoutMs
+        );
+        const connectingTimer = setTimeout(() => {
+          this.#connectionTimeouts.delete(key);
+
+          if (!isCurrentPeer()) {
+            return;
+          }
+
+          if (
+            pc.connectionState !== "connected" &&
+            pc.connectionState !== "closed"
+          ) {
+            liveLog.warn(
+              `[live] connection stuck in "${pc.connectionState}" (${timing.connectingTimeoutMs}ms) for peer; restarting`
+            );
+            this.#schedulePeerRestart(roomId, remoteUserId, {
+              immediate: true,
+            });
+          }
+        }, remainingMs);
+
+        this.#connectionTimeouts.set(key, connectingTimer);
       }
     }, timing.connectionTimeoutMs);
 
