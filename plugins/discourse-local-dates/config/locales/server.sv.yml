@@ -9,3 +9,5 @@ sv:
     discourse_local_dates_enabled: "Aktivera insticksmodulen 'discourse-local-dates'. Då kan användare använda '[date]' i inlägg så att datum visas i läsarnas lokala tidszon"
     discourse_local_dates_default_formats: "Datumformat som används ofta, se: <a target='_blank' rel='noopener' href='https://momentjs.com/docs/#/parsing/string-format/'>strängformatet momentjs</a>"
     discourse_local_dates_default_timezones: "Standardlista för tidszoner, måste vara en giltig <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/List_of_tz_database_time_zones'>TZ</a>"
+    discourse_local_dates_email_format: "Format för datum i e-postmeddelanden, till exempel 'LLLL', 'llll' eller 'YYYY-MM-DDTHH:mm:ss[Z]'. Se: <a target='_blank' rel='noopener' href='https://momentjs.com/docs/#/parsing/string-format/'>strängformatet Moment.js</a>"
+    discourse_local_dates_email_timezone: "Tidszonen som används för att visa datum i e-postmeddelanden måste finnas i <a target='_blank' rel='noopener' href='https://en.wikipedia.org/wiki/List_of_tz_database_time_zones'>tidszonsdatabasen</a>"

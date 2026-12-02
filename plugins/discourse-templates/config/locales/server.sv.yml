@@ -10,5 +10,14 @@ sv:
     discourse_templates_categories: "Kategorier för att hämta mallarna från"
     discourse_templates_enable_private_templates: "Möjliggör användning av privata mallar"
     discourse_templates_groups_allowed_private_templates: "Grupper som tillåts använda privata mallar. Personal är alltid tillåtna."
+    discourse_templates_private_templates_tags: "Taggar som markerar att ett privat meddelande är en privat mall"
   default_category_template:
     name: Mallar
+    description: |
+      Den här kategorin används för att lagra mallar.
+
+      Med mallar kan användarna spara innehåll som de använder ofta.
+
+      Varje ämne i kategorin motsvarar en mall. **Det första inlägget** i varje ämne används som mallens förlaga.
+
+      Alla användare som har åtkomst till kategorin får använda mallarna.

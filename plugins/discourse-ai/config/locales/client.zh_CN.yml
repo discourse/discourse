@@ -61,6 +61,7 @@ zh_CN:
             coverage: "分析了 %{count} 个问题中的 %{total} 个问题"
           questions: "问的问题"
           askers: "用户提问"
+          cache_hits: "已返回缓存的答案"
           latency: "应答延迟"
           latency_tooltip: "服务器接受查询到发送第一个响应更新的平均时间，包括队列等待时间。此时间不包括网络传输到用户所需的时间。"
           seconds: "%{seconds} s"
@@ -128,10 +129,13 @@ zh_CN:
       nodes:
         "action:ai_agent": "AI 智能体"
         "action:ai_tool": "AI 工具"
+        "action:mcp_tool": "MCP 工具"
         "action:classify": "分类"
         "trigger:post_locale_detected": "检测到的帖子"
       node_descriptions:
         "action:ai_agent": "运行 AI 智能体来处理数据或生成内容"
+        "action:ai_tool": "为每个输入项运行一次 AI 工具"
+        "action:mcp_tool": "在已配置的 MCP 服务器上调用一个工具"
         "action:classify": "针对每个项目，向决策模型提出问题"
         "trigger:post_locale_detected": "当检测到新帖子或已编辑帖子时触发。"
     discourse_automation:
@@ -310,15 +314,37 @@ zh_CN:
               description: "允许为系统用户创建的帖子添加标签。"
     discourse_ai:
       title: "AI"
+      apply_review_suggestion: "应用 AI 建议： %{action}"
       review_bulk:
+        title: "AI 建议"
+        description: "这些项目有 AI 建议的操作。 取消勾选您不同意的选项，然后将其余部分一起应用。"
+        more_pending:
+          other: "%{count} 处理完这些问题后，将会出现更多建议。"
+        apply:
+          other: "应用 %{count} 建议"
         refresh: "刷新"
+        select_all: "选择所有建议"
+        select_item: "选择要审核的项目 %{id}"
+        untitled: "审核项目 %{id}"
+        confidence: "%{percent}% 置信度"
+        none: "目前没有待审核项目需要 AI 建议。"
+        confirm:
+          other: "将建议的操作应用于 %{count} 项审核项目？"
+        confirm_destructive:
+          other: "将建议的操作应用于 %{count} 个审核项目？ %{destructive} 个已选操作无法撤消。"
         columns:
+          item: "项目"
           user: "用户"
           reason: "被标记为"
           created: "创建时间"
+          action: "建议的操作"
           status: "状态"
         status:
           applying: "应用…"
+          applied: "已应用"
+          handled: "已处理"
+        blocked:
+          needs_input: "需要更多的信息。 打开要审核的项目。"
       dsa_classification:
         suggest: "通过 AI 提出建议"
         suggested_by_ai: "由 AI 建议"
