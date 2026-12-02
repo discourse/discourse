@@ -1,5 +1,3 @@
-// Every invocation below MUST fail to compile. Negatives are quarantined
-// here so a @glint-expect-error cannot mask a broken positive declaration.
 import dDragDwell, {
   type DragDwellEvent,
 } from "discourse/ui-kit/modifiers/d-drag-dwell";
