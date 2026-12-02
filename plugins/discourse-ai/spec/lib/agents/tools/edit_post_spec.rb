@@ -140,4 +140,36 @@ RSpec.describe DiscourseAi::Agents::Tools::EditPost do
     expect(result[:status]).to eq("error")
     expect(result[:error]).to include("not allowed")
   end
+
+  it "does not change the topic title when the context user can edit a post but not the topic" do
+    wiki_post = Fabricate(:post, wiki: true)
+    original_title = wiki_post.topic.title
+    wiki_editor = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
+    own_reply = Fabricate(:post, topic: wiki_post.topic, user: wiki_editor)
+    ctx = DiscourseAi::Agents::BotContext.new(user: wiki_editor)
+
+    first_post_result =
+      described_class.new(
+        { post_id: wiki_post.id, title: "Renamed by the tool", edit_reason: "test" },
+        bot_user: bot_user,
+        llm: llm,
+        context: ctx,
+      ).invoke
+    described_class.new(
+      {
+        post_id: own_reply.id,
+        raw: "Reply edited",
+        title: "Renamed by the tool",
+        edit_reason: "test",
+      },
+      bot_user: bot_user,
+      llm: llm,
+      context: ctx,
+    ).invoke
+
+    expect(first_post_result[:error]).to eq(
+      I18n.t("discourse_ai.ai_bot.edit_post.errors.title_not_allowed"),
+    )
+    expect(wiki_post.topic.reload.title).to eq(original_title)
+  end
 end
