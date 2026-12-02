@@ -1082,6 +1082,7 @@ export default class ChatComposer extends Component {
                     @disabled={{this.disabled}}
                     @focusIn={{this.onTextareaFocusIn}}
                     @focusOut={{this.onTextareaFocusOut}}
+                    @id={{this.composerId}}
                     @keymap={{this.richEditorKeymap}}
                     @markdownOptions={{this.markdownOptions}}
                     @onSetup={{this.setupRichEditor}}
