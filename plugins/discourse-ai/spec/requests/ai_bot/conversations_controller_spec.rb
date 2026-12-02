@@ -26,6 +26,71 @@ RSpec.describe DiscourseAi::AiBot::ConversationsController do
     [conversation, starred_conversation, other_conversation].each { |topic| mark_ai_bot_pm(topic) }
   end
 
+  describe "#create" do
+    it "delivers the personal message to an external agent without an LLM" do
+      Group.refresh_automatic_groups_for_user!(current_user)
+      bot = Fabricate(:bot, interactive_bot: true, last_seen_at: nil)
+      agent =
+        Fabricate(
+          :ai_agent,
+          external_bot: true,
+          user: bot,
+          allowed_group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+        )
+      SiteSetting.ai_bot_enabled = true
+      SiteSetting.ai_bot_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      SiteSetting.ai_default_llm_model = ""
+      sign_in(current_user)
+
+      expect_not_enqueued_with(job: :create_ai_reply) do
+        post "/discourse-ai/ai-bot/conversations.json",
+             params: {
+               raw: "Hello, can you help me find my order?",
+               target_username: bot.username,
+               ai_agent_id: agent.id,
+             }
+      end
+
+      expect(response.status).to eq(200), response.body
+      topic = Topic.find(response.parsed_body["topic_id"])
+      expect(topic.topic_allowed_users.pluck(:user_id)).to contain_exactly(current_user.id, bot.id)
+      expect(topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD].to_i).to eq(agent.id)
+      expect(topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_LLM_MODEL_ID_FIELD]).to be_nil
+
+      alerts =
+        MessageBus.track_publish("/notification-alert/#{bot.id}") do
+          Jobs::PostAlert.new.execute(post_id: topic.first_post.id, new_record: true)
+        end
+      expect(alerts.sole.data).to include(topic_id: topic.id)
+
+      current_user_json =
+        CurrentUserSerializer.new(current_user, scope: current_user.guardian).as_json[:current_user]
+      expect(current_user_json[:ai_enabled_chat_bots]).to include(
+        a_hash_including(
+          "agent_id" => agent.id,
+          "external_bot" => true,
+          "has_default_llm" => false,
+        ),
+      )
+      expect(DiscourseAi::Configuration::AgentEnumerator.values.pluck(:value)).not_to include(
+        agent.id,
+      )
+
+      agent.update!(enabled: false)
+      normal_message =
+        PostCreator.create!(
+          current_user,
+          title: "A normal personal message",
+          raw: "This should stay in the personal messages inbox.",
+          archetype: Archetype.private_message,
+          target_usernames: bot.username,
+        )
+      expect(
+        normal_message.topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_BOT_PM_FIELD],
+      ).to be_nil
+    end
+  end
+
   describe "GET /" do
     fab!(:bot_allowed_group, :group)
     fab!(:llm_model)

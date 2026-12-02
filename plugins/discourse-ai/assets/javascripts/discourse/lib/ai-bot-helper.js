@@ -19,17 +19,17 @@ function ensureAgentMap() {
   }
 }
 
-export function isGPTBot(user) {
+export function agentForUser(user) {
   if (!user) {
     return;
   }
 
   ensureAgentMap();
-  return !!enabledAgentMap[user.id];
+  return enabledAgentMap[user.id];
 }
 
 export function getBotType(user) {
-  return isGPTBot(user) ? "agent" : undefined;
+  return agentForUser(user) ? "agent" : undefined;
 }
 
 export function isPostFromAiBot(post, currentUser) {
