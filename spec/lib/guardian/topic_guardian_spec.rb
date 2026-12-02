@@ -492,22 +492,6 @@ RSpec.describe TopicGuardian do
       expect(list.count).to eq(1)
     end
 
-    it "does not treat a topic whose category was deleted as uncategorized" do
-      orphaned_category = Fabricate(:private_category, group: group)
-      orphaned_topic = Fabricate(:topic, category: orphaned_category)
-      orphaned_category.destroy!
-
-      list = Topic.includes(:category).where(id: [orphaned_topic.id, topic.id])
-      expect(orphaned_topic.reload.category).to be_nil
-
-      expect(
-        Guardian
-          .new(user)
-          .filter_allowed_categories(list, category_id_column: "categories.id")
-          .pluck(:id),
-      ).to eq([topic.id])
-    end
-
     context "when SiteSetting.suppress_secured_categories_from_admin is true" do
       before { SiteSetting.suppress_secured_categories_from_admin = true }
 

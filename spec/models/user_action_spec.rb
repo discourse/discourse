@@ -156,6 +156,24 @@ RSpec.describe UserAction do
         expect(action.acting_user_id).to eq(admin.id)
         expect(action.action_type).to eq(UserAction::EDIT)
       end
+
+      it "excludes actions on topics whose category was deleted" do
+        log_test_action(
+          action_type: UserAction::NEW_TOPIC,
+          target_topic_id: public_topic.id,
+          target_post_id: public_post.id,
+        )
+        category = Fabricate(:private_category, group: Fabricate(:group))
+        public_topic.update!(category: category)
+        category.destroy!
+
+        member_of_another_category = Fabricate(:user)
+        Fabricate(:private_category, group: Fabricate(:group, users: [member_of_another_category]))
+
+        expect(stream).to be_empty
+        expect(stream(member_of_another_category)).to be_empty
+        expect(stats_for_user).to be_empty
+      end
     end
 
     describe "assignments" do
