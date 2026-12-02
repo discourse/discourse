@@ -54,7 +54,6 @@ export default class LocalVideoManager {
   #setParticipantVideoState;
   #showError;
   #onScreenShareEnded;
-  #onCameraPermissionChange;
 
   constructor(options) {
     this.#peerManager = options.peerManager;
@@ -75,7 +74,6 @@ export default class LocalVideoManager {
     this.#setParticipantVideoState = options.setParticipantVideoState;
     this.#showError = options.showError;
     this.#onScreenShareEnded = options.onScreenShareEnded;
-    this.#onCameraPermissionChange = options.onCameraPermissionChange;
   }
 
   get blurSupported() {
@@ -203,12 +201,8 @@ export default class LocalVideoManager {
             this.#getCameraQuality(roomId)
           ),
         });
-        this.#onCameraPermissionChange?.(true);
       }
     } catch (error) {
-      if (kind === "camera" && error?.name === "NotAllowedError") {
-        this.#onCameraPermissionChange?.(false);
-      }
       liveLog.warn(`[live] failed to obtain ${kind} stream`);
       if (
         !silent &&
@@ -563,9 +557,6 @@ export default class LocalVideoManager {
   }
 
   #showSwitchError(error) {
-    if (error?.name === "NotAllowedError") {
-      this.#onCameraPermissionChange?.(false);
-    }
     this.#showError(
       error?.name === "NotAllowedError"
         ? "live.video.camera_switch_denied"

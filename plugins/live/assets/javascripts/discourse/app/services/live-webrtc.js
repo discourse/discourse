@@ -259,7 +259,6 @@ export default class LiveWebrtcService extends Service {
   #cameraPermissionStatus = null;
   #cameraPermissionChangeHandler = null;
   #cameraPermissionSyncPromise = null;
-  #cameraPermissionEpoch = 0;
 
   #signaling;
   #peerManager;
@@ -491,10 +490,6 @@ export default class LiveWebrtcService extends Service {
         if (this.watchingRoomId) {
           this.#restorePreferredCamera(this.watchingRoomId);
         }
-      },
-      onCameraPermissionChange: (granted) => {
-        this.#cameraPermissionEpoch++;
-        this.cameraPermissionGranted = granted;
       },
       showError: (messageKey) =>
         this.toasts.error({
@@ -818,7 +813,8 @@ export default class LiveWebrtcService extends Service {
     return (
       this.hasActiveRoom &&
       (this.localVideoKind === "camera" ||
-        (this.cameraPermissionGranted &&
+        (this.connectionStateFor(this.activeRoomId) === "connected" &&
+          this.cameraPermissionGranted &&
           this.canPublishCamera(this.activeRoomId)))
     );
   }
@@ -2636,6 +2632,9 @@ export default class LiveWebrtcService extends Service {
     this.#teardownRoom(roomId);
 
     if (this.#activeRoomIds.size === 0) {
+      if (this.localVideoKind) {
+        this.#localVideo.stop({ broadcast: false }).catch(() => {});
+      }
       this.#localAudio.stop();
     }
   }
@@ -2807,38 +2806,24 @@ export default class LiveWebrtcService extends Service {
   }
 
   async #queryCameraPermission() {
-    const epoch = ++this.#cameraPermissionEpoch;
-
-    if (navigator.permissions?.query) {
-      try {
-        const status = await navigator.permissions.query({ name: "camera" });
-        if (this.isDestroying) {
-          return false;
-        }
-        this.#attachCameraPermissionStatus(status);
-        return this.cameraPermissionGranted;
-      } catch {
-        // Fall back to device labels where Permissions.query rejects "camera".
-      }
-    }
-
-    if (!navigator.mediaDevices?.enumerateDevices) {
-      return this.cameraPermissionGranted;
+    if (!navigator.permissions?.query) {
+      this.cameraPermissionGranted = false;
+      return false;
     }
 
     try {
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      if (this.isDestroying || epoch !== this.#cameraPermissionEpoch) {
-        return this.cameraPermissionGranted;
+      const status = await navigator.permissions.query({ name: "camera" });
+      if (this.isDestroying) {
+        return false;
       }
-      this.cameraPermissionGranted = devices.some(
-        (device) => device.kind === "videoinput" && !!device.label
-      );
+      this.#attachCameraPermissionStatus(status);
+      return this.cameraPermissionGranted;
     } catch {
-      // ignore enumeration errors
+      if (!this.isDestroying) {
+        this.cameraPermissionGranted = false;
+      }
+      return false;
     }
-
-    return this.cameraPermissionGranted;
   }
 
   #attachCameraPermissionStatus(status) {

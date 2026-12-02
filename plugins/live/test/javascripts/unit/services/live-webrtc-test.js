@@ -4795,6 +4795,28 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       .stub(navigator.permissions, "query")
       .resolves(fakeStatus);
 
+    const cameraTrack = {
+      id: "camera-track",
+      kind: "video",
+      enabled: true,
+      contentHint: "",
+      stop() {},
+      addEventListener() {},
+    };
+    const cameraStream = {
+      id: "camera-stream",
+      getTracks: () => [cameraTrack],
+      getVideoTracks: () => [cameraTrack],
+    };
+    sinon
+      .stub(navigator.mediaDevices, "getUserMedia")
+      .callsFake(async (constraints) => {
+        if (constraints?.video) {
+          return cameraStream;
+        }
+        throw new DOMException("Permission denied", "NotAllowedError");
+      });
+
     assert.false(
       this.subject.canToggleCamera,
       "is false when not connected to a room"
@@ -4816,6 +4838,32 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     assert.false(
       this.subject.canToggleCamera,
       "is false when browser camera permission is prompt"
+    );
+
+    await this.subject.toggleCamera();
+    assert.strictEqual(
+      this.subject.localVideoKind,
+      "camera",
+      "activates the camera directly while permission state stays prompt"
+    );
+    assert.false(
+      this.subject.cameraPermissionGranted,
+      "does not treat a one-time capture as an ongoing grant"
+    );
+    assert.true(
+      this.subject.canToggleCamera,
+      "allows turning off an active camera while permission state stays prompt"
+    );
+
+    await this.subject.toggleCamera();
+    assert.strictEqual(
+      this.subject.localVideoKind,
+      null,
+      "stops the active camera"
+    );
+    assert.false(
+      this.subject.canToggleCamera,
+      "returns to false after stopping when permission state is still prompt"
     );
 
     fakeStatus.setState("denied");
@@ -4856,20 +4904,6 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
     this.room.active_participants = [
       { id: this.currentUser.id, role: "participant" },
     ];
-    const cameraTrack = {
-      id: "camera-track",
-      kind: "video",
-      enabled: true,
-      contentHint: "",
-      stop() {},
-      addEventListener() {},
-    };
-    const cameraStream = {
-      id: "camera-stream",
-      getTracks: () => [cameraTrack],
-      getVideoTracks: () => [cameraTrack],
-    };
-    sinon.stub(navigator.mediaDevices, "getUserMedia").resolves(cameraStream);
 
     await this.subject.toggleCamera();
     assert.strictEqual(
@@ -4909,35 +4943,32 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       this.subject.canToggleCamera,
       "is false for a listener in a stage room"
     );
+
+    assert.strictEqual(
+      listeners.size,
+      1,
+      "keeps a single permission status listener attached"
+    );
+    this.subject.leave(this.room, { keepLocalStream: true });
+    this.subject.willDestroy();
+    assert.strictEqual(
+      listeners.size,
+      0,
+      "detaches the permission status listener on destroy"
+    );
   });
 
-  test("canToggleCamera falls back to device labels and direct capture outcomes when Permissions.query rejects", async function (assert) {
+  test("canToggleCamera requires observable permission to start camera when Permissions.query rejects, while still stopping an active camera", async function (assert) {
     pretender.post("/live/rooms/1/state", () => response({}));
 
-    sinon
+    const queryStub = sinon
       .stub(navigator.permissions, "query")
       .rejects(new TypeError("not supported"));
-    const enumerateStub = sinon
+    sinon
       .stub(navigator.mediaDevices, "enumerateDevices")
-      .resolves([{ kind: "videoinput", deviceId: "cam-1", label: "" }]);
-
-    this.siteSettings.live_video_max_publishers = 1;
-    this.room.room_type = "open";
-    this.room.video_enabled = true;
-    this.room.video_allowed = true;
-    this.room.membership = { role_name: "participant" };
-    this.room.active_participants = [
-      { id: this.currentUser.id, role: "participant" },
-    ];
-
-    await this.subject.join(this.room);
-    await waitUntil(() => enumerateStub.calledOnce);
-    await wait(0);
-
-    assert.false(
-      this.subject.canToggleCamera,
-      "is false when enumerated video devices lack labels"
-    );
+      .resolves([
+        { kind: "videoinput", deviceId: "cam-1", label: "Built-in Camera" },
+      ]);
 
     const cameraTrack = {
       id: "camera-track",
@@ -4952,50 +4983,53 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       getTracks: () => [cameraTrack],
       getVideoTracks: () => [cameraTrack],
     };
-    const getUserMediaStub = sinon
+    sinon
       .stub(navigator.mediaDevices, "getUserMedia")
-      .resolves(cameraStream);
+      .callsFake(async (constraints) => {
+        if (constraints?.video) {
+          return cameraStream;
+        }
+        throw new DOMException("Permission denied", "NotAllowedError");
+      });
+
+    this.siteSettings.live_video_max_publishers = 1;
+    this.room.room_type = "open";
+    this.room.video_enabled = true;
+    this.room.video_allowed = true;
+    this.room.membership = { role_name: "participant" };
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+    ];
+
+    await this.subject.join(this.room);
+    await waitUntil(() => queryStub.calledOnce);
+    await wait(0);
+
+    assert.false(
+      this.subject.cameraPermissionGranted,
+      "does not infer granted permission from device labels"
+    );
+    assert.false(
+      this.subject.canToggleCamera,
+      "keeps canToggleCamera false when permission cannot be observed"
+    );
 
     await this.subject.toggleCamera();
     assert.strictEqual(this.subject.localVideoKind, "camera");
-    assert.true(
+    assert.false(
       this.subject.cameraPermissionGranted,
-      "records granted permission after camera capture succeeds"
+      "does not latch permission after capture when Permissions.query is unsupported"
     );
-    assert.true(this.subject.canToggleCamera);
+    assert.true(
+      this.subject.canToggleCamera,
+      "allows stopping an active camera when Permissions.query is unsupported"
+    );
 
     await this.subject.toggleCamera();
     assert.strictEqual(this.subject.localVideoKind, null);
-    assert.true(
-      this.subject.canToggleCamera,
-      "keeps canToggleCamera true after stopping camera"
-    );
-
-    getUserMediaStub.rejects(
-      Object.assign(new Error("Permission denied"), { name: "NotAllowedError" })
-    );
-    await this.subject.toggleCamera();
-    assert.false(
-      this.subject.cameraPermissionGranted,
-      "clears permission after NotAllowedError"
-    );
     assert.false(
       this.subject.canToggleCamera,
-      "becomes false after NotAllowedError"
-    );
-
-    this.subject.leave(this.room, { keepLocalStream: true });
-    enumerateStub.resolves([
-      { kind: "videoinput", deviceId: "cam-1", label: "Built-in Camera" },
-    ]);
-
-    await this.subject.join(this.room);
-    await waitUntil(() => enumerateStub.calledTwice);
-    await wait(0);
-
-    assert.true(
-      this.subject.canToggleCamera,
-      "is true when enumerated video devices expose labels"
+      "returns to false after stopping the camera"
     );
   });
 });
