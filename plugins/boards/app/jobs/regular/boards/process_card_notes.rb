@@ -21,9 +21,11 @@ module Jobs
         return unless processor.dirty?
 
         # Skip the write if the notes were edited again while oneboxes were fetched.
-        ::Boards::Card.where(id: card.id, cooked_notes: card.cooked_notes).update_all(
-          cooked_notes: processor.html,
-        )
+        ::Boards::Card.where(
+          id: card.id,
+          notes: card.notes,
+          cooked_notes: card.cooked_notes,
+        ).update_all(cooked_notes: processor.html)
       end
     end
   end

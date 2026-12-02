@@ -404,6 +404,8 @@ class FinalDestination
   end
 
   def validate_uri
+    return false if @opts[:url_allowed] && !@opts[:url_allowed].call(@uri)
+
     skip_validations? || validate_uri_format
   end
 

@@ -9,12 +9,19 @@ module RetrieveTitle
     FinalDestination::UrlEncodingError,
   ]
 
-  def self.crawl(url, max_redirects: nil, initial_https_redirect_ignore_limit: false, headers: {})
+  def self.crawl(
+    url,
+    max_redirects: nil,
+    initial_https_redirect_ignore_limit: false,
+    headers: {},
+    url_allowed: nil
+  )
     fetch_title(
       url,
       max_redirects: max_redirects,
       initial_https_redirect_ignore_limit: initial_https_redirect_ignore_limit,
       headers: headers,
+      url_allowed: url_allowed,
     )
   rescue *UNRECOVERABLE_ERRORS
     nil
@@ -77,12 +84,14 @@ module RetrieveTitle
     url,
     max_redirects: nil,
     initial_https_redirect_ignore_limit: false,
-    headers: {}
+    headers: {},
+    url_allowed: nil
   )
     fd =
       FinalDestination.new(
         url,
         timeout: CRAWL_TIMEOUT,
+        url_allowed: url_allowed,
         stop_at_blocked_pages: true,
         max_redirects: max_redirects,
         initial_https_redirect_ignore_limit: initial_https_redirect_ignore_limit,

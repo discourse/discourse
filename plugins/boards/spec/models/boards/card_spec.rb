@@ -484,6 +484,19 @@ RSpec.describe Boards::Card do
       expect(card.cooked_notes).to eq("<p>After</p>")
     end
 
+    it "saves cooked notes when a concurrent edit replaced the HTML it originally loaded" do
+      card = Fabricate(:boards_card, board:, column:, notes: "**Original**")
+      concurrent_card = described_class.find(card.id)
+
+      card.update!(notes: "Different")
+      concurrent_card.update!(notes: "__Original__")
+
+      expect(card.reload).to have_attributes(
+        notes: "__Original__",
+        cooked_notes: "<p><strong>Original</strong></p>",
+      )
+    end
+
     it "clears cooked notes when notes are removed" do
       card = Fabricate(:boards_card, board:, column:, notes: "Before")
 

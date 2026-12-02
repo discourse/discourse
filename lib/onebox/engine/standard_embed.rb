@@ -64,7 +64,7 @@ module Onebox
         headers = nil
         headers = { "Cookie" => options[:cookie] } if options[:cookie]
 
-        @html_doc = Onebox::Helpers.fetch_html_doc(url, headers)
+        @html_doc = Onebox::Helpers.fetch_html_doc(url, headers, **options.slice(:url_allowed))
       end
 
       def get_oembed
@@ -126,7 +126,7 @@ module Onebox
         return "{}" if oembed_url.blank?
 
         begin
-          Onebox::Helpers.fetch_response(oembed_url)
+          Onebox::Helpers.fetch_response(oembed_url, **options.slice(:url_allowed))
         rescue StandardError
           "{}"
         end

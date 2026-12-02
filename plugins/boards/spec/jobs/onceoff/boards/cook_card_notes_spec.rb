@@ -9,7 +9,7 @@ RSpec.describe Jobs::Boards::CookCardNotes do
   it "cooks notes for cards that have never been cooked" do
     card.update_columns(cooked_notes: nil)
 
-    expect_enqueued_with(job: Jobs::Boards::ProcessCardNotes, args: { card_id: card.id }) do
+    expect_not_enqueued_with(job: Jobs::Boards::ProcessCardNotes, args: { card_id: card.id }) do
       described_class.new.execute_onceoff({})
     end
 

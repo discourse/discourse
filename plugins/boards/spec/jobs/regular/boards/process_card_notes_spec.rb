@@ -63,6 +63,66 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     end
   end
 
+  context "with redirects to this site" do
+    fab!(:topic) { Fabricate(:topic_with_op, title: "A public topic about kittens") }
+
+    let(:url) { "https://example.com/short" }
+
+    before do
+      SiteSetting.block_onebox_on_redirect = false
+      SiteSetting.enable_inline_onebox_on_all_domains = true
+      %i[head get].each do |method|
+        stub_request(method, url).to_return(status: 302, headers: { "Location" => topic.url })
+      end
+    end
+
+    it "keeps the original full link even when the unrestricted cache has a preview" do
+      Discourse.cache.write(
+        Oneboxer.onebox_cache_key(url),
+        { onebox: "<aside class='onebox'>#{topic.title}</aside>" },
+      )
+      card.update!(notes: url)
+
+      execute
+
+      link = Nokogiri::HTML5.fragment(card.reload.cooked_notes).at_css("p > a")
+      expect([link["href"], link.text, link["class"]]).to eq([url, url, nil])
+    end
+
+    it "keeps the original inline link even when the unrestricted cache has a title" do
+      stub_request(:get, topic.url).to_return(body: "<title>#{topic.title}</title>")
+      expect(InlineOneboxer.lookup(url)[:title]).to eq(topic.title)
+      card.update!(notes: "See #{url} here")
+
+      execute
+
+      link = Nokogiri::HTML5.fragment(card.reload.cooked_notes).at_css("p > a")
+      expect([link["href"], link.text, link["class"]]).to eq([url, url, nil])
+    end
+  end
+
+  it "keeps verified external inline titles available from cache" do
+    SiteSetting.enable_inline_onebox_on_all_domains = true
+    url = "https://example.com/short"
+    destination = "https://example.com/article"
+    stub_request(:get, url).to_return(status: 302, headers: { "Location" => destination })
+    fetch = stub_request(:get, destination).to_return(body: "<title>External article</title>")
+    card.update!(notes: "See #{url} here")
+
+    execute
+
+    expect(card.reload.cooked_notes).to include("External article")
+    card.update!(notes: "Read #{url} here")
+    described_class.new.execute(
+      card_id: card.id,
+      user_id: editor.id,
+      notes_digest: card.notes_digest,
+    )
+
+    expect(card.reload.cooked_notes).to include("External article")
+    expect(fetch).to have_been_requested.once
+  end
+
   it "only previews the first few external links" do
     urls =
       (1..(Boards::CardNotesProcessor::MAX_PREVIEWS + 2)).map { |i| "https://example.com/#{i}" }

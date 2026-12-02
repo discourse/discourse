@@ -3,6 +3,7 @@
 module Jobs
   module Boards
     class CookCardNotes < ::Jobs::Onceoff
+      # The last card editor may differ from the author of the legacy notes.
       def execute_onceoff(args)
         ::Boards::Card
           .where.not(notes: [nil, ""])
@@ -11,11 +12,9 @@ module Jobs
             card.cook_notes
 
             # A concurrent edit cooks its own notes, so only fill in cards it hasn't touched.
-            cooked =
-              ::Boards::Card.where(id: card.id, notes: card.notes, cooked_notes: nil).update_all(
-                cooked_notes: card.cooked_notes,
-              )
-            card.enqueue_notes_processing(card.updated_by_id) if cooked > 0
+            ::Boards::Card.where(id: card.id, notes: card.notes, cooked_notes: nil).update_all(
+              cooked_notes: card.cooked_notes,
+            )
           end
       end
     end

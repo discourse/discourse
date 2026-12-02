@@ -17,11 +17,11 @@ module Onebox
     #
     # Note that the size of the response body is capped at `Onebox.options.max_download_kb`. When the limit has been reached,
     # this method will return the response body that has been downloaded up to the limit.
-    def self.fetch_html_doc(url, headers = nil)
+    def self.fetch_html_doc(url, headers = nil, url_allowed: nil)
       response =
         (
           begin
-            fetch_response(url, headers:, raise_error_when_response_too_large: false)
+            fetch_response(url, headers:, raise_error_when_response_too_large: false, url_allowed:)
           rescue StandardError
             nil
           end
@@ -44,13 +44,18 @@ module Onebox
           uri =
             FinalDestination.new(
               canonical_uri,
-              Oneboxer.get_final_destination_options(canonical_uri),
+              Oneboxer.get_final_destination_options(canonical_uri).merge(url_allowed:),
             ).resolve
           if uri.present?
             response =
               (
                 begin
-                  fetch_response(uri.to_s, headers:, raise_error_when_response_too_large: false)
+                  fetch_response(
+                    uri.to_s,
+                    headers:,
+                    raise_error_when_response_too_large: false,
+                    url_allowed:,
+                  )
                 rescue StandardError
                   nil
                 end
@@ -69,7 +74,8 @@ module Onebox
       domain: nil,
       headers: nil,
       raise_error_when_response_too_large: true,
-      allow_cross_domain_cookies: false
+      allow_cross_domain_cookies: false,
+      url_allowed: nil
     )
       redirect_limit = Onebox.options.redirect_limit if redirect_limit >
         Onebox.options.redirect_limit
@@ -78,7 +84,9 @@ module Onebox
 
       uri = Addressable::URI.parse(location)
       uri = Addressable::URI.join(domain, uri) if !uri.host
-      raise FinalDestination::SSRFError unless FinalDestination.new(uri.to_s).validate_uri
+      unless FinalDestination.new(uri.to_s, url_allowed:).validate_uri
+        raise FinalDestination::SSRFError
+      end
 
       result = StringIO.new
       FinalDestination::HTTP.start(
@@ -125,6 +133,7 @@ module Onebox
                 domain: "#{uri.scheme}://#{uri.host}",
                 headers: allow_cross_domain_cookies ? headers : redirect_header,
                 allow_cross_domain_cookies: allow_cross_domain_cookies,
+                url_allowed:,
               )
             )
           end

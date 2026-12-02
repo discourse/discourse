@@ -158,6 +158,7 @@ module Boards
     end
 
     def cook_notes
+      cooked_notes_will_change!
       self.cooked_notes = notes.present? ? PrettyText.cook(notes) : nil
     end
 

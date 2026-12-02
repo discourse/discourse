@@ -847,46 +847,37 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
 
   .discourse-boards-topic-card-detail__meta {
     display: flex;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
     align-items: center;
     gap: 0.5em;
     margin-top: var(--space-1);
-    overflow: hidden;
-    white-space: nowrap;
     font-size: var(--font-down-1);
     color: var(--primary-medium);
 
     > * {
-      flex-shrink: 0;
-      max-width: 50%;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    .discourse-boards-topic-card-detail__tags {
-      flex-shrink: 1;
-      max-width: none;
+    .discourse-boards-column__title {
+      max-width: min(25ch, 100%);
     }
 
     .discourse-tags {
-      display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      display: flex;
+      flex-wrap: wrap;
       color: var(--tag-text-color);
       font-size: var(--d-tag-font-size);
 
-      li,
       .discourse-tag {
-        display: inline;
-      }
-
-      .discourse-tag {
+        white-space: normal;
         vertical-align: baseline;
       }
     }
 
     .badge-category__wrapper {
       font-size: inherit;
+      white-space: normal;
 
       &:focus-visible {
         outline: none;
