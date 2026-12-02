@@ -700,6 +700,22 @@ RSpec.describe Guardian do
         expect(Guardian.new(admin).can_banner_topic?(topic)).to be_falsey
       end
 
+      it "does not allow staff to banner topics whose category no longer exists" do
+        group = Fabricate(:group)
+        private_category = Fabricate(:private_category, group: group)
+        topic = Fabricate(:topic, category: private_category)
+        private_category.destroy!
+
+        expect(topic.reload.category).to be_nil
+        expect(Guardian.new(admin).can_banner_topic?(topic)).to be_falsey
+      end
+
+      it "allows staff to banner topics that were never categorized" do
+        topic = Fabricate(:topic, category_id: nil)
+
+        expect(Guardian.new(admin).can_banner_topic?(topic)).to be_truthy
+      end
+
       describe "#can_change_archetype?" do
         fab!(:topic)
 
