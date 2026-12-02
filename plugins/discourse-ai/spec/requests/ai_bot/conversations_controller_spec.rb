@@ -200,6 +200,41 @@ RSpec.describe DiscourseAi::AiBot::ConversationsController do
       )
     end
 
+    it "lists conversations an external agent starts for every human invited directly" do
+      ai_users = Fabricate(:group, users: [current_user, other_user])
+      SiteSetting.ai_bot_allowed_groups = ai_users.id.to_s
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot, allowed_group_ids: [ai_users.id])
+      start_conversation = ->(*users) do
+        PostCreator.create!(
+          bot,
+          title: "Your order has shipped",
+          raw: "Your order is on its way, reply here with any questions.",
+          archetype: Archetype.private_message,
+          target_usernames: users.map(&:username).join(","),
+        ).topic
+      end
+
+      bot_started = start_conversation.call(current_user, other_user)
+      expect(bot_started.custom_fields[DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD].to_i).to eq(
+        agent.id,
+      )
+      outsider_pm = start_conversation.call(current_user, Fabricate(:user))
+      expect(outsider_pm.custom_fields[DiscourseAi::AiBot::TOPIC_AI_BOT_PM_FIELD]).to be_nil
+
+      [current_user, other_user].each do |user|
+        sign_in(user)
+        get "/discourse-ai/ai-bot/conversations.json"
+        expect(response.parsed_body["conversations"].pluck("id")).to include(bot_started.id)
+
+        put "/discourse-ai/ai-bot/conversations/#{bot_started.id}/starred.json",
+            params: {
+              starred: true,
+            }
+        expect(response.status).to eq(200)
+      end
+    end
+
     it "caps starred conversations returned on the first page" do
       extra_starred_conversations =
         2.times.map do |index|

@@ -55,6 +55,26 @@ RSpec.describe AiAgent do
       agent.destroy!
       expect(interactive_bot.reload).to be_active
     end
+
+    it "allows every conversation modality" do
+      agent =
+        Fabricate(
+          :ai_agent,
+          external_bot: true,
+          user: interactive_bot,
+          allow_personal_messages: false,
+          allow_topic_mentions: false,
+          allow_chat_direct_messages: false,
+          allow_chat_channel_mentions: false,
+        )
+
+      expect(agent).to have_attributes(
+        allow_personal_messages: true,
+        allow_topic_mentions: true,
+        allow_chat_direct_messages: true,
+        allow_chat_channel_mentions: true,
+      )
+    end
   end
 
   describe "bot account activation" do
