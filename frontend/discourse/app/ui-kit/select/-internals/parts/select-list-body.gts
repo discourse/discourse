@@ -341,6 +341,7 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
                     @onRegisterRoving @listbox.registerListboxRoving
                   )
                   entryFocus=@presenter.entryFocus
+                  typeAhead=@presenter.isStatic
                   wrap=@presenter.wrapsNavigation
                   fallbackSkipsMarked=@multiple
                 )

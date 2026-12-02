@@ -1915,6 +1915,27 @@ module("Integration | ui-kit | select | DSelect (static)", function (hooks) {
       );
   });
 
+  test("typing a letter highlights the next option whose name starts with it", async function (assert) {
+    await render(<template><Host @variant="static" /></template>);
+
+    await focus(".d-select__trigger");
+    await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+    await triggerKeyEvent(".d-select__trigger", "keydown", "C");
+
+    assert
+      .dom(".d-select__trigger")
+      .hasAttribute(
+        "aria-activedescendant",
+        optionWithText("Cherry pie").id,
+        "the highlight moves to the match"
+      )
+      .isFocused("focus stays on the combobox trigger");
+
+    await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+
+    assert.dom(".d-select__value").hasText("Cherry pie");
+  });
+
   test("keyboard lifecycle gates aria-controls and restores trigger focus", async function (assert) {
     await render(<template><Host @variant="static" /></template>);
 
@@ -2071,7 +2092,8 @@ module(
 
     /**
      * Checks that the open modal list put focus on `entry`, that ArrowDown moves it to `next`,
-     * and that Escape closes only the modal.
+     * that typing the first letter of `entry` brings focus back to it, and that Escape closes
+     * only the modal.
      */
     async function assertModalListFocus(assert, entry, next) {
       assert
@@ -2113,6 +2135,14 @@ module(
         `ArrowDown moves focus to ${next}`
       );
 
+      await triggerKeyEvent(document.activeElement, "keydown", entry[0]);
+
+      assert.strictEqual(
+        document.activeElement,
+        optionWithText(entry),
+        `typing "${entry[0]}" moves focus back to ${entry}`
+      );
+
       await triggerKeyEvent(document.activeElement, "keydown", "Escape");
 
       assert.dom(".fk-d-menu-modal").doesNotExist("Escape closes the modal");
@@ -2137,7 +2167,7 @@ module(
     ];
 
     for (const { name, entry, next, Select } of scenarios) {
-      test(`the modal list ${name} takes focus, roves it and closes alone`, async function (assert) {
+      test(`the modal list ${name} takes focus, roves it, types to select and closes alone`, async function (assert) {
         await render(<template><Select /></template>);
         await focus(".d-select__trigger");
         await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
@@ -2146,7 +2176,7 @@ module(
       });
     }
 
-    test("the modal list whose options load after it opens takes focus, roves it and closes alone", async function (assert) {
+    test("the modal list whose options load after it opens takes focus, roves it, types to select and closes alone", async function (assert) {
       const pending = deferredLoad();
       let loadCalls = 0;
       const load = () => {

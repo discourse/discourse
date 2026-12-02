@@ -219,7 +219,8 @@ export interface DSelectSignature {
     /**
      * The trigger style. `"typeahead"` (default) makes the trigger itself a
      * `role="combobox"` input; `"button"` keeps a button trigger with the filter in the
-     * panel; `"static"` is a short, unsearchable list (the native-`<select>` replacement).
+     * panel; `"static"` is a short, unsearchable list (the native-`<select>` replacement)
+     * where a typed letter moves to an option starting with it.
      */
     variant?: SelectVariant;
     /** A leading (decorative) icon in the trigger. */

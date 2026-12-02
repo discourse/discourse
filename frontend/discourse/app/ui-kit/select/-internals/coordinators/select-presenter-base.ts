@@ -18,6 +18,8 @@ export interface OptionsPresenter {
   readonly entryFocus: DRovingFocusEntry;
   /** Whether Up and Down wrap around at the ends of the list. */
   readonly wrapsNavigation?: boolean;
+  /** Whether the list has no search field, so a typed letter moves to an option starting with it. */
+  readonly isStatic?: boolean;
   /** Whether activation is blocked. */
   readonly isLocked: boolean;
   /** Field used for fallback row labels. */
