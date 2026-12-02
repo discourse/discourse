@@ -33,24 +33,260 @@ let segmenterPromise = null;
 // all users of the shared segmenter.
 let lastTimestamp = 0;
 
+let canvasFilterSupported = null;
+let visionLoaderOverride = null;
+
 function mediapipeBase() {
   return liveAssetUrl("mediapipe");
 }
 
-async function loadSegmenter() {
+async function importVisionBundle(base) {
+  if (visionLoaderOverride) {
+    return await visionLoaderOverride(base);
+  }
+  return await import(/* @vite-ignore */ `${base}/vision_bundle.js`);
+}
+
+export function setCanvasFilterSupportForTesting(override) {
+  canvasFilterSupported = override;
+}
+
+export function setVisionLoaderForTesting(loader) {
+  visionLoaderOverride = loader;
+  segmenterPromise = null;
+}
+
+export function supportsCanvasFilter() {
+  if (typeof canvasFilterSupported === "boolean") {
+    return canvasFilterSupported;
+  }
+
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 4;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !("filter" in ctx)) {
+      canvasFilterSupported = false;
+      return false;
+    }
+    ctx.filter = "blur(2px)";
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, 2, 1);
+    const data = ctx.getImageData(2, 0, 1, 1).data;
+    canvasFilterSupported = data[3] > 0;
+  } catch {
+    canvasFilterSupported = false;
+  }
+
+  return canvasFilterSupported;
+}
+
+// Separable edge-clamped sliding-window RGB blur for browsers whose 2D canvas
+// context ignores ctx.filter (sets alpha to 255).
+export function boxBlurRgb(
+  data,
+  width,
+  height,
+  radius,
+  passes = 2,
+  scratch = null
+) {
+  const r = Math.floor(radius);
+  if (!(r > 0) || width <= 0 || height <= 0) {
+    return;
+  }
+
+  const kernelSize = r * 2 + 1;
+  const needed = width * height * 4;
+  const buf =
+    scratch && scratch.length >= needed
+      ? scratch
+      : new Uint8ClampedArray(needed);
+  const totalPasses = Math.max(1, Math.floor(passes));
+  const stride = width * 4;
+
+  for (let pass = 0; pass < totalPasses; pass++) {
+    for (let y = 0; y < height; y++) {
+      const rowOffset = y * stride;
+      let rSum = 0;
+      let gSum = 0;
+      let bSum = 0;
+
+      for (let k = -r; k <= r; k++) {
+        const cx = Math.min(width - 1, Math.max(0, k));
+        const idx = rowOffset + cx * 4;
+        rSum += data[idx];
+        gSum += data[idx + 1];
+        bSum += data[idx + 2];
+      }
+
+      for (let x = 0; x < width; x++) {
+        const dst = rowOffset + x * 4;
+        buf[dst] = Math.round(rSum / kernelSize);
+        buf[dst + 1] = Math.round(gSum / kernelSize);
+        buf[dst + 2] = Math.round(bSum / kernelSize);
+        buf[dst + 3] = 255;
+
+        const outIdx = rowOffset + Math.max(0, x - r) * 4;
+        const inIdx = rowOffset + Math.min(width - 1, x + r + 1) * 4;
+        rSum += data[inIdx] - data[outIdx];
+        gSum += data[inIdx + 1] - data[outIdx + 1];
+        bSum += data[inIdx + 2] - data[outIdx + 2];
+      }
+    }
+
+    for (let x = 0; x < width; x++) {
+      const colOffset = x * 4;
+      let rSum = 0;
+      let gSum = 0;
+      let bSum = 0;
+
+      for (let k = -r; k <= r; k++) {
+        const cy = Math.min(height - 1, Math.max(0, k));
+        const idx = cy * stride + colOffset;
+        rSum += buf[idx];
+        gSum += buf[idx + 1];
+        bSum += buf[idx + 2];
+      }
+
+      for (let y = 0; y < height; y++) {
+        const dst = y * stride + colOffset;
+        data[dst] = Math.round(rSum / kernelSize);
+        data[dst + 1] = Math.round(gSum / kernelSize);
+        data[dst + 2] = Math.round(bSum / kernelSize);
+        data[dst + 3] = 255;
+
+        const outIdx = Math.max(0, y - r) * stride + colOffset;
+        const inIdx = Math.min(height - 1, y + r + 1) * stride + colOffset;
+        rSum += buf[inIdx] - buf[outIdx];
+        gSum += buf[inIdx + 1] - buf[outIdx + 1];
+        bSum += buf[inIdx + 2] - buf[outIdx + 2];
+      }
+    }
+  }
+}
+
+export function boxBlurAlpha(data, width, height, radius, scratch = null) {
+  const r = Math.floor(radius);
+  if (!(r > 0) || width <= 0 || height <= 0) {
+    return;
+  }
+
+  const kernelSize = r * 2 + 1;
+  const needed = width * height;
+  const buf =
+    scratch && scratch.length >= needed
+      ? scratch
+      : new Uint8ClampedArray(needed);
+
+  for (let y = 0; y < height; y++) {
+    const rowPixelOffset = y * width;
+    let aSum = 0;
+
+    for (let k = -r; k <= r; k++) {
+      const cx = Math.min(width - 1, Math.max(0, k));
+      aSum += data[(rowPixelOffset + cx) * 4 + 3];
+    }
+
+    for (let x = 0; x < width; x++) {
+      buf[rowPixelOffset + x] = Math.round(aSum / kernelSize);
+
+      const outIdx = (rowPixelOffset + Math.max(0, x - r)) * 4 + 3;
+      const inIdx = (rowPixelOffset + Math.min(width - 1, x + r + 1)) * 4 + 3;
+      aSum += data[inIdx] - data[outIdx];
+    }
+  }
+
+  for (let x = 0; x < width; x++) {
+    let aSum = 0;
+
+    for (let k = -r; k <= r; k++) {
+      const cy = Math.min(height - 1, Math.max(0, k));
+      aSum += buf[cy * width + x];
+    }
+
+    for (let y = 0; y < height; y++) {
+      data[(y * width + x) * 4 + 3] = Math.round(aSum / kernelSize);
+
+      const outVal = buf[Math.max(0, y - r) * width + x];
+      const inVal = buf[Math.min(height - 1, y + r + 1) * width + x];
+      aSum += inVal - outVal;
+    }
+  }
+}
+
+function waitForVideoDimensions(video, timeoutMs) {
+  if (video.videoWidth > 0 && video.videoHeight > 0) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let timer;
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      video.removeEventListener("loadeddata", onReady);
+      video.removeEventListener("loadedmetadata", onReady);
+      video.removeEventListener("resize", onReady);
+    };
+
+    const onReady = () => {
+      if (!settled && video.videoWidth > 0 && video.videoHeight > 0) {
+        settled = true;
+        cleanup();
+        resolve();
+      }
+    };
+
+    timer = setTimeout(
+      () => {
+        if (!settled) {
+          settled = true;
+          cleanup();
+          reject(new Error("camera stream produced no video frames"));
+        }
+      },
+      Math.max(0, timeoutMs)
+    );
+
+    video.addEventListener("loadeddata", onReady);
+    video.addEventListener("loadedmetadata", onReady);
+    video.addEventListener("resize", onReady);
+  });
+}
+
+export async function loadSegmenter() {
   segmenterPromise ||= (async () => {
     const base = mediapipeBase();
-    const vision = await import(/* @vite-ignore */ `${base}/vision_bundle.js`);
+    const vision = await importVisionBundle(base);
     const fileset = await vision.FilesetResolver.forVisionTasks(`${base}/wasm`);
-    return await vision.ImageSegmenter.createFromOptions(fileset, {
-      baseOptions: {
-        modelAssetPath: `${base}/selfie_segmenter.tflite`,
-        delegate: "GPU",
-      },
+    const baseOptions = {
+      modelAssetPath: `${base}/selfie_segmenter.tflite`,
+      delegate: "GPU",
+    };
+    const segmenterOptions = {
       runningMode: "VIDEO",
       outputConfidenceMasks: true,
       outputCategoryMask: false,
-    });
+    };
+
+    try {
+      return await vision.ImageSegmenter.createFromOptions(fileset, {
+        ...segmenterOptions,
+        baseOptions,
+      });
+    } catch (error) {
+      liveLog.warn(
+        "[live] GPU background blur segmenter unavailable, falling back to CPU",
+        error
+      );
+      return await vision.ImageSegmenter.createFromOptions(fileset, {
+        ...segmenterOptions,
+        baseOptions: { ...baseOptions, delegate: "CPU" },
+      });
+    }
   })();
 
   try {
@@ -119,6 +355,11 @@ export default class BackgroundBlurManager {
   #maskCanvas = null;
   #maskCtx = null;
   #maskImageData = null;
+  #blurCanvas = null;
+  #blurCtx = null;
+  #blurScratch = null;
+  #maskBlurScratch = null;
+  #useCanvasFilter = false;
   #segmenter = null;
   #stream = null;
   #running = false;
@@ -154,13 +395,15 @@ export default class BackgroundBlurManager {
     video.playsInline = true;
     video.srcObject = rawStream;
     video.setAttribute("aria-hidden", "true");
+    // Avoid opacity: 0 so WebKit does not throttle video decoding or rVFC.
     video.style.cssText =
-      "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none";
+      "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0.001;pointer-events:none;z-index:-1";
 
     // Some browsers reject playback unless the video is attached to the document.
     this.#video = video;
     document.body.appendChild(video);
 
+    const deadline = Date.now() + PLAY_TIMEOUT_MS;
     let playTimer;
     try {
       await Promise.race([
@@ -172,16 +415,26 @@ export default class BackgroundBlurManager {
           );
         }),
       ]);
+      clearTimeout(playTimer);
+      await waitForVideoDimensions(video, deadline - Date.now());
     } finally {
       clearTimeout(playTimer);
     }
 
+    this.#useCanvasFilter = supportsCanvasFilter();
     this.#outputCanvas = document.createElement("canvas");
     this.#outputCtx = this.#outputCanvas.getContext("2d");
     this.#personCanvas = document.createElement("canvas");
     this.#personCtx = this.#personCanvas.getContext("2d");
     this.#maskCanvas = document.createElement("canvas");
     this.#maskCtx = this.#maskCanvas.getContext("2d");
+
+    if (!this.#useCanvasFilter) {
+      this.#blurCanvas = document.createElement("canvas");
+      this.#blurCtx = this.#blurCanvas.getContext("2d", {
+        willReadFrequently: true,
+      });
+    }
 
     this.#running = true;
     document.addEventListener("visibilitychange", this.#onVisibilityChange);
@@ -190,7 +443,7 @@ export default class BackgroundBlurManager {
     this.#renderFrame();
     this.#scheduleRender();
 
-    this.#stream = this.#outputCanvas.captureStream();
+    this.#stream = this.#outputCanvas.captureStream(30);
     return this.#stream;
   }
 
@@ -217,6 +470,11 @@ export default class BackgroundBlurManager {
     this.#maskCanvas = null;
     this.#maskCtx = null;
     this.#maskImageData = null;
+    this.#blurCanvas = null;
+    this.#blurCtx = null;
+    this.#blurScratch = null;
+    this.#maskBlurScratch = null;
+    this.#useCanvasFilter = false;
   }
 
   #scheduleRender() {
@@ -264,8 +522,8 @@ export default class BackgroundBlurManager {
 
     try {
       this.#renderFrame();
-    } catch {
-      liveLog.warn("[live] background blur frame failed");
+    } catch (error) {
+      liveLog.warn("[live] background blur frame failed", error);
     }
 
     this.#scheduleRender();
@@ -290,48 +548,103 @@ export default class BackgroundBlurManager {
       this.#personCanvas.height = height;
     }
 
+    // Capture the video frame once via default source-over: WebKit's direct
+    // HTMLVideoElement drawImage path ignores "source-in" and can bypass
+    // canvas filters, so all subsequent compositing and segmentation read
+    // #personCanvas before masking with "destination-in".
+    const personCtx = this.#personCtx;
+    personCtx.globalCompositeOperation = "source-over";
+    personCtx.clearRect(0, 0, width, height);
+    personCtx.drawImage(video, 0, 0, width, height);
+
     const timestamp = Math.max(performance.now(), lastTimestamp + 1);
     lastTimestamp = timestamp;
 
     // Callback form: the mask is only valid inside the callback, which runs
     // synchronously, so the mask canvas is current for the composite below.
-    this.#segmenter.segmentForVideo(video, timestamp, (result) =>
+    this.#segmenter.segmentForVideo(this.#personCanvas, timestamp, (result) =>
       this.#paintMask(result)
     );
 
-    // Person cutout: upscaled + feathered mask, then keep only the video
-    // pixels where the mask is opaque.
-    const personCtx = this.#personCtx;
-    personCtx.clearRect(0, 0, width, height);
-    personCtx.filter = `blur(${MASK_FEATHER_PX}px)`;
-    personCtx.drawImage(this.#maskCanvas, 0, 0, width, height);
-    personCtx.filter = "none";
-    personCtx.globalCompositeOperation = "source-in";
-    personCtx.drawImage(video, 0, 0, width, height);
-    personCtx.globalCompositeOperation = "source-over";
-
     // Blurred background, overscanned so the blur doesn't produce
-    // semi-transparent edges, with the person composited on top.
+    // semi-transparent edges, with the masked person cutout composited on top.
     const ctx = this.#outputCtx;
     const blurPx = Math.round(
       (this.#amount / 100) * MAX_BLUR_PX * (height / 720)
     );
 
     if (blurPx > 0) {
-      ctx.filter = `blur(${blurPx}px)`;
-      ctx.drawImage(
-        video,
-        -blurPx,
-        -blurPx,
-        width + blurPx * 2,
-        height + blurPx * 2
-      );
-      ctx.filter = "none";
+      if (this.#useCanvasFilter) {
+        ctx.filter = `blur(${blurPx}px)`;
+        ctx.drawImage(
+          this.#personCanvas,
+          -blurPx,
+          -blurPx,
+          width + blurPx * 2,
+          height + blurPx * 2
+        );
+        ctx.filter = "none";
+      } else {
+        this.#drawSoftwareBlurredBackground(
+          ctx,
+          this.#personCanvas,
+          width,
+          height,
+          blurPx
+        );
+      }
     } else {
-      ctx.drawImage(video, 0, 0, width, height);
+      ctx.drawImage(this.#personCanvas, 0, 0, width, height);
     }
 
+    personCtx.globalCompositeOperation = "destination-in";
+    if (this.#useCanvasFilter) {
+      personCtx.filter = `blur(${MASK_FEATHER_PX}px)`;
+      personCtx.drawImage(this.#maskCanvas, 0, 0, width, height);
+      personCtx.filter = "none";
+    } else {
+      personCtx.drawImage(this.#maskCanvas, 0, 0, width, height);
+    }
+    personCtx.globalCompositeOperation = "source-over";
+
     ctx.drawImage(this.#personCanvas, 0, 0);
+  }
+
+  #drawSoftwareBlurredBackground(ctx, source, width, height, blurPx) {
+    const scale = Math.min(0.5, Math.max(0.125, 4 / blurPx));
+    const blurWidth = Math.max(16, Math.round(width * scale));
+    const blurHeight = Math.max(16, Math.round(height * scale));
+
+    if (
+      this.#blurCanvas.width !== blurWidth ||
+      this.#blurCanvas.height !== blurHeight
+    ) {
+      this.#blurCanvas.width = blurWidth;
+      this.#blurCanvas.height = blurHeight;
+      this.#blurScratch = new Uint8ClampedArray(blurWidth * blurHeight * 4);
+    }
+
+    const blurCtx = this.#blurCtx;
+    blurCtx.drawImage(source, 0, 0, blurWidth, blurHeight);
+    const imageData = blurCtx.getImageData(0, 0, blurWidth, blurHeight);
+    const radius = Math.max(1, Math.round(blurPx * scale));
+    boxBlurRgb(
+      imageData.data,
+      blurWidth,
+      blurHeight,
+      radius,
+      2,
+      this.#blurScratch
+    );
+    blurCtx.putImageData(imageData, 0, 0);
+
+    const prevSmoothing = ctx.imageSmoothingEnabled;
+    const prevQuality = ctx.imageSmoothingQuality;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(this.#blurCanvas, 0, 0, width, height);
+    ctx.imageSmoothingEnabled = prevSmoothing;
+    ctx.imageSmoothingQuality = prevQuality;
   }
 
   #paintMask(result) {
@@ -360,6 +673,14 @@ export default class BackgroundBlurManager {
     const data = this.#maskImageData.data;
     for (let i = 0; i < values.length; i++) {
       data[i * 4 + 3] = values[i] * 255;
+    }
+
+    if (!this.#useCanvasFilter) {
+      const pixelCount = width * height;
+      if (!this.#maskBlurScratch || this.#maskBlurScratch.length < pixelCount) {
+        this.#maskBlurScratch = new Uint8ClampedArray(pixelCount);
+      }
+      boxBlurAlpha(data, width, height, 2, this.#maskBlurScratch);
     }
 
     this.#maskCtx.putImageData(this.#maskImageData, 0, 0);

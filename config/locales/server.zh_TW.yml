@@ -1762,7 +1762,6 @@ zh_TW:
     censored_words: "將被自動替換為 &#9632;&#9632;&#9632;&#9632; 的字詞"
     delete_old_hidden_posts: "自動刪除被隱藏超過 30 天的貼文。"
     default_locale: "此 Discourse 執行個體的預設語言。您可以在<a href='%{base_path}/admin/customize/site_texts' target='_blank'>自訂／文字</a>中替換系統產生之分類與主題的文字。"
-    allow_user_locale: "允許使用者選擇他們自己的語言界面偏好設置"
     set_locale_from_accept_language_header: "依匿名使用者網頁瀏覽器的語言標頭設定介面語言"
     set_locale_from_cookie: "允許透過「locale」瀏覽器 Cookie 設定匿名使用者的語言區域"
     set_locale_from_param: "允許透過「tl」URL 參數設定匿名使用者的語言區域，例如 ?tl=es"
@@ -2716,7 +2715,6 @@ zh_TW:
       pop3_polling_authentication_failed: "POP3 身份驗證失敗。請驗證您的 pop3 憑據。"
       reply_by_email_address_is_empty: "在啟用通過電子郵件回復之前，您必須先設置 'reply by email address'。"
       email_polling_disabled: "啟用電子郵件回覆前，您必須啟用手動處理、POP3 輪詢或自訂郵件輪詢器其中一項。"
-      user_locale_not_enabled: "在啟用此設置之前，您必須先啟用 'allow user locale'。"
       at_least_one_group_required: "此設定必須指定至少一個群組。"
       invalid_random_username_word_list: "此清單至少須包含一個詞彙，且每個詞彙都必須可單獨用於使用者名稱。"
       invalid_regex: "正則表達式無效或不被允許。"
@@ -2756,7 +2754,6 @@ zh_TW:
       invalid_uncategorized_category_setting: '若未啟用「允許未分類主題」，便無法選擇「未分類」分類。'
       invalid_search_ranking_weights: "search_ranking_weights 網站設定的值無效。例如：'{0.1,0.2,0.3,1.0}'。請注意，每個權重的最大值為 1.0。"
       content_localization_locale_limit: "支援的語言區域數量不能超過 %{max}。"
-      content_localization_language_switcher_requirements: "語言切換器需要啟用 {{setting:allow_user_locale}}，且 {{setting:content_localization_supported_locales}} 至少要有一種語言。{{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|所有必要設定}}"
       content_localization_crawler_param_requirements: "啟用此設定前，必須先啟用「set locale from param」。"
       mediaconvert_role_arn_required: "使用 AWS MediaConvert 進行影片轉換時，必須提供 AWS IAM 角色 ARN。"
       mediaconvert_output_subdirectory_required: "必須提供 MediaConvert 輸出子目錄。"

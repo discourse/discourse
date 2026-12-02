@@ -14,6 +14,9 @@ sv:
         title: "Mallar (inom ett textområde)"
         insert_template: "%{shortcut} Infoga mall"
     templates:
+      filter_hint: "Filtrera efter nyckelord..."
       insert_template: "Infoga mall"
       close_templates: "Stäng val av mallar"
+      copy: "Kopiera mall"
+      new_topic: "Nytt ämne från mall"
       source: "Källa"

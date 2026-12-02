@@ -17,6 +17,12 @@ module DiscourseAi
               DiscourseAi::Configuration::Module::SUMMARIZATION,
             ),
             new(
+              "chat_summaries",
+              "ai_chat_summarization_agent",
+              DiscourseAi::Configuration::Module::SUMMARIZATION_ID,
+              DiscourseAi::Configuration::Module::SUMMARIZATION,
+            ),
+            new(
               "gists",
               "ai_summary_gists_agent",
               DiscourseAi::Configuration::Module::SUMMARIZATION_ID,
@@ -67,25 +73,30 @@ module DiscourseAi
           ]
         end
 
-        def inference_features
-          feature_cache[:inference] ||= [
+        def concepts_features
+          feature_cache[:concepts] ||= [
             new(
               "generate_concepts",
               "inferred_concepts_generate_agent",
-              DiscourseAi::Configuration::Module::INFERENCE_ID,
-              DiscourseAi::Configuration::Module::INFERENCE,
+              DiscourseAi::Configuration::Module::CONCEPTS_ID,
+              DiscourseAi::Configuration::Module::CONCEPTS,
             ),
             new(
               "match_concepts",
               "inferred_concepts_match_agent",
-              DiscourseAi::Configuration::Module::INFERENCE_ID,
-              DiscourseAi::Configuration::Module::INFERENCE,
+              DiscourseAi::Configuration::Module::CONCEPTS_ID,
+              DiscourseAi::Configuration::Module::CONCEPTS,
+              metadata_lookup: -> do
+                decision_model_metadata(
+                  DiscourseAi::InferredConcepts::DecisionMatcher.decision_model,
+                )
+              end,
             ),
             new(
               "deduplicate_concepts",
               "inferred_concepts_deduplicate_agent",
-              DiscourseAi::Configuration::Module::INFERENCE_ID,
-              DiscourseAi::Configuration::Module::INFERENCE,
+              DiscourseAi::Configuration::Module::CONCEPTS_ID,
+              DiscourseAi::Configuration::Module::CONCEPTS,
             ),
           ]
         end
@@ -492,7 +503,7 @@ module DiscourseAi
             summarization_features,
             search_features,
             discord_features,
-            inference_features,
+            concepts_features,
             ai_helper_features,
             image_caption_features,
             translation_features,

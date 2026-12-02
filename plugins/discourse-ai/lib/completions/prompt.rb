@@ -51,6 +51,14 @@ module DiscourseAi
         message[:type] == :user && !transient_user?(message)
       end
 
+      # Providers that take tool results as JSON need valid JSON even when a result is
+      # plain text or was shortened to fit the context window.
+      def self.tool_result_json(content)
+        JSON.parse(content.to_s)
+      rescue JSON::ParserError
+        { result: content.to_s }
+      end
+
       def self.historical_tool_evidence(message)
         details = message.slice(:type, :id, :name).to_json
         {

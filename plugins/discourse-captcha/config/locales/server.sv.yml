@@ -5,3 +5,38 @@
 # https://translate.discourse.org/
 
 sv:
+  discourse_captcha:
+    configuration_test:
+      v3_success: "Dina reCAPTCHA v3-nycklar fungerar. Testet fick %{score} poäng, vilket uppfyller registreringsgränsen %{threshold}."
+      v3_low_score: "Dina reCAPTCHA v3-nycklar fungerar. Testet fick %{score} poäng, vilket ligger under registreringsgränsen %{threshold}."
+      success: "Verifieringen lyckades. Dina sparade CAPTCHA-nycklar fungerar på den här webbplatsen."
+      errors:
+        not_configured: "Välj en CAPTCHA-leverantör och spara både webbplatsnyckeln och den hemliga nyckeln i Inställningar innan du testar."
+        configuration_changed: "CAPTCHA-konfigurationen har ändrats. Ladda om sidan och försök igen."
+        invalid_secret: "CAPTCHA-leverantören avvisade den hemliga nyckeln. Kontrollera den sparade hemliga nyckeln i Inställningar."
+        key_mismatch: "Webbplatsnyckeln och den hemliga nyckeln hör inte ihop. Kontrollera att båda kommer från samma leverantörskonfiguration."
+        invalid_response: "CAPTCHA-svaret är ogiltigt. Starta ett nytt test och försök igen."
+        expired: "CAPTCHA-utmaningen har gått ut eller har redan verifierats. Starta ett nytt test och slutför det igen."
+        unavailable: "Det gick inte att kontakta CAPTCHA-leverantören, eller så kom ett oväntat svar. Försök igen senare."
+        verification_failed: "CAPTCHA-leverantören avvisade utmaningen. Kontrollera nycklarna och leverantörsinställningarna och försök igen."
+  dashboard:
+    problem:
+      hcaptcha_configuration: "Det finns ett problem med konfigurationen av hCaptcha `site_key` eller `secret_key`"
+      recaptcha_configuration: "Det finns ett problem med konfigurationen av reCAPTCHA `site_key` eller `secret_key`"
+      recaptcha_v3_configuration: "Det finns ett problem med konfigurationen av reCAPTCHA v3-nycklarna `site_key` eller `secret_key`"
+  admin:
+    site_settings:
+      categories:
+        discourse_captcha: "CAPTCHA-insticksmodulen"
+  site_settings:
+    discourse_captcha_enabled: "Aktivera CAPTCHA-verifiering vid nya användarregistreringar. Konfigurera hCaptcha eller reCAPTCHA nedan."
+    discourse_captcha_provider: "Välj en CAPTCHA-leverantör. Du måste ha ett konto hos den valda leverantören"
+    hcaptcha_site_key: "Webbplatsnyckel för hCaptcha från <a target='blank' href='https://hcaptcha.com'>hcaptcha.com</a>"
+    hcaptcha_secret_key: "Hemlig nyckel för hCaptcha från <a target='blank' href='https://hcaptcha.com'>hcaptcha.com</a>"
+    recaptcha_v2_site_key: "Webbplatsnyckeln för reCAPTCHA v2 från ditt konto hos <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>. Används bara när CAPTCHA-leverantören är inställd på reCAPTCHA v2."
+    recaptcha_v2_secret_key: "Den hemliga nyckeln för reCAPTCHA v2 från ditt konto hos <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>. Används bara när CAPTCHA-leverantören är inställd på reCAPTCHA v2."
+    recaptcha_v3_site_key: "Webbplatsnyckeln för reCAPTCHA v3 från <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>"
+    recaptcha_v3_secret_key: "Den hemliga nyckeln för reCAPTCHA v3 från <a target='blank' href='https://www.google.com/recaptcha'>ReCaptcha</a>"
+    recaptcha_v3_score_threshold: "Lägsta poäng som en reCAPTCHA v3-utmaning måste nå för att en registrering ska godkännas. Lägre värden är mer tillåtande, högre värden ger starkare skydd mot automatiserade registreringar."
+  captcha_verification_failed: "CAPTCHA-verifieringen misslyckades"
+  captcha_not_configured: "CAPTCHA är aktiverat men har inte konfigurerats korrekt. Kontakta webbplatsens administratör."

@@ -16,6 +16,67 @@ RSpec.describe AiAgent do
 
   before { enable_current_plugin }
 
+  describe "external bots" do
+    fab!(:interactive_bot) { Fabricate(:bot, interactive_bot: true) }
+    fab!(:non_interactive_bot, :bot)
+    fab!(:user)
+
+    it "validates the linked interactive bot and preserves its active state" do
+      agent = Fabricate.build(:ai_agent, external_bot: true)
+
+      inactive = Fabricate(:bot, interactive_bot: true, active: false)
+      model_bot = Fabricate(:bot, interactive_bot: true)
+      llm_model.update_columns(user_id: model_bot.id)
+
+      [
+        nil,
+        user,
+        Discourse.system_user,
+        non_interactive_bot,
+        inactive,
+        model_bot,
+      ].each do |invalid_user|
+        agent.user = invalid_user
+        expect(agent).not_to be_valid
+        expect(agent.errors[:base]).to be_present
+      end
+
+      agent.user = interactive_bot
+      agent.save!
+      [true, false].each do |external_bot|
+        expect(Fabricate.build(:ai_agent, external_bot:, user: interactive_bot)).not_to be_valid
+      end
+
+      agent.update!(enabled: false)
+      expect(interactive_bot.reload).to be_active
+      interactive_bot.update!(interactive_bot: false)
+      agent.update!(description: "Still editable")
+      expect(agent.update(enabled: true)).to eq(false)
+      agent.destroy!
+      expect(interactive_bot.reload).to be_active
+    end
+
+    it "allows every conversation modality" do
+      agent =
+        Fabricate(
+          :ai_agent,
+          external_bot: true,
+          user: interactive_bot,
+          allow_personal_messages: false,
+          allow_topic_mentions: false,
+          allow_chat_direct_messages: false,
+          allow_chat_channel_mentions: false,
+        )
+
+      expect(agent).to have_attributes(
+        allow_personal_messages: true,
+        allow_topic_mentions: true,
+        allow_chat_direct_messages: true,
+        allow_chat_channel_mentions: true,
+      )
+    end
+  end
+
   describe "bot account activation" do
     fab!(:agent, :ai_agent)
 

@@ -36,7 +36,7 @@ module JsonApiKit
       end
 
       def request_inputs
-        @request_inputs ||= Request::Inputs.new(request, resource: request_resource)
+        @request_inputs ||= Request::Inputs.for(request, resource: request_resource)
       end
 
       def request_resource = @request_resource ||= resource.new(guardian:, edition:)

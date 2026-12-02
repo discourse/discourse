@@ -377,6 +377,8 @@ sw:
       context_question:
         delimiter: "au"
       types:
+        reviewable_flagged_profile:
+          noun: "maelezo mafupi"
         reviewable_flagged_post:
           noun: "ujumbe"
         reviewable_queued_topic:
@@ -2097,6 +2099,8 @@ sw:
         off_topic: "Ni Mada Isiyohusika"
         inappropriate: "Ni isiyofaa"
         spam: "Ni barua taka"
+    flagging_profile:
+      action: "Bendera"
     flagging_topic:
       action: "Ripoti Mada"
       notify_action: "Ujumbe"

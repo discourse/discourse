@@ -49,6 +49,12 @@ class UserSerializer < UserCardSerializer
              :has_title_badges,
              :pending_count,
              :profile_view_count,
+             :available_profile_flag_ids,
+             :pending_profile_flag_id,
+             :pending_profile_report_id,
+             :pending_profile_report_flag_count,
+             :can_report_profile_by_email,
+             :can_submit_profile_dsa_notice,
              :second_factor_enabled,
              :second_factor_backup_enabled,
              :second_factor_remaining_backup_codes,
@@ -240,6 +246,67 @@ class UserSerializer < UserCardSerializer
 
   def include_user_passkeys?
     SiteSetting.enable_passkeys? && user_is_current_user
+  end
+
+  def pending_profile_report
+    return @pending_profile_report if defined?(@pending_profile_report)
+
+    @pending_profile_report =
+      if scope.can_see_review_queue?
+        ReviewableFlaggedProfile
+          .viewable_by(scope.user, preload: false)
+          .pending
+          .find_by(target: object.user_profile)
+      end
+  end
+
+  def available_profile_flag_ids
+    return [] if !scope.can_flag_profile?(object) || pending_profile_flag_id
+
+    scope.allowed_profile_flags.ids
+  end
+
+  def pending_profile_flag_id
+    return @pending_profile_flag_id if defined?(@pending_profile_flag_id)
+
+    @pending_profile_flag_id =
+      if scope.user
+        ReviewableScore
+          .pending
+          .where(
+            reviewable: ReviewableFlaggedProfile.pending.where(target: object.user_profile),
+            user: scope.user,
+          )
+          .pick(:reviewable_score_type)
+      end
+  end
+
+  def include_pending_profile_flag_id?
+    pending_profile_flag_id.present?
+  end
+
+  def pending_profile_report_id
+    pending_profile_report.id
+  end
+
+  def include_pending_profile_report_id?
+    pending_profile_report.present?
+  end
+
+  def pending_profile_report_flag_count
+    pending_profile_report.reviewable_scores.pending.count
+  end
+
+  def include_pending_profile_report_flag_count?
+    pending_profile_report.present?
+  end
+
+  def can_report_profile_by_email
+    scope.can_report_profile_by_email?(object)
+  end
+
+  def can_submit_profile_dsa_notice
+    scope.can_submit_profile_dsa_notice?(object)
   end
 
   def bio_raw

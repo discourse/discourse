@@ -9,8 +9,12 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import { formatShortcut } from "discourse/lib/shortcut-format";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 import LiveCallWidget from "discourse/plugins/live/discourse/components/live/call-widget";
 
 class LiveRoomsStub extends Service {
@@ -494,5 +498,70 @@ module("Integration | Component | live/call-widget", function (hooks) {
       ),
       "expands from the bottom-right corner instead of the old resize position"
     );
+  });
+
+  test("announces the mute shortcut on the mic button when available", async function (assert) {
+    const shortcut = formatShortcut("mod+d");
+    const micButton =
+      ".live-call-controls__mic-combo .live-call-controls__combo-main";
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(micButton)
+      .hasAttribute(
+        "aria-keyshortcuts",
+        shortcut.aria,
+        "sets aria-keyshortcuts when unmuted"
+      )
+      .hasAttribute(
+        "title",
+        `${i18n("live.room.mic_on")} (${shortcut.label})`,
+        "includes the mute shortcut in the unmuted title"
+      );
+
+    this.liveWebrtc.audioEnabled = false;
+    await settled();
+
+    assert
+      .dom(micButton)
+      .hasAttribute(
+        "title",
+        `${i18n("live.room.mic_off")} (${shortcut.label})`,
+        "includes the mute shortcut in the muted title"
+      );
+
+    this.liveWebrtc.pttEnabled = true;
+    await settled();
+
+    assert
+      .dom(micButton)
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts while Push to Talk controls the mic"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.ptt.controlled_by_ptt"),
+        "shows the PTT title while Push to Talk is enabled"
+      );
+
+    this.liveWebrtc.pttEnabled = false;
+    this.liveWebrtc.audioEnabled = true;
+    sinon.stub(capabilities, "hasKeyboard").get(() => false);
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(micButton)
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts when no physical keyboard is present"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.room.mic_on"),
+        "drops the shortcut hint from the title without a keyboard"
+      );
   });
 });

@@ -1,5 +1,3 @@
-// Keep this file free of @glint-expect-error directives so broken positive
-// invocations cannot be masked by a negative assertion.
 import { array } from "@ember/helper";
 import { expectTypeOf } from "expect-type";
 import type { ExternalDragPayload } from "discourse/lib/-internals/drag-and-drop/external-vocabulary";

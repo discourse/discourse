@@ -1688,6 +1688,22 @@ RSpec.describe PostAlerter do
       expect(messages.first.data[:post_url]).to eq(post.url)
     end
 
+    it "publishes a private live alert for an interactive bot that has never visited" do
+      bot = Fabricate(:bot, interactive_bot: true, last_seen_at: nil)
+
+      alerts =
+        MessageBus.track_publish("/notification-alert/#{bot.id}") do
+          PostAlerter.create_notification_alert(
+            user: bot,
+            post: post,
+            notification_type: Notification.types[:mentioned],
+          )
+        end
+
+      expect(alerts.sole.user_ids).to eq([bot.id])
+      expect(alerts.sole.data).to include(topic_id: post.topic_id, post_id: post.id)
+    end
+
     let(:modifier_block) do
       Proc.new do |payload|
         payload[:username] = "gotcha"
@@ -1725,7 +1741,7 @@ RSpec.describe PostAlerter do
     describe "with content localization" do
       before do
         SiteSetting.content_localization_enabled = true
-        SiteSetting.allow_user_locale = true
+        SiteSetting.allowed_user_locales = "all"
         evil_trout.update!(locale: "ja")
         post.update_columns(locale: "en")
         post.topic.update_columns(locale: "en")

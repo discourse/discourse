@@ -331,14 +331,9 @@ type), assert them at compile time with `expect-type` (a devDependency of
   backing class, which trips `ember/no-empty-glimmer-component-classes`) that feeds the value
   into a typed arg (see `type-tests/truth-helpers/glint-test.gts`). Negative cases use
   `{{! @glint-expect-error }}`, the **one sanctioned** use of a Glint directive.
-- **Split positives and negatives into separate `.gts` files.** A single
-  `{{! @glint-expect-error }}` **anywhere** in a `.gts` makes Glint stop reporting *all
-  other* type errors in that file, so a mixed file lets the positives pass **even against a
-  broken declaration**. Keep positive template type-tests in files with **zero** Glint
-  directives; put every `@glint-expect-error` negative in its own file (see
-  `type-tests/ui-kit/d-drag-and-drop-adoption-test.gts` vs `...-adoption-errors-test.gts`).
-  A short comment at the top of the positives file ("keep this file free of
-  `@glint-expect-error`") stops someone reintroducing one.
+- **A directive covers only the invocation after it.** Glint still reports every other
+  error in the file, so positives and negatives can share one. Don't add header comments
+  about keeping files free of directives.
 
 ## Glint directives: avoid in production code
 

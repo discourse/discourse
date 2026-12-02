@@ -555,6 +555,8 @@ bs_BA:
       context_question:
         delimiter: "ili"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Kažnjen post"
           flagged_by: "Kaznio je"
@@ -2720,6 +2722,8 @@ bs_BA:
           one: "%{count} preostalo"
           few: "%{count} preostalo"
           other: "%{count} preostalo"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       action: "Prijavi temu"
       notify_action: "Privatna poruka"

@@ -246,9 +246,7 @@ lt:
           setting_groups:
             settings: "Pagrindiniai nustatymai"
             discord_configuration: "Nesantaikos konfigūracija"
-        inference:
-          match_concepts: "Sąvokų atitikimas"
-          deduplicate_concepts: "Sąvokų deduplikacija"
+        concepts:
           setting_groups:
             settings: "Pagrindiniai nustatymai"
             topic_criteria: "Temos kriterijai"
@@ -425,6 +423,13 @@ lt:
           deleted_stage: "Ištrinta"
           save: "Saugoti"
       ai_agent:
+        external:
+          replies: "Atsakymai:"
+          read: "Skaitykite:"
+          reply: "Atsakyti:"
+          access: "Prieiga"
+          title_model: "Modelis"
+          status: "Statusas"
         name: "Vardas"
         edit: "Redaguoti"
         export: "Eksportuoti"
@@ -503,6 +508,8 @@ lt:
           relevance: "Tinkamumas"
         primary_badge: "Pagrindinė"
         secondary_badge: "Antrinis"
+        promote_to_tag:
+          tag_name: "Žymos pavadinimas"
       decision_models:
         no_preset: "Nieko"
         display_name: "Vardas"
@@ -688,7 +695,7 @@ lt:
             total_count: "Viso"
       summarization:
         chat:
-          summarize: "Apibendrinti"
+          panel_title: "Santrauka"
       ai_search:
         related_replies:
           one: "%{count} atsakymas"

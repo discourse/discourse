@@ -249,7 +249,6 @@ fi:
             emotion: "Tunne"
         summarization:
           name: "Yhteenvedot"
-          description: "Tarjoaa yhteenvetopainikkeen, jonka avulla kävijät voivat tehdä yhteenvetoja aiheita"
           topic_summaries: "Ketjujen yhteenvedot"
           gists: "Ketjuluettelon lyhyet yhteenvedot"
         search:
@@ -264,12 +263,8 @@ fi:
         discord:
           name: "Discord-integraatio"
           search: "Discord-haku"
-        inference:
-          name: "Päätellyt käsitteet"
+        concepts:
           description: "Luokittelee ketjuja ja viestejä kiinnostuksen kohteisiin ja tunnisteisiin."
-          generate_concepts: "Käsitteiden päättely"
-          match_concepts: "Käsitteiden sovittaminen"
-          deduplicate_concepts: "Käsitteiden deduplikaatio"
         ai_helper:
           description: "Auttaa käyttäjiä vuorovaikutuksessa yhteisön kanssa, kuten ketjujen luomisessa, viestien kirjoittamisessa ja sisällön lukemisessa"
           proofread: Oikolue teksti
@@ -482,6 +477,14 @@ fi:
           deleted_stage: "Poistettu"
           save: "Tallenna"
       ai_agent:
+        external:
+          replies: "Vastaukset:"
+          bot: "Botti"
+          read: "Luetut:"
+          reply: "Vastaa:"
+          access: "Käyttöoikeudet"
+          title_model: "Malli"
+          status: "Tila"
         ai_tools: "Työkalut"
         tool_strategies:
           all: "Käytä kaikkiin vastauksiin"
@@ -652,6 +655,8 @@ fi:
           primary: "Ensisijainen"
           relevance: "Osuvuus"
         primary_badge: "Ensisijainen"
+        promote_to_tag:
+          tag_name: "Tunnisteen nimi"
       decision_models:
         no_preset: "Ei valittu"
         display_name: "Nimi"
@@ -1012,9 +1017,8 @@ fi:
             total_count: "Yhteensä"
       summarization:
         chat:
-          title: "Tee yhteenveto viesteistä"
-          description: "Valitse vaihtoehto alla yhteenvedon tekemiseksi haluttuna ajanjaksona lähetetystä keskustelusta."
-          summarize: "Tee yhteenveto"
+          title: "Tiivistä tekoälyllä"
+          panel_title: "Yhteenveto"
           since:
             one: "Viimeinen tunti"
             other: "Viimeiset %{count} tuntia"

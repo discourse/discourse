@@ -68,9 +68,9 @@ export default class AiAgentListEditor extends Component {
 
   get filteredDuplicateAgents() {
     const filter = this.duplicateFilter.trim().toLocaleLowerCase();
-    const agents = [...(this.args.agents?.content || [])].sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
+    const agents = (this.args.agents?.content || [])
+      .filter((agent) => !agent.external_bot)
+      .sort((a, b) => a.name.localeCompare(b.name));
 
     if (!filter) {
       return agents;
@@ -280,6 +280,12 @@ export default class AiAgentListEditor extends Component {
               @icon="upload"
               @label="discourse_ai.ai_agent.import"
             />
+            <actions.Default
+              class="ai-agent-list-editor__connect-bot-button"
+              @icon="plug"
+              @label="discourse_ai.ai_agent.external.connect"
+              @route="adminPlugins.show.discourse-ai-agents.external-new"
+            />
             <actions.Wrapped>
               <DComboButton
                 aria-label={{i18n "discourse_ai.ai_agent.new_group"}}
@@ -426,7 +432,15 @@ export default class AiAgentListEditor extends Component {
                         </div>
                       </td>
                       <td class="ai-agent-list__llms">
-                        {{#if agent.default_llm}}
+                        {{#if agent.external_bot}}
+                          <span class="--card-label">
+                            {{i18n "discourse_ai.ai_agent.external.replies"}}
+                          </span>
+                          <span class="ai-agent-list__external-bot">
+                            {{dIcon "plug"}}
+                            {{i18n "discourse_ai.ai_agent.external.label"}}
+                          </span>
+                        {{else if agent.default_llm}}
                           <span class="--card-label">
                             {{i18n "discourse_ai.ai_agent.llms_list"}}
                           </span>
@@ -468,8 +482,12 @@ export default class AiAgentListEditor extends Component {
                       <td class="d-table__cell --controls">
                         <LinkTo
                           class="btn btn-default btn-text btn-small"
-                          @model={{agent}}
-                          @route="adminPlugins.show.discourse-ai-agents.edit"
+                          @model={{if agent.external_bot agent.id agent}}
+                          @route={{if
+                            agent.external_bot
+                            "adminPlugins.show.discourse-ai-agents.external-edit"
+                            "adminPlugins.show.discourse-ai-agents.edit"
+                          }}
                         >{{i18n "discourse_ai.ai_agent.edit"}} </LinkTo>
                       </td>
                     </tr>

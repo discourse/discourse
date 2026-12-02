@@ -5,7 +5,6 @@ module DiscourseAi
     class SubagentRunner
       MAX_SUBAGENT_DEPTH = 2
       MAX_PROMPT_LENGTH = 20_000
-      MAX_RESULT_TOKENS = 30_000
 
       def self.resolve_model(agent_record)
         resolve_models([agent_record])[agent_record.id]
@@ -24,7 +23,7 @@ module DiscourseAi
         end
       end
 
-      def initialize(parent_agent:, child_id:, prompt:, context:, parent_llm:)
+      def initialize(parent_agent:, child_id:, prompt:, context:)
         @parent_agent = parent_agent
         @child_id =
           if child_id.is_a?(Integer)
@@ -34,7 +33,6 @@ module DiscourseAi
           end
         @prompt = prompt
         @context = context
-        @parent_llm = parent_llm
       end
 
       def run
@@ -60,21 +58,14 @@ module DiscourseAi
         response = collect_response(child_agent, child_context, model)
         return error("completion_limit", child_record) if child_context.completion_limit_reached
 
-        truncate_response(response, child_record)
+        ok_response(response, child_record)
       rescue => exception
         return error("cancelled", child_record) if @context.cancel_manager&.cancelled?
 
         if exception.is_a?(DiscourseAi::Completions::ContextPreparation::Error) &&
              exception.reason == "turn_budget_exhausted"
           result = error("token_limit", child_record)
-          if exception.raw_context.present?
-            result.merge!(
-              truncate_response(exception.raw_context.to_json, child_record).slice(
-                :response,
-                :truncated,
-              ),
-            )
-          end
+          result[:response] = exception.raw_context.to_json if exception.raw_context.present?
           return result
         end
 
@@ -188,25 +179,13 @@ module DiscourseAi
         final_response&.first || streamed
       end
 
-      def truncate_response(response, child_record)
-        response = response.to_s
-        tokenizer = @parent_llm.tokenizer
-        truncated = tokenizer.size(response) > MAX_RESULT_TOKENS
-        if truncated
-          response =
-            tokenizer.truncate(
-              response,
-              MAX_RESULT_TOKENS,
-              strict: SiteSetting.ai_strict_token_counting,
-            )
-        end
-
+      # The parent's tool result guard bounds the size with every other tool result.
+      def ok_response(response, child_record)
         {
           status: "ok",
           agent_id: child_record.id,
           agent_name: child_record.class_instance.name,
-          response: response,
-          truncated: truncated,
+          response: response.to_s,
         }
       end
 

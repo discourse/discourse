@@ -256,6 +256,13 @@ cs:
           deleted_stage: "Smazáno"
           save: "Uložit"
       ai_agent:
+        external:
+          replies: "Odpovědi:"
+          read: "Čas čtení:"
+          reply: "Odpověď:"
+          access: "Přístup"
+          title_model: "Model"
+          status: "Stav"
         name: "Jméno"
         edit: "Upravit"
         export: "Export"
@@ -338,6 +345,8 @@ cs:
           primary: "Primární"
           relevance: "Relevance"
         primary_badge: "Primární"
+        promote_to_tag:
+          tag_name: "Název štítku"
       decision_models:
         no_preset: "Žádný"
         display_name: "Jméno"
@@ -570,9 +579,8 @@ cs:
             total_count: "Celkem"
       summarization:
         chat:
-          title: "Shrnout zprávy"
-          description: "Výběrem níže uvedené možnosti shrnete konverzaci odeslanou v požadovaném časovém období."
-          summarize: "Shrnout"
+          title: "Shrnout pomocí AI"
+          panel_title: "Souhrn"
           since:
             one: "Poslední hodina"
             few: "Poslední %{count} hodiny"

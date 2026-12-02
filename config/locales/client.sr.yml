@@ -811,6 +811,8 @@ sr:
         delimiter: "ili"
         something_else_wrong: "Da li je nešto pogrešno sa ovim %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Naznačen Post"
           noun: "post"
@@ -2442,6 +2444,8 @@ sr:
         spam: "Nepoželjno je."
       custom_placeholder_notify_user: "Budite specifični, konstruktivni i uvek ljubazni."
       custom_placeholder_notify_moderators: "Recite nam tačno šta vas brine, i gde je moguće dajte relevantne linkove i primere ako je moguće."
+    flagging_profile:
+      action: "Označi Zastavom"
     flagging_topic:
       action: "Označi Temu Zastavom"
       notify_action: "Privatna poruka"

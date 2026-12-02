@@ -5,10 +5,19 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            gamification:
+              read_score_events: "Läs poänghändelser i Gamification."
+              create_score_events: "Skapa poänghändelser i Gamification för att tilldela eller dra av poäng."
+              update_score_events: "Uppdatera befintliga poänghändelser i Gamification."
   js:
-    gamification_score: "Hurra"
+    gamification_score: "Poäng"
     gamification:
-      score: "Hurra"
+      score: "Poäng"
       you: "Du"
       leaderboard:
         title: "Topplistor"
@@ -20,13 +29,24 @@ sv:
           text: "Poäng delas ut för att du engagerar dig i gemenskapen, till exempel genom att besöka, gilla och publicera. Dina poäng uppdateras med några minuters mellanrum. Var hjälpsam, aktiv och stödjande och stig sedan i graderna!"
         name: "Namn"
         name_placeholder: "Namn..."
+        new: "Ny topplista"
+        edit: "Redigera topplista"
+        view: "Visa topplista"
+        create_success: "Du har skapat topplistan"
+        delete_success: "Topplistan har tagits bort"
+        save_success: "Topplistan har sparats"
         cta: "Skapa din första topplista"
         none: "Inga topplistor har skapats ännu."
         confirm_destroy: "Är du säker på att du vill ta bort denna topplista?"
         section:
+          time_period: "Tidsperiod"
+          time_period_description: "Ange datumintervallet och vilken tidsperiod topplistan ska visa som standard."
           groups: "Grupper"
+          groups_description: "Styr vilka användare som tas med i topplistan och vilka som får se den."
         date:
           range: "Från / Till datumintervall"
+          from: "Från och med"
+          to: "Till och med"
           helper: "Om datum lämnas tomma kommer topplistan att visa intjänade poäng utan tidsbegränsningar."
         visible_to_groups: "Synlig för grupper"
         visible_to_groups_help: "Endast användare i dessa grupper kommer att kunna se topplistan. Lämna tomt för att tillåta alla."
@@ -34,8 +54,31 @@ sv:
         included_groups_help: "Endast användare i dessa grupper kommer att inkluderas i topplistan. Lämna tomt för att lista alla."
         excluded_groups: "Exkluderade grupper"
         excluded_groups_help: "Ta bort användare i dessa grupper från att inkluderas i topplistan. Lämna tomt för att lista alla."
+        default_period: "Standardperiod"
+        default_period_help: "Ange vilken tidsperiod topplistan ska visa som standard."
+        period_filter_disabled: "Inaktivera tidsperiodsfiltret"
+        scoring_configuration: "Poänginställningar"
+        scoring_configuration_description: "Åsidosätt de globala poängreglerna för den här topplistan. Lämna fälten tomma om du vill använda de globala standardvärdena."
+        scorable_categories: "Poänggivande kategorier"
+        scorable_categories_help: "Välj kategorier för att bara räkna aktivitet i dessa kategorier. Besök, läsning, inbjudningar, flaggningar och chatt räknas inte. Manuella poängjusteringar räknas bara om de kopplas till någon av kategorierna. Lämna tomt för att använda de globala poänginställningarna."
+        score_overrides: "Poängvikter"
+        score_overrides_help: "Anpassa poängvärdena för varje åtgärd. Lämna tomt för att använda det globala standardvärdet. Ange 0 för att inaktivera."
         weight:
+          like_given: "Gilla-markeringar du har gett"
+          like_received: "Gilla-markeringar du har fått"
+          post_created: "Inlägg skapat"
+          topic_created: "Ämne skapat"
           solution: "Lösning"
+          day_visited: "Besökta dagar"
+          flag_created: "Flaggning skickad"
+          post_read: "Lästa inlägg"
+          time_read: "Lästid"
+          user_invited: "Inbjudan inlöst"
+          reaction_given: "Reaktion skickad"
+          reaction_received: "Reaktion mottagen"
+          chat_message_created: "Chattmeddelande skickat"
+          chat_reaction_given: "Chattreaktion skickad"
+          chat_reaction_received: "Chattreaktion mottagen"
         period:
           all_time: "Alltid"
           yearly: "Årsvis"
@@ -43,26 +86,48 @@ sv:
           monthly: "Månadsvis"
           weekly: "Veckovis"
           daily: "Dagligen"
+        rank: "Placering"
       create: "Skapa"
       cancel: "Avbryt"
       close: "Stäng"
       delete: "Ta bort"
       edit: "Redigera"
+      back_to_leaderboards: "Tillbaka till topplistorna"
       save: "Spara"
+      recalculate: "Räkna om poäng"
+      recalculating: "Räknar om poängen…"
+      completed: "Klart! Poängen har räknats om."
+      update_scores_help: "Räkna om poängen i alla topplistor från"
       update_range:
         last_10_days: "Senaste 10 dagarna"
         last_30_days: "Senaste 30 dagarna"
         last_90_days: "Senaste 90 dagarna"
+        last_year: "Senaste året"
         all_time: "Alltid"
+        custom_date_range: "Anpassat intervall"
       custom_range_from: "Från"
+      daily_update_scores_availability:
+        one: "%{count} poängomräkning kvar i dag"
+        other: "%{count} poängomräkningar kvar i dag"
       admin:
         title: "Gamification"
         name: "Namn"
         created_by: "Skapat av"
         period: "Period"
     discourse_workflows:
+      node_unavailable:
+        requires_gamification: "Insticksmodulen Gamification måste vara aktiverad"
+      nodes:
+        "action:gamification_score": "Tilldela poäng"
+      node_descriptions:
+        "action:gamification_score": "Lägg till eller dra av poäng för en användare"
       gamification_score:
         username: "Användare"
+        points: "Poäng"
+        points_description: "Antal poäng att tilldela. Ange ett negativt tal om du vill dra av poäng."
         date: "Datum"
+        date_description: "Ange datum då poängen ska gälla (YYYY-MM-DD). Lämna fältet tomt för dagens datum."
         description: "Beskrivning"
+        description_description: "Valfri anteckning som visas tillsammans med poänghändelsen."
         category_id: "Kategori"
+        category_id_description: "Valfritt. Poäng som kopplas till en kategori räknas också i topplistor för den kategorin."

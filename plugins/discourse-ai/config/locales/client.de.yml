@@ -369,7 +369,6 @@ de:
             emotion: "Emotion"
         summarization:
           name: "Zusammenfassungen"
-          description: "Stellt eine Schaltfläche für Zusammenfassungen zur Verfügung, mit der Besucher Themen zusammenfassen können"
           topic_summaries: "Themenzusammenfassungen"
           gists: "Kurze Zusammenfassungen der Themenliste"
           setting_groups:
@@ -403,12 +402,8 @@ de:
           setting_groups:
             settings: "Grundlegende Einstellungen"
             discord_configuration: "Discord-Konfiguration"
-        inference:
-          name: "Abgeleitete Konzepte"
+        concepts:
           description: "Ordnet Themen und Beiträge in Interessensgebiete/Labels."
-          generate_concepts: "Konzepterkennung"
-          match_concepts: "Passende Konzepte"
-          deduplicate_concepts: "Deduplizierung von Konzepten"
           setting_groups:
             settings: "Grundlegende Einstellungen"
             topic_criteria: "Kriterien für Themen"
@@ -734,6 +729,14 @@ de:
           deleted_stage: "Gelöscht"
           save: "Speichern"
       ai_agent:
+        external:
+          replies: "Antworten:"
+          bot: "Bot"
+          read: "Gelesen:"
+          reply: "Antworten:"
+          access: "Zugriff"
+          title_model: "Modell"
+          status: "Status"
         ai_tools: "Tools"
         native_tools_help: "Anbietereigene Tools wie die Websuche oder das Abrufen von Seiten werden angezeigt, wenn „Immer das Standard-Sprachmodell verwenden“ aktiviert ist und das ausgewählte Standard-Sprachmodell diese unterstützt."
         mcp_servers: "MCP-Server"
@@ -1009,6 +1012,8 @@ de:
           primary: "Primär"
           relevance: "Relevanz"
         primary_badge: "Primär"
+        promote_to_tag:
+          tag_name: "Name des Schlagworts"
       decision_models:
         no_preset: "Keine Erfassung"
         display_name: "Name"
@@ -1520,9 +1525,8 @@ de:
             total_count: "Gesamt"
       summarization:
         chat:
-          title: "Nachrichten zusammenfassen"
-          description: "Wähle unten eine Option aus, um die im gewünschten Zeitraum gesendete Unterhaltung zusammenzufassen."
-          summarize: "Zusammenfassen"
+          title: "Zusammenfassen mit KI"
+          panel_title: "Zusammenfassung"
           since:
             one: "Letzte Stunde"
             other: "Letzte %{count} Stunden"

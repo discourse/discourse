@@ -246,7 +246,6 @@ sk:
             emotion: "Emócia"
         summarization:
           name: "Súhrny"
-          description: "Sprístupňuje tlačidlo na zhrnutie, ktoré umožňuje návštevníkom zhrnúť témy"
           topic_summaries: "Zhrnutia tém"
           gists: "Krátke zhrnutia zoznamu tém"
         search:
@@ -259,12 +258,8 @@ sk:
         discord:
           name: "Integrácia služby Discord"
           search: "Vyhľadávanie v službe Discord"
-        inference:
-          name: "Odvodené koncepty"
+        concepts:
           description: "Klasifikuje témy a príspevky do oblastí záujmu / štítkov."
-          generate_concepts: "Inferencia konceptov"
-          match_concepts: "Zhoda konceptov"
-          deduplicate_concepts: "Deduplikácia konceptov"
         ai_helper:
           description: "Pomáha používateľom pri interakcii s komunitou, ako je vytváranie tém, písanie príspevkov a čítanie obsahu"
           proofread: Korektúra textu
@@ -478,6 +473,14 @@ sk:
           summary_stage: "Zhrnutie"
           save: "Uložiť"
       ai_agent:
+        external:
+          replies: "Odpovede:"
+          bot: "Bot"
+          read: "Prečítaná:"
+          reply: "Odpoveď:"
+          access: "Prístup"
+          title_model: "Model"
+          status: "Stav"
         ai_tools: "Nástroje"
         tool_strategies:
           all: "Použiť na všetky odpovede"
@@ -654,6 +657,8 @@ sk:
           primary: "Primárne"
           relevance: "Relevancia"
         primary_badge: "Primárne"
+        promote_to_tag:
+          tag_name: "Názov značky"
       decision_models:
         no_preset: "Žiadny"
         display_name: "Meno"
@@ -1015,9 +1020,8 @@ sk:
             total_count: "Celkom"
       summarization:
         chat:
-          title: "Zhrnutie správ"
-          description: "Ak chcete zhrnúť konverzáciu odoslanú počas požadovaného časového obdobia, vyberte nižšie uvedenú možnosť."
-          summarize: "Zhrnúť"
+          title: "Zhrňte pomocou AI"
+          panel_title: "Zhrnutie"
           since:
             one: "Posledná hodina"
             few: "Posledných %{count} hodín"
