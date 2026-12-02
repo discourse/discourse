@@ -245,12 +245,7 @@ module DiscourseDataExplorer
     end
 
     def destroy
-      query = Query.find(params[:id])
-      query.update!(hidden: true)
-      ::AdminDashboard::Reports::Mounter.unmount(
-        source: AdminDashboardReportProvider::SOURCE_NAME,
-        identifier: query.id.to_s,
-      )
+      QueryDestroyer.destroy(query: Query.find(params[:id]))
       render json: { success: true, errors: [] }
     end
 
