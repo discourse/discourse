@@ -73,10 +73,15 @@
   }
 }
 
-// Icon-only: with no value text there is nothing to grow, so the trigger shrinks to its icon(s)
-// plus caret, and the leading icon is the primary content rather than a muted adornment.
-.d-select__trigger.--icon-only {
+// A button-like trigger holding one value is as wide as that value, as a native select is.
+// Chips and the typeahead's input need the field's width. It weighs what the base rule does, so
+// a call site's own width still wins.
+.d-select__trigger:where(.--control:not(.--multiple)) {
   width: auto;
+}
+
+// Icon-only: the leading icon is the primary content rather than a muted adornment.
+.d-select__trigger.--icon-only {
   justify-content: center;
 
   .d-select__leading-icon {

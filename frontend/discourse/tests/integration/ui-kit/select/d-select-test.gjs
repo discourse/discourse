@@ -175,7 +175,7 @@ module("Integration | ui-kit | select | DSelect (layout)", function (hooks) {
     await render(
       <template>
         <div style="width: 24rem;">
-          <DSelect @options={{ITEMS}} @variant="button" />
+          <DSelect @options={{ITEMS}} />
         </div>
       </template>
     );
@@ -201,7 +201,7 @@ module("Integration | ui-kit | select | DSelect (layout)", function (hooks) {
     await render(
       <template>
         <div style="width: 500px;">
-          <DSelect @options={{ITEMS}} @variant="button" />
+          <DSelect @options={{ITEMS}} />
         </div>
       </template>
     );

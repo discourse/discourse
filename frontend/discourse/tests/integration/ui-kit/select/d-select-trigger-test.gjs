@@ -661,6 +661,87 @@ module(
       assert.true(end >= 2, `the row ends off the sheet's edge (${end}px)`);
     });
 
+    test("a single static or button trigger is as wide as its value, and the others fill the field", async function (assert) {
+      const items = [
+        { id: 1, name: "Short" },
+        {
+          id: 2,
+          name: "A held value much longer than the field it sits in, which is only 400 pixels wide",
+        },
+      ];
+      const variant = tracked("static");
+      const multiple = tracked(false);
+      const value = tracked(1);
+      await render(
+        <template>
+          <div class="field" style="width: 400px">
+            <DSelect
+              @identifier="test-select"
+              @multiple={{multiple.value}}
+              @options={{items}}
+              @value={{value.value}}
+              @variant={{variant.value}}
+            />
+          </div>
+        </template>
+      );
+      const field = find(".field").offsetWidth;
+      const width = () => find(".d-select__trigger").offsetWidth;
+
+      for (const name of ["static", "button"]) {
+        variant.value = name;
+        value.value = 1;
+        await settled();
+        assert.true(
+          width() < field / 2,
+          `a ${name} trigger fits a short value (${width()}px of ${field}px)`
+        );
+
+        value.value = 2;
+        await settled();
+        assert.strictEqual(
+          width(),
+          field,
+          `a ${name} trigger holding a long value stops at the field's width`
+        );
+      }
+
+      variant.value = "typeahead";
+      value.value = 1;
+      await settled();
+      assert.strictEqual(width(), field, "a typeahead fills the field");
+
+      variant.value = "static";
+      multiple.value = true;
+      value.value = [1];
+      await settled();
+      assert.strictEqual(width(), field, "a multiple static fills the field");
+    });
+
+    test("a call site's own width rule still sizes a static trigger", async function (assert) {
+      const style = document.createElement("style");
+      style.textContent = ".sized-select .d-select__trigger { width: 300px; }";
+      document.head.append(style);
+      try {
+        await render(
+          <template>
+            <div class="sized-select" style="width: 400px">
+              <DSelect
+                @identifier="test-select"
+                @options={{ITEMS}}
+                @value={{1}}
+                @variant="static"
+              />
+            </div>
+          </template>
+        );
+
+        assert.strictEqual(find(".d-select__trigger").offsetWidth, 300);
+      } finally {
+        style.remove();
+      }
+    });
+
     test("a held value too long to fit runs up to the clear button, with no room kept for typing", async function (assert) {
       const items = [
         { id: 1, name: "A held value much longer than the field it sits in" },
