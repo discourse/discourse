@@ -42,6 +42,9 @@ module("Integration | ui-kit | DAvatarFlair", function (hooks) {
       backgroundColor: "rgb(204, 0, 0)",
       color: "rgb(255, 255, 255)",
     });
+
+    await renderComponent({ ...flairArgs, flair_url: "far fa-building" });
+    assert.dom("svg.d-icon-far-building").exists();
   });
 
   test("avatar flair with an image", async function (assert) {
@@ -72,6 +75,18 @@ module("Integration | ui-kit | DAvatarFlair", function (hooks) {
     });
 
     assert.dom(".avatar-flair").doesNotHaveAttribute("style");
+  });
+
+  test("does not add classes or image styles from invalid stored icons", async function (assert) {
+    for (const flairUrl of ["bars hidden", "fa- hidden", "bars:hidden"]) {
+      await renderComponent({
+        flair_url: flairUrl,
+        flair_name: "legacy-flair",
+      });
+
+      assert.dom(".avatar-flair svg").doesNotExist();
+      assert.dom(".avatar-flair").doesNotHaveAttribute("style");
+    }
   });
 
   test("forwards attributes while allowing the default tooltip to be overridden", async function (assert) {

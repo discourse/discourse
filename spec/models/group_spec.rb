@@ -65,14 +65,16 @@ RSpec.describe Group do
   end
 
   describe "#flair_url" do
-    it "keeps custom icon names" do
+    it "keeps custom and legacy icon names" do
       group.update!(flair_icon: "brand.logo")
-
       expect(group.flair_url).to eq("brand.logo")
+
+      group.update!(flair_icon: "far fa-building")
+      expect(group.flair_url).to eq("far fa-building")
     end
 
     it "does not expose an invalid stored icon after other group changes" do
-      group.update_columns(flair_icon: "icon);position:fixed")
+      group.update_columns(flair_icon: "bars hidden")
       group.update!(full_name: "Updated group")
 
       expect(group.reload.full_name).to eq("Updated group")

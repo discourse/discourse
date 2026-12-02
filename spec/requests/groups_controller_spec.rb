@@ -1563,6 +1563,11 @@ RSpec.describe GroupsController do
           expect(response.status).to eq(422)
           expect(group.reload.public_send(field)).to be_blank
         end
+
+        put "/groups/#{group.id}.json", params: { group: { flair_icon: "bars hidden" } }
+
+        expect(response.status).to eq(422)
+        expect(group.reload.flair_icon).to be_blank
       end
 
       it "updates the group" do

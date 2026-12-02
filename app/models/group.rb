@@ -21,7 +21,7 @@ class Group < ActiveRecord::Base
   # https://datatracker.ietf.org/doc/html/rfc1035#section-2.3.4
   MAX_EMAIL_DOMAIN_LENGTH = 253
   RESERVED_NAMES = %w[by-id]
-  FLAIR_ICON_REGEX = /\A[\w .-]+\z/
+  FLAIR_ICON_REGEX = /\A(?:[\w.-]+|(?:far|fab|fas) fa-[\w.-]+)\z/
   FLAIR_COLOR_REGEX = /\A(?:\h{3}|\h{6})\z/
 
   include HasCustomFields

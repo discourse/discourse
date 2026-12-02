@@ -31,15 +31,19 @@ export default class DAvatarFlair extends Component<DAvatarFlairSignature> {
   }
 
   get isIcon() {
-    return this.args.flairUrl && !this.args.flairUrl.includes("/");
+    return (
+      this.args.flairUrl &&
+      !this.args.flairUrl.includes("/") &&
+      /^(?:[\w.-]+|(?:far|fab|fas) fa-[\w.-]+)$/.test(this.args.flairUrl) &&
+      /^[\w.-]+$/.test(this.icon)
+    );
   }
 
   get style() {
     const css = [];
 
     if (
-      !this.isIcon &&
-      this.args.flairUrl &&
+      this.args.flairUrl?.includes("/") &&
       !/["'();\\\s]/.test(this.args.flairUrl)
     ) {
       css.push(
