@@ -1,0 +1,374 @@
+# frozen_string_literal: true
+
+RSpec.describe VideosController do
+  fab!(:user)
+  fab!(:other_user, :user)
+
+  before do
+    extensions = SiteSetting.authorized_extensions.split("|")
+    SiteSetting.authorized_extensions = (extensions | %w[mp4 mov jpg vtt]).join("|")
+    SiteSetting.video_platform_enabled = true
+  end
+
+  describe "remote transcoder callback flow + Mode C secure playback" do
+    let!(:provider) do
+      VideoProvider.create!(
+        name: "Local Remote Worker",
+        adapter: "remote_transcoder",
+        is_default: true,
+        config: {
+          "worker_url" => "https://worker.example.com",
+        },
+        credentials: {
+          shared_secret: "secret_abc",
+        },
+      )
+    end
+
+    it "completes presign -> local upload -> progress -> complete -> zero-rebake post serialization + Mode C playback" do
+      SiteSetting.stubs(:secure_uploads?).returns(true)
+      pm_topic = Fabricate(:private_message_topic, user: user)
+      pm_post = Fabricate(:post, topic: pm_topic, user: user)
+
+      upload =
+        Fabricate(
+          :video_upload,
+          user: user,
+          skip_video_conversion: true,
+          secure: true,
+          access_control_post_id: pm_post.id,
+        )
+      UploadReference.ensure_exist!(upload_ids: [upload.id], target: pm_post)
+
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :queued,
+          storage_prefix:
+            provider.adapter_instance.storage_prefix_for(VideoAsset.new(token: "toktest123456")),
+        )
+      asset.update!(storage_prefix: provider.adapter_instance.storage_prefix_for(asset))
+      cb_token = provider.adapter_instance.issue_callback_token(asset)
+      auth = { "Authorization" => "Bearer #{cb_token}" }
+
+      # 1. Unauthorized callback rejected
+      post "/videos/transcoder/jobs/#{asset.token}/progress.json", params: { state: "probing" }
+      expect(response.status).to eq(401)
+
+      # 2. Progress with probe metadata accepted
+      post "/videos/transcoder/jobs/#{asset.token}/progress.json",
+           params: {
+             state: "processing",
+             progress_percent: 40,
+             probe: {
+               duration_ms: 12_000,
+               width: 1920,
+               height: 1080,
+               frame_rate: 30.0,
+               has_audio: true,
+               source_codec: "hevc",
+               hdr_format: "hlg",
+             },
+           },
+           headers: auth
+      expect(response.status).to eq(200)
+      expect(asset.reload.progress_percent).to eq(40)
+      expect(asset.hdr_format).to eq("hlg")
+
+      # 3. Presign outputs on LocalStore returns authenticated local PUT URLs
+      post "/videos/transcoder/jobs/#{asset.token}/presign-outputs.json",
+           params: {
+             files: [
+               { path: "master.m3u8", content_type: "application/vnd.apple.mpegurl" },
+               { path: "720p/index.m3u8", content_type: "application/vnd.apple.mpegurl" },
+               { path: "720p/seg_0001.m4s", content_type: "video/iso.segment" },
+             ],
+           },
+           headers: auth
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["uploads"].size).to eq(3)
+
+      # 4. Upload HLS master, variant playlist, and segment
+      master_m3u8 =
+        "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720\n720p/index.m3u8\n"
+      variant_m3u8 = "#EXTM3U\n#EXTINF:4.0,\nseg_0001.m4s\n#EXT-X-ENDLIST\n"
+
+      put "/videos/transcoder/jobs/#{asset.token}/upload/master.m3u8",
+          params: master_m3u8,
+          headers: auth
+      expect(response.status).to eq(200)
+      put "/videos/transcoder/jobs/#{asset.token}/upload/720p/index.m3u8",
+          params: variant_m3u8,
+          headers: auth
+      expect(response.status).to eq(200)
+      put "/videos/transcoder/jobs/#{asset.token}/upload/720p/seg_0001.m4s",
+          params: "FAKE_M4S_BYTES",
+          headers: auth
+      expect(response.status).to eq(200)
+
+      # 5. Complete callback
+      post "/videos/transcoder/jobs/#{asset.token}/complete.json",
+           params: {
+             manifest_path: "master.m3u8",
+             renditions: [{ height: 720, width: 1280, bitrate: 2_000_000, codec: "h264" }],
+             total_output_bytes: 1_234_567,
+           },
+           headers: auth
+      expect(response.status).to eq(200)
+      expect(asset.reload.state).to eq("ready")
+
+      # 6. Zero-rebake TopicView preloading + PostSerializer omits secure manifest_url
+      topic_view = TopicView.new(pm_topic.id, user)
+      serialized_post =
+        PostSerializer
+          .new(pm_post, scope: Guardian.new(user), root: false)
+          .tap { |s| s.topic_view = topic_view }
+          .as_json
+      expect(serialized_post[:video_assets].size).to eq(1)
+      expect(serialized_post[:video_assets].first[:token]).to eq(asset.token)
+      expect(serialized_post[:video_assets].first[:secure]).to eq(true)
+      expect(serialized_post[:video_assets].first[:manifest_url]).to be_nil
+
+      # 7. Unauthorized user blocked from playback
+      sign_in(other_user)
+      post "/videos/#{asset.token}/playback.json"
+      expect(response.status).to eq(403)
+
+      # 8. Authorized user gets Mode C manifest_rewriter URL and can fetch rewritten manifests + segments
+      sign_in(user)
+      post "/videos/#{asset.token}/playback.json"
+      expect(response.status).to eq(200)
+      body = response.parsed_body
+      expect(body["auth_mode"]).to eq("manifest_rewriter")
+      expect(body["manifest_url"]).to include("/videos/#{asset.token}/manifest/master.m3u8?pt=")
+
+      # Fetch master manifest (rewrites 720p/index.m3u8 with ?pt= token)
+      master_uri = URI.parse(body["manifest_url"])
+      get "#{master_uri.path}?#{master_uri.query}"
+      expect(response.status).to eq(200)
+      expect(response.content_type).to include("application/vnd.apple.mpegurl")
+      expect(response.body).to include("/videos/#{asset.token}/manifest/720p/index.m3u8?pt=")
+
+      # Fetch variant manifest (rewrites seg_0001.m4s to local-media with ?pt= token)
+      variant_line = response.body.lines.find { |l| l.include?("720p/index.m3u8") }.strip
+      variant_uri = URI.parse(variant_line)
+      get "#{variant_uri.path}?#{variant_uri.query}"
+      expect(response.status).to eq(200)
+      expect(response.body).to include("/videos/#{asset.token}/local-media/720p/seg_0001.m4s?pt=")
+
+      # Fetch media segment using signed playback token without session cookies
+      seg_line = response.body.lines.find { |l| l.include?("seg_0001.m4s") }.strip
+      seg_uri = URI.parse(seg_line)
+      sign_out
+      get "#{seg_uri.path}?#{seg_uri.query}"
+      expect(response.status).to eq(200)
+      expect(response.body).to eq("FAKE_M4S_BYTES")
+    ensure
+      if asset&.storage_prefix.present?
+        provider.adapter_instance.delete_storage_prefix(asset.storage_prefix)
+      end
+    end
+
+    it "instructs worker to abort early if probed duration exceeds video_max_duration_seconds" do
+      SiteSetting.video_max_duration_seconds = 60
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :queued)
+      cb_token = provider.adapter_instance.issue_callback_token(asset)
+
+      post "/videos/transcoder/jobs/#{asset.token}/progress.json",
+           params: {
+             state: "probing",
+             probe: {
+               duration_ms: 120_000,
+             },
+           },
+           headers: {
+             "Authorization" => "Bearer #{cb_token}",
+           }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["abort"]).to eq(true)
+      expect(asset.reload.state).to eq("failed")
+      expect(asset.error_code).to eq("duration_exceeded")
+    end
+  end
+
+  describe "direct provider uploads" do
+    let!(:mux_provider) do
+      VideoProvider.create!(
+        name: "Mux Default",
+        adapter: "mux",
+        is_default: true,
+        credentials: {
+          token_id: "id",
+          token_secret: "sec",
+        },
+      )
+    end
+
+    it "creates a canonical Upload anchor + direct upload session and completes handshake" do
+      sign_in(user)
+      stub_request(:post, "https://api.mux.com/video/v1/uploads").to_return(
+        status: 201,
+        body: {
+          data: {
+            id: "mux_up_9",
+            url: "https://storage.googleapis.com/mux-direct-9",
+          },
+        }.to_json,
+      )
+
+      post "/videos/direct-uploads.json",
+           params: {
+             filename: "demo.mov",
+             filesize: 1024 * 1024,
+             width: 1280,
+             height: 720,
+             duration_ms: 5000,
+           }
+      expect(response.status).to eq(200)
+      data = response.parsed_body
+      expect(data["short_url"]).to start_with("upload://")
+      expect(data["upload_url"]).to eq("https://storage.googleapis.com/mux-direct-9")
+
+      post "/videos/direct-uploads/#{data["video_token"]}/complete.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.dig("video_asset", "state")).to eq("queued")
+    end
+  end
+
+  describe "WebVTT caption tracks" do
+    let!(:provider) do
+      VideoProvider.create!(name: "Worker", adapter: "remote_transcoder", is_default: true)
+    end
+
+    it "uploads and serves valid WebVTT tracks and rejects invalid content" do
+      sign_in(user)
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+
+      post "/videos/#{asset.token}/tracks.json",
+           params: {
+             language: "en",
+             label: "English",
+             content: "not a vtt file",
+           }
+      expect(response.status).to eq(422)
+
+      vtt = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello Discourse!\n"
+      post "/videos/#{asset.token}/tracks.json",
+           params: {
+             language: "en",
+             label: "English",
+             content: vtt,
+           }
+      expect(response.status).to eq(200)
+      track_id = response.parsed_body["id"]
+
+      get "/videos/#{asset.token}/tracks/#{track_id}"
+      expect(response.status).to eq(200)
+      expect(response.body).to include("Hello Discourse!")
+    end
+  end
+
+  describe "Mode B CDN HMAC playback and signed webhooks" do
+    it "returns Mode B CDN HMAC path-signed URLs when video_cdn_auth_mode is hmac_query" do
+      enable_secure_uploads
+      SiteSetting.s3_cdn_url = "https://cdn.example.com"
+      SiteSetting.video_cdn_auth_mode = "hmac_query"
+      SiteSetting.video_cdn_auth_secret = "edge_hmac_secret_123"
+
+      provider =
+        VideoProvider.create!(name: "Official S3", adapter: "aws_mediaconvert", is_default: true)
+      pm_topic = Fabricate(:private_message_topic, user: user)
+      pm_post = Fabricate(:post, topic: pm_topic, user: user)
+      upload =
+        Fabricate(
+          :video_upload,
+          user: user,
+          skip_video_conversion: true,
+          secure: true,
+          access_control_post_id: pm_post.id,
+        )
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :ready,
+          storage_prefix: "videos/ab/tok123",
+          manifest_path: "hls/master.m3u8",
+        )
+
+      sign_in(user)
+      post "/videos/#{asset.token}/playback.json"
+      expect(response.status).to eq(200)
+      body = response.parsed_body
+      expect(body["auth_mode"]).to eq("cdn_hmac")
+      uri = URI.parse(body["manifest_url"])
+      params = CGI.parse(uri.query)
+      expect(
+        VideoPlatform::HmacSigner.verify_cdn_path?(
+          path_prefix: "/videos/ab/tok123/",
+          secret: "edge_hmac_secret_123",
+          token: params["token"].first,
+          exp: params["exp"].first,
+        ),
+      ).to eq(true)
+    end
+
+    it "verifies Mux webhook signatures and rejects tampered payloads" do
+      provider =
+        VideoProvider.create!(
+          name: "Mux WH",
+          adapter: "mux",
+          credentials: {
+            token_id: "id",
+            token_secret: "sec",
+            webhook_secret: "wh_secret_99",
+          },
+        )
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :processing)
+
+      payload = {
+        type: "video.asset.ready",
+        data: {
+          id: "mux_asset_77",
+          passthrough: asset.token,
+          duration: 14.5,
+          playback_ids: [{ id: "mux_pb_77", policy: "public" }],
+          tracks: [
+            { type: "video", max_width: 1920, max_height: 1080, max_frame_rate: 60.0 },
+            { type: "audio" },
+          ],
+        },
+      }.to_json
+
+      ts = Time.now.to_i.to_s
+      bad_sig = "t=#{ts},v1=deadbeef"
+      post "/videos/webhooks/#{provider.id}",
+           params: payload,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+             "Mux-Signature" => bad_sig,
+           }
+      expect(response.status).to eq(403)
+
+      stub_request(:get, "https://image.mux.com/mux_pb_77/thumbnail.jpg").to_return(status: 404)
+      good_sig =
+        "t=#{ts},v1=#{VideoPlatform::HmacSigner.sign_request(secret: "wh_secret_99", timestamp: ts, payload: payload)}"
+      post "/videos/webhooks/#{provider.id}",
+           params: payload,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+             "Mux-Signature" => good_sig,
+           }
+      expect(response.status).to eq(200)
+      expect(asset.reload.state).to eq("ready")
+      expect(asset.external_playback_id).to eq("mux_pb_77")
+      expect(asset.width).to eq(1920)
+      expect(asset.duration_ms).to eq(14_500)
+    end
+  end
+end

@@ -1,0 +1,79 @@
+# frozen_string_literal: true
+
+class VideoAssetSerializer < ApplicationSerializer
+  attributes :token,
+             :upload_id,
+             :state,
+             :progress_percent,
+             :width,
+             :height,
+             :aspect_ratio,
+             :duration_ms,
+             :frame_rate,
+             :has_audio,
+             :blurhash,
+             :secure,
+             :renditions,
+             :error_code,
+             :source_pruned,
+             :manifest_url,
+             :poster_url,
+             :storyboard_url,
+             :fallback_mp4_url,
+             :upload_sha1,
+             :upload_short_url
+
+  has_many :video_tracks,
+           serializer: VideoTrackSerializer,
+           root: false,
+           embed: :objects,
+           key: :tracks
+
+  def secure
+    object.secure?
+  end
+
+  def source_pruned
+    object.source_pruned_at.present?
+  end
+
+  def manifest_url
+    object.public_manifest_url
+  end
+
+  def poster_url
+    object.public_poster_url
+  end
+
+  def storyboard_url
+    object.public_storyboard_url
+  end
+
+  def fallback_mp4_url
+    object.public_fallback_mp4_url
+  end
+
+  def upload_sha1
+    object.upload&.sha1
+  end
+
+  def upload_short_url
+    object.upload&.short_url
+  end
+
+  def include_manifest_url?
+    !object.secure? && object.state_ready?
+  end
+
+  def include_storyboard_url?
+    !object.secure? && object.state_ready? && object.public_storyboard_url.present?
+  end
+
+  def include_fallback_mp4_url?
+    !object.secure? && object.state_ready? && object.public_fallback_mp4_url.present?
+  end
+
+  def include_video_tracks?
+    !object.secure? && object.state_ready?
+  end
+end

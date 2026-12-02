@@ -1,0 +1,139 @@
+# frozen_string_literal: true
+
+RSpec.describe VideoAsset do
+  fab!(:user)
+  let!(:provider) do
+    VideoProvider.create!(
+      name: "Remote Worker",
+      adapter: "remote_transcoder",
+      is_default: true,
+      config: {
+        "worker_url" => "https://transcoder.example.com",
+      },
+    )
+  end
+
+  before do
+    extensions = SiteSetting.authorized_extensions.split("|")
+    SiteSetting.authorized_extensions = (extensions | %w[mp4 mov jpg]).join("|")
+  end
+
+  describe "Upload lifecycle integration" do
+    it "automatically creates a queued VideoAsset and enqueues ProcessVideoAsset when video_platform_enabled" do
+      SiteSetting.video_platform_enabled = true
+      Jobs::ProcessVideoAsset.jobs.clear
+
+      upload = Fabricate(:video_upload, user: user)
+
+      expect(upload.video_asset).to be_present
+      expect(upload.video_asset.state).to eq("queued")
+      expect(upload.video_asset.video_provider).to eq(provider)
+      expect(Jobs::ProcessVideoAsset.jobs.size).to eq(1)
+    end
+
+    it "enqueues DeleteVideoAssetStorage when Upload is destroyed" do
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :ready,
+          storage_prefix: "uploads/default/videos/ab/abc123",
+          manifest_path: "master.m3u8",
+        )
+      Jobs::DeleteVideoAssetStorage.jobs.clear
+
+      upload.destroy
+
+      expect(VideoAsset.exists?(asset.id)).to eq(false)
+      expect(Jobs::DeleteVideoAssetStorage.jobs.size).to eq(1)
+      expect(Jobs::DeleteVideoAssetStorage.jobs.last["args"].first["storage_prefix"]).to eq(
+        "uploads/default/videos/ab/abc123",
+      )
+    end
+  end
+
+  describe "MessageBus security scoping" do
+    it "publishes publicly for public videos and scopes to allowed users for private PM videos" do
+      public_upload =
+        Fabricate(:video_upload, user: user, skip_video_conversion: true, secure: false)
+      public_asset =
+        VideoAsset.create!(
+          upload: public_upload,
+          video_provider: provider,
+          state: :processing,
+          progress_percent: 45,
+        )
+
+      messages =
+        MessageBus.track_publish(public_asset.message_bus_channel) do
+          public_asset.publish_status_update!
+        end
+      expect(messages.size).to eq(1)
+      expect(messages.first.user_ids).to be_nil
+      expect(messages.first.data[:progress_percent]).to eq(45)
+
+      enable_secure_uploads
+      other_user = Fabricate(:user)
+      pm_topic = Fabricate(:private_message_topic, user: user, recipient: other_user)
+      pm_post = Fabricate(:post, topic: pm_topic, user: user)
+      secure_upload =
+        Fabricate(
+          :video_upload,
+          user: user,
+          skip_video_conversion: true,
+          secure: true,
+          access_control_post_id: pm_post.id,
+        )
+      secure_asset =
+        VideoAsset.create!(
+          upload: secure_upload,
+          video_provider: provider,
+          state: :ready,
+          progress_percent: 100,
+          storage_prefix: "uploads/default/videos/cd/cde456",
+          manifest_path: "master.m3u8",
+        )
+
+      sec_messages =
+        MessageBus.track_publish(secure_asset.message_bus_channel) do
+          secure_asset.publish_status_update!
+        end
+      expect(sec_messages.size).to eq(1)
+      expect(sec_messages.first.user_ids).to include(user.id, other_user.id)
+      expect(sec_messages.first.data[:manifest_url]).to be_nil
+    end
+  end
+
+  describe "credit allocation & usage metering" do
+    it "records encode usage and enforces monthly credit quota" do
+      allocation =
+        VideoCreditAllocation.create!(
+          video_provider: provider,
+          monthly_encoded_minutes: 1,
+          soft_limit_percentage: 50,
+          last_reset_at: Time.zone.now,
+        )
+
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :ready,
+          duration_ms: 45_000,
+          total_output_bytes: 5_000_000,
+        )
+
+      expect(provider.within_credit_quota?).to eq(true)
+      asset.record_encode_usage!
+
+      expect(allocation.reload.monthly_used_seconds).to eq(45)
+      expect(allocation.soft_limit_reached?).to eq(true)
+      expect(provider.within_credit_quota?).to eq(true)
+
+      allocation.record_usage!(20)
+      expect(provider.within_credit_quota?).to eq(false)
+    end
+  end
+end

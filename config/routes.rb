@@ -559,6 +559,24 @@ Discourse::Application.routes.draw do
           member { get "/" => "flags#edit" }
         end
 
+        get "video" => "site_settings#index"
+        get "video/settings" => "site_settings#index"
+        get "video/new" => "site_settings#index"
+        get "video/:id" => "site_settings#index", :constraints => { id: /-?\d+/ }
+        scope "/video", constraints: AdminConstraint.new do
+          get "providers" => "video_providers#index"
+          get "providers/:id" => "video_providers#show", :constraints => { id: /-?\d+/ }
+          post "providers" => "video_providers#create"
+          put "providers/:id" => "video_providers#update", :constraints => { id: /-?\d+/ }
+          delete "providers/:id" => "video_providers#destroy", :constraints => { id: /-?\d+/ }
+          post "providers/:id/test" => "video_providers#test", :constraints => { id: /-?\d+/ }
+          post "providers/:id/set-default" => "video_providers#set_default",
+               :constraints => {
+                 id: /-?\d+/,
+               }
+          post "providers/:id/migrate" => "video_providers#migrate", :constraints => { id: /-?\d+/ }
+        end
+
         resources :about, constraints: AdminConstraint.new, only: %i[index] do
           collection do
             put "/" => "about#update"
@@ -1241,6 +1259,36 @@ Discourse::Application.routes.draw do
     post "uploads/abort-multipart" => "uploads#abort_multipart", :format => :json
     post "uploads/batch-presign-multipart-parts" => "uploads#batch_presign_multipart_parts",
          :format => :json
+
+    # Video platform
+    post "videos/direct-uploads" => "videos#create_direct_upload", :format => :json
+    post "videos/direct-uploads/:token/complete" => "videos#complete_direct_upload",
+         :format => :json
+    post "videos/webhooks/:provider_id" => "video_webhooks#receive",
+         :constraints => {
+           provider_id: /-?\d+/,
+         }
+
+    # Open remote transcoder protocol (v1) callbacks
+    get "videos/transcoder/jobs/:token/source" => "video_transcoder_callbacks#source",
+        :format => false
+    post "videos/transcoder/jobs/:token/presign-outputs" =>
+           "video_transcoder_callbacks#presign_outputs",
+         :format => :json
+    put "videos/transcoder/jobs/:token/upload/*path" => "video_transcoder_callbacks#upload_output",
+        :format => false
+    post "videos/transcoder/jobs/:token/progress" => "video_transcoder_callbacks#progress",
+         :format => :json
+    post "videos/transcoder/jobs/:token/complete" => "video_transcoder_callbacks#complete",
+         :format => :json
+
+    # Video playback, Mode C HLS manifest rewriter, local media, and tracks
+    get "videos/:token/status" => "videos#status", :format => :json
+    post "videos/:token/playback" => "videos#playback", :format => :json
+    get "videos/:token/manifest/*path" => "videos#manifest", :format => false
+    get "videos/:token/local-media/*path" => "videos#local_media", :format => false
+    get "videos/:token/tracks/:track_id" => "videos#track", :format => false
+    post "videos/:token/tracks" => "videos#create_track", :format => :json
 
     # used to download original images
     get "uploads/:site/:sha(.:extension)" => "uploads#show",

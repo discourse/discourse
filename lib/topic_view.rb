@@ -17,6 +17,7 @@ class TopicView
   memoize_for_posts :read_posts_set
   memoize_for_posts :primary_group_names, :@group_names
   memoize_for_posts :post_user_badges
+  memoize_for_posts :post_video_assets
   memoize_for_posts :last_post
   memoize_for_posts :preloaded_post_data_store
 
@@ -292,6 +293,44 @@ class TopicView
     return [] unless @post_user_badges
 
     @post_user_badges
+  end
+
+  def post_video_assets
+    @post_video_assets ||=
+      begin
+        post_ids = @posts.map(&:id)
+        if post_ids.empty?
+          {}
+        else
+          refs =
+            UploadReference.where(target_type: "Post", target_id: post_ids).pluck(
+              :target_id,
+              :upload_id,
+            )
+
+          if refs.empty?
+            {}
+          else
+            upload_ids = refs.map(&:last).uniq
+            assets_by_upload =
+              VideoAsset
+                .active
+                .where(upload_id: upload_ids)
+                .includes(:upload, :poster_upload, :video_provider, :video_tracks)
+                .index_by(&:upload_id)
+
+            if assets_by_upload.empty?
+              {}
+            else
+              refs.each_with_object({}) do |(post_id, upload_id), acc|
+                asset = assets_by_upload[upload_id]
+                next if asset.nil?
+                (acc[post_id] ||= []) << asset
+              end
+            end
+          end
+        end
+      end
   end
 
   def show_read_indicator?

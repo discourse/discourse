@@ -2723,6 +2723,11 @@ en:
     composer_media_optimization_image_convert_enabled: "Enables client-side conversion of JXL, HEIC, and animated GIF images before upload. JXL and HEIC are converted to JPEG, animated GIFs larger than the threshold are converted to animated WEBP."
     composer_media_optimization_gif_conversion_threshold: "Minimum GIF file size in bytes to trigger client-side conversion to animated WEBP."
 
+    video_platform_enabled: "Enable the rebuilt adaptive video platform with pluggable video providers, CMAF/HLS streaming, and live processing."
+    video_max_duration_seconds: "Maximum allowed video duration in seconds for uploaded videos."
+    video_allow_original_download: "Allow users to download the fallback MP4 or original video file from the video player."
+    video_cdn_auth_mode: "Authentication mode used by the CDN edge to serve secure video streams (none uses Discourse manifest rewriting)."
+    video_cdn_auth_secret: "Shared HMAC secret used to sign path-scoped CDN edge tokens when video_cdn_auth_mode is enabled."
     video_conversion_enabled: "Enable video conversion for uploaded video files. This allows videos to be converted to web-compatible formats."
     video_conversion_service: "The video conversion service to use for processing uploaded videos."
     mediaconvert_role_arn: "AWS IAM role ARN for MediaConvert service. Required when using AWS MediaConvert for video conversion."
@@ -6857,3 +6862,13 @@ en:
     errors:
       not_configured: "Discourse ID is not configured. Please enable Discourse ID first."
       regenerate_failed: "Failed to regenerate credentials. Please try again later."
+
+  video_platform:
+    errors:
+      direct_upload_not_configured: "Direct video uploads are not configured for the active video provider."
+      quota_exceeded: "Monthly video encoding credit allowance has been reached."
+      unsupported_video_format: "This video format is not supported."
+      duration_exceeded: "Video exceeds the maximum allowed duration of %{max_seconds} seconds."
+      invalid_vtt: "Caption track must be valid WebVTT starting with WEBVTT."
+      cannot_delete_seeded_provider: "Hosting-managed seeded video providers cannot be deleted."
+      same_migration_provider: "Target provider must be different from the source provider."

@@ -1,0 +1,86 @@
+# frozen_string_literal: true
+
+require "tempfile"
+
+module Jobs
+  # Streams a managed provider's master/mezzanine video file into Discourse's FileStore
+  # asynchronously so users get instant direct-upload UX while retaining zero-lock-in backups.
+  class BackupVideoSource < ::Jobs::Base
+    sidekiq_options queue: "low", concurrency: 2
+
+    def execute(args)
+      asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
+      return if asset.blank? || !asset.state_ready? || asset.source_backed_up_at.present?
+      return if !asset.video_provider.backup_to_store?
+
+      backup_url = asset.adapter_instance.fetch_backup_source_url(asset)
+      return if backup_url.blank?
+
+      upload = asset.upload
+      return if upload.blank?
+
+      tempfile = Tempfile.new(["video-backup-#{asset.token}", ".mp4"])
+      tempfile.binmode
+
+      bytes_written = stream_download(backup_url, tempfile)
+      return if bytes_written <= 0
+
+      tempfile.rewind
+      url = Discourse.store.store_upload(tempfile, upload, "video/mp4")
+
+      upload.update!(
+        url: url,
+        filesize: bytes_written,
+        extension: upload.extension.presence || "mp4",
+      )
+      asset.update!(source_backed_up_at: Time.zone.now)
+
+      VideoUsageEvent.create!(
+        video_provider_id: asset.video_provider_id,
+        video_asset_id: asset.id,
+        user_id: upload.user_id,
+        event_type: :backup,
+        duration_seconds: [(asset.duration_ms.to_i / 1000.0).ceil, 0].max,
+        output_bytes: bytes_written,
+        created_at: Time.zone.now,
+      )
+    rescue => e
+      Discourse.warn_exception(
+        e,
+        message: "BackupVideoSource failed for asset #{args[:video_asset_id]}",
+        env: {
+          video_asset_id: args[:video_asset_id],
+        },
+      )
+    ensure
+      tempfile&.close!
+    end
+
+    private
+
+    def stream_download(url, io)
+      uri = URI.parse(url)
+      bytes = 0
+      FinalDestination::HTTP.start(
+        uri.host,
+        uri.port,
+        use_ssl: uri.scheme == "https",
+        open_timeout: 15,
+        read_timeout: 300,
+      ) do |http|
+        req = FinalDestination::HTTP::Get.new(uri.request_uri)
+        http.request(req) do |resp|
+          unless resp.is_a?(Net::HTTPSuccess)
+            raise StandardError, "Backup download failed with HTTP #{resp.code}"
+          end
+
+          resp.read_body do |chunk|
+            io.write(chunk)
+            bytes += chunk.bytesize
+          end
+        end
+      end
+      bytes
+    end
+  end
+end
