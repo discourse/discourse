@@ -10,7 +10,12 @@ export default class AdminSiteSettingStore extends Service {
   @service siteSettings;
 
   byName = trackedMap();
+  cacheVersion = 0;
   #revealed = trackedSet();
+
+  invalidateCache() {
+    this.cacheVersion++;
+  }
 
   register(settings) {
     settings.forEach((setting) => {
