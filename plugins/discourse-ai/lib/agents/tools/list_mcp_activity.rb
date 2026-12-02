@@ -171,6 +171,7 @@ module DiscourseAi
               .limit(MAX_CONNECTIONS)
               .to_a
           statuses = DiscourseMcp::AuthorizationStatus.for(listed)
+          with_credentials = ids_with_credentials(listed.map(&:id))
 
           {
             connections:
@@ -179,13 +180,35 @@ module DiscourseAi
                   app_id: authorization.mcp_oauth_client_id,
                   app: app_name(authorization.client),
                   username: authorization.user.username,
-                  connected_at: authorization.consented_at,
+                  # approving an app doesn't mean it ever collected a token
+                  authorized_at: authorization.consented_at,
+                  has_credentials: with_credentials.include?(authorization.id),
                   status: statuses.fetch(authorization.id),
                 }
               end,
             total_connections: total,
             has_more_connections: total > listed.length,
           }
+        end
+
+        def ids_with_credentials(authorization_ids)
+          now = ::Time.zone.now
+          access =
+            McpOauthAccessToken.where(
+              mcp_oauth_authorization_id: authorization_ids,
+              revoked_at: nil,
+            ).where("expires_at > ?", now)
+          refresh =
+            McpOauthRefreshToken.where(
+              mcp_oauth_authorization_id: authorization_ids,
+              revoked_at: nil,
+              consumed_at: nil,
+            ).where("expires_at > ?", now)
+
+          (
+            access.distinct.pluck(:mcp_oauth_authorization_id) +
+              refresh.distinct.pluck(:mcp_oauth_authorization_id)
+          ).to_set
         end
 
         def app_name(client)

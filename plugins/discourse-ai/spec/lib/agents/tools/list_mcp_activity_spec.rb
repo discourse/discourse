@@ -173,6 +173,37 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     )
   end
 
+  it "tells an approved app apart from one that collected a token" do
+    approved_only = connect(admin)
+    other_app =
+      McpOauthClient.create!(
+        client_id: "token-app",
+        name: "Token app",
+        registration_type: "pre_registered",
+        trust_state: "approved",
+        redirect_uris: ["http://127.0.0.1/callback"],
+      )
+    with_token = connect(admin, app: other_app)
+    McpOauthAccessToken.create!(
+      authorization: with_token,
+      client: other_app,
+      user: admin,
+      token_hash: SecureRandom.hex,
+      resource: DiscourseMcp.resource_url,
+      scopes: [],
+      grant_version: with_token.grant_version,
+      expires_at: 1.hour.from_now,
+    )
+
+    connections = tool_for.invoke[:connections].index_by { it[:app] }
+
+    expect(connections["Claude"]).to include(
+      has_credentials: false,
+      authorized_at: eq_time(approved_only.consented_at),
+    )
+    expect(connections["Token app"]).to include(has_credentials: true)
+  end
+
   it "reports whether each connection can still connect" do
     connect(admin)
     client.update!(trust_state: "blocked")
