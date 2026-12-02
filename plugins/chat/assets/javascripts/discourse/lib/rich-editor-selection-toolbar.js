@@ -17,6 +17,8 @@ class SelectionToolbarView {
   #showing = false;
   #generation = 0;
   #destroyed = false;
+  // one object for the menu's lifetime, as a menu is identified by its trigger
+  #trigger = { getBoundingClientRect: () => this.#selectionRect() };
 
   #focusChanged = (event) => this.#checkFocus(event.target);
 
@@ -141,11 +143,8 @@ class SelectionToolbarView {
   }
 
   #show() {
-    const trigger = { getBoundingClientRect: () => this.#selectionRect() };
-
     if (this.#menuInstance?.expanded) {
-      this.#menuInstance.trigger = trigger;
-      updatePosition(trigger, this.#menuInstance.content, MENU_OPTIONS);
+      updatePosition(this.#trigger, this.#menuInstance.content, MENU_OPTIONS);
       return;
     }
 
@@ -156,7 +155,7 @@ class SelectionToolbarView {
     this.#showing = true;
     const generation = ++this.#generation;
     this.#getContext()
-      .menu.show(trigger, {
+      .menu.show(this.#trigger, {
         identifier: IDENTIFIER,
         component: ToolbarButtons,
         data: this.#getToolbar(),
@@ -209,10 +208,11 @@ export default function richEditorSelectionToolbar(getToolbar) {
           return toolbarView;
         },
         props: {
+          // after the keymaps and node handlers, which may have their own Tab
+          handleKeyDown(_view, event) {
+            return toolbarView?.keydown(event) ?? false;
+          },
           handleDOMEvents: {
-            keydown(_view, event) {
-              return toolbarView?.keydown(event) ?? false;
-            },
             blur(_view, event) {
               toolbarView?.blur(event);
               return false;
