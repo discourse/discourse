@@ -72,8 +72,13 @@ let searchCache = {};
 let searchCacheTime;
 let currentSearch;
 
-function _updateSearchCache(term, results) {
-  searchCache[term] = results;
+// results depend on the type order searched with, so each order caches apart
+function _searchCacheFor(contextualHashtagConfiguration) {
+  return (searchCache[contextualHashtagConfiguration.join(",")] ??= {});
+}
+
+function _updateSearchCache(term, contextualHashtagConfiguration, results) {
+  _searchCacheFor(contextualHashtagConfiguration)[term] = results;
   searchCacheTime = new Date();
   return results;
 }
@@ -89,7 +94,7 @@ function _searchGeneric(term, contextualHashtagConfiguration) {
   if (new Date() - searchCacheTime > 30000) {
     searchCache = {};
   }
-  const cached = searchCache[term];
+  const cached = _searchCacheFor(contextualHashtagConfiguration)[term];
   if (cached) {
     return cached;
   }
@@ -107,7 +112,7 @@ function _searchGeneric(term, contextualHashtagConfiguration) {
 
     debouncedSearch(term, contextualHashtagConfiguration, (result) => {
       cancel(timeoutPromise);
-      resolve(_updateSearchCache(term, result));
+      resolve(_updateSearchCache(term, contextualHashtagConfiguration, result));
     });
   });
 }
@@ -160,6 +165,6 @@ function _searchRequest(term, contextualHashtagConfiguration, resultFunc) {
   return currentSearch;
 }
 
-export function getHashtagAutocompleteCache() {
-  return searchCache;
+export function getHashtagAutocompleteCache(contextualHashtagConfiguration) {
+  return _searchCacheFor(contextualHashtagConfiguration);
 }
