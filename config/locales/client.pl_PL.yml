@@ -2492,7 +2492,7 @@ pl_PL:
         never_used: "Nigdy nie używany"
         not_allowed_error: "Upłynął limit czasu procesu rejestracji klucza dostępu, został anulowany lub jest niedozwolony."
         already_added_error: "Już zarejestrowałeś ten klucz dostępu. Nie musisz rejestrować go ponownie."
-        confirm_button: "lub użyj klucza dostępu"
+        confirm_button: "Potwierdź za pomocą klucza dostępu"
         external_login_required: "Aby potwierdzić swoją tożsamość przed zarządzaniem kluczami dostępu, wyloguj się i zaloguj ponownie."
       change_about:
         title: "Zmień O mnie"
@@ -3338,7 +3338,7 @@ pl_PL:
       use_password_instead: "Zamiast tego zaloguj się za pomocą hasła"
       email_me_code: "Wyślij mi na e-mail jednorazowy kod logowania"
       signup_title: "Utwórz swoje konto"
-      signup_instructions: "Podaj swój adres e-mail, aby dołączyć do tej społeczności. Wyślemy Ci kod potwierdzający i gotowe!"
+      signup_email_instructions: "Podaj swój adres e-mail, aby dołączyć do tej społeczności."
       user_fields_title: "Prawie gotowe"
       user_fields_instructions: "Jeszcze tylko kilka szczegółów, aby zakończyć tworzenie konta."
       signup_details_title: "Wybierz swoją nazwę użytkownika i awatar"

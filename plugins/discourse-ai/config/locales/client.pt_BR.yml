@@ -314,7 +314,6 @@ pt_BR:
             emotion: "Gesto"
         summarization:
           name: "Resumos"
-          description: "Ativa o botão de criação de resumo para os visitantes resumirem os tópicos"
           topic_summaries: "Resumos de tópicos"
           gists: "Resumos breves da lista de tópicos"
           setting_groups:
@@ -344,12 +343,8 @@ pt_BR:
           setting_groups:
             settings: "Configurações básicas"
             discord_configuration: "Configurações do Discord"
-        inference:
-          name: "Conceitos inferidos"
+        concepts:
           description: "Classifica os tópicos e postagens em áreas de interesse/rótulos."
-          generate_concepts: "Inferência de conceitos"
-          match_concepts: "Correspondência de conceitos"
-          deduplicate_concepts: "Deduplicação de conceitos"
           setting_groups:
             settings: "Configurações básicas"
             topic_criteria: "Critérios do tópico"
@@ -602,6 +597,14 @@ pt_BR:
           deleted_stage: "Excluído"
           save: "Salvar"
       ai_agent:
+        external:
+          replies: "Respostas:"
+          bot: "Bot"
+          read: "Lido:"
+          reply: "Responder:"
+          access: "Acesso"
+          title_model: "Modelo"
+          status: "Status"
         ai_tools: "Ferramentas"
         tool_strategies:
           all: "Aplicar a todas as respostas"
@@ -795,6 +798,8 @@ pt_BR:
           primary: "Primário"
           relevance: "Relevância"
         primary_badge: "Primário"
+        promote_to_tag:
+          tag_name: "Nome da tag"
       decision_models:
         no_preset: "Nenhum"
         display_name: "Nome"
@@ -1183,9 +1188,8 @@ pt_BR:
             total_count: "Total"
       summarization:
         chat:
-          title: "Resumir mensagens"
-          description: "Selecione uma opção abaixo para resumir a conversa enviada durante o período desejado."
-          summarize: "Resumir"
+          title: "Resumir com IA"
+          panel_title: "Resumo"
           since:
             one: "Última hora"
             other: "Últimas %{count} horas"

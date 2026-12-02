@@ -163,6 +163,12 @@ be:
           summary_stage: "Зводка"
           save: "Захаваць"
       ai_agent:
+        external:
+          replies: "Адказы:"
+          read: "Прачытана:"
+          reply: "Адказваць:"
+          access: "Доступ"
+          status: "Статус"
         name: "Назва"
         edit: "Рэдагаваць"
         export: "Экспарт"
@@ -299,6 +305,9 @@ be:
             category: "Катэгорыя"
           table:
             total_count: "агульны"
+      summarization:
+        chat:
+          panel_title: "Зводка"
       ai_search:
         tabs:
           topics: "тэмы"

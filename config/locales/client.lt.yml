@@ -2381,7 +2381,6 @@ lt:
         never_used: "Niekada nenaudota"
         not_allowed_error: "Slaptažodžio registracijos procesas arba baigėsi, arba buvo atšauktas, arba neleidžiamas."
         already_added_error: "Šį prieigos raktą jau užregistravote. Jums nereikia jo registruoti dar kartą."
-        confirm_button: "arba naudokite prieigos raktą"
       change_about:
         title: "Keisti Apie Mane"
         error: "Rasta klaida bandant pakeisti reikšmę. Prašom patikslinti veiksmus."
@@ -3225,7 +3224,6 @@ lt:
       use_password_instead: "Prisijunkite naudodami savo slaptažodį"
       email_me_code: "Atsiųskite man vienkartinį prisijungimo kodą el. paštu"
       signup_title: "Sukurti naują paskyrą"
-      signup_instructions: "Įveskite savo el. pašto adresą, kad prisijungtumėte prie šios bendruomenės. Atsiųsime jums patvirtinimo kodą ir galėsite tęsti!"
       user_fields_title: "Beveik baigta"
       user_fields_instructions: "Liko tik keletas detalių, kad galėtumėte užbaigti savo paskyros kūrimą."
       signup_details_title: "Pasirinkite savo vartotojo vardą ir avatarą"

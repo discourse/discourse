@@ -5,3 +5,15 @@
 # https://translate.discourse.org/
 
 sv:
+  site_settings:
+    rss_polling_enabled: "Aktivera import av inbäddade inlägg från flera RSS-flöden"
+    rss_polling_frequency: "Intervall för hämtning av flöden, i minuter"
+    rss_polling_feed_request_timeout: "Maximal väntetid på svar från ett flöde vid hämtning, i sekunder."
+    rss_polling_verbose_logging: "Logga detaljerat vad som händer vid varje hämtningsförsök, bland annat vilka poster som importeras eller hoppas över och varför."
+    rss_polling_use_pubdate: "Ange ämnets datum till pubDate från RSS-flödet"
+    rss_polling_update_tags: "Uppdatera ämnestaggar när ett ämne uppdateras. Om inställningen inaktiveras hämtas de ursprungliga taggarna, men senare taggändringar ignoreras."
+  rss_polling:
+    errors:
+      feed_url_must_be_http: "Flödets URL måste börja med http:// eller https://."
+      unknown_author_username: "Det finns ingen användare med användarnamnet %{username}."
+      required_tag_group: "Ämnen i ”%{category}” måste innehålla tillräckligt många taggar (minst %{count}) från gruppen ”%{tag_group}” (%{tags}). Lägg till någon av dessa taggar så att importerade objekt inte avvisas."

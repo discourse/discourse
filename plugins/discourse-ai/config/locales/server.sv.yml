@@ -152,7 +152,8 @@ sv:
     ai_admin_dashboard_highlights_categories: "Kategorier som används när kategorier för AI-höjdpunkter anges med <strong>ta med</strong> eller <strong>uteslut</strong>."
     ai_summarization_enabled: "Aktivera AI-sammanfattningar"
     ai_summaries_for_crawlers: "Inkludera AI-sammanfattningar av ämnen i offentliga ämnessidor i HTML-format som visas för sökmotorer och andra sökrobotar, samt i sidornas Markdown-version. Kräver att {{setting:ai_summarization_enabled}} och {{setting:ai_summary_backfill_maximum_topics_per_hour}} är större än 0, så att sammanfattningarna hålls uppdaterade."
-    ai_summarization_agent: "Agenten som ska användas för sammanfattningsfunktionen"
+    ai_summarization_agent: "Agent som ska sammanfatta ämnen"
+    ai_chat_summarization_agent: "Agent som ska sammanfatta chattkanaler"
     ai_pm_summarization_allowed_groups: "Grupper som får skapa och visa sammanfattningar i personliga meddelanden."
     ai_summary_gists_enabled: "Skapa automatiskt korta sammanfattningar av de senaste svaren i ämnen"
     ai_summary_gists_agent: "Agent som används för att skapa korta ämnessammanfattningar. Sammanfattningar skapas alltid med det inbyggda verktyget för slutliga sammanfattningar. Andra verktyg och strukturerade svarsformat som har konfigurerats för agenten ignoreras."
@@ -826,6 +827,9 @@ sv:
         summarizer:
           name: "Sammanfattaren"
           description: "Standardagenten för AI-sammanfattningar"
+        chat_summarizer:
+          name: "Chattsammanfattare"
+          description: "Standardagent för AI-sammanfattningar av chattkanaler"
         short_summarizer:
           name: "Sammanfattaren (kort)"
           description: "Standardagenten för korta AI-sammanfattningar av ämnen i ämneslistor"
@@ -1645,6 +1649,7 @@ sv:
         other: "Konfigurera de här inställningarna först: %{settings}"
       chat:
         no_targets: "Det fanns inga meddelanden under den valda perioden."
+        error: "Det gick inte att skapa sammanfattningen. Försök igen."
     sentiment:
       reports:
         overall_sentiment: "Övergripande sentiment (Positivt - Negativt)"
@@ -1741,6 +1746,11 @@ sv:
         disabled: "AI-översättningsfunktionen är inte fullständigt konfigurerad."
         all_posts_translated: "Alla inlägg i det här ämnet är redan översatta."
     concepts:
+      filter:
+        description: "Filtrera ämnen efter upptäckta begrepp"
+        concepts_any: "Ta med ämnen som matchar minst ett av de här begreppen"
+        concepts_all: "Ta med ämnen som matchar alla de här begreppen"
+        exclude_concept: "Uteslut ämnen med det här begreppet"
       errors:
         invalid_status: "Begreppets status måste vara aktiv, föreslagen eller inaktiv."
         invalid_parent: "Det överordnade begreppet måste finnas och får inte vara inaktivt."

@@ -2115,7 +2115,6 @@ cs:
         never_used: "Nikdy nepoužito"
         not_allowed_error: "Proces registrace přístupového klíče Passkey buď vypršel, byl zrušen, nebo není povolen."
         already_added_error: "Tento přístupový klíč Passkey jste již zaregistrovali. Nemusíte jej znovu registrovat."
-        confirm_button: "nebo použít přístupový klíč Passkey"
       change_about:
         title: "Změna o mně"
         error: "Došlo k chybě při pokusu změnit tuto hodnotu."

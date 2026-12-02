@@ -5,3 +5,5 @@
 # https://translate.discourse.org/
 
 sv:
+  theme_metadata:
+    description: "Det klassiska Discourse-temat lämpar sig väl för anpassning efter din gemenskaps särskilda behov."

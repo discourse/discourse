@@ -7,13 +7,25 @@
 sv:
   site_settings:
     discourse_automation_enabled: "Aktivera discourse-automation plugin"
+    discourse_automation_max_recursion_depth: "Maximalt rekursionsdjup för automatiseringar"
   discourse_automation:
+    staff_action_logs:
+      empty_value: "(tomt)"
     models:
+      automations:
+        validations:
+          script_blank: "Skriptet får inte vara tomt"
+          trigger_blank: "Utlösaren får inte vara tom"
+          script_missing_required_fields: "Skriptet saknar obligatoriska fält: %{fields}"
+          trigger_missing_required_fields: "Utlösaren saknar obligatoriska fält: %{fields}"
       fields:
         required_field: Fältet `%{name}` måste fyllas i för `%{target}:%{target_name}`.
         invalid_field: Fältkomponenten `%{component}` kan inte användas för `%{target}:%{target_name}`.
         invalid_metadata: Uppgifterna för `%{field}` är ogiltiga eller så är komponenten `%{component}` okänd.
     triggerables:
+      post_flag_created:
+        title: Inlägg flaggat
+        description: Utlöser en automatisering när ett inlägg flaggas
       errors:
         custom_fields_or_user_profile_required: "Minst ett av fälten 'custom_fields' eller 'user_profile' måste anges."
       user_badge_granted:
@@ -34,6 +46,7 @@ sv:
         description: När någon skapar eller redigerar en kategori startar automatiseringen
       recurring:
         title: Återkommande
+        invalid_interval: Intervallet måste vara ett positivt tal.
       point_in_time:
         title: Tidpunkt
         description: När datumet har nåtts kommer automatiseringen att utlösas
@@ -56,8 +69,15 @@ sv:
       pm_created:
         title: Personligt meddelande skapat
         description: När någon skapar ett giltigt personligt meddelande startar automatiseringen
+      topic_tags_changed:
+        title: Ämnets taggar ändrades
+        description: Automatiseringen utlöses när ämnets taggar ändras
       topic:
         title: Ämne
+        description: Det tillhörande skriptet används bara för det angivna ämnet, vilket är användbart för exempelvis valideringsskript
+      topic_closed:
+        title: Ämnet stängdes
+        description: Utlöser ett skript när ett ämne stängs.
       after_post_cook:
         title: Efter rendering av ett inlägg
         description: När systemet har renderat ett inlägg startar automatiseringen
@@ -65,11 +85,30 @@ sv:
         title: Efter användaruppdatering
         description: När en användare uppdaterar sina uppgifter startar automatiseringen
     scriptables:
+      email_on_flagged_post:
+        title: E-post när ett inlägg flaggas
+        description: Skicka ett anpassat e-postmeddelande när ett inlägg flaggas
+        subject: "Flaggat inlägg: %{topic_title} (%{flagger_username})"
+        default_template: |-
+          Ett inlägg har flaggats.
+
+          Ämne: {{topic_title}} ({{topic_url}})
+          Inlägg: {{post_url}} (#{{post_number}})
+          Typ av flagga: {{flag_type}}
+          Flaggad användare: {{flagged_username}}
+          Flaggat av: {{flagger_username}}
+          Kategori: {{category}}
+          Taggar: {{tags}}
+
+          --------
+          Utdrag ur inlägget:
+          {{post_excerpt}}
       post:
         title: Skapa ett inlägg
         description: Skapa ett inlägg i ett angivet ämne
       topic:
         title: Skapa ett ämne
+        description: Skapa ett ämne i en viss användares namn
       flag_post_on_words:
         title: Flagga inlägg som innehåller angivna ord
         description: Flaggar ett inlägg om det innehåller angivna ord
@@ -94,12 +133,17 @@ sv:
         title: Presentutbyte
         description: Parar anonymt ihop användare i en grupp så att de kan ge varandra en present.
         doc: Presentutbyte kräver en befintlig grupp med minst 3 användare. På det valda datumet får varje användare i gruppen en person att ge en present till och en person att få en present av.
+      remove_upload_markup_from_deleted_posts:
+        title: Ta bort Markdown-markeringar för uppladdningar i borttagna inlägg
+        description: Körs som systemanvändaren och lägger till en version i borttagna inlägg där Markdown-markeringar för uppladdningar har tagits bort. Tillsammans med jobbet för att rensa uppladdningar innebär detta att uppladdningar i borttagna inlägg raderas permanent. Använd med försiktighet!
+        edit_reason: Automatiseringen tog bort Markdown-markeringar för uppladdningar i borttaget inlägg
       send_pms:
         title: Skicka PM
         description: Tillåter att skicka PMs (eventuellt fördröjt).
         doc: Gör det möjligt att skicka flera PM till en användare. Varje PM accepterar en fördröjning.
       suspend_user_by_email:
         title: Stäng av användare via e-post
+        description: Stäng automatiskt av ett konto baserat på e-postadress
       user_global_notice:
         title: Globalt meddelande till användare
         description: Visar ett globalt meddelande för en användare
@@ -136,8 +180,16 @@ sv:
         button_text: Klar
       add_user_to_group_through_custom_field:
         title: "Lägg till användare till grupp genom användaranpassat fält"
+        description: "Lägg automatiskt till användare i grupper när de loggar in eller vid en återkommande kontroll"
       group_category_notification_default:
         title: "Gruppens standardnivå för kategoriaviseringar"
         description: "Anger standardnivån för kategoriaviseringar för medlemmar i en grupp"
+      send_chat_message:
+        title: "Skicka chattmeddelande"
+        description: "Skicka ett anpassat chattmeddelande till en kanal"
+      random_assign:
+        title: "Slumpmässig tilldelning"
+        description: "Tilldela ämnen till slumpmässigt valda gruppmedlemmar"
       set_topic_timer:
         title: "Ställ in ämnestimer"
+        description: "Ställ in en timer för ett ämne"
