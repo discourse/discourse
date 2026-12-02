@@ -28,6 +28,24 @@ RSpec.describe Admin::SiteSettingsController do
         ).to be_nil
       end
 
+      it "returns the mobile footer tabs setting with its experimental dependency" do
+        setting_name = "mobile_footer_navigation_tabs"
+        SiteSetting.mobile_footer_navigation = false
+
+        get "/admin/site_settings.json"
+        setting =
+          response.parsed_body["site_settings"].find { |row| row["setting"] == setting_name }
+        expect(setting).to include(
+          "list_type" => "mobile_footer_tabs",
+          "primary_area" => "navigation",
+          "depends_on" => ["mobile_footer_navigation"],
+          "depends_on_values" => {
+            "mobile_footer_navigation" => ["true"],
+          },
+          "depends_behavior" => "hidden",
+        )
+      end
+
       it "does not return settings from non-configurable plugins" do
         SiteSetting::SAMPLE_TEST_PLUGIN.stubs(:configurable?).returns(false)
 

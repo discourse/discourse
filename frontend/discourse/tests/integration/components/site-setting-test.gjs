@@ -14,6 +14,7 @@ import ThemeTranslation from "discourse/admin/components/theme-translation";
 import SiteSetting from "discourse/admin/models/site-setting";
 import ThemeSettings from "discourse/admin/models/theme-settings";
 import ThemeSiteSettings from "discourse/admin/models/theme-site-settings";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
@@ -625,6 +626,67 @@ module("Integration | Component | SiteSetting", function (hooks) {
       body.test_color,
       "red",
       "named colors are kept as typed"
+    );
+  });
+
+  test("reorders, removes, and restores registered mobile footer tabs", async function (assert) {
+    const settingName = "mobile_footer_navigation_tabs";
+    const body = captureSave(settingName);
+    this.siteSettings.enable_new_reordering_controls = false;
+
+    withPluginApi((api) => {
+      api.registerMobileFooterTab({
+        key: "example",
+        label: "mobile_tab_bar.label",
+      });
+    });
+
+    await renderSetting({
+      setting: settingName,
+      value: "*",
+      default: "*",
+      type: "list",
+      list_type: "mobile_footer_tabs",
+    });
+
+    assert
+      .dom(".simple-list .value:first-child .value-input")
+      .hasText(i18n("mobile_tab_bar.topics"), "starts with the built-in tab");
+    assert
+      .dom(".simple-list .value:nth-child(2) .value-input")
+      .hasText(
+        i18n("mobile_tab_bar.label"),
+        "includes tabs the admin cannot personally access"
+      );
+
+    await click(".simple-list .value:nth-child(2) .shift-up-value-btn");
+    await click(".setting-controls__ok");
+    assert.true(
+      body[settingName].startsWith("example|main"),
+      "saves panel keys in order"
+    );
+
+    await click(".simple-list .value:first-child .remove-value-btn");
+    await click(".setting-controls__ok");
+    assert.false(
+      body[settingName].split("|").includes("example"),
+      "removes the tab from the saved list"
+    );
+
+    const tabs = selectKit(".simple-list .add-value-input");
+    await tabs.expand();
+
+    assert.strictEqual(
+      tabs.rowByValue("example").name(),
+      i18n("mobile_tab_bar.label"),
+      "offers the removed tab by name"
+    );
+    await tabs.selectRowByValue("example");
+    await click(".setting-controls__ok");
+
+    assert.true(
+      body[settingName].endsWith("|example"),
+      "adds the tab back at the end"
     );
   });
 

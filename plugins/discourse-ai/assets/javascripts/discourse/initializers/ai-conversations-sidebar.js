@@ -32,6 +32,14 @@ export default {
 
   initialize() {
     withPluginApi((api) => {
+      if (api.container.lookup("service:site-settings").ai_bot_enabled) {
+        api.registerMobileFooterTab({
+          key: AI_CONVERSATIONS_PANEL,
+          label: "discourse_ai.ai_bot.conversations.tab_label",
+          primary: true,
+        });
+      }
+
       const currentUser = api.container.lookup("service:current-user");
       const site = api.container.lookup("service:site");
       if (!currentUser && !site.ai_bot_anonymous_preview) {

@@ -294,6 +294,16 @@ export default {
     this.siteSettings = container.lookup("service:site-settings");
     this.currentUser = container.lookup("service:current-user");
 
+    if (this.siteSettings.chat_enabled) {
+      withPluginApi((api) => {
+        api.registerMobileFooterTab({
+          key: CHAT_PANEL,
+          label: "sidebar.panels.chat.label",
+          primary: true,
+        });
+      });
+    }
+
     const canViewPublicChatAnonymously =
       this.chatService.anonymousUserCanViewPublicChat;
 

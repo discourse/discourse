@@ -1,5 +1,5 @@
 import { trackedMap, trackedSet } from "@ember/reactive/collections";
-import Service from "@ember/service";
+import Service, { service } from "@ember/service";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 
 function normalize(value) {
@@ -7,6 +7,8 @@ function normalize(value) {
 }
 
 export default class AdminSiteSettingStore extends Service {
+  @service siteSettings;
+
   byName = trackedMap();
   #revealed = trackedSet();
 
@@ -63,19 +65,21 @@ export default class AdminSiteSettingStore extends Service {
 
     return setting.depends_on.every((name) => {
       const parent = this.byName.get(name);
+      const parentValue =
+        parent?.buffered?.get("value") ??
+        parent?.value ??
+        this.siteSettings[name];
+      const allowedValues = setting.depends_on_values?.[name];
 
-      if (!parent) {
+      if (!parent && parentValue === undefined) {
         return true;
       }
-
-      const parentValue = parent.buffered?.get("value") ?? parent.value;
-      const allowedValues = setting.depends_on_values?.[name];
 
       if (allowedValues) {
         return allowedValues.map(String).includes(String(parentValue));
       }
 
-      return parent.type === "list"
+      return parent?.type === "list"
         ? !!parentValue
         : isSettingValueTrue(parentValue);
     });
