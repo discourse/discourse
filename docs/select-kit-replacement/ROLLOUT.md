@@ -321,6 +321,10 @@ message of the PR that carries the string.
   give the two the same name. Decide between clearing them (each language shows the English name
   until translators redo it) and `@discourse-translator-bot keep_translations` (the old, ambiguous
   names stay, and their approvals reset for review).
+- ☐ **The account Name field on phones.** Below 40rem the Name input (`.input-xxlarge`) has no
+  width rule, so it falls back to the browser's default size (about 210px) while the selects
+  around it fill the field. The rule lives on main, so fix it in its own PR there, or with the
+  PR that brings these preferences selects.
 
 ## Pending audits
 

@@ -1176,6 +1176,19 @@
     margin-top: var(--space-4);
     margin-bottom: var(--space-4);
   }
+
+  .pref-title,
+  .pref-flair,
+  .pref-primary-group,
+  .pref-locale {
+    .d-select {
+      width: 50%;
+
+      @include viewport.until(md) {
+        width: 100%;
+      }
+    }
+  }
 }
 
 .user-upcoming-changes-table {
