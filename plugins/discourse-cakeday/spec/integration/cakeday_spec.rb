@@ -63,6 +63,29 @@ RSpec.describe "Anniversaries and Birthdays" do
     end
   end
 
+  describe "when the user opted out of a public profile" do
+    fab!(:admin)
+
+    it "keeps their dates out of the lists and posts, even for staff" do
+      freeze_time(Time.zone.local(2016, 9, 30)) do
+        hidden_user = Fabricate(:user, date_of_birth: "1904-9-30", created_at: 1.year.ago)
+        hidden_user.user_option.update!(hide_profile: true)
+        post = Fabricate(:post, user: hidden_user)
+
+        sign_in(admin)
+
+        get "/cakeday/birthdays.json", params: { filter: "today" }
+        expect(response.parsed_body["birthdays"]).to be_empty
+
+        get "/cakeday/anniversaries.json", params: { filter: "today" }
+        expect(response.parsed_body["anniversaries"]).to be_empty
+
+        get "/posts/#{post.id}.json"
+        expect(response.parsed_body.keys).not_to include("user_birthdate", "user_cakedate")
+      end
+    end
+  end
+
   describe "when logged in" do
     let(:time) { Time.zone.local(2016, 9, 30) }
     let(:current_user) { Fabricate(:user, trust_level: TrustLevel[2], created_at: time - 10.days) }
