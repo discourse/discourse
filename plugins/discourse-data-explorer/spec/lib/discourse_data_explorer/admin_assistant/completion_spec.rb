@@ -51,6 +51,7 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
         reviewable_by_moderator: true,
         payload: {
           llm_model_id: llm_model.id,
+          visibility_user_id: admin.id,
         },
       )
     approval_post =
