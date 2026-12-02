@@ -73,6 +73,8 @@ module DiscourseAi
             channel.allowed_user_ids
           elsif context.private_message? && (topic = Topic.find_by(id: context.topic_id))
             return if topic.topic_allowed_groups.exists?
+            # moderators can read these too, see Topic#all_allowed_users
+            return if topic.has_flags? || topic.is_official_warning?
             topic.topic_allowed_users.pluck(:user_id)
           end
         end

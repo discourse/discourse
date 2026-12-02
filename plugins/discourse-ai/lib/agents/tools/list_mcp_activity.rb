@@ -45,9 +45,9 @@ module DiscourseAi
         end
 
         # Results cover every user's agents, so they're only offered to admins in
-        # conversations nobody else reads. Bots are trusted only if they're this
-        # site's own AI bots: other bots can read the conversation through their
-        # own API keys.
+        # conversations nobody else reads. Bots are trusted only if this site
+        # writes their replies: external bots read conversations with their own
+        # API keys.
         def self.available_for_context?(context)
           return false if !context&.user&.admin?
 
@@ -57,7 +57,8 @@ module DiscourseAi
           trusted_ids = [
             context.user.id,
             Discourse::SYSTEM_USER_ID,
-            *DiscourseAi::AiBot::EntryPoint.all_bot_ids,
+            *AiAgent.with_llm_replies.with_user.pluck(:user_id),
+            *LlmModel.with_user.pluck(:user_id),
           ]
           (member_ids - trusted_ids).empty?
         end

@@ -270,6 +270,22 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     expect(described_class.available_for_context?(context)).to eq(false)
   end
 
+  it "isn't offered when an external bot is in the conversation" do
+    external_bot = Fabricate(:bot, interactive_bot: true)
+    Fabricate(:ai_agent, external_bot: true, user: external_bot)
+    context = bot_context(admin)
+    Topic.find(context.topic_id).topic_allowed_users.create!(user: external_bot)
+
+    expect(described_class.available_for_context?(context)).to eq(false)
+  end
+
+  it "isn't offered in a private message moderators can also read" do
+    context = bot_context(admin)
+    Topic.find(context.topic_id).update!(subtype: TopicSubtype.moderator_warning)
+
+    expect(described_class.available_for_context?(context)).to eq(false)
+  end
+
   it "orders calls by when they happened, not by when they were logged" do
     log_tool_call("discourse_create_topic", occurred_at: 1.hour.ago)
     log_tool_call("discourse_create_category", occurred_at: 2.hours.ago)
