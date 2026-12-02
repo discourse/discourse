@@ -26,6 +26,8 @@ import {
 } from "discourse/lib/time-utils";
 import { i18n } from "discourse-i18n";
 
+const LAST_WEEKDAY_OF_LOCALE_WEEK = 6;
+
 export const TIME_SHORTCUT_TYPES = {
   ONE_HOUR: "one_hour",
   TWO_HOURS: "two_hours",
@@ -287,7 +289,13 @@ export function hideDynamicTimeShortcuts(
     shortcutsToHide.add(TIME_SHORTCUT_TYPES.LATER_TODAY);
   }
 
-  if (_now.day() === MOMENT_SUNDAY || _now.day() >= MOMENT_THURSDAY) {
+  // `day()` always treats Sunday as 0, but not every locale ends its week on
+  // Sunday. `weekday()` is locale-aware (0 = first day of the week), so 6 is
+  // the last day of the week for the current locale.
+  if (
+    _now.weekday() === LAST_WEEKDAY_OF_LOCALE_WEEK ||
+    _now.day() >= MOMENT_THURSDAY
+  ) {
     shortcutsToHide.add(TIME_SHORTCUT_TYPES.LATER_THIS_WEEK);
   }
 

@@ -67,28 +67,44 @@ module(
       );
     });
 
-    test("hides 'Later This Week' on Sundays", function (assert) {
+    test("hides 'Later This Week' on the last day of the week", function (assert) {
       const timezone = moment.tz.guess();
       const shortcuts = defaultTimeShortcuts(timezone);
+      const locale = moment.locale();
+      const originalWeek = {
+        dow: moment.localeData().firstDayOfWeek(),
+        doy: moment.localeData().firstDayOfYear(),
+      };
+      const ids = () =>
+        hideDynamicTimeShortcuts(shortcuts, timezone).map((item) => item.id);
 
-      this.clock = fakeTime("2100-04-19 08:00:00", timezone, true); // Monday
-      let result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
-        (item) => item.id
-      );
-      assert.true(
-        result.includes("later_this_week"),
-        "shows later_this_week on Mondays"
-      );
+      try {
+        // weeks starting on Monday: Sunday is the last day of the week
+        moment.updateLocale(locale, { week: { ...originalWeek, dow: 1 } });
 
-      this.clock.restore();
-      this.clock = fakeTime("2100-04-25 08:00:00", timezone, true); // Sunday
-      result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
-        (item) => item.id
-      );
-      assert.false(
-        result.includes("later_this_week"),
-        "doesn't show later_this_week on Sundays"
-      );
+        this.clock = fakeTime("2100-04-19 08:00:00", timezone, true); // Monday
+        assert.true(
+          ids().includes("later_this_week"),
+          "shows later_this_week on Mondays"
+        );
+
+        this.clock.restore();
+        this.clock = fakeTime("2100-04-25 08:00:00", timezone, true); // Sunday
+        assert.false(
+          ids().includes("later_this_week"),
+          "doesn't show later_this_week on Sundays when weeks start on Monday"
+        );
+
+        // weeks starting on Sunday: Sunday is the first day of the week
+        moment.updateLocale(locale, { week: { ...originalWeek, dow: 0 } });
+
+        assert.true(
+          ids().includes("later_this_week"),
+          "shows later_this_week on Sundays when weeks start on Sunday"
+        );
+      } finally {
+        moment.updateLocale(locale, { week: originalWeek });
+      }
     });
 
     test("hides 'This Weekend' on Fridays, Saturdays and Sundays", function (assert) {
