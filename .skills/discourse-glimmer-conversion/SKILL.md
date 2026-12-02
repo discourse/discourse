@@ -18,8 +18,9 @@ For campaign target selection, batching, and PRs, see [PLAN.md](PLAN.md).
 
 - Confirm the default export is a classic component by following its superclass. An
   `@ember/component` import can be for a built-in input, an identity check, or infrastructure.
-- Convert a base with its in-tree subclasses. Treat select-kit and its subclasses as a
-  separate migration. Inspect calls that pass the component itself to a helper or registry
+- Convert a base with its in-tree subclasses. Never convert select-kit components or their
+  subclasses: select-kit is being replaced, not converted (#47107). Leave unused select-kit
+  pieces to that rollout too. Inspect calls that pass the component itself to a helper or registry
   for assumptions about the classic receiver, including `get()` and callback `this`.
 - Identify classic consumers of any native getter the conversion introduces. When a
   dependent-key chain crosses the getter, use `@dependentKeyCompat` or convert the consumer

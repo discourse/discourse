@@ -8,8 +8,8 @@ cover.
 
 Run `git fetch origin main`, then `scripts/rank-targets.py` from the core checkout. It reads
 `origin/main` directly and prints the live counts and risk ranking. It excludes files in
-open `glimmer-conversion` PRs, select-kit and its subclasses, and subclasses that convert
-with a listed base. Use `--list` for the full classic inventory. The ranking weighs
+open `glimmer-conversion` PRs, select-kit and its subclasses (never converted: select-kit is
+being replaced, see #47107), and subclasses that convert with a listed base. Use `--list` for the full classic inventory. The ranking weighs
 lifecycle and element work, mixins, subclasses, bindings, consumers, and size. Every pick
 still gets the [preflight](SKILL.md#preflight).
 
