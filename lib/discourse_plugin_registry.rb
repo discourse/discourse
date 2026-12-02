@@ -81,6 +81,7 @@ class DiscoursePluginRegistry
   define_register :discourse_dev_populate_reviewable_types, Set
   define_register :category_update_param_with_callback, Hash
   define_register :bot_creation_params, Hash
+  define_register :video_provider_adapters, Hash
 
   define_filtered_register :first_admin_bootstrap
 

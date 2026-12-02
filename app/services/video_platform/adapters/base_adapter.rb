@@ -1,0 +1,508 @@
+# frozen_string_literal: true
+
+require "net/http"
+require "uri"
+require "tempfile"
+require "fileutils"
+
+module VideoPlatform
+  module Adapters
+    class BaseAdapter
+      DEFAULT_LADDER_HEIGHTS = [360, 540, 720, 1080].freeze
+      DEFAULT_PLAYBACK_TTL = 1.hour.to_i
+      DEFAULT_HTTP_TIMEOUT = 30
+
+      attr_reader :provider
+
+      def initialize(provider)
+        @provider = provider
+      end
+
+      def self.storage_mode
+        :discourse_store
+      end
+
+      def self.capabilities
+        {
+          hls_cmaf: false,
+          dash: false,
+          progressive_mp4: false,
+          storyboard: false,
+          auto_captions: false,
+          hdr_tonemap: false,
+          av1: false,
+          direct_upload: false,
+          backup_export: false,
+          webhooks: false,
+        }
+      end
+
+      def self.config_schema
+        []
+      end
+
+      def self.credential_fields
+        []
+      end
+
+      def submit(_asset)
+        raise NotImplementedError, "#{self.class} must implement #submit"
+      end
+
+      def create_direct_upload(upload:, asset:, options: {})
+        raise NotImplementedError, "#{self.class} does not support direct provider uploads"
+      end
+
+      def handle_webhook(request:)
+        raise NotImplementedError, "#{self.class} must implement #handle_webhook"
+      end
+
+      def poll_status(_asset)
+        { state: :processing }
+      end
+
+      def cancel(_asset)
+        true
+      end
+
+      def delete_remote(storage_prefix:, external_asset_id:, external_upload_id: nil)
+        delete_storage_prefix(storage_prefix) if storage_prefix.present?
+        true
+      end
+
+      def fetch_backup_source_url(_asset)
+        nil
+      end
+
+      def test_connection
+        { ok: true, message: "OK", capabilities: self.class.capabilities }
+      end
+
+      def sync_security(asset, secure:)
+        return true if !provider.storage_mode_discourse_store? || asset.storage_prefix.blank?
+        return true if !Discourse.store.external?
+
+        s3_store = Discourse.store
+        s3_helper = s3_store.s3_helper
+        s3_helper
+          .list(asset.storage_prefix)
+          .each { |obj| s3_store.update_file_access_control(obj.key, secure) }
+        true
+      end
+
+      def public_manifest_url(asset)
+        asset.public_url_for_relative_path(asset.manifest_path)
+      end
+
+      def public_storyboard_url(asset)
+        asset.public_url_for_relative_path(asset.storyboard_vtt_path)
+      end
+
+      def public_fallback_mp4_url(asset)
+        asset.public_url_for_relative_path(asset.fallback_mp4_path)
+      end
+
+      def playback_descriptor(asset, guardian:, expires_in: DEFAULT_PLAYBACK_TTL)
+        expires_at = Time.zone.now + expires_in.seconds
+
+        if !asset.secure?
+          return(
+            {
+              token: asset.token,
+              state: asset.state,
+              auth_mode: "public",
+              manifest_url: public_manifest_url(asset),
+              dash_manifest_url: asset.public_url_for_relative_path(asset.dash_manifest_path),
+              fallback_mp4_url: public_fallback_mp4_url(asset),
+              poster_url: asset.public_poster_url,
+              storyboard_url: public_storyboard_url(asset),
+              tracks: serialize_tracks(asset, playback_token: nil),
+              renditions: asset.renditions,
+              duration_ms: asset.duration_ms,
+              width: asset.width,
+              height: asset.height,
+              has_audio: asset.has_audio,
+              expires_at: expires_at.iso8601,
+            }
+          )
+        end
+
+        if cdn_hmac_enabled? && Discourse.store.external? && asset.storage_prefix.present?
+          signed =
+            VideoPlatform::HmacSigner.sign_cdn_path(
+              path_prefix: "/#{asset.storage_prefix}/",
+              secret: SiteSetting.video_cdn_auth_secret,
+              expires_in: expires_in,
+            )
+          qs = "token=#{signed[:token]}&exp=#{signed[:exp]}"
+
+          return(
+            {
+              token: asset.token,
+              state: asset.state,
+              auth_mode: "cdn_hmac",
+              manifest_url:
+                append_query(asset.public_url_for_relative_path(asset.manifest_path), qs),
+              dash_manifest_url:
+                append_query(asset.public_url_for_relative_path(asset.dash_manifest_path), qs),
+              fallback_mp4_url:
+                append_query(asset.public_url_for_relative_path(asset.fallback_mp4_path), qs),
+              poster_url: signed_poster_url(asset, expires_in: expires_in),
+              storyboard_url:
+                append_query(asset.public_url_for_relative_path(asset.storyboard_vtt_path), qs),
+              tracks: serialize_tracks(asset, playback_token: nil, cdn_query: qs),
+              renditions: asset.renditions,
+              duration_ms: asset.duration_ms,
+              width: asset.width,
+              height: asset.height,
+              has_audio: asset.has_audio,
+              expires_at: expires_at.iso8601,
+            }
+          )
+        end
+
+        # Mode C: Self-hosted private S3 or LocalStore dynamic manifest rewriter
+        playback_token =
+          VideoPlatform::HmacSigner.issue_token(
+            payload: {
+              asset_token: asset.token,
+              user_id: guardian.user&.id,
+              scope: "playback",
+            },
+            secret: VideoPlatform::HmacSigner.playback_session_secret,
+            expires_in: expires_in,
+          )
+
+        manifest_url =
+          if asset.manifest_path.present?
+            "#{Discourse.base_url}/videos/#{asset.token}/manifest/#{asset.manifest_path}?pt=#{CGI.escape(playback_token)}"
+          end
+
+        {
+          token: asset.token,
+          state: asset.state,
+          auth_mode: "manifest_rewriter",
+          manifest_url: manifest_url,
+          dash_manifest_url: nil,
+          fallback_mp4_url:
+            signed_asset_file_url(
+              asset,
+              asset.fallback_mp4_path,
+              expires_in: expires_in,
+              playback_token: playback_token,
+            ),
+          poster_url: signed_poster_url(asset, expires_in: expires_in),
+          storyboard_url:
+            signed_asset_file_url(
+              asset,
+              asset.storyboard_vtt_path,
+              expires_in: expires_in,
+              playback_token: playback_token,
+            ),
+          tracks: serialize_tracks(asset, playback_token: playback_token),
+          renditions: asset.renditions,
+          duration_ms: asset.duration_ms,
+          width: asset.width,
+          height: asset.height,
+          has_audio: asset.has_audio,
+          expires_at: expires_at.iso8601,
+        }
+      end
+
+      # Storage helpers shared by discourse_store adapters
+      def storage_prefix_for(asset)
+        shard = asset.token[0, 2]
+        if Discourse.store.external?
+          if Rails.configuration.multisite
+            File.join(
+              "uploads",
+              RailsMultisite::ConnectionManagement.current_db,
+              "videos",
+              shard,
+              asset.token,
+            )
+          else
+            File.join("videos", shard, asset.token)
+          end
+        else
+          File.join(Discourse.store.upload_path.delete_prefix("/"), "videos", shard, asset.token)
+        end
+      end
+
+      def read_storage_object(full_path)
+        return nil if full_path.blank?
+
+        if Discourse.store.external?
+          obj = Discourse.store.s3_helper.object(full_path)
+          return nil unless obj.exists?
+          obj.get.body.read
+        else
+          local_path = safe_local_storage_path(full_path)
+          return nil if local_path.nil? || !File.file?(local_path)
+          File.binread(local_path)
+        end
+      end
+
+      def storage_object_exists?(full_path)
+        return false if full_path.blank?
+
+        if Discourse.store.external?
+          Discourse.store.s3_helper.object(full_path).exists?
+        else
+          local_path = safe_local_storage_path(full_path)
+          local_path.present? && File.file?(local_path)
+        end
+      end
+
+      def write_local_storage_object(full_path, io)
+        local_path = safe_local_storage_path(full_path)
+        raise Discourse::InvalidParameters.new("Invalid video storage path") if local_path.nil?
+
+        FileUtils.mkdir_p(File.dirname(local_path))
+        File.open(local_path, "wb") { |f| IO.copy_stream(io, f) }
+        local_path
+      end
+
+      def safe_local_storage_path(full_path)
+        base_dir =
+          File.expand_path(
+            File.join(
+              Discourse.store.public_dir,
+              Discourse.store.upload_path.delete_prefix("/"),
+              "videos",
+            ),
+          )
+        candidate = File.expand_path(File.join(Discourse.store.public_dir, full_path.to_s))
+        return nil unless candidate.start_with?("#{base_dir}/")
+        candidate
+      end
+
+      def delete_storage_prefix(prefix)
+        return if prefix.blank?
+
+        if Discourse.store.external?
+          s3_helper = Discourse.store.s3_helper
+          keys = s3_helper.list(prefix).map(&:key)
+          keys.each_slice(1000) { |slice| s3_helper.delete_objects(slice) }
+        else
+          base_dir =
+            File.expand_path(
+              File.join(
+                Discourse.store.public_dir,
+                Discourse.store.upload_path.delete_prefix("/"),
+                "videos",
+              ),
+            )
+          target_dir = File.expand_path(File.join(Discourse.store.public_dir, prefix))
+          FileUtils.rm_rf(target_dir) if target_dir.start_with?("#{base_dir}/")
+        end
+      end
+
+      def archive_source_upload(upload)
+        return false if upload.blank? || upload.url.blank?
+        return true if !Discourse.store.external?
+
+        s3_store = Discourse.store
+        path = s3_store.get_path_for_upload(upload)
+        key = s3_store.s3_helper.object(path).key
+        s3_store.s3_helper.tag_file(
+          key,
+          [
+            { key: "discourse-video-role", value: "original" },
+            { key: "discourse-video-archive", value: "true" },
+          ],
+        )
+        true
+      rescue => e
+        Discourse.warn_exception(
+          e,
+          message: "Failed to tag source video upload #{upload.id} for archival",
+        )
+        false
+      end
+
+      def prune_source_upload(upload)
+        return false if upload.blank? || upload.url.blank?
+        Discourse.store.remove_upload(upload)
+        true
+      rescue => e
+        Discourse.warn_exception(e, message: "Failed to prune source video upload #{upload.id}")
+        false
+      end
+
+      def import_poster_from_storage(asset, relative_poster_path)
+        return nil if relative_poster_path.blank?
+        full_path = asset.storage_object_path(relative_poster_path)
+        bytes = read_storage_object(full_path)
+        return nil if bytes.blank?
+
+        ext = File.extname(relative_poster_path).presence || ".jpg"
+        import_poster_bytes(asset, bytes: bytes, filename: "poster_#{asset.token}#{ext}")
+      end
+
+      def import_poster_from_url(asset, url)
+        return nil if url.blank?
+        resp = http_request(method: :get, url: url)
+        return nil unless resp.is_a?(Net::HTTPSuccess) && resp.body.present?
+
+        ext =
+          case resp["content-type"].to_s
+          when /png/i
+            ".png"
+          when /webp/i
+            ".webp"
+          else
+            ".jpg"
+          end
+        import_poster_bytes(asset, bytes: resp.body, filename: "poster_#{asset.token}#{ext}")
+      rescue => e
+        Discourse.warn_exception(
+          e,
+          message: "Failed to import video poster from URL for asset #{asset.id}",
+        )
+        nil
+      end
+
+      def import_poster_bytes(asset, bytes:, filename:)
+        tempfile = Tempfile.new(["video-poster-#{asset.token}", File.extname(filename)])
+        tempfile.binmode
+        tempfile.write(bytes)
+        tempfile.rewind
+
+        creator =
+          UploadCreator.new(
+            tempfile,
+            filename,
+            type: "thumbnail",
+            for_private_message: asset.upload.secure?,
+          )
+        poster_upload = creator.create_for(asset.upload.user_id)
+        if poster_upload&.persisted?
+          if asset.upload.secure? && !poster_upload.secure?
+            poster_upload.update_secure_status(source: "video_asset_poster", override: true)
+          end
+          asset.update!(poster_upload_id: poster_upload.id)
+          asset.link_poster_to_references!
+          poster_upload
+        end
+      ensure
+        tempfile&.close!
+      end
+
+      def signed_asset_file_url(asset, relative_path, expires_in:, playback_token:)
+        return nil if relative_path.blank?
+        full_path = asset.storage_object_path(relative_path)
+        return nil if full_path.blank?
+
+        if Discourse.store.external?
+          Discourse.store.signed_url_for_path(full_path, expires_in: expires_in)
+        else
+          "#{Discourse.base_url}/videos/#{asset.token}/local-media/#{relative_path}?pt=#{CGI.escape(playback_token)}"
+        end
+      end
+
+      protected
+
+      def config_value(key, default = nil)
+        val = provider.config[key.to_s]
+        val.nil? || val == "" ? default : val
+      end
+
+      def credential_value(key)
+        provider.credentials[key.to_s]
+      end
+
+      def cdn_hmac_enabled?
+        SiteSetting.video_cdn_auth_mode == "hmac_query" &&
+          SiteSetting.video_cdn_auth_secret.present?
+      end
+
+      def append_query(url, qs)
+        return nil if url.blank?
+        sep = url.include?("?") ? "&" : "?"
+        "#{url}#{sep}#{qs}"
+      end
+
+      def signed_poster_url(asset, expires_in:)
+        return nil if asset.poster_upload.blank?
+        if Discourse.store.external?
+          Discourse.store.signed_url_for_path(
+            Discourse.store.get_path_for_upload(asset.poster_upload),
+            expires_in: expires_in,
+          )
+        else
+          UrlHelper.cook_url(asset.poster_upload.url, secure: asset.secure?)
+        end
+      end
+
+      def serialize_tracks(asset, playback_token:, cdn_query: nil)
+        asset.video_tracks.map do |track|
+          url =
+            if !asset.secure?
+              track.public_url
+            elsif cdn_query.present? && track.path.present?
+              append_query(asset.public_url_for_relative_path(track.path), cdn_query)
+            elsif playback_token.present?
+              "#{Discourse.base_url}/videos/#{asset.token}/tracks/#{track.id}?pt=#{CGI.escape(playback_token)}"
+            end
+
+          {
+            id: track.id,
+            kind: track.kind,
+            language: track.language,
+            label: track.label,
+            source: track.source,
+            url: url,
+          }
+        end
+      end
+
+      def http_request(
+        method:,
+        url:,
+        headers: {},
+        body: nil,
+        timeout: DEFAULT_HTTP_TIMEOUT,
+        allow_private: false
+      )
+        uri = URI.parse(url)
+        if %w[http https].exclude?(uri.scheme)
+          raise Discourse::InvalidParameters.new("Invalid HTTP scheme for video provider URL")
+        end
+
+        http_class = allow_private ? Net::HTTP : FinalDestination::HTTP
+        http = http_class.new(uri.host, uri.port)
+        http.use_ssl = uri.scheme == "https"
+        http.open_timeout = [timeout, 15].min
+        http.read_timeout = timeout
+        http.total_timeout = timeout if http.respond_to?(:total_timeout=)
+
+        req_class =
+          case method.to_sym
+          when :get
+            Net::HTTP::Get
+          when :post
+            Net::HTTP::Post
+          when :put
+            Net::HTTP::Put
+          when :delete
+            Net::HTTP::Delete
+          else
+            raise ArgumentError, "Unsupported HTTP method: #{method}"
+          end
+
+        req = req_class.new(uri.request_uri)
+        headers.each { |k, v| req[k] = v }
+        req.body = body if body
+        http.request(req)
+      end
+
+      def configured_ladder_heights
+        max_h = config_value("max_height", 1080).to_i
+        heights = config_value("ladder_heights")
+        list = heights.is_a?(Array) && heights.any? ? heights.map(&:to_i) : DEFAULT_LADDER_HEIGHTS
+        list.select { |h| h > 0 && h <= max_h }.sort.uniq
+      end
+    end
+  end
+end

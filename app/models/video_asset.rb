@@ -1,0 +1,230 @@
+# frozen_string_literal: true
+
+class VideoAsset < ActiveRecord::Base
+  TOKEN_BYTE_LENGTH = 16
+
+  enum :state,
+       { pending_upload: 0, queued: 1, probing: 2, processing: 3, ready: 4, failed: 5, deleted: 6 },
+       prefix: true
+
+  belongs_to :upload
+  belongs_to :video_provider
+  belongs_to :poster_upload, class_name: "Upload", optional: true
+  has_many :video_tracks, dependent: :destroy
+  has_many :video_usage_events, dependent: :nullify
+
+  validates :token, presence: true, uniqueness: true, length: { maximum: 32 }
+  validates :upload_id, presence: true, uniqueness: true
+  validates :video_provider_id, presence: true
+  validates :progress_percent, numericality: { in: 0..100 }
+
+  before_validation :ensure_token, on: :create
+  before_validation :ensure_renditions_array
+  after_destroy :enqueue_storage_cleanup
+
+  scope :active, -> { where.not(state: states[:deleted]) }
+  scope :in_progress, -> { where(state: [states[:queued], states[:probing], states[:processing]]) }
+  scope :eligible_for_retention,
+        -> do
+          where(state: states[:ready], source_pruned_at: nil)
+            .where.not(completed_at: nil)
+            .where.not(manifest_path: [nil, ""])
+        end
+
+  def secure?
+    SiteSetting.secure_uploads? && upload&.secure?
+  end
+
+  def aspect_ratio
+    return nil if width.blank? || height.blank? || height <= 0
+    (width.to_f / height.to_f).round(4)
+  end
+
+  def adapter_instance
+    video_provider.adapter_instance
+  end
+
+  def message_bus_channel
+    "/video-assets/#{token}"
+  end
+
+  def storage_object_path(relative_path)
+    return nil if storage_prefix.blank? || relative_path.blank?
+    File.join(storage_prefix, relative_path)
+  end
+
+  def public_url_for_relative_path(relative_path)
+    return nil if relative_path.blank?
+    return relative_path if relative_path.start_with?("http://", "https://", "//")
+
+    full_path = storage_object_path(relative_path)
+    return nil if full_path.blank?
+
+    if Discourse.store.external?
+      url = File.join(Discourse.store.absolute_base_url, full_path)
+      Discourse.store.cdn_url(url)
+    else
+      path_with_slash = full_path.start_with?("/") ? full_path : "/#{full_path}"
+      UrlHelper.local_cdn_url("#{Discourse.base_path}#{path_with_slash}")
+    end
+  end
+
+  def public_manifest_url
+    return nil if secure? || !state_ready?
+    if video_provider.storage_mode_provider_managed?
+      adapter_instance.public_manifest_url(self)
+    else
+      public_url_for_relative_path(manifest_path)
+    end
+  end
+
+  def public_poster_url
+    return nil if poster_upload.blank?
+    return nil if secure?
+    UrlHelper.cook_url(poster_upload.url, secure: false)
+  end
+
+  def public_storyboard_url
+    return nil if secure? || !state_ready?
+    if video_provider.storage_mode_provider_managed?
+      adapter_instance.public_storyboard_url(self)
+    else
+      public_url_for_relative_path(storyboard_vtt_path)
+    end
+  end
+
+  def public_fallback_mp4_url
+    return nil if secure? || !state_ready?
+    if video_provider.storage_mode_provider_managed?
+      adapter_instance.public_fallback_mp4_url(self)
+    else
+      public_url_for_relative_path(fallback_mp4_path)
+    end
+  end
+
+  def publish_status_update!
+    payload = {
+      token: token,
+      upload_id: upload_id,
+      state: state,
+      progress_percent: progress_percent,
+      width: width,
+      height: height,
+      duration_ms: duration_ms,
+      blurhash: blurhash,
+      secure: secure?,
+      error_code: error_code,
+    }
+
+    if state_ready? && !secure?
+      payload[:manifest_url] = public_manifest_url
+      payload[:poster_url] = public_poster_url
+      payload[:storyboard_url] = public_storyboard_url
+      payload[:fallback_mp4_url] = public_fallback_mp4_url
+      payload[:renditions] = renditions
+    end
+
+    targets = message_bus_targets
+    targets.each { |opts| MessageBus.publish(message_bus_channel, payload, opts) }
+  end
+
+  def link_poster_to_references!
+    return if poster_upload_id.blank? || upload.blank?
+
+    UploadReference.ensure_exist!(upload_ids: [poster_upload_id], target: upload)
+
+    Post
+      .where(
+        id: UploadReference.where(upload_id: upload_id, target_type: "Post").select(:target_id),
+      )
+      .includes(:topic)
+      .find_each do |post|
+        UploadReference.ensure_exist!(upload_ids: [poster_upload_id], target: post)
+        if post.is_first_post? && post.topic.present? && post.topic.image_upload_id.blank?
+          post.topic.update_column(:image_upload_id, poster_upload_id)
+          extra_sizes =
+            ThemeModifierHelper.new(
+              theme_ids: Theme.user_selectable.pluck(:id),
+            ).topic_thumbnail_sizes
+          post.topic.generate_thumbnails!(extra_sizes: extra_sizes)
+        end
+      end
+  end
+
+  def record_encode_usage!
+    seconds = [(duration_ms.to_i / 1000.0).ceil, 1].max
+    VideoUsageEvent.create!(
+      video_provider_id: video_provider_id,
+      video_asset_id: id,
+      user_id: upload&.user_id,
+      event_type: :encode,
+      duration_seconds: seconds,
+      output_bytes: total_output_bytes.to_i,
+      created_at: Time.zone.now,
+    )
+
+    video_provider.video_credit_allocation&.record_usage!(seconds)
+  end
+
+  def sync_security!(mark_secure)
+    if poster_upload.present? && poster_upload.secure? != mark_secure
+      poster_upload.update_secure_status(source: "sync_with_video_asset", override: mark_secure)
+    end
+
+    adapter_instance.sync_security(self, secure: mark_secure)
+  rescue => e
+    Discourse.warn_exception(
+      e,
+      message: "Failed to sync security for VideoAsset #{id}",
+      env: {
+        video_asset_id: id,
+        secure: mark_secure,
+      },
+    )
+  end
+
+  private
+
+  def ensure_token
+    self.token ||= SecureRandom.urlsafe_base64(TOKEN_BYTE_LENGTH)
+  end
+
+  def ensure_renditions_array
+    self.renditions = [] if renditions.nil?
+  end
+
+  def enqueue_storage_cleanup
+    return if storage_prefix.blank? && external_asset_id.blank?
+
+    Jobs.enqueue(
+      :delete_video_asset_storage,
+      video_provider_id: video_provider_id,
+      storage_prefix: storage_prefix,
+      external_asset_id: external_asset_id,
+      external_upload_id: external_upload_id,
+      poster_upload_id: poster_upload_id,
+    )
+  end
+
+  def message_bus_targets
+    return [{}] unless secure?
+
+    if upload&.access_control_post.present?
+      post = upload.access_control_post
+      topic = post.topic
+      if topic&.private_message?
+        targets = []
+        user_ids = topic.topic_allowed_users.pluck(:user_id).uniq
+        group_ids = topic.topic_allowed_groups.pluck(:group_id).uniq
+        targets << { user_ids: user_ids } if user_ids.present?
+        targets << { group_ids: group_ids } if group_ids.present?
+        return targets
+      elsif topic&.category&.read_restricted?
+        group_ids = (topic.category.secure_group_ids + [Group::AUTO_GROUPS[:admins]]).uniq
+        return group_ids.present? ? [{ group_ids: group_ids }] : []
+      end
+    end
+
+    upload&.user_id.present? ? [{ user_ids: [upload.user_id] }] : []
+  end
+end

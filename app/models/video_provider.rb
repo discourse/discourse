@@ -1,0 +1,143 @@
+# frozen_string_literal: true
+
+class VideoProvider < ActiveRecord::Base
+  SEEDED_ID_THRESHOLD = 0
+
+  enum :storage_mode, { discourse_store: 0, provider_managed: 1 }, prefix: true
+  enum :source_retention_policy,
+       { keep_forever: 0, archive_after_days: 1, delete_after_days: 2 },
+       prefix: :retention
+
+  has_many :video_assets, dependent: :restrict_with_error
+  has_many :video_usage_events, dependent: :nullify
+  has_one :video_credit_allocation, dependent: :destroy
+
+  validates :name, presence: true, uniqueness: true, length: { maximum: 100 }
+  validates :adapter, presence: true
+  validate :validate_registered_adapter
+  validate :validate_retention_days
+
+  before_validation :sync_storage_mode_from_adapter
+  before_validation :ensure_config_hash
+  before_save :clear_other_defaults, if: -> { is_default? && will_save_change_to_is_default? }
+  after_commit :clear_site_cache
+
+  scope :enabled, -> { where(enabled: true) }
+  scope :seeded, -> { where("id < ?", SEEDED_ID_THRESHOLD) }
+  scope :custom, -> { where("id > ?", SEEDED_ID_THRESHOLD) }
+
+  def self.default_provider
+    enabled.find_by(is_default: true)
+  end
+
+  def self.active_for_ingest
+    return nil if !SiteSetting.video_platform_enabled?
+    default_provider
+  end
+
+  def seeded?
+    id.present? && id < SEEDED_ID_THRESHOLD
+  end
+
+  def credentials
+    if seeded?
+      env_raw = ENV["DISCOURSE_VIDEO_SEEDED_PROVIDER_CREDENTIALS_#{id.abs}"]
+      if env_raw.present?
+        begin
+          return JSON.parse(env_raw).with_indifferent_access
+        rescue JSON::ParserError
+          return {}.with_indifferent_access
+        end
+      end
+    end
+
+    @decrypted_credentials ||=
+      VideoPlatform::CredentialEncryptor.decrypt(encrypted_credentials).with_indifferent_access
+  end
+
+  def credentials=(hash)
+    cleaned =
+      if hash.is_a?(Hash)
+        hash.deep_stringify_keys.reject { |_, v| v.nil? || v == "" }
+      else
+        {}
+      end
+    @decrypted_credentials = cleaned.with_indifferent_access
+    self.encrypted_credentials =
+      cleaned.empty? ? nil : VideoPlatform::CredentialEncryptor.encrypt(cleaned)
+  end
+
+  def merge_credentials!(updates)
+    return if updates.blank?
+    merged = credentials.to_h.deep_stringify_keys
+    updates.deep_stringify_keys.each do |k, v|
+      if v.nil?
+        merged.delete(k)
+      elsif v != ""
+        merged[k] = v
+      end
+    end
+    self.credentials = merged
+  end
+
+  def configured_credential_keys
+    credentials.keys.map(&:to_s)
+  end
+
+  def adapter_class
+    VideoPlatform::AdapterRegistry.fetch(adapter)
+  end
+
+  def adapter_instance
+    adapter_class.new(self)
+  end
+
+  def set_as_default!
+    transaction do
+      self.class.where(is_default: true).where.not(id: id).update_all(is_default: false)
+      update!(is_default: true, enabled: true)
+    end
+  end
+
+  def within_credit_quota?
+    allocation = video_credit_allocation
+    return true if allocation.nil?
+    allocation.within_quota?
+  end
+
+  def retention_applicable?
+    retention_archive_after_days? || retention_delete_after_days?
+  end
+
+  private
+
+  def sync_storage_mode_from_adapter
+    return if adapter.blank? || !VideoPlatform::AdapterRegistry.valid_adapter?(adapter)
+    self.storage_mode = adapter_class.storage_mode
+  end
+
+  def ensure_config_hash
+    self.config = {} if config.nil?
+  end
+
+  def validate_registered_adapter
+    return if adapter.blank?
+    errors.add(:adapter, :inclusion) unless VideoPlatform::AdapterRegistry.valid_adapter?(adapter)
+  end
+
+  def validate_retention_days
+    if retention_archive_after_days? || retention_delete_after_days?
+      if source_retention_days.nil? || source_retention_days < 0
+        errors.add(:source_retention_days, :greater_than_or_equal_to, count: 0)
+      end
+    end
+  end
+
+  def clear_other_defaults
+    self.class.where(is_default: true).where.not(id: id).update_all(is_default: false)
+  end
+
+  def clear_site_cache
+    Site.clear_anon_cache!
+  end
+end

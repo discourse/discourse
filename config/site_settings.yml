@@ -2877,6 +2877,33 @@ files:
     default: true
     client: true
     hidden: true
+  video_platform_enabled:
+    default: false
+    client: true
+    area: "video"
+  video_max_duration_seconds:
+    default: 3600
+    min: 10
+    max: 43200
+    client: true
+    area: "video"
+  video_allow_original_download:
+    default: false
+    client: true
+    area: "video"
+  video_cdn_auth_mode:
+    type: enum
+    default: "none"
+    choices:
+      - "none"
+      - "hmac_query"
+      - "signed_cookie"
+    area: "video"
+  video_cdn_auth_secret:
+    default: ""
+    secret: true
+    hidden: true
+    area: "video"
   video_conversion_enabled:
     default: false
     validator: "VideoConversionEnabledValidator"

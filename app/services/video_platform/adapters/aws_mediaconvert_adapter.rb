@@ -1,0 +1,582 @@
+# frozen_string_literal: true
+
+require "aws-sdk-mediaconvert"
+
+module VideoPlatform
+  module Adapters
+    # Rebuilt AWS MediaConvert v2 adapter:
+    # - CMAF fMP4 + HLS (and optional DASH) sharing one segment set
+    # - QVBR ABR ladder capped to configured max height (never upscales)
+    # - HDR -> SDR tone-mapping (FORCE_709)
+    # - Silent video safe audio selector
+    # - Direct output to final storage_prefix (no temp copy/delete)
+    # - Frame capture poster output group + optional 720p progressive MP4 fallback
+    # - EventBridge webhook completion + bounded polling fallback
+    class AwsMediaconvertAdapter < BaseAdapter
+      ADAPTER_NAME = "aws_mediaconvert"
+
+      LADDER_PROFILES = {
+        360 => {
+          max_bitrate: 900_000,
+          qvbr_quality: 7,
+          audio_bitrate: 96_000,
+        },
+        540 => {
+          max_bitrate: 1_800_000,
+          qvbr_quality: 7,
+          audio_bitrate: 128_000,
+        },
+        720 => {
+          max_bitrate: 3_200_000,
+          qvbr_quality: 8,
+          audio_bitrate: 128_000,
+        },
+        1080 => {
+          max_bitrate: 5_500_000,
+          qvbr_quality: 8,
+          audio_bitrate: 128_000,
+        },
+        1440 => {
+          max_bitrate: 9_500_000,
+          qvbr_quality: 8,
+          audio_bitrate: 160_000,
+        },
+        2160 => {
+          max_bitrate: 16_000_000,
+          qvbr_quality: 8,
+          audio_bitrate: 192_000,
+        },
+      }.freeze
+
+      def self.storage_mode
+        :discourse_store
+      end
+
+      def self.capabilities
+        {
+          hls_cmaf: true,
+          dash: true,
+          progressive_mp4: true,
+          storyboard: true,
+          auto_captions: false,
+          hdr_tonemap: true,
+          av1: true,
+          direct_upload: false,
+          backup_export: false,
+          webhooks: true,
+        }
+      end
+
+      def self.config_schema
+        [
+          { key: "role_arn", type: "string", required: true },
+          { key: "region", type: "string", required: false },
+          { key: "endpoint", type: "url", required: false },
+          { key: "queue_arn", type: "string", required: false },
+          { key: "max_height", type: "integer", default: 1080 },
+          { key: "dash_enabled", type: "boolean", default: false },
+          { key: "fallback_mp4_enabled", type: "boolean", default: true },
+        ]
+      end
+
+      def self.credential_fields
+        [
+          { key: "access_key_id", required: false, secret: false },
+          { key: "secret_access_key", required: false, secret: true },
+          { key: "webhook_secret", required: false, secret: true },
+        ]
+      end
+
+      def submit(asset)
+        unless Discourse.store.external?
+          raise Discourse::InvalidParameters.new("S3 uploads must be enabled for AWS MediaConvert")
+        end
+        if role_arn.blank?
+          raise Discourse::InvalidParameters.new("MediaConvert role_arn is required")
+        end
+
+        prefix = asset.storage_prefix.presence || storage_prefix_for(asset)
+        asset.update!(storage_prefix: prefix, state: :queued, started_at: Time.zone.now)
+
+        input_s3_uri = build_input_s3_uri(asset.upload)
+        settings =
+          build_job_settings(input_s3_uri: input_s3_uri, storage_prefix: prefix, asset: asset)
+
+        job_params = {
+          role: role_arn,
+          settings: settings,
+          status_update_interval: "SECONDS_10",
+          user_metadata: {
+            "discourse_video_token" => asset.token,
+            "discourse_upload_id" => asset.upload_id.to_s,
+            "discourse_provider_id" => provider.id.to_s,
+            "discourse_db" => RailsMultisite::ConnectionManagement.current_db,
+          },
+        }
+        job_params[:queue] = config_value("queue_arn") if config_value("queue_arn").present?
+
+        response = mediaconvert_client.create_job(job_params)
+        asset.update!(external_job_id: response.job.id, state: :processing)
+        asset.publish_status_update!
+        true
+      rescue Aws::MediaConvert::Errors::ServiceError => e
+        asset.update!(state: :failed, error_code: e.code.to_s, error_message: e.message)
+        asset.publish_status_update!
+        false
+      end
+
+      def poll_status(asset)
+        return { state: :failed, error_code: "missing_job_id" } if asset.external_job_id.blank?
+
+        response = mediaconvert_client.get_job(id: asset.external_job_id)
+        job = response.job
+
+        case job.status
+        when "COMPLETE"
+          finalize_completed_asset!(asset, job_details: extract_job_details(job))
+          { state: :ready, progress_percent: 100 }
+        when "ERROR", "CANCELED"
+          {
+            state: :failed,
+            error_code: job.error_code.to_s.presence || "mediaconvert_error",
+            error_message: job.error_message,
+          }
+        when "SUBMITTED", "PROGRESSING"
+          { state: :processing, progress_percent: job.job_percent_complete.to_i.clamp(0, 99) }
+        else
+          { state: :failed, error_code: "unexpected_status", error_message: job.status.to_s }
+        end
+      end
+
+      def handle_webhook(request:)
+        verify_eventbridge_secret!(request)
+
+        payload = JSON.parse(request.raw_post)
+        detail = payload["detail"] || payload
+        user_metadata = detail["userMetadata"] || detail["user_metadata"] || {}
+        token = user_metadata["discourse_video_token"]
+        job_id = detail["jobId"] || detail["job_id"]
+
+        asset =
+          (VideoAsset.find_by(token: token) if token.present?) ||
+            (
+              if job_id.present?
+                VideoAsset.find_by(external_job_id: job_id, video_provider_id: provider.id)
+              end
+            )
+        return { handled: false, reason: "asset_not_found" } if asset.nil?
+
+        status = (detail["status"] || "").upcase
+        case status
+        when "COMPLETE"
+          finalize_completed_asset!(asset, job_details: extract_webhook_details(detail))
+          { handled: true, asset_token: asset.token, state: "ready" }
+        when "PROGRESSING", "STATUS_UPDATE"
+          pct = detail.dig("jobProgress", "jobPercentComplete").to_i.clamp(0, 99)
+          asset.update!(state: :processing, progress_percent: pct)
+          asset.publish_status_update!
+          { handled: true, asset_token: asset.token, state: "processing" }
+        when "ERROR", "CANCELED"
+          asset.update!(
+            state: :failed,
+            error_code: detail["errorCode"].to_s.presence || "mediaconvert_error",
+            error_message: detail["errorMessage"].to_s,
+          )
+          asset.publish_status_update!
+          { handled: true, asset_token: asset.token, state: "failed" }
+        else
+          { handled: false, reason: "ignored_status" }
+        end
+      end
+
+      def cancel(asset)
+        return true if asset.external_job_id.blank?
+        mediaconvert_client.cancel_job(id: asset.external_job_id)
+        true
+      rescue Aws::MediaConvert::Errors::ServiceError
+        false
+      end
+
+      def test_connection
+        return { ok: false, message: "role_arn is required" } if role_arn.blank?
+        return { ok: false, message: "S3 uploads must be enabled" } unless Discourse.store.external?
+
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        endpoint_url = discover_or_get_endpoint
+        latency_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
+        {
+          ok: endpoint_url.present?,
+          endpoint: endpoint_url,
+          latency_ms: latency_ms,
+          message: "Connected to AWS MediaConvert (#{latency_ms}ms)",
+        }
+      rescue => e
+        { ok: false, message: e.message }
+      end
+
+      def build_job_settings(input_s3_uri:, storage_prefix:, asset:)
+        bucket = s3_bucket_name
+        destination_base = "s3://#{bucket}/#{full_s3_prefix(storage_prefix)}"
+
+        cmaf_outputs =
+          configured_ladder_heights.map do |height|
+            profile = LADDER_PROFILES[height] || LADDER_PROFILES[1080]
+            {
+              name_modifier: "_#{height}p",
+              container_settings: {
+                container: "CMFC",
+              },
+              video_description: {
+                height: height,
+                scaling_behavior: "DEFAULT",
+                respond_to_afd: "NONE",
+                anti_alias: "ENABLED",
+                color_metadata: "INSERT",
+                video_preprocessors: {
+                  color_corrector: {
+                    color_space_conversion: "FORCE_709",
+                  },
+                },
+                codec_settings: {
+                  codec: "H_264",
+                  h264_settings: {
+                    rate_control_mode: "QVBR",
+                    max_bitrate: profile[:max_bitrate],
+                    qvbr_settings: {
+                      qvbr_quality_level: profile[:qvbr_quality],
+                    },
+                    codec_profile: height >= 720 ? "HIGH" : "MAIN",
+                    scene_change_detect: "TRANSITION_DETECTION",
+                    gop_size: 2.0,
+                    gop_size_units: "SECONDS",
+                    par_control: "INITIALIZE_FROM_SOURCE",
+                  },
+                },
+              },
+            }
+          end
+
+        # Shared CMAF audio rendition (gracefully omitted if silent input via default_selection)
+        cmaf_outputs << {
+          name_modifier: "_audio",
+          container_settings: {
+            container: "CMFC",
+          },
+          audio_descriptions: [
+            {
+              audio_source_name: "Audio Selector 1",
+              codec_settings: {
+                codec: "AAC",
+                aac_settings: {
+                  bitrate: 128_000,
+                  sample_rate: 48_000,
+                  coding_mode: "CODING_MODE_2_0",
+                },
+              },
+            },
+          ],
+        }
+
+        cmaf_group_settings = {
+          destination: "#{destination_base}/hls/master",
+          segment_length: 4,
+          min_buffer_time: 15,
+          segment_control: "SEGMENTED_FILES",
+          write_hls_manifest: "ENABLED",
+          write_dash_manifest:
+            (
+              if ActiveModel::Type::Boolean.new.cast(config_value("dash_enabled", false))
+                "ENABLED"
+              else
+                "DISABLED"
+              end
+            ),
+          manifest_compression: "NONE",
+          codec_specification: "RFC_4281",
+        }
+
+        output_groups = [
+          {
+            name: "CMAF",
+            output_group_settings: {
+              type: "CMAF_GROUP_SETTINGS",
+              cmaf_group_settings: cmaf_group_settings,
+            },
+            outputs: cmaf_outputs,
+          },
+          {
+            name: "Poster",
+            output_group_settings: {
+              type: "FILE_GROUP_SETTINGS",
+              file_group_settings: {
+                destination: "#{destination_base}/poster/frame",
+              },
+            },
+            outputs: [
+              {
+                name_modifier: "_poster",
+                container_settings: {
+                  container: "RAW",
+                },
+                video_description: {
+                  width: 1280,
+                  scaling_behavior: "DEFAULT",
+                  codec_settings: {
+                    codec: "FRAME_CAPTURE",
+                    frame_capture_settings: {
+                      framerate_numerator: 1,
+                      framerate_denominator: 5,
+                      max_captures: 3,
+                      quality: 82,
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        ]
+
+        if ActiveModel::Type::Boolean.new.cast(config_value("fallback_mp4_enabled", true))
+          output_groups << {
+            name: "FallbackMP4",
+            output_group_settings: {
+              type: "FILE_GROUP_SETTINGS",
+              file_group_settings: {
+                destination: "#{destination_base}/fallback/video",
+              },
+            },
+            outputs: [
+              {
+                name_modifier: "_720p",
+                container_settings: {
+                  container: "MP4",
+                  mp4_settings: {
+                    moov_placement: "PROGRESSIVE_DOWNLOAD",
+                  },
+                },
+                video_description: {
+                  height: [720, config_value("max_height", 1080).to_i].min,
+                  scaling_behavior: "DEFAULT",
+                  video_preprocessors: {
+                    color_corrector: {
+                      color_space_conversion: "FORCE_709",
+                    },
+                  },
+                  codec_settings: {
+                    codec: "H_264",
+                    h264_settings: {
+                      rate_control_mode: "QVBR",
+                      max_bitrate: 2_800_000,
+                      qvbr_settings: {
+                        qvbr_quality_level: 7,
+                      },
+                    },
+                  },
+                },
+                audio_descriptions: [
+                  {
+                    audio_source_name: "Audio Selector 1",
+                    codec_settings: {
+                      codec: "AAC",
+                      aac_settings: {
+                        bitrate: 128_000,
+                        sample_rate: 48_000,
+                        coding_mode: "CODING_MODE_2_0",
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
+          }
+        end
+
+        {
+          timecode_config: {
+            source: "ZEROBASED",
+          },
+          output_groups: output_groups,
+          inputs: [
+            {
+              file_input: input_s3_uri,
+              audio_selectors: {
+                "Audio Selector 1": {
+                  default_selection: "DEFAULT",
+                },
+              },
+              video_selector: {
+                rotate: "AUTO",
+                color_space: "FOLLOW",
+              },
+            },
+          ],
+        }
+      end
+
+      private
+
+      def finalize_completed_asset!(asset, job_details:)
+        manifest_rel = "hls/master.m3u8"
+        dash_rel =
+          (
+            if ActiveModel::Type::Boolean.new.cast(config_value("dash_enabled", false))
+              "hls/master.mpd"
+            else
+              nil
+            end
+          )
+        fallback_rel =
+          (
+            if ActiveModel::Type::Boolean.new.cast(config_value("fallback_mp4_enabled", true))
+              "fallback/video_720p.mp4"
+            else
+              nil
+            end
+          )
+
+        sync_security(asset, secure: asset.upload.secure?) if Discourse.store.external?
+
+        # MediaConvert outputs frame_poster.0000001.jpg (skip frame 0 black intro when available)
+        poster_rel =
+          if storage_object_exists?(asset.storage_object_path("poster/frame_poster.0000001.jpg"))
+            "poster/frame_poster.0000001.jpg"
+          elsif storage_object_exists?(asset.storage_object_path("poster/frame_poster.0000000.jpg"))
+            "poster/frame_poster.0000000.jpg"
+          end
+
+        attrs = {
+          state: :ready,
+          progress_percent: 100,
+          manifest_path: manifest_rel,
+          dash_manifest_path: dash_rel,
+          fallback_mp4_path: fallback_rel,
+          width: job_details[:width] || asset.width,
+          height: job_details[:height] || asset.height,
+          duration_ms: job_details[:duration_ms] || asset.duration_ms,
+          renditions: job_details[:renditions].presence || default_renditions_summary,
+          completed_at: Time.zone.now,
+          error_code: nil,
+          error_message: nil,
+        }
+
+        asset.update!(attrs)
+        import_poster_from_storage(asset, poster_rel) if poster_rel.present?
+        asset.record_encode_usage!
+        asset.publish_status_update!
+      end
+
+      def extract_job_details(job)
+        details = { renditions: [] }
+        output_groups = job.output_group_details || []
+        output_groups.each do |group|
+          (group.output_details || []).each do |od|
+            details[:duration_ms] ||= od.duration_in_ms if od.respond_to?(:duration_in_ms) &&
+              od.duration_in_ms
+            if od.respond_to?(:video_details) && od.video_details
+              w = od.video_details.width_in_px
+              h = od.video_details.height_in_px
+              details[:width] = [details[:width].to_i, w.to_i].max if w
+              details[:height] = [details[:height].to_i, h.to_i].max if h
+              details[:renditions] << { width: w, height: h, codec: "h264" } if h.to_i > 0
+            end
+          end
+        end
+        details[:renditions].uniq! { |r| r[:height] }
+        details
+      end
+
+      def extract_webhook_details(detail)
+        details = { renditions: [] }
+        (detail["outputGroupDetails"] || []).each do |group|
+          (group["outputDetails"] || []).each do |od|
+            details[:duration_ms] ||= od["durationInMs"] if od["durationInMs"]
+            if (vd = od["videoDetails"])
+              w = vd["widthInPx"]
+              h = vd["heightInPx"]
+              details[:width] = [details[:width].to_i, w.to_i].max if w
+              details[:height] = [details[:height].to_i, h.to_i].max if h
+              details[:renditions] << { width: w, height: h, codec: "h264" } if h.to_i > 0
+            end
+          end
+        end
+        details[:renditions].uniq! { |r| r[:height] }
+        details
+      end
+
+      def default_renditions_summary
+        configured_ladder_heights.map { |h| { height: h, codec: "h264" } }
+      end
+
+      def verify_eventbridge_secret!(request)
+        secret = credential_value("webhook_secret")
+        return if secret.blank?
+
+        provided = request.headers["X-Discourse-Video-Webhook-Secret"].to_s
+        unless ActiveSupport::SecurityUtils.secure_compare(secret, provided)
+          raise Discourse::InvalidAccess.new("Invalid MediaConvert webhook secret")
+        end
+      end
+
+      def role_arn
+        config_value("role_arn").presence || SiteSetting.mediaconvert_role_arn
+      end
+
+      def aws_region
+        config_value("region").presence || SiteSetting.s3_region
+      end
+
+      def s3_bucket_name
+        bucket_name, _folder =
+          S3Helper.get_bucket_and_folder_path(SiteSetting.Upload.s3_upload_bucket)
+        bucket_name
+      end
+
+      def full_s3_prefix(storage_prefix)
+        _bucket, folder = S3Helper.get_bucket_and_folder_path(SiteSetting.Upload.s3_upload_bucket)
+        folder.present? ? File.join(folder, storage_prefix) : storage_prefix
+      end
+
+      def build_input_s3_uri(upload)
+        s3_store = Discourse.store
+        path = s3_store.get_path_for_upload(upload)
+        key = s3_store.s3_helper.object(path).key
+        "s3://#{s3_bucket_name}/#{key}"
+      end
+
+      def mediaconvert_client
+        @mediaconvert_client ||= create_client(endpoint: discover_or_get_endpoint)
+      end
+
+      def discover_or_get_endpoint
+        endpoint = config_value("endpoint").presence || SiteSetting.mediaconvert_endpoint.presence
+        if endpoint.blank?
+          resp = create_client.describe_endpoints
+          endpoint = resp.endpoints&.first&.url
+          if endpoint.present?
+            provider.update_column(:config, provider.config.merge("endpoint" => endpoint))
+          end
+        end
+        raise StandardError, "Could not discover AWS MediaConvert endpoint" if endpoint.blank?
+        endpoint
+      end
+
+      def create_client(endpoint: nil)
+        opts = { region: aws_region }
+        opts[:endpoint] = endpoint if endpoint.present?
+
+        if credential_value("access_key_id").present? &&
+             credential_value("secret_access_key").present?
+          opts[:credentials] = Aws::Credentials.new(
+            credential_value("access_key_id"),
+            credential_value("secret_access_key"),
+          )
+        else
+          creds = S3Helper.s3_credentials(SiteSetting)
+          opts[:credentials] = creds if creds
+        end
+
+        Aws::MediaConvert::Client.new(opts)
+      end
+    end
+  end
+end

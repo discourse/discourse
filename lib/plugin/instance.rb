@@ -245,6 +245,10 @@ class Plugin::Instance
     DiscoursePluginRegistry.register_modifier(self, modifier_name, &blk)
   end
 
+  def register_video_provider_adapter(name, adapter_class)
+    DiscoursePluginRegistry.video_provider_adapters[name.to_s] = adapter_class
+  end
+
   # Adds per-request data to PreloadStore under "<plugin name>:<key>".
   # The block receives the request's guardian and returns a JSON-serializable
   # value, or nil to omit the entry. Disabled plugins are skipped.

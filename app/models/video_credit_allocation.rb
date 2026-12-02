@@ -1,0 +1,56 @@
+# frozen_string_literal: true
+
+class VideoCreditAllocation < ActiveRecord::Base
+  belongs_to :video_provider
+
+  validates :video_provider_id, presence: true, uniqueness: true
+  validates :monthly_encoded_minutes, numericality: { greater_than_or_equal_to: 0 }
+  validates :monthly_used_seconds, numericality: { greater_than_or_equal_to: 0 }
+  validates :soft_limit_percentage, numericality: { in: 1..100 }
+
+  def within_quota?
+    reset_if_new_month!
+    return true if monthly_encoded_minutes <= 0
+    monthly_used_seconds < monthly_encoded_minutes * 60
+  end
+
+  def remaining_seconds
+    reset_if_new_month!
+    return nil if monthly_encoded_minutes <= 0
+    [(monthly_encoded_minutes * 60) - monthly_used_seconds, 0].max
+  end
+
+  def usage_percentage
+    reset_if_new_month!
+    return 0.0 if monthly_encoded_minutes <= 0
+    ((monthly_used_seconds.to_f / (monthly_encoded_minutes * 60)) * 100).round(1)
+  end
+
+  def soft_limit_reached?
+    return false if monthly_encoded_minutes <= 0
+    usage_percentage >= soft_limit_percentage
+  end
+
+  def record_usage!(seconds)
+    return if seconds.to_i <= 0
+    reset_if_new_month!
+    self
+      .class
+      .where(id: id)
+      .update_all(
+        [
+          "monthly_used_seconds = monthly_used_seconds + ?, updated_at = ?",
+          seconds.to_i,
+          Time.zone.now,
+        ],
+      )
+    reload
+  end
+
+  def reset_if_new_month!
+    now = Time.zone.now
+    if last_reset_at.nil? || last_reset_at < now.beginning_of_month
+      update!(monthly_used_seconds: 0, last_reset_at: now)
+    end
+  end
+end
