@@ -87,6 +87,20 @@ module("Unit | Utility | text-area-manipulation", function (hooks) {
     assert.strictEqual(textarea.value, ":disappointed: ");
   });
 
+  test("emojiSelected - replaces a partial term right after an underscore", async function (assert) {
+    const textarea = document.createElement("textarea");
+    document.body.appendChild(textarea);
+    const manipulation = new TextareaTextManipulation(getOwner(this), {
+      textarea,
+    });
+
+    textarea.value = "foo_:gri";
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    manipulation.emojiSelected("grinning");
+
+    assert.strictEqual(textarea.value, "foo_:grinning: ");
+  });
+
   test("emojiSelected - replaces partial term containing Unicode letters", async function (assert) {
     const textarea = document.createElement("textarea");
     document.body.appendChild(textarea);
