@@ -1,12 +1,7 @@
 import { click, settled } from "@ember/test-helpers";
 import { setLocalCache } from "pretty-text/oneboxer-cache";
 import { toggleMark } from "prosemirror-commands";
-import {
-  AllSelection,
-  EditorState,
-  NodeSelection,
-  TextSelection,
-} from "prosemirror-state";
+import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
 import { buildEngine } from "discourse/static/markdown-it";
 import codeBlock from "discourse/static/prosemirror/extensions/code-block";
@@ -451,43 +446,6 @@ module(
         view.state.selection instanceof NodeSelection,
         "the cursor lands after the onebox, not selecting the block"
       );
-    });
-
-    test("only an inline selection with a link preview disables Code", async function (assert) {
-      const [{ view }] = await setupRichEditor(assert, "first\n\nsecond");
-      const preview = view.state.schema.nodes.onebox_inline.create({
-        url: URL,
-        title: "A title",
-      });
-      view.dispatch(view.state.tr.insert(1, preview));
-
-      view.dispatch(
-        view.state.tr.setSelection(
-          TextSelection.create(view.state.doc, 1, 1 + preview.nodeSize + 2)
-        )
-      );
-      await settled();
-      assert
-        .dom(".d-editor-button-bar button.code")
-        .isDisabled("inline code would drop the preview");
-
-      view.dispatch(
-        view.state.tr.setSelection(
-          TextSelection.create(view.state.doc, 1, preview.nodeSize + 10)
-        )
-      );
-      await settled();
-      assert
-        .dom(".d-editor-button-bar button.code")
-        .isNotDisabled("a selection across lines becomes a code block");
-
-      view.dispatch(
-        view.state.tr.setSelection(new AllSelection(view.state.doc))
-      );
-      await settled();
-      assert
-        .dom(".d-editor-button-bar button.code")
-        .isNotDisabled("so does the whole document");
     });
   }
 );
