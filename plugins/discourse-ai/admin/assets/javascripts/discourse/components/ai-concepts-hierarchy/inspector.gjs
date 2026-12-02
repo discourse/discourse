@@ -66,11 +66,13 @@ const Inspector = <template>
           {{#each @node.children key="id" as |child|}}
             <li class="ai-concepts-inspector__list-item">
               <DButton
-                class="btn-link"
+                class="btn-link ai-concepts-inspector__list-link"
                 @action={{fn @onSelect child}}
                 @translatedLabel={{child.name}}
               />
-              <span>{{child.totalTopics}}</span>
+              <span class="ai-concepts-inspector__list-value">
+                {{child.totalTopics}}
+              </span>
             </li>
           {{/each}}
         </ul>
@@ -86,11 +88,13 @@ const Inspector = <template>
           {{#each @neighbors key="node.id" as |neighbor|}}
             <li class="ai-concepts-inspector__list-item">
               <DButton
-                class="btn-link"
+                class="btn-link ai-concepts-inspector__list-link"
                 @action={{fn @onSelect neighbor.node}}
                 @translatedLabel={{neighbor.node.name}}
               />
-              <span>{{neighbor.similarity}}</span>
+              <span class="ai-concepts-inspector__list-value">
+                {{neighbor.similarity}}
+              </span>
             </li>
           {{/each}}
         </ul>

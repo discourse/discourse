@@ -588,7 +588,18 @@ a.ai-concept-pill {
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-3);
+  }
+
+  &__list-link {
+    min-width: 0;
     overflow-wrap: anywhere;
+    text-align: start;
+    white-space: normal;
+  }
+
+  &__list-value {
+    flex: none;
+    white-space: nowrap;
   }
 }
 
