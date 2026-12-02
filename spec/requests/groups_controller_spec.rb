@@ -1552,6 +1552,19 @@ RSpec.describe GroupsController do
         sign_in(user)
       end
 
+      it "rejects CSS declarations in group flair fields" do
+        {
+          flair_bg_color: "fff;position:fixed",
+          flair_color: "fff;position:fixed",
+          flair_icon: "icon);position:fixed",
+        }.each do |field, value|
+          put "/groups/#{group.id}.json", params: { group: { field => value } }
+
+          expect(response.status).to eq(422)
+          expect(group.reload.public_send(field)).to be_blank
+        end
+      end
+
       it "updates the group" do
         group.update!(
           allow_membership_requests: false,

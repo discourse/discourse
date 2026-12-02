@@ -64,6 +64,23 @@ RSpec.describe Group do
     end
   end
 
+  describe "#flair_url" do
+    it "keeps custom icon names" do
+      group.update!(flair_icon: "brand.logo")
+
+      expect(group.flair_url).to eq("brand.logo")
+    end
+
+    it "does not expose an invalid stored icon after other group changes" do
+      group.update_columns(flair_icon: "icon);position:fixed")
+      group.update!(full_name: "Updated group")
+
+      expect(group.reload.full_name).to eq("Updated group")
+      expect(group.flair_type).to be_nil
+      expect(group.flair_url).to be_nil
+    end
+  end
+
   describe ".human_users" do
     before { group.users << user << Discourse.system_user }
 

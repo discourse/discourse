@@ -6569,8 +6569,8 @@ RSpec.describe UsersController do
           Fabricate(
             :group,
             name: "Groupie",
-            flair_bg_color: "#111111",
-            flair_color: "#999999",
+            flair_bg_color: "111111",
+            flair_color: "999999",
             flair_icon: "icon",
           )
         liker = Fabricate(:user, flair_group: group, refresh_auto_groups: true)
@@ -6581,13 +6581,13 @@ RSpec.describe UsersController do
 
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_name"]).to eq("Groupie")
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_url"]).to eq("icon")
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("#111111")
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_color"]).to eq("#999999")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("111111")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_color"]).to eq("999999")
       end
 
       it "returns data for flair when an image is used" do
         upload = Fabricate(:upload)
-        group = Fabricate(:group, name: "Groupie", flair_bg_color: "#111111", flair_upload: upload)
+        group = Fabricate(:group, name: "Groupie", flair_bg_color: "111111", flair_upload: upload)
         liker = Fabricate(:user, flair_group: group)
         create_and_like_post(user_deferred, liker)
 
@@ -6596,7 +6596,7 @@ RSpec.describe UsersController do
 
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_name"]).to eq("Groupie")
         expect(json["user_summary"]["most_liked_by_users"][0]["flair_url"]).to eq(upload.url)
-        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("#111111")
+        expect(json["user_summary"]["most_liked_by_users"][0]["flair_bg_color"]).to eq("111111")
       end
 
       def create_and_like_post(likee, liker)

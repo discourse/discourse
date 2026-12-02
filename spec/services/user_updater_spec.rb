@@ -531,8 +531,8 @@ RSpec.describe UserUpdater do
         Fabricate(
           :group,
           name: "Group",
-          flair_bg_color: "#111111",
-          flair_color: "#999999",
+          flair_bg_color: "111111",
+          flair_color: "999999",
           flair_icon: "icon",
         )
       end

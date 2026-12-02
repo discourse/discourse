@@ -37,20 +37,28 @@ export default class DAvatarFlair extends Component<DAvatarFlairSignature> {
   get style() {
     const css = [];
 
-    if (!this.isIcon) {
+    if (
+      !this.isIcon &&
+      this.args.flairUrl &&
+      !/["'();\\\s]/.test(this.args.flairUrl)
+    ) {
       css.push(
         "background-image: url(" + escapeExpression(this.args.flairUrl) + ")"
       );
     }
 
-    if (this.args.flairBgColor) {
-      css.push(
-        "background-color: #" + escapeExpression(this.args.flairBgColor)
-      );
+    if (
+      this.args.flairBgColor &&
+      /^(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/.test(this.args.flairBgColor)
+    ) {
+      css.push("background-color: #" + this.args.flairBgColor);
     }
 
-    if (this.args.flairColor) {
-      css.push("color: #" + escapeExpression(this.args.flairColor));
+    if (
+      this.args.flairColor &&
+      /^(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/.test(this.args.flairColor)
+    ) {
+      css.push("color: #" + this.args.flairColor);
     }
 
     return css.length > 0 ? trustHTML(css.join("; ")) : null;

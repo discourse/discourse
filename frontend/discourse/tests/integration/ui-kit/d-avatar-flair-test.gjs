@@ -63,6 +63,17 @@ module("Integration | ui-kit | DAvatarFlair", function (hooks) {
     assert.dom("svg").doesNotExist("does not have an svg icon");
   });
 
+  test("ignores unsafe flair styles", async function (assert) {
+    await renderComponent({
+      flair_url: "/images/avatar.png);position:fixed",
+      flair_bg_color: "fff;position:fixed",
+      flair_color: "fff;position:fixed",
+      flair_name: "unsafe-flair",
+    });
+
+    assert.dom(".avatar-flair").doesNotHaveAttribute("style");
+  });
+
   test("forwards attributes while allowing the default tooltip to be overridden", async function (assert) {
     await render(
       <template>

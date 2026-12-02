@@ -21,6 +21,8 @@ class Group < ActiveRecord::Base
   # https://datatracker.ietf.org/doc/html/rfc1035#section-2.3.4
   MAX_EMAIL_DOMAIN_LENGTH = 253
   RESERVED_NAMES = %w[by-id]
+  FLAIR_ICON_REGEX = /\A[\w .-]+\z/
+  FLAIR_COLOR_REGEX = /\A(?:\h{3}|\h{6})\z/
 
   include HasCustomFields
   include AnonCacheInvalidator
@@ -103,6 +105,24 @@ class Group < ActiveRecord::Base
   validates :bio_raw, length: { maximum: 3000 }
   validates :membership_request_template, length: { maximum: 5000 }
   validates :full_name, length: { maximum: 100 }
+  validates :flair_bg_color,
+            format: {
+              with: FLAIR_COLOR_REGEX,
+            },
+            allow_blank: true,
+            if: :will_save_change_to_flair_bg_color?
+  validates :flair_color,
+            format: {
+              with: FLAIR_COLOR_REGEX,
+            },
+            allow_blank: true,
+            if: :will_save_change_to_flair_color?
+  validates :flair_icon,
+            format: {
+              with: FLAIR_ICON_REGEX,
+            },
+            allow_blank: true,
+            if: :will_save_change_to_flair_icon?
   validate :name_cannot_be_reserved
 
   AUTO_GROUPS = {
@@ -1026,7 +1046,7 @@ class Group < ActiveRecord::Base
   end
 
   def flair_type
-    if flair_icon.present?
+    if flair_icon.present? && FLAIR_ICON_REGEX.match?(flair_icon)
       :icon
     elsif flair_upload.present?
       :image
