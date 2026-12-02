@@ -110,17 +110,17 @@ export default class ChatChannelListSidebarMenu extends Component {
   }
 
   @action
-  openNewGroupChat() {
+  async openNewGroupChat() {
+    await this.args.close?.();
     this.modal.show(ChatModalNewMessage, {
       model: { initialMode: MODES.new_group },
     });
-    this.args.close?.();
   }
 
   @action
-  openNewMessage() {
+  async openNewMessage() {
+    await this.args.close?.();
     this.modal.show(ChatModalNewMessage);
-    this.args.close?.();
   }
 
   @action

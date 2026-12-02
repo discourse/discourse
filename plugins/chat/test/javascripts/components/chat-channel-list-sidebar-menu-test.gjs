@@ -248,7 +248,10 @@ module(
         assert
           .dom('.fk-d-menu[data-identifier="chat-channel-list-options-menu"]')
           .doesNotExist("the menu closes");
-        if (mode === "new-group") {
+        if (mode === "search") {
+          assert.dom(".chat-message-creator__search-input__input").isFocused();
+        } else {
+          assert.dom(".chat-message-creator__members-input").isFocused();
           await click(".chat-message-creator__add-members__close-btn");
 
           assert
