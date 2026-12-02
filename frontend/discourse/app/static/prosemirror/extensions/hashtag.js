@@ -237,12 +237,9 @@ async function fetchHashtags(hashtags, context) {
     return;
   }
 
-  const order = context.site.hashtag_configurations[hashtagContext(context)];
-
-  if (order) {
-    const cachedItems = Object.values(getHashtagAutocompleteCache(order))
-      .flat()
-      .filter(Boolean);
+  const cache = getHashtagAutocompleteCache();
+  if (cache) {
+    const cachedItems = Object.values(cache).flat().filter(Boolean);
     cachedItems.forEach((item) => {
       if (slugs.includes(item.ref)) {
         VALID_HASHTAGS.set(cacheKey(context, item.ref), item);
@@ -255,6 +252,7 @@ async function fetchHashtags(hashtags, context) {
     return;
   }
 
+  const order = context.site.hashtag_configurations[hashtagContext(context)];
   const response = await ajax("/hashtags", { data: { slugs, order } });
 
   const validTags = Object.values(response || {})
