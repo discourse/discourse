@@ -28,19 +28,31 @@ module DiscourseAi
                 description: "How many days back from now to include (1-#{MAX_DAYS}).",
                 type: "integer",
               },
+              {
+                name: "app_id",
+                description:
+                  "Only list tool calls from this app, by the `app_id` from an earlier result.",
+                type: "integer",
+              },
             ],
           }
         end
 
+        # Results cover every user's agents, so they're only offered to admins in
+        # conversations nobody else reads.
+        def self.available_for_context?(context)
+          !!context&.user&.admin? && FindCategory.private_conversation?(context)
+        end
+
         def invoke
-          unless context&.user&.admin? && guardian.is_admin?
+          unless self.class.available_for_context?(context) && guardian.is_admin?
             return(
               error_response(I18n.t("discourse_ai.ai_bot.list_mcp_activity.errors.not_allowed"))
             )
           end
 
-          tool_calls = tool_calls_in_range
-          recent = tool_calls.preload(:user, :client).order(id: :desc).limit(MAX_ACTIVITY + 1).to_a
+          tool_calls = for_app(tool_calls_in_range)
+          recent = tool_calls.preload(:user, :client).recent_first.limit(MAX_ACTIVITY + 1).to_a
           has_more_activity = recent.length > MAX_ACTIVITY
           recent.pop if has_more_activity
 
@@ -48,6 +60,7 @@ module DiscourseAi
             mcp_server_enabled: SiteSetting.mcp_server_enabled,
             days: days,
             since: since,
+            app_id: app_id,
             history_retained_days: SiteSetting.mcp_audit_log_retention_days,
             window_exceeds_history: days > SiteSetting.mcp_audit_log_retention_days,
             url: "#{Discourse.base_url}/admin/config/mcp/activity",
@@ -55,7 +68,8 @@ module DiscourseAi
             tool_calls: tool_calls.sum(:occurrences),
             failed_tool_calls: tool_calls.where(outcome: "error").sum(:occurrences),
             # one row per user, client and minute, however many requests were rejected
-            rate_limit_events: McpAuditLog.where(occurred_at: range, outcome: "rate_limited").count,
+            rate_limit_events:
+              for_app(McpAuditLog.where(occurred_at: range, outcome: "rate_limited")).count,
             activity: recent.map { |entry| serialize_tool_call(entry) },
             has_more_activity: has_more_activity,
           }
@@ -70,6 +84,16 @@ module DiscourseAi
         def days
           requested = parameters[:days].to_i
           requested.positive? ? [requested, MAX_DAYS].min : DEFAULT_DAYS
+        end
+
+        def app_id
+          parameters[:app_id].presence&.to_i
+        end
+
+        # Filtering before the limit keeps one app's calls reachable on a site
+        # where other apps are busier.
+        def for_app(relation)
+          app_id ? relation.where(mcp_oauth_client_id: app_id) : relation
         end
 
         def since

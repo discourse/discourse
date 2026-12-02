@@ -14,13 +14,19 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     )
   end
 
-  def tool_for(parameters = {}, user: admin)
-    described_class.new(
-      parameters,
-      bot_user: Discourse.system_user,
-      llm: nil,
-      context: DiscourseAi::Agents::BotContext.new(user:, messages: []),
-    )
+  # A private message between the user and the assistant, or a public topic.
+  def bot_context(user, private_message: true)
+    topic =
+      if private_message
+        Fabricate(:private_message_topic, user:, recipient: Discourse.system_user)
+      else
+        Fabricate(:topic, user:)
+      end
+    DiscourseAi::Agents::BotContext.new(user:, topic:, messages: [])
+  end
+
+  def tool_for(parameters = {}, user: admin, context: bot_context(user))
+    described_class.new(parameters, bot_user: Discourse.system_user, llm: nil, context:)
   end
 
   def log_tool_call(
@@ -206,6 +212,51 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
 
     expect(result).to include(mcp_server_enabled: false)
     expect(result[:connections]).to contain_exactly(include(status: "server_disabled"))
+  end
+
+  it "lists the calls of one app, however busy other apps are" do
+    other_app =
+      McpOauthClient.create!(
+        client_id: "busy-app",
+        name: "Busy",
+        registration_type: "pre_registered",
+        trust_state: "approved",
+        redirect_uris: ["http://127.0.0.1/callback"],
+      )
+    log_tool_call("discourse_update_category", occurred_at: 3.hours.ago)
+    (described_class::MAX_ACTIVITY + 1).times do
+      McpAuditLog.create!(
+        occurred_at: 1.hour.ago,
+        user_id: admin.id,
+        mcp_oauth_client_id: other_app.id,
+        method: "tools/call",
+        tool: "discourse_create_topic",
+        outcome: "success",
+      )
+    end
+
+    result = tool_for({ app_id: client.id }).invoke
+
+    expect(result[:activity].map { it[:tool] }).to eq(["discourse_update_category"])
+    expect(result).to include(app_id: client.id, tool_calls: 1, has_more_activity: false)
+  end
+
+  it "orders calls by when they happened, not by when they were logged" do
+    log_tool_call("discourse_create_topic", occurred_at: 1.hour.ago)
+    log_tool_call("discourse_create_category", occurred_at: 2.hours.ago)
+    log_tool_call("discourse_update_category", occurred_at: 30.minutes.ago)
+
+    expect(tool_for.invoke[:activity].map { it[:tool] }).to eq(
+      %w[discourse_update_category discourse_create_topic discourse_create_category],
+    )
+  end
+
+  it "isn't offered where anyone other than the admin could read the reply" do
+    public_context = bot_context(admin, private_message: false)
+
+    expect(described_class.available_for_context?(bot_context(admin))).to eq(true)
+    expect(described_class.available_for_context?(public_context)).to eq(false)
+    expect(tool_for(context: public_context).invoke[:status]).to eq("error")
   end
 
   it "is only available to administrators" do
