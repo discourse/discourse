@@ -131,42 +131,18 @@ class PushNotificationPusher
 
     data = push_params.to_json
     raise Discourse::InvalidParameters.new(:subscription) if data.include?("\\u0000")
-    by_endpoint = PushSubscription.with_endpoint(endpoint)
+    matching = user.push_subscriptions.with_endpoint(endpoint).order(id: :desc).to_a
 
-    new_subscription =
-      PushSubscription.transaction do
-        # Held until the caller's transaction commits, so overlapping registrations
-        # from an account switch can't both keep a row.
-        DB.exec(
-          "SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))",
-          key: "push_subscription_endpoint:#{endpoint}",
-        )
-
-        # A browser endpoint delivers to whoever is signed in there now. An
-        # anonymous-mode persona shares the browser with its main account.
-        by_endpoint.where.not(user_id: identity_family_ids(user)).delete_all
-
-        if existing = by_endpoint.where(user_id: user.id).order(id: :desc).first
-          by_endpoint.where(user_id: user.id).where.not(id: existing.id).delete_all
-          existing.update!(data:, user_auth_token_id:)
-          next
-        end
-
-        RateLimiter.new(user, "push-subscribe", SUBSCRIBE_RATE_LIMIT_PER_HOUR, 1.hour).performed!
-        user
-          .push_subscriptions
-          .create!(data:, user_auth_token_id:)
-          .tap { prune_subscriptions(user) }
-      end
-
-    if new_subscription && send_confirmation == "true"
-      DB.after_commit { confirm_subscription(user, new_subscription.id) }
+    if existing = matching.shift
+      PushSubscription.where(id: matching.map(&:id)).delete_all if matching.present?
+      existing.update!(data:, user_auth_token_id:)
+      return
     end
-  end
 
-  def self.identity_family_ids(user)
-    master_id = AnonymousUser.where(user_id: user.id).pick(:master_user_id) || user.id
-    [master_id, *AnonymousUser.where(master_user_id: master_id).pluck(:user_id)]
+    RateLimiter.new(user, "push-subscribe", SUBSCRIBE_RATE_LIMIT_PER_HOUR, 1.hour).performed!
+    subscription = user.push_subscriptions.create!(data:, user_auth_token_id:)
+    prune_subscriptions(user)
+    DB.after_commit { confirm_subscription(user, subscription.id) } if send_confirmation == "true"
   end
 
   def self.confirm_subscription(user, subscription_id)
@@ -332,7 +308,6 @@ class PushNotificationPusher
   end
 
   private_class_method :confirm_subscription
-  private_class_method :identity_family_ids
   private_class_method :send_notification
   private_class_method :handle_generic_error
   private_class_method :record_error
