@@ -135,7 +135,7 @@ RSpec.describe Boards::Api::CardsController do
     it "enqueues notes processing when a floater is created with notes" do
       sign_in(writer)
 
-      expect_enqueued_with(job: Jobs::Boards::ProcessCardNotes) do
+      expect_enqueued_with(job: Jobs::Boards::ProcessCardNotes, args: { user_id: writer.id }) do
         post "/boards/api/boards/#{board.id}/cards.json",
              params: {
                card: {
@@ -687,7 +687,13 @@ RSpec.describe Boards::Api::CardsController do
       card = Fabricate(:boards_card, board:, column: col_todo)
       sign_in(writer)
 
-      expect_enqueued_with(job: Jobs::Boards::ProcessCardNotes, args: { card_id: card.id }) do
+      expect_enqueued_with(
+        job: Jobs::Boards::ProcessCardNotes,
+        args: {
+          card_id: card.id,
+          user_id: writer.id,
+        },
+      ) do
         put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
             params: {
               card: {

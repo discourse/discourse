@@ -9,6 +9,10 @@ module Jobs
         card = ::Boards::Card.find_by(id: args[:card_id])
         return if card.blank? || card.cooked_notes.blank? || card.board.archived?
 
+        # Silenced users can't post, so their notes don't get the previews a post would.
+        editor = User.find_by(id: args[:user_id] || card.updated_by_id)
+        return if editor.blank? || editor.silenced?
+
         processor = ::Boards::CardNotesProcessor.new(card)
         processor.run!
         return unless processor.dirty?

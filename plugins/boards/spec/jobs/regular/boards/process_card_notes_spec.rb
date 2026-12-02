@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 RSpec.describe Jobs::Boards::ProcessCardNotes do
-  subject(:execute) { described_class.new.execute(card_id: card.id) }
+  subject(:execute) { described_class.new.execute(card_id: card.id, user_id: editor.id) }
 
+  fab!(:editor, :user)
   fab!(:card) { Fabricate(:boards_card, notes: "https://example.com/article") }
 
   let(:onebox_html) { "<aside class=\"onebox\">Article preview</aside>" }
@@ -82,6 +83,30 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
       execute
 
       expect(card.reload.cooked_notes).to eq("<p>Newer notes</p>")
+    end
+  end
+
+  context "when the editor is silenced" do
+    before { editor.update!(silenced_till: 1.day.from_now) }
+
+    it "leaves the links as they are" do
+      Oneboxer.expects(:onebox).never
+      InlineOneboxer.expects(:lookup).never
+      card.update!(notes: "https://example.com/article\n\nSee https://example.com/other here")
+
+      expect { execute }.not_to change { card.reload.cooked_notes }
+    end
+  end
+
+  context "when no editor is given" do
+    subject(:execute) { described_class.new.execute(card_id: card.id) }
+
+    it "falls back to the card's last editor" do
+      card.update_columns(updated_by_id: editor.id)
+      editor.update!(silenced_till: 1.day.from_now)
+      Oneboxer.expects(:onebox).never
+
+      execute
     end
   end
 

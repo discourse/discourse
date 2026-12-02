@@ -54,7 +54,13 @@ module Boards
               )
             end
             Jobs.enqueue(Jobs::Boards::CardPostProcess, card_id: card.id, title: card.title)
-            Jobs.enqueue(Jobs::Boards::ProcessCardNotes, card_id: card.id) if card.notes.present?
+            if card.notes.present?
+              Jobs.enqueue(
+                Jobs::Boards::ProcessCardNotes,
+                card_id: card.id,
+                user_id: current_user.id,
+              )
+            end
             render json: { card: payload }, status: :created
           end
           on_model_not_found(:board) { raise Discourse::NotFound }
@@ -128,7 +134,11 @@ module Boards
             end
 
             if card.saved_change_to_notes? && card.notes.present?
-              Jobs.enqueue(Jobs::Boards::ProcessCardNotes, card_id: card.id)
+              Jobs.enqueue(
+                Jobs::Boards::ProcessCardNotes,
+                card_id: card.id,
+                user_id: current_user.id,
+              )
             end
 
             render json: { card: response, adopted_floater_id: adopted_floater_id }

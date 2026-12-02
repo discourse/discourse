@@ -9,8 +9,8 @@ module Boards
 
     PREVIEW_CLASSES = [Oneboxer::ONEBOX_CSS_CLASS, Oneboxer::INLINE_ONEBOX_LOADING_CSS_CLASS]
 
-    # No @model or @category_id: oneboxes resolve as an anonymous user, because
-    # a card's readers may not be able to see everything its editor can.
+    # No @model or @category_id, so previews never use the editor's own access to
+    # this site's content. Admin-configured onebox credentials still apply, as in posts.
     def initialize(card)
       @opts = {}
       @previous_cooked = card.cooked_notes.to_s
