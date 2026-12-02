@@ -78,15 +78,14 @@ class UserSilencer
   def hide_posts
     return unless @user.trust_level == TrustLevel[0]
 
-    Post
-      .where(user_id: @user.id)
-      .where("created_at > ?", 24.hours.ago)
-      .update_all(
-        [
-          "hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, ?)",
-          Post.hidden_reasons[:new_user_spam_threshold_reached],
-        ],
-      )
+    recent_posts = Post.where(user_id: @user.id).where("created_at > ?", 24.hours.ago)
+    newly_hidden_ids = recent_posts.where(hidden: false).pluck(:id)
+    recent_posts.update_all(
+      [
+        "hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, ?)",
+        Post.hidden_reasons[:new_user_spam_threshold_reached],
+      ],
+    )
     topic_ids =
       Post
         .where(user_id: @user.id, post_number: 1)
@@ -97,6 +96,8 @@ class UserSilencer
       TopicLocalization.where(topic_id: topic_ids).update_all(excerpt: nil)
       CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
     end
+
+    Post.where(id: newly_hidden_ids).find_each { |post| DiscourseEvent.trigger(:post_hidden, post) }
   end
 
   def unsilence

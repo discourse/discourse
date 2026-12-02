@@ -478,6 +478,22 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       expect(AiSummary.where(target: reply.topic)).to be_empty
     end
 
+    it "drops the gist and summary when silencing a new user hides their reply" do
+      first_post = Fabricate(:post)
+      reply =
+        Fabricate(
+          :post,
+          topic: first_post.topic,
+          user: Fabricate(:user, trust_level: TrustLevel[0]),
+        )
+      Fabricate(:topic_ai_gist, target: reply.topic, highest_target_number: reply.post_number)
+      Fabricate(:ai_summary, target: reply.topic, highest_target_number: reply.post_number)
+
+      UserSilencer.silence(reply.user, Discourse.system_user)
+
+      expect(AiSummary.where(target: reply.topic)).to be_empty
+    end
+
     describe "post_destroyed event" do
       fab!(:admin)
       fab!(:topic)
