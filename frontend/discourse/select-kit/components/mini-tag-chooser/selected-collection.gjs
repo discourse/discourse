@@ -4,25 +4,12 @@ import Component from "@ember/component";
 import { fn } from "@ember/helper";
 import { computed } from "@ember/object";
 import { tagName } from "@ember-decorators/component";
-import deprecated from "discourse/lib/deprecated";
 import DButton from "discourse/ui-kit/d-button";
 import dDiscourseTag from "discourse/ui-kit/helpers/d-discourse-tag";
 
 @tagName("")
 export default class SelectedCollection extends Component {
   @tracked _selectedTagsOverride;
-
-  init() {
-    super.init(...arguments);
-
-    deprecated(
-      "discourse/select-kit/components/mini-tag-chooser/selected-collection is deprecated and will be removed.",
-      {
-        id: "discourse.select-kit.unused-components",
-        since: "2026.12.0",
-      }
-    );
-  }
 
   @computed("collection.content.selectedTags.[]")
   get selectedTags() {
