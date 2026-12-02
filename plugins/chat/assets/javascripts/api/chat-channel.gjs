@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import curryComponent from "ember-curry-component";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import ChatSkeleton from "../discourse/components/chat-skeleton.gjs";
 
@@ -13,16 +14,9 @@ export default class LazyChatChannel extends Component {
     <DAsyncContent @asyncData={{this.module}}>
       <:loading><ChatSkeleton /></:loading>
       <:content as |module|>
-        <module.default
-          @channel={{@channel}}
-          @context={{@context}}
-          @disableAutoFocus={{@disableAutoFocus}}
-          @disableKeystrokeCapture={{@disableKeystrokeCapture}}
-          @hiddenMessageIds={{@hiddenMessageIds}}
-          @isFiltering={{@isFiltering}}
-          @onToggleFilter={{@onToggleFilter}}
-          @targetMessageId={{@targetMessageId}}
-        />
+        {{#let (curryComponent module.default this.args) as |ChatChannel|}}
+          <ChatChannel />
+        {{/let}}
       </:content>
     </DAsyncContent>
   </template>

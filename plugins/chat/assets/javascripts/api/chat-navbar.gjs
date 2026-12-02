@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import curryComponent from "ember-curry-component";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 
 let loaded;
@@ -14,9 +15,9 @@ export default class LazyChatNavbar extends Component {
         <div class="c-navbar-container"><nav class="c-navbar"></nav></div>
       </:loading>
       <:content as |module|>
-        <module.default @onClick={{@onClick}} as |navbar|>
-          {{yield navbar}}
-        </module.default>
+        {{#let (curryComponent module.default this.args) as |ChatNavbar|}}
+          <ChatNavbar as |navbar|>{{yield navbar}}</ChatNavbar>
+        {{/let}}
       </:content>
     </DAsyncContent>
   </template>
