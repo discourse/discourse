@@ -121,6 +121,11 @@
 .discourse-boards-card-detail-modal {
   --modal-max-width: 50ch;
 
+  &.--read-only .d-modal__title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .d-modal__body {
     position: relative;
   }
