@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { action } from "@ember/object";
 import { modifier } from "ember-modifier";
 import discourseDebounce from "discourse/lib/debounce";
 import isElementInViewport from "discourse/lib/is-element-in-viewport";
@@ -10,7 +9,9 @@ import Item from "./item.gjs";
 
 export default class List extends Component {
   loadMore = modifier((element) => {
-    this.intersectionObserver = new IntersectionObserver(this.loadCollection);
+    this.intersectionObserver = new IntersectionObserver(() =>
+      this.loadCollection()
+    );
     this.intersectionObserver.observe(element);
 
     return () => {
@@ -18,10 +19,12 @@ export default class List extends Component {
     };
   });
 
-  fill = modifier((element) => {
+  // Re-runs when the collection is swapped (e.g. on filter change) so the new
+  // one loads even if the container size stays the same.
+  fill = modifier((element, [collection]) => {
     this.resizeObserver = new ResizeObserver(() => {
       if (isElementInViewport(element)) {
-        this.loadCollection();
+        this.loadCollection(collection);
       }
     });
 
@@ -47,13 +50,17 @@ export default class List extends Component {
     }
   }
 
-  @action
-  loadCollection() {
-    discourseDebounce(this, this.debouncedLoadCollection, CHAT_INPUT_DELAY);
+  loadCollection(collection = this.args.collection) {
+    discourseDebounce(
+      this,
+      this.debouncedLoadCollection,
+      collection,
+      CHAT_INPUT_DELAY
+    );
   }
 
-  async debouncedLoadCollection() {
-    await this.args.collection.load({ limit: 10 }).catch(() => {});
+  async debouncedLoadCollection(collection) {
+    await collection.load({ limit: 10 }).catch(() => {});
   }
 
   <template>
@@ -61,7 +68,7 @@ export default class List extends Component {
       <div
         class={{if @collection.fetchedOnce "--loaded"}}
         ...attributes
-        {{this.fill}}
+        {{this.fill @collection}}
       >
         {{#each this.collectionItemsMaybeFiltered as |item|}}
           {{yield (hash Item=(component this.itemComponent item=item))}}

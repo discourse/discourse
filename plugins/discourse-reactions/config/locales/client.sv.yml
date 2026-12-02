@@ -13,21 +13,55 @@ sv:
   js:
     discourse_reactions:
       reactions_title: "Reaktioner"
+      reaction:
+        forbidden: "Du får inte reagera på det här inlägget eller ändra din reaktion."
       picker:
         react_with: "Reagera på det här inlägget med: %{reaction}"
         cant_remove_reaction: "Du kan inte längre ta bort din reaktion"
         remove_reaction: "Ta bort denna %{reaction}-reaktion"
       users_popup:
         all: "Alla"
+        title:
+          one: "%{count} reaktion"
+          other: "%{count} reaktioner"
+      counter:
+        aria_label:
+          one: "%{count} reaktion"
+          other: "%{count} reaktioner"
       main_reaction:
         add: "Gilla detta inlägg"
-        remove: "Ta bort denna gillning"
+        remove: "Ta bort gilla-markeringen"
         cant_remove: "Du kan inte längre ta bort ditt gillande"
+        unauthenticated: "Registrera dig eller logga in för att gilla det här inlägget"
     discourse_workflows:
+      node_unavailable:
+        requires_reactions: "Kräver att insticksmodulen Reaktioner är aktiverad"
+      nodes:
+        "action:post_reaction": "Reagera på inlägg"
+        "trigger:post_reaction_changed": "Reaktionen på inlägget ändrades"
+      node_descriptions:
+        "action:post_reaction": "Lägg till eller ta bort en reaktion på ett inlägg"
+        "trigger:post_reaction_changed": "Utlöses när en reaktion på ett inlägg läggs till, ersätts eller tas bort. Fältet user är inläggets författare; actor är den som reagerade."
+        "trigger:post_reaction_changed_v1": "Utlöses när en reaktion på ett inlägg läggs till, ersätts eller tas bort. Fältet user är den som reagerade, inte inläggets författare."
+      post_reaction:
+        operations:
+          add: "Lägg till reaktion"
+          remove: "Ta bort reaktion"
+        reaction: "Reaktion"
+        if_exists: "Om användaren redan har reagerat"
+        if_exists_description: "Användare kan bara ha en reaktion per inlägg"
+        if_exists_keep: "Behåll användarens reaktion"
+        if_exists_replace: "Ersätt användarens reaktion"
       post_reaction_changed:
         changes_added: "Tillagd"
+        changes_replaced: "Ersatt"
         changes_removed: "Borttagen"
+        reaction: "Reaktion"
+        reaction_description: "Utlös bara när den här reaktionen läggs till, ersätts eller tas bort. Lämna tomt för att matcha alla reaktioner."
     notifications:
+      reaction_1_user_multiple_posts:
+        one: "reagerade på %{count} av dina inlägg"
+        other: "reagerade på %{count} av dina inlägg"
       reaction_2_users: "%{username}, %{username2}"
       reaction_multiple_users:
         one: "%{username} och %{count} andra"

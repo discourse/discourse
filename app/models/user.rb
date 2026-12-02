@@ -208,6 +208,7 @@ class User < ActiveRecord::Base
   before_destroy :revoke_credentials_before_destroy, prepend: true
   after_destroy :reassign_acl_ownership, unless: :new_record?
   after_destroy :clear_acls
+  after_destroy :clear_username_site_settings
 
   def reassign_acl_ownership
     AccessControlList::ReassignDeletedUserOwnership.call!(
@@ -229,6 +230,8 @@ class User < ActiveRecord::Base
   after_save :refresh_avatar
   after_save :badge_grant
   after_save :index_search
+  after_save :rename_in_username_site_settings,
+             if: -> { saved_change_to_username? && !previously_new_record? }
   after_save :check_site_contact_username
 
   after_save do
@@ -1320,7 +1323,7 @@ class User < ActiveRecord::Base
   end
 
   LETTER_AVATAR_HEX_COLORS =
-    LetterAvatar::COLORS.map { |r, g, b| format("%02x%02x%02x", r, g, b) }.freeze
+    LetterAvatar::COLORS.map { |r, g, b| format("%02x%02x%02x", r, g, b).dedup }.freeze
   private_constant :LETTER_AVATAR_HEX_COLORS
 
   def self.letter_avatar_color(username)
@@ -2623,6 +2626,29 @@ class User < ActiveRecord::Base
     primary_email.skip_validate_email = !should_validate_email_address? if primary_email
 
     true
+  end
+
+  # Shadowed settings are skipped because their values come from the global config and can't be changed.
+  def self.username_site_setting_names(username)
+    normalized_username = normalize_username(username)
+
+    SiteSetting.current.filter_map do |name, value|
+      next if SiteSetting.type_supervisor.get_type(name) != :username
+      next if SiteSetting.shadowed_settings.include?(name)
+      name if normalize_username(value) == normalized_username
+    end
+  end
+
+  # Username settings store a name, so a freed name must not stay there for a new account to claim.
+  def rename_in_username_site_settings
+    User
+      .username_site_setting_names(username_before_last_save)
+      .each { |name| SiteSetting.set_and_log(name, username) }
+  end
+
+  # Blank behaves like a missing user, whereas some defaults (e.g. "system") would grant more.
+  def clear_username_site_settings
+    User.username_site_setting_names(username).each { |name| SiteSetting.set_and_log(name, "") }
   end
 
   def check_site_contact_username

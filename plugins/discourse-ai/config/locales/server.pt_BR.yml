@@ -321,8 +321,6 @@ pt_BR:
           text_color: "cor do texto"
         approve_label: "Sim"
         reject_label: "Não"
-        category_access_levels:
-          readonly: "Ver"
         empty_value: "Vazio"
         unexpected_error: "ocorreu um erro inesperado."
       agents:

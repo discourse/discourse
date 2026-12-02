@@ -52,12 +52,12 @@ pl_PL:
       error_agent_not_configured: "Agent AI nie jest skonfigurowany. Sprawdź ustawienia funkcji AI."
       error_no_sql_returned: "Sztuczna inteligencja nie zwróciła prawidłowego zapytania SQL. Spróbuj ponownie lub wpisz zapytanie ręcznie."
     errors:
-      default_tag_reserved: "Domyślny znacznik jest zarezerwowany dla zapytań systemowych."
-      custom_tag_reserved: "Tag niestandardowy jest zarezerwowany dla zapytań tworzonych przez użytkowników."
-      tag_contains_comma: "Tagi nie mogą zawierać przecinków."
-      tag_too_long: "Tag może mieć maksymalnie %{max} znaków."
+      tags_contain_comma: "nie może zawierać przecinków"
+      tags_exceed_count: "są ograniczone do %{max} na zapytanie, nie licząc automatycznych tagów"
+      tags_exceed_length: "są ograniczone do %{max} znaków każdy"
+      tags_include_custom_tag: "nie może zawierać tagu niestandardowego, który jest zarezerwowany dla zapytań tworzonych przez użytkowników"
+      tags_include_default_tag: "nie może zawierać domyślnego znacznika, który jest zarezerwowany dla zapytań systemowych"
       tool_not_allowed: "Nie masz uprawnień do korzystania z tego narzędzia"
-      too_many_tags: "Zapytanie może mieć maksymalnie %{max} tagów, nie licząc tagów automatycznych."
     discourse_workflows:
       sql_action:
         no_query_selected: "Nie wybrano zapytania."

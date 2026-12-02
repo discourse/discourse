@@ -5,14 +5,28 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      logs:
+        staff_actions:
+          actions:
+            poll_closed: "Omröstningen stängdes"
+            poll_opened: "Omröstningen öppnades"
   js:
     poll:
+      title: "Omröstning"
+      closed_by: "Stängd av %{username}"
+      dynamic:
+        enabled_hint: "Alternativ kan läggas till eller tas bort."
       voters:
         one: "röst"
         other: "röster"
       total_votes:
         one: "totalt antal röst"
         other: "totalt antal röster"
+      votes:
+        one: "%{count} röst"
+        other: "%{count} röster"
       average_rating: "Medelbetyg: <strong>%{average}</strong>."
       public:
         title: "Röster är <strong>offentliga</strong>."
@@ -25,6 +39,9 @@ sv:
           title: "Resultat kommer att visas när den <strong>stängts</strong>."
         staff:
           title: "Resultatet visas enbart för medlemmar i <strong>personalen</strong>."
+        tabs:
+          votes: "Röster"
+          outcome: "Utfall"
       multiple:
         help:
           at_least_min_options:
@@ -37,14 +54,29 @@ sv:
             one: "Välj <strong>%{count} alternativ</strong>."
             other: "Välj <strong>%{count} alternativ</strong>."
           between_min_and_max_options: "Välj mellan <strong>%{min} och %{max} alternativ</strong>."
+      vote_recorded: "Din röst har registrerats."
+      voted_choices:
+        title: "Du röstade på:"
       cast-votes:
         title: "Lägg dina röster"
         label: "Rösta nu!"
+        update_title: "Ändra din röst"
+        update_label: "Ändra röst"
+      amend-vote:
+        title: "Ändra din röst"
+        label: "Ändra röst"
       keep-vote:
+        title: "Gå tillbaka utan att ändra din röst"
         label: "Tillbaka"
       show-results:
         title: "Visa omröstningsresultatet"
         label: "Resultat"
+      show-tally:
+        title: "Visa röstresultat som antal röster"
+        label: "Visa röstantal"
+      show-percentage:
+        title: "Visa röstresultat i procent"
+        label: "Visa procent"
       remove-vote:
         title: "Ta bort din röst"
         label: "Ångra röst"
@@ -75,14 +107,33 @@ sv:
         percentage: "Procent"
         count: "Räkna"
       ranked_choice:
+        title:
+          rounds: "Omgångar"
+          outcome: "Resultat"
         none: "Ingen"
+        majority: "Majoritet"
+        eliminated: "Utslagna"
+        round: "Omgång"
+        winner:
+          one: "Efter en omgång vann %{winner}."
+          other: "Efter %{count} omgångar vann %{winner}."
+        tied:
+          one: "Efter en omgång blev resultatet oavgjort mellan följande alternativ:"
+          other: "Efter %{count} omgångar blev resultatet oavgjort mellan följande alternativ:"
       options:
         label: "Alternativ"
+        ranked_choice:
+          abstain: "Avstå"
+          highest_priority: "(högsta prioritet)"
+          lowest_priority: "(lägsta prioritet)"
+          login: "Logga in för att rösta!"
       error_while_toggling_status: "Tyvärr uppstod det ett fel vid ändring av status för den här omröstningen."
       error_while_casting_votes: "Tyvärr uppstod det ett fel vid röstningen."
       error_while_fetching_voters: "Tyvärr uppstod det ett fel vid visningen av röster."
       error_while_exporting_results: "Tyvärr uppstod det ett fel vid export av omröstningsresultatet."
       ui_builder:
+        edit: Redigera omröstning
+        title: Skapa omröstning
         insert: Lägg till omröstning
         help:
           options_min_count: Ange minst ett alternativ.
@@ -95,6 +146,7 @@ sv:
           label: Typ
           regular: Ett val
           multiple: Flera val
+          ranked_choice: Rangordnat val
           number: Sifferbetyg
         poll_result:
           label: Visa resultat...
@@ -114,8 +166,11 @@ sv:
           step: Steg
         poll_public:
           label: Visa vem som röstat
+        poll_dynamic:
+          label: Tillåt att alternativ läggs till eller tas bort efter publicering
         poll_title:
           label: Titel (valfritt)
+          placeholder: Omröstningens titel
         poll_options:
           label: Alternativ (ett per rad)
           add: Lägg till alternativ

@@ -51,8 +51,6 @@ da:
           text_color: "tekst farve"
         approve_label: "Ja"
         reject_label: "Nej"
-        category_access_levels:
-          readonly: "Se"
         empty_value: "Tom"
       tool_summary:
         search: "Søg"

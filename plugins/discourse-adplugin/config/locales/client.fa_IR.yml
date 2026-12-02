@@ -40,3 +40,7 @@ fa_IR:
             title: "بین پست‌ها"
           topic_list_between:
             title: "بین موضوعات"
+        dfp_settings:
+          category: "دسته‌بندی"
+          not_set: "تنظیم نشده"
+          save: "ذخیره"

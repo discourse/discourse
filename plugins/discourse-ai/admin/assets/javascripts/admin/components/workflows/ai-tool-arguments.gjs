@@ -4,6 +4,7 @@ import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
+import helperFn from "discourse/helpers/helper-fn";
 import DButton from "discourse/ui-kit/d-button";
 import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
 import { i18n } from "discourse-i18n";
@@ -191,7 +192,8 @@ class StringListInput extends Component {
 export default class AiToolArguments extends Component {
   @service workflowsNodeTypes;
 
-  loadArguments = modifier((_element, [signatureKey]) => {
+  loadArguments = helperFn((_, { cleanup }) => {
+    const signatureKey = this.signatureKey;
     let active = true;
     const context = {
       path: this.args.fieldName,
@@ -220,7 +222,7 @@ export default class AiToolArguments extends Component {
           };
         }
       });
-    return () => (active = false);
+    cleanup(() => (active = false));
   });
 
   #loaded = tracked(null);
@@ -321,7 +323,8 @@ export default class AiToolArguments extends Component {
 
   <template>
     {{#if this.signatureKey}}
-      <div class="ai-tool-arguments" {{this.loadArguments this.signatureKey}}>
+      {{this.loadArguments}}
+      <div class="ai-tool-arguments">
         {{#if
           (or
             (not this.signature)

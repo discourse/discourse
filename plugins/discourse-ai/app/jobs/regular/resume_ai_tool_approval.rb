@@ -38,6 +38,9 @@ module Jobs
           ].presence || reviewable.target_post&.user_id
         user = User.find_by(id: authorization_user_id)
         return if !user || user.bot? || !user.guardian.can_see?(post)
+
+        visibility_user = resolve_visibility_user(reviewable, post)
+        return if !visibility_user
       end
 
       tool_action = reviewable.target
@@ -93,6 +96,7 @@ module Jobs
           post,
           attributed_user: user,
           authorization_user_id: user.id,
+          visibility_user: visibility_user,
           feature_name: "bot",
           auto_set_title: false,
           existing_reply_post: post,
@@ -101,6 +105,15 @@ module Jobs
           additional_messages: additional_messages,
         )
       end
+    end
+
+    private
+
+    # The authorization user is not a safe stand-in: a retry can pair it with a less privileged requester.
+    def resolve_visibility_user(reviewable, post)
+      user = User.find_by(id: reviewable.payload["visibility_user_id"])
+      return if !user || user.bot? || !user.guardian.can_see?(post)
+      user
     end
   end
 end

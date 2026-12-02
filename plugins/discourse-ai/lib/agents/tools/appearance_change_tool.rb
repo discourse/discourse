@@ -28,6 +28,7 @@ module DiscourseAi
           allowed_theme_repo: "theme_repo_not_allowed",
           approved_target_matches: "approval_required",
           not_default: "theme_already_default",
+          site_theme_exists: "theme_not_found",
         }.freeze
 
         def self.requires_approval?

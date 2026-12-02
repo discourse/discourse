@@ -940,6 +940,8 @@ hr:
         delimiter: "ili"
         something_else_wrong: "Nešto nije u redu s ovim %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Objava označena zastavicom"
           flagged_by: "Označio/la"
@@ -1920,7 +1922,6 @@ hr:
         never_used: "Nikad korišteno"
         not_allowed_error: "Proces registracije pristupnog ključa je istekao, otkazan je ili nije dopušten."
         already_added_error: "Već ste registrirali ovaj pristupni ključ. Ne morate ga ponovno registrirati."
-        confirm_button: "ili koristite pristupni ključ"
       change_about:
         title: "Promijeni O meni"
         error: "Došlo je do pogreške u promjeni ove vrijednosti."
@@ -2291,6 +2292,7 @@ hr:
         cannot_send_password_reset_email: "Nije moguće poslati e-mail za ponovo postavljanje zaporke."
         instructions: "Potvrdite svoj identitet kako biste dovršili ovu radnju."
         fine_print: "Molimo vas da potvrdite svoj identitet jer je ovo potencijalno osjetljiva akcija. Nakon provjere autentičnosti, od vas će se tražiti ponovna autentifikacija tek nakon nekoliko sati neaktivnosti."
+        confirm_code: "Potvrdi"
       password:
         title: "Zaporka"
         too_short:
@@ -4557,6 +4559,8 @@ hr:
           one: "%{count} preostalih"
           few: "%{count} preostalih"
           other: "%{count} preostalih"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       title: "Hvala što pomažete održavati našu zajednicu pristojnom!"
       action: "Označi temu zastavicom"

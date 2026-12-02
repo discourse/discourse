@@ -850,6 +850,8 @@ ja:
         approve_post: "この投稿を承認しますか？"
         approve_topic: "このトピックを承認しますか？"
       types:
+        reviewable_flagged_profile:
+          noun: "プロファイル"
         reviewable_flagged_post:
           title: "通報された投稿"
           flagged_by: "通報者:"
@@ -1811,7 +1813,6 @@ ja:
         never_used: "未使用"
         not_allowed_error: "パスキーの登録プロセスはタイムアウトしたか、キャンセルされたか、許可されていません。"
         already_added_error: "このパスキーはすでに登録されています。再度登録する必要はありません。"
-        confirm_button: "またはパスキーを使用する"
       change_about:
         title: "自己紹介を変更"
         error: "この値を変更中にエラーが発生しました。"
@@ -2179,6 +2180,7 @@ ja:
         cannot_send_password_reset_email: "パスワードリセットメールを送信できませんでした。"
         instructions: "この操作を完了するには本人確認を行ってください。"
         fine_print: "これは機密性のある操作である可能性があるため、本人確認を求めています。認証が完了すると、数時間操作がなかった場合にのみもう一度認証が求められます。"
+        confirm_code: "確認"
       password:
         title: "パスワード"
         too_short:
@@ -4343,6 +4345,8 @@ ja:
           other: "あと %{count} 件…"
         left:
           other: "残り %{count}"
+    flagging_profile:
+      action: "通報する"
     flagging_topic:
       title: "ご報告ありがとうございます！"
       action: "トピックを通報"

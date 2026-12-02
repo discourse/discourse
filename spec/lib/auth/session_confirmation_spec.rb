@@ -119,6 +119,19 @@ RSpec.describe Auth::SessionConfirmation do
       expect(described_class.verify_email_code!(req, user, login_code.code)).to eq(false)
     end
 
+    it "consumes the code without marking the session confirmed when mark_confirmed is false" do
+      req = build_request
+      login_code = described_class.issue_email_code!(req, user)
+
+      expect(
+        described_class.verify_email_code!(req, user, login_code.code, mark_confirmed: false),
+      ).to eq(true)
+      expect(described_class.confirmed?(req, user, local_logins_available: true)).to eq(false)
+      expect(req.server_session[described_class::EMAIL_CODE_SESSION_KEY]).to be_nil
+      expect(login_code.reload.consumed_at).to be_present
+      expect(described_class.verify_email_code!(req, user, login_code.code)).to eq(false)
+    end
+
     it "rejects wrong codes, locks out after MAX_ATTEMPTS, and rejects expired or cross-purpose codes" do
       req = build_request
       login_code = described_class.issue_email_code!(req, user)

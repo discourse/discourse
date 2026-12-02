@@ -707,9 +707,19 @@ module DiscourseAi
       end
 
       def preflight_tool_results!
-        results = validate_tool_results!
+        tool_calls, contents = validate_tool_results!.transpose
+        contents = DiscourseAi::Completions::ToolResultGuard.new(@bot.llm).cap(contents)
+        # A failed round is retried with exactly the evidence it accepted.
+        @tool_results =
+          tool_calls
+            .zip(contents)
+            .map do |tool_call, content|
+              { "tool_call_id" => tool_call["id"].to_s, "content" => content }
+            end
         tokenizer = @bot.llm.tokenizer
-        results.map { |tool_call, content| [tool_call, content, tokenizer.size(content)] }
+        tool_calls
+          .zip(contents)
+          .map { |tool_call, content| [tool_call, content, tokenizer.size(content)] }
       end
 
       def apply_tool_results!(results)

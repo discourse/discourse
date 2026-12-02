@@ -62,6 +62,11 @@ export default class TagGroupsForm extends Component {
   }
 
   @action
+  setPermissionName(name) {
+    this.buffered.set("permissionName", name);
+  }
+
+  @action
   updateTags(field, tags) {
     this.buffered.set(field, tags);
   }
@@ -194,6 +199,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="public-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="public"
         />
@@ -207,6 +213,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="visible-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="visible"
         />
@@ -232,6 +239,7 @@ export default class TagGroupsForm extends Component {
           class="tag-permissions-choice"
           @id="private-permission"
           @name="tag-permissions-choice"
+          @onChange={{this.setPermissionName}}
           @selection={{this.buffered.permissionName}}
           @value="private"
         />

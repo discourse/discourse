@@ -999,6 +999,8 @@ zh_TW:
         approve_post: "核准這則貼文？"
         approve_topic: "核准此主題？"
       types:
+        reviewable_flagged_profile:
+          noun: "基本資料"
         reviewable_flagged_post:
           title: "檢舉的貼文"
           flagged_by: "檢舉者"
@@ -2008,7 +2010,6 @@ zh_TW:
         never_used: "從未使用"
         not_allowed_error: "密鑰註冊過程超時、被取消或不被允許。"
         already_added_error: "您已註冊此密鑰，無需再次註冊。"
-        confirm_button: "或使用密鑰"
       change_about:
         title: "修改關於我"
         error: "修改設定值時發生錯誤"
@@ -2392,12 +2393,17 @@ zh_TW:
         title: "確認存取"
         incorrect_password: "輸入的密碼不正確。"
         incorrect_passkey: "該密碼並不正確。"
+        incorrect_code: "該驗證碼不正確或已過期。請要求新的驗證碼後再試。"
         logged_in_as: "您的登入帳號是： "
         forgot_password: "忘記密碼？"
         password_reset_email_sent: "密碼重設電子郵件已寄出。"
         cannot_send_password_reset_email: "無法傳送密碼重設電子郵件。"
         instructions: "請確認您的身份，以便完成此操作。"
         fine_print: "我們要求您確認身份，因為這是一項潛在的敏感行動。一經認證後，只有在幾小時未使用後才會要求您再次認證。"
+        confirm_code: "確認"
+        resend_code: "重新傳送代碼"
+        resend_code_countdown: "重新傳送代碼（%{count} 秒）"
+        code_resent: "我們已傳送新的代碼。"
       password:
         title: "密碼"
         too_short:
@@ -2725,7 +2731,6 @@ zh_TW:
       use_password_instead: "改用密碼登入"
       email_me_code: "以電子郵件寄送一次性登入代碼給我"
       signup_title: "建立你的帳戶"
-      signup_instructions: "輸入你的電子郵件地址以加入此社群。我們會傳送一組代碼供你確認，之後即可開始使用！"
       user_fields_title: "即將完成"
       user_fields_instructions: "只需再提供幾項資料，即可完成帳戶建立。"
       signup_details_title: "選擇你的使用者名稱和頭像"
@@ -5076,6 +5081,8 @@ zh_TW:
           other: "還差 %{count} 個"
         left:
           other: "剩餘 %{count}"
+    flagging_profile:
+      action: "檢舉"
     flagging_topic:
       title: "感謝您維護我們社區的文明！"
       action: "檢舉話題"

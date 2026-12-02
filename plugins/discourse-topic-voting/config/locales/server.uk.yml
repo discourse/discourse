@@ -75,3 +75,7 @@ uk:
       name: "Візіонер"
       description: "Отримайте 25 голосів за вашу тему"
       long_description: "Цей значок надається за отримання 25 голосів за одну з ваших тем. :white_check_mark: Дайте людям те, чого вони хочуть! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Голосування за темами"

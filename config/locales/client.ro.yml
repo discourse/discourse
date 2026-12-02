@@ -887,6 +887,8 @@ ro:
       context_question:
         delimiter: "sau"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Articol semnalat"
           flagged_by: "Semnalat de"
@@ -1626,7 +1628,6 @@ ro:
         save: "Salvează"
         added_date: "Adăugată în %{date}"
         last_used_date: "Ultima utilizare %{date}"
-        confirm_button: "sau folosește o cheie de acces"
       change_about:
         title: "Schimbare date personale"
         error: "A apărut o eroare la schimbarea acestei valori."
@@ -3419,6 +3420,8 @@ ro:
           one: "%{count} rămas"
           few: "%{count} rămase"
           other: "%{count} rămase"
+    flagging_profile:
+      action: "Semnalează"
     flagging_topic:
       title: "Îți mulțumim că ne menții comunitatea civilă!"
       action: "Semnalează subiect"

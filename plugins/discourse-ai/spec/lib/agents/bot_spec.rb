@@ -315,6 +315,36 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
         expect(progress).to eq([["search", I18n.t("discourse_ai.ai_bot.searching", query: "tags")]])
       end
+
+      it "tells the context callback when a tool starts, before it runs" do
+        events = []
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            messages: [{ type: :user, content: "Find posts about tags" }],
+            skip_show_thinking: true,
+          )
+        context.tool_started_callback = ->(tool) { events << [:started, tool.name, tool.summary] }
+        context.tool_progress_callback = ->(tool, _message) { events << [:progress, tool.name] }
+        tool_call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "search",
+            id: "search",
+            parameters: {
+              search_query: "tags",
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, "Found them"]) do
+          bot.reply(context) { |_partial| }
+        end
+
+        expect(events).to eq(
+          [
+            [:started, "search", I18n.t("discourse_ai.ai_bot.tool_summary.search")],
+            [:progress, "search"],
+          ],
+        )
+      end
     end
 
     context "with tool invocation limits" do
@@ -626,8 +656,14 @@ RSpec.describe DiscourseAi::Agents::Bot do
               messages: [{ type: :user, content: "Read the evidence" }],
             )
           raw = agent_bot.reply(context)
-          expect(raw.select { |entry| entry[2] == "tool" }.map(&:first)).to eq([result.to_json])
-          expect(context.execution_context.work_budget.used).to be > 5000
+          stored = raw.select { |entry| entry[2] == "tool" }.map(&:first)
+          expect(stored).to contain_exactly(
+            a_string_starting_with(result.to_json[0, 100]).and(including("characters omitted")),
+          )
+          expect(context.execution_context.work_budget.used).to be_between(
+            5000,
+            agent_bot.llm.tokenizer.size(result.to_json),
+          ).exclusive
           expect(prompts.last.tool_choice).to eq(:none)
           expect(options.last[:max_response_tokens]).to be <=
             described_class::MAX_FINAL_ANSWER_TOKENS
@@ -1116,10 +1152,13 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
 
       context = DiscourseAi::Agents::BotContext.new(messages: [])
+      started = []
+      context.tool_started_callback = ->(started_tool) { started << started_tool.name }
 
       result = bot.send(:invoke_tool, tool, context) { |*args| }
 
       expect(result[:status]).to eq("pending_approval")
+      expect(started).to be_empty
       expect(topic.reload.closed).to eq(false)
       expect(AiToolAction.last).to have_attributes(
         tool_name: "close_topic",

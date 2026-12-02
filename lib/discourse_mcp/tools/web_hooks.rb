@@ -27,41 +27,72 @@ module DiscourseMcp
       CREDENTIAL_KEYS =
         /secret|token|password|passphrase|private.?key|api.?key|access.?key|authorization|cookie|signature|credential/i
       HOOK_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          destination_origin: OutputSchema::STRING_OR_NULL,
-          destination_fingerprint: OutputSchema::STRING,
-          content_type: OutputSchema::STRING_OR_NULL,
-          last_delivery_status: OutputSchema::STRING_OR_NULL,
-          active: OutputSchema::BOOLEAN,
-          wildcard_web_hook: OutputSchema::BOOLEAN,
-          verify_certificate: OutputSchema::BOOLEAN,
-          secret_configured: OutputSchema::BOOLEAN,
-          event_type_ids: OutputSchema::ARRAY,
-          category_ids: OutputSchema::ARRAY,
-          tag_ids: OutputSchema::ARRAY,
-          group_ids: OutputSchema::ARRAY,
-          relationships_truncated: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          destination_origin: SchemaDefinition.string(nullable: true),
+          destination_fingerprint: SchemaDefinition.string,
+          content_type: SchemaDefinition.string(nullable: true),
+          last_delivery_status: SchemaDefinition.string(nullable: true),
+          active: SchemaDefinition::BOOLEAN,
+          wildcard_web_hook: SchemaDefinition::BOOLEAN,
+          verify_certificate: SchemaDefinition::BOOLEAN,
+          secret_configured: SchemaDefinition::BOOLEAN,
+          event_type_ids: SchemaDefinition::ARRAY,
+          category_ids: SchemaDefinition::ARRAY,
+          tag_ids: SchemaDefinition::ARRAY,
+          group_ids: SchemaDefinition::ARRAY,
+          relationships_truncated: SchemaDefinition::BOOLEAN,
         )
       EVENT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[
             request_payload_preview
             response_body_preview
             content_truncated
             content_omitted
           ],
-          id: OutputSchema::INTEGER,
-          webhook_id: OutputSchema::INTEGER,
-          status: OutputSchema::INTEGER,
-          duration_ms: OutputSchema::INTEGER,
-          created_at: OutputSchema::STRING_OR_NULL,
-          redelivering: OutputSchema::BOOLEAN,
-          request_payload_preview: OutputSchema::STRING_OR_NULL,
-          response_body_preview: OutputSchema::STRING_OR_NULL,
-          content_truncated: OutputSchema::BOOLEAN,
-          content_omitted: OutputSchema::BOOLEAN,
+          id: SchemaDefinition.integer,
+          webhook_id: SchemaDefinition.integer,
+          status: SchemaDefinition.integer,
+          duration_ms: SchemaDefinition.integer,
+          created_at: SchemaDefinition.string(nullable: true),
+          redelivering: SchemaDefinition::BOOLEAN,
+          request_payload_preview: SchemaDefinition.string(nullable: true),
+          response_body_preview: SchemaDefinition.string(nullable: true),
+          content_truncated: SchemaDefinition::BOOLEAN,
+          content_omitted: SchemaDefinition::BOOLEAN,
         )
+
+      ID_SCHEMA = SchemaDefinition.integer(minimum: 1).freeze
+      IDS_SCHEMA =
+        SchemaDefinition.array(items: ID_SCHEMA, max_items: 100, unique_items: true).freeze
+      FINGERPRINT_SCHEMA =
+        SchemaDefinition.string(min_length: 64, max_length: 64, pattern: "^[a-f0-9]{64}$").freeze
+      PAGINATION_PROPERTIES = {
+        limit: SchemaDefinition.integer(minimum: 1, maximum: PAGE_LIMIT),
+        offset: SchemaDefinition.integer(minimum: 0, maximum: 1_000_000),
+      }.freeze
+      IDENTITY_PROPERTIES = {
+        webhook_id: ID_SCHEMA,
+        expected_destination_fingerprint: FINGERPRINT_SCHEMA,
+      }.freeze
+      INPUT_PROPERTIES = {
+        payload_url: SchemaDefinition.string(min_length: 1, max_length: 2_048),
+        content_type:
+          SchemaDefinition.string(enum: %w[application/json application/x-www-form-urlencoded]),
+        secret: SchemaDefinition.string(max_length: 1_024),
+        active: SchemaDefinition::BOOLEAN,
+        verify_certificate: SchemaDefinition::BOOLEAN,
+        wildcard_web_hook: SchemaDefinition::BOOLEAN,
+        event_type_ids: IDS_SCHEMA,
+        category_ids: IDS_SCHEMA,
+        tag_ids: IDS_SCHEMA,
+        group_ids: IDS_SCHEMA,
+        confirm_activate: SchemaDefinition::BOOLEAN,
+        confirm_wildcard: SchemaDefinition::BOOLEAN,
+        confirm_insecure_http: SchemaDefinition::BOOLEAN,
+        confirm_disable_tls_verification: SchemaDefinition::BOOLEAN,
+      }.freeze
 
       module_function
 
@@ -277,16 +308,21 @@ module DiscourseMcp
 
     class ListWebhooks
       REQUIRED_SCOPES = [Scopes::WEBHOOKS_READ].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: [],
+          **WebHookSupport::PAGINATION_PROPERTIES,
+          active: SchemaDefinition::BOOLEAN,
+          delivery_status: SchemaDefinition.string(enum: %w[inactive failed successful disabled]),
+          include_catalog: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[catalog],
-          webhooks: {
-            type: "array",
-            items: WebHookSupport::HOOK_SCHEMA,
-          },
-          has_more: OutputSchema::BOOLEAN,
-          next_offset: OutputSchema::INTEGER_OR_NULL,
-          catalog: OutputSchema::OBJECT,
+          webhooks: SchemaDefinition.array(items: WebHookSupport::HOOK_SCHEMA),
+          has_more: SchemaDefinition::BOOLEAN,
+          next_offset: SchemaDefinition.integer(nullable: true),
+          catalog: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -327,11 +363,17 @@ module DiscourseMcp
 
     class GetWebhook
       REQUIRED_SCOPES = ListWebhooks::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[webhook_id],
+          webhook_id: WebHookSupport::ID_SCHEMA,
+          include_catalog: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[catalog],
           webhook: WebHookSupport::HOOK_SCHEMA,
-          catalog: OutputSchema::OBJECT,
+          catalog: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -344,15 +386,23 @@ module DiscourseMcp
 
     class ListWebhookEvents
       REQUIRED_SCOPES = ListWebhooks::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[webhook_id],
+          **WebHookSupport::PAGINATION_PROPERTIES,
+          webhook_id: WebHookSupport::ID_SCHEMA,
+          status: SchemaDefinition.string(enum: %w[all successful failed]),
+          include_content: SchemaDefinition::BOOLEAN,
+          confirm_sensitive_content: SchemaDefinition::BOOLEAN,
+          content_limit:
+            SchemaDefinition.integer(minimum: 100, maximum: WebHookSupport::MAX_CONTENT_LENGTH),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          webhook_id: OutputSchema::INTEGER,
-          events: {
-            type: "array",
-            items: WebHookSupport::EVENT_SCHEMA,
-          },
-          has_more: OutputSchema::BOOLEAN,
-          next_offset: OutputSchema::INTEGER_OR_NULL,
+        SchemaDefinition.object(
+          webhook_id: SchemaDefinition.integer,
+          events: SchemaDefinition.array(items: WebHookSupport::EVENT_SCHEMA),
+          has_more: SchemaDefinition::BOOLEAN,
+          next_offset: SchemaDefinition.integer(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -408,7 +458,13 @@ module DiscourseMcp
 
     class CreateWebhook
       REQUIRED_SCOPES = [Scopes::WEBHOOKS_WRITE].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(webhook: WebHookSupport::HOOK_SCHEMA)
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[payload_url content_type confirm_external_delivery],
+          **WebHookSupport::INPUT_PROPERTIES,
+          confirm_external_delivery: SchemaDefinition::BOOLEAN,
+        )
+      OUTPUT_SCHEMA = SchemaDefinition.object(webhook: WebHookSupport::HOOK_SCHEMA)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -429,6 +485,17 @@ module DiscourseMcp
 
     class UpdateWebhook
       REQUIRED_SCOPES = CreateWebhook::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[webhook_id expected_destination_fingerprint expected_active confirm_update],
+          **WebHookSupport::INPUT_PROPERTIES,
+          **WebHookSupport::IDENTITY_PROPERTIES,
+          expected_active: SchemaDefinition::BOOLEAN,
+          confirm_external_delivery: SchemaDefinition::BOOLEAN,
+          confirm_update: SchemaDefinition::BOOLEAN,
+          confirm_scope_replacement: SchemaDefinition::BOOLEAN,
+          confirm_clear_secret: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA = CreateWebhook::OUTPUT_SCHEMA
 
       def self.call(arguments:, request_context:)
@@ -452,8 +519,17 @@ module DiscourseMcp
 
     class DeleteWebhook
       REQUIRED_SCOPES = CreateWebhook::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[webhook_id expected_destination_fingerprint confirm_delete],
+          **WebHookSupport::IDENTITY_PROPERTIES,
+          confirm_delete: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(deleted: OutputSchema::BOOLEAN, webhook_id: OutputSchema::INTEGER)
+        SchemaDefinition.object(
+          deleted: SchemaDefinition::BOOLEAN,
+          webhook_id: SchemaDefinition.integer,
+        )
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -471,11 +547,17 @@ module DiscourseMcp
 
     class PingWebhook
       REQUIRED_SCOPES = CreateWebhook::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[webhook_id expected_destination_fingerprint confirm_external_request],
+          **WebHookSupport::IDENTITY_PROPERTIES,
+          confirm_external_request: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          webhook_id: OutputSchema::INTEGER,
-          enqueued: OutputSchema::BOOLEAN,
-          delivery_succeeded: OutputSchema::BOOLEAN_OR_NULL,
+        SchemaDefinition.object(
+          webhook_id: SchemaDefinition.integer,
+          enqueued: SchemaDefinition::BOOLEAN,
+          delivery_succeeded: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
@@ -501,12 +583,26 @@ module DiscourseMcp
 
     class RedeliverWebhookEvent
       REQUIRED_SCOPES = CreateWebhook::REQUIRED_SCOPES
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[
+            webhook_id
+            event_id
+            expected_destination_fingerprint
+            expected_event_status
+            confirm_redelivery
+          ],
+          **WebHookSupport::IDENTITY_PROPERTIES,
+          event_id: WebHookSupport::ID_SCHEMA,
+          expected_event_status: SchemaDefinition.integer(minimum: -1, maximum: 999),
+          confirm_redelivery: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          webhook_id: OutputSchema::INTEGER,
-          event_id: OutputSchema::INTEGER,
-          attempted: OutputSchema::BOOLEAN,
-          delivery_succeeded: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          webhook_id: SchemaDefinition.integer,
+          event_id: SchemaDefinition.integer,
+          attempted: SchemaDefinition::BOOLEAN,
+          delivery_succeeded: SchemaDefinition::BOOLEAN,
           event: WebHookSupport::EVENT_SCHEMA,
         )
 

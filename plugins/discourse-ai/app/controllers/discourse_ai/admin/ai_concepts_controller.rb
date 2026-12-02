@@ -48,15 +48,54 @@ module DiscourseAi
                }
       end
 
+      def tree
+        concepts =
+          InferredConcept
+            .where.not(status: :retired)
+            .order(:id)
+            .select(:id, :name, :slug, :status, :aliases, :parent_id)
+            .to_a
+        ids = concepts.map(&:id)
+        topics_counts =
+          InferredConceptTopic.where(inferred_concept_id: ids).group(:inferred_concept_id).count
+        posts_counts =
+          InferredConceptPost.where(inferred_concept_id: ids).group(:inferred_concept_id).count
+        usage_counts = ids.index_with { |id| (topics_counts[id] || 0) + (posts_counts[id] || 0) }
+
+        render json: {
+                 nodes:
+                   concepts.map do |concept|
+                     {
+                       id: concept.id,
+                       name: concept.name,
+                       slug: concept.slug,
+                       status: concept.status,
+                       aliases: Array(concept.aliases),
+                       parent_id: concept.parent_id,
+                       topics_count: topics_counts[concept.id] || 0,
+                       usage_count: usage_counts[concept.id],
+                       usage_inversion:
+                         concept.parent_id.present? && usage_counts.key?(concept.parent_id) &&
+                           DiscourseAi::InferredConcepts::Hierarchy.usage_inversion?(
+                             concept_usage: usage_counts[concept.id],
+                             parent_usage: usage_counts[concept.parent_id],
+                           ),
+                     }
+                   end,
+                 meta: {
+                   max_depth: DiscourseAi::InferredConcepts::Hierarchy::MAX_AUTO_DEPTH,
+                 },
+               }
+      end
+
       def show
         concept = InferredConcept.includes(:parent, :children).find(params[:id])
 
         visible_links_scope =
-          InferredConceptTopic
-            .where(inferred_concept_id: concept.id)
-            .joins(:topic)
-            .where(topics: { deleted_at: nil, archetype: Archetype.default })
-            .merge(Topic.secured(guardian))
+          DiscourseAi::InferredConcepts::TagPromoter.eligible_topic_links(
+            concept,
+            guardian: guardian,
+          )
 
         topics_total = visible_links_scope.count
 
@@ -68,9 +107,18 @@ module DiscourseAi
             .select { |link| guardian.can_see?(link.topic) }
 
         concepts_by_topic_id = load_concepts_by_topic_id(topic_links.map(&:topic_id))
+        children = concept.children.order(:name).to_a
+        child_ids = children.map(&:id)
+        child_topics_counts =
+          InferredConceptTopic
+            .where(inferred_concept_id: child_ids)
+            .group(:inferred_concept_id)
+            .count
 
         render json: {
                  ai_concept: serialize_concept(concept),
+                 ancestors: load_ancestors(concept),
+                 max_depth: DiscourseAi::InferredConcepts::Hierarchy::MAX_AUTO_DEPTH,
                  topics_total: topics_total,
                  topics:
                    topic_links.map do |link|
@@ -85,10 +133,14 @@ module DiscourseAi
                      }
                    end,
                  children:
-                   concept
-                     .children
-                     .order(:name)
-                     .map do |child| { id: child.id, name: child.name, status: child.status } end,
+                   children.map do |child|
+                     {
+                       id: child.id,
+                       name: child.name,
+                       status: child.status,
+                       topics_count: child_topics_counts[child.id] || 0,
+                     }
+                   end,
                  neighbor_concepts: load_neighbor_concepts(concept),
                  co_occurring_concepts: load_co_occurring_concepts(concept, visible_links_scope),
                }
@@ -154,7 +206,10 @@ module DiscourseAi
             subject: concept.name,
           )
 
-          render json: { ai_concept: serialize_concept(concept.reload) }
+          render json: {
+                   ai_concept: serialize_concept(concept.reload),
+                   ancestors: load_ancestors(concept),
+                 }
         else
           render_json_error(concept)
         end
@@ -197,6 +252,40 @@ module DiscourseAi
         )
 
         render json: { ai_concept: serialize_concept(canonical.reload) }
+      end
+
+      def promote_to_tag
+        concept = InferredConcept.find(params[:id])
+
+        result =
+          DiscourseAi::InferredConcepts::TagPromoter.new.promote!(
+            concept: concept,
+            tag_name: params[:tag_name],
+            tag_description: params[:tag_description],
+            guardian: guardian,
+          )
+
+        StaffActionLogger.new(current_user).log_custom(
+          "promote_ai_concept_to_tag",
+          concept_id: concept.id,
+          tag_id: result.tag.id,
+          subject: "#{concept.name} -> #{result.tag.name}",
+          eligible_topics_count: result.eligible_topics_count,
+        )
+
+        render json: {
+                 tag: {
+                   id: result.tag.id,
+                   name: result.tag.name,
+                   slug: result.tag.slug,
+                   description: result.tag.description,
+                   url: result.tag.url,
+                 },
+                 eligible_topics_count: result.eligible_topics_count,
+               },
+               status: :created
+      rescue DiscourseAi::InferredConcepts::TagPromoter::InvalidTagError => e
+        render_json_error(e.message, status: 422)
       end
 
       def curate
@@ -328,6 +417,10 @@ module DiscourseAi
         end
 
         raw
+      end
+
+      def load_ancestors(concept)
+        DiscourseAi::InferredConcepts::Hierarchy.ancestors_for([concept.id])[concept.id] || []
       end
 
       def load_concepts_by_topic_id(topic_ids)

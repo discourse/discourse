@@ -7,6 +7,7 @@ module DiscourseAi
 
       requires_plugin PLUGIN_NAME
       requires_login
+      before_action :ensure_helper_enabled
       before_action :ensure_can_request_composer_suggestions, except: :stream_suggestion
       before_action :ensure_can_request_stream_suggestions, only: :stream_suggestion
       before_action :rate_limiter_performed!
@@ -108,62 +109,6 @@ module DiscourseAi
                status: :ok
       end
 
-      def suggest_thumbnails(input)
-        hijack do
-          result =
-            DiscourseAi::AiHelper::GenerateThumbnails.call(
-              params: {
-                text: input,
-              },
-              guardian: guardian,
-            )
-
-          if result.failure?
-            failing_step = nil
-            failing_step = "contract.default" if result[:"result.contract.default"]&.failure?
-            failing_step = "model.agent" if result[:"result.model.agent"]&.failure?
-            failing_step = "policy.has_image_generation_tool" if result[
-              :"result.policy.has_image_generation_tool"
-            ]&.failure?
-            failing_step = "model.llm_model" if result[:"result.model.llm_model"]&.failure?
-
-            status =
-              case failing_step
-              when "contract.default"
-                422
-              when "model.agent"
-                404
-              when "policy.has_image_generation_tool"
-                422
-              when "model.llm_model"
-                500
-              else
-                500
-              end
-
-            translation_key =
-              case failing_step
-              when "contract.default"
-                "discourse_ai.ai_helper.errors.completion_request_failed"
-              when "model.agent"
-                "discourse_ai.ai_helper.errors.no_illustrator_agent"
-              when "policy.has_image_generation_tool"
-                "discourse_ai.ai_helper.errors.no_image_generation_tool"
-              when "model.llm_model"
-                "discourse_ai.ai_helper.errors.llm_model_not_configured"
-              else
-                "discourse_ai.ai_helper.errors.no_image_generated"
-              end
-
-            render_json_error(I18n.t(translation_key), status: status)
-          else
-            render json: { thumbnails: result[:thumbnails] }, status: :ok
-          end
-        rescue LlmCreditAllocation::CreditLimitExceeded => e
-          render_credit_limit_error(e)
-        end
-      end
-
       def stream_suggestion
         text = get_text_param!
         location = normalized_stream_location
@@ -229,6 +174,62 @@ module DiscourseAi
 
       CHANNEL_ID_KEY = "discourse_ai_helper_next_channel_id"
 
+      def suggest_thumbnails(input)
+        hijack do
+          result =
+            DiscourseAi::AiHelper::GenerateThumbnails.call(
+              params: {
+                text: input,
+              },
+              guardian: guardian,
+            )
+
+          if result.failure?
+            failing_step = nil
+            failing_step = "contract.default" if result[:"result.contract.default"]&.failure?
+            failing_step = "model.agent" if result[:"result.model.agent"]&.failure?
+            failing_step = "policy.has_image_generation_tool" if result[
+              :"result.policy.has_image_generation_tool"
+            ]&.failure?
+            failing_step = "model.llm_model" if result[:"result.model.llm_model"]&.failure?
+
+            status =
+              case failing_step
+              when "contract.default"
+                422
+              when "model.agent"
+                404
+              when "policy.has_image_generation_tool"
+                422
+              when "model.llm_model"
+                500
+              else
+                500
+              end
+
+            translation_key =
+              case failing_step
+              when "contract.default"
+                "discourse_ai.ai_helper.errors.completion_request_failed"
+              when "model.agent"
+                "discourse_ai.ai_helper.errors.no_illustrator_agent"
+              when "policy.has_image_generation_tool"
+                "discourse_ai.ai_helper.errors.no_image_generation_tool"
+              when "model.llm_model"
+                "discourse_ai.ai_helper.errors.llm_model_not_configured"
+              else
+                "discourse_ai.ai_helper.errors.no_image_generated"
+              end
+
+            render_json_error(I18n.t(translation_key), status: status)
+          else
+            render json: { thumbnails: result[:thumbnails] }, status: :ok
+          end
+        rescue LlmCreditAllocation::CreditLimitExceeded => e
+          render_credit_limit_error(e)
+        end
+      end
+
       def next_channel_id
         Discourse
           .redis
@@ -264,6 +265,10 @@ module DiscourseAi
           action_rate_limit[:amount],
           action_rate_limit[:interval],
         ).performed!
+      end
+
+      def ensure_helper_enabled
+        raise Discourse::NotFound if !SiteSetting.ai_helper_enabled
       end
 
       def ensure_can_request_composer_suggestions

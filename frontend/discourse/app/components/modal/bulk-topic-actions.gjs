@@ -530,6 +530,7 @@ export default class BulkTopicActions extends Component {
                     >
                       <DRadioButton
                         @name="notification_level"
+                        @onChange={{fn (mut this.notificationLevelId)}}
                         @selection={{this.notificationLevelId}}
                         @value={{level.id}}
                       />

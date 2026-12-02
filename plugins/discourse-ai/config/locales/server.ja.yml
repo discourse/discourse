@@ -296,8 +296,6 @@ ja:
           text_color: "テキストの色"
         approve_label: "はい"
         reject_label: "いいえ"
-        category_access_levels:
-          readonly: "閲覧"
         empty_value: "空"
       agents:
         cannot_have_duplicate_tools: "重複するツールは使用できません"

@@ -1,9 +1,8 @@
-/* eslint-disable ember/no-classic-components, ember/no-observers */
-import Component from "@ember/component";
-import EmberObject, { computed } from "@ember/object";
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
-import { tagName } from "@ember-decorators/component";
-import { observes } from "@ember-decorators/object";
 import GroupFlairInputs from "discourse/components/group-flair-inputs";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -15,93 +14,73 @@ import DInputTip from "discourse/ui-kit/d-input-tip";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 
-@tagName("")
 export default class GroupsFormProfileFields extends Component {
-  /** @type {boolean | null} */
-  disableSave = null;
+  @service currentUser;
+  @service siteSettings;
+
+  @tracked basicNameValidation;
 
   /** @type {string | null | undefined} */
-  nameInput = null;
+  @tracked nameInput = this.args.model?.name || null;
+  @tracked uniqueNameValidation;
 
-  @computed("model.automatic")
   get canEdit() {
-    return !this.model?.automatic;
+    return !this.args.model?.automatic;
   }
 
-  @computed("basicNameValidation", "uniqueNameValidation")
   get nameValidation() {
     return this.uniqueNameValidation
       ? this.uniqueNameValidation
       : this.basicNameValidation;
   }
 
-  didInsertElement() {
-    super.didInsertElement(...arguments);
-    const name = this.get("model.name");
-
-    if (name) {
-      this.set("nameInput", name);
-    } else {
-      this.set("disableSave", true);
-    }
-  }
-
-  checkGroupNameDebounced() {
-    discourseDebounce(this, this._checkGroupName, 500);
-  }
-
-  @observes("nameInput")
-  _validateName() {
-    if (this.nameInput === this.get("model.name")) {
+  @action
+  validateName() {
+    if (this.nameInput === this.args.model?.name) {
       return;
     }
 
     if (this.nameInput === undefined) {
-      return this._failedInputValidation();
+      return this.#failedInputValidation();
     }
 
     if (this.nameInput === "") {
-      this.set("uniqueNameValidation", null);
-      return this._failedInputValidation(i18n("admin.groups.new.name.blank"));
+      this.uniqueNameValidation = null;
+      return this.#failedInputValidation(i18n("admin.groups.new.name.blank"));
     }
 
     if (this.nameInput.length < this.siteSettings.min_username_length) {
-      return this._failedInputValidation(
+      return this.#failedInputValidation(
         i18n("admin.groups.new.name.too_short")
       );
     }
 
     if (this.nameInput.length > this.siteSettings.max_username_length) {
-      return this._failedInputValidation(
+      return this.#failedInputValidation(
         i18n("admin.groups.new.name.too_long")
       );
     }
 
-    this.checkGroupNameDebounced();
+    discourseDebounce(this, this.#checkGroupName, 500);
 
-    return this._failedInputValidation(i18n("admin.groups.new.name.checking"));
+    return this.#failedInputValidation(i18n("admin.groups.new.name.checking"));
   }
 
-  _checkGroupName() {
+  #checkGroupName() {
     if (isEmpty(this.nameInput)) {
       return;
     }
 
     Group.checkName(this.nameInput)
       .then((response) => {
-        const validationName = "uniqueNameValidation";
-
         if (response.available) {
-          this.set(
-            validationName,
-            EmberObject.create({
-              ok: true,
-              reason: i18n("admin.groups.new.name.available"),
-            })
-          );
+          this.uniqueNameValidation = {
+            ok: true,
+            reason: i18n("admin.groups.new.name.available"),
+          };
 
-          this.set("disableSave", false);
-          this.set("model.name", this.nameInput);
+          this.args.setDisableSave?.(false);
+          this.args.model.set("name", this.nameInput);
         } else {
           let reason;
 
@@ -111,20 +90,21 @@ export default class GroupsFormProfileFields extends Component {
             reason = i18n("admin.groups.new.name.not_available");
           }
 
-          this.set(validationName, this._failedInputValidation(reason));
+          this.uniqueNameValidation = null;
+          this.#failedInputValidation(reason);
         }
       })
       .catch(popupAjaxError);
   }
 
-  _failedInputValidation(reason) {
-    this.set("disableSave", true);
+  #failedInputValidation(reason) {
+    this.args.setDisableSave?.(true);
 
     const options = { failed: true };
     if (reason) {
       options.reason = reason;
     }
-    this.set("basicNameValidation", EmberObject.create(options));
+    this.basicNameValidation = options;
   }
 
   <template>
@@ -139,6 +119,7 @@ export default class GroupsFormProfileFields extends Component {
             <DTextField
               class="input-xxlarge group-form-name"
               @name="name"
+              @onChangeImmediate={{this.validateName}}
               @placeholderKey="admin.groups.name_placeholder"
               @value={{this.nameInput}}
             />
@@ -155,7 +136,7 @@ export default class GroupsFormProfileFields extends Component {
           <DTextField
             class="input-xxlarge group-form-full-name"
             @name="full_name"
-            @value={{this.model.full_name}}
+            @value={{@model.full_name}}
           />
         </div>
       {{/if}}
@@ -164,13 +145,13 @@ export default class GroupsFormProfileFields extends Component {
         <label class="control-label" for="bio">{{i18n "groups.bio"}}</label>
         <DEditor
           class="group-form-bio input-xxlarge"
-          @value={{this.model.bio_raw}}
+          @value={{@model.bio_raw}}
         />
       </div>
 
-      {{#if this.model.automatic}}
+      {{#if @model.automatic}}
         <div class="control-group">
-          <GroupFlairInputs @model={{this.model}} />
+          <GroupFlairInputs @model={{@model}} />
         </div>
       {{/if}}
 
@@ -181,7 +162,7 @@ export default class GroupsFormProfileFields extends Component {
           <PluginOutlet
             @connectorTagName="div"
             @name="group-edit"
-            @outletArgs={{lazyHash group=this.model}}
+            @outletArgs={{lazyHash group=@model}}
           />
         </span>
       {{/if}}

@@ -37,3 +37,6 @@ en_GB:
           description: "Description"
       mcp_servers:
         description: "Description"
+      summarization:
+        chat:
+          panel_title: "Summary"

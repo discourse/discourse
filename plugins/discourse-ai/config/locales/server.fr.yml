@@ -120,7 +120,6 @@ fr:
     ai_admin_dashboard_highlights_category_scope: "Choisissez les catégories que les faits marquants générés par l'IA peuvent utiliser. Les options d'inclusion et d'exclusion utilisent {{setting:ai_admin_dashboard_highlights_categories}}. Les messages personnels sont toujours exclus."
     ai_admin_dashboard_highlights_categories: "Catégories utilisées lorsque l'étendue des catégories des faits marquants générés par l'IA est définie sur <strong>inclure</strong> ou <strong>exclure</strong>."
     ai_summarization_enabled: "Activer la fonction de synthèse"
-    ai_summarization_agent: "Agent à utiliser pour la fonctionnalité de résumé"
     ai_pm_summarization_allowed_groups: "Groupes autorisés à créer et à afficher des résumés dans les MP."
     ai_summary_gists_enabled: "Générez automatiquement de brefs résumés des dernières réponses dans les sujets"
     ai_summary_gists_agent: "Agent utilisé pour générer de courts résumés de sujets. La génération de synthèses utilise toujours l'outil final-summary intégré ; les autres outils et les formats de réponse structurés configurés sur l'agent sont ignorés."
@@ -408,8 +407,6 @@ fr:
           text_color: "couleur du texte"
         approve_label: "Oui"
         reject_label: "Non"
-        category_access_levels:
-          readonly: "Voir"
         empty_value: "Vide"
         approved: "Approuvé par @%{username}."
         rejected: "Rejeté par @%{username}."

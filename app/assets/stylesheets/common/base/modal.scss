@@ -36,6 +36,11 @@ html:not(.keyboard-visible).mobile-device {
   z-index: z("modal", "content");
   overflow: auto;
 
+  // Over other modals, each level stacks above the one below it, with its backdrop between.
+  &.--nested {
+    z-index: calc(#{z("modal", "content")} + 2 * var(--d-modal-depth));
+  }
+
   @include viewport.until(sm) {
     align-items: flex-end;
   }
@@ -239,6 +244,10 @@ html:not(.keyboard-visible).mobile-device {
     z-index: z("modal", "overlay");
     background-color: #000;
     animation: fade 0.3s forwards;
+
+    &.--nested {
+      z-index: calc(#{z("modal", "content")} + 2 * var(--d-modal-depth) - 1);
+    }
 
     &.fade {
       opacity: 0;

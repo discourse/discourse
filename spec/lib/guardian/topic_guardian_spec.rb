@@ -303,6 +303,27 @@ RSpec.describe TopicGuardian do
       expect(Guardian.new(topic.user).can_delete_topic?(topic)).to be_falsey
     end
 
+    it "returns false for own topic the user can no longer see" do
+      restricted_category = Fabricate(:private_category, group: Fabricate(:group))
+      own_topic =
+        Fabricate(
+          :topic,
+          user: topic.user,
+          category: restricted_category,
+          created_at: 1.hour.ago,
+          posts_count: 1,
+        )
+
+      expect(Guardian.new(topic.user).can_see_topic?(own_topic)).to eq(false)
+      expect(Guardian.new(topic.user).can_delete_topic?(own_topic)).to be_falsey
+    end
+
+    it "returns true for own topic the user can see" do
+      own_topic = Fabricate(:topic, user: topic.user, created_at: 1.hour.ago, posts_count: 1)
+
+      expect(Guardian.new(topic.user).can_delete_topic?(own_topic)).to be_truthy
+    end
+
     it "returns true for user in allowed groups" do
       SiteSetting.delete_all_posts_and_topics_allowed_groups = Group::AUTO_GROUPS[:trust_level_4]
       expect(Guardian.new(tl4_user).can_delete_topic?(topic)).to be_truthy

@@ -89,7 +89,7 @@ module DiscourseAi
           end
 
           revisor = PostRevisor.new(first_post, topic)
-          result = revisor.revise!(acting_user, fields)
+          result = revisor.revise!(acting_user, fields, guardian:)
 
           if result
             { status: "success", message: I18n.t("discourse_ai.ai_bot.change_topic_tags.success") }

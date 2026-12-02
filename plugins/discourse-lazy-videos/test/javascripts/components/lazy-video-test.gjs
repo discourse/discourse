@@ -1,8 +1,11 @@
+import { trustHTML } from "@ember/template";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import { STREAM_HTML_DECORATOR } from "discourse/components/post/cooked-html";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import { applyHtmlDecorators } from "discourse/ui-kit/d-decorated-html";
+import DDecoratedHtml, {
+  applyHtmlDecorators,
+  NULL_HELPER,
+} from "discourse/ui-kit/d-decorated-html";
 import LazyVideo from "discourse/plugins/discourse-lazy-videos/discourse/components/lazy-video";
 
 module("Component | LazyVideo", function (hooks) {
@@ -123,8 +126,8 @@ module("Component | LazyVideo", function (hooks) {
       },
     };
 
-    applyHtmlDecorators(makeCooked("abc123"), helper, STREAM_HTML_DECORATOR);
-    applyHtmlDecorators(makeCooked("def456"), helper, STREAM_HTML_DECORATOR);
+    applyHtmlDecorators(makeCooked("abc123"), helper);
+    applyHtmlDecorators(makeCooked("def456"), helper);
 
     assert.strictEqual(
       renderedComponents.length,
@@ -138,5 +141,49 @@ module("Component | LazyVideo", function (hooks) {
     );
     assert.strictEqual(renderedComponents[0].data.param.id, "abc123");
     assert.strictEqual(renderedComponents[1].data.param.id, "def456");
+  });
+
+  test("leaves the video link in place when the context cannot render components", function (assert) {
+    this.siteSettings.lazy_youtube_enabled = true;
+
+    const cooked = document.createElement("div");
+    cooked.className = "cooked";
+    cooked.innerHTML = `<div class="youtube-onebox lazy-video-container" data-video-id="abc123" data-video-title="Video" data-provider-name="youtube"><a class="video-thumbnail" href="https://www.youtube.com/watch?v=abc123"><img src="thumb.jpg" /></a></div>`;
+
+    applyHtmlDecorators(cooked, NULL_HELPER);
+
+    assert.dom(".lazy-video-container a.video-thumbnail", cooked).exists();
+    assert.dom("iframe", cooked).doesNotExist();
+  });
+
+  test("plays videos in cooked content decorated outside the post stream", async function (assert) {
+    this.siteSettings.lazy_youtube_enabled = true;
+    const html = trustHTML(`
+      <div class="youtube-onebox lazy-video-container" data-video-id="kPRA0W1kECg" data-video-title="15 Sorting Algorithms in 6 Minutes" data-video-start-time="" data-video-list-id="" data-provider-name="youtube">
+        <a href="https://www.youtube.com/watch?v=kPRA0W1kECg" target="_blank" class="video-thumbnail">
+          <img class="youtube-thumbnail" src="thumbnail.jpeg" title="15 Sorting Algorithms in 6 Minutes">
+        </a>
+      </div>
+    `);
+
+    await render(
+      <template><DDecoratedHtml @className="cooked" @html={{html}} /></template>
+    );
+
+    assert
+      .dom(".cooked > .lazy-video-wrapper")
+      .exists("replaces the thumbnail with the player");
+    assert.strictEqual(
+      document.querySelector(".lazy-video-wrapper").tagName,
+      "DIV",
+      "wraps the player in a div, which may contain block content"
+    );
+    assert.dom(".cooked iframe").doesNotExist("loads nothing until clicked");
+
+    await click(".lazy-video-wrapper .video-thumbnail");
+
+    assert
+      .dom(".cooked .lazy-video-container.video-loaded iframe")
+      .exists("mounts the video when the thumbnail is clicked");
   });
 });

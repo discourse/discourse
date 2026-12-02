@@ -787,6 +787,8 @@ fa_IR:
         delimiter: "یا"
         something_else_wrong: "آیا مشکلی در %{reviewable_type} وجود دارد؟"
       types:
+        reviewable_flagged_profile:
+          noun: "پروفایل"
         reviewable_flagged_post:
           title: "نوشته پرچم شده"
           flagged_by: "پرچم شده توسط"
@@ -1683,7 +1685,6 @@ fa_IR:
         never_used: "هرگز استفاده نشده است"
         not_allowed_error: "فرآیند ثبت کلید عبور یا به پایان رسیده، یا لغو شده است و یا مجاز نیست."
         already_added_error: "شما قبلا این کلید عبور را ثبت کرده اید. لازم نیست دوباره آن را ثبت کنید."
-        confirm_button: "یا از کلید عبور استفاده کنید"
       change_about:
         title: "تغییر «درباره‌ی من»"
         error: "در فرآیند تغییر این مقدار خطایی روی داد."
@@ -2047,6 +2048,7 @@ fa_IR:
         cannot_send_password_reset_email: "ایمیل بازنشانی رمز عبور ارسال نشد."
         instructions: "لطفاً هویت خود را برای تکمیل این اقدام تأیید کنید."
         fine_print: "از شما می خواهیم هویت خود را تأیید کنید زیرا این یک اقدام بالقوه حساس است. پس از احراز هویت، تنها پس از چند ساعت عدم فعالیت، از شما خواسته می شود دوباره احراز هویت کنید."
+        confirm_code: "تایید"
       password:
         title: "رمزعبور"
         too_short:
@@ -4090,6 +4092,8 @@ fa_IR:
         left:
           one: "%{count} باقی مانده"
           other: "%{count} باقی مانده"
+    flagging_profile:
+      action: "پرچم"
     flagging_topic:
       title: "از اینکه جامعه ما را مدنی نگه می دارید متشکریم!"
       action: "پرچم‌گذاری موضوع"

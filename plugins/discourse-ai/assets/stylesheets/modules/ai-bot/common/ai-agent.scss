@@ -715,3 +715,45 @@
     position: absolute;
   }
 }
+
+.ai-agent-list__external-bot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+}
+
+.ai-external-agent-editor {
+  &__picker {
+    width: 100%;
+
+    .select-kit-row {
+      gap: var(--space-2);
+    }
+  }
+
+  &__account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__candidate-status,
+  &__key-status,
+  &__hint {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__candidate-status {
+    margin-inline-start: auto;
+  }
+
+  &__protocol {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+}

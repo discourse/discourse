@@ -27,11 +27,12 @@
     transform-style: preserve-3d;
     border-radius: var(--rewind-border-radius);
     cursor: pointer;
-    animation-name: ambientMovement;
+    animation-name: ambient-sway;
     animation-duration: 4000ms;
     animation-delay: calc(-4000ms * var(--rand));
     animation-iteration-count: infinite;
     animation-timing-function: ease-in-out;
+    transform: rotateZ(var(--sway-angle, 0deg));
     z-index: 1;
     color: var(--rewind-white);
     border: none;
@@ -50,7 +51,8 @@
 
   .scale:nth-child(1) {
     padding: 0.25em;
-    transform: rotateZ(calc(var(--ambientAmount) * 12deg));
+
+    --sway-angle: 1.2deg;
 
     .emoji {
       width: 20px;
@@ -60,7 +62,8 @@
 
   .scale:nth-child(2) {
     padding: 0.35em;
-    transform: rotateZ(calc(var(--ambientAmount) * 11.2deg));
+
+    --sway-angle: 1.12deg;
 
     .emoji {
       width: 22px;
@@ -69,7 +72,7 @@
   }
 
   .scale:nth-child(3) {
-    transform: rotateZ(calc(var(--ambientAmount) * 10deg));
+    --sway-angle: 1deg;
     padding: 0.5em;
 
     .emoji {
@@ -79,7 +82,7 @@
   }
 
   .scale:nth-child(4) {
-    transform: rotateZ(calc(var(--ambientAmount) * 8deg));
+    --sway-angle: 0.8deg;
     padding: 0.75em;
 
     .emoji {
@@ -89,7 +92,7 @@
   }
 
   .scale:nth-child(5) {
-    transform: rotateZ(calc(var(--ambientAmount) * 13deg));
+    --sway-angle: 1.3deg;
   }
 
   @media screen and (width <= 625px) {

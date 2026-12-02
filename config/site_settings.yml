@@ -1979,6 +1979,7 @@ content_localization:
     allow_any: false
     enum: "AllowedUserLocaleSiteSetting"
     requires_confirmation: "simple"
+    validator: "AllowedUserLocalesValidator"
     area: "localization"
   content_localization_enabled:
     client: true
@@ -4842,7 +4843,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "beta"
+      status: "stable"
       impact: "feature,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/414613"
   enable_composer_redesign:

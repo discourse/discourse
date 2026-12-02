@@ -56,6 +56,15 @@ class OptimizedVideo < ActiveRecord::Base
   end
 
   delegate :url, :filesize, :sha1, :extension, to: :optimized_upload
+
+  # URL for cooked HTML. Secure copies are served through /secure-uploads like the original.
+  def cooked_url
+    if SiteSetting.secure_uploads && optimized_upload.secure?
+      UrlHelper.cook_url(url, secure: true)
+    else
+      Discourse.store.cdn_url(url)
+    end
+  end
 end
 
 # == Schema Information

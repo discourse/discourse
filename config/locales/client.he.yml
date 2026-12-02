@@ -1069,6 +1069,8 @@ he:
         approve_post: "לאשר את הפוסט הזה?"
         approve_topic: "לאשר את הנושא הזה?"
       types:
+        reviewable_flagged_profile:
+          noun: "פרופיל"
         reviewable_flagged_post:
           title: "פוסט שסומן"
           flagged_by: "דוגל על ידי"
@@ -2128,7 +2130,6 @@ he:
         never_used: "אף פעם לא היה בשימוש"
         not_allowed_error: "הזמן שהוקצב לתהליך רישום מפתח הגישה פג או בוטל או אסור מלכתחילה."
         already_added_error: "כבר רשמת את מפתח הגישה הזה. אין צורך לרשום אותו שוב."
-        confirm_button: "או להשתמש במפתח גישה"
       change_about:
         title: "שינוי בנוגע אליי"
         error: "ארעה שגיאה בשינוי ערך זה."
@@ -2508,6 +2509,9 @@ he:
         cannot_send_password_reset_email: "לא ניתן לשלוח את הודעת איפוס הסיסמה בדוא״ל."
         instructions: "נא לאשר את הזהות שלך כדי להשלים את הפעולה הזאת."
         fine_print: "אנו מבקשים ממך לאשר את הזהות שלך כיוון שזאת פעולה שעלולה להיות רגישה. לאחר האימות, נבקש ממך לעבור אימות שוב רק כעבור כמה שעות של חוסר פעילות."
+        confirm_code: "אישור"
+        resend_code: "שליחת קוד מחדש"
+        code_resent: "שלחנו קוד חדש."
       password:
         title: "סיסמה"
         too_short:
@@ -5001,6 +5005,8 @@ he:
           one: "נותר אחד"
           two: "%{count} נותרו"
           other: "%{count} נותרו"
+    flagging_profile:
+      action: "סימון"
     flagging_topic:
       title: "תודה על שמירת התרבות בקהילה שלנו!"
       action: "סימון נושא"

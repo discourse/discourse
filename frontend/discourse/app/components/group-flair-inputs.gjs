@@ -41,6 +41,11 @@ export default class GroupFlairInputs extends Component {
   }
 
   @action
+  setFlairType(type) {
+    this.args.model.set("flair_type", type);
+  }
+
+  @action
   setFlairImage(upload) {
     this.args.model.setProperties({
       flair_url: getURL(upload.url),
@@ -68,6 +73,7 @@ export default class GroupFlairInputs extends Component {
             <DRadioButton
               @id="avatar-flair-icon"
               @name="avatar-flair-icon"
+              @onChange={{this.setFlairType}}
               @selection={{@model.flair_type}}
               @value="icon"
             />
@@ -78,6 +84,7 @@ export default class GroupFlairInputs extends Component {
             <DRadioButton
               @id="avatar-flair-image"
               @name="avatar-flair-image"
+              @onChange={{this.setFlairType}}
               @selection={{@model.flair_type}}
               @value="image"
             />

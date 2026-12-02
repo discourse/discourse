@@ -96,7 +96,6 @@ nl:
     ai_embeddings_semantic_related_age_time_scale: "Tijdschaal in dagen voor het berekenen van de ouderdomsstrafcorrectie. Topics die zoveel dagen inactief zijn krijgen ~50% straf met penalty=1.0. Gebruik 365 voor de jaarlijkse schaal, 90 voor de driemaandelijkse schaal."
     ai_embeddings_per_post_enabled: Insluitingen genereren voor elk bericht
     ai_summarization_enabled: "Schakel de samenvattingsfunctie in"
-    ai_summarization_agent: "De te gebruiken agent voor de samenvattingsfunctie"
     ai_pm_summarization_allowed_groups: "Groepen mogen samenvattingen maken en bekijken in PB's."
     ai_summary_gists_enabled: "Genereer automatisch korte samenvattingen van de nieuwste reacties in topics"
     ai_bot_enabled: "Schakel de AI-botmodule in."
@@ -361,8 +360,6 @@ nl:
           text_color: "tekstkleur"
         approve_label: "Ja"
         reject_label: "Nee"
-        category_access_levels:
-          readonly: "Weergeven"
         empty_value: "Leeg"
         unexpected_error: "er is een onverwachte fout opgetreden"
       agents:

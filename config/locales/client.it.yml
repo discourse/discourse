@@ -873,6 +873,8 @@ it:
         delimiter: "o"
         something_else_wrong: "C'è qualcosa che non va con questo %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profilo"
         reviewable_flagged_post:
           title: "Messaggio segnalato"
           flagged_by: "Segnalato da"
@@ -1821,7 +1823,6 @@ it:
         never_used: "Mai usata"
         not_allowed_error: "Il processo di registrazione della passkey è scaduto, è stato annullato o non è consentito."
         already_added_error: "Hai già registrato questa passkey. Non devi registrarla di nuovo."
-        confirm_button: "o usa una passkey"
       change_about:
         title: "Modifica i dati personali"
         error: "Si è verificato un errore durante la modifica del valore."
@@ -2193,6 +2194,7 @@ it:
         cannot_send_password_reset_email: "Invio e-mail di reimpostazione password non riuscito."
         instructions: "Conferma la tua identità per completare questa azione."
         fine_print: "Ti chiediamo di confermare la tua identità perché si tratta di un'azione potenzialmente sensibile. Una volta effettuata l'autenticazione, ti verrà chiesto di riautenticarti solo dopo alcune ore di inattività."
+        confirm_code: "Conferma"
       password:
         title: "Password"
         too_short:
@@ -4343,6 +4345,8 @@ it:
         left:
           one: "%{count} rimanente"
           other: "%{count} rimanenti..."
+    flagging_profile:
+      action: "Segnala"
     flagging_topic:
       title: "Grazie per aver contribuito alla civile convivenza della nostra community!"
       action: "Segnala Argomento"

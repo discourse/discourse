@@ -337,9 +337,9 @@ module Chat
       is_admin? && (channel.category_channel? || channel.direct_message_group?)
     end
 
-    def can_manage_chat_channel_pins?(channel)
+    def can_manage_chat_channel_pins?(channel, post_allowed_category_ids: nil)
       return false unless can_chat?
-      return false unless can_preview_chat_channel?(channel)
+      return false unless can_join_chat_channel?(channel, post_allowed_category_ids:)
 
       if channel.direct_message_channel?
         true

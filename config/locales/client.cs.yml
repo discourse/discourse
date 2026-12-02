@@ -1042,6 +1042,8 @@ cs:
         approve_post: "Schválit tento příspěvek?"
         approve_topic: "Schválit toto téma?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Nahlášený příspěvek"
           flagged_by: "Nahlásil"
@@ -2113,7 +2115,6 @@ cs:
         never_used: "Nikdy nepoužito"
         not_allowed_error: "Proces registrace přístupového klíče Passkey buď vypršel, byl zrušen, nebo není povolen."
         already_added_error: "Tento přístupový klíč Passkey jste již zaregistrovali. Nemusíte jej znovu registrovat."
-        confirm_button: "nebo použít přístupový klíč Passkey"
       change_about:
         title: "Změna o mně"
         error: "Došlo k chybě při pokusu změnit tuto hodnotu."
@@ -2494,6 +2495,7 @@ cs:
         cannot_send_password_reset_email: "Nebylo možné odeslat e-mail pro obnovení hesla."
         instructions: "Pro dokončení této akce prosím potvrďte svou totožnost."
         fine_print: "Žádáme vás o potvrzení vaší totožnosti, protože se jedná o potenciálně citlivou akci. Po ověření budete požádáni o opětovné ověření až po několika hodinách nečinnosti."
+        confirm_code: "Potvrdit"
       password:
         title: "Heslo"
         too_short:
@@ -5052,6 +5054,8 @@ cs:
           few: "%{count} zbývají"
           many: "%{count} zbývá"
           other: "%{count} zbývá"
+    flagging_profile:
+      action: "Nahlášení"
     flagging_topic:
       title: "Děkujeme, že udržujete naši komunitu civilní!"
       action: "Nahlásit téma"

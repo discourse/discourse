@@ -262,6 +262,12 @@ ur:
           deleted_stage: "مٹائیں"
           save: "محفوظ"
       ai_agent:
+        external:
+          replies: "جوابات:"
+          read: "پڑھے:"
+          reply: "جواب:"
+          access: "رسائی"
+          status: "حیثیت"
         name: "نام"
         edit: "ترمیم کریں"
         export: "برآمد"
@@ -339,6 +345,8 @@ ur:
           primary: "بنیادی"
           relevance: "مطابقت"
         primary_badge: "بنیادی"
+        promote_to_tag:
+          tag_name: "ٹیگ کا نام"
       decision_models:
         no_preset: "کوئی نہیں"
         display_name: "نام"
@@ -474,7 +482,7 @@ ur:
             total_count: "کُل"
       summarization:
         chat:
-          summarize: "خلاصہ"
+          panel_title: "Summary"
         topic:
           title: "موضوع کا خلاصہ"
           close: "خلاصہ پینل بند کریں"

@@ -18,8 +18,8 @@ export default <template>
 
     <form class="groups-form form-vertical">
       <GroupsFormProfileFields
-        @disableSave={{@controller.saving}}
         @model={{@controller.model}}
+        @setDisableSave={{fn (mut @controller.saving)}}
       >
         <div class="control-group">
           <label class="control-label" for="owner-selector">{{i18n
@@ -59,7 +59,7 @@ export default <template>
           class="btn-primary group-form-save"
           type="submit"
           @action={{@controller.save}}
-          @disabled={{@controller.saving}}
+          @disabled={{or @controller.saving (not @controller.model.name)}}
           @label="admin.groups.new.create"
         />
 
