@@ -279,14 +279,11 @@ gem "benchmark", require: false
 gem "iso8601"
 gem "rrule"
 
-group :migrations, optional: true do
-  gem "migrations-core", path: "migrations/core"
-  gem "migrations-tooling", path: "migrations/tooling"
-  gem "migrations-converters", path: "migrations/converters"
-  gem "migrations-importer", path: "migrations/importer"
-end
-
 gem "dry-initializer", "~> 3.1"
+
+# Framework and progress reporting for script/disco and the commands plugins add to it.
+gem "discourse-disco-cli", require: false
+gem "mini_progress", require: false
 
 gem "parallel"
 gem "tty-prompt", require: false

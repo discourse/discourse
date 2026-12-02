@@ -3,10 +3,8 @@ name: Tests
 on:
   pull_request:
     paths-ignore:
-      - ".github/workflows/migration-tests.yml"
       - ".github/dependabot.yml"
       - ".github/labeler.yml"
-      - "migrations/**"
   push:
     branches:
       - main
@@ -200,6 +198,21 @@ jobs:
       - name: Pull compatible versions of plugins
         if: (matrix.target == 'official-plugins' || matrix.target == 'plugins') && (github.ref_name != 'main' && github.base_ref != 'main')
         run: LOAD_PLUGINS=0 bin/rake plugin:pull_compatible_all
+
+      # Plugins with a Gemfile get their gems installed into vendor/plugin-gems
+      # at the first boot. Unlike vendor/bundle, the image doesn't have them.
+      - name: Get Ruby version for the plugin gems cache
+        id: plugin-gems-ruby
+        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
+        run: echo "version=$(ruby -e 'print "#{RUBY_VERSION}-#{RUBY_PLATFORM}"')" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch plugin gems cache
+        if: matrix.target == 'official-plugins' || matrix.target == 'plugins'
+        uses: actions/cache@v6
+        with:
+          path: vendor/plugin-gems
+          key: plugin-gems-${{ steps.plugin-gems-ruby.outputs.version }}-${{ hashFiles('plugins/*/Gemfile.lock') }}
+          restore-keys: plugin-gems-${{ steps.plugin-gems-ruby.outputs.version }}-
 
       - name: Checkout official themes
         if: matrix.target == 'themes'

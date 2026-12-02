@@ -4,57 +4,6 @@ GIT
   specs:
     raindrops (0.20.1)
 
-PATH
-  remote: migrations/converters
-  specs:
-    migrations-converters (0.0.1)
-      activesupport
-      colored2
-      discourse-emojis
-      i18n
-      markbridge (>= 0.4.0)
-      migrations-core
-      mini_racer
-      pg
-      zeitwerk
-
-PATH
-  remote: migrations/core
-  specs:
-    migrations-core (0.0.1)
-      activesupport
-      colored2
-      concurrent-ruby
-      digest-xxhash
-      extralite-bundle (>= 3.1)
-      i18n
-      json
-      lru_redux
-      samovar
-      unicode-display_width
-      zeitwerk
-
-PATH
-  remote: migrations/importer
-  specs:
-    migrations-importer (0.0.1)
-      activesupport
-      colored2
-      i18n
-      migrations-core
-      pg
-      zeitwerk
-
-PATH
-  remote: migrations/tooling
-  specs:
-    migrations-tooling (0.0.1)
-      activesupport
-      colored2
-      i18n
-      migrations-core
-      zeitwerk
-
 GEM
   remote: https://rubygems.org/
   specs:
@@ -209,7 +158,9 @@ GEM
     diff-lcs (1.6.2)
     diffy (3.4.4)
     digest (3.3.0)
-    digest-xxhash (0.2.9)
+    discourse-disco-cli (0.3.0)
+      colored2 (>= 4.0)
+      samovar (>= 2.5)
     discourse-emojis (1.0.48)
     discourse-fonts (0.0.19)
     discourse-seed-fu (2.3.12)
@@ -231,7 +182,6 @@ GEM
     erb (6.0.7)
     erubi (1.13.1)
     excon (1.12.0)
-    extralite-bundle (3.1.4)
     fabrication (3.0.0)
     faker (3.5.3)
       i18n (>= 1.8.11, < 2)
@@ -350,7 +300,6 @@ GEM
       net-imap
       net-pop
       net-smtp
-    markbridge (0.5.1)
     matrix (0.4.3)
     maxminddb (0.1.22)
     memory_profiler (1.1.0)
@@ -365,6 +314,10 @@ GEM
       mime-types-data (~> 3.2025, >= 3.2025.0507)
     mime-types-data (3.2026.1103)
     mini_mime (1.1.5)
+    mini_progress (0.1.0)
+      activesupport (>= 7.1)
+      i18n (>= 1.8)
+      unicode-display_width (>= 3.0)
     mini_racer (0.22.2)
       libv8-node (~> 24.12.0.1)
     mini_scheduler (0.20.0)
@@ -857,6 +810,7 @@ DEPENDENCIES
   debug (>= 1.0.0)
   diffy
   digest
+  discourse-disco-cli
   discourse-emojis
   discourse-fonts
   discourse-seed-fu
@@ -899,11 +853,8 @@ DEPENDENCIES
   memory_profiler
   message_bus
   messageformat-wrapper
-  migrations-converters!
-  migrations-core!
-  migrations-importer!
-  migrations-tooling!
   mini_mime
+  mini_progress
   mini_racer
   mini_scheduler
   mini_sql
@@ -1051,7 +1002,7 @@ CHECKSUMS
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   diffy (3.4.4) sha256=79384ab5ca82d0e115b2771f0961e27c164c456074bd2ec46b637ebf7b6e47e3
   digest (3.3.0) sha256=4444251235d992671247bd14d88683bd328bbfea8ca026e22cb87d0a205fb4c4
-  digest-xxhash (0.2.9) sha256=a989d8309c03c4136a4bea9981ec0a146a2750de7f3dfb7b5624a3038aa598d7
+  discourse-disco-cli (0.3.0) sha256=549bcdbadb72a825aba8c2166dfbc71a23f0495d1ee2dca578da04a42aad46fe
   discourse-emojis (1.0.48) sha256=43599e626c490eebfb30c0de75604070fdc97beb3edf7e2148b0030c07077708
   discourse-fonts (0.0.19) sha256=78d4ddd671615908303a675427039d8d787c935e6deae184c6e143c18c6e0033
   discourse-seed-fu (2.3.12) sha256=4f61d95c11ed54609046cd04eb3a51b531c5fa863fa86d1bea7d74264e5c75e4
@@ -1066,7 +1017,6 @@ CHECKSUMS
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
   excon (1.12.0) sha256=ce2f4f12a44278479d132a94db544e42cb0683230a467ce80529b4ac805c579e
-  extralite-bundle (3.1.4) sha256=70537fb06a25c6e96cebeacf64c546336cc542cbaa9c9bfba203336923992ef3
   fabrication (3.0.0) sha256=a6a0bfad9071348ad3cb1701df788524b888c0cdd044b988893e7509f7463be3
   faker (3.5.3) sha256=b961482dc0bb15ccb9a98ea7878b925669e9ae8f5e59b607da540b768137d765
   faraday (2.15.1) sha256=8708154deda739c5e86cc42b74960e23e8491fce0eba9e11639a6a34b1ac288f
@@ -1131,20 +1081,16 @@ CHECKSUMS
   lru_redux (1.1.0) sha256=ee71d0ccab164c51de146c27b480a68b3631d5b4297b8ffe8eda1c72de87affb
   lz4-ruby (0.3.3) sha256=011be5ee230cfddc8308d4e2e0b05300c7bc755a887de799377ca6c5b6aede89
   mail (2.9.1) sha256=06574eca475253d6c18145dd70af80d0eb970182d55053497c5f4d797ea160e8
-  markbridge (0.5.1) sha256=a6e98c731daba898528e6f8ac97225c36f6c4dd26f1a83f1ad0f7e495d6362ca
   matrix (0.4.3) sha256=a0d5ab7ddcc1973ff690ab361b67f359acbb16958d1dc072b8b956a286564c5b
   maxminddb (0.1.22) sha256=50933be438fbed9dceabef4163eab41884bd8830d171fdb8f739bee769c4907e
   memory_profiler (1.1.0) sha256=79a17df7980a140c83c469785905409d3027ca614c42c086089d128b805aa8f8
   message_bus (5.1.0) sha256=5d8cf364a102d7359ca5f8974b7e8b065b694b3e24285b4990e5ddcc334ec175
   messageformat-wrapper (1.1.0) sha256=ecea879626e412d1bc841c457dacfcbb1a62cf88ca83573e4ea34bb371f160bc
   method_source (1.1.0) sha256=181301c9c45b731b4769bc81e8860e72f9161ad7d66dd99103c9ab84f560f5c5
-  migrations-converters (0.0.1)
-  migrations-core (0.0.1)
-  migrations-importer (0.0.1)
-  migrations-tooling (0.0.1)
   mime-types (3.7.0) sha256=dcebf61c246f08e15a4de34e386ebe8233791e868564a470c3fe77c00eed5e56
   mime-types-data (3.2026.1103) sha256=cda7af94d895f1fd33e000acea800e6ed31e4c861e3d6c1a27c8b74f9e44dc64
   mini_mime (1.1.5) sha256=8681b7e2e4215f2a159f9400b5816d85e9d8c6c6b491e96a12797e798f8bccef
+  mini_progress (0.1.0) sha256=cf8df51096085169e87a552da2ebd4f3cc867e39f3fbd29ef17ba925b2fc71a4
   mini_racer (0.22.2) sha256=6a5b0d1e8bfe296ce9005d7d2bdbed1709a79d071a04bcd0e6699d899bf23cca
   mini_scheduler (0.20.0) sha256=bd8948228bf4a48a603a8e20de850d16b68295413d8651c8c05288f4c6997b05
   mini_sql (1.6.0) sha256=5296637f6a4af5bb43e06788037e9a2968ff9c8eb65928befcba8cb41f42d6ee
