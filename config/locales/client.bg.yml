@@ -615,6 +615,8 @@ bg:
       context_question:
         delimiter: "или"
       types:
+        reviewable_flagged_profile:
+          noun: "профил"
         reviewable_flagged_post:
           title: "Маркирана публикация"
           flagged_by: "Означено от"
@@ -3094,6 +3096,8 @@ bg:
       notify_user_textarea_label: "Съобщение за потребителя"
       custom_placeholder_notify_moderators: "Споделете ни какви точно са Вашите притеснения и ако е възможно ни дайте съответните връзки или примери, които имат отношение по темата."
       notify_moderators_textarea_label: "Съобщение за модераторите"
+    flagging_profile:
+      action: "Сигнализиране"
     flagging_topic:
       action: "Сигнализирай темата"
       notify_action: "Съобщение"

@@ -9,10 +9,13 @@ sv:
     login:
       patreon:
         name: Patreon
+        title: Logga in med Patreon
     patreon:
       title: 'Patreon'
       header:
         rules: 'Filter'
+      unconfigured: "Patreon är inte anslutet ännu. Läs <a href='%{url}' target='_blank'>dokumentationen på Discourse Meta</a> för mer information."
+      configure_tokens: 'Gå till inställningarna'
       group: 'Grupp'
       rewards: 'Belöningar'
       filter: 'Filter'
@@ -35,3 +38,20 @@ sv:
           help_text:
             email_available: "Längst ner till höger på sidan ser du den här Patreonens donationshistorik."
             email_not_available: "Välj Patreon-medlemmen och gå längst ner till höger på sidan för att se donationshistoriken."
+      donation_prompt:
+        body: |
+          <h1>Hej, läsare!</h1>
+
+          <p>Tycker du om vår webbplats? Vill du bidra till en god sak?</p>
+
+          <p>
+            Om du har nytta av webbplatsen och uppskattar gemenskapen vi har skapat får du gärna ge ett bidrag.
+            Bidragen håller våra tjänster i gång och hjälper gemenskapen att finnas kvar i många år framöver.
+            Varje dollar räknas och kommer till nytta.
+          </p>
+
+          <p>Tack för ditt stöd!</p>
+
+          <p>
+            <a class="btn btn-large btn-danger" href="%{campaignUrl}">Bli medlem</a>
+          </p>

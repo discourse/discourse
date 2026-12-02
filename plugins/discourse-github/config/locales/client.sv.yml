@@ -11,6 +11,7 @@ sv:
         draft: "Utkast"
         open: "Öppen"
         approved: "Godkända"
+        merged: "Sammanfogad"
         closed: "Stängda"
   replace_github_link:
     edit_reason: "Github-länken ersattes med en permanent länk"

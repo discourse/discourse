@@ -84,9 +84,8 @@ class JoinLoader
   end
   private_constant :Values
 
-  # Active Record's own LIMIT/OFFSET binds; any other fixed bind would freeze a value into the statement.
-  STATIC_BIND_NAMES = %w[LIMIT OFFSET].freeze
-  private_constant :STATIC_BIND_NAMES
+  NO_COLUMN_TYPES = {}.freeze
+  private_constant :NO_COLUMN_TYPES
 
   def self.compile(root_klass, associations, query_name: nil, &query)
     raise ArgumentError, "A query block is required" if !query
@@ -144,16 +143,15 @@ class JoinLoader
         begin
           sql =
             "#{statement.prefix}#{statement.query.sql_for(binds, connection)}#{statement.suffix}"
-          query = -> do
-            connection.select_all(
-              sql,
-              @query_name,
-              prepared ? binds : [],
-              preparable: prepared,
-              allow_retry: statement.retryable,
-            )
-          end
-          statement.skip_query_cache ? connection.uncached(&query) : query.call
+          # Without prepared statements, sql_for has consumed the binds, so this passes none.
+          select_all(
+            connection,
+            sql,
+            binds,
+            skip_query_cache: statement.skip_query_cache,
+            preparable: prepared,
+            allow_retry: statement.retryable,
+          )
         rescue ::RangeError
           # Out-of-range values cannot match, as in Active Record's find_by statement cache.
           return nil
@@ -175,12 +173,28 @@ class JoinLoader
         inner_sql, binds, preparable, allow_retry =
           connection.send(:to_sql_and_binds, relation.limit(1).arel)
         sql = "SELECT t0.*#{tree.select_sql}\nFROM (#{inner_sql}) t0#{tree.join_sql}"
-        query = -> { connection.select_all(sql, @query_name, binds, preparable:, allow_retry:) }
-        relation.skip_query_cache_value ? connection.uncached(&query) : query.call
+        select_all(
+          connection,
+          sql,
+          binds,
+          skip_query_cache: relation.skip_query_cache_value,
+          preparable:,
+          allow_retry:,
+        )
       end
 
     row = result.rows.first
     row && hydrate(result, row)
+  end
+
+  def select_all(connection, sql, binds, skip_query_cache:, preparable:, allow_retry:)
+    if skip_query_cache
+      connection.uncached do
+        connection.select_all(sql, @query_name, binds, preparable:, allow_retry:)
+      end
+    else
+      connection.select_all(sql, @query_name, binds, preparable:, allow_retry:)
+    end
   end
 
   def relation_for(values)
@@ -196,16 +210,20 @@ class JoinLoader
     params = Params.new
     relation = @query.call(params)
     validate_relation!(relation)
+    # Active Record casts the offset to an integer, so it cannot be a placeholder.
+    if relation.offset_value
+      raise ArgumentError, "offset is not supported in a compiled query; pass a relation instead"
+    end
 
     query, binds = connection.cacheable_query(ActiveRecord::StatementCache, relation.limit(1).arel)
     substitutions = []
     binds.each_with_index do |bind, index|
       if ActiveModel::Attribute === bind && ActiveRecord::StatementCache::Substitute === bind.value
         substitutions << [index, params.index_of(bind.value)].freeze
-      elsif !(ActiveModel::Attribute === bind && STATIC_BIND_NAMES.include?(bind.name))
+      elsif !(ActiveModel::Attribute === bind && bind.name == "LIMIT")
         name = ActiveModel::Attribute === bind ? bind.name : bind.class.name
         raise ArgumentError,
-              "#{name} would be compiled into the shared statement with a fixed value; use params.bind"
+              "#{name} would be compiled into the shared statement with a fixed value; use params.bind or pass a relation"
       end
     end
     if substitutions.map(&:last).uniq.size != params.size
@@ -398,7 +416,7 @@ class JoinLoader
     root_ignored.each { |name| root_attrs.delete(name) } if !root_ignored.empty?
 
     records = Array.new(nodes.length + 1)
-    records[0] = @root_klass.instantiate(root_attrs, root_column_types || {})
+    records[0] = @root_klass.instantiate(root_attrs, root_column_types || NO_COLUMN_TYPES)
 
     nodes.each do |node|
       parent = records[node.parent_index]
@@ -414,7 +432,7 @@ class JoinLoader
           columns_hash = klass.columns_hash
           attrs.select! { |name, _| columns_hash.key?(name) }
         end
-        child = records[node.index] = klass.instantiate(attrs)
+        child = records[node.index] = klass.instantiate(attrs, NO_COLUMN_TYPES)
       end
 
       association = parent.association(node.association_name)

@@ -60,6 +60,47 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
   end
 
   describe "custom tool resume" do
+    # These examples drive compaction with one oversized result, which the tool result
+    # guard would otherwise cap before compaction runs.
+    def allow_oversized_tool_results
+      allow_any_instance_of(DiscourseAi::Completions::ToolResultGuard).to receive(
+        :cap,
+      ) do |_, results|
+        results
+      end
+    end
+
+    it "caps oversized client tool results before they enter the prompt" do
+      llm.update!(max_prompt_tokens: 16_000)
+      call = DiscourseAi::Completions::ToolCall.new(name: "client_tool", parameters: {}, id: "huge")
+      token = nil
+      topic_id = nil
+      DiscourseAi::Completions::Llm.with_prepared_responses([call]) do
+        events = collect_events(build_session)
+        token = events.find { |type, _| type == :tool_calls }[1][:resume_token]
+        topic_id = events.find { |type, _| type == :context }[1][:topic_id]
+      end
+      result = "Client evidence " * 20_000
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        ["Final answer", "Title"],
+      ) do |_, _, prompts|
+        collect_events(
+          build_session(
+            resume_token: token,
+            tool_results: [{ tool_call_id: call.id, content: result }],
+          ),
+        )
+        tool_result = prompts.first.messages.find { |message| message[:type] == :tool }
+        expect(tool_result[:content]).to start_with("Client evidence").and(
+          include("characters omitted"),
+        )
+      end
+      reply = Post.where(topic_id: topic_id, user: ai_agent.user).last
+      stored = reply.post_custom_prompt.custom_prompt.find { |entry| entry[2] == "tool" }
+      expect(stored[0]).to include("characters omitted")
+    end
+
     it "accepts a corrected result batch on the same token and debits each result once" do
       read_call, confirm_call, next_call =
         %w[read confirm next].map do |id|
@@ -617,6 +658,7 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
     end
 
     it "restores sources interleaved before a delayed custom-tools checkpoint carrier" do
+      allow_oversized_tool_results
       llm.update!(max_prompt_tokens: 16_000)
       call =
         DiscourseAi::Completions::ToolCall.new(
@@ -807,6 +849,7 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
     end
 
     it "protects the source request and additional current instructions while preparing a resumed result" do
+      allow_oversized_tool_results
       llm.update!(max_prompt_tokens: 16_000)
       call =
         DiscourseAi::Completions::ToolCall.new(
@@ -850,7 +893,8 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
       end
     end
 
-    it "persists partial text and completed caller-owned tool evidence after hard maintenance failure" do
+    it "continues with truncated caller-owned tool evidence when it cannot be summarized" do
+      allow_oversized_tool_results
       llm.update!(max_prompt_tokens: 16_000)
       call =
         DiscourseAi::Completions::ToolCall.new(
@@ -870,24 +914,26 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
         topic_id = events.find { |type, _| type == :context }[1][:topic_id]
       end
       result = "Executed action with important evidence " * 4500
-      DiscourseAi::Completions::Llm.with_prepared_responses([""]) do
-        expect {
-          collect_events(
-            build_session(
-              resume_token: token,
-              tool_results: [{ tool_call_id: call.id, content: result }],
-            ),
-          )
-        }.to raise_error(DiscourseAi::Completions::ContextPreparation::Error, /empty_summary/)
+      DiscourseAi::Completions::Llm.with_prepared_responses(["", "Final answer"]) do
+        collect_events(
+          build_session(
+            resume_token: token,
+            tool_results: [{ tool_call_id: call.id, content: result }],
+          ),
+        )
       end
       reply = Post.where(topic_id: topic_id, user: ai_agent.user).last
-      expect(reply.raw).to include("Partial answer before the action", "empty_summary")
-      expect(reply.post_custom_prompt.custom_prompt.to_s).to include(result, call.id)
-      expect(reply.post_custom_prompt.custom_prompt.to_s).not_to include("<compressed_context>")
+      expect(reply.raw).to include("Partial answer before the action", "Final answer")
+      tool_entry = reply.post_custom_prompt.custom_prompt.find { |entry| entry[2] == "tool" }
+      expect(tool_entry[1]).to eq(call.id)
+      expect(tool_entry[0]).to start_with("Executed action with important evidence").and(
+        end_with(DiscourseAi::Completions::ContextPreparation::TRUNCATED_CONTENT_NOTICE),
+      )
       expect(described_class.resume_state_exists?(token)).to eq(false)
     end
 
     it "ignores retired preparation budget fields when resuming a legacy payload" do
+      allow_oversized_tool_results
       llm.update!(max_prompt_tokens: 16_000)
       ai_agent.update!(max_turn_tokens: 200_000)
       call =
@@ -933,6 +979,7 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
     end
 
     it "persists compaction completions across resumes and preserves the root final completion" do
+      allow_oversized_tool_results
       llm.update!(max_prompt_tokens: 16_000)
       ai_agent.update!(max_turn_tokens: 200_000)
       call =
@@ -984,6 +1031,7 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
     end
 
     it "uses the last ordinary slot for current-turn maintenance and the reserved slot for a text-only final" do
+      allow_oversized_tool_results
       llm.update!(max_prompt_tokens: 16_000)
       ai_agent.update!(max_turn_tokens: 200_000)
       call =
@@ -1034,7 +1082,7 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
       expect(described_class.resume_state_exists?(token)).to eq(false)
     end
 
-    it "rejects a final whose changed output allowance no longer leaves room for the current request" do
+    it "truncates the current request when a final's changed output allowance leaves no room for it" do
       llm.update!(max_prompt_tokens: 16_000)
       ai_agent.update!(max_turn_tokens: 200_000)
       call =
@@ -1055,18 +1103,22 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
       state["completion_count"] = DiscourseAi::Agents::SubagentExecutionState::MAX_COMPLETIONS - 2
       Discourse.redis.set(key, state.to_json)
       DiscourseAi::Completions::Llm.with_prepared_responses(
-        ["Completed caller evidence summarized."],
-      ) do |canned, _, _, options|
-        expect {
-          collect_events(
-            build_session(
-              resume_token: token,
-              tool_results: [{ tool_call_id: call.id, content: "Completed evidence " * 2000 }],
-            ),
-          )
-        }.to raise_error(DiscourseAi::Completions::ContextPreparation::Error, /hard_overflow/)
-        expect(canned.completions).to eq(1)
-        expect(options.map { |option| option[:feature_name] }).to eq(["context_compression"])
+        ["Completed caller evidence summarized.", "Final answer", "Title"],
+      ) do |_, _, prompts, options|
+        collect_events(
+          build_session(
+            resume_token: token,
+            tool_results: [{ tool_call_id: call.id, content: "Completed evidence " * 2000 }],
+          ),
+        )
+        expect(options.map { |option| option[:feature_name] }).to eq(
+          %w[context_compression bot bot_title],
+        )
+        request =
+          prompts[1].messages.find { |message| message[:content].to_s.start_with?("request") }
+        expect(request[:content]).to end_with(
+          DiscourseAi::Completions::ContextPreparation::TRUNCATED_CONTENT_NOTICE,
+        )
       end
       expect(described_class.resume_state_exists?(token)).to eq(false)
     end
@@ -1074,6 +1126,14 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
     context "when topic access is revoked during maintenance" do
       let(:tool_result) { { tool_call_id: "failed-final", content: "Completed evidence " * 2000 } }
       let(:credit_error) { LlmCreditAllocation::CreditLimitExceeded.new("credits exhausted") }
+      # A failed round keeps the capped evidence it accepted, not the oversized original.
+      let(:accepted_tool_result) do
+        {
+          "tool_call_id" => tool_result[:tool_call_id],
+          "content" =>
+            a_string_starting_with("Completed evidence").and(include("characters omitted")),
+        }
+      end
 
       def suspend_before_last_ordinary_completion
         llm.update!(max_prompt_tokens: 16_000)
@@ -1124,7 +1184,7 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
         completion_count = DiscourseAi::Agents::SubagentExecutionState::MAX_COMPLETIONS - 1
         expect(JSON.parse(Discourse.redis.get(key))).to include(
           "completion_count" => completion_count,
-          "failed_tool_results" => [tool_result.stringify_keys],
+          "failed_tool_results" => [accepted_tool_result],
         )
         expect {
           collect_events(build_session(resume_token: token, tool_results: [tool_result]))
@@ -1149,7 +1209,7 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
         completion_count = DiscourseAi::Agents::SubagentExecutionState::MAX_COMPLETIONS
         expect(JSON.parse(Discourse.redis.get(key))).to include(
           "completion_count" => completion_count,
-          "failed_tool_results" => [tool_result.stringify_keys],
+          "failed_tool_results" => [accepted_tool_result],
         )
         expect {
           collect_events(build_session(resume_token: token, tool_results: [tool_result]))
@@ -1158,7 +1218,8 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
       end
     end
 
-    it "preserves completed results when the execution completion limit blocks required compaction" do
+    it "truncates completed results when the execution completion limit blocks required compaction" do
+      allow_oversized_tool_results
       llm.update!(max_prompt_tokens: 16_000)
       call =
         DiscourseAi::Completions::ToolCall.new(name: "client_tool", parameters: {}, id: "completed")
@@ -1174,19 +1235,24 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
       state["completion_count"] = DiscourseAi::Agents::SubagentExecutionState::MAX_COMPLETIONS - 1
       Discourse.redis.set(key, state.to_json)
       result = "Completed evidence " * 6000
-      DiscourseAi::Completions::Llm.with_prepared_responses(["unused"]) do |canned|
-        expect {
-          collect_events(
-            build_session(
-              resume_token: token,
-              tool_results: [{ tool_call_id: call.id, content: result }],
-            ),
-          )
-        }.to raise_error(DiscourseAi::Completions::ContextPreparation::Error, /completion_limit/)
-        expect(canned.completions).to eq(0)
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        ["Final answer", "Title"],
+      ) do |_, _, _, options|
+        collect_events(
+          build_session(
+            resume_token: token,
+            tool_results: [{ tool_call_id: call.id, content: result }],
+          ),
+        )
+        expect(options.map { |option| option[:feature_name] }).to eq(%w[bot bot_title])
       end
       reply = Post.where(topic_id: topic_id, user: ai_agent.user).last
-      expect(reply.post_custom_prompt.custom_prompt.to_s).to include(result, call.id)
+      expect(reply.raw).to include("Final answer")
+      tool_entry = reply.post_custom_prompt.custom_prompt.find { |entry| entry[2] == "tool" }
+      expect(tool_entry[1]).to eq(call.id)
+      expect(tool_entry[0]).to start_with("Completed evidence").and(
+        end_with(DiscourseAi::Completions::ContextPreparation::TRUNCATED_CONTENT_NOTICE),
+      )
       expect(described_class.resume_state_exists?(token)).to eq(false)
     end
 
@@ -1261,6 +1327,7 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
     end
 
     it "compacts an oversized completed resumed result before answering and saves a reusable checkpoint" do
+      allow_oversized_tool_results
       llm.update!(max_prompt_tokens: 16_000)
       tool_call =
         DiscourseAi::Completions::ToolCall.new(

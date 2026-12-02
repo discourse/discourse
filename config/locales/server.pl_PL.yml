@@ -216,6 +216,7 @@ pl_PL:
       user_deactivation_pending_review: "Przed dezaktywacją konta sprawdź, czy konto tego użytkownika oczekuje na zatwierdzenie."
       user_not_found: "Użytkownik nie został znaleziony"
       user_update_required: "Podaj co najmniej jedno pole profilu do aktualizacji"
+    setup_guide_instructions: "Gdy administrator poprosi o pomoc w skonfigurowaniu lub zmianie tej społeczności, najpierw zadzwoń pod numer %{tool} i postępuj zgodnie z jego instrukcjami."
     oauth:
       page_title: 'Autoryzuj "%{client_name}" - %{site_name}'
       authorize_title_html: 'Autoryzuj „%{client_name}”'
@@ -804,6 +805,7 @@ pl_PL:
     file_should_be_csv: "Wgrywany plik powinien być formatu csv."
     max_rows: "Wysłano %{max_bulk_invites} pierwszych zaproszeń. Sprobuj podzielić plik na mniejsze części."
     error: "Wystąpił błąd podczas wgrywania tego pliku. Spróbuj ponownie później."
+    invalid_locale: "Język '%{language}' dla '%{email}' został zignorowany, ponieważ nie jest dozwolony na tej stronie."
   invite_link:
     email_taken: "Ten email jest już wykorzystany. Jeśli masz już konto zaloguj się lub zresetuj hasło."
     max_redemptions_limit: "powinien być między 2, a 1%{max_limit}"
@@ -2331,7 +2333,7 @@ pl_PL:
     censored_words: "Wskazane słowa będą automatycznie zamieniane na &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Automatycznie kasuj wpisy ukryte dłużej niż 30 dni."
     default_locale: "Domyślny język tej instancji Discourse. Możesz zastąpić tekst kategorii i tematów generowanych przez system na stronie <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Dostosuj / Tekst</a>."
-    allow_user_locale: "Zezwól użytkownikom na zmianę języka interfejsu we własnych ustawieniach"
+    allowed_user_locales: "Użytkownicy mogą wybierać języki interfejsu. Pozostaw puste, aby używać domyślnego języka witryny dla wszystkich. Domyślny język witryny jest zawsze uwzględniany. Zapisane wybory językowe są zachowywane i używane ponownie, jeśli dany język będzie później dozwolony."
     set_locale_from_accept_language_header: "Ustaw język interfejsu dla anonimowych użytkowników na podstawie nagłówków języka ich przeglądarki internetowej."
     set_locale_from_cookie: "Umożliwia ustawienie ustawień regionalnych anonimowego użytkownika poprzez ciasteczko przeglądarki \"locale\"."
     set_locale_from_param: "Umożliwia ustawienie ustawień regionalnych anonimowego użytkownika za pomocą parametru adresu URL „tl”, np. ?tl=es"
@@ -3218,6 +3220,7 @@ pl_PL:
     enable_composer_redesign: "Włącz przeprojektowany kompozytor."
     enable_new_reordering_controls: "Użyj współdzielonych elementów sterujących kolejnością ustawień listy, list administracyjnych, kolumn katalogu użytkowników i łączy paska bocznego, zapewniając każdemu z nich ten sam uchwyt przeciągania, menu przenoszenia i obsługę klawiatury."
     enable_main_outlet_grid_layout_change: "Umieść kompozytora wewnątrz głównej siatki układu, aby motywy mogły go umieścić w kolumnie siatki, i użyj węższego paska bocznego."
+    flaggable_user_profiles: "Po włączeniu anonimowego zgłaszania użytkownicy mogą zgłaszać profile do moderatora, a odwiedzający mogą zgłaszać nielegalne treści w publicznych profilach."
     review_queue_consistent_answers: 'Użyj opcji „Zatwierdź” i „Odrzuć” w przypadku rejestracji, postów w kolejce i recenzji opublikowanych postów. Flagi i historia recenzji pokazują, czy wykryto problem.'
     enable_composer_toolbar_customization: "Umożliw członkom wybór, które przyciski będą wyświetlane na pasku narzędzi kompozytora, w preferencjach interfejsu."
     prioritize_recently_used_tags: "Podczas dodawania tagów podczas tworzenia lub edytowania tematu, na górze listy, przed najpopularniejszymi tagami na forum, wyświetlane są tagi, których dany członek ostatnio użył we własnych tematach."
@@ -3335,7 +3338,7 @@ pl_PL:
       pop3_polling_authentication_failed: "Błąd autoryzacji POP3. Proszę zweryfikować swoje dane uwierzytelniające POP3."
       reply_by_email_address_is_empty: "Musisz ustawić \"odpowiedz poprzez adres email' przed włączeniem odpowiedzi przez email."
       email_polling_disabled: "Przed włączeniem odpowiedzi przez e-mail należy włączyć sprawdzanie poczty ręcznie lub za pośrednictwem protokołu POP3 albo skonfigurować własne sprawdzanie poczty."
-      user_locale_not_enabled: "Musisz najpierw włączyć ''pozwól na ustawienia regionalne\" przed włączeniem tych ustawień."
+      user_locale_not_enabled: "Przed włączeniem tego ustawienia należy wybrać co najmniej jeden język w {{setting:allowed_user_locales}}."
       at_least_one_group_required: "Dla tego ustawienia musisz określić co najmniej jedną grupę."
       invalid_random_username_word_list: "Lista musi zawierać co najmniej jedno słowo, przy czym każde słowo musi nadawać się do samodzielnego użycia w nazwie użytkownika."
       invalid_regex: "Wyrażenie regularne jest niepoprawne lub niedozwolone."
@@ -3381,7 +3384,7 @@ pl_PL:
       uncategorized_category_missing: 'Nie można włączyć opcji „zezwól na tematy nieskategoryzowane”, ponieważ kategoria „Nieskategoryzowane” już nie istnieje.'
       invalid_search_ranking_weights: "Wartość jest nieprawidłowa dla ustawienia witryny search_ranking_weights. Przykład: '{0.1,0.2,0.3,1.0}'. Należy pamiętać, że maksymalna wartość dla każdej wagi wynosi 1.0."
       content_localization_locale_limit: "Liczba obsługiwanych ustawień regionalnych nie może przekroczyć %{max}."
-      content_localization_language_switcher_requirements: "Przełącznik języka wymaga włączenia opcji {{setting:allow_user_locale}} i ustawienia co najmniej jednego języka dla opcji {{setting:content_localization_supported_locales}} . {{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|All required settings}}"
+      content_localization_language_switcher_requirements: "Przełącznik języka wymaga co najmniej jednego języka w {{setting:allowed_user_locales}} i {{setting:content_localization_supported_locales}}. {{settings:content_localization_language_switcher,allowed_user_locales,content_localization_supported_locales|All required settings}}"
       content_localization_crawler_param_requirements: "Przed włączeniem tego ustawienia należy najpierw włączyć opcję „ustaw ustawienia regionalne z parametrów”."
       mediaconvert_role_arn_required: "Rola AWS IAM ARN jest wymagana w przypadku korzystania z AWS MediaConvert do konwersji wideo."
       mediaconvert_output_subdirectory_required: "Podkatalog wyjściowy MediaConvert jest wymagany."
@@ -3392,7 +3395,7 @@ pl_PL:
       about_page_extra_groups_initial_members: "rozszerzeni członkowie"
       about_page_extra_groups_order: "kolejność sortowania"
       about_page_extra_groups_show_description: "dołącz opis"
-      allow_user_locale: "pozwól użytkownikom wybrać swój język"
+      allowed_user_locales: "pozwól użytkownikom wybrać swój język"
       clean_up_inactive_users_after_days: "dezaktywowany|nieaktywny|nieaktywowany"
       company_url: "strona internetowa"
       content_localization_crawler_param: "pozwól wyszukiwarkom indeksować tłumaczenia"
@@ -3721,7 +3724,9 @@ pl_PL:
     auto_deleted_by_timer: "Automatycznie usunięte przez regulator czasowy."
     auto_deleted_by_merge: "Automatycznie usunięte poprzez scalenie."
   login:
-    second_factor_external_login_required: "Aby potwierdzić swoją tożsamość przed skorzystaniem z uwierzytelniania dwuskładnikowego, wyloguj się i zaloguj ponownie za pomocą konta zewnętrznego."
+    second_factor_external_login_required: "Aby potwierdzić swoją tożsamość przed skorzystaniem z uwierzytelniania dwuskładnikowego, wyloguj się i zaloguj ponownie."
+    confirm_session_external_failed: "Nie można potwierdzić Twojej tożsamości. Spróbuj ponownie."
+    confirm_session_external_mismatch: "Konto %{provider} , za pomocą którego się zalogowałeś, nie jest zgodne z Twoim obecnym kontem."
     invalid_second_factor_method: "Wybrana metoda uwierzytelniania dwuskładnikowego jest nieprawidłowa."
     not_enabled_second_factor_method: "Wybrana metoda uwierzytelniania dwuskładnikowego nie jest włączona na Twoim koncie."
     security_key_description: "Po przygotowaniu fizycznego klucza bezpieczeństwa naciśnij przycisk Uwierzytelnij za pomocą klucza bezpieczeństwa poniżej."
@@ -3797,6 +3802,8 @@ pl_PL:
         description: "Aby zapewnić dodatkowe środki bezpieczeństwa, musisz potwierdzić swój kod 2FA, zanim %{username} uzyska dostęp administratora."
       discourse_connect_provider:
         description: "%{hostname} poprosił Cię o potwierdzenie Twojego 2FA. Zostaniesz przekierowany z powrotem na stronę, gdy potwierdzisz swoją weryfikację dwuetapową."
+      confirm_session:
+        description: "Potwierdź uwierzytelnianie dwuskładnikowe, aby zweryfikować swoją tożsamość i kontynuować."
   admin:
     email:
       sent_test: "wysłany!"
@@ -3907,6 +3914,15 @@ pl_PL:
       ## %{code}
 
       Ten kod wygasa za %{minutes} minut. Jeśli nie prosiłeś o jego wysłanie, możesz zignorować tę wiadomość e-mail.
+  session_confirmation_code_mailer:
+    title: "Kod potwierdzający sesję"
+    subject_template: "%{code} to Twój kod potwierdzający"
+    text_body_template: |
+      Użyj tego kodu, aby potwierdzić swoją tożsamość w dniu %{site_name}:
+
+      ## %{code}
+
+      Ten kod wygasa za %{minutes} minut. Jeśli nie prosiłeś o ten kod, ktoś może mieć dostęp do Twojego konta i powinieneś zmienić hasło lub sprawdzić ustawienia zabezpieczeń.
   invite_mailer:
     title: "Zaproś mailera"
     subject_template: "%{inviter_name} zaprosił Cię do '%{topic_title}' na %{site_domain_name}"
@@ -5456,6 +5472,7 @@ pl_PL:
     empty: "Przepraszamy, plik który wysłałeś/łaś jest pusty."
     failed: "Przepraszamy, ale przesyłanie nie powiodło się. Proszę spróbuj ponownie."
     ico_as_avatar: "Niestety, obrazów ICO nie można używać jako awatarów."
+    unsupported_avatar_format: "Niestety, ten format pliku nie może być użyty jako awatar."
     png_to_jpg_conversion_failure_message: "Wystąpił błąd podczas konwersji z PNG na JPG."
     optimize_failure_message: "Wystąpił błąd podczas optymalizacji przesłanego obrazu."
     download_failure: "Pobieranie pliku od zewnętrznego dostawcy nie powiodło się."
@@ -6260,6 +6277,8 @@ pl_PL:
     post_deleted_by_author_after_penalty: >-
       Wpis został usunięty przez autora po tym, jak użytkownik został za to ukarany. Zapoznaj się z karą bez przywracania wpisu.
     target_user_deleted: "Automatycznie zignorowano, ponieważ konto użytkownika zostało usunięte."
+    target_user_anonymized: "Automatycznie zignorowano, ponieważ konto użytkownika zostało zanonimizowane."
+    last_reporter_deleted: "Automatycznie zignorowano, ponieważ ostatni członek z oczekującą flagą profilu został usunięty."
     priorities:
       low: "Niski"
       medium: "Średni"
@@ -6312,6 +6331,20 @@ pl_PL:
         title: "Nie"
       agree:
         title: "Tak"
+      agree_profile_flag:
+        title: "Zachowaj profil"
+        description: "Zgadzam się z flagą i pozostawiam profil bez zmian."
+        complete: "Profil pozostał niezmieniony."
+      remove_profile_content:
+        title: "Usuń zawartość profilu"
+        description: "Wyraź zgodę na flagę i usuń publiczną zawartość profilu, łącznie z biografią i awatarem."
+        confirm: "Wyczyścić obecną nazwę, biografię, lokalizację, stronę internetową, nagłówek profilu, tło karty użytkownika i pola profilu publicznego, a następnie przywrócić awatar do domyślnego? Dotyczy to również zmian wprowadzonych po zgłoszeniu. Użytkownik zachowuje swoją nazwę użytkownika i tytuł."
+        complete: "Zawartość profilu została wyczyszczona."
+        note: "Usunięto publiczną treść profilu."
+      dismiss_profile_flag:
+        title: "Odrzuć flagę"
+        description: "Nie zgadzam się z flagą i odrzucam raport."
+        complete: "Flaga profilu została odrzucona."
       agree_and_keep:
         title: "Zachowaj post"
         description: "Zgódź się z flagą, ale pozostaw ten post bez zmian."

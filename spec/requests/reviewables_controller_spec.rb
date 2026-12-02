@@ -1459,6 +1459,7 @@ RSpec.describe ReviewablesController do
           {
             success: true,
             remove_reviewable_ids: [reviewable_phony.id],
+            reviewable_id: reviewable_phony.id,
             version: 1,
             reviewable_count: 0,
             unseen_reviewable_count: 0,
@@ -1771,6 +1772,29 @@ RSpec.describe ReviewablesController do
         expect(queued_topic.reload).to be_present
       end
 
+      it "returns 403 if the user tries to delete their rejected queued post" do
+        sign_in(user)
+        queued_post = Fabricate(:reviewable_queued_post, target_created_by: user, status: :rejected)
+
+        delete "/review/#{queued_post.id}.json"
+
+        expect(response.status).to eq(403)
+        expect(queued_post.reload).to be_rejected
+      end
+
+      it "returns 409 if the queued post is rejected while the user deletes it" do
+        sign_in(user)
+        queued_post = Fabricate(:reviewable_queued_post, target_created_by: user)
+        stale_queued_post = Reviewable.find(queued_post.id)
+        queued_post.perform(admin, :reject_post)
+        Reviewable.stubs(:find_by_flagger_or_queued_post_creator).returns(stale_queued_post)
+
+        delete "/review/#{queued_post.id}.json"
+
+        expect(response.status).to eq(409)
+        expect(queued_post.reload).to be_rejected
+      end
+
       describe "via API" do
         it "admin can target another user with `username` param" do
           api_key = Fabricate(:api_key, user: admin).key
@@ -1833,6 +1857,24 @@ RSpec.describe ReviewablesController do
 
           expect(response.status).to eq(200)
           expect(queued_post.reload).to be_deleted
+        end
+
+        it "admin gets 403 when targeting a rejected queued post" do
+          api_key = Fabricate(:api_key, user: admin).key
+          queued_post =
+            Fabricate(:reviewable_queued_post, target_created_by: user, status: :rejected)
+
+          delete "/review/#{queued_post.id}.json",
+                 params: {
+                   username: user.username,
+                 },
+                 headers: {
+                   HTTP_API_USERNAME: admin.username,
+                   HTTP_API_KEY: api_key,
+                 }
+
+          expect(response.status).to eq(403)
+          expect(queued_post.reload).to be_rejected
         end
       end
     end

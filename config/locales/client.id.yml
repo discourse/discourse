@@ -591,6 +591,8 @@ id:
         delimiter: "atau"
         something_else_wrong: "Apakah ada yang salah dengan %{reviewable_type} ini?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Pos yang Dipanji"
           flagged_by: "Dipanji Oleh"
@@ -1423,6 +1425,8 @@ id:
             edit: "Ubah"
         bulk_invite:
           error: "Maaf, file harus dalam format CSV"
+      confirm_access:
+        confirm_code: "Konfirmasi"
       password:
         title: "Kata sandi"
         common: "Password terlalu umum"

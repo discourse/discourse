@@ -480,6 +480,8 @@ et:
       context_question:
         delimiter: "või"
       types:
+        reviewable_flagged_profile:
+          noun: "profiil"
         reviewable_flagged_post:
           noun: "postitus"
         reviewable_queued_topic:
@@ -2391,6 +2393,8 @@ et:
         left:
           one: "%{count} jäänud"
           other: "%{count} jäänud"
+    flagging_profile:
+      action: "Tähis"
     flagging_topic:
       action: "Tähista teema"
       notify_action: "Sõnum"

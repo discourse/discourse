@@ -74,7 +74,7 @@ module("Unit | Controller | topic", function (hooks) {
 
   test("editTopic", function (assert) {
     const controller = getOwner(this).lookup("controller:topic");
-    const model = this.store.createRecord("topic");
+    const model = this.store.createRecord("topic", { category_id: 1 });
     controller.setProperties({ model });
     assert.false(controller.editingTopic, "we are not editing by default");
 
@@ -93,14 +93,19 @@ module("Unit | Controller | topic", function (hooks) {
       controller.editingTopic,
       "calling editTopic enables editing if the user can edit"
     );
-    assert.strictEqual(controller.buffered.title, model.title);
-    assert.strictEqual(controller.buffered.category_id, model.category_id);
+    assert.strictEqual(controller.buffered.category_id, 1);
 
+    controller.buffered.category_id = 2;
     controller.send("cancelEditingTopic");
 
     assert.false(
       controller.editingTopic,
       "cancelling edit mode reverts the property value"
+    );
+    assert.strictEqual(
+      controller.buffered.category_id,
+      1,
+      "cancelling edit mode discards buffered changes"
     );
   });
 

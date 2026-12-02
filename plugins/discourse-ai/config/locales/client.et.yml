@@ -180,6 +180,12 @@ et:
           summary_stage: "Kokkuvõte"
           save: "Salvesta"
       ai_agent:
+        external:
+          replies: "Vastused:"
+          read: "Loe:"
+          reply: "Vasta:"
+          access: "Juurdepääs"
+          status: "Staatus"
         name: "Nimi"
         edit: "Muuda"
         export: "Ekspordi"
@@ -341,6 +347,9 @@ et:
             category: "Kategooriad"
           table:
             total_count: "Kokku"
+      summarization:
+        chat:
+          panel_title: "Kokkuvõte"
       ai_search:
         related_replies:
           one: "%{count} vastus"

@@ -181,6 +181,12 @@ bs_BA:
           deleted_stage: "Isbrisano"
           save: "Sačuvaj"
       ai_agent:
+        external:
+          replies: "Odgovori:"
+          read: "Čitao:"
+          reply: "Odgovori:"
+          access: "Pristup"
+          status: "Status"
         name: "Ime"
         edit: "Izmijeni"
         export: "Izvoz"
@@ -338,6 +344,9 @@ bs_BA:
             category: "Kategorija"
           table:
             total_count: "Suma"
+      summarization:
+        chat:
+          panel_title: "Sažetak"
       ai_search:
         related_replies:
           one: "%{count} odgovor"

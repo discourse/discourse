@@ -9,6 +9,19 @@ import {
 import ChatMessagesLoader from "discourse/plugins/chat/discourse/lib/chat-messages-loader";
 import ChatFabricators from "discourse/plugins/chat/discourse/lib/fabricators";
 
+function deferredRequest() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  const abortSpy = sinon.spy();
+  promise.abort = abortSpy;
+
+  return { promise, resolve, reject, abortSpy };
+}
+
 module("Unit | Lib | chat-messages-loader", function (hooks) {
   setupTest(hooks);
 
@@ -325,6 +338,144 @@ module("Unit | Lib | chat-messages-loader", function (hooks) {
       await this.loader.loadMore({ direction: PAST });
 
       assert.strictEqual(this.channelMessages.callCount, before + 1);
+    });
+  });
+
+  module("cancellation", function () {
+    test("cancel() aborts an in-flight load and ignores a late resolution", async function (assert) {
+      const loader = new ChatMessagesLoader(getOwner(this), this.channel);
+      const deferred = deferredRequest();
+      this.channelMessages.returns(deferred.promise);
+
+      const loadPromise = loader.load();
+      assert.true(loader.loading, "sets loading while load is in flight");
+
+      loader.cancel();
+      assert.true(deferred.abortSpy.calledOnce, "aborts the in-flight request");
+      assert.false(loader.loading, "clears loading immediately on cancel");
+
+      deferred.resolve({
+        messages: [this.message(10)],
+        meta: { can_load_more_past: false, can_load_more_future: false },
+      });
+      const result = await loadPromise;
+
+      assert.strictEqual(result, undefined, "discards cancelled load result");
+      assert.false(loader.fetchedOnce, "does not mark loader as fetched");
+      assert.false(loader.loading, "keeps loading false after late resolution");
+    });
+
+    test("cancel() ignores a late rejection without showing an error", async function (assert) {
+      const loader = new ChatMessagesLoader(getOwner(this), this.channel);
+      const dialogAlert = sinon.spy(
+        getOwner(this).lookup("service:dialog"),
+        "alert"
+      );
+      const deferred = deferredRequest();
+      this.channelMessages.returns(deferred.promise);
+
+      const loadPromise = loader.load();
+      loader.cancel();
+
+      deferred.reject({ errors: ["aborted"] });
+      const result = await loadPromise;
+
+      assert.strictEqual(result, undefined, "discards cancelled load error");
+      assert.true(
+        dialogAlert.notCalled,
+        "does not show an error dialog for a cancelled request"
+      );
+      assert.false(loader.loading, "keeps loading false after late rejection");
+    });
+
+    test("cancel() aborts an in-flight loadMore and preserves pagination state", async function (assert) {
+      await this.withMessages(1, 2, 3);
+      const deferred = deferredRequest();
+      this.channelMessages.returns(deferred.promise);
+
+      const loadMorePromise = this.loader.loadMore({ direction: PAST });
+      assert.true(
+        this.loader.loading,
+        "sets loading while loadMore is in flight"
+      );
+
+      this.loader.cancel();
+      assert.true(
+        deferred.abortSpy.calledOnce,
+        "aborts the in-flight loadMore request"
+      );
+      assert.false(this.loader.loading, "clears loading on cancel");
+
+      deferred.resolve({
+        messages: [this.message(0)],
+        meta: { can_load_more_past: false, can_load_more_future: null },
+      });
+      const result = await loadMorePromise;
+
+      assert.strictEqual(
+        result,
+        undefined,
+        "discards cancelled loadMore result"
+      );
+      assert.true(
+        this.loader.canLoadMorePast,
+        "preserves canLoadMorePast flag"
+      );
+
+      this.respondWith({
+        can_load_more_past: true,
+        can_load_more_future: null,
+      });
+      await this.loader.loadMore({ direction: PAST });
+      assert.strictEqual(
+        this.lastRequest().target_message_id,
+        1,
+        "preserves oldest cursor edge"
+      );
+    });
+
+    test("cancel() aborts an in-flight live-message catch-up request", async function (assert) {
+      await this.withMessages(1, 2, 3);
+      this.loader.trackLiveMessage(this.message(10));
+
+      const catchUpDeferred = deferredRequest();
+      let onCatchUpStarted;
+      const catchUpStarted = new Promise((resolve) => {
+        onCatchUpStarted = resolve;
+      });
+
+      const callCount = this.channelMessages.callCount;
+      this.channelMessages.onCall(callCount).resolves({
+        messages: [this.message(4)],
+        meta: { can_load_more_past: null, can_load_more_future: false },
+      });
+      this.channelMessages.onCall(callCount + 1).callsFake(() => {
+        onCatchUpStarted();
+        return catchUpDeferred.promise;
+      });
+
+      const loadMorePromise = this.loader.loadMore({ direction: FUTURE });
+      await catchUpStarted;
+
+      this.loader.cancel();
+      assert.true(
+        catchUpDeferred.abortSpy.calledOnce,
+        "aborts the in-flight catch-up request"
+      );
+      assert.false(this.loader.loading, "clears loading on cancel");
+
+      catchUpDeferred.resolve({
+        messages: [this.message(10)],
+        meta: { can_load_more_past: null, can_load_more_future: false },
+      });
+      const result = await loadMorePromise;
+
+      assert.strictEqual(
+        result,
+        undefined,
+        "discards result when catch-up request was cancelled"
+      );
+      assert.false(this.loader.loading, "keeps loading false");
     });
   });
 });

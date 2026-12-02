@@ -230,6 +230,12 @@ hu:
           deleted_stage: "Törölve"
           save: "Mentés"
       ai_agent:
+        external:
+          replies: "Válaszok:"
+          read: "Olvasott:"
+          reply: "Válasz:"
+          access: "Hozzáférés"
+          status: "Állapot"
         name: "Név"
         edit: "Szerkesztés"
         export: "Exportálás"
@@ -309,6 +315,8 @@ hu:
           primary: "Elsődleges"
           relevance: "Relevancia"
         primary_badge: "Elsődleges"
+        promote_to_tag:
+          tag_name: "Címke neve"
       decision_models:
         no_preset: "Egyik sem"
         display_name: "Név"
@@ -448,7 +456,8 @@ hu:
             total_count: "Összesen"
       summarization:
         chat:
-          summarize: "Összefoglalás"
+          title: "Összefoglal M.I.-val"
+          panel_title: "Összefoglaló"
       ai_search:
         related_replies:
           one: "%{count} válasz"
