@@ -457,14 +457,14 @@ RSpec.describe FinalDestination do
 
         fd_stub_request(:head, "https://eviltrout.com").with(
           headers: {
-            "Cookie" => "bar=1; baz=2; foo=219ffwef9w0f",
+            "Cookie" => "foo=219ffwef9w0f; bar=1; baz=2",
           },
         )
 
         final = FinalDestination.new("https://eviltrout.com", opts)
         expect(final.resolve.to_s).to eq("https://eviltrout.com")
         expect(final.status).to eq(:resolved)
-        expect(final.cookie).to eq("bar=1; baz=2; foo=219ffwef9w0f")
+        expect(final.cookie).to eq("foo=219ffwef9w0f; bar=1; baz=2")
       end
     end
 
@@ -505,14 +505,14 @@ RSpec.describe FinalDestination do
 
       fd_stub_request(:head, "https://eviltrout.com").with(
         headers: {
-          "Cookie" => "bar=1; baz=2; foo=219ffwef9w0f",
+          "Cookie" => "foo=219ffwef9w0f; bar=1; baz=2",
         },
       )
 
       final = FinalDestination.new("https://eviltrout.com", opts)
       expect(final.resolve.to_s).to eq("https://eviltrout.com")
       expect(final.status).to eq(:resolved)
-      expect(final.cookie).to eq("bar=1; baz=2; foo=219ffwef9w0f")
+      expect(final.cookie).to eq("foo=219ffwef9w0f; bar=1; baz=2")
     end
 
     it "persists fragment url" do
