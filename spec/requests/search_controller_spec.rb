@@ -304,6 +304,14 @@ RSpec.describe SearchController do
       expect(log.term).to eq("wookie")
     end
 
+    it "logs a query together with the magic directives applied to it" do
+      SiteSetting.log_search_queries = true
+      get "/search/query.json", params: { term: "elephant order:latest" }
+
+      expect(response).to have_http_status(:ok)
+      expect(SearchLog.find_by(term: "elephant order:latest")).to be_present
+    end
+
     it "returns results without logging a derived query" do
       SiteSetting.log_search_queries = true
       term = "awesome topic:#{awesome_topic.id}"

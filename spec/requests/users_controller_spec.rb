@@ -11422,6 +11422,39 @@ RSpec.describe UsersController do
       expect(response.parsed_body["recent_searches"]).to eq(["new search"])
     end
 
+    it "remembers a query together with the directives applied to it" do
+      sign_in(user1)
+      SiteSetting.log_search_queries = true
+
+      get "/search.json", params: { q: "wookie order:latest" }
+      expect(response).to have_http_status(:ok)
+
+      get "/u/recent-searches.json"
+
+      expect(response.parsed_body["recent_searches"]).to eq(["wookie order:latest"])
+      expect(response.parsed_body["recent_searches_detailed"].map { _1["term"] }).to eq(
+        ["wookie order:latest"],
+      )
+    end
+
+    it "folds a follow-up sorted query into the preceding search within the debounce window" do
+      sign_in(user1)
+      SiteSetting.log_search_queries = true
+
+      get "/search.json", params: { q: "wookie" }
+      expect(response).to have_http_status(:ok)
+
+      get "/search.json", params: { q: "wookie order:latest" }
+      expect(response).to have_http_status(:ok)
+
+      get "/u/recent-searches.json"
+
+      expect(response.parsed_body["recent_searches"]).to eq(["wookie order:latest"])
+      expect(response.parsed_body["recent_searches_detailed"].map { _1["term"] }).to eq(
+        ["wookie order:latest"],
+      )
+    end
+
     it "shows an error message when log_search_queries are off" do
       sign_in(user1)
       SiteSetting.log_search_queries = false
