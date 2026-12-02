@@ -7,16 +7,33 @@
 sv:
   site_settings:
     discourse_gamification_enabled: "Aktivera insticksprogrammet Discourse Gamification"
-    like_received_score_value: "Värdet på hurrarop som tilldelas när en användare får en gillning"
-    like_given_score_value: "Värdet på hurrarop som tilldelas för varje gillning en användare ger"
-    solution_score_value: "Värdet på hurrarop som tilldelas när en användares inlägg markeras som en lösning"
-    user_invited_score_value: "Värdet på hurrarop som tilldelas när en användare har en inlöst inbjudan"
-    time_read_score_value: "Värdet på hurrarop som delas ut för varje timmes läsningstid"
-    post_read_score_value: "Värdet på hurrarop som tilldelas för varje hundra inlägg en användare läser"
-    topic_created_score_value: "Värdet på hurrarop som tilldelas när en användare skapar ett ämne"
-    post_created_score_value: "Värdet på hurrarop som tilldelas när en användare skapar ett inlägg"
-    flag_created_score_value: "Värdet på hurrarop som tilldelas när en användare flaggar ett inlägg och den flaggan accepteras av en personalanvändare"
-    day_visited_score_value: "Värdet på hurrarop som tilldelas för varje dag en användare besöker webbplatsen"
-    scorable_categories: "Lista över kategorier där åtgärder kommer att generera jubel. Lämna tomt för att aktivera hejarop i alla kategorier"
-  score: "Hurra"
+    like_received_score_value: "Poäng som tilldelas när en användare får en gilla-markering"
+    like_given_score_value: "Poäng som tilldelas för varje gilla-markering som en användare ger"
+    solution_score_value: "Poäng som tilldelas när en användares inlägg markeras som en lösning"
+    user_invited_score_value: "Poäng som tilldelas när en inbjudan som användaren skickat löses in"
+    time_read_score_value: "Poäng som tilldelas för varje timme en användare läser"
+    post_read_score_value: "Poäng som tilldelas för varje hundratal inlägg en användare läser"
+    topic_created_score_value: "Poäng som tilldelas när en användare skapar ett ämne"
+    post_created_score_value: "Poäng som tilldelas när en användare skapar ett inlägg"
+    flag_created_score_value: "Poäng som tilldelas när en flaggning av en användares inlägg godkänns av en moderator eller administratör"
+    day_visited_score_value: "Poäng som tilldelas för varje dag en användare besöker webbplatsen"
+    scorable_categories: "Lista över kategorier där åtgärder ger poäng. Lämna tomt för att poäng ska kunna tjänas in i alla kategorier"
+    reaction_received_score_value: "Poäng som tilldelas när en användare får en reaktion"
+    reaction_given_score_value: "Poäng som tilldelas för varje reaktion en användare skickar"
+    chat_reaction_received_score_value: "Poäng som tilldelas när någon reagerar på en användares chattmeddelande"
+    chat_reaction_given_score_value: "Poäng som tilldelas för varje reaktion en användare skickar på ett chattmeddelande"
+    chat_message_created_score_value: "Poäng som tilldelas för varje meddelande en användare skickar i en chatt"
+    score_ranking_strategy: "Strategi för hur topplistepositioner rangordnas"
+  score: "Poäng"
   default_leaderboard_name: "Global topplista"
+  rate_limiter:
+    by_type:
+      recalculate_scores_remaining: "Du har nått maxantalet poängomräkningar. Vänta %{time_left} innan du försöker igen."
+  errors:
+    leaderboard_positions_not_ready: "Vi skapar din topplista. Försök igen om några minuter."
+  discourse_gamification:
+    discourse_workflows:
+      gamification_score:
+        invalid_points: "Poängen måste vara ett heltal skilt från noll. Värde: %{points}"
+        invalid_date: "Ogiltigt datum: %{date}"
+        invalid_category: "Kategorin hittades inte: %{category_id}"
