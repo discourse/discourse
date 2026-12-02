@@ -10,7 +10,7 @@ import { emojiUnescape } from "discourse/lib/text";
 import { TextareaAutocompleteHandler } from "discourse/lib/textarea-text-manipulation";
 import { userPath } from "discourse/lib/url";
 import userSearch, { validateSearchResult } from "discourse/lib/user-search";
-import { escapeExpression } from "discourse/lib/utilities";
+import { escapeExpression, removeAccents } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Post from "discourse/models/post";
 import Site from "discourse/models/site";
@@ -248,19 +248,106 @@ export function searchTermScopesToPMs(searchTerm) {
   return PM_FILTER_PATTERN.test(searchTerm || "");
 }
 
+function searchTokens(term) {
+  return term.match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [];
+}
+
 // For name lookups on the Categories & Tags tab, approximate advanced-filter
 // parsing in Search#process_advanced_search!. Plugins can register filters unknown
 // to the client: over-stripping only broadens a lookup, but missing a filter
 // can yield no results.
 export function stripSearchFilters(term) {
-  const blocks = term.match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [];
-  return blocks
+  return searchTokens(term)
     .filter(
       (block) => block && !/^(?:#\S+|@\S+|[a-z_]+:\S|[lrtf]$)/i.test(block)
     )
     .map((block) => block.replace(/^"([^"]+)"$/, "$1"))
     .join(" ")
     .trim();
+}
+
+function normalizeCategoryValue(value) {
+  return removeAccents(value.toLowerCase());
+}
+
+function normalizedCategorySlug(category) {
+  let slug = category.slug;
+  if (Category.slugEncoded()) {
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      // Keep the raw slug if it is not valid percent encoding.
+    }
+  }
+  return normalizeCategoryValue(slug);
+}
+
+/** @returns {number[] | null} */
+export function categoryIdsFromSearchFilters(term) {
+  /** @type {Set<number> | null} */
+  let scope = null;
+  for (const token of searchTokens(term)) {
+    const block = token.replace(/["']/g, "");
+    const hashtag = block.match(/^#([\p{L}\p{M}0-9\-:=]+)$/iu);
+    const named = block.match(/^categor(?:y|ies):(.+)$/i);
+    if (!hashtag && !named) {
+      continue;
+    }
+
+    const categories = Category.list();
+    const ids = new Set();
+    const addMatch = (category, exact) => {
+      for (const id of exact
+        ? [category.id]
+        : category.descendants.map((c) => c.id)) {
+        ids.add(id);
+      }
+    };
+
+    if (hashtag) {
+      const [a, b] = hashtag[1].split(":");
+      const exact = a.startsWith("=");
+      const slug = normalizeCategoryValue(exact ? a.slice(1) : a);
+      let match;
+      if (b !== undefined) {
+        const childSlug = normalizeCategoryValue(b);
+        match = categories.find(
+          (c) =>
+            b !== "" &&
+            normalizedCategorySlug(c) === childSlug &&
+            c.parentCategory &&
+            normalizedCategorySlug(c.parentCategory) === slug
+        );
+      } else {
+        const matches = categories.filter(
+          (c) => normalizedCategorySlug(c) === slug
+        );
+        match = matches.find((c) => !c.parent_category_id) || matches[0];
+      }
+      // Unlike post search, an unresolved hashtag does not fall back to a tag.
+      if (match) {
+        addMatch(match, exact);
+      }
+    } else {
+      for (const member of named[1].split(",")) {
+        const exact = member.startsWith("=");
+        const value = normalizeCategoryValue(exact ? member.slice(1) : member);
+        for (const category of categories) {
+          if (
+            normalizedCategorySlug(category) === value ||
+            normalizeCategoryValue(category.name) === value ||
+            (/^\d{1,10}$/.test(value) && category.id === Number(value))
+          ) {
+            addMatch(category, exact);
+          }
+        }
+      }
+    }
+
+    scope =
+      scope === null ? ids : new Set([...scope].filter((id) => ids.has(id)));
+  }
+  return scope === null ? null : [...scope].sort((a, b) => a - b);
 }
 
 export function isValidSearchTerm(searchTerm, siteSettings) {

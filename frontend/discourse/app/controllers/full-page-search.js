@@ -16,6 +16,7 @@ import { setTransient } from "discourse/lib/page-tracker";
 import PostBulkSelectHelper from "discourse/lib/post-bulk-select-helper";
 import { scrollTop } from "discourse/lib/scroll-top";
 import {
+  categoryIdsFromSearchFilters,
   getSearchKey,
   isValidSearchTerm,
   logSearchLinkClick,
@@ -701,8 +702,13 @@ export default class FullPageSearchController extends Controller {
     switch (this.search_type) {
       case SEARCH_TYPE_CATS_TAGS:
         const lookupTerm = stripSearchFilters(searchTerm);
+        const selectCategoryIds = categoryIdsFromSearchFilters(searchTerm);
         const categoryTagSearch = lookupTerm
-          ? searchCategoryTag(lookupTerm, this.siteSettings)
+          ? searchCategoryTag(
+              lookupTerm,
+              this.siteSettings,
+              selectCategoryIds ? { selectCategoryIds } : {}
+            )
           : [];
         Promise.resolve(categoryTagSearch)
           .then(async (results) => {
