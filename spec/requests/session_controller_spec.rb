@@ -256,6 +256,19 @@ RSpec.describe SessionController do
         expect(response.parsed_body["failed"]).to eq("FAILED")
       end
 
+      it "logs in a user with a passkey and no 2FA when default second_factor_method is submitted" do
+        Fabricate(:passkey_with_random_credential, user: user)
+
+        post "/session/email-login/#{email_token.token}.json",
+             params: {
+               second_factor_method: UserSecondFactor.methods[:totp],
+             }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["success"]).to eq("OK")
+        expect(session[:current_user_id]).to eq(user.id)
+      end
+
       it "fails when local logins via email is disabled" do
         SiteSetting.enable_local_logins_via_email = false
 
@@ -4141,6 +4154,21 @@ RSpec.describe SessionController do
           expect(response.parsed_body["success"]).to eq("OK")
         end
 
+        it "logs in a user with a passkey and no 2FA when default second_factor_method is submitted" do
+          Fabricate(:passkey_with_random_credential, user: user)
+
+          post "/session.json",
+               params: {
+                 login: user.username,
+                 password: "myawesomepassword",
+                 second_factor_method: UserSecondFactor.methods[:totp],
+               }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["error"]).not_to be_present
+          expect(session[:current_user_id]).to eq(user.id)
+        end
+
         context "when timezone param is provided" do
           let(:user) { Fabricate(:user, timezone: nil) }
 
@@ -6137,6 +6165,41 @@ RSpec.describe SessionController do
 
           expect(response.status).to eq(400)
           expect(response.parsed_body["error"]).to eq(I18n.t("webauthn.validation.not_found_error"))
+        end
+
+        it "satisfies 2fa for a passkey-only user when the passkey method is submitted" do
+          user_second_factor.destroy!
+          SiteSetting.allow_passkeys_for_2fa = true
+          simulate_localhost_passkey_challenge
+
+          post "/session/2fa/test-action", xhr: true
+          nonce = response.parsed_body["second_factor_challenge_nonce"]
+
+          post "/session/2fa.json",
+               params: {
+                 nonce: nonce,
+                 second_factor_method: UserSecondFactor.methods[:passkey],
+                 second_factor_token: valid_passkey_auth_data,
+               }
+
+          expect(response.status).to eq(200)
+          expect(response.parsed_body["ok"]).to eq(true)
+        end
+
+        it "rejects non-passkey methods for a passkey-only user" do
+          user_second_factor.destroy!
+          SiteSetting.allow_passkeys_for_2fa = true
+
+          post "/session/2fa/test-action", xhr: true
+          nonce = response.parsed_body["second_factor_challenge_nonce"]
+
+          [
+            UserSecondFactor.methods[:security_key],
+            UserSecondFactor.methods[:totp],
+          ].each do |method|
+            post "/session/2fa.json", params: { nonce: nonce, second_factor_method: method }
+            expect(response.status).to eq(403)
+          end
         end
       end
     end
