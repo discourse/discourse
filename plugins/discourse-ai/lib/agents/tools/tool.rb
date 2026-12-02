@@ -55,10 +55,8 @@ module DiscourseAi
             true
           end
 
-          # When true, the replayed tool (after approval) is given the
-          # approving moderator as context.user, so guardian checks and
-          # downstream audit logs (StaffActionLogger, UserHistory) credit
-          # the real approver instead of the bot account.
+          # unused: approval replay always sets the approver as context.user
+          # for guardian checks (ReviewableAiToolAction#perform_approve)
           def attribute_to_approver?
             false
           end

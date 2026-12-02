@@ -1166,6 +1166,7 @@ en:
         errors:
           not_found: "Post not found."
           not_allowed: "You are not allowed to edit this post."
+          title_not_allowed: "You are not allowed to change this topic's title."
           nothing_to_edit: "Either raw or title must be provided."
           no_reason: "An edit reason is required."
           revision_failed: "Failed to revise the post."
