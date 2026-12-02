@@ -65,7 +65,7 @@ export default class UpcomingEventsCalendar extends Component {
     return ["year", "listYear", "listNextYear"].includes(this.args.initialView);
   }
 
-  get agendaInitialDate() {
+  get calendarInitialDate() {
     return this.args.initialDate
       ? moment(this.args.initialDate).format("YYYY-MM-DD")
       : undefined;
@@ -95,13 +95,15 @@ export default class UpcomingEventsCalendar extends Component {
       buttons.listYear = {
         text: i18n("discourse_events.toolbar_button.year"),
         click: () => {
-          const date = this.#calendar.formatIso(this.#calendar.getDate(), true);
+          const date = moment(
+            this.#calendar.formatIso(this.#calendar.getDate(), true)
+          );
           this.router.replaceWith(
             this.router.currentRouteName,
             "year",
-            moment(date).year(),
-            1,
-            1
+            date.year(),
+            date.month() + 1,
+            date.date()
           );
         },
       };
@@ -287,7 +289,7 @@ export default class UpcomingEventsCalendar extends Component {
           @centerHeaderToolbar={{this.centerHeaderToolbar}}
           @customButtons={{this.customButtons}}
           @includeSubcategories={{@includeSubcategories}}
-          @initialDate={{this.agendaInitialDate}}
+          @initialDate={{this.calendarInitialDate}}
           @leftHeaderToolbar={{this.leftHeaderToolbar}}
           @mine={{@mine}}
           @onDatesChange={{this.onDatesChange}}
@@ -297,7 +299,7 @@ export default class UpcomingEventsCalendar extends Component {
         <FullCalendar
           @centerHeaderToolbar={{this.centerHeaderToolbar}}
           @customButtons={{this.customButtons}}
-          @initialDate={{@initialDate}}
+          @initialDate={{this.calendarInitialDate}}
           @initialView={{@initialView}}
           @leftHeaderToolbar={{this.leftHeaderToolbar}}
           @onDateClick={{if this.canCreateEvent this.onDateClick}}
