@@ -729,7 +729,7 @@ en:
         settings:
           content_localization_supported_locales:
             label: "Translate into"
-            description: "Content is translated into these languages. Your site's default language is always included."
+            description: "Content is translated into these languages. Your site's default language is always included. Content translation languages must also be allowed interface languages. The site default is always included."
           ai_translation_category_scope:
             label: "Categories"
             description: "Which categories to translate. Personal messages are set separately."
