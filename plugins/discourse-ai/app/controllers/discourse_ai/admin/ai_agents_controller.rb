@@ -304,9 +304,11 @@ module DiscourseAi
 
           # Only a conversation that already includes the named user and the agent's bot can be
           # continued, otherwise any participant's username would unlock an unrelated PM.
-          allowed_users = topic.topic_allowed_users
-          if !topic.private_message? || !allowed_users.exists?(user_id: user.id) ||
-               !allowed_users.exists?(user_id: agent.user_id)
+          if !DiscourseAi::AiBot::StreamReplyParticipation.bot_membership_id(
+               topic.id,
+               user_id: user.id,
+               bot_user_id: agent.user_id,
+             )
             return render_json_error(I18n.t("discourse_ai.errors.user_not_allowed"))
           end
         end
