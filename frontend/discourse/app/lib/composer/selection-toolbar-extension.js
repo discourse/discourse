@@ -18,8 +18,9 @@ class SelectionToolbarView {
   #showing = false;
   #generation = 0;
   #destroyed = false;
-  // one object for the menu's lifetime, as a menu is identified by its trigger
-  #trigger = { getBoundingClientRect: () => this.#selectionRect() };
+  // a menu is identified by its trigger, so each opening gets its own and
+  // keeps it while the selection changes
+  #trigger;
 
   #focusChanged = (event) => this.#checkFocus(event.target);
 
@@ -155,6 +156,7 @@ class SelectionToolbarView {
     this.#menuInstance = null;
 
     this.#showing = true;
+    this.#trigger = { getBoundingClientRect: () => this.#selectionRect() };
     const generation = ++this.#generation;
     this.#getContext()
       .menu.show(this.#trigger, {
