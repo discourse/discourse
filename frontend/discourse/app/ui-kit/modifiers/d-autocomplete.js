@@ -375,9 +375,16 @@ export default class DAutocompleteModifier extends Modifier {
   }
 
   async handleBackspace() {
+    if (isDestroying(this) || !this.targetElement) {
+      return;
+    }
+
     try {
       if (this.completeStart === null && this.options.key) {
         const position = await this.guessCompletePosition({ backSpace: true });
+        if (isDestroying(this) || !this.targetElement) {
+          return;
+        }
         if (position.completeStart !== null) {
           this.completeStart = position.completeStart;
           this.completeEnd = this.getCaretPosition() - 1;
@@ -412,6 +419,9 @@ export default class DAutocompleteModifier extends Modifier {
       this.pendingSpaceSearch = true;
       if (term.slice(-1) === " ") {
         await this.closeAutocomplete({ resetSearchState: false });
+        if (isDestroying(this) || !this.targetElement) {
+          return;
+        }
       }
     }
 
@@ -431,6 +441,9 @@ export default class DAutocompleteModifier extends Modifier {
         const resolvedResults = await results;
         this.updateResults(resolvedResults || []);
       } catch (e) {
+        if (isDestroying(this) || !this.targetElement) {
+          return;
+        }
         if (e.name !== "AbortError") {
           // eslint-disable-next-line no-console
           console.error("[autocomplete] performSearch: ", e);
@@ -482,6 +495,7 @@ export default class DAutocompleteModifier extends Modifier {
 
     this.pendingSpaceSearch = false;
     this.selectedIndex = this.autoSelectFirstSuggestion ? 0 : -1;
+    const onClose = this.options.onClose;
     try {
       // Create virtual element with appropriate positioning
       const virtualElement = this.options.fixedTextareaPosition
@@ -508,7 +522,7 @@ export default class DAutocompleteModifier extends Modifier {
         modalForMobile: false,
         onClose: () => {
           this.expanded = false;
-          this.options.onClose?.();
+          onClose?.();
         },
       };
 
@@ -525,6 +539,10 @@ export default class DAutocompleteModifier extends Modifier {
       }
 
       await this.menu.show(virtualElement, menuOptions);
+      if (isDestroying(this) || !this.targetElement) {
+        this.menu.close("d-autocomplete");
+        return;
+      }
       this.expanded = true;
     } catch (e) {
       // eslint-disable-next-line no-console
@@ -609,6 +627,10 @@ export default class DAutocompleteModifier extends Modifier {
         });
         return;
       }
+
+      if (isDestroying(this) || !this.targetElement) {
+        return;
+      }
     }
 
     if (!term) {
@@ -625,6 +647,9 @@ export default class DAutocompleteModifier extends Modifier {
     // Specifically this may happen due to uploads which inject a placeholder
     // which is later replaced with a different length string.
     const pos = await this.guessCompletePosition({ completeTerm: true });
+    if (isDestroying(this) || !this.targetElement) {
+      return;
+    }
     let completeEnd;
     let completeStart;
 
@@ -670,6 +695,9 @@ export default class DAutocompleteModifier extends Modifier {
       if (stopFound) {
         prev = this.getValue()[caretPos - 1];
         const shouldTrigger = await this.shouldTrigger({ backSpace });
+        if (isDestroying(this) || !this.targetElement) {
+          return { completeStart: null, completeEnd: null, term: undefined };
+        }
 
         // For emoji autocomplete (key === ':'), use a more permissive check that includes
         // common punctuation like comma, period, etc. that can appear before emoji

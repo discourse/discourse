@@ -78,8 +78,8 @@ export default class ChatComposer extends Component {
   @tracked inProgressUploadsCount = 0;
 
   #autocompletes = [];
-  #textareaInteractor = null;
   #registeredScroller = null;
+  #textareaInteractor = null;
 
   get shouldRenderMessageDetails() {
     return (

@@ -15,8 +15,8 @@ export default class TextareaInteractor extends EmberObject {
 
   textManipulation;
   #blurTimer = null;
-  #focusTimer = null;
   #caretTimer = null;
+  #focusTimers = new Set();
   #heightTimer = null;
 
   constructor(owner, textarea) {
@@ -47,11 +47,11 @@ export default class TextareaInteractor extends EmberObject {
 
   teardown() {
     cancel(this.#blurTimer);
-    cancel(this.#focusTimer);
     cancel(this.#caretTimer);
+    this.#focusTimers.forEach((timer) => cancel(timer));
+    this.#focusTimers.clear();
     cancel(this.#heightTimer);
     this.#blurTimer = null;
-    this.#focusTimer = null;
     this.#caretTimer = null;
     this.#heightTimer = null;
 
@@ -76,8 +76,8 @@ export default class TextareaInteractor extends EmberObject {
 
   @bind
   focus(opts = { ensureAtEnd: false, refreshHeight: true, addText: null }) {
-    this.#focusTimer = next(() => {
-      this.#focusTimer = null;
+    const timer = next(() => {
+      this.#focusTimers.delete(timer);
       if (isDestroying(this) || !this.textarea) {
         return;
       }
@@ -103,6 +103,7 @@ export default class TextareaInteractor extends EmberObject {
 
       this.textManipulation.blurAndFocus();
     });
+    this.#focusTimers.add(timer);
   }
 
   @bind

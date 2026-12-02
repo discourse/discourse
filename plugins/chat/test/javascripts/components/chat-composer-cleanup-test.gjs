@@ -12,6 +12,19 @@ import ChatChannel from "discourse/plugins/chat/discourse/components/chat-channe
 import ChatThread from "discourse/plugins/chat/discourse/components/chat-thread";
 import ChatFabricators from "discourse/plugins/chat/discourse/lib/fabricators";
 
+function deferredRequest() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  const abortSpy = sinon.spy();
+  promise.abort = abortSpy;
+
+  return { promise, resolve, reject, abortSpy };
+}
+
 module("Component | ChatComposer | cleanup on unmount", function (hooks) {
   setupRenderingTest(hooks);
 
@@ -146,7 +159,11 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
     const firstPasteHandler = firstInteractor.textManipulation.paste;
     const removeTextareaSpy = sinon.spy(firstTextarea, "removeEventListener");
 
-    assert.strictEqual(composerService.scroller, scrollerA);
+    assert.strictEqual(
+      composerService.scroller,
+      scrollerA,
+      "sets service scroller on mount"
+    );
 
     showA.value = false;
     await settled();
@@ -155,7 +172,11 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
       isDestroyed(firstInteractor),
       "destroys textarea interactor on unmount"
     );
-    assert.strictEqual(firstInteractor.textarea, null);
+    assert.strictEqual(
+      firstInteractor.textarea,
+      null,
+      "clears textarea reference on interactor teardown"
+    );
     assert.true(
       removeTextareaSpy.calledWith("paste", firstPasteHandler),
       "removes paste listener from textarea"
@@ -174,13 +195,25 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
     showA.value = true;
     await settled();
     const secondInteractor = composerService.textarea;
-    assert.strictEqual(composerService.scroller, scrollerA);
+    assert.strictEqual(
+      composerService.scroller,
+      scrollerA,
+      "registers first scroller on remount"
+    );
 
     showB.value = true;
     await settled();
     const thirdInteractor = composerService.textarea;
-    assert.notStrictEqual(thirdInteractor, secondInteractor);
-    assert.strictEqual(composerService.scroller, scrollerB);
+    assert.notStrictEqual(
+      thirdInteractor,
+      secondInteractor,
+      "creates a new interactor for the newer composer"
+    );
+    assert.strictEqual(
+      composerService.scroller,
+      scrollerB,
+      "updates service scroller to the newer composer"
+    );
 
     showA.value = false;
     await settled();
@@ -289,5 +322,129 @@ module("Component | ChatComposer | cleanup on unmount", function (hooks) {
       null,
       "clears thread composer scroller when ChatThread unmounts"
     );
+  });
+
+  test("aborts in-flight channel load and ignores late response on unmount", async function (assert) {
+    this.channel.currentUserMembership = {
+      following: true,
+      lastReadMessageId: 42,
+    };
+    const deferred = deferredRequest();
+    const chatApi = this.owner.lookup("service:chat-api");
+    sinon.stub(chatApi, "channelMessages").returns(deferred.promise);
+
+    await render(
+      <template><ChatChannel @channel={{this.channel}} /></template>
+    );
+    await clearRender();
+
+    assert.true(
+      deferred.abortSpy.calledOnce,
+      "aborts in-flight channel messages request on unmount"
+    );
+
+    deferred.resolve({
+      messages: [this.messagePayload],
+      meta: {
+        can_load_more_future: false,
+        can_load_more_past: false,
+      },
+    });
+    await settled();
+
+    assert.strictEqual(
+      this.channel.messagesManager.messages.length,
+      0,
+      "does not repopulate channel messagesManager after unmount"
+    );
+  });
+
+  test("aborts in-flight thread load and ignores late response on unmount", async function (assert) {
+    this.thread = this.fabricators.thread({
+      id: 1,
+      channel: this.channel,
+    });
+    const deferred = deferredRequest();
+    const chatApi = this.owner.lookup("service:chat-api");
+    sinon.stub(chatApi, "channelThreadMessages").returns(deferred.promise);
+
+    await render(<template><ChatThread @thread={{this.thread}} /></template>);
+    await clearRender();
+
+    assert.true(
+      deferred.abortSpy.calledOnce,
+      "aborts in-flight thread messages request on unmount"
+    );
+
+    deferred.resolve({
+      messages: [this.messagePayload],
+      meta: {
+        can_load_more_future: false,
+        can_load_more_past: false,
+      },
+    });
+    await settled();
+
+    assert.strictEqual(
+      this.thread.messagesManager.messages.length,
+      0,
+      "does not repopulate thread messagesManager after unmount"
+    );
+  });
+
+  test("ignores stale channel load when an overlapping mount takes ownership", async function (assert) {
+    const firstDeferred = deferredRequest();
+    const chatApi = this.owner.lookup("service:chat-api");
+    const channelMessagesStub = sinon.stub(chatApi, "channelMessages");
+    channelMessagesStub.onFirstCall().returns(firstDeferred.promise);
+    channelMessagesStub.onSecondCall().resolves({
+      messages: [
+        {
+          ...this.messagePayload,
+          id: 99,
+          message: "Newer",
+        },
+      ],
+      meta: {
+        can_load_more_future: false,
+        can_load_more_past: false,
+      },
+    });
+
+    const showA = tracked(true);
+    const showB = tracked(false);
+
+    await render(
+      <template>
+        {{#if showA.value}}
+          <ChatChannel @channel={{this.channel}} />
+        {{/if}}
+        {{#if showB.value}}
+          <ChatChannel @channel={{this.channel}} />
+        {{/if}}
+      </template>
+    );
+
+    showB.value = true;
+    await settled();
+
+    firstDeferred.resolve({
+      messages: [this.messagePayload],
+      meta: {
+        can_load_more_future: false,
+        can_load_more_past: false,
+      },
+    });
+    await settled();
+
+    assert.deepEqual(
+      this.channel.messagesManager.messages.map((m) => m.id),
+      [99],
+      "preserves newer channel mount messages when stale request resolves"
+    );
+
+    showA.value = false;
+    showB.value = false;
+    await settled();
   });
 });

@@ -23,6 +23,8 @@ export default class ChatMessagesLoader {
   #newestFetchedMessageId = null;
 
   #newestLiveMessageId = null;
+  #activeRequest = null;
+  #requestId = 0;
 
   constructor(owner, model) {
     setOwner(this, owner);
@@ -83,24 +85,37 @@ export default class ChatMessagesLoader {
       return;
     }
 
+    const requestId = ++this.#requestId;
     let result;
     try {
       this.loading = true;
-      result = await this.#fetchPage(direction);
+      result = await this.#fetchPage(direction, requestId);
+      if (this.#isStaleRequest(requestId) || !result) {
+        return;
+      }
 
       if (direction === FUTURE) {
-        result = await this.#catchUpWithLiveMessages(result);
+        result = await this.#catchUpWithLiveMessages(result, requestId);
+        if (this.#isStaleRequest(requestId)) {
+          return;
+        }
       }
     } catch (error) {
+      if (this.#isStaleRequest(requestId)) {
+        return;
+      }
       popupAjaxError(error);
     } finally {
-      this.loading = false;
+      if (!this.#isStaleRequest(requestId)) {
+        this.loading = false;
+      }
     }
 
     return result;
   }
 
   async load(args = {}) {
+    const requestId = ++this.#requestId;
     this.canLoadMorePast = true;
     this.canLoadMoreFuture = true;
     this.fetchedOnce = false;
@@ -114,19 +129,38 @@ export default class ChatMessagesLoader {
 
     let result;
     try {
-      result = await this.#apiFunction(args);
+      result = await this.#performRequest(args);
+      if (this.#isStaleRequest(requestId)) {
+        return;
+      }
       this.canLoadMoreFuture = result.meta.can_load_more_future;
       this.canLoadMorePast = result.meta.can_load_more_past;
       this.#extendFetchedWindow(result.messages);
       this.fetchedOnce = true;
-      result = await this.#catchUpWithLiveMessages(result);
+      result = await this.#catchUpWithLiveMessages(result, requestId);
+      if (this.#isStaleRequest(requestId)) {
+        return;
+      }
     } catch (error) {
+      if (this.#isStaleRequest(requestId)) {
+        return;
+      }
       popupAjaxError(error);
     } finally {
-      this.loading = false;
+      if (!this.#isStaleRequest(requestId)) {
+        this.loading = false;
+      }
     }
 
     return result;
+  }
+
+  cancel() {
+    this.#requestId += 1;
+    const request = this.#activeRequest;
+    this.#activeRequest = null;
+    this.loading = false;
+    request?.abort?.();
   }
 
   #apiFunction(args = {}) {
@@ -147,8 +181,8 @@ export default class ChatMessagesLoader {
       .reduce((a, k) => ({ ...a, [k]: args[k] }), {});
   }
 
-  async #fetchPage(direction) {
-    const result = await this.#apiFunction(
+  async #fetchPage(direction, requestId) {
+    const result = await this.#performRequest(
       this.#cleanArgs({
         direction,
         page_size: DEFAULT_MESSAGE_PAGE_SIZE,
@@ -158,6 +192,10 @@ export default class ChatMessagesLoader {
             : this.#newestFetchedMessageId,
       })
     );
+
+    if (this.#isStaleRequest(requestId)) {
+      return;
+    }
 
     // A page only tells us about its own direction; the server leaves the
     // other flag null.
@@ -174,7 +212,7 @@ export default class ChatMessagesLoader {
   // A message can be posted after the server built the last page but reach us
   // before it, while it is held back as pending. One more page picks it up; only
   // one, since a message deleted meanwhile will never arrive.
-  async #catchUpWithLiveMessages(result) {
+  async #catchUpWithLiveMessages(result, requestId) {
     if (
       this.canLoadMoreFuture ||
       !(this.#newestLiveMessageId > (this.#newestFetchedMessageId ?? 0))
@@ -184,11 +222,18 @@ export default class ChatMessagesLoader {
 
     let next;
     try {
-      next = await this.#fetchPage(FUTURE);
+      next = await this.#fetchPage(FUTURE, requestId);
     } catch (error) {
+      if (this.#isStaleRequest(requestId)) {
+        return;
+      }
       // keep it reachable once the connection recovers
       this.canLoadMoreFuture = true;
       throw error;
+    }
+
+    if (this.#isStaleRequest(requestId) || !next) {
+      return;
     }
 
     this.#newestLiveMessageId = null;
@@ -208,6 +253,23 @@ export default class ChatMessagesLoader {
 
     if (direction !== PAST) {
       this.#newestFetchedMessageId = messages.at(-1).id;
+    }
+  }
+
+  #isStaleRequest(requestId) {
+    return this.#requestId !== requestId;
+  }
+
+  async #performRequest(args) {
+    const request = this.#apiFunction(args);
+    this.#activeRequest = request;
+
+    try {
+      return await request;
+    } finally {
+      if (this.#activeRequest === request) {
+        this.#activeRequest = null;
+      }
     }
   }
 }
