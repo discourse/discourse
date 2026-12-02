@@ -1509,12 +1509,16 @@ call site names it; the access control names each row's picker after its grantee
 #### Locale recipe
 
 **`DSelectLocale`** (kind `select-locale`) picks one or several of the site's locales, held by
-code such as `pt_BR`. It lists `available_locales`, already named in the interface language, or
-the `@locales` a call site passes to offer fewer (only the allowed interface languages, for
-example). `@value` and `@onChange` use the codes, an array when `@multiple`. `@noneOption` adds a
-first row that holds `null`, labelled with `texts.noneLabel`. It is a typeahead, because the list
-is long. A locale picker is named "Language", or "Languages" when it holds several, unless the
-call site names it.
+code such as `pt_BR`. It lists `available_locales`, or the `@locales` a call site passes to offer
+fewer (only the allowed interface languages, for example). Each locale is named in the interface
+language (`localized_name`, "Portuguese (Brazil)"), and a row adds the language's own name below
+it (`native_name`, "Português (BR)") when the two differ. Only that own name carries the
+locale's language tag (`lang="pt-BR"`), so a screen reader that follows `lang` reads each name in
+its own language. The held value and the chips show the interface-language name. A search matches
+either name, ignoring accents. `@value` and `@onChange` use the codes, an array when
+`@multiple`. `@noneOption` adds a first row that holds `null`, labelled with `texts.noneLabel`. It
+is a typeahead, because the list is long. A locale picker is named "Language", or "Languages" when
+it holds several, unless the call site names it.
 
 #### Badge recipe
 

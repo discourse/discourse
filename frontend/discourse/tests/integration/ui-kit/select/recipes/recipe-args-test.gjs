@@ -147,8 +147,18 @@ module(
     hooks.beforeEach(function () {
       resetTagSourceCache();
       this.siteSettings.available_locales = [
-        { value: "en", name: "English" },
-        { value: "fr", name: "Français (French)" },
+        {
+          value: "en",
+          name: "English",
+          native_name: "English",
+          localized_name: "English",
+        },
+        {
+          value: "fr",
+          name: "French (Français)",
+          native_name: "Français",
+          localized_name: "French",
+        },
       ];
       this.owner.lookup("service:site").groups = [
         { id: 3, name: "staff", automatic: true },

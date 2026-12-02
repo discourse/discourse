@@ -56,7 +56,12 @@ export function createSiteSettingsFromPreloaded(
         localized_name && localized_name !== native_name
           ? `${localized_name} (${native_name})`
           : native_name;
-      return { value, name: displayName };
+      return {
+        value,
+        name: displayName,
+        native_name,
+        localized_name: localized_name || native_name,
+      };
     });
 
     settings.available_locales = localizedLocales;

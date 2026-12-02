@@ -652,10 +652,30 @@ acceptance(
         default_locale: "en",
         content_localization_enabled: true,
         available_locales: [
-          { name: "English", value: "en" },
-          { name: "French", value: "fr" },
-          { name: "German", value: "de" },
-          { name: "日本語", value: "ja" },
+          {
+            name: "English",
+            value: "en",
+            native_name: "English",
+            localized_name: "English",
+          },
+          {
+            name: "French (Français)",
+            value: "fr",
+            native_name: "Français",
+            localized_name: "French",
+          },
+          {
+            name: "German (Deutsch)",
+            value: "de",
+            native_name: "Deutsch",
+            localized_name: "German",
+          },
+          {
+            name: "Japanese (日本語)",
+            value: "ja",
+            native_name: "日本語",
+            localized_name: "Japanese",
+          },
         ],
       });
       await visit("/u/eviltrout/preferences/interface");
