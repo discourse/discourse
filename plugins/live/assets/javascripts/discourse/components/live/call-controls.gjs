@@ -103,6 +103,13 @@ export default class LiveCallControls extends Component {
     );
   }
 
+  get cameraShortcutEnabled() {
+    return (
+      this.liveWebrtc.canToggleCamera &&
+      Number(this.liveWebrtc.activeRoomId) === Number(this.room?.id)
+    );
+  }
+
   get screenShareDisabled() {
     return (
       !this.screenShareActive &&
@@ -660,7 +667,10 @@ export default class LiveCallControls extends Component {
     throws NotAllowedError. }}
     {{#if this.videoAllowed}}
       <div class="live-call-controls__combo">
-        <DShortcut @keys={{unless this.cameraDisabled "mod+e"}} as |shortcut|>
+        <DShortcut
+          @keys={{if this.cameraShortcutEnabled "mod+e"}}
+          as |shortcut|
+        >
           <button
             aria-keyshortcuts={{shortcut.aria}}
             aria-label={{this.cameraTitle}}

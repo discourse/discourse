@@ -43,6 +43,7 @@ class LiveWebrtcStub extends Service {
   @tracked activeRoomId = 1;
   @tracked audioEnabled = true;
   @tracked callWidgetHidden = false;
+  @tracked cameraPermissionGranted = true;
   @tracked deafened = false;
   @tracked localVideoKind = null;
   @tracked pttEnabled = false;
@@ -54,6 +55,15 @@ class LiveWebrtcStub extends Service {
 
   get activeRoom() {
     return this.liveRooms.roomById(this.activeRoomId);
+  }
+
+  get canToggleCamera() {
+    return (
+      !!this.activeRoomId &&
+      (this.localVideoKind === "camera" ||
+        (this.cameraPermissionGranted &&
+          this.canPublishCamera(this.activeRoomId)))
+    );
   }
 
   videoAllowedIn() {
@@ -610,6 +620,43 @@ module("Integration | Component | live/call-widget", function (hooks) {
         "includes the camera shortcut in the title when active"
       );
 
+    this.liveWebrtc.localVideoKind = null;
+    this.liveWebrtc.cameraPermissionGranted = false;
+    await settled();
+
+    assert
+      .dom(cameraButtonSelector())
+      .doesNotHaveAttribute(
+        "disabled",
+        "keeps the camera button clickable so first-time users can grant permission"
+      )
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts without browser camera permission"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.video.camera_on"),
+        "drops the shortcut hint from the title without browser camera permission"
+      );
+
+    this.liveWebrtc.localVideoKind = "camera";
+    await settled();
+
+    assert
+      .dom(cameraButtonSelector())
+      .hasAttribute(
+        "aria-keyshortcuts",
+        shortcut.aria,
+        "keeps aria-keyshortcuts when camera is active even without browser permission"
+      )
+      .hasAttribute(
+        "title",
+        `${i18n("live.video.camera_off")} (${shortcut.label})`,
+        "keeps the shortcut hint when camera is active"
+      );
+
+    this.liveWebrtc.cameraPermissionGranted = true;
     this.liveWebrtc.localVideoKind = null;
     this.liveWebrtc.canPublishCamera = () => false;
 

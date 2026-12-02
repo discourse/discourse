@@ -225,6 +225,7 @@ export default class LiveWebrtcService extends Service {
   @tracked cameraQuality = preferredCameraQuality();
   @tracked screenQuality = preferredScreenQuality();
   @tracked screenContent = preferredScreenContent();
+  @tracked cameraPermissionGranted = false;
 
   #connectingRoomIds = new Set();
   #activeRoomIds = new Set();
@@ -255,6 +256,10 @@ export default class LiveWebrtcService extends Service {
   #boundVideoTrackIds = new WeakMap();
   #cameraRestorePromise = null;
   #queuedCameraRestoreRoomId = null;
+  #cameraPermissionStatus = null;
+  #cameraPermissionChangeHandler = null;
+  #cameraPermissionSyncPromise = null;
+  #cameraPermissionEpoch = 0;
 
   #signaling;
   #peerManager;
@@ -487,6 +492,10 @@ export default class LiveWebrtcService extends Service {
           this.#restorePreferredCamera(this.watchingRoomId);
         }
       },
+      onCameraPermissionChange: (granted) => {
+        this.#cameraPermissionEpoch++;
+        this.cameraPermissionGranted = granted;
+      },
       showError: (messageKey) =>
         this.toasts.error({
           duration: 5000,
@@ -644,6 +653,7 @@ export default class LiveWebrtcService extends Service {
     this.watchingRoomId = null;
     this.#cameraRestorePromise = null;
     this.#queuedCameraRestoreRoomId = null;
+    this.#detachCameraPermissionStatus();
     this.#localVideo.destroy();
     this.#localAudio.stop();
     this.#transcription.destroy();
@@ -808,7 +818,8 @@ export default class LiveWebrtcService extends Service {
     return (
       this.hasActiveRoom &&
       (this.localVideoKind === "camera" ||
-        this.canPublishCamera(this.activeRoomId))
+        (this.cameraPermissionGranted &&
+          this.canPublishCamera(this.activeRoomId)))
     );
   }
 
@@ -1231,6 +1242,7 @@ export default class LiveWebrtcService extends Service {
     // caused audio to fail on first join).
     this.#activeRoomIds.add(room.id);
     this.#setActiveRoomId(room.id);
+    this.#syncCameraPermission();
 
     if (!this.#isMeshRoom(room.id)) {
       const connected = await this.#livekit.connect(
@@ -2772,5 +2784,84 @@ export default class LiveWebrtcService extends Service {
   #handlePttRelease() {
     this.pttActive = false;
     this.#setMicEnabled(false);
+  }
+
+  #syncCameraPermission() {
+    if (this.#cameraPermissionStatus) {
+      this.cameraPermissionGranted =
+        this.#cameraPermissionStatus.state === "granted";
+      return Promise.resolve(this.cameraPermissionGranted);
+    }
+
+    if (this.#cameraPermissionSyncPromise) {
+      return this.#cameraPermissionSyncPromise;
+    }
+
+    const sync = this.#queryCameraPermission().finally(() => {
+      if (this.#cameraPermissionSyncPromise === sync) {
+        this.#cameraPermissionSyncPromise = null;
+      }
+    });
+    this.#cameraPermissionSyncPromise = sync;
+    return sync;
+  }
+
+  async #queryCameraPermission() {
+    const epoch = ++this.#cameraPermissionEpoch;
+
+    if (navigator.permissions?.query) {
+      try {
+        const status = await navigator.permissions.query({ name: "camera" });
+        if (this.isDestroying) {
+          return false;
+        }
+        this.#attachCameraPermissionStatus(status);
+        return this.cameraPermissionGranted;
+      } catch {
+        // Fall back to device labels where Permissions.query rejects "camera".
+      }
+    }
+
+    if (!navigator.mediaDevices?.enumerateDevices) {
+      return this.cameraPermissionGranted;
+    }
+
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      if (this.isDestroying || epoch !== this.#cameraPermissionEpoch) {
+        return this.cameraPermissionGranted;
+      }
+      this.cameraPermissionGranted = devices.some(
+        (device) => device.kind === "videoinput" && !!device.label
+      );
+    } catch {
+      // ignore enumeration errors
+    }
+
+    return this.cameraPermissionGranted;
+  }
+
+  #attachCameraPermissionStatus(status) {
+    this.#detachCameraPermissionStatus();
+    this.#cameraPermissionStatus = status;
+    this.cameraPermissionGranted = status.state === "granted";
+    this.#cameraPermissionChangeHandler = () => {
+      if (this.isDestroying) {
+        return;
+      }
+      this.cameraPermissionGranted = status.state === "granted";
+    };
+    status.addEventListener?.("change", this.#cameraPermissionChangeHandler);
+  }
+
+  #detachCameraPermissionStatus() {
+    if (this.#cameraPermissionStatus && this.#cameraPermissionChangeHandler) {
+      this.#cameraPermissionStatus.removeEventListener?.(
+        "change",
+        this.#cameraPermissionChangeHandler
+      );
+    }
+    this.#cameraPermissionStatus = null;
+    this.#cameraPermissionChangeHandler = null;
   }
 }

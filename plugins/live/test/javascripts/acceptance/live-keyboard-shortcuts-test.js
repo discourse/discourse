@@ -287,6 +287,37 @@ acceptance("Live | Keyboard shortcuts", function (needs) {
       "does not toggle camera outside a call"
     );
   });
+
+  test("passes camera shortcut through when browser camera permission is not granted, unless camera is already active", async function (assert) {
+    await visit("/");
+
+    const liveWebrtc = getOwner(this).lookup("service:live-webrtc");
+    liveWebrtc.activeRoomId = 1;
+    liveWebrtc.cameraPermissionGranted = false;
+    const toggleCameraStub = sinon.stub(liveWebrtc, "toggleCamera");
+
+    const withoutPermissionPrevented = await dispatchShortcut("E");
+    assert.false(
+      withoutPermissionPrevented,
+      "leaves browser shortcut intact when camera permission is not granted"
+    );
+    assert.true(
+      toggleCameraStub.notCalled,
+      "does not toggle camera without browser camera permission"
+    );
+
+    sinon.stub(liveWebrtc, "localVideoKind").get(() => "camera");
+
+    const activeCameraPrevented = await dispatchShortcut("E");
+    assert.true(
+      activeCameraPrevented,
+      "intercepts shortcut when camera is already active"
+    );
+    assert.true(
+      toggleCameraStub.calledOnce,
+      "still allows turning off an active camera via shortcut"
+    );
+  });
 });
 
 acceptance("Live | Keyboard shortcuts | With chat", function (needs) {
