@@ -1,17 +1,25 @@
+import { tracked } from "@glimmer/tracking";
 import Service from "@ember/service";
-import { click, render } from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DMenus from "discourse/float-kit/components/d-menus";
+import { formatShortcut } from "discourse/lib/shortcut-format";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 import LiveParticipantSidebarContextMenu from "discourse/plugins/live/discourse/components/live-participant-sidebar-context-menu";
 import LiveVoiceSettingsModal from "discourse/plugins/live/discourse/components/modal/live-voice-settings";
 
 class LiveWebrtcStub extends Service {
+  @tracked audioEnabled = true;
+  @tracked pttEnabled = false;
+
+  pttKey = "Space";
+
   allowedVoiceQualityTiers() {
     return [];
   }
@@ -222,6 +230,49 @@ module(
         .dom(".live-participant-sidebar-context-menu__spotlight-btn")
         .hasText("Remove from spotlight", "offers to remove the spotlight")
         .hasAttribute("aria-pressed", "true", "exposes the active state");
+    });
+
+    test("announces the mute shortcut on the current user's mic menu item", async function (assert) {
+      const shortcut = formatShortcut("mod+d");
+      const micButton = ".live-participant-sidebar-context-menu__mic-btn";
+      this.menuData.isCurrentUser = true;
+
+      await render(
+        <template>
+          <LiveParticipantSidebarContextMenu
+            @close={{this.closeMenu}}
+            @data={{this.menuData}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(micButton)
+        .hasAttribute(
+          "aria-keyshortcuts",
+          shortcut.aria,
+          "sets aria-keyshortcuts on the mic menu item"
+        )
+        .hasAttribute(
+          "title",
+          `${i18n("live.room.mic_on")} (${shortcut.label})`,
+          "includes the mute shortcut in the mic menu item title"
+        );
+
+      this.owner.lookup("service:live-webrtc").pttEnabled = true;
+      await settled();
+
+      assert
+        .dom(micButton)
+        .doesNotHaveAttribute(
+          "aria-keyshortcuts",
+          "omits aria-keyshortcuts when Push to Talk is enabled"
+        )
+        .hasAttribute(
+          "title",
+          i18n("live.ptt.controlled_by_ptt"),
+          "shows the PTT title when Push to Talk is enabled"
+        );
     });
   }
 );

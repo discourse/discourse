@@ -4718,4 +4718,54 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       "does not rebind video element when an audio track is added"
     );
   });
+
+  test("canToggleMute reflects active room, PTT state, and stage role", async function (assert) {
+    assert.false(
+      this.subject.canToggleMute,
+      "is false when not connected to a room"
+    );
+
+    this.room.room_type = "open";
+    this.room.membership = { role_name: "participant" };
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+      assert.true(
+        this.subject.canToggleMute,
+        "is true in an open room with Push to Talk disabled"
+      );
+
+      this.subject.enablePtt();
+      assert.false(
+        this.subject.canToggleMute,
+        "is false while Push to Talk is enabled"
+      );
+
+      this.subject.disablePtt();
+      assert.true(
+        this.subject.canToggleMute,
+        "is true again after Push to Talk is disabled"
+      );
+
+      this.subject.leave(this.room, { keepLocalStream: true });
+
+      this.room.room_type = "stage";
+      this.room.membership = { role_name: "listener" };
+      this.room.active_participants = [
+        { id: this.currentUser.id, role: "listener" },
+      ];
+
+      await this.subject.join(this.room);
+      assert.false(
+        this.subject.canToggleMute,
+        "is false for a listener in a stage room"
+      );
+    } finally {
+      this.subject.disablePtt();
+      localStorage.removeItem("voice_ptt_enabled");
+    }
+  });
 });

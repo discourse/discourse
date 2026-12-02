@@ -24,6 +24,7 @@ const METRICS = ["concepts", "topics"];
 const SCOPE_MIN_TREES = 12;
 const NEIGHBORS_LIMIT = 5;
 const COMPACT_ROWS = 2;
+const ROOMY_ROWS = 3;
 
 const round = (value) => Math.round(value * 100) / 100;
 
@@ -156,6 +157,7 @@ export default class DepthMap extends Component {
         isSelected: node === selectedNode,
         isDimmed: Boolean(highlighted) && !highlighted.has(node),
         isCompact: rows < COMPACT_ROWS,
+        isRoomy: rows >= ROOMY_ROWS,
         style: trustHTML(
           `--ai-concepts-depth-map-cell-top: ${round(top)}; --ai-concepts-depth-map-cell-rows: ${round(rows)}`
         ),
@@ -312,6 +314,7 @@ export default class DepthMap extends Component {
                             "ai-concepts-depth-map__cell"
                             (if cell.node.isInversion "--inversion")
                             (if cell.isCompact "--compact")
+                            (if cell.isRoomy "--roomy")
                             (if cell.isDimmed "--dimmed")
                           }}
                           data-concept-id={{cell.node.id}}
@@ -321,17 +324,19 @@ export default class DepthMap extends Component {
                           {{on "click" (fn this.select cell.node)}}
                           {{revealWhenSelected cell.isSelected}}
                         >
-                          <span class="ai-concepts-depth-map__cell-name">
-                            {{#if cell.node.isInversion}}
-                              {{dIcon "triangle-exclamation"}}
-                            {{/if}}
-                            {{cell.node.name}}
-                          </span>
-                          <span class="ai-concepts-depth-map__cell-meta">
-                            {{i18n
-                              "discourse_ai.concepts.hierarchy.topics_count"
-                              count=cell.node.totalTopics
-                            }}
+                          <span class="ai-concepts-depth-map__cell-label">
+                            <span class="ai-concepts-depth-map__cell-name">
+                              {{#if cell.node.isInversion}}
+                                {{dIcon "triangle-exclamation"}}
+                              {{/if}}
+                              {{cell.node.name}}
+                            </span>
+                            <span class="ai-concepts-depth-map__cell-meta">
+                              {{i18n
+                                "discourse_ai.concepts.hierarchy.topics_count"
+                                count=cell.node.totalTopics
+                              }}
+                            </span>
                           </span>
                         </button>
                       {{/each}}

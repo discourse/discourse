@@ -796,6 +796,14 @@ export default class LiveWebrtcService extends Service {
       : null;
   }
 
+  get canToggleMute() {
+    return (
+      this.hasActiveRoom &&
+      !this.pttEnabled &&
+      this.#canPublishMediaIn(this.activeRoomId)
+    );
+  }
+
   // --- Video & screen sharing ---
 
   get screenShareSupported() {
