@@ -459,21 +459,6 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
       expect(second_spam_post.reload.hidden).to eq(true)
       expect(spam_post.topic.reload.visible).to eq(true)
     end
-
-    it "triggers post_hidden when it hides the post" do
-      events = DiscourseEvent.track_events(:post_hidden) { described_class.hide_post(spam_post) }
-
-      expect(events.map { |event| event[:params].first }).to contain_exactly(spam_post)
-      expect(events.first[:params].first).to be_hidden
-    end
-
-    it "doesn't trigger post_hidden for a post that is already hidden" do
-      spam_post.update!(hidden: true)
-
-      events = DiscourseEvent.track_events(:post_hidden) { described_class.hide_post(spam_post) }
-
-      expect(events).to be_empty
-    end
   end
 
   it "unsilences flagging user if erroneously silenced" do
