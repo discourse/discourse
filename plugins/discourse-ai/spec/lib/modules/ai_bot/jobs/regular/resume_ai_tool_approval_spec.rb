@@ -43,6 +43,7 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       payload: {
         agent_name: ai_agent.name,
         llm_model_id: llm_model.id,
+        visibility_user_id: requester.id,
       },
     )
   end
@@ -216,6 +217,22 @@ RSpec.describe Jobs::ResumeAiToolApproval do
       expect(reviewable.reload.payload["continuation_started_at"]).to be_nil
     end
 
+    it "skips continuation for approvals without a recorded visibility user" do
+      approval_post.custom_fields[
+        DiscourseAi::AiBot::POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD
+      ] = admin.id
+      approval_post.save_custom_fields
+      reviewable.update!(payload: reviewable.payload.except("visibility_user_id"))
+      reviewable.perform(admin, :reject, post_id: approval_post.id)
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(["Noted."]) do
+        expect { job.execute(reviewable_id: reviewable.id) }.not_to change {
+          approval_post.reload.raw
+        }
+      end
+      expect(reviewable.reload.payload["continuation_started_at"]).to be_nil
+    end
+
     context "with a hidden post in the topic" do
       fab!(:hidden_post) do
         Fabricate(:post, topic: topic, user: admin, raw: "HIDDEN-CANARY is the door code")
@@ -249,7 +266,6 @@ RSpec.describe Jobs::ResumeAiToolApproval do
           DiscourseAi::AiBot::POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD
         ] = admin.id
         approval_post.save_custom_fields
-        reviewable.update!(payload: reviewable.payload.merge("visibility_user_id" => requester.id))
         reviewable.perform(admin, :reject, post_id: approval_post.id)
         expect(admin.guardian.can_see?(hidden_post)).to eq(true)
 

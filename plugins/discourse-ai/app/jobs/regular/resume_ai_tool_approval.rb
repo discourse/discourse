@@ -39,7 +39,7 @@ module Jobs
         user = User.find_by(id: authorization_user_id)
         return if !user || user.bot? || !user.guardian.can_see?(post)
 
-        visibility_user = resolve_visibility_user(reviewable, post, fallback: user)
+        visibility_user = resolve_visibility_user(reviewable, post)
         return if !visibility_user
       end
 
@@ -109,12 +109,9 @@ module Jobs
 
     private
 
-    # The user whose visibility built the original prompt can differ from the authorization user.
-    def resolve_visibility_user(reviewable, post, fallback:)
-      visibility_user_id = reviewable.payload["visibility_user_id"]
-      return fallback if visibility_user_id.blank?
-
-      user = User.find_by(id: visibility_user_id)
+    # The authorization user is not a safe stand-in: a retry can pair it with a less privileged requester.
+    def resolve_visibility_user(reviewable, post)
+      user = User.find_by(id: reviewable.payload["visibility_user_id"])
       return if !user || user.bot? || !user.guardian.can_see?(post)
       user
     end
