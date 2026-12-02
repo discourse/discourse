@@ -60,8 +60,7 @@ after_initialize do
     :post,
     :user_cakedate,
     include_condition: -> do
-      scope.user.present? && object.user&.created_at.present? &&
-        (object.user.user_option&.hide_profile != true || scope.user.id == object.user_id)
+      scope.user.present? && object.user&.created_at.present? && scope.can_see_profile?(object.user)
     end,
   ) do
     timezone = scope.user.user_option&.timezone.presence || "UTC"
@@ -73,8 +72,7 @@ after_initialize do
     :user_birthdate,
     include_condition: -> do
       SiteSetting.cakeday_birthday_enabled && scope.user.present? &&
-        object.user&.date_of_birth.present? &&
-        (object.user.user_option&.hide_profile != true || scope.user.id == object.user_id)
+        object.user&.date_of_birth.present? && scope.can_see_profile?(object.user)
     end,
   ) { object.user.date_of_birth }
 end
