@@ -44,13 +44,12 @@ function emojiCodes(
   const denied = site.denied_emojis || [];
 
   if (term === "") {
-    const favorites = emojiStore
-      .favoritesForContext(context)
-      .filter((code) => !denied.includes(code));
-
-    return favorites.length
-      ? favorites.slice(0, 5)
+    const favorites = emojiStore.favoritesForContext(context);
+    const codes = favorites.length
+      ? favorites
       : ["slight_smile", "smile", "wink", "sunny", "blush"];
+
+    return codes.filter((code) => !denied.includes(code)).slice(0, 5);
   }
 
   // only works for emojis starting with `:`, e.g. `:-)`

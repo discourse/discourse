@@ -475,9 +475,10 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
     // only the text before the caret can hold the partial `:term`
     const { $from, from, to } = this.view.state.selection;
     const value = $from.nodeBefore?.isText ? $from.nodeBefore.text! : "";
-    const match = /\B:([\p{L}\p{N}_-]*)$/u.exec(value);
+    // the autocomplete also starts a term right after an underscore
+    const match = /(?:\B|_):([\p{L}\p{N}_-]*)$/u.exec(value);
     if (match) {
-      index = value.length - match.index;
+      index = match[1].length + 1;
     }
 
     const tr = this.view.state.tr.replaceRangeWith(

@@ -46,6 +46,15 @@ module("Unit | Lib | composer autocomplete options", function (hooks) {
     );
   });
 
+  test("doesn't fall back to a denied emoji when every favorite is denied", async function (assert) {
+    this.site.denied_emojis = ["smile"];
+    this.emojiStore.favoritesForContext = () => ["smile"];
+
+    const results = await this.build().dataSource("");
+
+    assert.false(results.some((result) => result.code === "smile"));
+  });
+
   test("honours the minimum length and ignores typed emoticons", async function (assert) {
     const options = this.build({ minLength: 2, ignoreEmoticons: true });
 

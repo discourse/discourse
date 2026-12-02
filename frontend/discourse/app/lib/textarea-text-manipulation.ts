@@ -742,7 +742,8 @@ export default class TextareaTextManipulation implements TextManipulation {
   @bind
   emojiSelected(code: string): void {
     const selected = this.getSelected();
-    const captures = selected.pre.match(/\B:([\p{L}\p{N}_-]*)$/u);
+    // the autocomplete also starts a term right after an underscore
+    const captures = selected.pre.match(/(?:\B|_):([\p{L}\p{N}_-]*)$/u);
 
     if (!captures) {
       if (selected.pre.match(/\S$/)) {
