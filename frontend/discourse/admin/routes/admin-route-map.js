@@ -241,6 +241,13 @@ export default function () {
           this.route("settings");
         });
 
+        this.route("video", function () {
+          this.route("index", { path: "/" });
+          this.route("new");
+          this.route("edit", { path: "/:provider_id" });
+          this.route("settings");
+        });
+
         this.route("about");
         this.route("upcomingChanges", { path: "/upcoming-changes" });
 

@@ -6154,6 +6154,20 @@ en:
     cannot_render_video: This video cannot be rendered because your browser does not support the codec.
     invalid_video_url: This video cannot be played because the URL is invalid or unavailable.
     play_video: Play video
+    video_platform:
+      processing_video: "Processing video… %{progress}%"
+      processing_failed: "Video processing failed. Please try re-uploading the video."
+      playback_error: "Unable to start video playback."
+      quality: "Video quality"
+      quality_auto: "Auto"
+      playback_speed: "Playback speed"
+      captions: "Toggle captions"
+      loop_mode: "Toggle loop (GIF mode)"
+      copy_timestamp: "Copy link at current time"
+      timestamp_copied: "Copied timestamp link (%{time})"
+      picture_in_picture: "Picture-in-Picture"
+      download_video: "Download video"
+      scrub_preview: "Scrub video preview"
 
     keyboard_shortcuts_help:
       search_label: "Search shortcuts"
@@ -7113,6 +7127,52 @@ en:
         developer:
           title: "Developer"
           header_description: "Developer settings to control safe mode and other advanced features"
+        video:
+          title: "Video"
+          header_description: "Configure video transcoding and streaming providers, source retention policies, and playback settings."
+          add_provider: "Add provider"
+          edit_provider: "Edit video provider"
+          back: "Back to video providers"
+          empty: "No video providers configured yet."
+          saved: "Video provider saved."
+          deleted: "Video provider deleted."
+          default_updated: "Default video provider updated."
+          test_failed: "Connection test failed."
+          confirm_delete: 'Delete video provider "%{name}"?'
+          tabs:
+            providers: "Providers"
+          stats:
+            total: "Total videos"
+            ready: "Ready"
+            processing: "Processing"
+            failed: "Failed"
+          columns:
+            provider: "Provider"
+            adapter: "Adapter"
+            retention: "Source retention"
+            assets: "Videos"
+          badges:
+            default: "Default"
+            seeded: "Managed hosting"
+          actions:
+            test: "Test"
+            set_default: "Set default"
+            edit: "Edit"
+            delete: "Delete"
+          form:
+            name: "Provider name"
+            adapter: "Adapter"
+            enabled: "Enabled"
+            is_default: "Default provider for new uploads"
+            provider_config: "Provider configuration"
+            credentials: "Credentials"
+            configured: "Configured"
+            leave_blank_to_keep: "Leave blank to keep existing secret"
+            lifecycle: "Storage & retention"
+            source_retention_policy: "Original file retention policy"
+            source_retention_days: "Retention window (days)"
+            backup_to_store: "Archive backup copy into Discourse storage asynchronously"
+            monthly_encoded_minutes: "Monthly encoded minutes quota (0 = unlimited)"
         mcp:
           title: "MCP server"
           header_description: "Configure MCP access, primitives, OAuth clients, authorizations, and activity."

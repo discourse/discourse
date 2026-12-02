@@ -118,6 +118,25 @@ module("Component | ChatUpload", function (hooks) {
       );
   });
 
+  test("with a video_asset", async function (assert) {
+    this.upload = {
+      ...VIDEO_FIXTURE,
+      video_asset: {
+        token: "tok_chat_asset",
+        state: "ready",
+        width: 1280,
+        height: 720,
+        duration_ms: 8000,
+        manifest_url: "https://cdn.example.com/chat/master.m3u8",
+      },
+    };
+
+    await render(<template><ChatUpload @upload={{this.upload}} /></template>);
+
+    assert.dom(".discourse-video-player--compact").exists();
+    assert.dom("video.chat-video-upload").doesNotExist();
+  });
+
   test("with a audio", async function (assert) {
     this.upload = AUDIO_FIXTURE;
 

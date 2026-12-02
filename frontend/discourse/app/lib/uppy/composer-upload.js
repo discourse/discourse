@@ -22,10 +22,12 @@ import {
   displayUploadErrors,
   getUploadMarkdown,
   isImage,
+  isVideo,
   rateLimitRetryOptions,
   validateUploadedFile,
 } from "discourse/lib/uploads";
 import UppyS3Multipart from "discourse/lib/uppy/s3-multipart";
+import { performDirectVideoUpload } from "discourse/lib/uppy/video-direct-upload";
 import UppyWrapper from "discourse/lib/uppy/wrapper";
 import UppyChecksum from "discourse/lib/uppy-checksum-plugin";
 import { clipboardHelpers } from "discourse/lib/utilities";
@@ -202,6 +204,14 @@ export default class UppyComposerUpload {
         const handlerBuckets = {};
 
         for (const [fileId, file] of Object.entries(files)) {
+          if (
+            this.site.video_platform?.direct_upload_enabled &&
+            isVideo(file.name)
+          ) {
+            this.#handleDirectProviderVideoUpload(file);
+            continue;
+          }
+
           const matchingHandler = this.#findMatchingUploadHandler(file.name);
           if (matchingHandler) {
             // the function signature will be converted to a string for the
@@ -542,6 +552,65 @@ export default class UppyComposerUpload {
       const regex = new RegExp(`\\.(${ext})$`, "i");
       return regex.test(fileName);
     });
+  }
+
+  #handleDirectProviderVideoUpload(file) {
+    this.#inProgressUploads.push(
+      EmberObject.create({
+        fileName: file.name,
+        id: file.id,
+        progress: 0,
+        extension: file.extension,
+      })
+    );
+
+    if (!file.meta.skipPlaceholder) {
+      this.textManipulation.placeholder.insert(file);
+    }
+
+    this.composer.setProperties({
+      isProcessingUpload: true,
+      isCancellable: true,
+    });
+
+    performDirectVideoUpload(file.data, {
+      forPrivateMessage: Boolean(this.composerModel.privateMessage),
+      onProgress: (percentage) => {
+        run(() => {
+          const entry = this.#inProgressUploads.find((u) => u.id === file.id);
+          entry?.set("progress", percentage);
+          this.composer.set("uploadProgress", percentage);
+          this.appEvents.trigger(
+            `composer:upload-progress:${file.id}`,
+            percentage
+          );
+        });
+      },
+    })
+      .then(({ upload, markdown }) => {
+        run(() => {
+          this.#removeInProgressUpload(file.id);
+          if (!file.meta.skipPlaceholder) {
+            this.textManipulation.placeholder.success(file, markdown);
+          }
+          this.appEvents.trigger(
+            `${this.composerEventPrefix}:upload-success`,
+            file.name,
+            upload
+          );
+          if (this.#inProgressUploads.length === 0) {
+            this.appEvents.trigger(
+              `${this.composerEventPrefix}:all-uploads-complete`
+            );
+            this.#reset();
+          }
+        });
+      })
+      .catch((error) => {
+        run(() => {
+          this._handleUploadError(file, error);
+        });
+      });
   }
 
   @bind

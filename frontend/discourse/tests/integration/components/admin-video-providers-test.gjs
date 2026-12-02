@@ -1,0 +1,73 @@
+import { click, render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import AdminConfigAreasVideoProviders from "discourse/admin/components/admin-config-areas/video-providers";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+
+module("Integration | Component | admin-video-providers", function (hooks) {
+  setupRenderingTest(hooks);
+
+  test("lists seeded and custom providers, runs Test Connection, and hides delete on seeded", async function (assert) {
+    pretender.post("/admin/config/video/providers/2/test", () =>
+      response({
+        ok: true,
+        latency_ms: 42,
+        message: "Connected to remote transcoder (42ms)",
+      })
+    );
+
+    this.model = {
+      stats: {
+        total_assets: 12,
+        ready_assets: 10,
+        processing_assets: 1,
+        failed_assets: 1,
+      },
+      video_providers: [
+        {
+          id: -1,
+          name: "Official Discourse Hosting",
+          adapter: "aws_mediaconvert",
+          storage_mode: "discourse_store",
+          is_default: true,
+          seeded: true,
+          source_retention_policy: "delete_after_days",
+          source_retention_days: 7,
+          assets_count: 10,
+        },
+        {
+          id: 2,
+          name: "Self-Hosted FFmpeg",
+          adapter: "remote_transcoder",
+          storage_mode: "discourse_store",
+          is_default: false,
+          seeded: false,
+          source_retention_policy: "keep_forever",
+          assets_count: 2,
+        },
+      ],
+    };
+
+    await render(
+      <template>
+        <AdminConfigAreasVideoProviders @model={{this.model}} />
+      </template>
+    );
+
+    assert.dom(".admin-video-providers__row").exists({ count: 2 });
+    assert
+      .dom('[data-provider-id="-1"] .admin-video-providers__badge--seeded')
+      .exists();
+    assert
+      .dom('[data-provider-id="-1"] .admin-video-providers__delete-btn')
+      .doesNotExist("seeded provider cannot be deleted");
+    assert
+      .dom('[data-provider-id="2"] .admin-video-providers__delete-btn')
+      .exists();
+
+    await click('[data-provider-id="2"] .admin-video-providers__test-btn');
+    assert
+      .dom('[data-provider-id="2"] .admin-video-providers__test-result.is-ok')
+      .includesText("Connected to remote transcoder (42ms)");
+  });
+});
