@@ -2771,6 +2771,19 @@ RSpec.describe CookedPostProcessor do
         expect(container["data-video-src"]).to eq(expected_cdn_url)
         expect(container["data-original-video-src"]).to eq(video_upload.url)
       end
+
+      it "uses the secure uploads URL when the optimized video is secure" do
+        SiteSetting.secure_uploads = true
+        optimized_video_upload.update!(secure: true)
+
+        cpp.send(:post_process_videos)
+
+        doc = Nokogiri::HTML5.fragment(cpp.html)
+        container = doc.css(".video-placeholder-container").first
+        expect(container["data-video-src"]).to eq(
+          "//#{Discourse.current_hostname}/secure-uploads/original/1X/#{optimized_video_upload.sha1}.mp4",
+        )
+      end
     end
 
     context "when local CDN is configured" do
