@@ -789,7 +789,7 @@ RSpec.describe NestedTopicsController, type: :request do
         expect(root_json["children"].map { |json_child| json_child["id"] }).to eq([child.id])
       end
 
-      it "preserves a deleted root when its direct child is also deleted" do
+      it "hides a deleted root when all of its replies are deleted" do
         root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: 1)
         child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
         root.update!(deleted_at: Time.current)
@@ -798,21 +798,28 @@ RSpec.describe NestedTopicsController, type: :request do
 
         get show_url(topic)
 
-        root_json = response.parsed_body["roots"].find { |json_root| json_root["id"] == root.id }
-        expect(root_json).to include(
-          "id" => root.id,
-          "deleted_post_placeholder" => true,
-          "cooked" => "",
-          "raw" => nil,
-          "actions_summary" => [],
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["roots"].map { |json_root| json_root["id"] }).not_to include(
+          root.id,
         )
-        expect(root_json["children"].first).to include(
-          "id" => child.id,
-          "deleted_post_placeholder" => true,
-          "cooked" => "",
-          "raw" => nil,
-          "actions_summary" => [],
+      end
+
+      it "does not fill a page with fully deleted threads" do
+        NestedReplies::TreeLoader::ROOTS_PER_PAGE.times do
+          root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
+          child = Fabricate(:post, topic: topic, user: user, reply_to_post_number: root.post_number)
+          root.update!(deleted_at: Time.current)
+          child.update!(deleted_at: Time.current)
+        end
+        live_root = Fabricate(:post, topic: topic, user: user, reply_to_post_number: nil)
+
+        get show_url(topic, page: 0, sort: "old")
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["roots"].map { |json_root| json_root["id"] }).to eq(
+          [live_root.id],
         )
+        expect(response.parsed_body["has_more_roots"]).to eq(false)
       end
 
       it "shows deleted root as placeholder for staff but preserves content" do
