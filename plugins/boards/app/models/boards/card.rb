@@ -161,6 +161,14 @@ module Boards
       self.cooked_notes = notes.present? ? PrettyText.cook(notes) : nil
     end
 
+    def notes_digest
+      Digest::SHA256.hexdigest(notes.to_s)
+    end
+
+    def enqueue_notes_processing(editor_id)
+      Jobs.enqueue(Jobs::Boards::ProcessCardNotes, card_id: id, user_id: editor_id, notes_digest:)
+    end
+
     private
 
     def set_updated_by_id

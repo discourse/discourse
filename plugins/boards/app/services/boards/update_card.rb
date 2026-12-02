@@ -66,6 +66,7 @@ module Boards
     def capture_original_state(card:)
       context[:original_column_id] = card.column_id
       context[:adopted_floater_id] = nil
+      context[:notes_changed] = false
     end
 
     def fetch_column(board:, card:, params:)
@@ -135,6 +136,8 @@ module Boards
         card.title = params.title || card.title
         card.inline_onebox_data = nil if param_provided?(raw, "title")
         card.notes = raw.key?("notes") ? raw["notes"] : card.notes
+        # Placement may save the card before the final save, hiding this from saved_change_to_notes?.
+        context[:notes_changed] = card.notes_changed?
         if raw.key?("tag_ids") || raw.key?("tag_names")
           card.tag_ids = resolve_all_tag_ids(params.tag_ids, params.tag_names, guardian)
         end

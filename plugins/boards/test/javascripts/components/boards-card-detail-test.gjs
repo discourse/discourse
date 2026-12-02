@@ -77,6 +77,33 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
     assert.dom(".discourse-boards-card-detail__notes").exists();
   });
 
+  test("notes not yet cooked show as plain text", async function (assert) {
+    pretender.get("/boards/api/boards/1/cards/2", () =>
+      response({
+        card: {
+          id: 2,
+          notes: "Some **bold** <b>notes</b>",
+          cooked_notes: null,
+        },
+      })
+    );
+    this.model = {
+      board: Board.create({ can_write: false }),
+      card: this.card,
+    };
+
+    await render(
+      <template>
+        <BoardsCardDetail @inline={{true}} @model={{this.model}} />
+      </template>
+    );
+
+    assert
+      .dom(".discourse-boards-card-detail__notes.--plain")
+      .hasText("Some **bold** <b>notes</b>", "shows the raw notes, escaped");
+    assert.dom(".discourse-boards-card-detail__notes b").doesNotExist();
+  });
+
   test("writers get the form", async function (assert) {
     let cookedNotesRequested = false;
     pretender.get("/boards/api/boards/1/cards/2", () => {

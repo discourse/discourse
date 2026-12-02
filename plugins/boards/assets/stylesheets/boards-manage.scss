@@ -152,6 +152,10 @@
         margin-bottom: 0;
       }
 
+      &.--plain {
+        white-space: pre-wrap;
+      }
+
       img:not(.emoji) {
         max-width: 100%;
         height: auto;

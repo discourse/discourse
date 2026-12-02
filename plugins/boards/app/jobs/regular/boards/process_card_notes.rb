@@ -9,8 +9,11 @@ module Jobs
         card = ::Boards::Card.find_by(id: args[:card_id])
         return if card.blank? || card.cooked_notes.blank? || card.board.archived?
 
+        # The editor is only vouched for the notes they saved; a newer save queues its own job.
+        return if args[:notes_digest] != card.notes_digest
+
         # Silenced users can't post, so their notes don't get the previews a post would.
-        editor = User.find_by(id: args[:user_id] || card.updated_by_id)
+        editor = User.find_by(id: args[:user_id])
         return if editor.blank? || editor.silenced?
 
         processor = ::Boards::CardNotesProcessor.new(card)

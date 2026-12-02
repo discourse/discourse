@@ -1,7 +1,13 @@
 # frozen_string_literal: true
 
 RSpec.describe Jobs::Boards::ProcessCardNotes do
-  subject(:execute) { described_class.new.execute(card_id: card.id, user_id: editor.id) }
+  subject(:execute) do
+    described_class.new.execute(
+      card_id: card.id,
+      user_id: editor.id,
+      notes_digest: card.notes_digest,
+    )
+  end
 
   fab!(:editor, :user)
   fab!(:card) { Fabricate(:boards_card, notes: "https://example.com/article") }
@@ -98,15 +104,18 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     end
   end
 
-  context "when no editor is given" do
-    subject(:execute) { described_class.new.execute(card_id: card.id) }
+  context "when the notes changed after the job was queued" do
+    subject(:execute) do
+      described_class.new.execute(card_id: card.id, user_id: editor.id, notes_digest: queued_digest)
+    end
 
-    it "falls back to the card's last editor" do
-      card.update_columns(updated_by_id: editor.id)
-      editor.update!(silenced_till: 1.day.from_now)
+    let!(:queued_digest) { card.notes_digest }
+
+    it "leaves the newer notes for their own job" do
+      card.update!(notes: "https://example.com/newer")
       Oneboxer.expects(:onebox).never
 
-      execute
+      expect { execute }.not_to change { card.reload.cooked_notes }
     end
   end
 

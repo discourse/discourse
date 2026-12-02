@@ -65,11 +65,11 @@ export default class BoardsCardDetail extends Component {
   }
 
   @action
-  async loadCookedNotes() {
+  async loadNotes() {
     const result = await ajax(
       `/boards/api/boards/${this.card.board_id}/cards/${this.card.id}`
     );
-    return result.card.cooked_notes;
+    return result.card;
   }
 
   /** Notes have no uploader yet, and the editor would save a pasted file as "[image]". */
@@ -168,13 +168,18 @@ export default class BoardsCardDetail extends Component {
       <:body>
         {{#if this.isReadOnly}}
           {{#if this.card.notes}}
-            <DAsyncContent @asyncData={{this.loadCookedNotes}}>
-              <:content as |cookedNotes|>
-                {{#if cookedNotes}}
+            <DAsyncContent @asyncData={{this.loadNotes}}>
+              <:content as |card|>
+                {{#if card.cooked_notes}}
                   <DDecoratedHtml
                     @className="cooked discourse-boards-card-detail__notes"
-                    @html={{trustHTML cookedNotes}}
+                    @html={{trustHTML card.cooked_notes}}
                   />
+                {{else if card.notes}}
+                  {{! Cards saved before notes were cooked show plain text until the backfill reaches them }}
+                  <div
+                    class="discourse-boards-card-detail__notes --plain"
+                  >{{card.notes}}</div>
                 {{/if}}
               </:content>
             </DAsyncContent>

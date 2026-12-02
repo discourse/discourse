@@ -54,13 +54,7 @@ module Boards
               )
             end
             Jobs.enqueue(Jobs::Boards::CardPostProcess, card_id: card.id, title: card.title)
-            if card.notes.present?
-              Jobs.enqueue(
-                Jobs::Boards::ProcessCardNotes,
-                card_id: card.id,
-                user_id: current_user.id,
-              )
-            end
+            card.enqueue_notes_processing(current_user.id) if card.notes.present?
             render json: { card: payload }, status: :created
           end
           on_model_not_found(:board) { raise Discourse::NotFound }
@@ -88,7 +82,7 @@ module Boards
             },
           ),
         ) do
-          on_success do |card:, board:, original_column_id:, adopted_floater_id:|
+          on_success do |card:, board:, original_column_id:, adopted_floater_id:, notes_changed:|
             card.topic&.reload
             response = CardSerializer.new(card, root: false, scope: guardian).as_json
             publish_response = CardSerializer.new(card, root: false).as_json
@@ -133,13 +127,7 @@ module Boards
               Jobs.enqueue(Jobs::Boards::CardPostProcess, card_id: card.id, title: card.title)
             end
 
-            if card.saved_change_to_notes? && card.notes.present?
-              Jobs.enqueue(
-                Jobs::Boards::ProcessCardNotes,
-                card_id: card.id,
-                user_id: current_user.id,
-              )
-            end
+            card.enqueue_notes_processing(current_user.id) if notes_changed && card.notes.present?
 
             render json: { card: response, adopted_floater_id: adopted_floater_id }
           end

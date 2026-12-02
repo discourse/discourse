@@ -705,6 +705,24 @@ RSpec.describe Boards::Api::CardsController do
       expect(response.status).to eq(200)
     end
 
+    it "enqueues notes processing when notes change along with the column" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      sign_in(writer)
+
+      expect_enqueued_with(job: Jobs::Boards::ProcessCardNotes, args: { card_id: card.id }) do
+        put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+            params: {
+              card: {
+                column_id: col_done.id,
+                notes: "https://example.com",
+              },
+            }
+      end
+
+      expect(response.status).to eq(200)
+      expect(card.reload.column_id).to eq(col_done.id)
+    end
+
     it "rejects notes over the length limit before cooking them" do
       card = Fabricate(:boards_card, board:, column: col_todo)
       sign_in(writer)

@@ -15,13 +15,7 @@ module Jobs
               ::Boards::Card.where(id: card.id, notes: card.notes, cooked_notes: nil).update_all(
                 cooked_notes: card.cooked_notes,
               )
-            if cooked > 0
-              ::Jobs.enqueue(
-                ::Jobs::Boards::ProcessCardNotes,
-                card_id: card.id,
-                user_id: card.updated_by_id,
-              )
-            end
+            card.enqueue_notes_processing(card.updated_by_id) if cooked > 0
           end
       end
     end
