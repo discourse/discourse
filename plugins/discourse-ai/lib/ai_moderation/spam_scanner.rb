@@ -595,16 +595,21 @@ module DiscourseAi
       end
 
       def self.hide_post(post)
-        Post.where(id: post.id).update_all(
-          [
-            "hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, ?)",
-            Post.hidden_reasons[:new_user_spam_threshold_reached],
-          ],
-        )
+        Post.transaction do
+          newly_hidden =
+            Post.where(id: post.id, hidden: false).update_all(
+              [
+                "hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, ?)",
+                Post.hidden_reasons[:new_user_spam_threshold_reached],
+              ],
+            ) > 0
 
-        if post.post_number == 1
-          Topic.where(id: post.topic_id).update_all(visible: false, excerpt: nil)
-          TopicLocalization.where(topic_id: post.topic_id).update_all(excerpt: nil)
+          if post.post_number == 1
+            Topic.where(id: post.topic_id).update_all(visible: false, excerpt: nil)
+            TopicLocalization.where(topic_id: post.topic_id).update_all(excerpt: nil)
+          end
+
+          DiscourseEvent.trigger(:post_hidden, post.reload) if newly_hidden
         end
       end
 
