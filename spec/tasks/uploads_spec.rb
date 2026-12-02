@@ -269,11 +269,99 @@ RSpec.describe "tasks/uploads" do
       upload = Fabricate(:upload, url: "/uploads/other/original/1X/it's.png")
       FileUtils.mkdir_p(File.join(public_dir, "uploads/other/original/1X"))
       File.write(File.join(public_dir, upload.url), "a")
+      post = Fabricate(:post, raw: "[upload](#{upload.url})")
+      expect(post.cooked).to include(upload.url)
 
       capture_stdout { invoke_rake_task("uploads:gather") }
 
       expect(upload.reload.url).to eq("/uploads/default/original/1X/it's.png")
       expect(File.read(File.join(public_dir, upload.url))).to eq("a")
+      expect(post.reload.raw).to include(upload.url)
+      expect(post.cooked).to include(upload.url)
+    end
+
+    it "skips a URL that names the destination directory instead of a file" do
+      upload = Fabricate(:upload, url: "/uploads/other/")
+      destination = File.join(public_dir, "uploads/default")
+      FileUtils.mkdir_p(destination)
+      File.write(File.join(destination, "existing.png"), "a")
+
+      output = capture_stdout { invoke_rake_task("uploads:gather") }
+
+      expect(output).to include("!")
+      expect(upload.reload.url).to eq("/uploads/other/")
+    end
+
+    it "does not link or remap an empty source file" do
+      url = "/uploads/other/original/empty.png"
+      upload = Fabricate(:upload, url: url)
+      source = File.join(public_dir, url)
+      destination = File.join(public_dir, "uploads/default/original/empty.png")
+      FileUtils.mkdir_p(File.dirname(source))
+      FileUtils.touch(source)
+
+      output = capture_stdout { invoke_rake_task("uploads:gather") }
+
+      expect(output).to include("!")
+      expect(upload.reload.url).to eq(url)
+      expect(File.exist?(destination)).to eq(false)
+    end
+
+    it "does not remap when the destination is an existing nested directory" do
+      url = "/uploads/other/original/upload.png"
+      upload = Fabricate(:upload, url: url)
+      source = File.join(public_dir, url)
+      destination = File.join(public_dir, "uploads/default/original/upload.png")
+      FileUtils.mkdir_p([File.dirname(source), destination])
+      File.write(source, "a")
+
+      output = capture_stdout { invoke_rake_task("uploads:gather") }
+
+      expect(output).to include("!")
+      expect(upload.reload.url).to eq(url)
+      expect(Dir.children(destination)).to be_empty
+    end
+  end
+
+  describe "uploads:regenerate_missing_optimized" do
+    it "regenerates a thumbnail in the upload directory but not in the seeded images directory" do
+      upload = Fabricate(:upload, extension: "svg")
+      thumbnail = Fabricate(:optimized_image, upload: upload, extension: ".svg")
+      seeded_url = "/images/thumbnail.svg"
+      Fabricate(:optimized_image, upload: upload, url: seeded_url, extension: ".svg", width: 50)
+
+      Dir.mktmpdir do |public_dir|
+        Rails.stubs(:public_path).returns(Pathname.new(public_dir))
+        original = File.join(public_dir, upload.url)
+        FileUtils.mkdir_p(File.dirname(original))
+        svg = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+        File.write(original, svg)
+
+        capture_stdout { invoke_rake_task("uploads:regenerate_missing_optimized") }
+
+        expect(File.read(File.join(public_dir, thumbnail.url))).to eq(svg)
+        expect(File.exist?(File.join(public_dir, seeded_url))).to eq(false)
+      end
+    end
+  end
+
+  describe "uploads:clean_up" do
+    it "does not delete records with URLs outside local storage" do
+      upload = Fabricate(:upload_s3)
+      local = Fabricate(:upload)
+
+      Dir.mktmpdir do |public_dir|
+        Rails.stubs(:public_path).returns(Pathname.new(public_dir))
+        STDIN.stubs(:gets).returns("n\n")
+        local_path = File.join(public_dir, local.url)
+        FileUtils.mkdir_p(File.dirname(local_path))
+        File.write(local_path, "a")
+
+        capture_stdout { invoke_rake_task("uploads:clean_up") }
+
+        expect(Upload.exists?(upload.id)).to eq(true)
+        expect(File.read(local_path)).to eq("a")
+      end
     end
   end
 
@@ -284,7 +372,9 @@ RSpec.describe "tasks/uploads" do
 
     before { STDIN.stubs(:beep) }
 
-    fab!(:upload) { Fabricate(:image_upload, width: 200, height: 200) }
+    fab!(:upload) do
+      Fabricate(:image_upload, width: 200, height: 200).tap { |upload| upload.save! }
+    end
 
     it "corrects upload attributes" do
       upload.update!(thumbnail_height: 0)
