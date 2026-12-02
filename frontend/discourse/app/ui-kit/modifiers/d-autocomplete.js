@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import {
   associateDestroyableChild,
+  isDestroying,
   registerDestructor,
 } from "@ember/destroyable";
 import { action } from "@ember/object";
@@ -218,6 +219,9 @@ export default class DAutocompleteModifier extends Modifier {
     try {
       // Use requestAnimationFrame for better performance than setTimeout - less flickering
       await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (isDestroying(this) || !this.targetElement) {
+        return;
+      }
       await this.performAutocomplete(event);
     } catch (e) {
       // eslint-disable-next-line no-console
@@ -228,6 +232,9 @@ export default class DAutocompleteModifier extends Modifier {
   @action
   async handleGlobalClick() {
     try {
+      if (isDestroying(this) || !this.targetElement) {
+        return;
+      }
       if (this.expanded) {
         await this.closeAutocomplete();
       }
@@ -288,9 +295,16 @@ export default class DAutocompleteModifier extends Modifier {
 
     document.removeEventListener("click", this.handleGlobalClick);
     this.menu.close("d-autocomplete");
+    this.targetElement = null;
+    this.options = {};
+    this.results = [];
   }
 
   async performAutocomplete() {
+    if (isDestroying(this) || !this.targetElement) {
+      return;
+    }
+
     const caretPosition = this.getCaretPosition();
     const value = this.getValue();
     const key = value[caretPosition - 1];
@@ -377,7 +391,7 @@ export default class DAutocompleteModifier extends Modifier {
   }
 
   async performSearch(term) {
-    if (this.isDestroying) {
+    if (isDestroying(this) || !this.targetElement) {
       return;
     }
 
@@ -432,6 +446,8 @@ export default class DAutocompleteModifier extends Modifier {
 
   updateResults(results) {
     if (
+      isDestroying(this) ||
+      !this.targetElement ||
       this.completeStart === null ||
       results === SKIP ||
       results === CANCELLED_STATUS
@@ -460,6 +476,10 @@ export default class DAutocompleteModifier extends Modifier {
   }
 
   async openAutocomplete() {
+    if (isDestroying(this) || !this.targetElement) {
+      return;
+    }
+
     this.pendingSpaceSearch = false;
     this.selectedIndex = this.autoSelectFirstSuggestion ? 0 : -1;
     try {

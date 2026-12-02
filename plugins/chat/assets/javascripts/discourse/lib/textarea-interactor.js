@@ -1,7 +1,7 @@
-import { registerDestructor } from "@ember/destroyable";
+import { isDestroying, registerDestructor } from "@ember/destroyable";
 import EmberObject from "@ember/object";
 import { setOwner } from "@ember/owner";
-import { next, schedule } from "@ember/runloop";
+import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import TextareaTextManipulation from "discourse/lib/textarea-text-manipulation";
@@ -14,6 +14,10 @@ export default class TextareaInteractor extends EmberObject {
   @service site;
 
   textManipulation;
+  #blurTimer = null;
+  #focusTimer = null;
+  #caretTimer = null;
+  #heightTimer = null;
 
   constructor(owner, textarea) {
     super(...arguments);
@@ -42,19 +46,42 @@ export default class TextareaInteractor extends EmberObject {
   }
 
   teardown() {
-    this.textarea.removeEventListener("paste", this.textManipulation.paste);
+    cancel(this.#blurTimer);
+    cancel(this.#focusTimer);
+    cancel(this.#caretTimer);
+    cancel(this.#heightTimer);
+    this.#blurTimer = null;
+    this.#focusTimer = null;
+    this.#caretTimer = null;
+    this.#heightTimer = null;
+
+    this.textarea?.removeEventListener("paste", this.textManipulation?.paste);
+    this.textarea = null;
+    this.element = null;
+    this.textManipulation = null;
   }
 
   @bind
   blur() {
-    next(() => {
+    cancel(this.#blurTimer);
+    this.#blurTimer = next(() => {
+      this.#blurTimer = null;
+      if (isDestroying(this) || !this.textarea) {
+        return;
+      }
+
       this.textarea.blur();
     });
   }
 
   @bind
   focus(opts = { ensureAtEnd: false, refreshHeight: true, addText: null }) {
-    next(() => {
+    this.#focusTimer = next(() => {
+      this.#focusTimer = null;
+      if (isDestroying(this) || !this.textarea) {
+        return;
+      }
+
       if (opts.refreshHeight) {
         this.refreshHeight();
       }
@@ -80,7 +107,13 @@ export default class TextareaInteractor extends EmberObject {
 
   @bind
   ensureCaretAtEnd() {
-    schedule("afterRender", () => {
+    cancel(this.#caretTimer);
+    this.#caretTimer = schedule("afterRender", () => {
+      this.#caretTimer = null;
+      if (isDestroying(this) || !this.textarea) {
+        return;
+      }
+
       this.textarea.setSelectionRange(
         this.textarea.value.length,
         this.textarea.value.length
@@ -90,7 +123,13 @@ export default class TextareaInteractor extends EmberObject {
 
   @bind
   refreshHeight() {
-    schedule("afterRender", () => {
+    cancel(this.#heightTimer);
+    this.#heightTimer = schedule("afterRender", () => {
+      this.#heightTimer = null;
+      if (isDestroying(this) || !this.textarea) {
+        return;
+      }
+
       // this is a quirk which forces us to `auto` first or textarea
       // won't resize
       this.textarea.style.height = "auto";

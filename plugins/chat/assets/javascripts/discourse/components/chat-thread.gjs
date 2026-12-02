@@ -43,6 +43,8 @@ import ChatSkeleton from "./chat-skeleton.gjs";
 import ChatThreadHeading from "./chat-thread-heading.gjs";
 import ChatUploadDropZone from "./chat-upload-drop-zone.gjs";
 
+const ACTIVE_THREAD_MESSAGE_OWNERS = new WeakMap();
+
 export default class ChatThread extends Component {
   @service capabilities;
   @service chatApi;
@@ -92,7 +94,10 @@ export default class ChatThread extends Component {
   setup(element) {
     this.uploadDropZone = element;
 
-    this.messagesManager.clear();
+    if (this.messagesManager) {
+      ACTIVE_THREAD_MESSAGE_OWNERS.set(this.messagesManager, this);
+      this.messagesManager.clear();
+    }
     if (this.currentUser) {
       this.args.thread.draft =
         this.args.initialDraft ||
@@ -115,6 +120,16 @@ export default class ChatThread extends Component {
     this.subscriptionManager.teardown();
     cancel(this._debouncedFillPaneAttemptHandler);
     cancel(this._debouncedUpdateLastReadMessageHandler);
+
+    if (
+      this.messagesManager &&
+      ACTIVE_THREAD_MESSAGE_OWNERS.get(this.messagesManager) === this
+    ) {
+      ACTIVE_THREAD_MESSAGE_OWNERS.delete(this.messagesManager);
+      this.messagesManager.clear();
+    }
+    this.scroller = null;
+    this.uploadDropZone = null;
   }
 
   @action

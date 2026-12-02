@@ -48,6 +48,8 @@ import ChatNotices from "./chat-notices.gjs";
 import ChatSkeleton from "./chat-skeleton.gjs";
 import ChatUploadDropZone from "./chat-upload-drop-zone.gjs";
 
+const ACTIVE_CHANNEL_MESSAGE_OWNERS = new WeakMap();
+
 export default class ChatChannel extends Component {
   @service capabilities;
   @service chatApi;
@@ -189,6 +191,16 @@ export default class ChatChannel extends Component {
     cancel(this, this._performSearch);
     this.searchRequest?.abort?.();
     this.searchRequest = null;
+
+    if (
+      this.messagesManager &&
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.get(this.messagesManager) === this
+    ) {
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.delete(this.messagesManager);
+      this.messagesManager.clear();
+    }
+    this.scroller = null;
+    this.uploadDropZone = null;
   }
 
   @action
@@ -212,7 +224,10 @@ export default class ChatChannel extends Component {
       document.addEventListener("keydown", this._captureKeystroke);
     }
 
-    this.messagesManager.clear();
+    if (this.messagesManager) {
+      ACTIVE_CHANNEL_MESSAGE_OWNERS.set(this.messagesManager, this);
+      this.messagesManager.clear();
+    }
 
     if (
       this.args.channel.isDirectMessageChannel &&
