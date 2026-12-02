@@ -6,7 +6,7 @@ import {
   stepRow,
 } from "discourse/ui-kit/-internals/cursor/navigation";
 import type { DRovingFocusConfig } from "./config.ts";
-import TypeAhead from "./type-ahead.ts";
+import TypeAhead, { type TypeAheadContext } from "./type-ahead.ts";
 import type { DRovingFocusApi, DRovingFocusAxis } from "./types.ts";
 
 /**
@@ -43,6 +43,15 @@ export default class KeyboardRouter {
     this.#typeAhead.configure(config.typeAhead);
   }
 
+  /** Types a character into the type-ahead, reporting whether the group has type-ahead on. */
+  typeAhead(key: string, context: KeyboardContext): boolean {
+    if (!context.config.typeAhead) {
+      return false;
+    }
+    this.#typeAhead.type(key, this.#typeAheadContext(context));
+    return true;
+  }
+
   /** Routes a keydown while leaving unowned keys unconsumed. */
   handle(event: KeyboardEvent, context: KeyboardContext): void {
     const { config, scope } = context;
@@ -70,18 +79,7 @@ export default class KeyboardRouter {
     // absent from the allow-list, and Shift is how a capital letter arrives.
     if (
       config.typeAhead &&
-      this.#typeAhead.handle(event, {
-        editableController:
-          config.focusStrategy === "active-descendant" &&
-          this.#isEditable(context.controller),
-        logicalCount: config.logicalCount,
-        mountedCount: () => scope.all().length,
-        items: () => scope.items(),
-        currentIndex: (items) => this.#currentIndex(items, context),
-        activate: context.activate,
-        reannounce: () => void context.api.reannounceActive(),
-        warnWindowed: context.warnWindowed,
-      })
+      this.#typeAhead.handle(event, this.#typeAheadContext(context))
     ) {
       return;
     }
@@ -428,6 +426,22 @@ export default class KeyboardRouter {
   }
 
   /** Whether a target owns a text caret, and so owns the keys that move one. */
+  #typeAheadContext(context: KeyboardContext): TypeAheadContext {
+    const { config, scope } = context;
+    return {
+      editableController:
+        config.focusStrategy === "active-descendant" &&
+        this.#isEditable(context.controller),
+      logicalCount: config.logicalCount,
+      mountedCount: () => scope.all().length,
+      items: () => scope.items(),
+      currentIndex: (items) => this.#currentIndex(items, context),
+      activate: context.activate,
+      reannounce: () => void context.api.reannounceActive(),
+      warnWindowed: context.warnWindowed,
+    };
+  }
+
   #isEditable(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) {
       return false;

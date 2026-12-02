@@ -54,6 +54,11 @@ export interface DRovingFocusApi {
    */
   reannounceActive(): boolean;
   /**
+   * Types a character into the group's type-ahead, as a keydown on it would, for a consumer that
+   * took the keystroke before the group mounted. Returns `false` when `typeAhead` is off.
+   */
+  typeAhead(key: string): boolean;
+  /**
    * Steps the cursor one item forward, as the corresponding arrow key would. `axis` picks which
    * axis to travel in a grid; omitted, it follows the group's own orientation.
    *
