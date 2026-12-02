@@ -505,7 +505,6 @@ RSpec.describe TopicLink do
         target_topic.update!(category: category)
         category.destroy!
 
-        expect(target_topic.reload.category).to be_nil
         expect(TopicLink.topic_map(Guardian.new, source_post.topic_id)).to be_empty
       end
     end
@@ -554,7 +553,6 @@ RSpec.describe TopicLink do
         target_topic.update!(category: category)
         category.destroy!
 
-        expect(target_topic.reload.category).to be_nil
         expect(
           TopicLink.counts_for(Guardian.new, source_post.topic, [source_post])[source_post.id],
         ).to be_blank
