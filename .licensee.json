@@ -11,6 +11,7 @@
   "packages": {
     "@fortawesome/fontawesome-free": "*",
     "cli-table": "0.3.11",
+    "combine-errors": "3.0.4",
     "jsonify": "0.0.1",
     "@embroider/vite": "1.7.5"
   },
