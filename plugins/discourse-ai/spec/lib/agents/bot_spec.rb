@@ -656,8 +656,14 @@ RSpec.describe DiscourseAi::Agents::Bot do
               messages: [{ type: :user, content: "Read the evidence" }],
             )
           raw = agent_bot.reply(context)
-          expect(raw.select { |entry| entry[2] == "tool" }.map(&:first)).to eq([result.to_json])
-          expect(context.execution_context.work_budget.used).to be > 5000
+          stored = raw.select { |entry| entry[2] == "tool" }.map(&:first)
+          expect(stored).to contain_exactly(
+            a_string_starting_with(result.to_json[0, 100]).and(including("characters omitted")),
+          )
+          expect(context.execution_context.work_budget.used).to be_between(
+            5000,
+            agent_bot.llm.tokenizer.size(result.to_json),
+          ).exclusive
           expect(prompts.last.tool_choice).to eq(:none)
           expect(options.last[:max_response_tokens]).to be <=
             described_class::MAX_FINAL_ANSWER_TOKENS
