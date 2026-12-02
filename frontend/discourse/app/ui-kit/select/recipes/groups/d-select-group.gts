@@ -45,6 +45,7 @@ interface DSelectGroupSignature {
     | "invalid"
     | "maximum"
     | "maxVisibleChips"
+    | "noneOption"
     | "onClose"
     | "variant"
     | MultiSelectRecipeArg
@@ -173,6 +174,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
       @multiple={{@multiple}}
+      @noneOption={{@noneOption}}
       @normalizeKey={{caseInsensitiveKey}}
       @onChange={{this.onChange}}
       @onClose={{@onClose}}

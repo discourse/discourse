@@ -19,6 +19,7 @@ import dBoundAvatar from "discourse/ui-kit/helpers/d-bound-avatar";
 import dDasherize from "discourse/ui-kit/helpers/d-dasherize";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 function updatePrimaryGroup(controller, value) {
@@ -429,7 +430,7 @@ export default <template>
       <div class="controls">
         {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
         {{#if @controller.siteSettings.enable_new_select_controls}}
-          <DSelect
+          <DSelectGroup
             @ariaLabelledBy="user-primary-group-label"
             @noneOption={{true}}
             @onChange={{fn updatePrimaryGroup @controller}}

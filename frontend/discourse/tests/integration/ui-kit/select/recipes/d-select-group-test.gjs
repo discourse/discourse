@@ -202,6 +202,28 @@ module(
       assert.deepEqual(optionValues(), ["40"]);
     });
 
+    test("@noneOption offers a first option that clears the group", async function (assert) {
+      const onChange = sinon.spy();
+
+      await render(
+        <template>
+          <DSelectGroup
+            @noneOption={{true}}
+            @onChange={{onChange}}
+            @texts={{hash noneLabel="(none)"}}
+            @value={{10}}
+          />
+        </template>
+      );
+      await new DSelect().open();
+
+      assert.dom("[role='option']").hasClass("--none").hasText("(none)");
+
+      await click("[role='option'].--none");
+
+      assert.strictEqual(onChange.lastCall.args[0], null);
+    });
+
     test("caps a multiple selection", async function (assert) {
       await render(
         <template>

@@ -553,6 +553,10 @@ acceptance("User Preferences - Account", function (needs) {
     assert.dSelect(PRIMARY_GROUP).hasLabel(i18n("user.primary_group.none"));
 
     await dSelect(TITLE).select("Ubuntu fan");
+    await dSelect(PRIMARY_GROUP).open();
+    assert
+      .dom("[role='option'][data-value='47'] .d-group-option__name")
+      .hasText("discourse", "lists groups as the group picker does");
     await dSelect(PRIMARY_GROUP).select(47);
     await click(".save-changes");
 
