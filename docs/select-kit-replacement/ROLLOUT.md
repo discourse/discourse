@@ -311,6 +311,17 @@ customization ports are done.
 - **Rollback** of a family is a release-level revert. The flag doesn't change a session that has
   already booted.
 
+## Decide when splitting into PRs
+
+The branch lands as several squash-merged PRs, so translator bot commands only count in the
+message of the PR that carries the string.
+
+- ☐ **Brazilian Portuguese's name.** `js.languages.pt_BR.name` became "Portuguese (Brazil)", so the
+  locale picker can tell it from `pt` (both were "Portuguese"). All 24 existing translations also
+  give the two the same name. Decide between clearing them (each language shows the English name
+  until translators redo it) and `@discourse-translator-bot keep_translations` (the old, ambiguous
+  names stay, and their approvals reset for review).
+
 ## Pending audits
 
 - **Customizable display text.** Inventory every string the select components display or
