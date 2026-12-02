@@ -256,10 +256,8 @@ export default class TopicController extends Controller {
     );
   }
 
-  @computed("canEditTopicFeaturedLink", "buffered.featured_link")
   get canRemoveTopicFeaturedLink() {
-    // TODO (devxp) we need a buffered proxy that works with tracked properties
-    return this.canEditTopicFeaturedLink && this.get("buffered.featured_link");
+    return this.canEditTopicFeaturedLink && this.buffered.featured_link;
   }
 
   @cached
@@ -344,11 +342,9 @@ export default class TopicController extends Controller {
     return this.currentUser?.can_send_private_messages;
   }
 
-  @computed("buffered.category_id")
   get minimumRequiredTags() {
     return (
-      Category.findById(this.get("buffered.category_id"))
-        ?.minimumRequiredTags || 0 // TODO (devxp) we need a buffered proxy that works with tracked properties
+      Category.findById(this.buffered.category_id)?.minimumRequiredTags || 0
     );
   }
 

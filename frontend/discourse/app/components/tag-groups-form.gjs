@@ -33,7 +33,7 @@ export default class TagGroupsForm extends Component {
   }
 
   get selectedGroupIds() {
-    const permissions = this.buffered.get("permissions"); // TODO (devxp) we need a buffered proxy that works with tracked properties
+    const permissions = this.buffered.permissions;
     if (!permissions) {
       return [];
     }
