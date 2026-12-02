@@ -3654,6 +3654,10 @@ en:
       group: "Group"
       groups: "Groups"
 
+    select_locale:
+      language: "Language"
+      languages: "Languages"
+
     select_permission:
       permission: "Permission"
 

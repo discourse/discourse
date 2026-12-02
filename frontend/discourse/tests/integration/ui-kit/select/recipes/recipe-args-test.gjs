@@ -13,6 +13,7 @@ import DSelectBadge from "discourse/ui-kit/select/recipes/badges/d-select-badge"
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
@@ -38,6 +39,11 @@ const RECIPES = [
     value: () => ["staff", "support"],
   },
   { name: "DSelectUser", component: DSelectUser, value: () => ["sam", "eve"] },
+  {
+    name: "DSelectLocale",
+    component: DSelectLocale,
+    value: () => ["en", "fr"],
+  },
   {
     name: "DSelectTag",
     component: DSelectTag,
@@ -140,6 +146,10 @@ module(
 
     hooks.beforeEach(function () {
       resetTagSourceCache();
+      this.siteSettings.available_locales = [
+        { value: "en", name: "English" },
+        { value: "fr", name: "Français (French)" },
+      ];
       this.owner.lookup("service:site").groups = [
         { id: 3, name: "staff", automatic: true },
         { id: 41, name: "support" },

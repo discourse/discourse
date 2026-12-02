@@ -711,6 +711,7 @@ engine keys through `@kindTexts`.
 | `DSelectTopic`, `DSelectTopicList` | `ariaLabel` | `select_topic.topic` while it holds at most one, otherwise `select_topic.topics`; `select_topic.message` / `messages` for messages | |
 | | `placeholder` (`DSelectTopic`), `searchPlaceholder` | `select_topic.search_placeholder`, or `select_topic.message_search_placeholder` for messages | |
 | | `unresolved` | `select_topic.unresolved` | `id` |
+| `DSelectLocale` | `ariaLabel` | `select_locale.language` while it holds at most one, otherwise `select_locale.languages` | |
 | `DSelectPermission` | `ariaLabel` | `select_permission.permission`; a row of grantees passes `access_control.manage.grantee_permission` | |
 | | `removeLabel`, `removeDescription` | `access_control.manage.access_permission_remove`, `access_control.manage.access_permission_remove_description` | |
 
@@ -1504,6 +1505,16 @@ another. `@value` and `@onChange` use the permission's id. With `@onRemove`, a R
 option follows the permissions after a divider; picking it closes the list and calls
 `@onRemove` instead of changing the value. A permission picker is named "Permission" unless the
 call site names it; the access control names each row's picker after its grantee.
+
+#### Locale recipe
+
+**`DSelectLocale`** (kind `select-locale`) picks one or several of the site's locales, held by
+code such as `pt_BR`. It lists `available_locales`, already named in the interface language, or
+the `@locales` a call site passes to offer fewer (only the allowed interface languages, for
+example). `@value` and `@onChange` use the codes, an array when `@multiple`. `@noneOption` adds a
+first row that holds `null`, labelled with `texts.noneLabel`. It is a typeahead, because the list
+is long. A locale picker is named "Language", or "Languages" when it holds several, unless the
+call site names it.
 
 #### Badge recipe
 
