@@ -97,4 +97,50 @@ RSpec.describe DiscourseAi::Agents::Tools::Assign do
     expect(result[:status]).to eq("error")
     expect(result[:error]).to include("not allowed")
   end
+
+  it "does not change assignments on topics outside the context user's assign categories" do
+    scoped_assigner = Fabricate(:user)
+    group.add(scoped_assigner)
+    Fabricate(:category).upsert_custom_fields(
+      DiscourseAssign::AssignmentPermissions::CATEGORY_ADDITIONAL_ASSIGN_ALLOWED_GROUPS =>
+        group.id.to_s,
+    )
+    ::Assigner.new(topic, Discourse.system_user).assign(user)
+    ctx = DiscourseAi::Agents::BotContext.new(user: scoped_assigner)
+
+    result =
+      described_class.new(
+        { topic_id: topic.id, assigned: false, reason: "test" },
+        bot_user: bot_user,
+        llm: llm,
+        context: ctx,
+      ).invoke
+
+    expect(result[:status]).to eq("error")
+    expect(topic.reload.assignment.assigned_to).to eq(user)
+  end
+
+  it "does not assign to a group the context user cannot see" do
+    assigner = Fabricate(:user)
+    group.add(assigner)
+    SiteSetting.assign_allowed_on_groups = group.id.to_s
+    hidden_group =
+      Fabricate(
+        :group,
+        visibility_level: Group.visibility_levels[:staff],
+        assignable_level: Group::ALIAS_LEVELS[:everyone],
+      )
+    ctx = DiscourseAi::Agents::BotContext.new(user: assigner)
+
+    result =
+      described_class.new(
+        { topic_id: topic.id, assigned: true, group_name: hidden_group.name, reason: "test" },
+        bot_user: bot_user,
+        llm: llm,
+        context: ctx,
+      ).invoke
+
+    expect(result[:status]).to eq("error")
+    expect(topic.reload.assignment).to be_nil
+  end
 end
