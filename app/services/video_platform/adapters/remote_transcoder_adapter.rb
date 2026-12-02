@@ -34,6 +34,7 @@ module VideoPlatform
       def self.config_schema
         [
           { key: "worker_url", type: "url", required: true },
+          { key: "callback_base_url", type: "url", required: false },
           { key: "max_height", type: "integer", default: 1080 },
           { key: "crf", type: "integer", default: 23 },
           { key: "video_codecs", type: "array", default: ["h264"] },
@@ -194,7 +195,7 @@ module VideoPlatform
             { path: rel_path, method: "PUT", url: url, headers: headers }
           else
             local_url =
-              "#{Discourse.base_url}/videos/transcoder/jobs/#{asset.token}/upload/#{rel_path}"
+              "#{callback_base_url}/videos/transcoder/jobs/#{asset.token}/upload/#{rel_path}"
             {
               path: rel_path,
               method: "PUT",
@@ -243,6 +244,10 @@ module VideoPlatform
 
       def normalized_worker_url
         config_value("worker_url").to_s.chomp("/")
+      end
+
+      def callback_base_url
+        config_value("callback_base_url").presence&.to_s&.chomp("/") || Discourse.base_url
       end
 
       def allow_private_network?
@@ -337,9 +342,9 @@ module VideoPlatform
           callbacks: {
             token: callback_token,
             presign_outputs_url:
-              "#{Discourse.base_url}/videos/transcoder/jobs/#{asset.token}/presign-outputs",
-            progress_url: "#{Discourse.base_url}/videos/transcoder/jobs/#{asset.token}/progress",
-            complete_url: "#{Discourse.base_url}/videos/transcoder/jobs/#{asset.token}/complete",
+              "#{callback_base_url}/videos/transcoder/jobs/#{asset.token}/presign-outputs",
+            progress_url: "#{callback_base_url}/videos/transcoder/jobs/#{asset.token}/progress",
+            complete_url: "#{callback_base_url}/videos/transcoder/jobs/#{asset.token}/complete",
           },
         }
       end
@@ -352,7 +357,7 @@ module VideoPlatform
             expires_in: 2.hours.to_i,
           )
         else
-          "#{Discourse.base_url}/videos/transcoder/jobs/#{asset.token}/source?token=#{CGI.escape(callback_token)}"
+          "#{callback_base_url}/videos/transcoder/jobs/#{asset.token}/source?token=#{CGI.escape(callback_token)}"
         end
       end
 

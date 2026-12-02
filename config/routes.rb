@@ -68,6 +68,17 @@ Discourse::Application.routes.draw do
   get "secure-media-uploads/*path" => "uploads#_show_secure_deprecated", :format => false
   get "secure-uploads/*path" => "uploads#show_secure", :format => false
 
+  # Video media, manifest rewriting, tracks, and binary transcoder callbacks must live
+  # outside the format-constrained scope so media Content-Type / Accept headers
+  # (text/vtt, application/vnd.apple.mpegurl, video/iso.segment) are never rejected.
+  get "videos/transcoder/jobs/:token/source" => "video_transcoder_callbacks#source",
+      :format => false
+  put "videos/transcoder/jobs/:token/upload/*path" => "video_transcoder_callbacks#upload_output",
+      :format => false
+  get "videos/:token/manifest/*path" => "videos#manifest", :format => false
+  get "videos/:token/local-media/*path" => "videos#local_media", :format => false
+  get "videos/:token/tracks/:track_id" => "videos#track", :format => false
+
   get "svg-sprite/search/:keyword" => "svg_sprite#search",
       :format => false,
       :constraints => {
@@ -1269,25 +1280,18 @@ Discourse::Application.routes.draw do
            provider_id: /-?\d+/,
          }
 
-    # Open remote transcoder protocol (v1) callbacks
-    get "videos/transcoder/jobs/:token/source" => "video_transcoder_callbacks#source",
-        :format => false
+    # Open remote transcoder protocol (v1) JSON callbacks
     post "videos/transcoder/jobs/:token/presign-outputs" =>
            "video_transcoder_callbacks#presign_outputs",
          :format => :json
-    put "videos/transcoder/jobs/:token/upload/*path" => "video_transcoder_callbacks#upload_output",
-        :format => false
     post "videos/transcoder/jobs/:token/progress" => "video_transcoder_callbacks#progress",
          :format => :json
     post "videos/transcoder/jobs/:token/complete" => "video_transcoder_callbacks#complete",
          :format => :json
 
-    # Video playback, Mode C HLS manifest rewriter, local media, and tracks
+    # Video playback JSON endpoints
     get "videos/:token/status" => "videos#status", :format => :json
     post "videos/:token/playback" => "videos#playback", :format => :json
-    get "videos/:token/manifest/*path" => "videos#manifest", :format => false
-    get "videos/:token/local-media/*path" => "videos#local_media", :format => false
-    get "videos/:token/tracks/:track_id" => "videos#track", :format => false
     post "videos/:token/tracks" => "videos#create_track", :format => :json
 
     # used to download original images

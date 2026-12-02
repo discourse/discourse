@@ -136,4 +136,28 @@ RSpec.describe VideoAsset do
       expect(provider.within_credit_quota?).to eq(false)
     end
   end
+
+  describe "#link_poster_to_references!" do
+    it "adds the poster UploadReference to referencing posts without removing existing post uploads" do
+      post = Fabricate(:post, user: user)
+      video_upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      other_image = Fabricate(:image_upload, user: user)
+      poster_upload = Fabricate(:image_upload, user: user)
+
+      UploadReference.ensure_exist!(upload_ids: [video_upload.id, other_image.id], target: post)
+      asset =
+        VideoAsset.create!(
+          upload: video_upload,
+          video_provider: provider,
+          poster_upload: poster_upload,
+          state: :ready,
+        )
+
+      asset.link_poster_to_references!
+
+      post_upload_ids = UploadReference.where(target: post).pluck(:upload_id)
+      expect(post_upload_ids).to contain_exactly(video_upload.id, other_image.id, poster_upload.id)
+      expect(post.topic.reload.image_upload_id).to eq(poster_upload.id)
+    end
+  end
 end

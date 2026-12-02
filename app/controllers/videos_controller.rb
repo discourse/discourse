@@ -290,7 +290,18 @@ class VideosController < ApplicationController
     track.assign_attributes(label: label, source: :uploaded, upload: upload)
     track.save!
 
-    UploadReference.ensure_exist!(upload_ids: [upload.id], target: asset.upload)
+    now = Time.zone.now
+    UploadReference.insert_all(
+      [
+        {
+          upload_id: upload.id,
+          target_type: "Upload",
+          target_id: asset.upload.id,
+          created_at: now,
+          updated_at: now,
+        },
+      ],
+    )
     render json: VideoTrackSerializer.new(track, scope: guardian, root: false).as_json
   ensure
     tempfile&.close!

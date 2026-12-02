@@ -81,7 +81,11 @@ class VideoAsset < ActiveRecord::Base
   def public_poster_url
     return nil if poster_upload.blank?
     return nil if secure?
-    UrlHelper.cook_url(poster_upload.url, secure: false)
+    if Discourse.store.external?
+      UrlHelper.cook_url(poster_upload.url, secure: false)
+    else
+      UrlHelper.local_cdn_url(poster_upload.url)
+    end
   end
 
   def public_storyboard_url
@@ -131,7 +135,18 @@ class VideoAsset < ActiveRecord::Base
   def link_poster_to_references!
     return if poster_upload_id.blank? || upload.blank?
 
-    UploadReference.ensure_exist!(upload_ids: [poster_upload_id], target: upload)
+    now = Time.zone.now
+    UploadReference.insert_all(
+      [
+        {
+          upload_id: poster_upload_id,
+          target_type: "Upload",
+          target_id: upload.id,
+          created_at: now,
+          updated_at: now,
+        },
+      ],
+    )
 
     Post
       .where(
@@ -139,7 +154,17 @@ class VideoAsset < ActiveRecord::Base
       )
       .includes(:topic)
       .find_each do |post|
-        UploadReference.ensure_exist!(upload_ids: [poster_upload_id], target: post)
+        UploadReference.insert_all(
+          [
+            {
+              upload_id: poster_upload_id,
+              target_type: "Post",
+              target_id: post.id,
+              created_at: now,
+              updated_at: now,
+            },
+          ],
+        )
         if post.is_first_post? && post.topic.present? && post.topic.image_upload_id.blank?
           post.topic.update_column(:image_upload_id, poster_upload_id)
           extra_sizes =

@@ -104,7 +104,11 @@ RSpec.describe VideosController do
       expect(response.status).to eq(200)
       put "/videos/transcoder/jobs/#{asset.token}/upload/720p/seg_0001.m4s",
           params: "FAKE_M4S_BYTES",
-          headers: auth
+          headers: auth.merge("CONTENT_TYPE" => "video/iso.segment")
+      expect(response.status).to eq(200)
+      put "/videos/transcoder/jobs/#{asset.token}/upload/storyboard.vtt",
+          params: "WEBVTT\n\n00:00:00.000 --> 00:00:04.000\nsprite_0.jpg#xywh=0,0,160,90\n",
+          headers: auth.merge("CONTENT_TYPE" => "text/vtt; charset=utf-8")
       expect(response.status).to eq(200)
 
       # 5. Complete callback
@@ -145,7 +149,10 @@ RSpec.describe VideosController do
 
       # Fetch master manifest (rewrites 720p/index.m3u8 with ?pt= token)
       master_uri = URI.parse(body["manifest_url"])
-      get "#{master_uri.path}?#{master_uri.query}"
+      get "#{master_uri.path}?#{master_uri.query}",
+          headers: {
+            "ACCEPT" => "application/vnd.apple.mpegurl, */*;q=0.8",
+          }
       expect(response.status).to eq(200)
       expect(response.content_type).to include("application/vnd.apple.mpegurl")
       expect(response.body).to include("/videos/#{asset.token}/manifest/720p/index.m3u8?pt=")

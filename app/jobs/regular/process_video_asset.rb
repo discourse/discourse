@@ -11,6 +11,7 @@ module Jobs
     def execute(args)
       asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
       return if asset.blank? || asset.state_ready? || asset.state_deleted?
+      return if (asset.state_probing? || asset.state_processing?) && asset.external_job_id.present?
 
       upload = asset.upload
       provider = asset.video_provider
