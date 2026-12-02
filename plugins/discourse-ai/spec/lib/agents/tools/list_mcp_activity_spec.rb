@@ -241,6 +241,35 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     expect(result).to include(app_id: client.id, tool_calls: 1, has_more_activity: false)
   end
 
+  it "finds an app's change among its many reads" do
+    log_tool_call("discourse_update_category", occurred_at: 3.hours.ago)
+    (described_class::MAX_ACTIVITY + 1).times do
+      log_tool_call("discourse_get_category", occurred_at: 1.hour.ago)
+    end
+
+    result = tool_for({ app_id: client.id, tool: "discourse_update_category" }).invoke
+
+    expect(result[:activity].map { it[:tool] }).to eq(["discourse_update_category"])
+    expect(result).to include(tool: "discourse_update_category", has_more_activity: false)
+  end
+
+  it "is offered in a conversation with this site's AI bot" do
+    agent = Fabricate(:ai_agent)
+    agent.create_user!
+    topic = Fabricate(:private_message_topic, user: admin, recipient: agent.user)
+    context = DiscourseAi::Agents::BotContext.new(user: admin, topic:, messages: [])
+
+    expect(described_class.available_for_context?(context)).to eq(true)
+  end
+
+  it "isn't offered when a bot from elsewhere is in the conversation" do
+    external_bot = Fabricate(:user, id: -1234)
+    context = bot_context(admin)
+    Topic.find(context.topic_id).topic_allowed_users.create!(user: external_bot)
+
+    expect(described_class.available_for_context?(context)).to eq(false)
+  end
+
   it "orders calls by when they happened, not by when they were logged" do
     log_tool_call("discourse_create_topic", occurred_at: 1.hour.ago)
     log_tool_call("discourse_create_category", occurred_at: 2.hours.ago)

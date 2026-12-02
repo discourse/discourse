@@ -34,14 +34,32 @@ module DiscourseAi
                   "Only list tool calls from this app, by the `app_id` from an earlier result.",
                 type: "integer",
               },
+              {
+                name: "tool",
+                description:
+                  "Only list calls to this MCP tool, for example to find a change among many reads.",
+                type: "string",
+              },
             ],
           }
         end
 
         # Results cover every user's agents, so they're only offered to admins in
-        # conversations nobody else reads.
+        # conversations nobody else reads. Bots are trusted only if they're this
+        # site's own AI bots: other bots can read the conversation through their
+        # own API keys.
         def self.available_for_context?(context)
-          !!context&.user&.admin? && FindCategory.private_conversation?(context)
+          return false if !context&.user&.admin?
+
+          member_ids = FindCategory.conversation_member_ids(context)
+          return false if member_ids.nil?
+
+          trusted_ids = [
+            context.user.id,
+            Discourse::SYSTEM_USER_ID,
+            *DiscourseAi::AiBot::EntryPoint.all_bot_ids,
+          ]
+          (member_ids - trusted_ids).empty?
         end
 
         def invoke
@@ -52,6 +70,7 @@ module DiscourseAi
           end
 
           tool_calls = for_app(tool_calls_in_range)
+          tool_calls = tool_calls.where(tool: tool_filter) if tool_filter
           recent = tool_calls.preload(:user, :client).recent_first.limit(MAX_ACTIVITY + 1).to_a
           has_more_activity = recent.length > MAX_ACTIVITY
           recent.pop if has_more_activity
@@ -61,6 +80,7 @@ module DiscourseAi
             days: days,
             since: since,
             app_id: app_id,
+            tool: tool_filter,
             history_retained_days: SiteSetting.mcp_audit_log_retention_days,
             window_exceeds_history: days > SiteSetting.mcp_audit_log_retention_days,
             url: "#{Discourse.base_url}/admin/config/mcp/activity",
@@ -94,6 +114,10 @@ module DiscourseAi
         # where other apps are busier.
         def for_app(relation)
           app_id ? relation.where(mcp_oauth_client_id: app_id) : relation
+        end
+
+        def tool_filter
+          parameters[:tool].to_s.strip.first(255).presence
         end
 
         def since
