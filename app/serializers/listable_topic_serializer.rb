@@ -40,7 +40,13 @@ class ListableTopicSerializer < BasicTopicSerializer
     object.thumbnail_info(enqueue_if_missing: true, extra_sizes: extra_sizes)
   end
 
+  def include_image_url?
+    !omit_post_content?
+  end
+
   def include_thumbnails?
+    return false if omit_post_content?
+
     theme_modifier_helper.topic_thumbnail_sizes.present? ||
       DiscoursePluginRegistry.topic_thumbnail_sizes.present?
   end
@@ -142,6 +148,8 @@ class ListableTopicSerializer < BasicTopicSerializer
   alias include_unread_posts? has_user_data
 
   def include_excerpt?
+    return false if omit_post_content?
+
     pinned || SiteSetting.always_include_topic_excerpts ||
       theme_modifier_helper.serialize_topic_excerpts
   end
@@ -177,6 +185,13 @@ class ListableTopicSerializer < BasicTopicSerializer
   end
 
   private
+
+  # Set when an API key is only allowed this request by scopes that exclude post content.
+  def omit_post_content?
+    return @omit_post_content if defined?(@omit_post_content)
+
+    @omit_post_content = scope.request&.env&.[](ApiKeyScope::OMIT_POST_CONTENT_ENV) == true
+  end
 
   def theme_modifier_helper
     @theme_modifier_helper ||= ThemeModifierHelper.new(request: scope.request)

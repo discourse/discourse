@@ -8538,7 +8538,7 @@ en:
               recover: Recover a post.
               list: List latest posts and private posts. RSS is also supported.
             private_messages:
-              list: List personal messages in a user's inbox, sent, new, unread, and archive lists. Keys for all users must be restricted to specific usernames.
+              list: List personal messages in a user's inbox, sent, new, unread, and archive lists, without excerpts or images. Without allowed usernames, a single-user key can only list its own user's messages and keys for all users are not allowed.
             revisions:
               read: "Get the latest or a specific revision."
               modify: "Hide, show, unlist, relist, or revert revisions."
