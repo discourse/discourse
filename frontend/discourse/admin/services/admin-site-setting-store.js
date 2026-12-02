@@ -68,6 +68,7 @@ export default class AdminSiteSettingStore extends Service {
       const parentValue =
         parent?.buffered?.get("value") ??
         parent?.value ??
+        setting.depends_on_upcoming_change_values?.[name] ??
         this.siteSettings[name];
       const allowedValues = setting.depends_on_values?.[name];
 

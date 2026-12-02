@@ -30,7 +30,10 @@ RSpec.describe Admin::SiteSettingsController do
 
       it "returns the mobile footer tabs setting with its experimental dependency" do
         setting_name = "mobile_footer_navigation_tabs"
-        SiteSetting.mobile_footer_navigation = false
+        SiteSetting.mobile_footer_navigation = true
+        group = Fabricate(:group)
+        Fabricate(:site_setting_group, name: "mobile_footer_navigation", group_ids: group.id.to_s)
+        expect(UpcomingChanges.enabled_for_user?(:mobile_footer_navigation, admin)).to eq(false)
 
         get "/admin/site_settings.json"
         setting =
@@ -43,6 +46,9 @@ RSpec.describe Admin::SiteSettingsController do
             "mobile_footer_navigation" => ["true"],
           },
           "depends_behavior" => "hidden",
+          "depends_on_upcoming_change_values" => {
+            "mobile_footer_navigation" => true,
+          },
         )
       end
 

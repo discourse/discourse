@@ -144,6 +144,10 @@ export default class MobileTabBar extends Service {
     return this.moreTabs.some((tab) => this.isActive(tab));
   }
 
+  get hasActiveTab() {
+    return this.hasTab(this.sectionTabKey);
+  }
+
   /**
    * @returns {Array<{label: string, icon: string, action: Function}>} Every
    * way to start something new, the current section's first, then drafts.

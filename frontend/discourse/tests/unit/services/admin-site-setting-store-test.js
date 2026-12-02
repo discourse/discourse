@@ -56,6 +56,28 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
   });
 
   module("isVisible", function () {
+    test("uses the site-wide rollout for an admin outside the audience", function (assert) {
+      this.owner.lookup("service:site-settings").mobile_footer_navigation =
+        false;
+      const setting = build({
+        setting: "mobile_footer_navigation_tabs",
+        depends_on: ["mobile_footer_navigation"],
+        depends_on_values: { mobile_footer_navigation: ["true"] },
+        depends_on_upcoming_change_values: { mobile_footer_navigation: true },
+        depends_behavior: "hidden",
+      });
+      this.store.register([setting]);
+
+      assert.true(
+        this.store.isVisible(setting),
+        "shows the picker to the admin"
+      );
+      assert.true(
+        this.store.dependenciesSatisfied(setting),
+        "allows the admin to edit it"
+      );
+    });
+
     test("follows a hidden client setting absent from the admin response", function (assert) {
       const siteSettings = this.owner.lookup("service:site-settings");
       siteSettings.mobile_footer_navigation = false;

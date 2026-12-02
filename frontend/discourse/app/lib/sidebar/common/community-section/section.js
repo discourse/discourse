@@ -53,7 +53,7 @@ export default class CommunitySection {
 
     this.callbackId = this.topicTrackingState?.onStateChange(() => {
       this.#primaryLinks.forEach((link) => {
-        if (link.onTopicTrackingStateChange) {
+        if (link.shouldDisplay && link.onTopicTrackingStateChange) {
           link.onTopicTrackingStateChange();
         }
       });
@@ -79,8 +79,7 @@ export default class CommunitySection {
 
         return filtered;
       }, [])
-      .concat(this.apiPrimaryLinks)
-      .filter((link) => link.shouldDisplay);
+      .concat(this.apiPrimaryLinks);
 
     this.#secondaryLinks = this.section.links
       .reduce((filtered, link) => {
@@ -94,18 +93,21 @@ export default class CommunitySection {
 
         return filtered;
       }, [])
-      .concat(this.apiSecondaryLinks)
-      .filter((link) => link.shouldDisplay);
+      .concat(this.apiSecondaryLinks);
   }
 
   @cached
   get links() {
-    return this.#primaryLinks.filter((link) => !this.#heldByTabBar(link));
+    return this.#primaryLinks.filter(
+      (link) => link.shouldDisplay && !this.#heldByTabBar(link)
+    );
   }
 
   @cached
   get moreLinks() {
-    return this.#secondaryLinks.filter((link) => !this.#heldByTabBar(link));
+    return this.#secondaryLinks.filter(
+      (link) => link.shouldDisplay && !this.#heldByTabBar(link)
+    );
   }
 
   teardown() {

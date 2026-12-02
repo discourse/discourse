@@ -7,6 +7,7 @@ import { decorateUsername } from "discourse/helpers/decorate-username-selector";
 import noop from "discourse/helpers/noop";
 import { avatarUrl } from "discourse/lib/avatar-utils";
 import { bind } from "discourse/lib/decorators";
+import EmbedMode from "discourse/lib/embed-mode";
 import { helperContext } from "discourse/lib/helpers";
 import { routeWithin } from "discourse/lib/mobile-tab-bar";
 import { withPluginApi } from "discourse/lib/plugin-api";
@@ -314,6 +315,28 @@ export default {
     withPluginApi((api) => {
       const chatService = this.chatService;
       const chatStateManager = container.lookup("service:chat-state-manager");
+
+      if (canViewPublicChatAnonymously && !EmbedMode.enabled) {
+        api.addCommunitySectionLink(
+          (BaseCommunitySectionLink) =>
+            class PublicChatLink extends BaseCommunitySectionLink {
+              @service mobileTabBar;
+
+              name = "public-chat";
+              route = "chat";
+              defaultPrefixValue = "d-chat";
+              text = i18n("sidebar.panels.chat.label");
+              title = this.text;
+
+              get shouldDisplay() {
+                return (
+                  this.mobileTabBar.enabled &&
+                  chatService.anonymousUserCanViewPublicChat
+                );
+              }
+            }
+        );
+      }
 
       api.addSidebarPanel(
         (BaseCustomSidebarPanel) =>

@@ -149,6 +149,9 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
     await click(".mobile-tab-bar__more");
 
     assert.dom(".mobile-tab-bar__more").hasClass("--active");
+    assert
+      .dom(".mobile-tab-bar")
+      .doesNotHaveClass("--no-section", "keeps the highlight on More");
     assert.dom(".mobile-tab-bar__more").hasAttribute("aria-current", "page");
     assert
       .dom(".mobile-tab-bar__more-item[data-key='four']")
@@ -313,6 +316,9 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
     assert
       .dom(".mobile-tab-bar__tab.--active")
       .doesNotExist("leaves the bar without a highlighted tab");
+    assert
+      .dom(".mobile-tab-bar")
+      .hasClass("--no-section", "hides the highlight for an omitted section");
     await click(".mobile-tab-bar__create");
 
     const buttons = [
