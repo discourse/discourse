@@ -55,6 +55,10 @@ export default class DockedComposer extends Component {
   #lastTypedValue = "";
 
   #handlePaste = (event) => {
+    // fields rendered inside the editor, like an image's alt text, paste too
+    if (document.activeElement !== this.inputElement) {
+      return;
+    }
     const { canUpload, canPasteHtml, types } = clipboardHelpers(event, {
       siteSettings: this.siteSettings,
       canUpload: true,
