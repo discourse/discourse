@@ -10,10 +10,13 @@ Connect an interactive bot in **Admin → Plugins → AI → Agents → Connect 
 
 1. Poll `POST /message-bus/:client_id/poll` subscribed to `/notification-alert/<bot_user_id>` (or `/chat/notification-alert/<bot_user_id>` for chat).
 2. Read the topic with `GET /t/:topic_id.json`.
-3. Show typing with `POST /presence/update` (`present_channels[]=/discourse-presence/reply/:topic_id`).
-4. Reply with `POST /posts.json` (`topic_id`, `raw`).
+3. Check access with `GET /discourse-ai/ai-bot/check-access.json?username=:username`, which returns `{ "allowed": true }` when the user is in the agent's allowed groups. Granular keys need the `ai:check_access` scope.
+4. Show typing with `POST /presence/update` (`present_channels[]=/discourse-presence/reply/:topic_id`).
+5. Reply with `POST /posts.json` (`topic_id`, `raw`).
 
 Chat channel mentions only notify bots that are members of the channel.
+
+The agent's allowed groups and access options control who sees it in the AI conversation picker. They are not a security boundary: anyone who can mention, reply to or message the bot can reach it, so your service must check access itself if it matters.
 
 Disconnecting the agent keeps the bot user and its API keys.
 

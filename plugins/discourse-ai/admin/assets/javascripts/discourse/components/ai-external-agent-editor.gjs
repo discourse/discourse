@@ -248,6 +248,9 @@ export default class AiExternalAgentEditor extends Component {
                       →
                       <code>/notification-alert/{{this.bot.id}}</code></li>
                     <li>{{t "read"}} <code>GET /t/:topic_id.json</code></li>
+                    <li>{{t "check_access"}}
+                      <code>GET
+                        /discourse-ai/ai-bot/check-access.json?username=:username</code></li>
                     <li>{{t "typing"}}
                       <code>POST /presence/update</code>
                       →
@@ -306,7 +309,10 @@ export default class AiExternalAgentEditor extends Component {
             {{/if}}
           </form.Section>
 
-          <form.Section @title={{t "access"}}>
+          <form.Section
+            @subtitle={{t "access_description"}}
+            @title={{t "access"}}
+          >
             <form.Field
               @format="large"
               @name="allowed_group_ids"

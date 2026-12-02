@@ -490,7 +490,14 @@ module DiscourseAi
 
         plugin.add_api_key_scope(
           :ai,
-          { stream_completion: { actions: %w[discourse_ai/admin/ai_agents#stream_reply] } },
+          {
+            stream_completion: {
+              actions: %w[discourse_ai/admin/ai_agents#stream_reply],
+            },
+            check_access: {
+              actions: %w[discourse_ai/ai_bot/bot#check_access],
+            },
+          },
         )
 
         plugin.on_enabled_change { |_old_value, new_value| AiAgent.ensure_users! if new_value }

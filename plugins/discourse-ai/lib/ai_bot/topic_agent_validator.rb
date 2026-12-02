@@ -89,8 +89,8 @@ module DiscourseAi
           return
         end
 
-        targeted =
-          AiAgent.where(user_id: recipient_ids).where.not(external_bot: true, enabled: false)
+        # External bots enforce their own access, so plain PMs to them follow core rules.
+        targeted = AiAgent.where(user_id: recipient_ids, external_bot: false)
         invalid_target =
           targeted.any? do |targeted_agent|
             agent = accessible_agent(targeted_agent.id)

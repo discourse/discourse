@@ -61,6 +61,18 @@ module DiscourseAi
         render json: {}, status: :ok
       end
 
+      def check_access
+        agent = AiAgent.find_by(user_id: current_user.id, external_bot: true)
+        raise Discourse::NotFound if !agent
+
+        user = User.find_by_username(params.require(:username))
+        raise Discourse::NotFound if !user
+
+        allowed =
+          SiteSetting.ai_bot_enabled && AiAgent.external_for_conversation(agent.id, user:).present?
+        render json: { allowed: }
+      end
+
       def retry_response
         raise Discourse::InvalidAccess unless SiteSetting.ai_bot_enabled
         unless current_user.in_any_groups?(SiteSetting.ai_bot_allowed_groups_map)

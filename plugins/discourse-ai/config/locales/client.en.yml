@@ -7,6 +7,7 @@ en:
             ai:
               search: "Allows AI search"
               stream_completion: "Allows streaming AI agent completions"
+              check_access: "Allows an external bot to check whether a user can use its agent"
               update_agents: "Allows updating AI agents"
               manage_artifacts: "Allows managing AI artifacts (list, view, create, update, delete)"
 
@@ -1138,9 +1139,11 @@ en:
           description_help: "Shown in the agent picker."
           listen: "Listen:"
           read: "Read:"
+          check_access: "Check access:"
           typing: "Typing:"
           reply: "Reply:"
           access: "Access"
+          access_description: "Controls who sees this agent. Your bot can still be messaged directly, so check access there if it matters."
           titles: "Titles"
           generate_titles: "Generate conversation titles"
           title_model: "Model"
