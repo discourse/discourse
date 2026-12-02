@@ -24,6 +24,13 @@ class VideoAsset < ActiveRecord::Base
 
   scope :active, -> { where.not(state: states[:deleted]) }
   scope :in_progress, -> { where(state: [states[:queued], states[:probing], states[:processing]]) }
+  # The upload row of a video ingested straight by its provider has no file, and so no URL.
+  scope :hosted_remotely,
+        -> do
+          joins(:video_provider).merge(VideoProvider.storage_mode_provider_managed).where(
+            state: [states[:queued], states[:probing], states[:processing], states[:ready]],
+          )
+        end
   scope :eligible_for_retention,
         -> do
           where(state: states[:ready], source_pruned_at: nil)
@@ -253,3 +260,56 @@ class VideoAsset < ActiveRecord::Base
     upload&.user_id.present? ? [{ user_ids: [upload.user_id] }] : []
   end
 end
+
+# == Schema Information
+#
+# Table name: video_assets
+#
+#  id                   :bigint           not null, primary key
+#  attempts             :integer          default(0), not null
+#  blurhash             :string(64)
+#  completed_at         :datetime
+#  dash_manifest_path   :string
+#  duration_ms          :integer
+#  error_code           :string(100)
+#  error_message        :text
+#  fallback_mp4_path    :string
+#  frame_rate           :float
+#  has_audio            :boolean          default(TRUE), not null
+#  hdr_format           :string(32)
+#  height               :integer
+#  manifest_path        :string
+#  progress_percent     :integer          default(0), not null
+#  renditions           :jsonb            not null
+#  source_archived_at   :datetime
+#  source_backed_up_at  :datetime
+#  source_codec         :string(64)
+#  source_pruned_at     :datetime
+#  started_at           :datetime
+#  state                :integer          default("pending_upload"), not null
+#  storage_prefix       :string
+#  storyboard_vtt_path  :string
+#  token                :string(32)       not null
+#  total_output_bytes   :bigint
+#  width                :integer
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  external_asset_id    :string
+#  external_job_id      :string
+#  external_playback_id :string
+#  external_upload_id   :string
+#  poster_upload_id     :bigint
+#  upload_id            :bigint           not null
+#  video_provider_id    :bigint           not null
+#
+# Indexes
+#
+#  idx_video_assets_state_completed_at       (state,completed_at)
+#  index_video_assets_on_external_asset_id   (external_asset_id)
+#  index_video_assets_on_external_job_id     (external_job_id)
+#  index_video_assets_on_external_upload_id  (external_upload_id)
+#  index_video_assets_on_poster_upload_id    (poster_upload_id)
+#  index_video_assets_on_token               (token) UNIQUE
+#  index_video_assets_on_upload_id           (upload_id) UNIQUE
+#  index_video_assets_on_video_provider_id   (video_provider_id)
+#

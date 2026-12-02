@@ -77,18 +77,21 @@ module PrettyText
 
             if short_urls = reverse_map[sha1]
               secure_uploads = SiteSetting.secure_uploads? && secure
+              short_path = Upload.short_path(sha1: sha1, extension: extension)
 
               short_urls.each do |short_url|
                 result[short_url] = {
                   url:
                     (
-                      if secure_uploads
+                      if url.blank?
+                        short_path
+                      elsif secure_uploads
                         Upload.secure_uploads_url_from_upload_url(url)
                       else
                         Discourse.store.cdn_url(url)
                       end
                     ),
-                  short_path: Upload.short_path(sha1: sha1, extension: extension),
+                  short_path: short_path,
                   base62_sha1: Upload.base62_sha1(sha1),
                 }
               end

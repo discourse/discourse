@@ -2,7 +2,7 @@
 
 class VideoTrack < ActiveRecord::Base
   enum :kind, { captions: 0, subtitles: 1, chapters: 2 }, prefix: true
-  enum :source, { uploaded: 0, provider_auto: 1, discourse_ai: 2 }, prefix: true
+  enum :source, { uploaded: 0, provider_auto: 1, machine_generated: 2 }, prefix: true
 
   belongs_to :video_asset
   belongs_to :upload, optional: true
@@ -22,3 +22,26 @@ class VideoTrack < ActiveRecord::Base
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: video_tracks
+#
+#  id              :bigint           not null, primary key
+#  kind            :integer          default("captions"), not null
+#  label           :string(100)      not null
+#  language        :string(16)       not null
+#  path            :string
+#  source          :integer          default("uploaded"), not null
+#  transcript_text :text
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#  upload_id       :bigint
+#  video_asset_id  :bigint           not null
+#
+# Indexes
+#
+#  idx_video_tracks_unique_lang          (video_asset_id,kind,language) UNIQUE
+#  index_video_tracks_on_upload_id       (upload_id)
+#  index_video_tracks_on_video_asset_id  (video_asset_id)
+#

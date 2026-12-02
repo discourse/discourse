@@ -1,5 +1,4 @@
 import Uppy from "@uppy/core";
-import Tus from "@uppy/tus";
 import { cacheShortUploadUrl } from "pretty-text/upload-short-url";
 import { ajax } from "discourse/lib/ajax";
 import { getUploadMarkdown } from "discourse/lib/uploads";
@@ -76,13 +75,19 @@ function uploadViaPut({ file, uploadUrl, headers, onProgress }) {
   });
 }
 
-function uploadViaTus({ file, uploadUrl, headers, onProgress }) {
+async function uploadViaTus({ file, uploadUrl, headers, onProgress }) {
+  const { default: Tus } = await import("@uppy/tus");
+
   return new Promise((resolve, reject) => {
     const uppy = new Uppy({ autoProceed: true });
     uppy.use(Tus, {
       endpoint: uploadUrl,
       headers: headers || {},
       retryDelays: [0, 1000, 3000, 5000],
+      // Every upload targets a new remote video, so resuming an earlier one for the same
+      // file would send its bytes to the wrong video.
+      storeFingerprintForResuming: false,
+      removeFingerprintOnSuccess: true,
       metadata: {
         filename: file.name,
         filetype: file.type || "video/mp4",

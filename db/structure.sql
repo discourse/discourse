@@ -14283,6 +14283,217 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
+-- Name: video_assets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_assets (
+    id bigint NOT NULL,
+    token character varying(32) NOT NULL,
+    upload_id bigint NOT NULL,
+    video_provider_id bigint NOT NULL,
+    state integer DEFAULT 0 NOT NULL,
+    progress_percent integer DEFAULT 0 NOT NULL,
+    external_upload_id character varying,
+    external_job_id character varying,
+    external_asset_id character varying,
+    external_playback_id character varying,
+    storage_prefix character varying,
+    manifest_path character varying,
+    dash_manifest_path character varying,
+    fallback_mp4_path character varying,
+    storyboard_vtt_path character varying,
+    poster_upload_id bigint,
+    blurhash character varying(64),
+    duration_ms integer,
+    width integer,
+    height integer,
+    frame_rate double precision,
+    has_audio boolean DEFAULT true NOT NULL,
+    source_codec character varying(64),
+    hdr_format character varying(32),
+    total_output_bytes bigint,
+    renditions jsonb DEFAULT '[]'::jsonb NOT NULL,
+    error_code character varying(100),
+    error_message text,
+    attempts integer DEFAULT 0 NOT NULL,
+    source_backed_up_at timestamp(6) without time zone,
+    source_archived_at timestamp(6) without time zone,
+    source_pruned_at timestamp(6) without time zone,
+    started_at timestamp(6) without time zone,
+    completed_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_assets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_assets_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_assets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_assets_id_seq OWNED BY public.video_assets.id;
+
+
+--
+-- Name: video_credit_allocations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_credit_allocations (
+    id bigint NOT NULL,
+    video_provider_id bigint NOT NULL,
+    monthly_encoded_minutes integer DEFAULT 0 NOT NULL,
+    monthly_used_seconds integer DEFAULT 0 NOT NULL,
+    soft_limit_percentage integer DEFAULT 80 NOT NULL,
+    last_reset_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_credit_allocations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_credit_allocations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_credit_allocations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_credit_allocations_id_seq OWNED BY public.video_credit_allocations.id;
+
+
+--
+-- Name: video_providers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_providers (
+    id bigint NOT NULL,
+    name character varying(100) NOT NULL,
+    adapter character varying(64) NOT NULL,
+    storage_mode integer DEFAULT 0 NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    is_default boolean DEFAULT false NOT NULL,
+    encrypted_credentials text,
+    config jsonb DEFAULT '{}'::jsonb NOT NULL,
+    source_retention_policy integer DEFAULT 0 NOT NULL,
+    source_retention_days integer,
+    backup_to_store boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_providers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_providers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_providers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_providers_id_seq OWNED BY public.video_providers.id;
+
+
+--
+-- Name: video_tracks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_tracks (
+    id bigint NOT NULL,
+    video_asset_id bigint NOT NULL,
+    kind integer DEFAULT 0 NOT NULL,
+    language character varying(16) NOT NULL,
+    label character varying(100) NOT NULL,
+    source integer DEFAULT 0 NOT NULL,
+    path character varying,
+    upload_id bigint,
+    transcript_text text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_tracks_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_tracks_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_tracks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_tracks_id_seq OWNED BY public.video_tracks.id;
+
+
+--
+-- Name: video_usage_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_usage_events (
+    id bigint NOT NULL,
+    video_provider_id bigint NOT NULL,
+    video_asset_id bigint,
+    user_id integer,
+    event_type integer DEFAULT 0 NOT NULL,
+    duration_seconds integer DEFAULT 0 NOT NULL,
+    output_bytes bigint DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_usage_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_usage_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_usage_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_usage_events_id_seq OWNED BY public.video_usage_events.id;
+
+
+--
 -- Name: watched_word_groups; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -17072,6 +17283,41 @@ ALTER TABLE ONLY public.user_warnings ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: video_assets id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_assets ALTER COLUMN id SET DEFAULT nextval('public.video_assets_id_seq'::regclass);
+
+
+--
+-- Name: video_credit_allocations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_credit_allocations ALTER COLUMN id SET DEFAULT nextval('public.video_credit_allocations_id_seq'::regclass);
+
+
+--
+-- Name: video_providers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_providers ALTER COLUMN id SET DEFAULT nextval('public.video_providers_id_seq'::regclass);
+
+
+--
+-- Name: video_tracks id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_tracks ALTER COLUMN id SET DEFAULT nextval('public.video_tracks_id_seq'::regclass);
+
+
+--
+-- Name: video_usage_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_usage_events ALTER COLUMN id SET DEFAULT nextval('public.video_usage_events_id_seq'::regclass);
 
 
 --
@@ -20148,6 +20394,46 @@ ALTER TABLE ONLY public.user_search_data
 
 
 --
+-- Name: video_assets video_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_assets
+    ADD CONSTRAINT video_assets_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: video_credit_allocations video_credit_allocations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_credit_allocations
+    ADD CONSTRAINT video_credit_allocations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: video_providers video_providers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_providers
+    ADD CONSTRAINT video_providers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: video_tracks video_tracks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_tracks
+    ADD CONSTRAINT video_tracks_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: video_usage_events video_usage_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_usage_events
+    ADD CONSTRAINT video_usage_events_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: watched_word_groups watched_word_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21426,6 +21712,27 @@ CREATE INDEX idx_users_ip_address ON public.users USING btree (ip_address);
 --
 
 CREATE INDEX idx_users_moderator ON public.users USING btree (id) WHERE moderator;
+
+
+--
+-- Name: idx_video_assets_state_completed_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_video_assets_state_completed_at ON public.video_assets USING btree (state, completed_at);
+
+
+--
+-- Name: idx_video_providers_unique_default; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_video_providers_unique_default ON public.video_providers USING btree (is_default) WHERE (is_default = true);
+
+
+--
+-- Name: idx_video_tracks_unique_lang; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_video_tracks_unique_lang ON public.video_tracks USING btree (video_asset_id, kind, language);
 
 
 --
@@ -26476,6 +26783,104 @@ CREATE UNIQUE INDEX index_users_on_username_lower ON public.users USING btree (u
 
 
 --
+-- Name: index_video_assets_on_external_asset_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_assets_on_external_asset_id ON public.video_assets USING btree (external_asset_id);
+
+
+--
+-- Name: index_video_assets_on_external_job_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_assets_on_external_job_id ON public.video_assets USING btree (external_job_id);
+
+
+--
+-- Name: index_video_assets_on_external_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_assets_on_external_upload_id ON public.video_assets USING btree (external_upload_id);
+
+
+--
+-- Name: index_video_assets_on_poster_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_assets_on_poster_upload_id ON public.video_assets USING btree (poster_upload_id);
+
+
+--
+-- Name: index_video_assets_on_token; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_assets_on_token ON public.video_assets USING btree (token);
+
+
+--
+-- Name: index_video_assets_on_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_assets_on_upload_id ON public.video_assets USING btree (upload_id);
+
+
+--
+-- Name: index_video_assets_on_video_provider_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_assets_on_video_provider_id ON public.video_assets USING btree (video_provider_id);
+
+
+--
+-- Name: index_video_credit_allocations_on_video_provider_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_credit_allocations_on_video_provider_id ON public.video_credit_allocations USING btree (video_provider_id);
+
+
+--
+-- Name: index_video_providers_on_adapter; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_providers_on_adapter ON public.video_providers USING btree (adapter);
+
+
+--
+-- Name: index_video_providers_on_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_providers_on_name ON public.video_providers USING btree (name);
+
+
+--
+-- Name: index_video_tracks_on_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_tracks_on_upload_id ON public.video_tracks USING btree (upload_id);
+
+
+--
+-- Name: index_video_tracks_on_video_asset_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_tracks_on_video_asset_id ON public.video_tracks USING btree (video_asset_id);
+
+
+--
+-- Name: index_video_usage_events_on_video_asset_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_usage_events_on_video_asset_id ON public.video_usage_events USING btree (video_asset_id);
+
+
+--
+-- Name: index_video_usage_events_on_video_provider_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_video_usage_events_on_video_provider_id_and_created_at ON public.video_usage_events USING btree (video_provider_id, created_at);
+
+
+--
 -- Name: index_watched_words_on_action_and_word; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27035,6 +27440,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261202184649'),
 ('20261202062723'),
 ('20261202061636'),
 ('20261202014227'),

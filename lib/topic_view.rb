@@ -298,36 +298,28 @@ class TopicView
   def post_video_assets
     @post_video_assets ||=
       begin
-        post_ids = @posts.map(&:id)
-        if post_ids.empty?
+        refs =
+          if @posts.blank?
+            []
+          else
+            VideoAsset
+              .active
+              .joins("JOIN upload_references ur ON ur.upload_id = video_assets.upload_id")
+              .where(ur: { target_type: "Post", target_id: @posts.map(&:id) })
+              .pluck("ur.target_id", "video_assets.id")
+          end
+
+        if refs.empty?
           {}
         else
-          refs =
-            UploadReference.where(target_type: "Post", target_id: post_ids).pluck(
-              :target_id,
-              :upload_id,
-            )
+          assets_by_id =
+            VideoAsset
+              .where(id: refs.map(&:last).uniq)
+              .includes(:upload, :poster_upload, :video_provider, :video_tracks)
+              .index_by(&:id)
 
-          if refs.empty?
-            {}
-          else
-            upload_ids = refs.map(&:last).uniq
-            assets_by_upload =
-              VideoAsset
-                .active
-                .where(upload_id: upload_ids)
-                .includes(:upload, :poster_upload, :video_provider, :video_tracks)
-                .index_by(&:upload_id)
-
-            if assets_by_upload.empty?
-              {}
-            else
-              refs.each_with_object({}) do |(post_id, upload_id), acc|
-                asset = assets_by_upload[upload_id]
-                next if asset.nil?
-                (acc[post_id] ||= []) << asset
-              end
-            end
+          refs.each_with_object({}) do |(post_id, asset_id), acc|
+            (acc[post_id] ||= []) << assets_by_id[asset_id]
           end
         end
       end

@@ -43,19 +43,6 @@ class VideosController < ApplicationController
       )
     end
 
-    max_bytes = SiteSetting.max_attachment_size_kb.kilobytes
-    if filesize <= 0 || filesize > max_bytes
-      return(
-        render_json_error(
-          I18n.t(
-            "upload.attachments.too_large_humanized",
-            max_size: ActiveSupport::NumberHelper.number_to_human_size(max_bytes),
-          ),
-          status: 422,
-        )
-      )
-    end
-
     if duration_ms.present? && duration_ms > SiteSetting.video_max_duration_seconds * 1000
       return(
         render_json_error(
@@ -84,7 +71,7 @@ class VideosController < ApplicationController
         for_private_message: for_private_message,
       )
     upload.secure = UploadSecurity.new(upload).should_be_secure?
-    upload.save!(validate: false)
+    return render_json_error(upload, status: 422) if !upload.save
 
     asset =
       VideoAsset.create!(
@@ -263,6 +250,9 @@ class VideosController < ApplicationController
     language = params.require(:language).to_s.strip
     label = params.require(:label).to_s.strip
     kind = params[:kind].presence || "captions"
+    raise Discourse::InvalidParameters.new(:kind) if VideoTrack.kinds.exclude?(kind)
+    raise Discourse::InvalidParameters.new(:language) if !language.match?(/\A[A-Za-z0-9-]{1,16}\z/)
+    raise Discourse::InvalidParameters.new(:label) if label.length > 100
     vtt_body = params[:content].presence || params[:file]&.read
 
     if vtt_body.blank? || !vtt_body.lstrip.start_with?("WEBVTT")
@@ -281,9 +271,7 @@ class VideosController < ApplicationController
       ).create_for(current_user.id)
 
     unless upload&.persisted?
-      return(
-        render_json_error(upload&.errors&.full_messages&.join(", ") || "Upload failed", status: 422)
-      )
+      return(render_json_error(upload || I18n.t("video_platform.errors.invalid_vtt"), status: 422))
     end
 
     track = asset.video_tracks.find_or_initialize_by(kind: kind, language: language)

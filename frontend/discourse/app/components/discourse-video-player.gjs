@@ -6,6 +6,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
+import loadHls from "discourse/lib/load-hls";
 import {
   findStoryboardCue,
   formatVideoDuration,
@@ -250,8 +251,10 @@ export default class DiscourseVideoPlayer extends Component {
 
     try {
       if (isHls && !this.#supportsNativeHls(videoEl)) {
-        const hlsModule = await import(/* dynamicChunkName: "hls" */ "hls.js");
-        const Hls = hlsModule.default || hlsModule;
+        const Hls = await loadHls();
+        if (this.isDestroying) {
+          return;
+        }
 
         if (Hls.isSupported()) {
           this.#destroyHls();

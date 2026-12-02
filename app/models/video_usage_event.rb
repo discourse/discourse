@@ -11,3 +11,22 @@ class VideoUsageEvent < ActiveRecord::Base
   validates :duration_seconds, numericality: { greater_than_or_equal_to: 0 }
   validates :output_bytes, numericality: { greater_than_or_equal_to: 0 }
 end
+
+# == Schema Information
+#
+# Table name: video_usage_events
+#
+#  id                :bigint           not null, primary key
+#  duration_seconds  :integer          default(0), not null
+#  event_type        :integer          default("encode"), not null
+#  output_bytes      :bigint           default(0), not null
+#  created_at        :datetime         not null
+#  user_id           :integer
+#  video_asset_id    :bigint
+#  video_provider_id :bigint           not null
+#
+# Indexes
+#
+#  index_video_usage_events_on_video_asset_id                    (video_asset_id)
+#  index_video_usage_events_on_video_provider_id_and_created_at  (video_provider_id,created_at)
+#

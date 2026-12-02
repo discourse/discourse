@@ -13,35 +13,19 @@ function matchAssetForContainer(container, videoAssets) {
     return null;
   }
 
-  const token = container.dataset.videoToken;
-  if (token) {
-    const byToken = videoAssets.find((a) => a.token === token);
-    if (byToken) {
-      return byToken;
-    }
+  const videoSrc = container.dataset.videoSrc;
+  if (!videoSrc) {
+    return null;
   }
 
-  const origSrc = container.dataset.origSrc || "";
-  if (origSrc) {
-    const byShortUrl = videoAssets.find(
-      (a) => a.upload_short_url && a.upload_short_url === origSrc
-    );
-    if (byShortUrl) {
-      return byShortUrl;
-    }
-  }
-
-  const videoSrc = container.dataset.videoSrc || "";
-  if (videoSrc) {
-    const bySha = videoAssets.find(
-      (a) => a.upload_sha1 && videoSrc.includes(a.upload_sha1)
-    );
-    if (bySha) {
-      return bySha;
-    }
-  }
-
-  return videoAssets.length === 1 ? videoAssets[0] : null;
+  // A video its provider hosts has no file of its own, so it is cooked with its short path.
+  return (
+    videoAssets.find(
+      (asset) =>
+        (asset.upload_sha1 && videoSrc.includes(asset.upload_sha1)) ||
+        (asset.upload_short_path && videoSrc.endsWith(asset.upload_short_path))
+    ) ?? null
+  );
 }
 
 export default function decorateVideoPlayers(element, context) {

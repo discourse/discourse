@@ -15,19 +15,30 @@ export function parseVttTimestamp(raw) {
   return parts[0] || 0;
 }
 
+// The result is placed inside a CSS `url('')`, so anything that could end it is encoded.
+function encodeForCssUrl(url) {
+  return url.replace(
+    /['"()\\\s]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
 export function resolveStoryboardImageUrl(vttUrl, ref) {
   const [rawPath, fragment] = ref.split("#");
-  let resolved;
+  let resolved = null;
   try {
     const base = new URL(vttUrl, window.location.origin);
     const target = new URL(rawPath, base);
-    // Preserve signed query parameters (Mode B/C) if sprite ref has none
-    if (!target.search && base.search) {
-      target.search = base.search;
+    // A sprite on another origin is not part of the storyboard and must not receive its
+    // signed query.
+    if (target.origin === base.origin) {
+      if (!target.search && base.search) {
+        target.search = base.search;
+      }
+      resolved = encodeForCssUrl(target.toString());
     }
-    resolved = target.toString();
   } catch {
-    resolved = rawPath;
+    resolved = null;
   }
 
   let rect = null;
@@ -61,7 +72,7 @@ export function parseStoryboardVtt(vttText, vttUrl) {
     }
     const [startRaw, endRaw] = line.split("-->");
     const start = parseVttTimestamp(startRaw);
-    const end = parseVttTimestamp(endRaw.split(/\s+/)[0]);
+    const end = parseVttTimestamp(endRaw.trim().split(/\s+/)[0]);
 
     let payloadLine = "";
     for (let j = i + 1; j < lines.length; j++) {
@@ -76,7 +87,9 @@ export function parseStoryboardVtt(vttText, vttUrl) {
 
     if (payloadLine) {
       const { url, rect } = resolveStoryboardImageUrl(vttUrl, payloadLine);
-      cues.push({ start, end, url, rect });
+      if (url) {
+        cues.push({ start, end, url, rect });
+      }
     }
   }
 
@@ -88,7 +101,7 @@ export function findStoryboardCue(cues, seconds) {
     return null;
   }
   return (
-    cues.find((cue) => seconds >= cue.start && seconds <= cue.end) ||
+    cues.find((cue) => seconds >= cue.start && seconds < cue.end) ||
     cues[cues.length - 1]
   );
 }

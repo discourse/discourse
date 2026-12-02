@@ -5,7 +5,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { publishToMessageBus } from "discourse/tests/helpers/qunit-helpers";
 
-module("Integration | Component | discourse-video-player", function (hooks) {
+module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
   setupRenderingTest(hooks);
 
   test("shows live processing card and hot-swaps to ready poster on MessageBus update", async function (assert) {

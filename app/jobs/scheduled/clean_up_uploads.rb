@@ -15,6 +15,7 @@ module Jobs
         )
         .where("created_at < ?", grace_period.hour.ago)
         .where(url: "")
+        .where.not(id: VideoAsset.hosted_remotely.select(:upload_id))
         .find_each(&:destroy!)
 
       return unless SiteSetting.clean_up_uploads?

@@ -21,7 +21,8 @@ class VideoAssetSerializer < ApplicationSerializer
              :storyboard_url,
              :fallback_mp4_url,
              :upload_sha1,
-             :upload_short_url
+             :upload_short_url,
+             :upload_short_path
 
   has_many :video_tracks,
            serializer: VideoTrackSerializer,
@@ -59,6 +60,10 @@ class VideoAssetSerializer < ApplicationSerializer
 
   def upload_short_url
     object.upload&.short_url
+  end
+
+  def upload_short_path
+    object.upload&.short_path
   end
 
   def include_manifest_url?

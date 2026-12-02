@@ -64,7 +64,6 @@ class CreateVideoPlatformTables < ActiveRecord::Migration[8.0]
     add_index :video_assets, :token, unique: true
     add_index :video_assets, :upload_id, unique: true
     add_index :video_assets, :video_provider_id
-    add_index :video_assets, :state
     add_index :video_assets, :poster_upload_id
     add_index :video_assets, :external_upload_id
     add_index :video_assets, :external_job_id
@@ -100,7 +99,6 @@ class CreateVideoPlatformTables < ActiveRecord::Migration[8.0]
       t.datetime :created_at, null: false
     end
 
-    add_index :video_usage_events, :video_provider_id
     add_index :video_usage_events, :video_asset_id
     add_index :video_usage_events, %i[video_provider_id created_at]
 

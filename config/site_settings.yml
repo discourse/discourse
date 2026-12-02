@@ -2897,7 +2897,6 @@ files:
     choices:
       - "none"
       - "hmac_query"
-      - "signed_cookie"
     area: "video"
   video_cdn_auth_secret:
     default: ""

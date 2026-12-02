@@ -54,3 +54,21 @@ class VideoCreditAllocation < ActiveRecord::Base
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: video_credit_allocations
+#
+#  id                      :bigint           not null, primary key
+#  last_reset_at           :datetime
+#  monthly_encoded_minutes :integer          default(0), not null
+#  monthly_used_seconds    :integer          default(0), not null
+#  soft_limit_percentage   :integer          default(80), not null
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  video_provider_id       :bigint           not null
+#
+# Indexes
+#
+#  index_video_credit_allocations_on_video_provider_id  (video_provider_id) UNIQUE
+#

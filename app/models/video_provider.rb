@@ -141,3 +141,28 @@ class VideoProvider < ActiveRecord::Base
     Site.clear_anon_cache!
   end
 end
+
+# == Schema Information
+#
+# Table name: video_providers
+#
+#  id                      :bigint           not null, primary key
+#  adapter                 :string(64)       not null
+#  backup_to_store         :boolean          default(FALSE), not null
+#  config                  :jsonb            not null
+#  enabled                 :boolean          default(TRUE), not null
+#  encrypted_credentials   :text
+#  is_default              :boolean          default(FALSE), not null
+#  name                    :string(100)      not null
+#  source_retention_days   :integer
+#  source_retention_policy :integer          default("keep_forever"), not null
+#  storage_mode            :integer          default("discourse_store"), not null
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#
+# Indexes
+#
+#  idx_video_providers_unique_default  (is_default) UNIQUE WHERE (is_default = true)
+#  index_video_providers_on_adapter    (adapter)
+#  index_video_providers_on_name       (name) UNIQUE
+#

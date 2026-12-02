@@ -199,6 +199,31 @@ RSpec.describe VideosController do
       expect(asset.reload.state).to eq("failed")
       expect(asset.error_code).to eq("duration_exceeded")
     end
+
+    it "keeps a ready asset ready when a late failure is reported" do
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :ready,
+          manifest_path: "hls/master.m3u8",
+        )
+      cb_token = provider.adapter_instance.issue_callback_token(asset)
+
+      post "/videos/transcoder/jobs/#{asset.token}/complete.json",
+           params: {
+             state: "failed",
+             error_code: "worker_crashed",
+           },
+           headers: {
+             "Authorization" => "Bearer #{cb_token}",
+           }
+
+      expect(response.status).to eq(200)
+      expect(asset.reload).to be_state_ready
+      expect(asset.error_code).to be_nil
+    end
   end
 
   describe "direct provider uploads" do
@@ -243,6 +268,28 @@ RSpec.describe VideosController do
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("video_asset", "state")).to eq("queued")
     end
+
+    it "rejects a video whose extension is not authorized" do
+      SiteSetting.authorized_extensions = "jpg|png"
+      sign_in(user)
+
+      expect {
+        post "/videos/direct-uploads.json", params: { filename: "demo.mov", filesize: 1024 }
+      }.not_to change { Upload.count }
+
+      expect(response.status).to eq(422)
+    end
+
+    it "rejects a video larger than the attachment size limit" do
+      SiteSetting.max_attachment_size_kb = 1024
+      sign_in(user)
+
+      expect {
+        post "/videos/direct-uploads.json", params: { filename: "demo.mov", filesize: 2.megabytes }
+      }.not_to change { Upload.count }
+
+      expect(response.status).to eq(422)
+    end
   end
 
   describe "WebVTT caption tracks" do
@@ -276,6 +323,31 @@ RSpec.describe VideosController do
       get "/videos/#{asset.token}/tracks/#{track_id}"
       expect(response.status).to eq(200)
       expect(response.body).to include("Hello Discourse!")
+    end
+
+    it "rejects an unknown track kind or a malformed language tag" do
+      sign_in(user)
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+      vtt = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello\n"
+
+      post "/videos/#{asset.token}/tracks.json",
+           params: {
+             language: "en",
+             label: "English",
+             kind: "bogus",
+             content: vtt,
+           }
+      expect(response.status).to eq(400)
+
+      post "/videos/#{asset.token}/tracks.json",
+           params: {
+             language: "../en",
+             label: "English",
+             content: vtt,
+           }
+      expect(response.status).to eq(400)
+      expect(asset.video_tracks.count).to eq(0)
     end
   end
 
@@ -376,6 +448,100 @@ RSpec.describe VideosController do
       expect(asset.external_playback_id).to eq("mux_pb_77")
       expect(asset.width).to eq(1920)
       expect(asset.duration_ms).to eq(14_500)
+    end
+
+    it "rejects webhooks for a provider that has no webhook secret" do
+      provider =
+        VideoProvider.create!(
+          name: "Mux no secret",
+          adapter: "mux",
+          credentials: {
+            token_id: "id",
+            token_secret: "sec",
+          },
+        )
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :processing)
+
+      post "/videos/webhooks/#{provider.id}",
+           params: { type: "video.asset.errored", data: { passthrough: asset.token } }.to_json,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+           }
+
+      expect(response.status).to eq(403)
+      expect(asset.reload).to be_state_processing
+    end
+
+    it "ignores a signed webhook that names another provider's asset" do
+      provider =
+        VideoProvider.create!(
+          name: "Mux A",
+          adapter: "mux",
+          credentials: {
+            token_id: "id",
+            token_secret: "sec",
+            webhook_secret: "wh_secret_a",
+          },
+        )
+      other_provider = VideoProvider.create!(name: "Mux B", adapter: "mux")
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: other_provider, state: :ready)
+
+      payload = { type: "video.asset.errored", data: { passthrough: asset.token } }.to_json
+      ts = Time.now.to_i.to_s
+      signature =
+        VideoPlatform::HmacSigner.sign_request(secret: "wh_secret_a", timestamp: ts, payload:)
+      post "/videos/webhooks/#{provider.id}",
+           params: payload,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+             "Mux-Signature" => "t=#{ts},v1=#{signature}",
+           }
+
+      expect(response.parsed_body["reason"]).to eq("asset_not_found")
+      expect(asset.reload).to be_state_ready
+    end
+
+    it "does not reopen a ready asset when a progress event arrives late" do
+      provider =
+        VideoProvider.create!(
+          name: "Mux late",
+          adapter: "mux",
+          credentials: {
+            token_id: "id",
+            token_secret: "sec",
+            webhook_secret: "wh_secret_late",
+          },
+        )
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :ready,
+          external_upload_id: "mux_up_1",
+        )
+
+      payload = {
+        type: "video.upload.asset_created",
+        data: {
+          id: "mux_up_1",
+          asset_id: "mux_asset_1",
+        },
+      }.to_json
+      ts = Time.now.to_i.to_s
+      signature =
+        VideoPlatform::HmacSigner.sign_request(secret: "wh_secret_late", timestamp: ts, payload:)
+      post "/videos/webhooks/#{provider.id}",
+           params: payload,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+             "Mux-Signature" => "t=#{ts},v1=#{signature}",
+           }
+
+      expect(response.status).to eq(200)
+      expect(asset.reload).to be_state_ready
     end
   end
 end

@@ -59,6 +59,53 @@ export type PostNotice =
   | { type: "new_user" }
   | { type: "returning_user"; last_posted_at: string };
 
+/** A caption, subtitle or chapter track of a video. */
+export interface PostVideoTrack {
+  id: number;
+  kind: "captions" | "subtitles" | "chapters";
+  language: string;
+  label: string;
+  source: "uploaded" | "provider_auto" | "machine_generated";
+  url: string | null;
+}
+
+/**
+ * A transcoded video of one of the post's uploads. The playback URLs are only sent
+ * for a ready video that is not secure; a secure one asks for them when played.
+ */
+export interface PostVideoAsset {
+  token: string;
+  upload_id: number;
+  state:
+    | "pending_upload"
+    | "queued"
+    | "probing"
+    | "processing"
+    | "ready"
+    | "failed"
+    | "deleted";
+  progress_percent: number;
+  width: number | null;
+  height: number | null;
+  aspect_ratio: number | null;
+  duration_ms: number | null;
+  frame_rate: number | null;
+  has_audio: boolean;
+  blurhash: string | null;
+  secure: boolean;
+  renditions: Record<string, unknown>[];
+  error_code: string | null;
+  source_pruned: boolean;
+  manifest_url?: string | null;
+  poster_url: string | null;
+  storyboard_url?: string;
+  fallback_mp4_url?: string;
+  upload_sha1: string | null;
+  upload_short_url: string | null;
+  upload_short_path: string | null;
+  tracks?: PostVideoTrack[];
+}
+
 /** Server payloads and client state. Identity follows the primary server/staged paths; other fields may be absent on partial posts. */
 export interface PostFields {
   id: number;
@@ -207,6 +254,7 @@ export interface PostFields {
     title?: string;
     excerpt?: string;
   }[];
+  video_assets?: PostVideoAsset[];
   static_doc?: true;
   /** Custom-field registrations can change the value shape. */
   action_code_who?: unknown;
