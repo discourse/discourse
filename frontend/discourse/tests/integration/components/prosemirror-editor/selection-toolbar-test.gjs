@@ -20,11 +20,15 @@ module(
       this.menu.destroy = () => this.menu.content.remove();
       document.querySelector("#ember-testing").append(this.menu.content);
       const menu = this.menu;
+      const triggers = (this.triggers = []);
       this.owner.unregister("service:menu");
       this.owner.register(
         "service:menu",
         class extends Service {
-          show = async () => menu;
+          show = async (trigger) => {
+            triggers.push(trigger);
+            return menu;
+          };
         }
       );
 
@@ -72,6 +76,20 @@ module(
       assert.false(
         "trigger" in this.menu,
         "a new trigger would re-render the open menu"
+      );
+    });
+
+    test("opens with a new trigger each time", async function (assert) {
+      const start = this.cellStart("one");
+      await this.select(start, start + 2);
+      await this.select(start, start);
+      await this.select(start, start + 2);
+
+      assert.strictEqual(this.triggers.length, 2);
+      assert.notStrictEqual(
+        this.triggers[0],
+        this.triggers[1],
+        "a menu still closing would be found by its old trigger"
       );
     });
 
