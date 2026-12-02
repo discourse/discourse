@@ -41,6 +41,16 @@ module DiscourseWorkflows
         Capability.visible?(context&.user)
       end
 
+      def self.unavailable_system_message(context)
+        user = context&.user
+        return if !Capability.authorized?(user) || Capability.visible?(user)
+
+        I18n.t(
+          "discourse_workflows.admin_assistant.unavailable_prompt",
+          reason: Capability.message(user:, phase: :visibility),
+        )
+      end
+
       def summary
         self.class.help
       end

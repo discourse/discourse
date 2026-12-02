@@ -167,6 +167,22 @@ RSpec.describe DiscourseAi::Agents::Agent do
     expect(system_message).to include("{username}")
   end
 
+  it "explains tools that are unavailable in the context" do
+    DiscourseAi::Agents::Tools::ListTags.stubs(:unavailable_system_message).returns(
+      "Tags are turned off.",
+    )
+
+    expect(agent.craft_prompt(context).messages.first[:content]).not_to include(
+      "Tags are turned off.",
+    )
+
+    DiscourseAi::Agents::Tools::ListTags.stubs(:available_for_context?).returns(false)
+    rendered = agent.craft_prompt(context)
+
+    expect(rendered.messages.first[:content]).to include("Tags are turned off.")
+    expect(rendered.tools.map(&:name)).not_to include("tags")
+  end
+
   it "can parse string that are wrapped in quotes" do
     tool_call =
       DiscourseAi::Completions::ToolCall.new(

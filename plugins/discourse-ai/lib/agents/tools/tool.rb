@@ -66,6 +66,12 @@ module DiscourseAi
             true
           end
 
+          # Explains to the model why the tool is missing from this context, so it can
+          # tell the user instead of guessing. Return nil when the tool is available.
+          def unavailable_system_message(_context)
+            nil
+          end
+
           # unused: approval replay always sets the approver as context.user
           # for guardian checks (ReviewableAiToolAction#perform_approve)
           def attribute_to_approver?

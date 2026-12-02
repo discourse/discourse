@@ -39,6 +39,16 @@ module DiscourseDataExplorer
         Capability.visible?(context&.user)
       end
 
+      def self.unavailable_system_message(context)
+        user = context&.user
+        return if !user&.admin? || Capability.visible?(user)
+
+        I18n.t(
+          "discourse_data_explorer.admin_assistant.unavailable_prompt",
+          reason: Capability.message(user:, phase: :visibility),
+        )
+      end
+
       def summary
         self.class.help
       end

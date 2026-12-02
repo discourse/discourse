@@ -408,6 +408,13 @@ module DiscourseAi
           .uniq
       end
 
+      def unavailable_tool_messages(context, runtime_tools)
+        (available_tools - runtime_tools)
+          .map { |tool| tool.unavailable_system_message(context) }
+          .compact_blank
+          .uniq
+      end
+
       def runtime_tools(llm: nil, context: nil)
         reserved_spawn_agent = self.class.subagent_ids.present?
         tools =
@@ -477,6 +484,7 @@ module DiscourseAi
         prompt_insts = <<~TEXT.strip
           #{system_insts}
           #{available_tools.map(&:custom_system_message).compact_blank.join("\n")}
+          #{unavailable_tool_messages(context, available_tools).join("\n")}
           TEXT
 
         if context.custom_instructions.present?
