@@ -467,6 +467,17 @@ RSpec.describe DiscourseAi::Summarization::EntryPoint do
       end
     end
 
+    it "drops the gist and summary when moderation hides a reply" do
+      first_post = Fabricate(:post)
+      reply = Fabricate(:post, topic: first_post.topic)
+      Fabricate(:topic_ai_gist, target: reply.topic, highest_target_number: reply.post_number)
+      Fabricate(:ai_summary, target: reply.topic, highest_target_number: reply.post_number)
+
+      reply.hide!(PostActionType.types[:inappropriate])
+
+      expect(AiSummary.where(target: reply.topic)).to be_empty
+    end
+
     describe "post_destroyed event" do
       fab!(:admin)
       fab!(:topic)
