@@ -225,6 +225,7 @@ require_relative "lib/discourse_events/livestream/allowed_hosts"
 require_relative "lib/discourse_events/livestream/allowed_hosts_validator"
 require_relative "lib/discourse_events/livestream/topic_extension"
 require_relative "lib/discourse_events/livestream/chat_channel_extension"
+require_relative "lib/discourse_events/livestream/category_channel_extension"
 require_relative "lib/discourse_events/livestream/zoom_url_parser"
 Dir
   .glob(File.expand_path("../lib/discourse_events/configuration/*.rb", __FILE__))
@@ -377,6 +378,7 @@ after_initialize do
     Topic.prepend(DiscourseEvents::Events::TopicExtension)
     Topic.prepend(DiscourseEvents::Livestream::TopicExtension)
     Chat::Channel.prepend(DiscourseEvents::Livestream::ChatChannelExtension)
+    Chat::CategoryChannel.prepend(DiscourseEvents::Livestream::CategoryChannelExtension)
   end
 
   add_to_serializer(:current_user, :can_create_discourse_post_event) do
@@ -1070,6 +1072,15 @@ after_initialize do
 
   register_modifier(:chat_channel_fetcher_public_includes) do |includes|
     includes + [{ livestream_topic_chat_channel: { topic: { first_post: :event } } }]
+  end
+
+  register_modifier(:chat_channel_fetcher_category_channels_query) do |relation, guardian|
+    relation.where(
+      "chat_channels.id NOT IN (?)",
+      DiscourseEvents::Livestream::TopicChatChannel.inaccessible_to(guardian.user).select(
+        :chat_channel_id,
+      ),
+    )
   end
 
   register_modifier(:chat_channel_serializer_public_options) do |serializer_options, guardian|
