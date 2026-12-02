@@ -36,13 +36,30 @@ RSpec.describe Stylesheet::Importer do
             )
     end
 
+    it "selects subset files by Unicode range when a font provides them" do
+      font = {
+        name: "Test",
+        variants: [{ filename: "full.woff2", format: "woff2", weight: "100 900" }],
+        subset_variants: [
+          { filename: "other.woff2", format: "woff2", weight: "100 900" },
+          { filename: "latin.woff2", format: "woff2", weight: "100 900", unicode_range: "U+0-FF" },
+        ],
+      }
+
+      css = described_class.new({}).font_css(font)
+      expect(css).to match(/other\.woff2.*latin\.woff2/m)
+      expect(css.scan("unicode-range:")).to eq(["unicode-range:"])
+      expect(css).to include("unicode-range: U+0-FF;")
+      expect(css).not_to include("full.woff2")
+    end
+
     it "includes all fonts in wizard" do
       expect(compile_css("wizard").scan(/\.body-font-/).count).to eq(DiscourseFonts.fonts.count)
 
       expect(compile_css("wizard").scan(/\.heading-font-/).count).to eq(DiscourseFonts.fonts.count)
 
       expect(compile_css("wizard").scan(/@font-face/).count).to eq(
-        DiscourseFonts.fonts.map { |f| f[:variants]&.count || 0 }.sum,
+        DiscourseFonts.fonts.sum { |font| (font[:subset_variants] || font[:variants]).to_a.size },
       )
     end
   end
