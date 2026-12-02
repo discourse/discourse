@@ -158,8 +158,7 @@ export default class UpcomingEventsAgenda extends Component {
             ...formatEventForCalendar(
               DiscoursePostEventEvent.create({ ...event, ...occurrence }),
               this.siteSettings.map_events_to_color,
-              this.currentUser?.user_option?.timezone,
-              event.all_day
+              this.currentUser?.user_option?.timezone
             ),
             id,
           });

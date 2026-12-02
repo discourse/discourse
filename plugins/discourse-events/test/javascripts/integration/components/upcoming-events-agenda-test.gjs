@@ -129,10 +129,10 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
       .isVisible("shows the calendar's empty state for an empty response");
   });
 
-  test("includes the final date only for all-day events", async function (assert) {
-    const timed = event(1, "2026-05-10T00:00:00");
-    timed.all_day = false;
-    timed.occurrences[0].ends_at = "2026-05-11T00:00:00";
+  test("includes the final date of date-only and all-day events", async function (assert) {
+    const dateOnly = event(1, "2026-05-10T00:00:00");
+    dateOnly.all_day = false;
+    dateOnly.occurrences[0].ends_at = "2026-05-11T00:00:00";
     const allDay = {
       ...event(2, "2026-05-10"),
       all_day: true,
@@ -140,7 +140,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     };
     pretender.get("/discourse-post-event/events/agenda", () =>
       response({
-        events: [timed, allDay],
+        events: [dateOnly, allDay],
         has_earlier: false,
         has_later: false,
       })
@@ -149,7 +149,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
 
     assert
       .dom('.fc-list-event-title a[href="/t/-/1/1"]')
-      .exists({ count: 1 }, "the timed event ends at midnight");
+      .exists({ count: 2 }, "a date-only event includes its final day");
     assert
       .dom('.fc-list-event-title a[href="/t/-/2/1"]')
       .exists({ count: 2 }, "the all-day event includes its final day");
