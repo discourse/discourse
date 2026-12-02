@@ -330,8 +330,8 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   }
 
   @action
-  openVoiceSettings() {
-    this.args.close();
+  async openVoiceSettings() {
+    await this.args.close();
     this.modal.show(LiveVoiceSettingsModal);
   }
 

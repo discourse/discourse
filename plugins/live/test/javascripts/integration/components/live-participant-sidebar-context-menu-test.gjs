@@ -1,12 +1,21 @@
 import Service from "@ember/service";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import ModalContainer from "discourse/components/modal-container";
+import DMenu from "discourse/float-kit/components/d-menu";
+import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import LiveParticipantSidebarContextMenu from "discourse/plugins/live/discourse/components/live-participant-sidebar-context-menu";
+import LiveVoiceSettingsModal from "discourse/plugins/live/discourse/components/modal/live-voice-settings";
 
 class LiveWebrtcStub extends Service {
+  allowedVoiceQualityTiers() {
+    return [];
+  }
+
   canSendFile() {
     return true;
   }
@@ -43,6 +52,33 @@ module(
       this.closeMenu = () => {
         this.closed = true;
       };
+    });
+
+    test("keeps focus in voice settings opened from the participant menu button", async function (assert) {
+      sinon.stub(LiveVoiceSettingsModal.prototype, "startPreview");
+      this.menuData.isCurrentUser = true;
+
+      await render(
+        <template>
+          <DMenu @icon="ellipsis-vertical" @identifier="participant-menu">
+            <:content as |menu|>
+              <LiveParticipantSidebarContextMenu
+                @close={{menu.close}}
+                @data={{this.menuData}}
+              />
+            </:content>
+          </DMenu>
+          <DMenus />
+          <ModalContainer />
+        </template>
+      );
+
+      await click(".participant-menu-trigger");
+      await click(".live-participant-sidebar-context-menu__voice-settings-btn");
+
+      assert.dom(".live-voice-settings-modal :focus").exists();
+      await click(".live-voice-settings-modal .modal-close");
+      assert.dom(".participant-menu-trigger").isFocused();
     });
 
     test("offers file transfer through the shared participant menu", async function (assert) {
