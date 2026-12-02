@@ -55,6 +55,11 @@ module DiscourseAi
           fields[TOPIC_AI_LLM_MODEL_ID_FIELD] || fields[TOPIC_AI_LLM_MODEL_ID_FIELD.to_sym]
         return if raw_model_id.blank?
 
+        if agent.try(:external_bot?)
+          @topic.errors.add(:base, I18n.t("discourse_ai.ai_bot.errors.model_not_selectable"))
+          return
+        end
+
         model_id = parse_id(raw_model_id, invalid_key: "invalid_model_id")
         return if model_id.nil?
 
@@ -84,7 +89,8 @@ module DiscourseAi
           return
         end
 
-        targeted = AiAgent.where(user_id: recipient_ids).to_a
+        targeted =
+          AiAgent.where(user_id: recipient_ids).where.not(external_bot: true, enabled: false)
         invalid_target =
           targeted.any? do |targeted_agent|
             agent = accessible_agent(targeted_agent.id)
@@ -110,7 +116,8 @@ module DiscourseAi
       end
 
       def accessible_agent(id)
-        DiscourseAi::Agents::Agent.find_by(user: @user, id: id)
+        AiAgent.external_for_conversation(id, user: @user) ||
+          DiscourseAi::Agents::Agent.find_by(user: @user, id: id)
       end
 
       def parse_id(value, invalid_key:)

@@ -14,6 +14,96 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
     SiteSetting.ai_embeddings_enabled = true
   end
 
+  describe "external bots" do
+    it "connects an existing interactive bot, lists candidates, and keeps engine and user immutable" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      replacement = Fabricate(:bot, interactive_bot: true)
+      Fabricate(:bot)
+      Fabricate(:bot, interactive_bot: true, active: false)
+      llm_model.update_columns(user_id: Fabricate(:bot, interactive_bot: true).id)
+      key = Fabricate(:api_key, user: bot, last_used_at: 2.minutes.ago)
+
+      post "/admin/plugins/discourse-ai/ai-agents.json",
+           params: {
+             ai_agent: {
+               name: "Support bot",
+               description: "Answers support questions",
+               external_bot: true,
+               user_id: bot.id,
+               tools: ["Search"],
+               title_llm_model_id: llm_model.id,
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(201)
+      created = response.parsed_body["ai_agent"]
+      expect(created).to include(
+        "external_bot" => true,
+        "user_id" => bot.id,
+        "title_llm_model_id" => llm_model.id,
+      )
+      expect(created).not_to have_key("system_prompt")
+      expect(created["user"]).to include(
+        "username" => bot.username,
+        "has_api_key" => true,
+        "last_used_at" => key.last_used_at.as_json,
+      )
+
+      get "/admin/plugins/discourse-ai/ai-agents/bot-candidates.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["bot_candidates"]).to contain_exactly(
+        a_hash_including("id" => bot.id, "has_api_key" => true, "agent_name" => "Support bot"),
+        a_hash_including("id" => replacement.id, "has_api_key" => false, "agent_name" => nil),
+      )
+
+      put "/admin/plugins/discourse-ai/ai-agents/#{created["id"]}.json",
+          params: {
+            ai_agent: {
+              external_bot: false,
+              user_id: replacement.id,
+              name: "Updated support",
+              system_prompt: "Ignored",
+            },
+          },
+          as: :json
+
+      expect(response.status).to eq(200)
+      expect(AiAgent.find(created["id"])).to have_attributes(
+        external_bot: true,
+        user_id: bot.id,
+        name: "Updated support",
+        system_prompt: "",
+      )
+    end
+
+    it "provisions a trusted interactive bot and saves the agent configuration without an API key" do
+      group = Fabricate(:group)
+      post "/admin/plugins/discourse-ai/ai-agents.json",
+           params: {
+             ai_agent: {
+               name: "Support bot",
+               description: "Answers support questions",
+               external_bot: true,
+               create_bot: true,
+               allowed_group_ids: [group.id],
+             },
+           },
+           as: :json
+
+      expect(response.status).to eq(201)
+      agent = AiAgent.find(response.parsed_body.dig("ai_agent", "id"))
+      expect(agent).to have_attributes(
+        name: "Support bot",
+        description: "Answers support questions",
+        allowed_group_ids: [group.id],
+      )
+      expect(agent.user).to be_interactive_bot.and(be_active)
+      expect(agent.user.trust_level).to eq(TrustLevel[4])
+      expect(ApiKey.where(user: agent.user)).to be_empty
+    end
+  end
+
   describe "GET #index" do
     it "reports tools loaded automatically by the post illustrator" do
       image_tool =
@@ -1337,7 +1427,22 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(agent.user).to be_present
     end
 
-    it "imports a new agent successfully" do
+    it "does not overwrite an external agent even when forced" do
+      bot = Fabricate(:bot, interactive_bot: true)
+      agent =
+        Fabricate(:ai_agent, external_bot: true, user: bot, name: valid_import_data[:agent][:name])
+
+      expect do
+        post "/admin/plugins/discourse-ai/ai-agents/import.json",
+             params: valid_import_data.merge(force: true),
+             as: :json
+      end.not_to change { agent.reload.attributes }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it "imports a new agent successfully without external engine settings" do
+      valid_import_data[:agent].merge!(external_bot: true, title_llm_model_id: llm_model.id)
       expect {
         post "/admin/plugins/discourse-ai/ai-agents/import.json",
              params: valid_import_data,
@@ -1346,7 +1451,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       }.to change(AiAgent, :count).by(1)
 
       agent = AiAgent.find_by(name: "ImportedAgent")
-      expect(agent).to be_present
+      expect(agent).to have_attributes(external_bot: false, title_llm_model_id: nil)
       expect(agent.description).to eq("An imported agent")
       expect(agent.system_prompt).to eq("You are an imported assistant")
       expect(agent.temperature).to eq(0.7)

@@ -377,6 +377,8 @@ after_initialize do
     circle-info
     discourse-ai
     code-merge
+    link-slash
+    plug
   ]
   plugin_icons.each { |icon| register_svg_icon(icon) }
 
@@ -385,8 +387,18 @@ after_initialize do
   end
 
   add_model_callback(AiAgent, :after_commit, on: %i[create update]) do
-    if saved_change_to_user_id?
+    if saved_change_to_user_id? && !external_bot?
       DiscourseAi::AiBot::UserFlair.sync_user_ids!(saved_change_to_user_id)
+    end
+  end
+
+  add_model_callback(User, :after_commit, on: %i[update destroy]) do
+    if bot? &&
+         (
+           destroyed? || saved_change_to_interactive_bot? || saved_change_to_active? ||
+             saved_change_to_username_lower?
+         ) && AiAgent.exists?(external_bot: true, user_id: id)
+      AiAgent.agent_cache.flush!
     end
   end
 

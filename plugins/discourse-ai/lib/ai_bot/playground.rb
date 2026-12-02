@@ -8,7 +8,6 @@ module DiscourseAi
       # 10 minutes is enough for vast majority of cases
       # there is a small chance that some reasoning models may take longer
       MAX_STREAM_DELAY_SECONDS = 600
-      FALLBACK_TITLE_LENGTH = 80
 
       attr_reader :bot
 
@@ -55,6 +54,8 @@ module DiscourseAi
             agent_id: agent[:id],
             selection_source: :snapshot,
           )
+        return if route.agent_record.external_bot?
+
         post_ids = context.dig(:context, :post_ids) if context.is_a?(Hash)
 
         ::Jobs.enqueue(
@@ -93,6 +94,8 @@ module DiscourseAi
         return if !authorization_user.guardian.can_create_chat_message?
 
         agent_record = AiAgent.find_by(id: agent_id)
+        return if agent_record&.external_bot?
+
         speaker = User.find_by(id: speaker_id)
         if speaker.blank? || !speaker.active? || agent_record&.user_id != speaker.id ||
              !speaker.guardian.can_join_chat_channel?(channel)
@@ -206,7 +209,13 @@ module DiscourseAi
             requested_model_id.present? || requested_agent_id.present? ||
               ((topic_model_id.blank? || route.replaced_topic_model) && !turn_only_agent_mention),
         )
-        add_agent_to_private_message!(post.topic, route.speaker) if private_message
+        if private_message
+          membership = add_agent_to_private_message!(post.topic, route.speaker)
+          if route.agent_record.external_bot? && membership.previously_new_record?
+            post.topic.notifier.watch_topic!(route.speaker.id, :plugin_changed)
+          end
+        end
+        return if route.agent_record.external_bot?
 
         bot =
           DiscourseAi::Agents::Bot.as(
@@ -333,7 +342,13 @@ module DiscourseAi
       def self.normalize_topic_route!(topic, route, persist_agent:, persist_model:)
         topic.with_lock do
           topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD] = route.agent_id if persist_agent
-          topic.custom_fields[TOPIC_AI_LLM_MODEL_ID_FIELD] = route.llm_model_id if persist_model
+          if route.agent_record.external_bot?
+            if persist_agent || topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD].to_i == route.agent_id
+              topic.custom_fields.delete(TOPIC_AI_LLM_MODEL_ID_FIELD)
+            end
+          elsif persist_model
+            topic.custom_fields[TOPIC_AI_LLM_MODEL_ID_FIELD] = route.llm_model_id
+          end
           topic.save_custom_fields
         end
       end
@@ -354,97 +369,13 @@ module DiscourseAi
       end
 
       def title_playground(post, user)
-        messages =
-          DiscourseAi::Completions::PromptMessagesBuilder.messages_from_post(
-            post,
-            max_posts: 5,
-            bot_usernames: available_bot_usernames,
-            include_image_uploads: include_image_uploads?,
-            include_document_uploads: include_document_uploads?,
-            allowed_attachment_types: bot.model.allowed_attachment_types,
-          )
-
-        # conversation context may contain tool calls, and confusing user names
-        # clean it up
-        conversation = +""
-        messages.each do |context|
-          if context[:type] == :user
-            conversation << "User said:\n#{context[:content]}\n\n"
-          elsif context[:type] == :model
-            conversation << "Model said:\n#{context[:content]}\n\n"
-          end
-        end
-
-        system_insts = <<~TEXT.strip
-          You are titlebot. Given a conversation, you will suggest a title.
-
-          - You will never respond with anything but the suggested title.
-          - You will always match the conversation language in your title suggestion.
-          - Title will capture the essence of the conversation.
-        TEXT
-
-        instruction = <<~TEXT.strip
-          Given the following conversation:
-
-          {{{
-          #{conversation}
-          }}}
-
-          Reply only with a title that is 7 words or less.
-        TEXT
-
-        title_prompt =
-          DiscourseAi::Completions::Prompt.new(
-            system_insts,
-            messages: [type: :user, content: instruction],
-            topic_id: post.topic_id,
-          )
-
-        new_title =
-          DiscourseAi::Completions::Llm.text_from_response(
-            bot.llm.generate(title_prompt, user: user, feature_name: "bot_title"),
-          )
-        new_title = new_title.to_s.strip.split("\n").last.to_s
-        new_title = new_title.delete_prefix('"').delete_suffix('"')
-
-        first_post = post.topic.first_post
-
-        if new_title.blank?
-          new_title =
-            PrettyText.excerpt(
-              first_post.cooked,
-              FALLBACK_TITLE_LENGTH,
-              strip_links: true,
-              text_entities: true,
-            )
-        end
-
-        return if new_title.blank?
-
-        new_title = new_title.truncate(SiteSetting.max_topic_title_length, separator: /\s/)
-
-        revised =
-          PostRevisor.new(first_post, post.topic).revise!(
-            bot.bot_user,
-            { title: new_title },
-            bypass_rate_limiter: true,
-          )
-
-        return if !revised
-
-        allowed_users = post.topic.topic_allowed_users.pluck(:user_id)
-        MessageBus.publish(
-          "/discourse-ai/ai-bot/topic/#{post.topic.id}",
-          { title: post.topic.title },
-          user_ids: allowed_users,
+        ConversationTitler.call(
+          post,
+          llm_model: bot.model,
+          bot_user: bot.bot_user,
+          user:,
+          vision: include_image_uploads?,
         )
-        MessageBus.publish(
-          "/discourse-ai/ai-bot/topic-titles",
-          { title: post.topic.title, topic_id: post.topic.id },
-          user_ids: allowed_users,
-        )
-      rescue StandardError => e
-        Discourse.warn_exception(e, message: "Discourse AI: Unable to generate title")
       end
 
       def reply_to_chat_message(message, channel, context_post_ids, **options)

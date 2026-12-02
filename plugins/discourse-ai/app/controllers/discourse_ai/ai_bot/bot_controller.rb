@@ -80,6 +80,10 @@ module DiscourseAi
         guardian.ensure_can_see!(prompt_post)
 
         agent_id = retry_agent_id(post, prompt_post)
+        if AiAgent.exists?(external_bot: true, id: agent_id) ||
+             AiAgent.exists?(external_bot: true, user_id: post.user_id)
+          raise Discourse::InvalidParameters.new(:post_id)
+        end
         llm_model_id = post.custom_fields[DiscourseAi::AiBot::POST_AI_LLM_MODEL_ID_FIELD]
         authorization_user_id =
           post.custom_fields[DiscourseAi::AiBot::POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD].presence

@@ -25,7 +25,12 @@ class AiAgent < ActiveRecord::Base
 
   validates :name, presence: true, uniqueness: true, length: { maximum: 100 }
   validates :description, presence: true, length: { maximum: 2000 }
-  validates :system_prompt, presence: true, length: { maximum: 10_000_000 }
+  validates :system_prompt, presence: true, length: { maximum: 10_000_000 }, unless: :external_bot?
+  validate :fixed_engine, on: :update
+  validate :external_bot_configuration, if: :external_bot?
+  validate :bot_user_not_already_connected,
+           if: :will_save_change_to_user_id?,
+           unless: :external_bot?
   validate :system_agent_unchangeable, on: :update, if: :system
   validate :forced_default_llm_preconditions
   validate :well_formated_examples
@@ -71,6 +76,7 @@ class AiAgent < ActiveRecord::Base
   belongs_to :user
 
   belongs_to :default_llm, class_name: "LlmModel"
+  belongs_to :title_llm_model, class_name: "LlmModel"
   belongs_to :rag_llm_model, class_name: "LlmModel"
 
   has_many :upload_references, as: :target, dependent: :destroy
@@ -80,6 +86,7 @@ class AiAgent < ActiveRecord::Base
 
   before_validation :set_default_compression_threshold
   before_validation :normalize_subagent_ids
+  before_validation -> { self.system_prompt = "" }, if: :external_bot?
 
   before_update :regenerate_rag_fragments
   after_update :sync_spam_detection_model, if: :saved_change_to_default_llm_id?
@@ -95,6 +102,7 @@ class AiAgent < ActiveRecord::Base
 
   scope :ordered, -> { order("priority DESC, lower(name) ASC") }
   scope :with_user, -> { where.not(user_id: nil) }
+  scope :with_llm_replies, -> { where(external_bot: false) }
 
   def allowed_group_ids
     ids = super
@@ -113,7 +121,10 @@ class AiAgent < ActiveRecord::Base
       else
         :value_everyone_allowed
       end
-    agents = agent_cache[key] ||= all_agent_records(enabled_only: false).map(&:class_instance)
+    agents =
+      agent_cache[key] ||= all_agent_records(enabled_only: false).reject(&:external_bot?).map(
+        &:class_instance
+      )
 
     if enabled_only
       agents.select(&:enabled)
@@ -127,6 +138,7 @@ class AiAgent < ActiveRecord::Base
       tokenizer = DiscourseAi::Tokenizer::OpenAiCl100kTokenizer
       catalog =
         AiAgent
+          .with_llm_replies
           .ordered
           .limit(MAX_AGENTS_PER_SITE)
           .pluck(:id, :name, :description)
@@ -166,6 +178,13 @@ class AiAgent < ActiveRecord::Base
     find_by(id: agent_id.to_i)
   end
 
+  def self.external_for_conversation(id, user:)
+    return if id.blank? || user.blank?
+
+    agent = find_by_id_from_cache(id)
+    agent if agent&.external_bot? && agent.enabled? && user.in_any_groups?(agent.allowed_group_ids)
+  end
+
   def self.agent_users(user: nil)
     key =
       if SiteSetting.granular_anonymous_and_logged_in_groups_permissions
@@ -177,10 +196,13 @@ class AiAgent < ActiveRecord::Base
       agent_cache[key] ||= AiAgent
         .where(enabled: true)
         .joins(:user)
-        .map do |agent|
+        .includes(:user)
+        .filter_map do |agent|
+          next if agent.external_bot? && !agent.interactive_speaker?
           {
             id: agent.id,
             user_id: agent.user_id,
+            external_bot: agent.external_bot?,
             username: agent.user.username_lower,
             allowed_group_ids: agent.allowed_group_ids,
             default_llm_id: agent.default_llm_id,
@@ -309,6 +331,8 @@ class AiAgent < ActiveRecord::Base
   end
 
   def class_instance
+    raise ArgumentError, "External agents do not run language models" if external_bot?
+
     attributes = %i[
       id
       user_id
@@ -480,7 +504,13 @@ class AiAgent < ActiveRecord::Base
     user.present? || supports_bot_user?
   end
 
+  def interactive_speaker?
+    user&.active? && user.interactive_bot?
+  end
+
   def needs_user?
+    return false if external_bot?
+
     self.class.automatic_user_provisioning_enabled? && enabled? && supports_bot_user? &&
       (
         force_default_llm? || allow_topic_mentions? || allow_personal_messages? ||
@@ -548,6 +578,8 @@ class AiAgent < ActiveRecord::Base
   private
 
   def sync_bot_user_activation
+    return if external_bot?
+
     user_ids = [user_id]
     user_ids.concat(saved_change_to_user_id) if !destroyed? && saved_change_to_user_id?
 
@@ -574,21 +606,25 @@ class AiAgent < ActiveRecord::Base
   end
 
   def create_user_without_lock!
-    raise I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported") if !supports_bot_user?
+    if !supports_bot_user? || (external_bot? && !new_record?)
+      raise I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported")
+    end
 
     user =
       User.new(
         email: "#{SecureRandom.hex}@does-not-exist.invalid",
-        name: name.titleize,
-        username: UserNameSuggester.suggest(name + "_bot"),
-        active: enabled?,
+        name: name.to_s.titleize,
+        username: UserNameSuggester.suggest("#{name}_bot"),
+        active: external_bot? || enabled?,
+        interactive_bot: external_bot?,
         approved: true,
         trust_level: TrustLevel[4],
         id: ::BotUser.new(DiscourseAi::PLUGIN_NAME).next_id,
       )
-    user.save!(validate: false)
-
-    update!(user_id: user.id)
+    transaction do
+      user.save!(validate: false)
+      update!(user_id: user.id)
+    end
     user
   end
 
@@ -621,7 +657,7 @@ class AiAgent < ActiveRecord::Base
       errors.add(:subagent_ids, I18n.t("discourse_ai.ai_bot.agents.subagent_self"))
     end
 
-    missing_ids = subagent_ids - AiAgent.where(id: subagent_ids).pluck(:id)
+    missing_ids = subagent_ids - AiAgent.with_llm_replies.where(id: subagent_ids).pluck(:id)
     if missing_ids.present?
       errors.add(
         :subagent_ids,
@@ -672,6 +708,36 @@ class AiAgent < ActiveRecord::Base
     affected_agents.update_all(
       AiAgent.sanitize_sql_array(["subagent_ids = array_remove(subagent_ids, ?)", id]),
     )
+  end
+
+  def fixed_engine
+    errors.add(:external_bot, :invalid) if will_save_change_to_external_bot?
+    errors.add(:user_id, :invalid) if external_bot? && will_save_change_to_user_id?
+  end
+
+  def external_bot_configuration
+    if new_record? || will_save_change_to_user_id? || (enabled? && will_save_change_to_enabled?)
+      if !interactive_speaker?
+        errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.interactive_bot_required"))
+      elsif LlmModel.exists?(user_id:)
+        errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.bot_already_connected"))
+      else
+        bot_user_not_already_connected
+      end
+    end
+    errors.add(:title_llm_model_id, :invalid) if title_llm_model_id && title_llm_model.blank?
+  end
+
+  def bot_user_not_already_connected
+    return if user_id.blank?
+
+    # The partial index cannot prevent a concurrent regular agent from sharing this bot.
+    User.where(id: [user_id, user_id_in_database].compact).order(:id).lock.load
+    connections = self.class.where(user_id:).where.not(id:)
+    connections = connections.where(external_bot: true) if !external_bot?
+    if connections.exists?
+      errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.bot_already_connected"))
+    end
   end
 
   def bot_user_supported
@@ -746,6 +812,7 @@ end
 #  description                 :string(2000)     not null
 #  enabled                     :boolean          default(TRUE), not null
 #  examples                    :jsonb
+#  external_bot                :boolean          default(FALSE), not null
 #  force_default_llm           :boolean          default(FALSE), not null
 #  forced_tool_count           :integer          default(-1), not null
 #  max_turn_tokens             :integer
@@ -771,9 +838,11 @@ end
 #  created_by_id               :integer
 #  default_llm_id              :bigint
 #  rag_llm_model_id            :bigint
+#  title_llm_model_id          :bigint
 #  user_id                     :integer
 #
 # Indexes
 #
-#  index_ai_agents_on_name  (name) UNIQUE
+#  index_ai_agents_on_name     (name) UNIQUE
+#  index_ai_agents_on_user_id  (user_id) UNIQUE WHERE external_bot
 #
