@@ -3,6 +3,12 @@
 module DiscourseWorkflows
   module AdminAssistant
     class GenerateWorkflow < DiscourseAi::Agents::Tools::Tool
+      AUTHORING_SETTINGS = %i[
+        discourse_ai_enabled
+        enable_discourse_workflows
+        discourse_workflows_ai_authoring_enabled
+      ].freeze
+
       def self.name
         "generate_workflow"
       end
@@ -45,10 +51,20 @@ module DiscourseWorkflows
         user = context&.user
         return if !Capability.authorized?(user) || Capability.visible?(user)
 
-        I18n.t(
-          "discourse_workflows.admin_assistant.unavailable_prompt",
-          reason: Capability.message(user:, phase: :visibility),
-        )
+        reason = Capability.message(user:, phase: :visibility)
+        if Capability.status(user:, phase: :visibility) == :disabled
+          settings = AUTHORING_SETTINGS.reject { SiteSetting.public_send(it) }
+          if settings.present?
+            reason +=
+              " " +
+                I18n.t(
+                  "discourse_workflows.admin_assistant.unavailable_settings",
+                  settings: settings.map { "`#{it}`" }.join(", "),
+                )
+          end
+        end
+
+        I18n.t("discourse_workflows.admin_assistant.unavailable_prompt", reason:)
       end
 
       def summary

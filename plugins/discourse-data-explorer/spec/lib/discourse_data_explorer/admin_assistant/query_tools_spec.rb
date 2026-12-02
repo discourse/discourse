@@ -212,6 +212,17 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
       )
     end
 
+    it "names the setting even when the site locale has an older translation" do
+      SiteSetting.data_explorer_ai_queries_enabled = false
+
+      I18n.with_locale(:pl_PL) do
+        expect(system_prompt).to include(
+          I18n.t("discourse_data_explorer.admin_assistant.availability.generation_disabled"),
+          "data_explorer_ai_queries_enabled",
+        )
+      end
+    end
+
     it "says nothing when query creation is available" do
       DiscourseDataExplorer::AdminAssistant::Capability.stubs(:visible?).returns(true)
 

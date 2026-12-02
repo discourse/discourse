@@ -4,6 +4,11 @@ module DiscourseDataExplorer
   module AdminAssistant
     class GenerateQuery < DiscourseAi::Agents::Tools::Tool
       MAX_DESCRIPTION_LENGTH = 4000
+      AUTHORING_SETTINGS = %i[
+        discourse_ai_enabled
+        data_explorer_enabled
+        data_explorer_ai_queries_enabled
+      ].freeze
 
       def self.name
         "generate_data_explorer_query"
@@ -43,10 +48,20 @@ module DiscourseDataExplorer
         user = context&.user
         return if !user&.admin? || Capability.visible?(user)
 
-        I18n.t(
-          "discourse_data_explorer.admin_assistant.unavailable_prompt",
-          reason: Capability.message(user:, phase: :visibility),
-        )
+        reason = Capability.message(user:, phase: :visibility)
+        if %i[disabled generation_disabled].include?(Capability.status(user:, phase: :visibility))
+          settings = AUTHORING_SETTINGS.reject { SiteSetting.public_send(it) }
+          if settings.present?
+            reason +=
+              " " +
+                I18n.t(
+                  "discourse_data_explorer.admin_assistant.unavailable_settings",
+                  settings: settings.map { "`#{it}`" }.join(", "),
+                )
+          end
+        end
+
+        I18n.t("discourse_data_explorer.admin_assistant.unavailable_prompt", reason:)
       end
 
       def summary
