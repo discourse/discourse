@@ -43,6 +43,8 @@ module("Unit | chat-composer-buttons", function (hooks) {
     assert.strictEqual(translated.ariaLabel, "fooz");
     assert.strictEqual(keyed.ariaLabel, i18n("chat.upload"));
     assert.strictEqual(keyed.label, "chat.upload");
+    assert.strictEqual(translated.translatedLabel, "fooz");
+    assert.strictEqual(keyed.translatedLabel, i18n("chat.upload"));
   });
 
   test("chatComposerButtonsDependentKeys", function (assert) {

@@ -86,9 +86,13 @@ export function chatComposerButtons(composer, position, context) {
       const result = { id: button.id };
 
       const label = computeButton(composer, button, "label");
-      result.label = label
-        ? label
-        : computeButton(composer, button, "translatedLabel");
+      const translatedLabel = computeButton(
+        composer,
+        button,
+        "translatedLabel"
+      );
+      result.label = label ? label : translatedLabel;
+      result.translatedLabel = label ? i18n(label) : translatedLabel;
 
       const ariaLabel = computeButton(composer, button, "ariaLabel");
       if (ariaLabel) {
@@ -99,8 +103,7 @@ export function chatComposerButtons(composer, position, context) {
           button,
           "translatedAriaLabel"
         );
-        result.ariaLabel =
-          translatedAriaLabel || (label ? i18n(label) : result.label);
+        result.ariaLabel = translatedAriaLabel || result.translatedLabel;
       }
 
       const title = computeButton(composer, button, "title");
