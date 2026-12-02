@@ -93,7 +93,7 @@ export default class ChatComposerDropdown extends Component {
                 }}
                 @action={{fn this.onButtonClick button menu.close}}
                 @icon={{button.icon}}
-                @label={{button.label}}
+                @translatedLabel={{button.translatedLabel}}
               />
             </li>
           {{/each}}
@@ -118,11 +118,11 @@ export default class ChatComposerDropdown extends Component {
                 <DShortcut @keys={{button.shortcut}} as |shortcut|>
                   <DToggleSwitch
                     aria-keyshortcuts={{shortcut.aria}}
-                    aria-label={{i18n button.label}}
+                    aria-label={{button.translatedLabel}}
                     @state={{button.toggled}}
                   />
                   <span class="chat-composer-dropdown__toggle-label">
-                    {{i18n button.label}}
+                    {{button.translatedLabel}}
                   </span>
                   <shortcut.Kbd class="chat-composer-dropdown__shortcut" />
                 </DShortcut>

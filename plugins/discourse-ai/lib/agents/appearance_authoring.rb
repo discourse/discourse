@@ -109,6 +109,140 @@ module DiscourseAi
       end
       private_class_method :access
 
+      MAX_LISTED_THEMES = 10
+
+      # Themes the administrator can make the default theme: the ones the site
+      # has, isn't using, and lets them change, core themes first. New themes
+      # that never went live, and versions a newer one replaced, are left out:
+      # nobody chose the first, and revert_appearance_change switches back to
+      # the second.
+      def self.site_themes(user)
+        new_themes = AppearanceChange.where(kind: :theme)
+        drafts = new_themes.drafts.where.not(theme_id: nil).select(:theme_id)
+        replaced =
+          new_themes
+            .where.not(activated_at: nil)
+            .where.not(replaces_theme_id: nil)
+            .select(:replaces_theme_id)
+        Theme
+          .where(component: false)
+          .where.not(id: drafts)
+          .where.not(id: replaced)
+          .includes(:remote_theme)
+          .reject(&:default?)
+          .select { user.guardian.can_edit_theme?(it) }
+          .sort_by { [it.id.negative? ? it.id : 1, it.name.downcase] }
+          .first(MAX_LISTED_THEMES)
+      end
+
+      # What the administrator can change about the site's appearance right
+      # now, for the system prompt. It's worked out again for every reply, so
+      # it replaces what earlier messages and refusals in the conversation
+      # said, for example after the site's plan changed. Only what's available
+      # is offered; what isn't comes with the reason to give when it's asked
+      # for.
+      def self.access_summary(user)
+        intro =
+          "Appearance options for this administrator, checked for this reply. They replace anything earlier in the conversation, including earlier refusals and what was said about the site's plan, which may have changed since."
+
+        if (refusal = denial(user:, phase: :generation))
+          return "#{intro}\n- No appearance changes are available: #{refusal}"
+        end
+
+        lines = [palette_line(user), "- Fonts: available, for body text and headings."]
+        lines << style_line(user)
+        lines.concat(theme_lines(user))
+        lines << mcp_line(user)
+
+        <<~TEXT.strip
+          #{intro}
+          #{lines.join("\n")}
+          When the administrator asks for help with appearance or what you can do, offer only the available options above. Mention an unavailable one only when they ask for it, and then give its reason.
+          When they ask about themes, or want a new look without asking for a specific change, offer the themes listed above first, before colors, fonts or styles: one short numbered list, the site's themes then the ready-made ones, each with its name, a few words about its look and its preview link, and ask them to reply with a number or name. Say which theme is current without listing it as a choice. Never show theme ids. Once they pick one, call install_popular_theme. Offer colors, fonts and styles after that, for finer changes. When they ask for a specific change, such as new colors, make that change instead.
+        TEXT
+      end
+
+      def self.palette_line(user)
+        if (refusal = denial(user:, phase: :generation, new_palettes: true))
+          "- Colors: only the palettes the site already has. Brand colors and websites are matched to the closest one; new palettes aren't available: #{refusal}"
+        else
+          "- Colors: new light and dark palettes from brand colors or the administrator's website."
+        end
+      end
+      private_class_method :palette_line
+
+      # Styles on Horizon go in a component for it, and on other themes in a
+      # new theme, so they're checked the way generating them would be.
+      def self.style_line(user)
+        current = Theme.find_default
+        on_horizon =
+          current&.id == AppearanceChange::DraftComponent::SUPPORTED_PARENT_THEME_IDS.first &&
+            user.guardian.can_edit_theme?(current)
+        refusal = denial(user:, phase: :generation, styles: true, new_component: on_horizon)
+
+        if refusal
+          "- Styles beyond colors and fonts, such as corners, shadows, sizes, font sizes, spacing or hiding elements: not available: #{refusal}"
+        else
+          "- Styles beyond colors and fonts, such as corners, shadows, sizes, font sizes, spacing or hiding elements: available."
+        end
+      end
+      private_class_method :style_line
+
+      def self.theme_lines(user)
+        current = Theme.find_default
+        lines = []
+        lines << "- Current theme: #{current.name}." if current
+
+        themes = site_themes(user)
+        if themes.present?
+          lines << "- Themes this site has, which install_popular_theme can switch to with theme_id:"
+          lines.concat(themes.map { site_theme_line(it) })
+        end
+
+        if (refusal = denial(user:, phase: :generation, new_theme: true))
+          lines << "- Ready-made themes: installing them isn't available: #{refusal}"
+        else
+          installed = Theme.where(component: false).joins(:remote_theme).pluck(:remote_url)
+          ready_made =
+            PopularThemes.themes.reject do |entry|
+              installed.any? { PopularThemes.find_by_remote_url(it)&.dig(:id) == entry[:id] }
+            end
+          if ready_made.present?
+            lines << "- Ready-made themes install_popular_theme can install with theme:"
+            lines.concat(ready_made.map { ready_made_line(it) })
+          end
+        end
+        lines
+      end
+      private_class_method :theme_lines
+
+      def self.site_theme_line(theme)
+        core_key = Theme::CORE_THEMES.key(theme.id)
+        description_key = DesignWizard::Themes.definition_for(theme)&.dig(:description_key)
+        description =
+          Tools::InstallPopularTheme::CORE_THEME_DESCRIPTIONS[core_key] ||
+            PopularThemes.description_for(theme.remote_theme&.remote_url) ||
+            (I18n.t(description_key) if description_key)
+        preview_url = "#{Discourse.base_url}/?#{{ preview_theme_id: theme.id }.to_query}"
+        "  - #{theme.name} (theme_id #{theme.id}).#{" #{description}" if description.present?} Preview: #{preview_url}"
+      end
+      private_class_method :site_theme_line
+
+      def self.ready_made_line(entry)
+        preview = " Preview: #{entry[:preview_url]}" if entry[:preview_url]
+        "  - #{entry[:name]} (theme #{entry[:id]}). #{entry[:description]}#{preview}"
+      end
+      private_class_method :ready_made_line
+
+      def self.mcp_line(user)
+        if (refusal = McpThemeAccess.denial(user:, phase: :generation))
+          "- Layout, HTML or JavaScript changes through the administrator's own AI app: not available: #{refusal}"
+        else
+          "- Layout, HTML or JavaScript changes: available through the administrator's own AI app, with theme_app_handoff."
+        end
+      end
+      private_class_method :mcp_line
+
       # A theme's light and dark palettes as { "color name" => "hex" }. A theme
       # without a light palette uses core's colors, and one without a dark
       # palette has no dark mode.

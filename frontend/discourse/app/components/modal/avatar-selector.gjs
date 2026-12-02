@@ -470,7 +470,7 @@ export default class AvatarSelectorModal extends Component {
               <:action>
                 {{#if this.deferSave}}
                   <DPickFilesButton
-                    @acceptedFormatsOverride=".png,.jpg,.jpeg,.gif,.svg,.ico,.heic,.heif,.webp,.avif,.jxl"
+                    @acceptedFormatsOverride=".png,.jpg,.jpeg,.gif,.svg,.ico,.webp,.jxl"
                     @currentUser={{hash staff=false}}
                     @fileInputClass="hidden-upload-field"
                     @fileInputId="deferred-avatar-upload"

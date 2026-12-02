@@ -111,22 +111,23 @@ RSpec.describe DiscourseAi::Agents::Tools::SetCategoryPermissions do
       )
 
     expect(category_tool.validation_error).to be_nil
+    question =
+      "Only volunteers, trust_level_1, and administrators will be able to see this category. Do you want to make it private?"
+
     expect(category_tool.approval_changes).to eq(
       [
-        { label: "volunteers:", before: "No access", after: "Create, reply, see" },
-        { label: "trust_level_1:", before: "No access", after: "See" },
-        { label: "everyone:", before: "Create, reply, see", after: "No access" },
+        { label: "volunteers:", before: "No access", after: "Can create topics, reply and see" },
+        { label: "trust_level_1:", before: "No access", after: "Can see" },
       ],
     )
     expect(category_tool.approval_details.split("\n\n")).to eq(
       [
-        "Changing `volunteers` from No access → Create, reply, see",
-        "Changing `trust_level_1` from No access → See",
-        "Changing `everyone` from Create, reply, see → No access",
-        "The category becomes private. Only the listed groups and administrators will be able to see it.",
+        "Changing `volunteers` from No access → Can create topics, reply and see",
+        "Changing `trust_level_1` from No access → Can see",
+        question,
       ],
     )
-    expect(category_tool.approval_question).to eq("Do you want to make this category private?")
+    expect(category_tool.approval_question).to eq(question)
     expect(category.reload.read_restricted).to eq(false)
   end
 
@@ -172,7 +173,7 @@ RSpec.describe DiscourseAi::Agents::Tools::SetCategoryPermissions do
       )
 
     expect(category_tool.approval_changes).to eq(
-      [{ label: "staff:", before: "Create, reply, see", after: "See" }],
+      [{ label: "staff:", before: "Can create topics, reply and see", after: "Can see" }],
     )
     expect(category_tool.approval_question).to eq(
       "Do you want to change who can access this category?",
@@ -185,10 +186,28 @@ RSpec.describe DiscourseAi::Agents::Tools::SetCategoryPermissions do
     category_tool =
       tool(category_id: category.id, see_groups: ["everyone"], reason: "Let everyone read")
 
+    question = "Everyone will be able to see this category. Do you want to make it public?"
+
     expect(category_tool.approval_changes).to eq(
-      [{ label: "everyone:", before: "No access", after: "See" }],
+      [{ label: "everyone:", before: "No access", after: "Can see" }],
     )
-    expect(category_tool.approval_details).to eq("Changing `everyone` from No access → See")
+    expect(category_tool.approval_details.split("\n\n")).to eq(
+      ["Changing `everyone` from No access → Can see", question],
+    )
+    expect(category_tool.approval_question).to eq(question)
+  end
+
+  it "names the groups keeping access when everyone loses it" do
+    category.set_permissions(everyone: :readonly, volunteers: :full)
+    category.save!
+
+    category_tool =
+      tool(category_id: category.id, create_reply_see_groups: ["volunteers"], reason: "Hide it")
+
+    expect(category_tool.approval_changes).to be_empty
+    expect(category_tool.approval_details).to eq(
+      "Only volunteers and administrators will be able to see this category. Do you want to make it private?",
+    )
   end
 
   it "rejects unknown groups and lists available ones" do

@@ -104,6 +104,8 @@ interface ProsemirrorEditorSignature {
     value?: string;
     /** Placeholder displayed when the editor is empty. */
     placeholder?: string;
+    /** Id set on the editable element. */
+    id?: string;
     /** Whether the editor is read-only. */
     disabled?: boolean;
     /**
@@ -398,6 +400,7 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       state,
       nodeViews: extractNodeViews(this.extensions, params),
       attributes: {
+        ...(this.args.id ? { id: this.args.id } : {}),
         class: this.args.class ?? "",
         autocorrect: "on",
       },

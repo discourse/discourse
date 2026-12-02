@@ -69,3 +69,7 @@ ja:
           topic_list_between:
             title: "トピックとトピックの間"
             description: "N 件のトピックごとに、トピックとトピックの間に表示される広告です。"
+        dfp_settings:
+          category: "カテゴリ"
+          not_set: "未設定"
+          save: "保存"

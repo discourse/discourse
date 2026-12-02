@@ -8,14 +8,60 @@ sv:
   js:
     dsa_notice:
       choice_title: "Det är olagligt"
+      choice_description: "Skicka in en utförlig anmälan om varför innehållet är olagligt."
       go_back: "Gå tillbaka"
+      title: "Anmäl olagligt innehåll"
+      content_url: "Exakt webbadress till innehållet"
+      explanation: "Varför anser du att det här innehållet är olagligt?"
+      explanation_help: "Beskriv omständigheterna och varför innehållet kan vara olagligt. Du behöver inte hänvisa till någon särskild lag."
+      name: "Fullständigt namn eller namn på organisation"
+      email: "E-postadress"
+      declaration_section: "Försäkran"
+      declaration: "Jag bekräftar att jag i god tro anser att uppgifterna och påståendena i den här anmälan är korrekta och fullständiga"
+      submit: "Skicka in rapport"
+      get_email_code: "Skicka kod"
+      resend_email_code: "Skicka koden igen"
+      email_verified: "Verifierad"
+      verification_code: "Verifieringskod"
+      received: "Anmälan mottagen"
+      received_description: "%{site} har tagit emot din anmälan för granskning."
+      reference: "Referensnumret för din anmälan är <strong>%{reference}</strong>."
+      contact_confirmation: "Du får en mottagningsbekräftelse och en kopia av din anmälan via e-post. Granskningsgruppen meddelar dig resultatet via e-post."
+    mcp_oauth_client_id_metadata_policy:
+      disabled: "Endast administratörsregistrering"
+      approved_domains: "CIMD från godkända domäner"
+      any_domain: "CIMD från valfri domän"
+    ace_editor:
+      resize: "Ändra storlek på redigeringsfönstret för kod"
     code_editor:
+      resize: "Ändra storlek på kodredigeraren"
+      load_failed: "Det gick inte att läsa in kodredigeraren. Läs in sidan igen för att försöka på nytt."
+      tab_hint: "Tryck på Escape och sedan på Tab för att flytta fokus ut ur redigeraren."
+      completions: "Förslag"
       search:
+        find: "Sök"
         replace: "Ersätt"
         next: "Nästa"
         previous: "Föregående"
+        all: "Markera alla träffar"
+        match_case: "Skiftlägeskänslig"
+        regexp: "Reguljärt uttryck"
+        by_word: "Hela ord"
+        replace_all: "Ersätt alla"
         close: "Stäng"
+        go_to_line: "Gå till rad"
+        go: "Gå"
+        current_match: "Aktuell träff"
+        on_line: "på rad"
+        replaced_match: "Ersatte träffen på rad %{line}"
+        replaced_all: "Ersatta träffar: %{matches}"
       fold:
+        fold_line: "Fäll ihop kod"
+        unfold_line: "Fäll ut kod"
+        folded_code: "Dold kod"
+        unfold: "Fäll ut"
+        folded_lines: "Dolda rader"
+        unfolded_lines: "Utfällda rader"
         to: "till"
     user_api_key:
       title: 'Auktorisera ”%{application_name}”'
@@ -67,9 +113,17 @@ sv:
         access_permission_editor: "Redigerare"
         access_permission_editor_description: "Kan skapa och redigera innehåll för det här objektet"
         access_permission_owner: "Ägare"
+        access_permission_owner_description: "Ägaren har fullständig kontroll över %{target} och kan lägga till eller ta bort andra ägare."
         access_permission_viewer: "Läsare"
         access_permission_viewer_description: "Kan visa innehåll för det här objektet"
         access_permission_remove: "Ta bort"
+        access_permission_remove_description: "Ta bort behörigheten för den här mottagaren"
+        add_group: "Lägg till användare eller grupp"
+        mandatory_acl_tooltip: "Den här behörigheten är obligatorisk för %{name} och kan inte tas bort"
+        mandatory: "Obligatorisk"
+        disallowed: "Ej tillåten"
+        required_permission_not_added: "Det måste finnas minst en mottagare med behörigheten %{permission} för %{typeName}"
+        owner_required: "Minst en användare måste fortsätta vara ägare till %{typeName}"
     carousel:
       go_to_slide: "Gå till bild %{index}"
       previous: "Föregående bildruta"
@@ -126,6 +180,7 @@ sv:
         x_minutes:
           one: "%{count} min"
           other: "%{count} min"
+        x_minutes_seconds: "%{minutes} min %{seconds} s"
         about_x_hours:
           one: "%{count} h"
           other: "%{count} h"
@@ -373,8 +428,23 @@ sv:
     skip_to_top: "Hoppa till början"
     skip_user_nav: "Hoppa till profilinnehållet"
     reorder:
+      announcement: "Flyttade %{label} till plats %{position} av %{total}"
+      announcement_cross_list: "Flyttade %{label} till %{list}, plats %{position} av %{total}"
+      handle: "Ändra ordning på %{label}"
+      handle_description: "Använd piltangenterna för att flytta mellan raderna. Tryck på Retur för att visa flyttalternativ."
+      handle_description_drag_only: "Dra för att flytta raden."
+      remove: "Ta bort %{label}"
       removed: "Tog bort %{label}"
+      move_up: "Flytta upp"
+      move_down: "Flytta ned"
+      move_to_top: "Flytta längst upp"
+      move_to_bottom: "Flytta längst ned"
+      move_to_list: "Flytta till %{list}"
       position: "%{position} av %{total}"
+      at_start: "%{label} ligger redan först"
+      at_end: "%{label} ligger redan sist"
+      move_refused: "Det gick inte att flytta %{label}"
+      add_item: "Lägg till objekt"
     emails_are_disabled: "All utgående e-post har blivit globalt inaktiverad av en administratör. Inga e-postaviseringar av något slag kommer att skickas ut."
     emails_are_disabled_no_smtp: "All utgående e-post är avstängd eftersom ingen SMTP-server har konfigurerats. Inga e-postmeddelanden kan skickas."
     emails_are_disabled_non_staff: "Utgående e-post har inaktiverats för användare som inte är anställda."
@@ -408,6 +478,7 @@ sv:
     broken_transformer_alert: "Ett fel uppstod. Webbplatsen kanske inte fungerar som den ska."
     broken_block_alert: "Ett fel i blockkonfigurationen upptäcktes. Se webbläsarkonsolen för mer information."
     broken_block_factory_alert: "Ett block kunde inte läsas in. Vissa delar av gränssnittet kanske inte visas korrekt."
+    broken_drag_and_drop_alert: "Ett fel uppstod i funktionen för att dra och släppa. Åtgärden kanske inte slutfördes."
     on_before_category_types_change_error: "Ett fel inträffade när kategorityperna ändrades. Se webbläsarens konsol för mer information."
     critical_deprecation:
       notice: "<b>[Administratörsmeddelande]</b> %{source} innehåller kod som behöver uppdateras. (id:%{id})"
@@ -435,6 +506,7 @@ sv:
         since: "(från %{version})"
       toggle_safe_mode: "Växla säkert läge"
       toggle_verbose_localization: "Växla detaljerad lokaliseringsinformation"
+      open_styleguide: "Öppna stilguiden"
       disable_dev_tools: "Inaktivera utvecklarverktygen"
       toggle_upcoming_changes_debug: "Växla felsökning av kommande ändringar"
     s3:
@@ -475,6 +547,9 @@ sv:
     generic_error: "Tyvärr, ett fel har inträffat."
     generic_error_with_reason: "Ett fel inträffade: %{error}"
     multiple_errors: "Flera fel inträffade: %{errors}"
+    too_many_requests:
+      one: "Du har utfört den här åtgärden för många gånger. Vänta %{count} sekund innan du försöker igen."
+      other: "Du har utfört den här åtgärden för många gånger. Vänta %{count} sekunder innan du försöker igen."
     sign_up: "Registrera"
     log_in: "Logga in"
     age: "Ålder"
@@ -524,33 +599,100 @@ sv:
       pill: "Föreslagna"
       pm_title: "Föreslagna meddelanden"
     admin_onboarding_banner:
+      launch_in_easy_steps: "Konfigurera din gemenskap"
+      launch_in_easy_steps_subtitle: "%{completed_steps} av %{step_count} steg slutförda"
       congrats_onboarding_complete: "Gratulerar, du har slutfört introduktionen!"
+      expand: "Visa konfigurationsstegen"
+      collapse: "Dölj konfigurationsstegen"
+      dismiss: "Stäng introduktionen"
+      tabs_label: "Så konfigurerar du din gemenskap"
+      step_by_step: "Steg för steg"
+      agent:
+        tab: "Med en AI-agent"
+        intro: "Klistra in den här instruktionen i din AI-agent. Den ansluter till webbplatsen, frågar vad du vill göra och visar en plan innan den ändrar något."
+        prompt: "Hjälp mig att konfigurera min Discourse-webbplats på %{site_url}. Anslut till dess MCP-server på %{mcp_url} (instruktioner: %{instructions_url}) och anropa discourse_get_setup_guide. Visa mig sedan en plan innan du ändrar något."
+        copy_prompt: "Kopiera instruktionen"
+        prompt_copied: "Instruktionen har kopierats"
+        safety_note: "Klistra aldrig in ett lösenord eller en token i chatten. Du kan när som helst koppla från agenter under MCP-appar i <a href='%{preferences_url}'>säkerhetsinställningarna</a>."
+        hide: "Dölj den här fliken"
+        connected: "Din AI-agent är ansluten. Fortsätt chatta med den."
+        show_prompt: "Visa instruktionen"
+        hide_prompt: "Dölj instruktionen"
       select_theme:
         title: "Anpassa webbplatsen"
+        description: "Ge webbplatsen en egen prägel med logotyp, färger och layout."
+        action: "Visa alternativ"
+        completed: "Ändra alternativ"
         show_light_screenshot: "Visa skärmbild i ljust läge"
         show_dark_screenshot: "Visa skärmbild i mörkt läge"
+      create_category:
+        title: "Skapa en kategori"
+        description: "Ge samtalen en egen plats."
+        action: "Skapa kategori"
+        completed: "Skapa en till"
       invite_collaborators:
+        title: "Bjud in samarbetspartner"
+        description: "De första medlemmarna ger gemenskapen liv."
         action: "Skapa inbjudan"
+        completed: "Bjud in fler"
     design_wizard:
+      title: "Anpassa din webbplats"
+      step_label: "Gå till steg %{index}"
+      step_progress: "Steg %{current}/%{total}"
+      minimize: "Minimera designguiden"
+      restore: "Visa designguiden igen"
+      collapse: "Fäll ihop designguiden"
+      expand: "Fäll ut designguiden"
+      save: "Spara och avsluta"
       back: "Tillbaka"
       next: "Nästa"
+      launch: "Designguide"
+      launch_description: "Gå igenom webbplatsens tema, färger, typsnitt och layout igen."
+      close:
+        message: "Du har redan sparat ändringar i webbplatsens utformning. Vill du behålla dem?"
+        message_without_revert: "Du har redan sparat ändringar i webbplatsens utformning. De går inte att ångra här."
+        keep: "Behåll ändringarna"
+        revert: "Ångra ändringarna"
+        continue_editing: "Fortsätt redigera"
+      steps:
+        theme:
+          title: "Välj ett tema"
+          description: "Välj webbplatsens grundutseende. Du kan finjustera det i kommande steg."
+        colors:
+          title: "Sätt din prägel"
+          description: "Lägg till logotypen och välj webbplatsens färger."
+        homepage:
+          title: "Utseende"
+          description: "Välj typsnitt och vad medlemmarna ser först."
       sections:
         colors: "Förvalda färglägen"
         fonts: "Typsnitt"
+        logo: "Logotyp"
         homepage: "Hemsida"
       theme:
         selected: "Markerat"
+        applying: "Tillämpas…"
+        custom_theme_notice: "Din webbplats använder för närvarande %{name} som standardtema. Välj ett tema nedan för att förhandsgranska det. Om du sparar ersätts det nuvarande temat."
       colors:
         palette: "Palett"
         manage_palettes_prompt: "Vill du skapa en egen palett eller styra vilka paletter medlemmarna kan välja?"
         manage_palettes: "Hantera färgpaletter"
+        modes:
+          label: "Färglägen"
+          both: "Ljust och mörkt"
+          light: "Endast ljust"
+          dark: "Endast mörkt"
       fonts:
         base_font: "Huvuddel"
+        heading_font: "Rubriker"
       homepage:
         topics: "Ämnen"
         categories: "Kategorier"
+        category_page_style: "Kategorisidans utseende"
         styles:
           boxes: "Boxar"
+          with_topics: "Kategorier med ämnen"
+          only: "Endast kategorier"
     about:
       edit: "Redigera denna sida"
       simple_title: "Om"
@@ -807,8 +949,22 @@ sv:
         search: "Sök efter ett meddelande"
         placeholder: "skriv meddelandets titel, url eller id här"
     dsa_statements:
+      title: "DSA-klassificering"
+      help_title: "Om klassificering enligt EU:s förordning om digitala tjänster"
+      help: "EU:s förordning om digitala tjänster kräver att plattformar dokumenterar varför de har modererat innehåll.<br><a href='https://digital-strategy.ec.europa.eu/en/policies/dsa-impact-platforms' rel='noopener noreferrer' target='_blank'>Läs mer…</a>"
+      rule: "Forumregel"
+      rule_help: "Välj den forumregel som ligger till grund för modereringsbeslutet."
+      rule_prompt: "Välj en forumregel"
       category: "Kategori"
+      category_help: "Välj den kategori i EU:s förordning om digitala tjänster som bäst beskriver överträdelsen. <a href='https://transparency.dsa.ec.europa.eu/page/documentation#16.-category-%26-specification' rel='noopener noreferrer' target='_blank'>Visa kategoridefinitionerna…</a>"
+      category_prompt: "Välj en kategori"
+      save: "Spara klassificering"
     review:
+      continue_to_editor: "Fortsätt till redigeraren"
+      moderation_steps:
+        label: "Modereringssteg"
+        action: "Åtgärdsinformation"
+        confirm: "Bekräfta åtgärd"
       show_more: "Visa mer"
       show_less: "Visa mindre"
       back_to_queue: "Tillbaka till kön"
@@ -817,6 +973,7 @@ sv:
       date_filter: "Publicerat mellan"
       in_reply_to: "som svar till"
       filtered_flagged_by: "Flaggat av"
+      no_component_found: "Ingen komponent hittades för %{type}"
       unknown:
         title:
           one: "Du har väntande objekt i granskningskön från en inaktiverad insticksmodul:"
@@ -865,6 +1022,7 @@ sv:
         help: "Ta bort anspråket"
       awaiting_approval: "Inväntar godkännande"
       delete: "Radera"
+      delete_confirm: "Är du säker på att du vill ta bort objektet från kön för granskning?"
       settings:
         saved: "Sparad"
         save_changes: "Spara ändringar"
@@ -889,12 +1047,19 @@ sv:
       deleted_post: "(inlägg raderat)"
       deleted_user: "(användare raderad)"
       user:
+        avatar: "Profilbild vid flaggning"
+        profile_header: "Profilens sidhuvud vid anmälan"
+        card_background: "Användarkortets bakgrund vid anmälan"
         bio: "Bio"
         website: "Webbplats"
         username: "Användarnamn"
         email: "E-post"
         name: "Namn"
         fields: "Fält"
+        silenced_until: "Tystad till"
+        silence_reason: "Orsak till att användaren tystats"
+        suspended_until: "Avstängd till"
+        suspend_reason: "Orsak till avstängning"
         penalty_forever: "För alltid"
         reject_reason: "Anledning"
         scrubbed_by: "Postens personuppgifter rensades av"
@@ -978,6 +1143,10 @@ sv:
       statuses:
         pending:
           title: "Väntar"
+        problem_confirmed:
+          title: "Problem bekräftat"
+        no_problem_found:
+          title: "Inget problem hittades"
         approved:
           title: "Godkända"
         approved_flag:
@@ -1015,6 +1184,9 @@ sv:
         approve_post: "Ska det här inlägget godkännas?"
         approve_topic: "Ska det här ämnet godkännas?"
       types:
+        reviewable_flagged_profile:
+          title: "Anmäld profil"
+          noun: "profil"
         reviewable_flagged_post:
           title: "Flaggat inlägg"
           flagged_by: "Flaggat av"
@@ -1041,6 +1213,8 @@ sv:
           title: "Anmäld kommentar"
           noun: "kommentar"
       flagged_as: "Flaggad som"
+      view_image: "Visa bild"
+      profile_flagged_as: "Profil anmäld som"
       post_flagged_as: "Inlägg anmält som"
       chat_flagged_as: "Chatt anmäld som"
       queued_post_label: "Inlägg i kön"
@@ -1054,6 +1228,8 @@ sv:
         target_created_by: "Inlägget skapades av %{username} · %{relativeDate}"
         target_deleted: "Inlägg raderat"
         target_deleted_by: "Inlägget togs bort av %{username} · %{relativeDate}"
+        queued_post_deleted_by: "Inlägg i kön togs bort av %{username} · %{relativeDate}"
+        queued_for_approval_by: "Skickades till kön för godkännande av %{username} · %{relativeDate}"
         flagged: "Anmält"
         flagged_as_by: "Anmält som %{flagReason} av %{username} · %{relativeDate}"
         claimed: "Övertaget"
@@ -1062,14 +1238,27 @@ sv:
         reviewed: "Granskat"
         approved_by: "Godkänd av %{username} · %{relativeDate}"
         rejected_by: "Avvisad av %{username} · %{relativeDate}"
+        problem_confirmed_by: "Problem bekräftat av %{username} · %{relativeDate}"
+        no_problem_found_by: "Inget problem hittades av %{username} · %{relativeDate}"
         ignored_by: "Ignorerad av %{username} · %{relativeDate}"
         view_conversation: "visa meddelande"
         note_added: "Moderatoranteckning"
         note_added_by: "Moderatoranteckning från %{username} · %{relativeDate}"
+        author_silenced_by: "Författaren tystades av %{username} · %{relativeDate}"
+        author_silenced_automatically: "Författaren tystades automatiskt · %{relativeDate}"
+        author_suspended_by: "Författaren stängdes av. Ansvarig: %{username} · %{relativeDate}"
+        author_suspended_automatically: "Författaren stängdes av automatiskt · %{relativeDate}"
         no_events: "Inga tidslinjehändelser att visa"
       author_penalty:
+        effect:
+          retains_silence: "Författaren förblir tystad."
+          retains_suspension: "Författaren förblir avstängd."
+          retains_silence_and_suspension: "Författaren förblir tystad och avstängd."
+          lifts_silence: "Författaren kommer inte längre att vara tystad."
         toast:
+          still_silenced: "%{username} är fortfarande tystad."
           undo: "Ångra"
+          undone: "%{username} är inte längre tystad."
       notes:
         add_note_description: "Lägg till en anteckning som hjälper andra moderatorer att förstå sammanhanget."
         add_note_button: "Lägg till anteckning"
@@ -1077,6 +1266,9 @@ sv:
         chars_remaining: "%{count} tecken kvar"
         delete_note: "Ta bort den här anteckningen"
         delete: "Radera"
+        mentions_not_notified:
+          one: "Får ingen avisering eftersom %{usernames} saknar åtkomst till objektet som granskas."
+          other: "Får ingen avisering eftersom %{usernames} saknar åtkomst till objektet som granskas."
       topic_label: "Ämne"
       queued_user: "Användare i kön för granskning"
       posted_in: "Publicerat i"
@@ -1495,6 +1687,7 @@ sv:
       view_all: "visa alla"
       category: "Kategori"
       category_list: "Visa kategori-lista"
+      page_layout: "Utformning av kategorisidan"
       reorder:
         title: "Sortera kategorier"
         title_long: "Sortera kategorilistan"
@@ -1558,6 +1751,7 @@ sv:
       optional: (valfri)
     user:
       said: "%{username}:"
+      bot_account: "Automatiserat konto"
       profile: "Profil"
       profile_possessive: "%{username}:s profil"
       mute: "Tysta"
@@ -1652,14 +1846,17 @@ sv:
       desktop_notifications:
         label: "Aviseringar i realtid"
         push_level:
+          title: "Pushnotiser är…"
           none: "Inaktiverad"
           all: "Aktiverad"
+          chat_only: "Aktiverade endast för chatt"
         not_supported: "Aviseringar stöds tyvärr inte i den här webbläsaren."
         perm_default: "Aktivera aviseringar"
         perm_denied_btn: "Behörighet nekad"
         perm_denied_expl: "Du nekade tillåtelse för aviseringar. Tillåt aviseringar via din webbläsares inställningar."
         disable: "Inaktivera aviseringar"
         enable: "Aktivera aviseringar"
+        enable_failed: "Det gick inte att aktivera notiser. Webbläsaren blockerade begäran eller så är tjänsten för aviseringar inte tillgänglig."
         each_browser_note: "Obs: Du måste ändra den här inställningen i varje webbläsare du använder. Alla aviseringar kommer att inaktiveras om du pausar aviseringar från användarmenyn, oavsett denna inställning."
         consent_prompt: "Vill du ha realtidsaviseringar när personer svarar på dina inlägg?"
       dismiss: "Avfärda"
@@ -1667,9 +1864,9 @@ sv:
       dismiss_notifications_tooltip: "Markera alla olästa aviseringar som lästa"
       dismiss_bookmarks_tooltip: "Markera alla olästa bokmärkespåminnelser som lästa"
       dismiss_messages_tooltip: "Markera alla olästa personliga meddelanden som lästa"
-      no_likes_title: "Du har inte fått några gillningar än"
+      no_likes_title: "Du har inte fått några gilla-markeringar än"
       no_likes_body: >
-        Du kommer att aviseras här varje gång någon gillar ett av dina inlägg så att du kan se vad andra tycker är värdefullt. Andra kommer att se samma sak när du gillar deras inlägg också! <br><br> Aviseringar om gillningar skickas aldrig till dig via e-post, men du kan ställa in hur du får aviseringar om gillningar på webbplatsen i dina <a href='%{preferencesUrl}'>aviseringsinställningar</a>.
+        Du får en avisering här varje gång någon gillar ett av dina inlägg, så att du ser vad andra uppskattar. Andra får på samma sätt veta när du gillar deras inlägg. <br><br> Aviseringar om gilla-markeringar skickas inte via e-post. Du kan ändra hur du får aviseringar om gilla-markeringar på webbplatsen under <a href='%{preferencesUrl}'>aviseringsinställningar</a>.
       no_messages_title: "Du har inga meddelanden"
       no_messages_body: >
         Behöver du ha en direkt personlig konversation med någon, utanför det normala konversationsflödet? Meddela dem genom att klicka på deras avatar och använd %{icon} meddelandeknappen.<br><br> Om du behöver hjälp kan du <a href='%{aboutUrl}'>meddela någon ur personalen</a>.
@@ -1680,6 +1877,8 @@ sv:
       no_notifications_title: "Du har inga aviseringar än"
       no_notifications_body: >
         Du kommer att aviseras i denna panel om aktivitet som är direkt relevant för dig, bland annat svar på dina ämnen och inlägg, när någon <b>@nämner</b> dig eller citerar dig och svarar på ämnen som du bevakar. Aviseringar kommer också att skickas till din e-postadress när du inte har loggat in på ett tag. <br><br> Leta efter %{icon} för att bestämma vilka specifika ämnen, kategorier och taggar som du vill aviseras om. Se mer i dina <a href='%{preferencesUrl}'>aviseringsinställningar</a>.
+      no_mentions_title: "Ingen har nämnt dig än"
+      no_mentions_body: "När någon nämner dig med @username i ett inlägg visas aviseringen här."
       no_other_notifications_title: "Du har inga andra aviseringar än"
       no_other_notifications_body: >
         Du får aviseringar i den här panelen om andra typer av aktiviteter som kan vara relevanta för dig – till exempel när någon länkar till eller redigerar ett av dina inlägg.
@@ -1713,7 +1912,15 @@ sv:
       external_links_in_new_tab: "Öppna alla externa länkar i en ny flik"
       enable_quoting: "Aktivera citatsvar för markerad text"
       enable_smart_lists: "Aktivera smarta listor när du skriver i skrivrutan"
+      composer_toolbar:
+        title: "Formateringsverktygsfält"
+        instructions: "Välj vilka knappar som ska visas i formateringsverktygsfältet. Kortkommandon fungerar även för dolda knappar."
       enable_markdown_monospace_font: "Använd ett teckensnitt med fast teckenbredd i redigerarens Markdown-läge"
+      automatically_translate: "Översätt ämnen och inlägg på andra språk automatiskt"
+      content_languages:
+        title: "Innehållsspråk"
+        understood: "Språk jag förstår"
+        understood_description: "Ämnen och inlägg på dessa språk översätts inte. Språket för ditt gränssnitt räknas alltid som ett språk du förstår."
       experimental_sidebar:
         enable: "Aktivera sidofältet"
         options: "Alternativ"
@@ -1787,13 +1994,35 @@ sv:
       automatically_unpin_topics: "Ta automatiskt ner ämnen när jag når botten"
       apps: "Appar"
       mcp_authorizations:
+        title: "Appar som använder MCP"
+        description: "Granska appar som har fått behörighet att komma åt kontot via MCP. Åtgärderna omfattas fortfarande av forumets vanliga behörighetsregler."
+        application: "Programnamn"
         endpoint: "Resurs"
         scopes: "Omfattningar"
+        permissions: "Behörigheter (%{count})"
+        authorized: "Auktoriserad"
         details: "Detaljer"
+        last_used: "Senast använd"
+        tokens: "Aktiva åtkomsttoken"
+        active_tokens:
+          one: "%{count} aktiv åtkomsttoken"
+          other: "%{count} aktiva åtkomsttoken"
         never: "Aldrig"
         status: "Status"
+        revoke: "Återkalla åtkomst"
+        reauthorize: "Auktorisera på nytt"
+        reauthorize_in_client: "Anslut appen igen från klientprogrammet. Klientprogrammet måste starta en ny säker begäran om behörighet."
+        revoke_confirm: "Återkalla åtkomsten för ”%{name}”? Befintliga åtkomst- och förnyelsetoken slutar fungera."
+        revoked: "Åtkomsten till MCP-programmet har återkallats."
+        empty: "Inga MCP-program är anslutna till ditt konto."
         statuses:
           active: "Aktiv"
+          server_disabled: "Servern inaktiverad"
+          client_blocked: "Klienten blockerad"
+          client_not_approved: "Klienten inte godkänd"
+          access_removed: "Åtkomst borttagen"
+          user_unavailable: "Användaren är inte tillgänglig"
+          consent_required: "Ny auktorisering krävs"
           revoked: "Återkallad"
       revoke_access: "Återkalla åtkomst"
       undo_revoke_access: "Ångra återkallelse av åtkomst"
@@ -1952,6 +2181,7 @@ sv:
         choose_new: "Välj ett nytt lösenord"
         choose: "Välj ett lösenord"
         verify_identity: "Verifiera din identitet för att fortsätta."
+        revoke_apps: "Koppla också bort alla anslutna appar (rekommenderas om du tror att någon annan har fått åtkomst till ditt konto)"
         title: "Beställ nytt lösenord"
         remove: "Ta bort lösenord"
         remove_disabled: "Kontot behöver minst en annan inloggningsmetod (till exempel en passnyckel eller ett länkat externt konto) innan du kan ta bort lösenordet."
@@ -1996,7 +2226,7 @@ sv:
         use: "Använd autentiseringsappen"
         enforced_with_oauth_notice: "Du måste aktivera tvåfaktorsautentisering. Du uppmanas bara att använda den när du loggar in med lösenord, inte med extern autentisering eller via social inloggning."
         enforced_notice: "Du måste aktivera tvåfaktorsautentisering innan du kan besöka denna sida."
-        external_login_required: "Logga ut och logga sedan in igen med ditt externa konto för att bekräfta din identitet innan du hanterar tvåfaktorsautentisering."
+        external_login_required: "Logga ut och logga in igen för att bekräfta din identitet innan du hanterar tvåfaktorsautentisering."
         disable: "Inaktivera"
         disable_confirm: "Är du säker på att du vill inaktivera tvåfaktorsautentisering?"
         delete: "Radera"
@@ -2046,8 +2276,7 @@ sv:
         never_used: "Aldrig använd"
         not_allowed_error: "Registreringsprocessen för inloggningsnycklar dröjde antingen för länge, avbröts eller tillåts inte."
         already_added_error: "Du har redan registrerat denna inloggningsnyckel.\nDu behöver inte registrera den igen."
-        confirm_button: "eller använd en inloggningsnyckel"
-        external_login_required: "Logga ut och logga sedan in igen med ditt externa konto för att bekräfta din identitet innan du hanterar passnycklar."
+        external_login_required: "Logga ut och logga in igen för att bekräfta din identitet innan du hanterar inloggningsnycklar."
       change_about:
         title: "Ändra Om mig"
         error: "Ett fel inträffade vid ändringen av det här värdet."
@@ -2090,9 +2319,12 @@ sv:
         letter_based: "Profilbild tilldelad av systemet"
         uploaded_avatar: "Anpassad bild"
         uploaded_avatar_empty: "Lägg till en anpassad bild"
+        current_avatar: "Nuvarande profilbild"
+        associated_account: "Profilbild från %{provider}"
         upload_title: "Ladda upp din bild"
         image_is_not_a_square: "Varning: vi beskar din bild; bredden och höjden var inte lika stora."
         logo_small: "Webbplatsens lilla logotyp. Används som standard."
+        use_custom: "Eller välj en annan bild:"
       change_profile_background:
         title: "Profilrubrik"
         instructions: "Profilrubriken kommer att centreras, samt ha en standardbredd på 1110px."
@@ -2218,6 +2450,7 @@ sv:
       bookmark_after_notification:
         title: "Efter att en bokmärkespåminnelse har skickats:"
       send_shortcut:
+        title: "Skicka meddelanden i chattliknande skrivfält med:"
         enter: "Retur"
         meta_enter: "%{meta_key} + Enter"
       like_notification_frequency:
@@ -2381,27 +2614,52 @@ sv:
           invite_saved_without_sending_email: "Inbjudan har sparats. Kopiera länken nedan och dela den för att ge åtkomst till webbplatsen direkt."
           invite_saved_with_sending_email: "Inbjudan har skickats via e-post. Du kan också kopiera länken nedan och dela den för att ge åtkomst till webbplatsen direkt."
         invite_roles:
+          member_title: "Bjud in medlemmar"
+          admin_title: "Bjud in personal"
+          edit_title: "Redigerar inbjudan"
+          created_title: "Inbjudan skapad"
           sent_title: "Inbjudan skickad"
           member_tab: "Medlemmar"
           admin_tab: "Personal"
+          admin_description: "Administratörer har fullständig åtkomst till webbplatsen, dess inställningar och data."
+          moderator_description: "Moderatorer kan hjälpa till att hantera innehåll och medlemmar."
+          staff_role_label: "Bjud in som"
           staff_role_admin: "Admin"
           staff_role_moderator: "Moderator"
+          admin_email_label: "E-postadress"
+          member_email_label: "Skicka till"
+          member_email_help: "Vi skickar en inbjudningslänk till den här adressen via e-post."
           email_placeholder: "namn@exempel.com"
+          invite_by: "Bjud in via"
+          invite_by_link: "Länk att dela"
           invite_by_email: "E-postadress"
+          role_label: "Bjud in som"
           restrict_domain: "Begränsa till domän"
+          restrict_domain_help: "Endast personer med en e-postadress på den här domänen kan använda länken."
           domain_placeholder: "example.com"
+          domain_invalid: "Ange en giltig domän, till exempel example.com"
+          arrive_at_topic_help: "Gå till ett visst ämne efter att inbjudan har accepterats."
           create_and_send: "Skicka"
+          create_and_copy: "Kopiera länk"
           update: "Uppdatera"
           summary:
+            sent_to: "En inbjudan har skickats via e-post till %{email}. Du kan också dela den här länken direkt:"
+            role: "Roll"
             role_member: "Medlem"
             role_admin: "Admin"
             role_moderator: "Moderator"
+            method: "Delning"
+            method_link: "Länk att dela"
             method_email: "E-postadress"
+            restriction: "Begränsad till"
             uses: "Max antal användningar"
             expires: "Utgår"
             topic: "Ämne"
             groups: "Grupper"
             edit: "Redigera"
+            view_invites: "Visa inbjudningar"
+          email_sent:
+            body: "En inbjudan har skickats via e-post till %{email}."
         bulk_invite:
           none: "Inga inbjudningar att visa på denna sida."
           text: "Massinbjudan"
@@ -2416,12 +2674,25 @@ sv:
         title: "Bekräfta åtkomst"
         incorrect_password: "Det angivna lösenordet är felaktigt."
         incorrect_passkey: "Det lösenordet är felaktigt."
+        incorrect_code: "Koden är felaktig eller har gått ut. Begär en ny kod och försök igen."
         logged_in_as: "Du är inloggad som: "
         forgot_password: "Har du glömt ditt lösenord?"
         password_reset_email_sent: "E-postmeddelande om lösenordsåterställning har skickats."
         cannot_send_password_reset_email: "Det gick inte att skicka e-postmeddelande om lösenordsåterställning."
         instructions: "Bekräfta din identitet för att slutföra denna åtgärd."
         fine_print: "Vi ber dig bekräfta din identitet eftersom detta är en potentiellt känslig åtgärd. När du har autentiserats kommer du bara att bli ombedd att autentisera igen efter några timmars inaktivitet."
+        use_email_code: "Bekräfta med kod via e-post"
+        send_email_code: "Skicka verifieringskod"
+        code_instructions: "Vi har skickat en kod med 6 siffror till <b>%{email}</b>. Ange den nedan för att bekräfta din identitet."
+        code_instructions_generic: "Vi har skickat en kod med 6 siffror till din e-postadress. Ange den nedan för att bekräfta din identitet."
+        confirm_code: "Bekräfta"
+        resend_code: "Skicka verifieringskoden igen"
+        resend_code_countdown: "Skicka verifieringskoden igen (%{count} s)"
+        code_resent: "Vi har skickat en ny kod."
+        use_another_method: "Använd en annan metod"
+        confirm_with_provider: "Bekräfta med %{provider}"
+        cannot_send_email_code: "Det gick inte att skicka verifieringskoden."
+        external_login_required: "Logga ut och logga in igen för att bekräfta din identitet."
       password:
         title: "Lösenord"
         too_short:
@@ -2522,6 +2793,7 @@ sv:
     user_status:
       save: "Spara"
       set_custom_status: "Ställ in anpassad status"
+      edit_status: "Redigera status"
       what_are_you_doing: "Vad gör du?"
       pause_notifications: "Pausa aviseringar"
       remove_status: "Ta bort status"
@@ -2575,6 +2847,7 @@ sv:
       no_results: "Inga resultat"
       search: "Sök…"
       label: "Välj alternativ"
+      remove_item: "Ta bort %{name}"
     d_otp:
       screen_reader:
         one: Ange en siffra
@@ -2616,10 +2889,19 @@ sv:
     home: "Hem"
     read_only_mode:
       enabled: "Webbplatsen är i skrivskyddat läge. Du kan fortsätta bläddra på sidan, men att skriva inlägg, gilla och andra interaktioner är inaktiverat för tillfället."
+      enabled_anonymous: "Den här webbplatsen är i skrivskyddat läge. Fortsätt gärna att läsa, men det går inte att registrera sig eller logga in just nu."
       login_disabled: "Det går inte att logga in medan webbplatsen är i skrivskyddat läge."
       logout_disabled: "Det går inte att logga ut medan webbplatsen är i skrivskyddat läge."
+      signup_disabled: "Det går inte att registrera sig medan webbplatsen är i skrivskyddat läge."
+    site_archived:
+      enabled: "Webbplatsen är i arkivläge. Du kan fortsätta läsa, men det går inte att svara, lägga till gilla-markeringar eller utföra andra åtgärder."
+      enabled_anonymous: "Webbplatsen är i arkivläge. Du kan fortsätta läsa eller logga in, men det går inte att svara, lägga till gilla-markeringar eller utföra andra åtgärder."
+      signup_disabled: "Det går inte att registrera sig medan webbplatsen är i arkivläge."
     staff_writes_only_mode:
-      enabled: "Webbplatsen är i läget endast för personal. Du kan fortsätta bläddra på sidan, men att skriva inlägg, gilla och andra åtgärder är begränsat till personal."
+      enabled: "Webbplatsen är i läget endast för personal. Du kan fortsätta läsa, men bara personal kan svara, lägga till gilla-markeringar och utföra andra åtgärder."
+      enabled_anonymous: "Webbplatsen är i läget endast för personal. Du kan fortsätta läsa, men registrering är inte tillgänglig och bara personal kan logga in."
+      login_disabled: "Endast personal kan logga in när webbplatsen är i läget endast för personal."
+      signup_disabled: "Registrering är inaktiverad medan webbplatsen är i läget endast för personal."
     logs_error_rate_notice:
       reached_hour_MF: |
         <b>{relativeAge}</b> – <a href="{url}" target="_blank">{ rate, plural,
@@ -2673,7 +2955,7 @@ sv:
       hide_forever: "nej tack"
       hidden_for_session: "Ok, vi frågar dig imorgon. Du kan alltid använda 'Logga in' för att skapa ett konto, också."
       intro: "Hejsan! Det verkar som du gillar diskussionen, men du har ännu inte registrerat dig för ett konto."
-      value_prop: "Trött på att bläddra igenom samma inlägg? När du skapar ett konto kommer du alltid tillbaka där du slutade. Med ett konto kan du också bli aviserad om nya svar, spara bokmärken och använda gillningar för att tacka andra. Vi kan alla arbeta tillsammans för att göra denna gemenskap fantastisk."
+      value_prop: "Trött på att se samma inlägg om och om igen? När du skapar ett konto kommer du alltid tillbaka där du slutade. Du kan också få aviseringar om nya svar, spara bokmärken och gilla inlägg för att tacka andra. Tillsammans kan vi göra gemenskapen bättre."
     offline_indicator:
       no_internet: "Ingen internetanslutning."
       refresh_page: "Uppdatera sida"
@@ -2723,6 +3005,7 @@ sv:
     created: "Skapad"
     created_lowercase: "skapad"
     trust_level: "Förtroendenivå"
+    search_hint: "användarnamn eller e-postadresser (åtskilda med kommatecken eller blanksteg), eller en IP-adress"
     create_account:
       header_title: "Välkommen!"
       disclaimer: "Genom att registrera dig godkänner du <a href='%{privacy_link}' target='blank'>integritetspolicyn</a> och <a href='%{tos_link}' target='blank'>användarvillkoren</a>."
@@ -2738,6 +3021,7 @@ sv:
         approve: "Godkänn"
         login: "Logga in"
     forgot_password:
+      code_instructions: "Om det finns ett matchande konto har vi skickat en verifieringskod till kontots e-postadress. Ange koden för att återställa lösenordet."
       title: "Beställ nytt lösenord"
       action: "Jag har glömt mitt lösenord"
       invite: "Skriv in ditt användarnamn eller din e-postadress, så skickar vi dig ett e-postmeddelande om lösenordsåterställning."
@@ -2779,17 +3063,28 @@ sv:
       use_password_instead: "Logga in med lösenord i stället"
       email_me_code: "Skicka mig en engångskod för inloggning via e-post"
       signup_title: "Skapa ditt konto"
-      signup_instructions: "Ange din e-postadress för att gå med i den här gemenskapen. Vi skickar en kod för att bekräfta adressen, sedan är du igång!"
       user_fields_title: "Nästan klar"
       user_fields_instructions: "Fyll i några uppgifter till för att skapa kontot."
+      signup_details_title: "Välj användarnamn och profilbild"
       account_ready_continue: "Fortsätt"
+      account_details_title: "Färdigställ kontot"
+      account_details_instructions: "Välj hur du vill synas i gemenskapen innan du skickar kontot för godkännande."
+      create_password_optional: "Skapa ett lösenord (valfritt)"
+      submit_for_approval: "Skicka för godkännande"
+      pending_approval_title: "Ditt konto väntar på godkännande."
+      pending_approval_instructions: "En person i personalen måste godkänna kontot innan du kan logga in. Vi meddelar dig via e-post när det har godkänts."
       username_label: "Användarnamn"
       username_placeholder: "Välj ett användarnamn"
+      regenerate_username: "Föreslå ett slumpmässigt användarnamn"
       change_avatar: "Byt avatar"
       username_taken: "Det användarnamnet är upptaget. Försök med ett annat."
       username_unavailable: "Det användarnamnet är inte tillgängligt. Försök med %{suggestion}."
     login:
       header_title: "Välkommen tillbaka"
+      invitation_gate:
+        title: "Det här forumet är endast öppet för inbjudna"
+        description: "Öppna inbjudningslänken du fick för att bli medlem. Om du saknar en inbjudan kontaktar du forumets ägare och ber om en."
+        existing_member: "Är du redan medlem i forumet? Logga in nedan."
       title: "Logga in"
       username: "Användare"
       password: "Lösenord"
@@ -2893,6 +3188,8 @@ sv:
       social_login_available: "Du kommer också att kunna logga in med sociala medier-inloggningar som använder denna e-postadress."
       your_email: "E-postadressen för ditt konto är <b>%{email}</b>."
       accept_invite: "Acceptera inbjudan"
+      send_code: "Skicka kod"
+      code_instructions: "Vi skickar en engångskod till %{email} för att bekräfta e-postadressen."
       success: "Ditt konto har skapats och du är nu inloggad."
       name_label: "Namn"
       password_label: "Lösenord"
@@ -2909,6 +3206,7 @@ sv:
       standard: Standard
       fluentui: Fluent Emoji
       noto: Noto Emoji
+      noto_3d: Noto-emoji i 3D
       twemoji: Twemoji
     category_page_style:
       categories_only: "Endast kategorier"
@@ -2927,6 +3225,15 @@ sv:
       disabled: "Visa inte"
       sidebar_footer: "Visa längst ned i sidomenyn"
       header: "Visa i sidhuvudet"
+    allowed_user_locales:
+      all: "Alla språk"
+    category_scope:
+      all: "Alla offentliga och privata kategorier"
+      public: "Offentliga kategorier"
+      include: "Ta med valda kategorier (med underkategorier)"
+      include_strict: "Ta med valda kategorier (utan underkategorier)"
+      exclude: "Uteslut valda kategorier (med underkategorier)"
+      exclude_strict: "Uteslut valda kategorier (utan underkategorier)"
     welcome_banner_location:
       above_topic_content: "Ovanför ämnesinnehållet"
       below_site_header: "Under webbplatsens sidhuvud"
@@ -2944,11 +3251,36 @@ sv:
       ctrl: "Ctrl"
       alt: "Alt"
       enter: "Retur"
+      command: "Kommando"
       option: "Alternativ"
+      control: "Kontroll"
+      arrow_up: "Uppåtpil"
+      arrow_down: "Nedåtpil"
+      arrow_left: "Vänsterpil"
+      arrow_right: "Högerpil"
       period: "Period"
+      comma: "Komma"
+      slash: "Snedstreck"
+      backslash: "Omvänt snedstreck"
+      question_mark: "Frågetecken"
+      exclamation_mark: "Utropstecken"
+      hash: "Nummertecken"
+      equals: "Likhetstecken"
+      minus: "Minustecken"
+      plus: "Plustecken"
+      semicolon: "Semikolon"
+      apostrophe: "Apostrof"
+      backquote: "Grav accent"
+      left_bracket: "Vänster hakparentes"
+      right_bracket: "Höger hakparentes"
+      space: "Mellanslag"
       tab: "Flik"
+      backspace: "Backsteg"
       delete: "Radera"
       home: "Hem"
+      end: "End"
+      page_up: "Sida upp"
+      page_down: "Sida ned"
     conditional_loading_section:
       loading: Laddar…
     category_row:
@@ -2983,6 +3315,10 @@ sv:
         other: "Välj minst %{count} föremål."
       components:
         filter_for_more: Filtrera för mer…
+        multiple_categories_selector:
+          limited_results_notice:
+            one: "Visar %{shown} av %{count} kategori. Skriv för att söka efter fler."
+            other: "Visar %{shown} av %{count} kategorier. Skriv för att söka efter fler."
         categories_admin_dropdown:
           title: "Hantera kategorier"
         tag_category_admin_dropdown:
@@ -3005,6 +3341,7 @@ sv:
     emoji_picker:
       filter_placeholder: Sök efter emoji
       search_placeholder: "Sök efter emojinamn och alias..."
+      no_results: "Inga resultat"
       favorites: "Används ofta"
       smileys_&_emotion: Smileys och känslor
       people_&_body: Människor och kropp
@@ -3027,14 +3364,20 @@ sv:
       clear: "Rensa filtret"
     filter_controls:
       reset: "Återställ"
+      toggle: "Visa eller dölj filtermenyer"
       sort_label: "Sortera efter"
+      sort_trigger_label: "Sortera efter: %{sort}"
     d_icon_grid_picker:
       select_icon: "Välj ikon"
+      search_label: "Sök efter ikoner"
       search_placeholder: "Sök efter ikoner..."
       no_results: "Inga ikoner hittades"
       results_count:
         one: "%{count} ikon hittades"
         other: "%{count} ikoner hittades"
+      results_loaded:
+        one: "%{count} ikon har laddats, fler finns tillgängliga"
+        other: "%{count} ikoner har laddats, fler finns tillgängliga"
       favorites: "Favoriter"
       selected_icon: "Vald ikon: %{iconName}"
       clear: "Rensa ikon"
@@ -3048,6 +3391,8 @@ sv:
     gifs:
       modal_title: "Sök efter GIF:ar"
       composer_title: "Infoga GIF"
+      placeholder: "Sök på KLIPY"
+      powered_by: "Drivs av Klipy"
       no_results: "Ange ett sökord ovan för att söka efter GIF-bilder."
       browse_categories: "Bläddra efter kategori"
       bad_api_key: "Åtkomstnyckeln för Klipy saknas eller är ogiltig. Kontrollera inställningen för GIF-tjänstens nyckel."
@@ -3132,9 +3477,11 @@ sv:
       more_emoji: "mer…"
       options: "Alternativ"
       ai_content:
+        menu: "Märk AI-innehåll…"
         code: "Kod"
         quote: "Citat"
         details: "Detaljer"
+        placeholder: "AI-genererat innehåll"
       whisper: "viska"
       unlist: "avlistad"
       add_warning: "Det här är en officiell varning."
@@ -3221,6 +3568,7 @@ sv:
       create_whisper: "Viska"
       create_shared_draft: "Skapa delat utkast"
       edit_shared_draft: "Redigera delat utkast"
+      submit_shortcut_title: "Eller tryck på %{shortcut}"
       save_and_close: "Spara och stäng"
       discard: "Förkasta"
       cancel_edit: "Avbryt redigering"
@@ -3244,6 +3592,10 @@ sv:
       show_preview: "visa förhandsgranskning"
       hide_preview: "dölj förhandsgranskning"
       resize: "Ändra redigerarens storlek"
+      switch_to_markdown: "Byt till Markdown-redigeraren (%{keyboardShortcut})"
+      switch_to_rich_text: "Byt till redigeraren för formaterad text (%{keyboardShortcut})"
+      switch_to_markdown_no_shortcut: "Byt till Markdown-redigeraren"
+      switch_to_rich_text_no_shortcut: "Byt till redigeraren för formaterad text"
       quote_post_title: "Citera hela inlägget"
       bold_label: "B"
       bold_title: "Fet"
@@ -3251,10 +3603,14 @@ sv:
       italic_label: "I"
       italic_title: "Kursiv"
       italic_text: "kursiv text"
+      text_size_title: "Textstorlekar"
       heading_level_n: "Rubrik %{levelNumber}"
       heading_level_n_title: "Rubrik %{levelNumber}"
       heading_level_paragraph: "Stycke"
       heading_level_paragraph_title: "Stycke"
+      heading_level_small: "Liten"
+      heading_level_small_title: "Liten text"
+      heading_level_small_text: "liten text"
       link_title: "Länk"
       link_description: "skriv en länkbeskrivning här"
       link_dialog_title: "Infoga länk"
@@ -3390,13 +3746,68 @@ sv:
         link_copied: "Länken kopierad!"
         load_preview: "Läs in förhandsvisning"
         preview_failed: "Det gick inte att läsa in förhandsvisningen"
+        preview_limit_reached: "Det här inlägget har nått gränsen för antal förhandsvisningar"
       onebox_toolbar:
         copy: "Kopiera länk"
         visit: "Öppna länk"
         remove_preview: "Ta bort förhandsvisning"
         link_copied: "Länken kopierad!"
+      preview_node:
+        show_source: "Visa källtext"
+        show_preview: "Visa förhandsvisning"
       table:
         default_heading: "Kolumn %{number}"
+        add_row: "Lägg till rad"
+        add_column: "Lägg till kolumn"
+        insert_row_above: "Infoga ovanför"
+        insert_header_above: "Infoga rubrikrad ovanför"
+        insert_row_below: "Infoga nedanför"
+        insert_column_left: "Infoga till vänster"
+        insert_column_right: "Infoga till höger"
+        duplicate_row: "Duplicera rad"
+        duplicate_column: "Duplicera kolumn"
+        move_row_up: "Flytta raden uppåt"
+        move_row_down: "Flytta raden nedåt"
+        move_column_left: "Flytta kolumnen åt vänster"
+        move_column_right: "Flytta kolumnen åt höger"
+        clear_contents: "Töm innehållet"
+        delete_row: "Ta bort raden"
+        delete_column: "Ta bort kolumnen"
+        delete_table: "Ta bort tabellen"
+        align_left: "Vänsterjustera"
+        align_center: "Centrera"
+        align_right: "Högerjustera"
+        row_actions: "Åtgärder för rad %{number}"
+        column_actions: "Åtgärder för kolumn %{number}"
+        row_inserted: "En rad har infogats"
+        header_inserted: "En rubrikrad har infogats"
+        column_inserted: "En kolumn har infogats"
+        row_duplicated: "Raden har duplicerats"
+        column_duplicated: "Kolumnen har duplicerats"
+        row_moved_up: "Raden har flyttats uppåt"
+        row_moved_down: "Raden har flyttats nedåt"
+        column_moved_left: "Kolumnen flyttades åt vänster"
+        column_moved_right: "Kolumnen flyttades åt höger"
+        contents_cleared: "Cellernas innehåll har tömts"
+        row_deleted: "Raden har tagits bort"
+        column_deleted: "Kolumnen har tagits bort"
+        table_deleted: "Tabellen har tagits bort"
+        alignment_left: "vänster"
+        alignment_center: "mitten"
+        alignment_right: "höger"
+        alignment_changed: "Kolumnjusteringen ändrades till %{alignment}"
+        rows_added:
+          one: "%{count} rad har lagts till"
+          other: "%{count} rader har lagts till"
+        columns_added:
+          one: "%{count} kolumn har lagts till"
+          other: "%{count} kolumner har lagts till"
+        rows_removed:
+          one: "%{count} rad har tagits bort"
+          other: "%{count} rader har tagits bort"
+        columns_removed:
+          one: "%{count} kolumn har tagits bort"
+          other: "%{count} kolumner har tagits bort"
       unsupported_token: "Den formaterade textredigeraren saknar stöd för alla funktioner som används i det här inlägget. Du växlas därför till redigeraren för Markdown."
     notifications:
       tooltip:
@@ -3571,6 +3982,9 @@ sv:
       full_page_title: "Sök"
       results: "resultat"
       no_results: "Inga resultat hittades."
+      results_announcement:
+        one: "%{count} träff hittades."
+        other: "%{count} träffar hittades."
       no_more_results: "Inga fler resultat hittades."
       post_format: "Nr %{post_number} av %{username}"
       results_page: "Sökresultat för '%{term}'"
@@ -3599,9 +4013,11 @@ sv:
         search_field: "Sökfält i sidhuvudet"
         search_icon: "Sökikon bredvid profilbilden"
       type:
+        label: "Söktyp"
         default: "Inlägg"
         users: "Användare"
         categories: "Kategorier"
+        categories_and_tags: "Kategorier och taggar"
       context:
         user: "Sök inlägg av @%{username}"
         category: "Sök kategorin #%{category}"
@@ -3705,7 +4121,7 @@ sv:
         mentions_with_unread:
           one: "Omnämnanden - %{count} oläst omnämnande"
           other: "Omnämnanden - %{count} olästa omnämnanden"
-        likes: "Gillningar"
+        likes: "Gilla-markeringar"
         likes_with_unread:
           one: "Gillningar - %{count} oläst gillning"
           other: "Gillningar - %{count} olästa gillningar"
@@ -3742,6 +4158,7 @@ sv:
         default_item: "granskningsbart objekt nr %{reviewable_id}"
     topics:
       new_messages_marker: "senaste besök"
+      list_options: "Alternativ för listan"
       bulk:
         select: "Välj flera"
         confirm: "Bekräfta"
@@ -3938,6 +4355,7 @@ sv:
           missing_to: "Välj en tagg att ersätta den med"
       delete_topics:
         name: "Radera"
+        description: "Ta bort de valda ämnena. Borttagna ämnen kan återställas."
       update_category:
         name: "Uppdatera kategori"
         description: "Flytta alla valda ämnen till följande kategori:"
@@ -3994,6 +4412,11 @@ sv:
       all_replies: "Alla svar"
       category_settings:
         default_nested_view: "Använd trådad vy som standard för ämnen i den här kategorin"
+        convert_existing: "Konvertera befintliga ämnen"
+        convert_existing_description: "Befintliga ämnen använder inte trådade svar förrän du konverterar dem. Kör det här en gång för att byta till trådad vy."
+        convert_existing_confirm: "Konvertera alla befintliga ämnen i kategorin till trådade svar?"
+        convert_existing_complete: "Befintliga ämnen har konverterats till trådade svar."
+        save_first: "Spara den här kategoriinställningen innan du konverterar befintliga ämnen."
       no_replies: "Inga svar ännu."
       deleted_post_placeholder: "[raderade]"
       ignored_post_placeholder: "[ignorerade]"
@@ -4009,6 +4432,8 @@ sv:
         link: "Aktivitetslogg"
         title: "Ämnets aktivitetslogg"
         empty: "Ingen ämnesaktivitet att visa."
+        load_more: "Läs in mer aktivitet"
+        updated: "Ämnesaktiviteten har uppdaterats."
       context:
         banner: "Du visar en enskild tråd i det här ämnet."
         view_full_topic: "Visa hela ämnet"
@@ -4207,7 +4632,7 @@ sv:
         back_description: "Gå tillbaka till ditt senaste olästa inlägg"
         replies_short: "%{current} / %{total}"
       progress:
-        title: "ämnesförlopp"
+        title: "Ämnesförlopp"
         position: "Ämnesförlopp, %{current} av %{total}"
         jump_prompt: "hoppa till…"
         jump_prompt_of:
@@ -4465,8 +4890,10 @@ sv:
           label: "markerad"
           title: "Klicka för att ta bort inlägg från markering"
         select_replies:
+          label: "Markera + svar"
           title: "Lägg till inlägg samt alla tillhörande svar till markering"
         select_below:
+          label: "Markera + nedanför"
           title: "Lägg till inlägg, samt allting efter det, till markering"
         delete: radera markerade
         cancel: avbryt markering
@@ -4496,6 +4923,8 @@ sv:
     post:
       accessible_heading: "inlägg av %{username} %{date}"
       accessible_reply_heading: "inlägg av %{username} %{date}, som svar på inlägg #%{replyTo}"
+      ai_generated: "AI"
+      ai_generated_title: "Det här innehållet har delvis eller helt skapats av AI"
       heading_anchor: "Rubriklänk"
       confirm_delete: "Är du säker på att du vill radera det här inlägget?"
       quote_reply: "Citat"
@@ -4515,6 +4944,7 @@ sv:
       reply_as_new_private_message: "Svara som nytt meddelande till samma mottagare"
       continue_discussion: "Fortsätter diskussionen från %{postLink}:"
       follow_quote: "gå till det citerade inlägget"
+      show_more: "Visa mer…"
       show_hidden: "Visa ignorerat innehåll"
       deleted_by_author_simple: "(inlägg raderat av författaren)"
       collapse: "förminska"
@@ -4593,6 +5023,14 @@ sv:
         modal:
           title: "Översättningar"
           confirm_delete: "Vill du verkligen ta bort översättningarna för ”%{languageCode}”?"
+          language_notice: "Ange vilket språk inlägget skrevs på så att läsarna kan se översättningarna."
+          post_language: "Inläggets språk"
+          topic_language: "Ämnesrubrikens språk"
+          save_post_language: "Spara inläggets språk"
+          save_topic_language: "Spara ämnesrubrikens språk"
+          discard_language_change: "Ångra ändring"
+          post_language_updated: "Inläggets språk har uppdaterats"
+          topic_language_updated: "Ämnesrubrikens språk har uppdaterats"
         success: "Översättningarna har uppdaterats"
         post_language_selector:
           title: "Inläggets språk"
@@ -4617,6 +5055,7 @@ sv:
         upload_not_authorized: "Tyvärr tillåts inte filen som du försöker ladda upp (tillåtna filtyper: %{authorized_extensions})."
         no_uploads_authorized: "Tyvärr, inga filer får laddas upp."
         image_upload_not_allowed_for_new_user: "Tyvärr kan nya användare inte ladda upp bilder."
+        media_upload_not_allowed: "Tyvärr får du inte ladda upp bilder, videor eller ljud."
         attachment_upload_not_allowed_for_new_user: "Tyvärr kan nya användare inte bifoga filer."
         attachment_download_requires_login: "Tyvärr måste du vara inloggad för att kunna ladda ned bifogade filer."
       cancel_composer:
@@ -4638,7 +5077,7 @@ sv:
         like: "gilla detta inlägg"
         has_liked: "du har gillat detta inlägg"
         read_indicator: "användare som läser detta inlägg"
-        undo_like_action: "Ångra gillning"
+        undo_like_action: "Ångra gilla-markering"
         undo_like: "ångra gillning"
         edit: "ändra detta inlägg"
         edit_action: "Redigera"
@@ -4736,9 +5175,22 @@ sv:
           one: "Är du säker på att du vill slå ihop dessa inlägg?"
           other: "Är du säker på att du vill slå ihop dessa %{count} inlägg?"
       revisions:
+        diff_too_complex: "Den här redigeringen ändrade för mycket av inlägget på en gång och kan därför inte visas."
+        diff_hidden: "En del av inläggets redigeringshistorik har dolts, så den här redigeringen kan inte visas."
+        unlisted:
+          label: "Ej listad"
+          description: "Den här redigeringen hoppas över när redigeringshistoriken visas, men innehållet är fortfarande offentligt."
+        show_all_edits: "Visa alla redigeringar"
         visibility:
+          listed:
+            title: "Listad"
+            description: "Visas när redigeringshistoriken visas."
+          unlisted:
+            title: "Ej listad"
+            description: "Hoppas över när redigeringshistoriken visas."
           hidden:
             title: "Dold"
+            description: "Tas bort från den offentliga redigeringshistoriken tillsammans med ändringsjämförelserna runt den."
         locale:
           no_locale_set: "Inget språk angett"
           locale_removed: "Språk borttaget"
@@ -4749,6 +5201,7 @@ sv:
           previous: "Föregående version"
           next: "Nästa version"
           last: "Senaste versionen"
+          destroy: "Ta bort alla redigeringar"
           destroy_confirm: "Är du säker på att du vill ta bort alla versioner av det här inlägget? Denna åtgärd är permanent."
           revert: "Återgå till version %{revision}"
           edit_wiki: "Uppdatera Wiki"
@@ -4818,9 +5271,14 @@ sv:
       click_to_show_translation: "Klicka för att visa översättningen"
       tap_to_show_translation: "Tryck här för att visa översättningen"
       ai_translation_disclaimer: "Översättningar som skapats med AI kan innehålla fel."
+    content_localization:
+      preferences:
+        title: "Inställningar för innehållsspråk"
+        login_to_set_languages: "Logga in för att lägga till fler språk"
     category:
       none: "(ingen kategori)"
       all: "Alla kategorier"
+      choose: "Kategori…"
       edit: "Redigera"
       edit_title: "Redigera denna kategori"
       edit_dialog_title: "Ändra: %{categoryName}"
@@ -4883,6 +5341,7 @@ sv:
         site_settings: "Webbplatsinställningar"
       choose_type:
         title: "Välj kategorityp"
+        description: "Varje typ är anpassad för en viss sorts samtal."
         requires_plugin: "Kräver insticksmodulen %{plugin_name}"
         unavailable: "Inte tillgänglig"
         ask_admin_to_enable_plugin: "Be en administratör aktivera insticksmodulen %{plugin_name}"
@@ -4891,6 +5350,7 @@ sv:
       unsaved_changes: "Du har osparade ändringar"
       slug: "Kategorins URL-namn"
       parent: "Överordnad kategori"
+      slug_placeholder: "Fylls i automatiskt om fältet lämnas tomt"
       creation_error: Det uppstod ett fel när kategorin skulle skapas.
       save_error: Ett fel inträffade då kategorin skulle sparas.
       errors:
@@ -4935,6 +5395,7 @@ sv:
       no_description: "Lägg till en beskrivning för den här kategorin."
       change_in_category_topic: "Redigera beskrivning"
       latest_topics: "Aktuella ämnen"
+      view_all_topics: "Visa alla ämnen (%{number})"
       description_updated: "Beskrivningen har uppdaterats"
       description_expand: "Visa mer"
       description_collapse: "Visa mindre"
@@ -5123,6 +5584,24 @@ sv:
         left:
           one: "%{count} kvar"
           other: "%{count} kvar"
+    flagging_profile:
+      action: "Flagga"
+      anonymous_description: 'Om du vill anmäla olagligt innehåll i den här profilen skickar du e-post till <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
+      by_you:
+        spam: "Du har flaggat den här profilen som skräppost. Moderatorerna har meddelats."
+        inappropriate: "Du har flaggat den här profilen som olämplig. Moderatorerna har meddelats."
+        illegal: "Du har flaggat den här profilen för olagligt innehåll. Moderatorerna har meddelats."
+        notify_moderators: "Du har flaggat den här profilen för moderatorernas uppmärksamhet. Moderatorerna har meddelats."
+        custom: "Du har flaggat den här profilen med skälet %{custom}. Moderatorerna har meddelats."
+        generic: "Du har flaggat den här profilen. Moderatorerna har meddelats."
+      pending_review:
+        one: "Den här profilen har %{count} flagga som väntar på granskning. <a href='%{url}'>Granska</a>"
+        other: "Den här profilen har %{count} flaggor som väntar på granskning. <a href='%{url}'>Granska</a>"
+      description:
+        spam: "Den här profilen gör reklam för eller länkar till skräppost."
+        inappropriate: "Den här profilen innehåller kränkande eller olämpligt innehåll."
+        illegal: "Jag anser att den här profilen innehåller olagligt innehåll."
+        notify_moderators: "Något annat på den här profilen bör uppmärksammas av moderatorerna."
     flagging_topic:
       title: "Tack för att du hjälper till att hålla vår gemenskap trevlig!"
       action: "Flagga ämne"
@@ -5232,6 +5711,7 @@ sv:
       with_category: "%{filter} %{category} ämnen"
       filter:
         title: "Filtrerade resultat för %{filter}"
+        results_for: "Resultat för: %{query}"
         reset: "återställ"
         button:
           label: "Filter"
@@ -5343,7 +5823,9 @@ sv:
       image_load_error: '<a href="%url%">Bilden</a> kunde inte laddas.'
     cannot_render_video: Den här videon kan inte renderas eftersom din webbläsare inte stöder denna kodek.
     invalid_video_url: Det går inte att spela upp videon eftersom webbadressen är ogiltig eller otillgänglig.
+    play_video: Spela upp videon
     keyboard_shortcuts_help:
+      search_label: "Sök bland kortkommandon"
       search_placeholder: "Sök genväg efter beskrivning eller tangentkombination"
       shortcut_delimiter_or: "%{shortcut1} eller %{shortcut2}"
       shortcut_delimiter_slash: "%{shortcut1}/%{shortcut2}"
@@ -5480,6 +5962,9 @@ sv:
       awarded:
         one: "%{number} har tilldelats"
         other: "%{number} har tilldelats"
+      granted_times:
+        one: "Tilldelad %{number} gång"
+        other: "Tilldelad %{number} gånger"
       select_badge_for_title: Välj en utmärkelse att använda som din titel
       none: "(ingen)"
       successfully_granted: "Beviljade %{badge} till %{username}"
@@ -5502,12 +5987,17 @@ sv:
       calendar: "Kalender"
       save_ics: "Ladda ner .ics -fil"
       save_google: "Lägg till i Google -kalender"
+      save_outlook: "Lägg till i Microsoft Outlook"
+      save_apple: "Lägg till i Apple Kalender"
       remember: "Fråga mig inte igen"
+      remember_explanation: "Du kan ändra den här inställningen senare i dina profilinställningar."
       download: "Ladda ner"
       default_calendar: "Standardkalender"
       default_calendar_instruction: "Bestäm vilken kalender som ska användas när datum sparas"
       add_to_calendar: "Lägg till i kalender"
       google: "Google -kalender"
+      outlook: "Microsoft Outlook"
+      apple: "Apple Kalender"
       ics: "ICS"
       default_title: "Schemalagd händelse"
     tagging:
@@ -5517,6 +6007,7 @@ sv:
       selector_no_tags: "inga taggar"
       selector_remove_filter: "ta bort filter"
       tags: "Taggar"
+      choose_for_topic: "Valfria taggar…"
       choose_for_topic_required:
         one: "välj minst %{count} tagg…"
         other: "välj minst %{count} taggar…"
@@ -5586,6 +6077,8 @@ sv:
         synonyms_hint: "När taggarna ovan används ersätts de med %{baseTagName}."
         add_synonyms_confirm: "Alla ämnen och filter som använder %{synonymNames} ändras till %{tagName}. Vill du göra ändringen?"
       localization:
+        language: "Taggens språk"
+        language_description: "Taggens namn och beskrivning är huvudsakligen skrivna på det här språket."
         hint: "Lägg till översättningar så visas olika namn och beskrivningar på taggar för användare på olika språk."
         locale: "Språk"
         name: "Namn"
@@ -5694,16 +6187,25 @@ sv:
       share: "Dela"
       dismiss: "Avfärda"
     mobile_tab_bar:
+      label: "Webbplatsens delar"
       new_topic: "Nytt ämne"
+      new_personal_message: "Nytt privat meddelande"
       create: "Skapa"
+      menu: "Meny"
       more: "Mer"
+      menu_with_reviewables:
+        one: "Meny, %{count} granskningsärende"
+        other: "Meny, %{count} granskningsärenden"
       back: "Tillbaka"
       topics: "Ämnen"
       drafts:
         one: "Utkast (%{count})"
         other: "Utkast (%{count})"
+      hub: "Hub"
     safe_mode:
       enabled: "Säkert läge är aktiverat och för att lämna säkert läge stänger du detta webbläsarfönster"
+    theme_preview_notice: "Du förhandsgranskar ett tema."
+    exit_theme_preview: "Avsluta förhandsvisningen"
     theme_preview_failed: "Det gick inte att förhandsvisa temat eftersom det inte finns eller du saknar behörighet att visa det."
     image_removed: "(bild borttagen)"
     pause_notifications:
@@ -5787,6 +6289,7 @@ sv:
         custom:
           add: "Lägg till ett anpassat avsnitt"
           edit: "Redigera anpassat avsnitt"
+          drop_to_add: "Släpp här för att lägga till en ny sektion"
           save: "Spara"
           delete: "Radera"
           delete_confirm: "Är du säker på att du vill radera det här avsnittet?"
@@ -5799,9 +6302,27 @@ sv:
           more_menu: "Menyn Mer"
           localizations:
             locale: "Språk"
+            language: "Sektionens språk"
+            language_description: "Det här är det huvudsakliga språket för sektionens titel och länknamn."
             title_label: "Avsnittstitel"
+            link_label: "Länknamn"
+            back: "Sektionsinnehåll"
+            add_first: "Lägg till översättningar"
+            manage:
+              one: "Hantera översättningar (%{count} språk)"
+              other: "Hantera översättningar (%{count} språk)"
+            incomplete:
+              one: "%{count} översättning saknas"
+              other: "%{count} översättningar saknas"
+            add_language: "Lägg till språk"
             remove_language: "Ta bort"
+            remove_language_confirm: "Ta bort alla översättningar på %{language} för den här sektionen?"
+            remove_cleared_confirm:
+              one: "Du har tömt %{count} sparad översättning. Den tas bort. Vill du fortsätta?"
+              other: "Du har tömt %{count} sparade översättningar. De tas bort. Vill du fortsätta?"
+            untranslated: "Inte översatt ännu"
           links:
+            title: "Länkar i avsnittet"
             add: "Lägg till ytterligare en länk"
             delete: "Ta bort länk"
             reset: "Återställ till standard"
@@ -5821,6 +6342,7 @@ sv:
                   other: "Namnet ska vara kortare än %{count} tecken"
             value:
               label: "Länk"
+              duplicate: "En annan länk i sektionen leder redan hit"
               validation:
                 blank: "Länken får inte vara tom"
                 maximum:
@@ -5919,6 +6441,7 @@ sv:
         forum:
           label: Forum
       back_to_forum: "Tillbaka till forumet"
+      back_to_admin: "Tillbaka till adminområdet"
       filter_links: "Filtrera länkar..."
       clear_filter: "Rensa filter"
       no_results:
@@ -6071,6 +6594,7 @@ sv:
         title: "Lista över tillgängliga rapporter"
         sidebar_title: "Rapporter"
         back: "Tillbaka till alla rapporter"
+        back_to_dashboard: "Tillbaka till kontrollpanelen"
         all_groups: "Alla grupper"
         group_engagement: "Engagemang"
         group_traffic: "Trafik"
@@ -6082,10 +6606,23 @@ sv:
         chart:
           total: "Totalt: %{count}"
         related_items:
+          showing: "Visar %{shown} av %{total}, med de nyaste först."
           users:
             title: "Användare"
+            signups:
+              description: "Nya konton som skapades mellan %{startDate} och %{endDate}, med de nyaste först."
+            new_contributors:
+              description: "Användare som skrev sitt första inlägg mellan %{startDate} och %{endDate}, med de nyaste först."
           labels:
             user: "Användare"
+            created_at: "Skapades"
+            first_post: "Första inlägget skrevs"
+          table_summary:
+            trigger: "%{count}, visa sammanfattning för %{date}"
+            users_title: "Användare den %{date}"
+            loading: "Läser in sammanfattningen…"
+            empty: "Det finns inga uppgifter att visa."
+            error: "Det gick inte att läsa in sammanfattningen."
       config_sections:
         account:
           title: "Konto"
@@ -6108,8 +6645,13 @@ sv:
         plugin: "Insticksmodul"
         metadata: "Metadata"
         enabled: "Aktiverad?"
+        availability: "Målgrupp"
         show_image: "Visa bild"
         feedback: "Feedback"
+        toggle: "Aktivera %{name}"
+        staff_always_included: "Personalgruppen ingår alltid"
+        audience_locked: "Den här ändringen kan inte tillämpas på andra grupper"
+        toggle_instead_of_empty_groups: "Om du vill inaktivera den kommande ändringen använder du reglaget i stället för att ändra gruppbehörigheterna."
         groups_updated: "Grupperna har uppdaterats!"
         save_groups: "Spara grupper"
         add_groups_to_enable: "Lägg till grupper för att aktivera funktionen"
@@ -6120,8 +6662,11 @@ sv:
         opt_in_groups_instructions: "Grupper med förhandsåtkomst kan användas för att låta en viss grupp användare testa en ändring innan den släpps till alla. Grupperna behövs inte längre när ändringen når statusen Stabil."
         enabled_for_throttle: "Du har ändrat målgruppen för den här ändringen för snabbt. Vänta några sekunder innan du försöker igen."
         change_enabled_for_success: "Du har aktiverat den här ändringen för %{enabledFor}"
+        change_enabled: "Du har aktiverat ändringen"
         change_disabled: "Du har valt att inte använda den här ändringen"
+        depends_on_notice: "Du måste aktivera %{dependencyLinks} för att ändringen ska kunna användas."
         permanent_notice: "Den här ändringen är nu permanent och reglaget tas snart bort. Du kan inte längre välja bort den."
+        permanent_soon_notice: "Den här ändringen blir snart permanent. Därefter kan du inte välja bort den."
         permanent_no_group_selection: "Inte tillämpligt – permanenta ändringar gäller alla grupper."
         no_changes: "Det finns inga kommande ändringar just nu."
         preview: "Förhandsgranska"
@@ -6129,6 +6674,7 @@ sv:
         default_warning_short: "Standardvärdet för den här inställningen har ändrats. Läs mer på sidan <a href='%{basePath}/admin/config/upcoming-changes?changeNamesFilter=%{changeNamesFilter}'>Kommande ändringar</a>."
         enabled_for_options:
           no_one: "Ingen"
+          eligible_users: "Berättigade användare"
           staff: "Endast %{staffGroupName}"
           specific_groups: "Valda grupper (en eller flera)"
           specific_groups_with_group_names:
@@ -6182,6 +6728,7 @@ sv:
           impact_role_all_members: "Alla medlemmar"
           impact_role_developers: "Utvecklare"
         sort:
+          recently_updated: "Senast uppdaterade"
           status: "Status"
           name: "Namn"
       config:
@@ -6192,70 +6739,240 @@ sv:
           title: "Utvecklare"
           header_description: "Utvecklarinställningar för felsäkert läge och andra avancerade funktioner"
         mcp:
+          title: "Server för MCP"
+          header_description: "Konfigurera åtkomst, funktioner, klienter för OAuth, auktoriseringar och aktivitet för MCP."
+          settings:
+            description: "Webbplatsinställningar som styr servern för MCP och säkerheten för OAuth."
           tabs:
+            overview: "Översikt"
             access: "Tillgång"
+            capabilities: "Funktioner"
+            clients: "OAuth-klienter"
+            authorizations: "Auktoriseringar"
             activity: "Aktivitet"
           overview:
+            title: "Översikt över MCP-servern"
+            description: "Granska serverstatus, slutpunkt, exponerade funktioner och konfigurationschecklista."
+            endpoint_title: "Serverns slutpunkt"
+            protocol: "Protokollversion"
+            server_version: "Serverversion"
             status: "Status"
+            catalog_title: "Exponerade funktioner"
+            tools: "Verktyg"
+            resources: "Resurser"
+            prompts: "Promptmallar"
+            schema_size: "Uppskattad schemastorlek"
+            schema_size_value: "%{bytes} byte"
+            activity_title: "Aktuell användning"
+            approved_oauth_clients: "Godkända OAuth-klienter"
+            authorizations: "Auktoriseringar"
+            tokens: "Aktiva token"
+            errors: "Senaste fel"
+            setup_title: "Konfigurationschecklista"
+            warnings_title: "Säkerhetsvarningar"
           access:
             title: "Tillgång"
+            description: "Styr vem som får ansluta till servern och vilka behörigheter som gäller."
             group: "Grupp"
             groups: "Grupper"
+            scopes: "Möjliga behörigheter"
+            scopes_description: "Välj den högsta nivån av behörigheter för OAuth som medlemmar i gruppen får bevilja. En användares möjliga behörigheter slås ihop från alla grupper som användaren tillhör. Den behörighet som krävs för att ansluta ingår alltid."
+            scopes_placeholder: "Välj behörigheter"
             actions: "Åtgärder"
+            admins_description: "Registrerad i förväg"
+            add: "Lägg till gruppåtkomst"
+            back: "Tillbaka till åtkomst"
+            new_title: "Lägg till gruppåtkomst"
+            edit_title: "Redigera gruppåtkomst"
             edit: "Redigera"
             delete: "Radera"
+            save: "Spara åtkomst"
+            saved: "Gruppåtkomsten har sparats."
+            confirm_delete: "Ta bort åtkomst till MCP för gruppen %{group}?"
+            scope_primitives:
+              one: "%{count} funktion"
+              other: "%{count} funktioner"
+            rate_limit: "Global gräns för antal förfrågningar"
+          capabilities:
+            title: "Funktioner"
+            description: "Välj vilka funktioner (verktyg, resurser och promptar) servern ska tillhandahålla. Klientprogram för MCP använder dessa funktioner för att hitta och använda dem."
           primitives:
+            picker_description: "Nya funktioner är avstängda tills du aktiverar dem."
+            search_placeholder: "Sök efter funktioner"
+            group_by: "Gruppera efter"
             group_by_options:
               scope: "Omfattning"
               provider: "Leverantör"
               kind: "Typ"
+            groups_label: "Funktionsgrupper"
+            all_primitives: "Alla funktioner"
+            group_count: "%{enabled} av %{total} aktiverade"
             provider: "Leverantör"
             kind: "Typ"
             scope: "Omfattning"
+            any_scope: "Alla behörigheter"
+            risk: "Påverkan"
+            state: "Status"
             scopes: "Omfattningar"
+            results_count: "Visar %{visible} av %{total} funktioner"
+            enable_visible: "Aktivera synliga"
+            disable_visible: "Inaktivera synliga"
+            emergency_blocked: "Omedelbart blockerad. Den här funktionen kan inte användas, oavsett serverns inställningar."
+            no_results: "Inga funktioner matchar de här filtren."
           clients:
+            title: "Klienter för OAuth"
+            description: "Granska registreringar av klienter för OAuth och tillhörande metadata utan att visa deras hemliga nycklar."
+            search_placeholder: "Sök efter klienter"
+            client: "Klient"
+            trust: "Förtroende"
+            last_seen: "Senast aktiv"
+            authorizations: "Auktoriseringar"
             actions: "Åtgärder"
             block: "Blockera"
+            unblock: "Avblockera"
+            add: "Lägg till klient för OAuth"
+            back: "Tillbaka till klienter för OAuth"
+            back_to_presets: "Tillbaka till programlistan"
+            new_title: "Lägg till klient för OAuth"
+            preset_title: "Välj ett program"
+            preset_description: "Börja med inställningar för ett vanligt program för MCP eller konfigurera klienten för OAuth manuellt."
+            use_preset: "Konfigurera"
             presets:
               custom: "Anpassad"
+            preset_descriptions:
+              codex: "Använd standardadressen för lokal omdirigering."
+              chatgpt: "Registrera programmet i förväg när CIMD är inaktiverat."
+              claude_code: "Använd en fast lokal port för omdirigering."
+              mcp_inspector: "Tillåt återanrop från webbläsaren och kommandoraden."
+              visual_studio_code: "Använd den externa omdirigeringsadressen."
+              custom: "Ange själv klient-ID:t och adresserna för omdirigering."
+            preset_help:
+              codex: "Använd klient-ID:t nedan i programmet och kontrollera att adressen för omdirigering stämmer."
+              chatgpt: "Det behövs bara när CIMD är inaktiverat. Annars identifierar sig programmet automatiskt."
+              claude_code: "Ange klient-ID:t nedan och använd flaggan --callback-port 8080 när du lägger till den här servern i klientprogrammet."
+              mcp_inspector: "Använd klient-ID:t nedan i programmets inställningar för OAuth. Både webbläsaradressen och kommandoradsadressen ingår."
+              visual_studio_code: "När programmet ber dig registrera klienten anger du klient-ID:t nedan."
+              custom: "Ange uppgifterna för OAuth som programmet tillhandahåller."
+            name: "Klientnamn"
+            name_description: "Visas för användare när de godkänner programmet."
+            client_id_description: "Ett ID för programmet. Ange samma värde när du konfigurerar klienten."
+            redirect_uris: "Adresser för omdirigering"
+            redirect_uris_description: "Webbläsaren skickas hit när användaren har godkänt åtkomsten. Ange en exakt URI per rad."
+            management: "Uppdatering av klientuppgifter"
+            manual: "Hanteras av administratörer"
             automatic: "Automatisk"
             dynamic: "Registrerad av klienten"
+            manual_description: "Administratörer hanterar klientens namn och omdirigeringsadresser. Metadatauppdateringar ändrar dem inte, så håll dem uppdaterade."
+            automatic_description: "Namnet och omdirigeringsadresserna hämtas från klientens publicerade metadata. Om du ändrar någon av dem börjar båda hanteras av administratörer."
             dynamic_description: "Klienten registrerade sig själv när den anslöt. Om du redigerar namnet eller omdirigerings-URI:erna övergår den till att hanteras av administratörer och behålls även om ingen ännu har auktoriserat den."
+            create: "Lägg till klient"
+            created: "Klienten har lagts till."
+            edit: "Redigera OAuth-klient"
+            updated: "OAuth-klienten har uppdaterats."
+            empty: "Inga klienter finns registrerade."
+            no_results: "Inga klienter matchar sökningen."
+            detail_title: "Klientuppgifter"
+            detail_description: "Granska klientens metadata, adresser för omdirigering och registreringshistorik."
+            client_id: "Klient-ID"
+            domain: "Klientdomän"
+            registration_type: "Registreringstyp"
+            first_seen: "Först registrerad"
           authorizations:
+            title: "Auktoriseringar"
+            description: "Granska användarnas auktoriseringar och återkalla åtkomst vid behov. Hemliga uppgifter visas aldrig."
+            search_placeholder: "Sök efter auktoriseringar"
+            client: "Klient"
             user: "Användare"
+            scopes: "Beviljade behörigheter"
+            last_used: "Senast använd"
             status: "Status"
             actions: "Åtgärder"
+            empty: "Inga behörigheter för MCP matchar filtret."
           activity:
+            title: "Aktivitet och diagnostik"
+            description: "Granska MCP-aktiviteten."
+            tool_calls: "Verktygsanrop"
+            failed_tool_calls: "Misslyckade verktygsanrop"
+            rate_limits: "Begränsade anrop"
+            p95_latency: "95:e percentilens svarstid"
+            no_latency: "—"
+            search_placeholder: "Sök efter användare, klient, verktyg eller exakt förfrågnings-ID"
+            outcome: "Resultat"
             time: "Tid"
+            method: "Metod"
             user: "Användare"
             duration: "Varaktighet"
+            duration_value: "%{milliseconds} ms"
+            request_id: "Förfrågnings-ID"
+            empty: "Ingen aktivitet matchar filtret."
           values:
             server_status:
+              available: "Tillgänglig"
               disabled: "Inaktiverad"
             client_trust:
               approved: "Godkända"
+              pending: "Väntar på godkännande"
+              blocked: "Blockerad"
             registration_type:
+              pre_registered: "Registrerad av administratör"
+              cimd: "Metadata för klient-ID"
               dcr: "Dynamisk registrering"
             authorization_status:
               active: "Aktiv"
+              server_disabled: "Servern inaktiverad"
+              client_blocked: "Klienten blockerad"
+              client_not_approved: "Klienten inte godkänd"
+              access_removed: "Åtkomst borttagen"
+              user_unavailable: "Användaren är inte tillgänglig"
+              consent_required: "Ny auktorisering krävs"
               revoked: "Återkallad"
             activity_outcome:
+              all: "Alla resultat"
               success: "Lyckades"
               error: "Fel"
+              rate_limited: "Anropsgräns nådd"
             primitive_state:
+              all: "Alla statusar"
               enabled: "Aktiverad"
               disabled: "Inaktiverad"
+              unavailable: "Otillgänglig"
+              blocked: "Blockerad"
             primitive_kind:
               all: "Alla typer"
+              tool: "Verktyg"
               resource: "Resurs"
+              resource_template: "Resursmall"
+              prompt: "Promptmall"
             primitive_risk:
+              all: "Alla påverkansnivåer"
               read: "Skrivskyddad"
+              write: "Skrivning"
+              destructive: "Destruktiva åtgärder"
               moderation: "Moderering"
+              administration: "Administration"
+              external_side_effect: "Effekt utanför webbplatsen"
             filter:
               all: "Alla"
           never: "Aldrig"
           actions:
+            block_client: "Blockera klient"
+            unblock_client: "Avblockera klient"
+            refresh_metadata: "Uppdatera metadata"
+            block_primitive: "Blockera omedelbart"
+            unblock_primitive: "Ta bort blockeringen"
             revoke: "Återkalla"
+          save_configuration: "Spara inställningar"
+          save_primitives: "Spara funktioner"
+          confirm_enable: "Om du aktiverar MCP-servern kan behöriga användare auktorisera externa klienter. Vill du fortsätta?"
+          confirm_block_client: "Blockera %{name}? Nya förfrågningar från den här klienten nekas."
+          confirm_emergency_block: "Blockera %{name} omedelbart? Den här funktionen blockeras oavsett serverns konfiguration."
+          primitive_blocked: "%{name} blockerades omedelbart."
+          primitive_unblocked: "Blockeringen av %{name} har tagits bort."
+          confirm_revoke_authorization: "Återkalla auktoriseringen för %{name}? Befintliga åtkomst- och förnyelsetoken slutar fungera."
+          saved: "MCP-serverns konfiguration har sparats."
+          primitives_saved: "MCP-funktionerna har sparats."
+          copy_endpoint: "Kopiera serverns slutpunkt"
+          endpoint_copied: "MCP-serverns slutpunkt har kopierats till urklipp."
         experimental:
           title: "Experimentellt"
           header_description: "Aktivera eller inaktivera experimentella funktioner på webbplatsen. De flesta kan styras för enskilda grupper"
@@ -6358,6 +7075,7 @@ sv:
             apple_touch_icon:
               title: "Apple touch-ikon"
               description: "Ikon som används på pekskärmsenheter från Apple. Om fältet lämnas tomt används large_icon."
+              help_text: "Rekommenderad storlek är 180 × 180 pixlar. Använd inte en bild i SVG-format. Genomskinlig bakgrund rekommenderas inte."
             digest_logo:
               title: "Sammanfattningslogotyp"
               description: "Alternativ logotyp högst upp i webbplatsens sammanfattningsmejl. Om fältet lämnas tomt används inställningen `logo`."
@@ -6482,6 +7200,8 @@ sv:
           header_description: "Konfigurera sökinställningar, inklusive loggning och ordsegmentering för kinesiska och japanska"
         search_everything:
           title: "Sök"
+          header_description: "Sök efter vad som helst i administratörsgränssnittet. Du kan filtrera resultaten nedan och dina inställningar sparas."
+          header_shortcut: "Tryck på %{shortcutHTML} för att öppna den här sökningen var som helst i administratörsgränssnittet."
         security:
           title: "Säkerhet"
           header_description: "Konfigurera säkerhetsinställningar, bland annat tvåfaktorsautentisering, moderatorbehörigheter och innehållssäkerhetspolicyer"
@@ -6565,20 +7285,31 @@ sv:
             stats_and_thresholds:
               title: "Statistik och tröskelvärden"
         category_management:
+          title: "Kategorihantering"
+          header_description: "Gå igenom kategorityper, hierarkin och vilka kategorier som för närvarande tilldelats respektive typ."
+          keywords: "kategorier|kategorityper|diskussion|kategorihantering"
+          create_category: "Skapa kategori"
           tabs:
             settings: "Inställningar"
           types:
+            unavailable: "Kategoritypen %{categoryType} är inte tillgänglig."
             all:
               title: "Alla kategorier"
+              description: "Alla kategorier i alla konfigurerade kategorityper."
           filter_placeholder: "Filterkategorier"
+          no_results: "Inga kategorier av typen %{type} hittades."
+          open_settings: "Öppna inställningarna"
           table:
             category: "Kategori"
             visibility: "Synlighet"
             topics: "Ämnen"
           visibility:
             public: "Offentligt"
+            restricted: "Begränsad"
           visibility_filter:
             all: "Alla kategorier"
+            public: "Offentliga kategorier"
+            restricted: "Begränsade kategorier"
         permalinks:
           title: "Permalänkar"
           header_description: "Omdirigeringar att tillämpa för URL:er som inte är kända av forumet"
@@ -6714,14 +7445,96 @@ sv:
         title: "Vad är nytt?"
         check_for_updates: "Sök efter uppdateringar"
       site_traffic_explorer:
+        title: "Utforskaren för webbplatstrafik"
+        loading: "Läser in trafik…"
+        errors:
+          timeout: "Den här trafiksökningen tog för lång tid. Välj ett kortare datumintervall och försök igen."
+          unexpected: "Det gick inte att läsa in trafiken på webbplatsen. Försök igen."
+        empty: "Inga matchande sidvisningar"
         metric_information: "Om %{metric}"
+        active_filters: "Aktiva trafikfilter"
+        filtering_to:
+          traffic_type:
+            one: "Filtrerar efter %{count} trafiktyp"
+            other: "Filtrerar efter %{count} trafiktyper"
+          top_url:
+            one: "Filtrerar efter %{count} webbadress med flest besök"
+            other: "Filtrerar efter %{count} webbadresser med flest besök"
+          entry_url:
+            one: "Filtrerar efter %{count} ingångssida"
+            other: "Filtrerar efter %{count} ingångssidor"
+          referrer:
+            one: "Filtrerar efter %{count} hänvisningskälla"
+            other: "Filtrerar efter %{count} hänvisningskällor"
+          country:
+            one: "Filtrerar på %{count} land"
+            other: "Filtrerar på %{count} länder"
+          network:
+            one: "Filtrerar på %{count} nätverk"
+            other: "Filtrerar på %{count} nätverk"
+          browser:
+            one: "Filtrerar på %{count} webbläsare"
+            other: "Filtrerar på %{count} webbläsare"
+          language:
+            one: "Filtrerar efter %{count} språk"
+            other: "Filtrerar efter %{count} språk"
+          ip:
+            one: "Filtrerar på %{count} IP-adress"
+            other: "Filtrerar på %{count} IP-adresser"
+        remove_filter_value: "Ta bort %{value}"
+        clear_all: "Rensa alla"
         apply: "Tillämpa"
+        apply_filters: "Tillämpa filter"
+        filter_by:
+          one: "Filtrera efter %{label}, %{count} sidvisning"
+          other: "Filtrera efter %{label}, %{count} sidvisningar"
+        remove_filter: "Ta bort filtret %{filter}"
+        view_more: "Visa fler"
+        no_dimension_data: "Inga data för den här kategorin."
+        direct_or_unknown: "Direkt / okänd"
+        cards:
+          acquisition: "Trafikens ursprung"
+          pages: "Sidor"
+          visitors: "Besökare"
+        dimensions:
+          referrers: "Hänvisningskällor"
+          countries: "Länder"
+          networks: "Nätverk"
+          top_urls: "Mest besökta URL:er"
+          entry_urls: "Ingångs-URL:er"
+          browsers: "Webbläsare"
+          languages: "Språk"
+          ip_addresses: "IP-adresser"
         filters:
+          traffic_type: "Trafiktyp"
+          top_url: "Webbadress med flest besök"
+          entry_url: "Ingångssida"
+          referrer: "Hänvisningskälla"
+          country: "Land"
+          network: "Nätverk"
           browser: "Webbläsare"
           language: "Språk"
           ip: "IP-adress"
+        headline:
+          one: "%{formatted_count} sidvisning"
+          other: "%{formatted_count} sidvisningar"
+        metrics:
+          distinct_sessions:
+            label: "Unika sessioner"
+          logged_in_share:
+            label: "Andel inloggade sidvisningar"
+          bounce_rate:
+            label: "Avvisningsfrekvens"
+          average_session_duration:
+            label: "Genomsnittlig sessionslängd"
         series:
+          logged_in_human: "Inloggad"
           anonymous_human: "Anonym"
+          likely_crawler: "Troliga sökrobotar"
+        partial:
+          retention: "Sidvisningar från före %{date} finns inte längre tillgängliga, så resultaten omfattar bara en del av det valda datumintervallet."
+          pageview_limit: "Resultaten omfattar de %{limit} senaste sidvisningarna, från %{date} klockan %{time}. Tidigare sidvisningar i det valda datumintervallet ingår inte."
+          combined: "Resultaten omfattar de %{limit} senaste sidvisningarna, från %{pageviewLimitDate} klockan %{pageviewLimitTime}. Tidigare sidvisningar i det valda datumintervallet ingår inte. Sidvisningar från före %{date} finns inte längre tillgängliga."
       dashboard:
         title: "Översiktspanel"
         version: "Version"
@@ -6732,7 +7545,14 @@ sv:
         updates_available: "Uppdateringar är tillgängliga."
         version_check_pending: "Det verkar som att du nyligen har uppdaterat webbplatsen. Toppen!"
         commit_on_github: "Visa incheckning %{sha} på GitHub"
+        commits_ahead:
+          one: "Ytterligare %{count} ändring har tillkommit sedan versionsserien började"
+          other: "Ytterligare %{count} ändringar har tillkommit sedan versionsserien började"
         dismiss_notice: "Ignorera"
+        site_advice:
+          title:
+            one: "%{count} problem kräver din uppmärksamhet enligt webbplatsens inställningar"
+            other: "%{count} problem kräver din uppmärksamhet enligt webbplatsens inställningar"
         new_features:
           title: "Vad är nytt?"
           subtitle: "Vi lanserar nya funktioner och förbättringar hela tiden. På den här sidan ser du höjdpunkterna. Klicka på knappen 'Läs mer' för att läsa utförliga versionsanteckningar."
@@ -6757,11 +7577,14 @@ sv:
         not_found_error: Tyvärr finns denna rapport inte
         custom_date_range: Anpassat datumintervall
         loading: "Läser in kontrollpanelen…"
+        fetch_error: "Det gick inte att läsa in kontrollpanelen. Försök att läsa in sidan igen."
+        stable: "stabil"
         sections:
           highlights:
             title: "Nyckeltal"
           reports:
             title: "Rapporter"
+            fetch_error: "Det gick inte att läsa in rapporterna. Försök att läsa in sidan igen."
           traffic:
             title: "Trafik på webbplatsen"
           engagement:
@@ -6777,14 +7600,29 @@ sv:
               share: "Dela"
               vs_prior: "Jämfört med föregående"
               empty: "Ingen aktivitet under den valda perioden."
+              save_error: "Det gick inte att spara ditt val till nästa gång."
             whos_posting:
               title: "Vilka publicerar inlägg?"
               new_members: "Nya medlemmar"
               returning: "Återkommande"
               staff: "Personal"
               empty: "Inga inlägg under den valda perioden."
+              save_error: "Det gick inte att spara ditt val till nästa gång."
+              add_group: "Lägg till grupp"
               modal:
+                title: "Jämför grupper"
+                search_placeholder: "Sök grupper…"
+                counter: "Valda grupper: %{count} av %{max}"
                 apply: "Spara"
+                enable: "Aktivera %{title}"
+                disable: "Inaktivera %{title}"
+                move_up: "Flytta %{title} uppåt"
+                move_down: "Flytta %{title} nedåt"
+                footer_note: "Ändringarna gäller alla användare."
+                descriptions:
+                  new_members: "Registrerade sig under den valda perioden"
+                  returning: "Registrerade sig före den valda perioden"
+                  staff: "Administratörer och moderatorer"
             trust_level_pipeline:
               title: "Förtroendenivåernas utveckling"
               trust_levels:
@@ -6800,15 +7638,173 @@ sv:
                 dropping:
                   one: "-%{count} nedflyttad"
                   other: "-%{count} nedflyttade"
+              signups:
+                one: "+ %{formattedCount} ny användare"
+                other: "+ %{formattedCount} nya användare"
+              signups_title: "Antal nya användare som börjar på den här förtroendenivån"
+              count_title: "Totalt antal medlemmar på den här förtroendenivån"
+              arrivals_aria:
+                one: "%{count} medlem flyttades upp till den här förtroendenivån"
+                other: "%{count} medlemmar flyttades upp till den här förtroendenivån"
+              demotions_in_aria:
+                one: "%{count} medlem flyttades ned till den här förtroendenivån"
+                other: "%{count} medlemmar flyttades ned till den här förtroendenivån"
               stable_aria: "ingen förändring"
+            headline:
+              titles:
+                engagement_up: "Engagemanget har ökat under den valda perioden"
+                stickiness_and_daily_engagement_increased: "DAU/MAU-kvoten och det dagliga engagemanget har ökat under den valda perioden"
+                stickiness_and_new_signups_increased: "DAU/MAU-kvoten och antalet nya registreringar har ökat under den valda perioden."
+                stickiness_increased: "DAU/MAU-kvoten har ökat under den valda perioden."
+                daily_engagement_and_new_signups_increased: "Det dagliga engagemanget och antalet nya registreringar har ökat under den valda perioden."
+                daily_engagement_increased: "Det dagliga engagemanget har ökat under den valda perioden."
+                new_signups_increased: "Antalet nya registreringar har ökat under den valda perioden."
+                engagement_declined: "Engagemanget har minskat under den valda perioden."
+                some_engagement_declines: "Viss minskning av engagemanget under den valda perioden."
+                engagement_steady: "Engagemanget är oförändrat under den valda perioden."
+                insufficient_activity: "Det finns inte tillräckligt med aktivitet för att sammanfatta engagemanget ännu."
+              summaries:
+                all_metrics_improved: "DAU/MAU-kvoten, det dagliga engagemanget och antalet nya registreringar har ökat, vilket visar att fler medlemmar går med och deltar i gemenskapen."
+                stickiness_and_daily_engagement_up_new_signups_down: "DAU/MAU-kvoten och det dagliga engagemanget har ökat, men antalet nya registreringar har minskat."
+                stickiness_and_daily_engagement_up_new_signups_flat: "DAU/MAU-kvoten och det dagliga engagemanget har ökat, men antalet nya registreringar är oförändrat."
+                stickiness_and_daily_engagement_up: "DAU/MAU-kvoten och det dagliga engagemanget har ökat."
+                stickiness_and_new_signups_up_daily_engagement_down: "DAU/MAU-kvoten och antalet nya registreringar har ökat, men det dagliga engagemanget har minskat."
+                stickiness_up_daily_engagement_and_new_signups_down: "DAU/MAU-kvoten har ökat, men det dagliga engagemanget och antalet nya registreringar har minskat."
+                stickiness_up_daily_engagement_down: "DAU/MAU-kvoten har ökat, men det dagliga engagemanget har minskat."
+                stickiness_and_new_signups_up_daily_engagement_flat: "DAU/MAU-kvoten och antalet nya registreringar har ökat, men det dagliga engagemanget är oförändrat."
+                stickiness_up_new_signups_down: "DAU/MAU-kvoten har ökat, men antalet nya registreringar har minskat."
+                stickiness_up_daily_engagement_and_new_signups_flat: "DAU/MAU-kvoten har ökat, men det dagliga engagemanget och antalet nya registreringar är oförändrade."
+                stickiness_up_daily_engagement_flat: "DAU/MAU-kvoten har ökat, men det dagliga engagemanget är oförändrat."
+                stickiness_and_new_signups_up: "DAU/MAU-kvoten och antalet nya registreringar har ökat."
+                stickiness_up_new_signups_flat: "DAU/MAU-kvoten har ökat, men antalet nya registreringar är oförändrat."
+                stickiness_up: "DAU/MAU-kvoten har ökat."
+                daily_engagement_and_new_signups_up_stickiness_down: "Det dagliga engagemanget och antalet nya registreringar har ökat, men DAU/MAU-kvoten har minskat."
+                daily_engagement_up_stickiness_and_new_signups_down: "Det dagliga engagemanget har ökat, men DAU/MAU-kvoten och antalet nya registreringar har minskat."
+                daily_engagement_up_stickiness_down: "Det dagliga engagemanget har ökat, men DAU/MAU-kvoten har minskat."
+                new_signups_up_stickiness_and_daily_engagement_down: "Antalet nya registreringar har ökat, men DAU/MAU-kvoten och det dagliga engagemanget har minskat."
+                all_metrics_down: "DAU/MAU-kvoten, det dagliga engagemanget och antalet nya registreringar har alla minskat."
+                stickiness_and_daily_engagement_down_new_signups_steady: "DAU/MAU-kvoten och det dagliga engagemanget har minskat, men antalet nya registreringar är oförändrat."
+                stickiness_and_daily_engagement_down: "DAU/MAU-kvoten och det dagliga engagemanget har minskat."
+                new_signups_up_stickiness_down: "Antalet nya registreringar har ökat, men DAU/MAU-kvoten har minskat."
+                stickiness_and_new_signups_down_daily_engagement_steady: "DAU/MAU-kvoten och antalet nya registreringar har minskat, men det dagliga engagemanget är oförändrat."
+                stickiness_down_daily_engagement_and_new_signups_steady: "DAU/MAU-kvoten har minskat, men det dagliga engagemanget och antalet nya registreringar är oförändrade."
+                stickiness_down_daily_engagement_steady: "DAU/MAU-kvoten har minskat, men det dagliga engagemanget är oförändrat."
+                stickiness_and_new_signups_down: "DAU/MAU-kvoten och antalet nya registreringar har minskat."
+                stickiness_down_new_signups_steady: "DAU/MAU-kvoten har minskat, men antalet nya registreringar är oförändrat."
+                stickiness_down: "DAU/MAU-kvoten har minskat."
+                daily_engagement_and_new_signups_up_stickiness_flat: "Det dagliga engagemanget och antalet nya registreringar har ökat, men DAU/MAU-kvoten är oförändrad."
+                daily_engagement_up_new_signups_down: "Det dagliga engagemanget har ökat, men antalet nya registreringar har minskat."
+                daily_engagement_up_stickiness_and_new_signups_flat: "Det dagliga engagemanget har ökat, men DAU/MAU-kvoten och antalet nya registreringar är oförändrade."
+                daily_engagement_up_stickiness_flat: "Det dagliga engagemanget har ökat, men DAU/MAU-kvoten är oförändrad."
+                new_signups_up_daily_engagement_down: "Antalet nya registreringar har ökat, men det dagliga engagemanget har minskat."
+                daily_engagement_and_new_signups_down_stickiness_steady: "Det dagliga engagemanget och antalet nya registreringar har minskat, men DAU/MAU-kvoten är oförändrad."
+                daily_engagement_down_stickiness_and_new_signups_steady: "Det dagliga engagemanget har minskat, men DAU/MAU-kvoten och antalet nya registreringar är oförändrade."
+                daily_engagement_down_stickiness_steady: "Det dagliga engagemanget har minskat, men DAU/MAU-kvoten är oförändrad."
+                new_signups_up_stickiness_and_daily_engagement_flat: "Antalet nya registreringar har ökat, men DAU/MAU-kvoten och det dagliga engagemanget är oförändrade."
+                new_signups_down_stickiness_and_daily_engagement_steady: "Antalet nya registreringar har minskat, men DAU/MAU-kvoten och det dagliga engagemanget är oförändrade."
+                all_metrics_steady: "Ingen tydlig förändring av DAU/MAU-kvoten, det dagliga engagemanget eller antalet nya registreringar."
+                stickiness_and_daily_engagement_steady: "Ingen tydlig förändring av DAU/MAU-kvoten eller det dagliga engagemanget."
+                new_signups_up_stickiness_flat: "Antalet nya registreringar har ökat, men DAU/MAU-kvoten är oförändrad."
+                new_signups_down_stickiness_steady: "Antalet nya registreringar har minskat, men DAU/MAU-kvoten är oförändrad."
+                stickiness_and_new_signups_steady: "Ingen tydlig förändring av DAU/MAU-kvoten eller antalet nya registreringar."
+                stickiness_steady: "Ingen tydlig förändring av DAU/MAU-kvoten."
+                daily_engagement_and_new_signups_up: "Det dagliga engagemanget och antalet nya registreringar har ökat."
+                daily_engagement_up_new_signups_flat: "Det dagliga engagemanget har ökat, men antalet nya registreringar är oförändrat."
+                daily_engagement_up: "Det dagliga engagemanget har ökat."
+                daily_engagement_and_new_signups_down: "Det dagliga engagemanget och antalet nya registreringar har minskat."
+                daily_engagement_down_new_signups_steady: "Det dagliga engagemanget har minskat, men antalet nya registreringar är oförändrat."
+                daily_engagement_down: "Det dagliga engagemanget har minskat."
+                new_signups_up_daily_engagement_flat: "Antalet nya registreringar har ökat, men det dagliga engagemanget är oförändrat."
+                new_signups_down_daily_engagement_steady: "Antalet nya registreringar har minskat, men det dagliga engagemanget är oförändrat."
+                daily_engagement_and_new_signups_steady: "Det dagliga engagemanget och antalet nya registreringar har inte förändrats nämnvärt."
+                daily_engagement_steady: "Det dagliga engagemanget har inte förändrats nämnvärt."
+                new_signups_up: "Antalet nya registreringar har ökat."
+                new_signups_down: "Antalet nya registreringar har minskat."
+                new_signups_steady: "Antalet nya registreringar har inte förändrats nämnvärt."
+                insufficient_activity: "Välj ett längre datumintervall eller kom tillbaka när gemenskapen har mer aktivitet."
+              cta:
+                dau_mau: "Granska aktiviteten per kategori för att se vilka delar av gemenskapen som kan behöva ses över."
+                daily_engaged_users: "Undersök minskningen för att se vilka medlemmar som har tappat engagemanget."
+                new_signups: "Titta på webbplatsens trafikdata för att förstå hur trafikmönstren kan påverka registreringarna under den här perioden."
+              metrics:
+                new_signups: "Nya registreringar"
+                dau_mau: "DAU/MAU-kvot"
+                daily_engaged_users: "Dagligen engagerade"
           search:
             title: "Sök"
+            fetch_error: "Det gick inte att läsa in sökdata. Försök att läsa in sidan igen."
+            logging_disabled: 'Loggning av sökningar är inaktiverad, så inga sökdata samlas in. Aktivera <a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">logga sökfrågor</a> för att börja samla in data.'
+            logging_disabled_moderator: "Loggning av sökningar är inaktiverad, så inga sökdata samlas in. Be en administratör att aktivera loggning av sökfrågor för att börja samla in data."
+            headline:
+              titles:
+                insufficient_activity: "Det finns inte tillräckligt med sökaktivitet för en sammanfattning än."
+                searches_increased_no_result_rate_declined: "Antalet sökningar har ökat och andelen sökningar utan klick har minskat under den valda perioden"
+                searches_increased: "Det totala antalet sökningar har ökat under den valda perioden"
+                no_result_rate_decreased: "Andelen sökningar utan klick har minskat under den valda perioden"
+                searches_decreased_no_result_rate_increased: "Antalet sökningar har minskat och andelen sökningar utan klick har ökat under den valda perioden"
+                searches_decreased: "Det totala antalet sökningar har minskat under den valda perioden"
+                no_result_rate_increased: "Andelen sökningar utan klick har ökat under den valda perioden"
+                search_steady: "Sökningarna är oförändrade under den valda perioden"
+              summaries:
+                insufficient_activity: "Välj ett längre datumintervall eller kom tillbaka när fler medlemmar har gjort sökningar."
+                searches_up_results_improved: "Medlemmarna gör fler sökningar i gemenskapen och hittar oftare det de söker efter."
+                searches_up_no_result_rate_up: "Fler medlemmar söker i gemenskapen, men andelen sökningar utan klick har ökat."
+                searches_up_no_result_rate_flat: "Fler medlemmar söker i gemenskapen, men andelen sökningar utan klick är oförändrad."
+                results_improved_searches_down: "Medlemmarna hittar oftare det de söker efter, samtidigt som det totala antalet sökningar har minskat."
+                results_improved_searches_steady: "Medlemmarna hittar oftare det de söker efter, medan det totala antalet sökningar är oförändrat."
+                searches_down_results_worsened: "Medlemmarna gör färre sökningar i gemenskapen och hittar mer sällan det de behöver."
+                searches_down_no_result_rate_flat: "Medlemmarna gör färre sökningar i gemenskapen, men andelen sökningar utan klick är oförändrad."
+                results_worsened_searches_steady: "Medlemmarna hittar mer sällan det de behöver, medan det totala antalet sökningar är oförändrat."
+                searches_and_no_result_rate_steady: "Det totala antalet sökningar och andelen sökningar utan klick har inte förändrats nämnvärt."
+                searches_up: "Medlemmarna gör fler sökningar i gemenskapen."
+                searches_down: "Medlemmarna gör färre sökningar i gemenskapen."
+                searches_steady: "Det totala antalet sökningar har inte förändrats nämnvärt."
+                results_worsened: "Medlemmarna hittar mer sällan det de behöver."
+                results_improved: "Medlemmarna hittar oftare det de söker efter."
+                no_result_rate_steady: "Andelen sökningar utan klick har inte förändrats nämnvärt."
+              cta:
+                content_gaps: "Gå igenom innehållsluckorna och se vad som saknas."
+            kpi:
+              total_searches:
+                label: "Sökningar totalt"
+                tooltip: "Antalet sökningar i gemenskapen."
+              no_result_rate:
+                label: "Andel sökningar utan klick"
+                tooltip: "Andelen sökningar där medlemmar inte klickade på något resultat (0 % CTR). Det kan tyda på att de söker efter innehåll som inte finns i gemenskapen."
             table:
+              term: "Sökterm"
               searches: "Sökningar"
               status: "Status"
+            trending:
+              title: "Populära sökningar"
+              tooltip: "De populäraste söktermerna i gemenskapen."
+              empty: "Inga sökningar under perioden."
+            content_gaps:
+              title: "Innehållsluckor"
+              empty: "Inga innehållsluckor under perioden."
+              badge:
+                no_match: "Inga klick"
+                no_match_tooltip: "Sökningar med 0 % klickfrekvens (CTR)."
+                poor_match: "Få klick"
+                poor_match_tooltip: "Sökningar med klickfrekvens (CTR) på 1–20 %."
           system:
             title: "System"
+            storage: "Lagring"
             status: "Status"
+            fetch_error: "Det gick inte att läsa in systeminformationen. Försök att uppdatera sidan."
+            commits:
+              one: "+%{count} incheckning"
+              other: "+%{count} incheckningar"
+            view_on_github: "Visa på GitHub"
+            update_check_failed: "Det gick inte att söka efter uppdateringar – kontrollera att Sidekiq körs."
+            update_available: "Uppdatering tillgänglig: %{version}"
+            space_free: "%{size} ledigt"
+            backups_size:
+              one: "%{size} säkerhetskopia (%{count})"
+              other: "%{size} säkerhetskopior (%{count})"
+            uploads_size: "%{size} uppladdningar"
+            latest_backup: "Senaste säkerhetskopian %{date}"
+            manage_backups: "Hantera säkerhetskopior"
             discourse_updated: "Discourse uppdaterad"
         reports_section:
           header_action: "Hantera"
@@ -6816,6 +7812,7 @@ sv:
           add: "Lägg till rapport"
           remove: "Ta bort rapport från panelen"
           no_data: "Ingen data att visa"
+          report_error: "Det gick inte att läsa in rapporten"
           modal:
             title: "Hantera rapporter"
             search_placeholder: "Sök bland rapporter"
@@ -6827,6 +7824,7 @@ sv:
             disable: "Inaktivera %{title}"
             move_up: "Flytta upp %{title}"
             move_down: "Flytta ned %{title}"
+            footer_note: "Ändringarna gäller alla användare."
         configure:
           button: "Konfigurera"
           tooltip: "Ställ in hur kontrollpanelen visas för alla på den här webbplatsen."
@@ -6842,12 +7840,16 @@ sv:
           kpi:
             new_signups:
               label: "Nya konton"
+              tooltip: "Skapade konton, även ej aktiverade och provisoriska användarkonton."
             dau_mau:
               label: "DAU/MAU-kvot"
+              tooltip: 'Andelen månadsaktiva användare som återvände till gemenskapen. Det visar hur väl gemenskapen får medlemmarna att komma tillbaka.'
             new_contributors:
               label: "Nya bidragsgivare"
+              tooltip: "Antalet medlemmar som skrev sitt första inlägg."
             daily_engaged_users:
               label: "Dagligen engagerade"
+              tooltip: "Det genomsnittliga antalet medlemmar som gillade något eller skrev ett inlägg i gemenskapen varje dag."
           comparison:
             last_7_days: "jämfört med de föregående 7 dagarna"
             last_30_days: "jämfört med de föregående 30 dagarna"
@@ -6882,6 +7884,17 @@ sv:
             logged_in_share:
               label: "Andel sidvisningar från inloggade"
               tooltip: "Andelen sidvisningar från inloggade medlemmar."
+            direct_traffic:
+              label: "Direkttrafik"
+              tooltip: "Andelen sidvisningar där besökaren kom direkt till gemenskapen, till exempel genom att skriva in webbadressen eller använda ett bokmärke i webbläsaren."
+            bounce_rate:
+              label: "Avvisningsfrekvens"
+              tooltip: "Andelen sessioner med en enda sidvisning och mindre än 10 sekunders aktiv tid."
+            average_session_duration:
+              label: "Genomsnittlig sessionslängd"
+              tooltip: "Genomsnittlig tid som besökarna tillbringade i gemenskapen under den valda perioden."
+            session_metrics:
+              empty_tooltip: "Visas när besök har registrerats för den här perioden."
           top_countries:
             title: "Mest visade länderna"
             empty: "Inga uppgifter om länder för den här perioden."
@@ -6890,6 +7903,10 @@ sv:
             title: "Främsta hänvisningskällor"
             empty: "Inga uppgifter om hänvisningskällor för den här perioden."
             error: "Det gick inte att läsa in hänvisningskällorna. Försök att läsa in sidan igen."
+          top_entry_urls:
+            title: "Ingångssidor med flest besök"
+            empty: "Inga data om ingångssidor för den här perioden."
+            error: "Det gick inte att läsa in ingångssidorna med flest besök. Försök att läsa in sidan igen."
           series:
             logged_in: "Inloggad"
             anonymous: "Anonym"
@@ -6934,12 +7951,15 @@ sv:
           total: "All tid totalt"
           no_data: "Ingen data att visa."
           posters_by_member_type_members:
+            title: "%{name} — %{users} · %{posts}"
             users_count:
               one: "%{count} användare"
               other: "%{count} användare"
             posts_count:
               one: "%{count} inlägg"
               other: "%{count} inlägg"
+            deselect: "Avmarkera %{name}"
+            fetch_error: "Det gick inte att läsa in användarna i den här gruppen."
           average_chart_label: Visar medelvärden, inte summor
           sort_button: "Sortera efter %{column}"
           sort_button_current: "Sorterat efter %{column}, %{direction}"
@@ -7000,6 +8020,7 @@ sv:
             effects: Effekter
             trust_levels_none: "Inga"
             automatic_membership_email_domains: "Användare som registrerar sig med en e-postadress vars domän exakt matchar en domän i den här listan kommer automatiskt att bli tillagda i den här gruppen:"
+            automatic_membership_email_domains_instructions: "Ange varje domän separat, till exempel discourse.org."
             automatic_membership_user_count:
               one: "%{count} användare har de nya e-postdomänerna och kommer att läggas till i gruppen."
               other: "%{count} användare har de nya e-postdomänerna och kommer att läggas till i gruppen."
@@ -7123,6 +8144,7 @@ sv:
               list: Lista över senaste inlägg och privata inlägg. RSS stöds också.
             revisions:
               read: "Hämta den senaste eller en viss inläggsversion."
+              modify: "Dölja eller visa inläggsversioner, ta bort dem från listan, lägga tillbaka dem eller återställa dem."
               permanently_delete: "Radera en inläggsversion permanent."
             tags:
               list: Lista etiketter
@@ -7156,6 +8178,7 @@ sv:
             invites:
               create: Skicka e-postinbjudningar eller generera inbjudningslänkar.
             badges:
+              list: Hämta en lista över utmärkelser.
               create: Skapa ett nytt märke.
               show: Hämta information om ett märke.
               update: Uppdatera ett märke.
@@ -7406,7 +8429,9 @@ sv:
           site_contact_group_help: |
             Gruppen som läggs till som mottagare av alla automatiskt skickade personliga meddelanden.
           your_organization: "Din organisation"
+          your_organization_description: "Information om vem som driver webbplatsen."
           company_name: "Namn"
+          company_name_placeholder: "Exempelbolag"
           company_url: "Webbplats"
           company_url_placeholder: "https://example-co.com"
           extra_groups:
@@ -7419,6 +8444,7 @@ sv:
             show_description: "Visa beskrivning"
           locale_selector:
             title: "Språk"
+            description: "Endast fält på sidan Om som går att översätta visas."
           optional: "(valfri)"
           update: "Uppdatera"
           toasts:
@@ -7448,6 +8474,7 @@ sv:
             invalid_applies_to: "Krävs"
             topic: "ämnen"
             post: "inlägg"
+            userprofile: "användarprofiler"
             chat_message: "chattmeddelanden"
             enabled: "Aktivera den här anpassade flaggtypen när den har sparats"
             create_warning: "När en anpassad anmälningsorsak har använts kan den bara inaktiveras eller redigeras, inte tas bort."
@@ -7586,7 +8613,11 @@ sv:
         sidebar: "Sidofält"
         header_dropdown: "Rullgardinsmeny för rubrik"
         legacy: "Äldre"
+      homepage:
+        top_menu_default: "Första objektet i toppmenyn"
       duplicate_topic_titles:
+        disallowed: "Inte tillåten"
+        allowed_across_categories: "Tillåten i olika kategorier"
         allowed: "Tillåten"
       backups:
         title: "Säkerhetskopior"
@@ -7604,6 +8635,14 @@ sv:
           disable:
             title: "Inaktivera skrivskyddat läge"
             label: "Inaktivera skrivskydd"
+        site_archived:
+          enable:
+            title: "Aktivera arkivläge"
+            label: "Aktivera arkivläge"
+            confirm: "Vill du aktivera arkivläget? Användare kan fortfarande logga in och läsa innehåll, men kan inte göra några ändringar. Skrivskydd av driftsskäl (omkoppling till reservsystem, underhåll) har fortfarande företräde när det är aktivt."
+          disable:
+            title: "Inaktivera arkivläge"
+            label: "Inaktivera arkivläge"
         logs:
           none: "Inga loggar ännu…"
         columns:
@@ -7754,6 +8793,8 @@ sv:
           default: "Standardtema"
           settings_editor: "Inställningar för redigerare"
           show_advanced: "Visa avancerade inställningar"
+          maximize_editor: "Maximera redigeraren"
+          minimize_editor: "Minimera redigeraren"
           is_default: "Temat är aktiverat som standard"
           user_selectable: "Temat kan väljas av användare"
           user_selectable_badge_label: "Kan väljas"
@@ -7814,6 +8855,7 @@ sv:
           upload: "Ladda upp"
           select_component: "Välj en komponent…"
           unsaved_changes_alert: "Du har inte sparat dina ändringar ännu, vill du förkasta dem och fortsätta?"
+          unsaved_parent_themes: "Du har inte lagt till den här komponenten i något tema, så den visas inte. Vill du ändå lämna sidan?"
           discard: "Förkasta"
           leave: "Lämna"
           stay: "Stanna"
@@ -7830,8 +8872,13 @@ sv:
           import_file_tip: ".tar.gz- eller .zip-fil som innehåller ett tema"
           is_private: "Temat är i en privat git-lagringsplats"
           finish_install: "Slutför temainstallationen"
+          placeholder_description: "Det här är ett privat tema som kräver en distributionsnyckel i arkivets konfiguration. När den har lagts till klickar du på knappen nedan för att slutföra installationen."
           last_attempt: "Installationsprocessen slutfördes inte, det senaste försöket:"
           remote_branch: "Filialnamn (valfritt)"
+          remote_branch_placeholder: "Välj en viss gren eller lämna fältet tomt"
+          public_key: "Ge följande publika nyckel behörighet att läsa arkivet:"
+          public_key_github: "Ge följande publika nyckel behörighet att läsa arkivet. Se %{link} för instruktioner."
+          deploy_key_instructions: "Instruktioner från GitHub om distributionsnycklar"
           install: "Installera"
           installed: "Installerad"
           screenshot: "Skärmbild av %{name}"
@@ -7844,6 +8891,8 @@ sv:
           duplicate_remote_theme: "Temakomponenten \"%{name}\" har redan installerats. Är du säker på att du vill installera ytterligare en kopia?"
           force_install: "Temat kan inte installeras eftersom Git-arkivet är otillgängligt. Är du säker på att du vill fortsätta installera det?"
           create_placeholder: "Skapa platshållare"
+          placeholder_type_tip: "När installationen är klar används typen från filen about.json i kodarkivet."
+          skipped_components: "%{name} har installerats, men det gick inte att installera följande komponenter. Installera dem via fliken Komponenter och lägg sedan till dem i temat:"
           about_theme: "Om"
           license: "Licens"
           version: "Version:"
@@ -7863,6 +8912,7 @@ sv:
           updating: "Uppdaterar…"
           update_success: "Uppdateringen av %{theme} är klar"
           up_to_date: "Temat är uppdaterat, senaste kontroll:"
+          up_to_date_branch: "Temat är uppdaterat med %{branch}, senast kontrollerat:"
           has_overwritten_history: "Nuvarande temaversion finns inte längre eftersom Git-historiken har skrivits över av en tvingad push."
           change_source:
             button: "Byt källförråd"
@@ -7886,6 +8936,9 @@ sv:
           commits_behind:
             one: "Temat ligger %{count} åtagande efter!"
             other: "Temat ligger %{count} åtaganden efter!"
+          commits_behind_branch:
+            one: "Det saknas %{count} incheckning jämfört med %{branch}"
+            other: "Det saknas %{count} incheckningar jämfört med %{branch}"
           compare_commits: "(se nya åtaganden)"
           remote_theme_edits: "Om du vill redigera detta tema måste du <a href='%{repoURL}' target='_blank'>skicka in en ändring av dess lagringsplats</a>"
           repo_unreachable: "Kunde inte kontakta Git-lagringsplatsen för detta tema. Felmeddelande:"
@@ -7937,6 +8990,7 @@ sv:
           inactive_filter: "Inaktiv"
           updates_available_filter: "Uppdateringar tillgängliga"
           theme_setting_saved: "Temainställningen har sparats!"
+          setting_link_label: "Länk till inställningen %{name}"
           theme_site_setting_saved: "Temats webbplatsinställning har sparats!"
         schema:
           title: "Redigera inställningen %{name}"
@@ -7958,6 +9012,7 @@ sv:
                 one: "minst %{count} tagg krävs"
                 other: "minst %{count} taggar krävs"
             string:
+              invalid_translation_identifier: "Använd högst 80 tecken. Börja med en gemen och använd bara gemener, siffror och understreck."
               too_short:
                 one: "måste vara minst %{count} tecken"
                 other: "måste vara minst %{count} tecken"
@@ -8192,13 +9247,19 @@ sv:
           previous_value: "Föregående"
           new_value: "Ny"
           show: "Visa"
+          scheduled_duration: "Planerad varaktighet"
+          scheduled_expiry: "Planerat slutdatum"
+          indefinite: "Utan slutdatum"
           modal_title: "Detaljer"
           no_previous: "Det finns inget tidigare värde."
           deleted: "Inget nytt värde. Registreringen raderades."
           filter_date_time: "Filtrera datum och tid"
           actions:
             permanently_delete_post_revisions: "radera inläggsversioner permanent"
+            mcp_client_updated: "uppdatera MCP OAuth-klient"
             delete_user: "radera användare"
+            create_bot: "skapa botkonto"
+            change_bot_interactivity: "ändra botkontots interaktivitet"
             change_trust_level: "ändra förtroendenivå"
             change_username: "ändra användarnamn"
             change_site_setting: "ändra webbplatsinställning"
@@ -8234,6 +9295,7 @@ sv:
             deleted_tag: "raderad tagg"
             update_directory_columns: "uppdatera katalogkolumner"
             deleted_unused_tags: "radera oanvända taggar"
+            created_tag: "skapade en tagg"
             renamed_tag: "omdöpt tagg"
             revoke_email: "återkalla e-post"
             lock_trust_level: "lås förtroendenivån"
@@ -8262,10 +9324,13 @@ sv:
             topic_timestamps_changed: "ämnets tidsstämplar ändrade"
             approve_user: "godkänd användare"
             approve_account_review: "godkände kontogranskning"
+            removed_avatar: "tog bort profilbild"
             web_hook_create: "webhook skapad"
             web_hook_update: "webhook uppdaterad"
             web_hook_destroy: "förstör webhook"
             web_hook_deactivate: "inaktivera webhook"
+            web_hook_ping: "Webhook-ping"
+            web_hook_redeliver: "Återleverans av webhook"
             embeddable_host_create: "skapa inbäddbar värd"
             embeddable_host_update: "uppdatera inbäddbar värd"
             embeddable_host_destroy: "förstör inbäddbar värd"
@@ -8321,6 +9386,15 @@ sv:
             change_site_setting_groups: "ändra grupper för webbplatsinställning"
             discourse_id_regenerate_credentials: "återskapa autentiseringsuppgifter för Discourse ID"
             configure_category_type: "konfigurera kategorityp"
+            unconfigure_category_type: "ta bort konfiguration av kategorityp"
+            change_access_control_list_permissions: "ändra behörigheter i åtkomstkontrollistor"
+            add_access_control_list_owner: "lägg till ägare i åtkomstkontrollistan"
+            remove_access_control_list_owner: "ta bort ägare från åtkomstkontrollistan"
+            assume_access_control_ownership: "ta över ägarskapet för det åtkomststyrda objektet"
+            admin_onboarding_step_completed: "slutför ett steg i administratörsintroduktionen"
+            admin_onboarding_completed: "slutför administratörsintroduktionen"
+            admin_onboarding_dismissed: "stäng administratörsintroduktionen"
+            create_group: "skapa grupp"
         screened_emails:
           title: "Spärrade e-postadresser"
           description: "När någon försöker skapa ett nytt konto, kommer följande e-postadresser att kontrolleras och registreringen blockeras, eller någon annan åtgärd vidtas."
@@ -8358,6 +9432,8 @@ sv:
             header: "Sidhuvud"
             full_page: "Helsida"
             click_through_only: "Alla (bara klickade)"
+            non_staff_only: "Användare som inte ingår i personalen"
+            human_only: "Exklusive personal och sökrobotar"
           header_search_results: "Resultat från sidhuvudets sökfält"
         logster:
           title: "Felloggar"
@@ -8525,12 +9601,33 @@ sv:
         show_emails: "Visa e-postadresser"
         hide_emails: "Dölj e-postadresser"
         silence_reason: "Orsak till att användaren tystats"
+        suspend_reason: "Avstängningsorsak"
         bulk_actions:
           title: "Massåtgärder"
+          select_all: "Markera alla"
+          clear_all: "Avmarkera alla"
+          staff_cant_be_actioned: "Den här användaren kan inte tas bort eller stängas av eftersom hen ingår i personalen"
+          no_users_can_be_deleted: "Inga av de valda användarna kan tas bort."
+          no_users_can_be_suspended: "Inga av de valda användarna kan stängas av."
+          too_many_selected_users:
+            one: "Du har nått gränsen på %{count} användare för massåtgärder"
+            other: "Du har nått gränsen på %{count} användare för massåtgärder"
           suspend:
+            label: "Stäng av användare…"
             confirmation_modal:
+              prompt_text:
+                one: "Du håller på att stänga av %{count} användare. Ange längd och orsak nedan:"
+                other: "Du håller på att stänga av %{count} användare. Ange längd och orsak nedan:"
               close: "Stäng"
               confirm: "Stäng av användare"
+              title:
+                one: "Stäng av %{count} användare"
+                other: "Stäng av %{count} användare"
+              bulk_suspend_starting: "Massavstängningen startar…"
+              user_suspend_succeeded: "[%{position}/%{total}] @%{username} stängdes av"
+              user_suspend_failed: "[%{position}/%{total}] Det gick inte att stänga av @%{username} - %{error}"
+              bulk_suspend_finished: "Massavstängningen är klar."
+              failed_to_suspend_users: "Det gick inte att stänga av följande användare:"
           delete:
             label: "Ta bort användare…"
             confirmation_modal:
@@ -8558,15 +9655,38 @@ sv:
           suspended: "Avstängd"
           silenced: "Tystad"
           staged: "Arrangerad"
+          bots: "Botar"
         activation_filter:
+          label: "Aktiveringsstatus"
           all: "Alla användare"
           activated: "Aktiverad"
+          not_activated: "Inte aktiverad"
+        account_type_filter:
+          human: "Personkonton"
+          bot: "Botkonton"
+          all: "Alla konton"
         approved: "Godkänd?"
         source: "Källa"
         bots:
+          new: "Ny bot"
+          new_options:
+            bot:
+              label: "Bot för allmänt bruk"
+              description: "Ett konto för integrationer, webhookar eller automatiserade inlägg via API:t."
+          back: "Tillbaka till botlistan"
+          help: "Botar är användarkonton som inte kan logga in och som används för integrationer och automatiserade inlägg."
+          interactive_bot: "Interaktiv"
+          interactive_column: "Interaktiv?"
+          interactive_bot_description: "Meddela boten om omnämnanden i forumet, direkta svar och personliga meddelanden som riktas till den. Om chatt är aktiverat visas boten också i listan där man väljer mottagare för direktmeddelanden."
+          generate_api_key: "Generera API-nyckel"
+          generate_api_key_description: "Det behövs bara för externa tjänster som agerar som den här boten. Discourse-insticksmoduler behöver ingen API-nyckel."
+          scope_mode_description: "Nyckeln har bara den här botens behörigheter."
           name: "Namn"
           username: "Användarnamn"
           trust_level: "Förtroendenivå"
+          create: "Skapa botkonto"
+          created: "Botkontot @%{username} skapades."
+          created_by: "Skapad av @%{username}"
         titles:
           active: "Aktiva användare"
           new: "Nya användare"
@@ -8582,6 +9702,7 @@ sv:
           silenced: "Tystade användare"
           suspended: "Avstängda användare"
           staged: "Provisoriska användare"
+          bots: "Botkonton"
         not_verified: "Ej verifierade"
         check_email:
           title: "Visa den här användarens e-postadress"
@@ -8593,6 +9714,8 @@ sv:
           title: "Ta bort alla kopplade konton för den här användaren"
           text: "Ta bort kopplade konton"
       user:
+        account_type: "Kontotyp"
+        bot: "Bot"
         suspend_failed: "Någonting gick fel under avstängningen av denna användare %{error}"
         unsuspend_failed: "Någonting gick fel under upplåsningen av denna användare %{error}"
         suspend_duration: "Stäng av användare tills:"
@@ -8608,12 +9731,18 @@ sv:
           no_constructive_purpose: "Inget konstruktivt syfte med sina handlingar annat än att skapa oenighet inom forumet"
           custom: "Anpassat…"
         suspend_message: "E-postmeddelande"
+        suspend_message_placeholder: "Du kan också ange mer information om åtgärden. Den tas med i e-postmeddelandet till den avstängda användaren."
         suspended_by: "Avstängd av"
         silence_reason: "Anledning"
         silenced_by: "Tystad av"
         silence_modal_title: "Tysta användaren"
         silence_duration: "Hur länge ska användaren vara tystad?"
+        silence_reason_label: "Varför tystar du användaren? Den här texten <b>visas för alla</b> på användarens profilsida. Håll den kort."
+        silence_reason_hidden_label: "Varför tystar du användaren? Den här texten visas bara för personalen och användaren. Håll den kort."
+        silence_reason_title: "Orsak till tystning"
         silence_reason_placeholder: "Anledning till att tysta"
+        silence_notice_message: "Meddelande till användaren"
+        silence_notice_message_placeholder: "Du kan lägga till mer information i meddelandet som skickas till den tystade användaren."
         suspended_until: "(till %{until})"
         suspend_forever: "Stäng av för alltid"
         cant_suspend: "Denna användare kan inte uteslutas."
@@ -8622,6 +9751,7 @@ sv:
         post_edits: "Publicera redigeringar"
         view_edits: "Visa redigeringar"
         penalty_post_actions: "Vad vill du göra med de kopplade inläggen?"
+        penalty_remove_profile_content: "Ta även bort användarens offentliga profilinnehåll, till exempel namn, biografi och profilbild"
         penalty_post_delete: "Radera inlägget"
         penalty_post_delete_replies: "Radera inlägget + alla svar"
         penalty_post_delete_all: "Ta bort alla ämnen som användaren har skapat och alla svar"
@@ -8665,6 +9795,7 @@ sv:
         grant_admin_confirm: "Vi har skickat e-post till dig för att bekräfta den nya administratören. Vi ber dig öppna meddelandet och följ instruktionerna."
         revoke_moderation: "Återkalla Moderering"
         grant_moderation: "Bevilja Moderering"
+        grant_moderation_confirm: "Är du säker på att du vill göra %{username} till moderator?"
         unsuspend: "Lås upp användare"
         suspend: "Stäng av användare"
         show_flags_received: "Visa mottagna flaggor"
@@ -8776,7 +9907,12 @@ sv:
           other: "Kan inte radera alla inlägg, då användaren har fler än %{count} inlägg. (delete_all_posts_max)"
         delete_confirm_title: "Är du säker på att du vill ta bort den här användaren? Det går inte att ångra!"
         delete_confirm: "I allmänhet är det att föredra att anonymisera användare istället för att radera dem, för att undvika att innehåll från befintliga diskussioner tas bort."
+        delete_and_block: "Ta bort och blockera e-postadress och IP-adress"
+        delete_and_block_description: "Ta bort användaren och blockera e-postadressen och IP-adressen."
+        delete_and_block_email: "Ta bort och blockera e-postadress"
+        delete_and_block_email_description: "Ta bort användaren och blockera e-postadressen, men tillåt att IP-adressen återanvänds."
         delete_dont_block: "Ta bort användaren"
+        delete_dont_block_description: "Ta bort användaren utan att blockera e-postadressen eller IP-adressen."
         deleting_user: "Raderar användare…"
         deleted: "Användaren har raderats."
         delete_failed: "Ett problem uppstod då användaren skulle raderas. Kontrollera att alla inlägg är borttagna innan du försöker radera användaren."
@@ -8916,25 +10052,51 @@ sv:
           disabled: "Visas inte i registreringsformuläret"
         searchable:
           title: "Sökbart"
+          tooltip: "När funktionen är aktiverad kan alla hitta medlemmar via det här fältets värde och se det i sökresultat, även om värdet inte visas i profilen eller användarkortet."
           enabled: "Sökbart"
           disabled: "Inte sökbart"
         field_types:
           text: "Text"
           textarea: "Flerradigt textfält"
           date: "Datum"
+          number: "Tal"
           confirm: "Bekräftelse"
           dropdown: "Rullgardinsmeny"
           multiselect: "Multival"
       site_text:
         description: "Du kan anpassa all text på forumet."
+        search: "Sök efter text eller översättningsnycklar"
         search_label: "Sök"
         preview:
+          label: "Förhandsgranskning av texten för %{key}"
+          customized: "Anpassad text"
           default: "Standard"
+        theme: "Tema eller komponent"
+        all_themes: "Alla webbplatstexter"
         theme_disabled: "Inaktiverad"
+        usable_keys: "Översättningsnycklar"
+        manage_translations: "Hantera översättningar"
         filters: "Filter"
+        filters_active:
+          one: "Filter (%{count})"
+          other: "Filter (%{count})"
+        edit_title: "Redigera webbplatstext"
+        default_text: "Standardtext"
+        default_text_language: "Standardtext · %{language}"
+        value_label: "Din text · %{language}"
+        invalid_title: "Ogiltiga platshållare för interpolering"
+        invalid_description: "Texten innehåller okända platshållare. Använd interpoleringsnycklarna nedan."
+        status:
+          customized: "Anpassad"
+          unknown: "Okänd utgångstext"
+          outdated: "Inaktuell"
+          invalid: "Ogiltig"
         title: "Webbplatstexter"
         edit: "Redigera"
+        revert: "Återställ standardtexten"
         revert_confirm: "Är du säker på att du vill ångra dina ändringar?"
+        go_back: "Tillbaka till resultaten"
+        recommended: "Föreslagna texter att anpassa"
         show_overriden: "Visa bara överskrivna"
         show_outdated: "Visa endast inaktuella/ogiltiga"
         show_untranslated: "Visa endast oöversatta"
@@ -8946,6 +10108,10 @@ sv:
         interpolation_key_insert: "Klicka för att infoga"
         interpolation_key_used: "Redan använd"
         interpolation_key_invalid: "Okänd nyckel – ersätts inte med något värde"
+        unknown:
+          title: "Den tidigare standardtexten registrerades inte"
+          description: "Den här anpassningen gjordes innan det gick att spåra ändringar i standardtexten. Granska den aktuella standardtexten nedan och bekräfta den så att framtida ändringar kan spåras."
+          acknowledge: "Bekräfta aktuell standardtext"
         outdated:
           title: "Denna översättning är inaktuell"
           description: "Standardöversättningen för denna nyckel har ändrats sedan denna åsidosättning skapades. Kontrollera nedan att din översättning matchar alla ändringar av den ursprungliga avsikten."
@@ -8967,6 +10133,9 @@ sv:
         depends_on_notice:
           one: "Den här inställningen tillämpas bara när %{dependencyLinks} är aktiverad."
           other: "Den här inställningen tillämpas bara när %{dependencyLinks} är aktiverade."
+        depends_on_values_notice:
+          one: "Den här inställningen gäller bara när %{dependencyLinks} har ett kompatibelt värde."
+          other: "Den här inställningen gäller bara när %{dependencyLinks} har kompatibla värden."
         discard:
           one: "Ångra ändring"
           other: "Ångra ändringar"
@@ -9020,6 +10189,7 @@ sv:
           spam: "Skräppost"
           rate_limits: "Begränsningar"
           developer: "Utvecklare"
+          mcp: "MCP"
           embedding: "Inbäddning"
           legal: "Juridik"
           api: "API"
@@ -9062,6 +10232,9 @@ sv:
           default:
             prompt: "Om du ändrar den här inställningen kan det få långtgående eller oavsiktliga följder för webbplatsen. Är du säker på att du vill fortsätta?"
             confirm: "Ja, jag är säker"
+          allowed_user_locales:
+            prompt: "Användare vars valda gränssnittsspråk tas bort får webbplatsens standardspråk. Språkvalen sparas och används igen om språken tillåts senare. Vill du fortsätta?"
+            confirm: "Ja, uppdatera gränssnittsspråken"
           min_password_length:
             prompt: "Du håller på att ändra lösenordspolicyn. Det påverkar alla användare som ändrar sina lösenord framöver. Vill du fortsätta?"
             confirm: "Ja, uppdatera lösenordspolicyn"
@@ -9080,6 +10253,12 @@ sv:
           can_permanently_delete:
             prompt: "Om du aktiverar detta kan administratörer ta bort inlägg, ämnen och versioner av inlägg permanent. Data som tas bort permanent går inte att återställa. Det kan även påverka dataintegriteten och göra befintliga länkar obrukbara."
             confirm: "Jag förstår"
+          content_security_policy:
+            prompt: "Om du inaktiverar innehållssäkerhetspolicyn tar du bort ett viktigt skydd mot skriptattacker mellan webbplatser (XSS) och andra attacker där innehåll injiceras. Då blir webbplatsen sårbar, så gör bara detta för felsökning eller testning. Att inaktivera CSP löser aldrig problem med CORS. Är du säker på att du vill fortsätta?"
+            confirm: "Ja, inaktivera innehållssäkerhetspolicyn"
+          mcp_server_enabled:
+            prompt: "Om du aktiverar MCP-servern kan behöriga användare ansluta externa program. De anslutna programmen agerar på uppdrag av den användare som auktoriserade dem. De begränsas fortfarande av de beviljade behörigheterna och webbplatsens vanliga behörighetsregler."
+            confirm: "Aktivera MCP-server"
         job_status:
           completed: "Uppdateringen är klar"
           enqueued: "Uppdatering pågår"
@@ -9200,15 +10379,38 @@ sv:
         name: "Namn"
         group: "Grupp"
         all_groups: "Alla grupper"
+        filter_placeholder: "Sök efter emojier med namn"
+        no_results: "Inga emojier hittades."
         created_by: "Skapad av"
         image: "Bild"
         alt: "anpassa förhandsgranskning av emoji"
         delete_confirm: "Är du säker på att du vill radera emojin :%{name}:?"
         settings: "Inställningar"
         export: "Exportera"
+        export_count: "Exportera (%{count} valda)"
+        export_failed: "Exporten misslyckades. Försök igen."
+        select_to_export: "Välj emojier att exportera"
         import: "Importera"
+        import_heading: "Importera emojier"
+        import_description: "Ladda upp en ZIP-fil som innehåller manifestfilen emojis.csv och bildfiler."
+        import_download_sample: "Hämta en exempelfil."
+        import_preview_heading: "Granska importen"
+        import_summary: "%{new} nya · %{conflicts} konflikter · %{unchanged} oförändrade · %{invalid} fel"
+        import_confirm: "Bekräfta importen"
+        import_unchanged_count: "%{count} oförändrade"
+        import_will_skip: "Oförändrad — hoppas över"
+        import_excluded: "Uteslutna från importen"
+        import_incoming_alt: "Ny: %{name}"
+        import_existing_alt: "Befintlig: %{name}"
+        import_existing_group_alt: "Befintlig grupp"
+        import_use_incoming: "Använd den nya"
+        import_keep_existing: "Behåll befintlig"
         import_category:
           new: "Nya"
+          conflict: "Konflikter"
+          invalid: "Fel"
+        select_all: "Markera alla emojier"
+        select: "Markera %{name}"
       embedding:
         get_started: "Börja genom att lägga till värden, om du vill bädda in Discourse på en annan hemsida. "
         delete: "Radera"

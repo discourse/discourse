@@ -119,4 +119,20 @@ RSpec.describe DiscourseAi::Agents::Tools::ChangeTopicTags do
     expect(result[:status]).to eq("error")
     expect(result[:error]).to include("not allowed")
   end
+
+  it "checks new tags against the context user's tag permissions, not the bot's" do
+    topic_owner = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
+    topic.update!(user: topic_owner)
+    ctx = DiscourseAi::Agents::BotContext.new(user: topic_owner)
+
+    described_class.new(
+      { topic_id: topic.id, tags: %w[brand-new-tag], reason: "test" },
+      bot_user: bot_user,
+      llm: llm,
+      context: ctx,
+    ).invoke
+
+    expect(Tag.exists?(name: "brand-new-tag")).to eq(false)
+    expect(topic.reload.tags).to be_empty
+  end
 end

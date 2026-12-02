@@ -182,6 +182,12 @@ sq:
           summary_stage: "Përmbledhja"
           save: "Ruani"
       ai_agent:
+        external:
+          replies: "Përgjigjet:"
+          read: "Lexo:"
+          reply: "Përgjigju:"
+          access: "Lejimi"
+          status: "Status"
         name: "Emri"
         edit: "Redaktoni"
         export: "Eksporto"
@@ -350,7 +356,7 @@ sq:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Përmblidhni"
+          panel_title: "Përmbledhja"
       ai_search:
         related_replies:
           one: "%{count} përgjigje"

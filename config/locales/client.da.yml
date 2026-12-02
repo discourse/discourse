@@ -816,6 +816,8 @@ da:
       context_question:
         delimiter: "eller"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Markeret indlæg"
           flagged_by: "Markeret af"
@@ -1961,6 +1963,7 @@ da:
         logged_in_as: "Du er logget ind som: "
         forgot_password: "Glemt din adgangskode?"
         password_reset_email_sent: "Adgangskode nulstillings e-mail sendt."
+        confirm_code: "Bekræft"
       password:
         title: "Adgangskode"
         common: "Denne adgangskode er for almindelig."
@@ -3738,6 +3741,8 @@ da:
         left:
           one: "%{count} tilbage"
           other: "%{count} tilbage"
+    flagging_profile:
+      action: "Rapportér"
     flagging_topic:
       action: "Rapporter emne"
       notify_action: "Besked"

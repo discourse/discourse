@@ -194,7 +194,9 @@ export default class AiAgentLlmSelector extends Component {
 
   setAllowLLMSelector() {
     this.allowLLMSelector =
-      this.hasLlmSelector && !this.selectedAgent?.force_default_llm;
+      this.hasLlmSelector &&
+      !this.selectedAgent?.force_default_llm &&
+      !this.selectedAgent?.external_bot;
   }
 
   notifySelectionChanged() {
@@ -286,15 +288,20 @@ export default class AiAgentLlmSelector extends Component {
       this.keyValueStore.setItem(LLM_SELECTOR_KEY, llmId);
     }
 
-    const effectiveLlmId = this.selectedAgent?.force_default_llm
-      ? this.selectedAgent.default_llm_id
-      : llmId;
+    let effectiveLlmId = llmId;
+    if (this.selectedAgent?.external_bot) {
+      effectiveLlmId = null;
+    } else if (this.selectedAgent?.force_default_llm) {
+      effectiveLlmId = this.selectedAgent.default_llm_id;
+    }
     this.llm = effectiveLlmId;
     next(() => this.args.setLlmId?.(effectiveLlmId || null));
   }
 
   #selectModelForAgent() {
-    if (this.selectedAgent?.force_default_llm) {
+    if (this.selectedAgent?.external_bot) {
+      this.#setEffectiveLlm(null);
+    } else if (this.selectedAgent?.force_default_llm) {
       this.#setEffectiveLlm(this.selectedAgent.default_llm_id);
     } else {
       const llmId = this.llmOptions.some(

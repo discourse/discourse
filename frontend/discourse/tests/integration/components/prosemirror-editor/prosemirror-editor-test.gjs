@@ -39,6 +39,11 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
     assert.dom(".ProseMirror").exists("it renders the ProseMirror editor");
   });
 
+  test("sets the id on the editable element", async function (assert) {
+    await render(<template><ProsemirrorEditor @id="my-editor" /></template>);
+    assert.dom(".ProseMirror").hasAttribute("id", "my-editor");
+  });
+
   test("enables autocorrect on the editable element", async function (assert) {
     await render(<template><ProsemirrorEditor /></template>);
     assert

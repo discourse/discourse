@@ -1251,7 +1251,6 @@ hr:
       unreachable_themes: "Nismo uspjeli provjeriti ima li ažuriranja sljedećih tema:%{themes_list}"
   site_settings:
     disabled: "onemogućen"
-    allow_user_locale: "Dopustite korisnicima da odaberu vlastite postavke jezika sučelja"
     support_mixed_text_direction: "Podržava mješoviti smjer teksta slijeva nadesno i zdesna nalijevo"
     prevent_uploads_only_posts: "Ne uračunavaj kod za markdown prilikom provjere minimalne duljine objave"
     min_personal_message_post_length: "Minimalna dopuštena duljina objave u znakovima za poruke (i prvu objavu i odgovore)"

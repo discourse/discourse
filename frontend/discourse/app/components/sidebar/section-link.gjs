@@ -11,6 +11,7 @@ import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import SectionLinkLabel from "./section-link-label.gjs";
 import SectionLinkPrefix from "./section-link-prefix.gjs";
 
 /**
@@ -273,15 +274,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <span
-              class={{dConcatClass
-                "sidebar-section-link-content-text"
-                @contentCSSClass
-              }}
-            >
+            <SectionLinkLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </span>
+            </SectionLinkLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -343,15 +339,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <span
-              class={{dConcatClass
-                "sidebar-section-link-content-text"
-                @contentCSSClass
-              }}
-            >
+            <SectionLinkLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </span>
+            </SectionLinkLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">

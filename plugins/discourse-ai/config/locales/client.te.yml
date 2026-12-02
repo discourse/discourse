@@ -185,6 +185,10 @@ te:
           summary_stage: "సారాంశం"
           save: "సేవ్ చేయండి"
       ai_agent:
+        external:
+          read: "చదివిన:"
+          access: "యాక్సెస్"
+          status: "స్థితి"
         name: "పేరు"
         edit: "సవరించండి"
         export: "ఎగుమతి"
@@ -252,6 +256,8 @@ te:
           primary: "ప్రాథమిక"
           relevance: "ఔచిత్యం"
         primary_badge: "ప్రాథమిక"
+        promote_to_tag:
+          tag_name: "ట్యాగ్ పేరు"
       decision_models:
         no_preset: "ఏదీ లేదు"
         display_name: "పేరు"
@@ -351,6 +357,10 @@ te:
             tag: "ట్యాగ్"
           table:
             total_count: "మొత్తం"
+      summarization:
+        chat:
+          title: "AI తో సంగ్రహించండి"
+          panel_title: "సారాంశం"
       ai_search:
         related_replies:
           one: "%{count} ప్రత్యుత్తరం"

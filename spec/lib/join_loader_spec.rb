@@ -237,6 +237,19 @@ RSpec.describe JoinLoader do
         end
       end
     end
+
+    context "when the relation has an offset" do
+      subject(:record) { loader.take(users.offset(1)) }
+
+      fab!(:newer_user, :user)
+
+      let(:loader) { described_class.new(User, :user_option) }
+      let(:users) { User.where(id: [user.id, newer_user.id]).order(id: :desc) }
+
+      it "skips the records before the offset" do
+        expect(record).to eq(user)
+      end
+    end
   end
 
   describe "#take with a compiled query" do
@@ -363,6 +376,44 @@ RSpec.describe JoinLoader do
 
       expect { loader.take(user.id, user.id) }.to raise_error(ArgumentError, /given 2, expected 1/)
       expect { unused.take(user.id) }.to raise_error(ArgumentError, /Every params.bind/)
+    end
+
+    context "when the query has an offset" do
+      subject(:loader) do
+        described_class.compile(User, :user_option) do |params|
+          User.where(id: params.bind).offset(1)
+        end
+      end
+
+      it "rejects the query" do
+        expect { loader.take(user.id) }.to raise_error(ArgumentError, /offset is not supported/)
+      end
+    end
+
+    context "when statements are not prepared" do
+      subject(:payloads) { payloads_named("JoinLoader Unprepared") { loader.take(user.id) } }
+
+      let(:loader) do
+        described_class.compile(User, :user_option, query_name: "JoinLoader Unprepared") do |params|
+          User.where(id: params.bind)
+        end
+      end
+      let(:binds) { payloads.map { |payload| payload[:binds] } }
+      let(:sql) { payloads.first[:sql] }
+
+      before do
+        allow(ActiveRecord::Base.lease_connection).to receive(:prepared_statements).and_return(
+          false,
+        )
+      end
+
+      it "sends one query without binds" do
+        expect(binds).to eq([[]])
+      end
+
+      it "writes the value into the SQL" do
+        expect(sql).to include(%Q("users"."id" = #{user.id}))
+      end
     end
   end
 end
