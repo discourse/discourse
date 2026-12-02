@@ -21,7 +21,7 @@ module DiscourseCakeday
           .not_staged
           .not_silenced
           .not_suspended
-          .left_joins(:user_option)
+          .joins(:user_option)
           .where("user_options.hide_profile = ?", false)
           .where(guardian.can_see_profile_sql)
       @timezone = current_user&.user_option&.timezone
