@@ -1162,11 +1162,9 @@ class Plugin::Instance
   # for route parameters containing the same literal identifier. All configured restrictions in one
   # scope row must match; use separate rows for alternate identifier systems.
   #
-  # Use user_params for scopes that expose a user's private data, mapping each parameter to the User
-  # attribute it holds, e.g. `user_params: { username: :username }`. Without an explicit restriction,
-  # single-user keys are limited to their own user, even if that user is an admin, and keys for all
-  # users are rejected. Use `omit_post_content: true` to drop post-derived fields such as excerpts
-  # from topic lists when a request is only allowed by such scopes.
+  # Use required_params_for_all_users for scopes that expose a user's private data. Keys for all
+  # users must then restrict those parameters, so they cannot reach other users' data by acting as
+  # an admin.
   #
   # This scope lets you remove members from a group. Additionally, you can specify which group ids
   # are allowed. Registering an existing resource and action replaces conflicting mapping arrays.

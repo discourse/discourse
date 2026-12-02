@@ -1,9 +1,6 @@
 # frozen_string_literal: true
 
 class ApiKeyScope < ActiveRecord::Base
-  OMIT_POST_CONTENT_ENV = "discourse.api_key_scope.omit_post_content"
-  MAPPING_OPTIONS = %i[urls user_params omit_post_content].freeze
-
   validates :resource, presence: true
   validates :action, presence: true
 
@@ -100,10 +97,7 @@ class ApiKeyScope < ActiveRecord::Base
               list#private_messages_archive
             ],
             path_params: %i[username],
-            user_params: {
-              username: :username,
-            },
-            omit_post_content: true,
+            required_params_for_all_users: %i[username],
           },
         },
         revisions: {
@@ -429,45 +423,28 @@ class ApiKeyScope < ActiveRecord::Base
     end
   end
 
-  # `user` is the key's user, or nil for a key that can act as any user.
-  def permits?(env, user: nil)
+  def permits?(env)
     return false if mapping.nil?
 
-    allowed_param_values = allowed_parameters_for(user)
-    return false if allowed_param_values.nil?
-
-    RouteMatcher.new(**mapping.except(*MAPPING_OPTIONS), allowed_param_values:).match?(env:)
+    RouteMatcher.new(
+      **mapping.except(:urls, :required_params_for_all_users),
+      allowed_param_values: allowed_parameters,
+    ).match?(env: env)
   end
 
-  # User parameters without an explicit restriction. Keys for all users must restrict them.
-  def missing_user_params
+  # Parameters this scope must restrict when its key can act as any user.
+  def missing_required_params_for_all_users
     restricted = (allowed_parameters || {}).with_indifferent_access
-    user_params.keys.reject { |param| Array(restricted[param]).any?(&:present?) }
-  end
 
-  def omit_post_content?
-    mapping&.dig(:omit_post_content) == true
+    Array(mapping&.dig(:required_params_for_all_users)).reject do |param|
+      Array(restricted[param]).any?(&:present?)
+    end
   end
 
   private
 
   def mapping
     @mapping ||= self.class.scope_mappings.dig(resource.to_sym, action.to_sym)
-  end
-
-  def user_params
-    (mapping&.dig(:user_params) || {}).with_indifferent_access
-  end
-
-  # Binds unrestricted user parameters to the key's user, regardless of that user's role.
-  def allowed_parameters_for(user)
-    missing = missing_user_params
-    return allowed_parameters || {} if missing.empty?
-    return if user.nil?
-
-    (allowed_parameters || {}).merge(
-      missing.to_h { |param| [param.to_s, [user.public_send(user_params[param]).to_s]] },
-    )
   end
 end
 

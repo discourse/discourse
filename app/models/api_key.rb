@@ -106,13 +106,7 @@ class ApiKey < ActiveRecord::Base
       return true
     end
 
-    return true if api_key_scopes.blank?
-
-    permitting_scopes = api_key_scopes.select { |scope| scope.permits?(env, user:) }
-    return false if permitting_scopes.empty?
-
-    env[ApiKeyScope::OMIT_POST_CONTENT_ENV] = true if permitting_scopes.all?(&:omit_post_content?)
-    true
+    api_key_scopes.blank? || api_key_scopes.any? { |s| s.permits?(env) }
   end
 
   def update_last_used!(now = Time.zone.now)
@@ -139,7 +133,7 @@ class ApiKey < ActiveRecord::Base
     return if user.present?
 
     api_key_scopes.each do |scope|
-      missing = scope.missing_user_params
+      missing = scope.missing_required_params_for_all_users
       next if missing.empty?
 
       errors.add(
