@@ -153,6 +153,35 @@ RSpec.describe DiscourseEvents::EventsController do
       expect(widths.max).to be <= 4.days
     end
 
+    it "generates at most a year of occurrences for any duration or cursor" do
+      start = Time.utc(2000, 1, 1, 9)
+      [1.hour, 200.years].each do |duration|
+        Fabricate(
+          :event,
+          original_starts_at: start,
+          original_ends_at: start + duration,
+          recurrence: "every_day",
+        )
+      end
+      generated = Hash.new(0)
+      trace = TracePoint.new(:call) { |call| generated[call.self.id] += 1 }
+      params = { after: "2026-01-01", before: "2027-01-01", anchor: "2026-11-27", timezone: "UTC" }
+
+      [
+        {},
+        { cursor_time: "1900-01-01T00:00:00Z", cursor_id: 1 },
+        { direction: "earlier" },
+        { direction: "earlier", cursor_time: "2100-01-01T00:00:00Z", cursor_id: 1 },
+      ].each do |position|
+        generated.clear
+        trace.enable(
+          target: DiscourseEvents::Events::Event.instance_method(:derive_next_ends_at),
+        ) { agenda_page(params.merge(position)) }
+
+        expect(generated.values.max).to be <= 370
+      end
+    end
+
     it "keeps the final recurring occurrence while it is still ongoing" do
       event =
         Fabricate(
