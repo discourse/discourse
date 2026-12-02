@@ -100,6 +100,13 @@ class UserSilencer
           .where(user_id: @user.id, post_number: 1)
           .where("created_at > ?", 24.hours.ago)
           .pluck(:topic_id)
+      # Locking in a stable order keeps concurrent silences from deadlocking in post_hidden handlers.
+      Topic
+        .with_deleted
+        .where(id: topic_ids | Post.where(id: newly_hidden_ids).pluck(:topic_id))
+        .order(:id)
+        .lock
+        .pluck(:id)
       unless topic_ids.empty?
         Topic.where(id: topic_ids).update_all(visible: false, excerpt: nil)
         TopicLocalization.where(topic_id: topic_ids).update_all(excerpt: nil)
