@@ -143,7 +143,7 @@ describe "Reviewables" do
 
   context "when performing a review action from the show route" do
     fab!(:contact_group, :group)
-    fab!(:contact_user, :user)
+    fab!(:contact_user, :moderator)
 
     before do
       SiteSetting.site_contact_group_name = contact_group.name

@@ -445,6 +445,55 @@ RSpec.describe EmbedController do
       context "with success" do
         before { Jobs.run_immediately! }
 
+        it "does not import the topic on behalf of a non-staff account holding a stale site_contact_username" do
+          non_staff = Fabricate(:trust_level_2, username: "helpdesk")
+          SiteSetting.site_contact_username = non_staff.username
+          stub_request(:get, embed_url).to_return(
+            body:
+              "<html><head><title>Embedded article</title></head><body><p>Article content</p></body></html>",
+          )
+
+          get "/embed/comments",
+              params: {
+                embed_url: embed_url,
+              },
+              headers: {
+                "REFERER" => embed_url,
+              }
+
+          imported_post = TopicEmbed.find_by(embed_url: embed_url)&.post
+          expect(imported_post).to be_present
+          expect(imported_post.user).to be_staff
+          expect(imported_post.user).not_to eq(non_staff)
+
+          sign_in(non_staff)
+          put "/posts/#{imported_post.id}.json", params: { post: { raw: "<b>injected</b>" } }
+
+          expect(response).to have_http_status(:forbidden)
+          expect(imported_post.reload.raw).not_to include("injected")
+        end
+
+        it "still imports the topic on behalf of an explicitly configured embed_by_username" do
+          embed_user = Fabricate(:user, username: "embedder")
+          SiteSetting.embed_by_username = embed_user.username
+          stub_request(:get, embed_url).to_return(
+            body:
+              "<html><head><title>Embedded article</title></head><body><p>Article content</p></body></html>",
+          )
+
+          get "/embed/comments",
+              params: {
+                embed_url: embed_url,
+              },
+              headers: {
+                "REFERER" => embed_url,
+              }
+
+          imported_post = TopicEmbed.find_by(embed_url: embed_url)&.post
+          expect(imported_post).to be_present
+          expect(imported_post.user).to eq(embed_user)
+        end
+
         it "tells the topic retriever to work when no previous embed is found" do
           TopicRetriever.any_instance.expects(:retrieve)
 

@@ -198,6 +198,7 @@ class User < ActiveRecord::Base
   after_update :change_display_name, if: :saved_change_to_name?
 
   after_destroy :clear_acls
+  after_destroy :clear_username_site_settings
 
   def clear_acls
     Jobs.enqueue(:cleanup_acls_for_deleted, user_id: id)
@@ -208,6 +209,8 @@ class User < ActiveRecord::Base
   after_save :refresh_avatar
   after_save :badge_grant
   after_save :index_search
+  after_save :rename_in_username_site_settings,
+             if: -> { saved_change_to_username? && !previously_new_record? }
   after_save :check_site_contact_username
 
   after_save do
@@ -2470,6 +2473,29 @@ class User < ActiveRecord::Base
     primary_email.skip_validate_email = !should_validate_email_address? if primary_email
 
     true
+  end
+
+  # Shadowed settings are skipped because their values come from the global config and can't be changed.
+  def self.username_site_setting_names(username)
+    normalized_username = normalize_username(username)
+
+    SiteSetting.current.filter_map do |name, value|
+      next if SiteSetting.type_supervisor.get_type(name) != :username
+      next if SiteSetting.shadowed_settings.include?(name)
+      name if normalize_username(value) == normalized_username
+    end
+  end
+
+  # Username settings store a name, so a freed name must not stay there for a new account to claim.
+  def rename_in_username_site_settings
+    User
+      .username_site_setting_names(username_before_last_save)
+      .each { |name| SiteSetting.set_and_log(name, username) }
+  end
+
+  # Blank behaves like a missing user, whereas some defaults (e.g. "system") would grant more.
+  def clear_username_site_settings
+    User.username_site_setting_names(username).each { |name| SiteSetting.set_and_log(name, "") }
   end
 
   def check_site_contact_username
