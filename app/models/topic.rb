@@ -1898,6 +1898,12 @@ class Topic < ActiveRecord::Base
     @secure_group_ids ||= (category.secure_group_ids if category && category.read_restricted?)
   end
 
+  # A deleted category leaves `category_id` pointing at a missing row. Such a topic is
+  # visible only to admins, so its category must not be read as "uncategorized".
+  def category_missing?
+    category_id.present? && category.nil?
+  end
+
   def has_topic_embed?
     TopicEmbed.where(topic_id: id).exists?
   end
