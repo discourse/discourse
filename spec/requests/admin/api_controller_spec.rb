@@ -486,6 +486,7 @@ RSpec.describe Admin::ApiController do
           "users",
           "email",
           "posts",
+          "private_messages",
           "revisions",
           "tags",
           "tag_groups",

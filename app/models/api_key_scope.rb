@@ -87,6 +87,18 @@ class ApiKeyScope < ActiveRecord::Base
             actions: %w[posts#latest],
           },
         },
+        private_messages: {
+          list: {
+            actions: %w[
+              list#private_messages
+              list#private_messages_sent
+              list#private_messages_unread
+              list#private_messages_new
+              list#private_messages_archive
+            ],
+            path_params: %i[username],
+          },
+        },
         revisions: {
           read: {
             actions: %w[posts#latest_revision posts#revisions],
