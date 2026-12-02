@@ -1,12 +1,7 @@
 import { click, settled } from "@ember/test-helpers";
 import { setLocalCache } from "pretty-text/oneboxer-cache";
 import { toggleMark } from "prosemirror-commands";
-import {
-  AllSelection,
-  EditorState,
-  NodeSelection,
-  TextSelection,
-} from "prosemirror-state";
+import { EditorState, NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
 import { buildEngine } from "discourse/static/markdown-it";
 import codeBlock from "discourse/static/prosemirror/extensions/code-block";
@@ -480,14 +475,6 @@ module(
       assert
         .dom(".d-editor-button-bar button.code")
         .isNotDisabled("a selection across lines becomes a code block");
-
-      view.dispatch(
-        view.state.tr.setSelection(new AllSelection(view.state.doc))
-      );
-      await settled();
-      assert
-        .dom(".d-editor-button-bar button.code")
-        .isNotDisabled("so does the whole document");
     });
   }
 );

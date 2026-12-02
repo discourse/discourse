@@ -1172,7 +1172,7 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
 
     // a selection across lines becomes a code block, which keeps the url
     const { $from, $to, from, to } = this.view.state.selection;
-    if (!$from.sameParent($to) || !$from.parent.inlineContent) {
+    if (!$from.sameParent($to)) {
       return false;
     }
 
