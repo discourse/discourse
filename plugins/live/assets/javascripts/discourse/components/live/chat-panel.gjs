@@ -18,6 +18,9 @@ import ChatChannel from "discourse/plugins/chat/api/chat-channel" with {
 import ChatNavbar from "discourse/plugins/chat/api/chat-navbar" with {
   discourseImport: "optional",
 };
+import ChatPendingThreadComposer from "discourse/plugins/chat/api/chat-pending-thread-composer" with {
+  discourseImport: "optional",
+};
 // Chat's own loading skeleton doubles as the panel's loading state, so the hand-off to the
 // thread's identical skeleton reads as one continuous load instead of a spinner flashing into
 // a skeleton.
@@ -25,9 +28,6 @@ import ChatSkeleton from "discourse/plugins/chat/api/chat-skeleton" with {
   discourseImport: "optional",
 };
 import ChatThread from "discourse/plugins/chat/api/chat-thread" with {
-  discourseImport: "optional",
-};
-import ChatPendingThreadComposer from "discourse/plugins/chat/discourse/components/chat/composer/pending-thread" with {
   discourseImport: "optional",
 };
 import LiveChatPanelStateSync from "../../lib/live/chat-panel-state-sync.js";
