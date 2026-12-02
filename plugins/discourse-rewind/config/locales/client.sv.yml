@@ -27,3 +27,4 @@ sv:
           label_invitations_sent: "Inbjudningar skickade:"
         writing_analysis:
           menu_other: Övrigt
+          help_text: Tryck F1 för hjälp

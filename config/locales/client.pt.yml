@@ -1819,7 +1819,6 @@ pt:
         never_used: "Nunca usado"
         not_allowed_error: "O processo de registo da senha expirou, foi cancelado ou não é permitido."
         already_added_error: "Já registou esta senha. Não precisa de a registar novamente."
-        confirm_button: "ou utilize uma senha"
       change_about:
         title: "Modificar Sobre Mim"
         error: "Ocorreu um erro ao modificar este valor."

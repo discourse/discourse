@@ -9,8 +9,10 @@ sv:
     user_notes:
       title: "Användaranteckningar"
       attach: "Lägg till användaranteckning"
+      attach_note_description: "lägg till en anteckning om den här användaren som bara personalen kan se"
       remove: "Ta bort användaranteckning"
       show: "Användaranteckningar (%{count})"
       delete_confirm: "Är du säker på att du vill radera den användaranteckningen?"
       show_post: "Visa inlägg"
       show_flag: "Visa flaggan"
+      copy_reviewable_note: "Kopiera anteckningen till ”Användaranteckning” på profilen för %{username}?"

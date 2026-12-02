@@ -408,6 +408,8 @@ module DiscourseMcp
         )
       OUTPUT_SCHEMA =
         SchemaDefinition.object(
+          optional: ["plugin_data"],
+          plugin_data: SchemaDefinition::OBJECT,
           id: SchemaDefinition.integer,
           title: SchemaDefinition.string,
           slug: SchemaDefinition.string,
@@ -453,6 +455,8 @@ module DiscourseMcp
               has_more:,
             },
           )
+        plugin_data = ToolHelpers.topic_plugin_data([topic], request_context)
+        result[:plugin_data] = plugin_data[topic.id] if plugin_data[topic.id].present?
         ToolHelpers.text_and_structured(result)
       end
     end

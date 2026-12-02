@@ -1808,7 +1808,6 @@ vi:
         never_used: "Chưa từng sử dụng"
         not_allowed_error: "Quá trình đăng ký passkey đã hết thời gian, bị hủy hoặc không được phép thực hiện."
         already_added_error: "Bạn đã đăng ký passkeynày. Bạn không cần phải đăng ký lại."
-        confirm_button: "hoặc sử dụng passkey"
       change_about:
         title: "Thay đổi thông tin về tôi"
         error: "Có lỗi xảy ra khi thay đổi giá trị này."

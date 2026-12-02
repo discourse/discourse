@@ -596,7 +596,6 @@ uk:
             background_processing: "Фонова обробка"
         summarization:
           name: "Підсумки"
-          description: "Надає можливість відвідувачам підсумувати теми за допомогою кнопки підсумовування"
           topic_summaries: "Підсумки тем"
           gists: "Короткий опис списку тем"
           setting_groups:
@@ -639,12 +638,9 @@ uk:
           setting_groups:
             settings: "Основні налаштування"
             discord_configuration: "Конфігурація Discord"
-        inference:
-          name: "Виведені поняття"
+        concepts:
+          name: "Концепції"
           description: "Класифікує теми та публікації за сферами інтересів / мітками."
-          generate_concepts: "Виведення понять"
-          match_concepts: "Узгодження концепцій"
-          deduplicate_concepts: "Дедуплікація понять"
           setting_groups:
             settings: "Основні налаштування"
             seeding_and_backfill: "Посів та засипка"
@@ -1158,6 +1154,14 @@ uk:
             summary_forever: "Корисне навантаження зберігається %{detailed} днів, зведення зберігаються вічно"
             finite: "Корисне навантаження зберігалося %{detailed} днів, зведення %{summary} днів, потім видалено"
       ai_agent:
+        external:
+          replies: "Відповіді:"
+          bot: "Бот"
+          read: "Прочитані:"
+          reply: "Відповідь:"
+          access: "Доступ"
+          title_model: "Модель"
+          status: "Статус"
         automatic_image_tools: "Автоматично використовує всі ввімкнені інструменти створення зображень"
         no_image_tools: "Немає ввімкнених інструментів для створення зображень."
         new_bot_option:
@@ -1566,6 +1570,8 @@ uk:
           target_placeholder: "Виберіть поняття..."
           submit: "Об'єднати концепцію"
           success: "Об'єднано з \"%{target}\"."
+        promote_to_tag:
+          tag_name: "Назва теґу"
       decision_models:
         seeded_description: "Попередньо налаштована модель"
         manage: "Керування моделями прийняття рішень"
@@ -2257,9 +2263,8 @@ uk:
             total_count: "Всього"
       summarization:
         chat:
-          title: "Підсумкове повідомлення"
-          description: "Виберіть опцію нижче, щоб підсумувати розмову, надіслану протягом визначеного періоду."
-          summarize: "Підсумок"
+          title: "Підведіть підсумки за допомогою ШІ"
+          panel_title: "Підсумок"
           since:
             one: "Остання година"
             few: "Останні %{count} години"

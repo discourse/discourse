@@ -96,7 +96,6 @@ es:
     ai_embeddings_semantic_related_age_time_scale: "Escala de tiempo en días para el cálculo de la penalización por antigüedad. Los temas inactivos durante esta cantidad de días reciben ~50 % de penalización con penalización=1.0. Utiliza 365 para la escala anual y 90 para la escala trimestral."
     ai_embeddings_per_post_enabled: Generar incrustaciones para cada publicación
     ai_summarization_enabled: "Activa la función de resumen"
-    ai_summarization_agent: "Agente que se utilizará para la característica de resumen"
     ai_pm_summarization_allowed_groups: "Grupos autorizados a crear y ver resúmenes en MP."
     ai_summary_gists_enabled: "Genera automáticamente breves resúmenes de las últimas respuestas en los temas"
     ai_bot_enabled: "Activar el módulo Bot de IA."

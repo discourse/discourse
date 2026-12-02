@@ -1919,7 +1919,6 @@ sk:
         never_used: "Nikdy nepoužíté"
         not_allowed_error: "Proces registrácie prístupového kľúča buď vypršal, bol zrušený alebo nie je povolený."
         already_added_error: "Tento prístupový kľúč ste už zaregistrovali. Nemusíte ho registrovať znova."
-        confirm_button: "alebo použite prístupový kľúč"
       change_about:
         title: "Upraviť O mne"
         error: "Nastala chyba pri zmene tejto hodnoty."

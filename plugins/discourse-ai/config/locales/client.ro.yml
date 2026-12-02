@@ -237,6 +237,12 @@ ro:
           deleted_stage: "Șters"
           save: "Salvează"
       ai_agent:
+        external:
+          replies: "Răspunsuri:"
+          read: "Citit:"
+          reply: "Răspunde:"
+          access: "Acces"
+          status: "Stare"
         name: "Nume"
         edit: "Editează"
         export: "Exportă"
@@ -434,9 +440,7 @@ ro:
             total_count: "Total"
       summarization:
         chat:
-          title: "Rezumați mesajele"
-          description: "Selectați o opțiune de mai jos pentru a rezuma conversația trimisă în intervalul de timp dorit."
-          summarize: "Rezumat"
+          panel_title: "Rezumat"
       ai_search:
         related_replies:
           one: "%{count} răspuns"

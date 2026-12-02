@@ -2368,7 +2368,7 @@ RSpec.describe User do
       %w[system alice codinghorror 日本語].each do |name|
         idx = Digest::MD5.hexdigest(name)[0...15].to_i(16) % LetterAvatar::COLORS.length
         expected = LetterAvatar::COLORS[idx].map { |c| c.to_s(16).rjust(2, "0") }.join
-        expect(User.letter_avatar_color(name)).to eq(expected)
+        expect(User.letter_avatar_color(name)).to eq(expected).and be_frozen
       end
     end
   end
@@ -3852,6 +3852,57 @@ RSpec.describe User do
 
       BadgeGranter.revoke(UserBadge.find_by(user_id: user.id, badge_id: badge.id))
       expect(user.next_best_title).to eq(nil)
+    end
+  end
+
+  describe ".username_site_setting_names" do
+    fab!(:helpdesk) { Fabricate(:user, username: "Helpdesk") }
+
+    it "returns the username settings that hold the username, ignoring case" do
+      SiteSetting.site_contact_username = helpdesk.username
+      SiteSetting.embed_by_username = helpdesk.username
+      SiteSetting.title = helpdesk.username
+
+      expect(User.username_site_setting_names("helpdesk")).to contain_exactly(
+        :site_contact_username,
+        :embed_by_username,
+      )
+    end
+
+    it "skips shadowed settings" do
+      SiteSetting.site_contact_username = helpdesk.username
+      SiteSetting.shadowed_settings << :site_contact_username
+
+      expect(User.username_site_setting_names(helpdesk.username)).to be_empty
+    ensure
+      SiteSetting.shadowed_settings.delete(:site_contact_username)
+    end
+  end
+
+  describe "username site settings" do
+    fab!(:contact_user, :moderator)
+
+    before do
+      SiteSetting.site_contact_username = contact_user.username
+      SiteSetting.embed_by_username = contact_user.username
+    end
+
+    it "follows a rename so a new account cannot claim the old username's settings" do
+      old_username = contact_user.username
+
+      UsernameChanger.change(contact_user, "support_team")
+      Fabricate(:user, username: old_username)
+
+      expect([SiteSetting.site_contact_username, SiteSetting.embed_by_username]).to eq(
+        %w[support_team support_team],
+      )
+      expect(Discourse.site_contact_user).to eq(contact_user)
+    end
+
+    it "clears the settings when the user is deleted" do
+      UserDestroyer.new(Discourse.system_user).destroy(contact_user)
+
+      expect([SiteSetting.site_contact_username, SiteSetting.embed_by_username]).to eq(["", ""])
     end
   end
 

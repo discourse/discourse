@@ -2010,7 +2010,6 @@ zh_TW:
         never_used: "從未使用"
         not_allowed_error: "密鑰註冊過程超時、被取消或不被允許。"
         already_added_error: "您已註冊此密鑰，無需再次註冊。"
-        confirm_button: "或使用密鑰"
       change_about:
         title: "修改關於我"
         error: "修改設定值時發生錯誤"
@@ -2732,7 +2731,6 @@ zh_TW:
       use_password_instead: "改用密碼登入"
       email_me_code: "以電子郵件寄送一次性登入代碼給我"
       signup_title: "建立你的帳戶"
-      signup_instructions: "輸入你的電子郵件地址以加入此社群。我們會傳送一組代碼供你確認，之後即可開始使用！"
       user_fields_title: "即將完成"
       user_fields_instructions: "只需再提供幾項資料，即可完成帳戶建立。"
       signup_details_title: "選擇你的使用者名稱和頭像"

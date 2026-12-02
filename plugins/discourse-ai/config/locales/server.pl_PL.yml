@@ -154,7 +154,8 @@ pl_PL:
     ai_admin_dashboard_highlights_categories: "Kategorie używane, gdy zakres kategorii wyróżnień sztucznej inteligencji jest ustawiony na <strong>obejmują</strong> lub <strong>wykluczają</strong>."
     ai_summarization_enabled: "Włącz funkcję podsumowania"
     ai_summaries_for_crawlers: "Uwzględnij podsumowania tematów AI na publicznych stronach tematycznych HTML udostępnianych wyszukiwarkom i innym robotom indeksującym, a także w wersji Markdown tych stron. Wymaga wartości {{setting:ai_summarization_enabled}} i {{setting:ai_summary_backfill_maximum_topics_per_hour}} powyżej 0, aby podsumowania były aktualne."
-    ai_summarization_agent: "Agent do wykorzystania w funkcji podsumowania"
+    ai_summarization_agent: "Agent do wykorzystania w celu podsumowania tematu"
+    ai_chat_summarization_agent: "Agent do wykorzystania w celu podsumowania kanału czatu"
     ai_pm_summarization_allowed_groups: "Grupy mogą tworzyć i przeglądać podsumowania w wiadomościach prywatnych."
     ai_summary_gists_enabled: "Automatycznie generuj krótkie podsumowania najnowszych odpowiedzi w tematach"
     ai_summary_gists_agent: "Agent służący do generowania krótkich podsumowań tematów. Podczas ich generowania zawsze wykorzystywane jest wbudowane narzędzie „final-summary”; inne narzędzia oraz skonfigurowane w agencie formaty odpowiedzi strukturalnych są ignorowane."
@@ -636,6 +637,7 @@ pl_PL:
       default_pm_prefix: "[PW bota AI bez tytułu]"
       thinking: "Myślenie"
       tool_pending_approval: "Ta czynność wymaga zatwierdzenia:"
+      tool_status: "%{status}…"
       spawn_agent:
         description: "Deleguj samodzielny monit do jednego z dozwolonych agentów i zwróć jego odpowiedź"
         prompt_description: "Kompletny, samodzielny monit wysyłany do wybranego agenta i wyświetlany w bloku myślowym"
@@ -779,6 +781,8 @@ pl_PL:
         details_shortened: "Szczegóły zostały skrócone, aby pasowały do czatu."
       agents:
         forced_default_llm_required: "Wybierz domyślny model języka, zanim zaczniesz wymagać od agenta, aby zawsze go używał."
+        interactive_bot_required: "Wybierz aktywnego interaktywnego bota"
+        bot_already_connected: "Ten bot jest już połączony z agentem"
         bot_user_unsupported: "Ten agent jest używany wewnętrznie przez funkcję i nie może mieć użytkownika bota"
         cannot_delete_system_agent: "Nie można usunąć agentów systemowych, zamiast tego należy je wyłączyć"
         cannot_edit_system_agent: "Można zmienić tylko nazwy agentów systemowych, nie można edytować narzędzi ani komunikatów systemowych, zamiast tego należy je wyłączyć i utworzyć kopię"
@@ -836,6 +840,9 @@ pl_PL:
         summarizer:
           name: "Podsumowanie"
           description: "Domyślny agent używany do zasilania podsumowań AI"
+        chat_summarizer:
+          name: "Podsumowanie czatu"
+          description: "Domyślny agent używany do zasilania podsumowań AI dla kanałów czatu"
         short_summarizer:
           name: "Podsumowanie (forma krótka)"
           description: "Domyślny agent używana do zasilania krótkich podsumowań elementów list tematycznych przez AI"
@@ -1554,6 +1561,8 @@ pl_PL:
       installed: "Zainstalowano bez ustawiania go jako motywu domyślnego. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić."
       install_failed: "Nie udało się zainstalować motywu. Spróbuj ponownie później lub zainstaluj go w sekcji Administracja > Wygląd > Motywy."
       not_popular: "To nie jest gotowy motyw, który mogę zainstalować."
+      theme_not_found: "Ta witryna nie ma tego motywu."
+      theme_not_selectable: "Motywu tego nie można ustawić jako domyślnego motywu witryny."
       saved_existing_theme: "Zapisano bez zmiany strony. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić."
       already_default: "%{name} jest już domyślnym motywem."
       theme_already_default: "Ten motyw jest już motywem domyślnym."
@@ -1685,6 +1694,7 @@ pl_PL:
         other: "Najpierw skonfiguruj ustawienia: %{settings}"
       chat:
         no_targets: "W wybranym okresie nie było żadnych wiadomości."
+        error: "Wystąpił błąd podczas generowania podsumowania. Spróbuj ponownie."
     sentiment:
       reports:
         overall_sentiment: "Ogólny nastrój (pozytywny - negatywny)"
@@ -1787,10 +1797,20 @@ pl_PL:
         disabled: "Funkcja tłumaczenia AI nie jest w pełni skonfigurowana."
         all_posts_translated: "Wszystkie wpisy tego tematu są już przetłumaczone."
     concepts:
+      filter:
+        description: "Filtruj tematy według wywnioskowanej koncepcji"
+        concepts_any: "Uwzględnij tematy pasujące do którejkolwiek z tych koncepcji"
+        concepts_all: "Uwzględnij tematy odpowiadające wszystkim tym koncepcjom"
+        exclude_concept: "Wyklucz tematy z tą koncepcją"
       errors:
         invalid_status: "Status koncepcji musi być „aktywny”, „kandydat” albo „wycofany”."
         invalid_parent: "Koncepcja nadrzędna musi istnieć i nie może zostać wycofana."
         invalid_merge: "Wybierz poprawną, nieusuniętą koncepcję docelową, z którą chcesz połączyć obecną."
+        invalid_promote_to_tag: "Tylko niewycofane koncepcje mogą zostać awansowane do tagu."
+        tagging_disabled: "Przed awansowaniem koncepcji do tagu należy włączyć tagowanie."
+        invalid_tag_name: "Wpisz poprawną nazwę tagu."
+        tag_name_too_long: "Nazwa tagu nie może być dłuższa niż %{max} znaków."
+        tag_already_exists: "Tag „%{name}” już istnieje."
         curation_unavailable: "Przed rozpoczęciem selekcji włącz wywnioskowane pojęcia i osadzenia AI."
         seed_unavailable: "Włącz wnioskowane koncepcje i osadzenia AI przed zaszczepianiem koncepcji."
         seed_in_progress: "Zasiewanie koncepcji już trwa."

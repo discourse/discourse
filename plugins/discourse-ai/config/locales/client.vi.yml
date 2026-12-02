@@ -320,6 +320,13 @@ vi:
           deleted_stage: "Đã xóa"
           save: "Lưu lại"
       ai_agent:
+        external:
+          replies: "Lượt trả lời:"
+          read: "Đọc:"
+          reply: "Trả lời:"
+          access: "Truy cập"
+          title_model: "Mô hình"
+          status: "Trạng thái"
         name: "Tên"
         edit: "Sửa"
         export: "Xuất"
@@ -403,6 +410,8 @@ vi:
           primary: "Chính"
           relevance: "Độ phù hợp"
         primary_badge: "Chính"
+        promote_to_tag:
+          tag_name: "Tên thẻ"
       decision_models:
         no_preset: "Không"
         display_name: "Tên"
@@ -550,7 +559,7 @@ vi:
             total_count: "Tổng số"
       summarization:
         chat:
-          summarize: "Tóm tắt"
+          panel_title: "Tóm tắt"
         topic:
           title: "Tóm tắt chủ đề"
           regenerate_gists_started: "Đang tạo lại tóm tắt cho bài viết…"

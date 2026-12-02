@@ -1967,7 +1967,6 @@ hu:
         never_used: "Sosem volt használva"
         not_allowed_error: "A jelkulcs regisztrációs folyamata lejárt, megszakadt vagy nem engedélyezett."
         already_added_error: "Már regisztrálta ezt a jelkulcsot. Nem kell újból regisztrálnia."
-        confirm_button: "vagy jelkulcs használata"
       change_about:
         title: "Névjegy módosítása"
         error: "Hiba történt az érték módosításakor."

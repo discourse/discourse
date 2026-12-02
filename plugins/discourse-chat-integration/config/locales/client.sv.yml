@@ -14,8 +14,40 @@ sv:
     chat_integration:
       menu_title: "Chattintegreringar"
       settings: "Inställningar"
+      nav:
+        providers: "Leverantörer"
+        providers_description: "Konfigurera integreringar med chattleverantörer"
+      add_provider: "Lägg till leverantör"
+      view_provider_settings: "Visa leverantörsinställningar"
       more_providers: "Mer"
+      confirm_setup_provider: "Vill du aktivera leverantören %{provider}? Den kan inaktiveras senare på fliken Inställningar."
+      setup_provider_modal:
+        title: "Konfigurera leverantören %{provider}"
+        setup_instructions: "Ange följande uppgifter för att konfigurera leverantören %{provider}. %{additionalInstructions}"
+        confirm_setup: "Bekräfta konfiguration"
+        success: "Leverantören %{provider} har konfigurerats"
+        slack:
+          instructions: "Du måste ange en åtkomsttoken eller URL:en till en utgående webbkrok."
+          at_least_one_required: "Ange en åtkomsttoken eller URL:en till en utgående webbkrok."
+          access_token:
+            title: "Åtkomsttoken"
+            description: "Slacks OAuth-åtkomsttoken för roboten"
+          outbound_webhook_url:
+            title: "URL till utgående webbkrok"
+            description: "URL:en till Slacks utgående webbkrok"
+        telegram:
+          instructions: "Åtkomsttokenen valideras när du sparar."
+          access_token:
+            title: "Åtkomsttoken"
+            description: "Telegram-robotens åtkomsttoken från BotFather"
+      empty_state:
+        title: "Anslut din chattplattform"
+        body: "Skicka aviseringar från Discourse till teamets chatt. Välj en leverantör för att komma i gång."
       channels_title: "Kanaler"
+      channels_description: "Konfigurera kanaler för leverantören %{provider}."
+      no_channels: "Inga kanaler har konfigurerats än."
+      channel_actions: "Kanalåtgärder"
+      add_first_channel: "Lägg till din första kanal för %{provider}"
       channels_with_errors: "Vissa kanaler för denna leverantör misslyckades förra gången meddelanden skickades. Klicka på felikonen/-erna för att få veta mer."
       channel_exception: "Ett okänt fel inträffade vid den senaste sändningen av ett meddelande till den här kanalen."
       group_mention_template: "Omnämnanden av: @%{name}"
@@ -23,6 +55,8 @@ sv:
       choose_group: "(Välj en grupp)"
       all_categories: "(Alla kategorier)"
       all_tags: "(Alla taggar)"
+      create_rule: "Skapa regel"
+      add_channel: "Lägg till kanal"
       delete_channel: "Ta bort"
       test_channel: "Testa"
       edit_channel: "Redigera"
@@ -30,11 +64,14 @@ sv:
       test_modal:
         title: "Skicka ett testmeddelande"
         topic: "Ämne"
+        send: "Skicka testmeddelande"
         close: "Stäng"
         error: "Ett okänt fel inträffade när meddelandet skickades. Mer information finns i webbplatsens loggar."
         success: "Meddelandet har skickats"
       type:
         normal: Normal
+        group_message: Gruppmeddelande
+        group_mention: Gruppomnämning
       filter:
         mute: 'Tysta'
         follow: 'Endast första inlägget'
@@ -55,6 +92,9 @@ sv:
           ok: "Giltig"
           fail: "Ogiltigt format"
       edit_rule_modal:
+        edit_title: Redigera regel
+        create_title: Skapa regel
+        save: Spara regel
         cancel: Avbryt
         provider: Leverantör
         type: Typ
@@ -75,8 +115,13 @@ sv:
           param:
             identifier:
               title: Kanal
+              help: "Till exempel #channel eller @username"
           errors:
+            at_least_one_required: "Ange en åtkomsttoken eller URL:en till en utgående webbkrok."
+            invalid_webhook_url: "URL:en till den utgående webbkroken måste vara en giltig länk av typen https://hooks.slack.com/services/...."
+            auth_error: "Den angivna autentiseringstoken är ogiltig"
             action_prohibited: "Hjälpredan har inte behörighet att publicera inlägg i den kanalen"
+            channel_not_found: "Den angivna kanalen finns inte på Slack"
         telegram:
           title: "Telegram"
           param:
@@ -87,8 +132,12 @@ sv:
               title: Chatt-ID
               help: Ett nummer som du har fått av hjälpredan eller en kanalidentifierare i formen @kanalnamn
           errors:
+            access_token_required: "En åtkomsttoken för roboten krävs."
+            webhook_setup_failed: "Det gick inte att registrera webbkroken hos Telegram. Kontrollera åtkomstnyckeln och försök igen."
             channel_not_found: "Den angivna kanalen finns inte på Telegram"
             forbidden: "Hjälpredan har inte behörighet att publicera inlägg till den här kanalen"
+            invalid_api_base_url: "Bas-URL:en för Telegram API är inte en giltig HTTPS-URL."
+            api_base_url_blocked: "Förfrågningar till bas-URL:en för Telegram API blockerades. Servrar i privata nätverk måste läggas till i inställningen för tillåtna interna värdar."
         discord:
           title: "Discord"
           param:
@@ -97,17 +146,21 @@ sv:
               help: "Ett namn för att beskriva kanalen. Det används inte för anslutningen till Discord."
             webhook_url:
               title: Webhook-URL
+              help: URL:en till webbkroken som skapats i Discord-serverns inställningar ska ha formatet https://discord.com/api/webhooks/<webhook-id>/<webhook-token>
         guilded:
           param:
             name:
               title: "Namn"
+              help: "Ett namn som beskriver kanalen. Det påverkar inte anslutningen till Guilded"
             webhook_url:
               title: Webhook-URL
+              help: URL:en till webbkroken som du skapar i Guildeds serverinställningar
         mattermost:
           title: "Mattermost"
           param:
             identifier:
               title: Kanal
+              help: "Till exempel #channel eller @username"
           errors:
             channel_not_found: "Den angivna kanalen finns inte på Mattermost"
         matrix:
@@ -118,6 +171,7 @@ sv:
               help: "Ett namn som beskriver kanalen. Det används inte för anslutningen till Matrix."
             room_id:
               title: "Rums-ID"
+              help: "Rummets privata identifierare. Den kan se ut ungefär så här: !abcdefghijkl"
           errors:
             unknown_token: "Åtkomstbevis är ogiltigt"
             unknown_room: "Rums-ID är ogiltigt"
@@ -137,6 +191,7 @@ sv:
           param:
             identifier:
               title: Kanal
+              help: "Till exempel #channel eller @username"
           errors:
             invalid_channel: "Den kanalen finns inte på Rocket Chat"
         gitter:
@@ -144,6 +199,7 @@ sv:
           param:
             name:
               title: "Namn"
+              help: "Namnet på ett Gitter-rum, till exempel gitterHQ/services"
             webhook_url:
               title: "Webhook-URL"
               help: "URL-adressen som tillhandahålls när du skapar en ny integrering i ett Gitter-rum."
@@ -174,6 +230,8 @@ sv:
             webhook_url:
               title: "Webhook-URL"
               help: "URL som tillhandahålls när du skapar en ny inkommande webhook"
+          errors:
+            invalid_webhook: "URL:en till webbkroken är ogiltig."
         webex:
           title: "Webex-team"
           param:
@@ -201,17 +259,28 @@ sv:
           fields:
             message:
               label: Meddelande
+              description: >-
+                Använd ${TOPIC} för ämnesnamnet, ${URL} för den använda URL:en, ${REMOVED_TAGS} för borttagna taggar, ${ADDED_TAGS} för tillagda taggar och ${ADDED_AND_REMOVED} för standardtext. Endast tillgängligt om utlösaren är Ämnets taggar ändrades.
             url:
               label: URL
             channel:
               label: Kanal
         send_chat_integration_message:
+          title: Skicka meddelande till chattintegrering
           fields:
             channel_name:
               label: Kanalnamn
+              description: "Du hittar kanalnamnet i inställningarna för chattintegrering"
             provider:
               label: Leverantör
     discourse_workflows:
+      node_unavailable:
+        requires_chat_integration: "Kräver att insticksmodulen för chattintegrering är aktiverad"
+      nodes:
+        "action:send_chat_integration_message": "Skicka chattintegreringsmeddelande"
+      node_descriptions:
+        "action:send_chat_integration_message": "Skicka en avisering till en kanal för chattintegrering (Slack, Discord, Telegram med flera)"
       send_chat_integration_message:
         channel_id: "Kanal"
+        configure: "Konfigurera"
         message: "Meddelande"

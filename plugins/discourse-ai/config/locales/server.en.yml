@@ -647,6 +647,7 @@ en:
       default_pm_prefix: "[Untitled AI bot PM]"
       thinking: "Thinking"
       tool_pending_approval: "This action requires approval:"
+      tool_status: "%{status}…"
       spawn_agent:
         description: "Delegate a self-contained prompt to one of the allowed agents and return its response"
         prompt_description: "The complete self-contained prompt sent to the selected agent and shown in the thinking block"
@@ -786,6 +787,8 @@ en:
         details_shortened: "These details were shortened to fit in chat."
       agents:
         forced_default_llm_required: "Select a default language model before requiring this agent to always use it."
+        interactive_bot_required: "Choose an active interactive bot"
+        bot_already_connected: "This bot is already connected to an agent"
         bot_user_unsupported: "This agent is used internally by a feature and cannot have a bot user"
         cannot_delete_system_agent: "System agents cannot be deleted, please disable it instead"
         cannot_edit_system_agent: "System agents can only be renamed, you may not edit tools or system prompt, instead disable and make a copy"
@@ -1326,6 +1329,7 @@ en:
         errors:
           not_found: "Post not found."
           not_allowed: "You are not allowed to edit this post."
+          title_not_allowed: "You are not allowed to change this topic's title."
           nothing_to_edit: "Either raw or title must be provided."
           no_reason: "An edit reason is required."
           revision_failed: "Failed to revise the post."
@@ -1565,6 +1569,8 @@ en:
       installed: "Installed without making it the default theme. Share the preview link, then ask whether to make it live."
       install_failed: "The theme couldn't be installed. Try again later, or install it from Admin > Appearance > Themes."
       not_popular: "That isn't one of the ready-made themes I can install."
+      theme_not_found: "This site doesn't have that theme."
+      theme_not_selectable: "That theme can't be made the site's default theme here."
       saved_existing_theme: "Saved without changing the site. Share the preview link, then ask whether to make it live."
       already_default: "%{name} is already the default theme."
       theme_already_default: "That theme is already the default theme."
@@ -1807,10 +1813,20 @@ en:
         all_posts_translated: "All posts in this topic are already translated."
 
     concepts:
+      filter:
+        description: "Filter topics by inferred concept"
+        concepts_any: "Include topics matching any of these concepts"
+        concepts_all: "Include topics matching all of these concepts"
+        exclude_concept: "Exclude topics with this concept"
       errors:
         invalid_status: "Concept status must be active, candidate, or retired."
         invalid_parent: "Parent concept must exist and cannot be retired."
         invalid_merge: "Select a valid non-retired target concept to merge into."
+        invalid_promote_to_tag: "Only non-retired concepts can be promoted to a tag."
+        tagging_disabled: "Tagging must be enabled before promoting a concept to a tag."
+        invalid_tag_name: "Enter a valid tag name."
+        tag_name_too_long: "Tag name cannot be longer than %{max} characters."
+        tag_already_exists: "Tag \"%{name}\" already exists."
         curation_unavailable: "Enable inferred concepts and AI embeddings before running curation."
         seed_unavailable: "Enable inferred concepts and AI embeddings before seeding concepts."
         seed_in_progress: "Concept seeding is already in progress."

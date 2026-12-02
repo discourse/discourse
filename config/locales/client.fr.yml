@@ -2064,7 +2064,6 @@ fr:
         never_used: "Jamais utilisée"
         not_allowed_error: "Le processus d'enregistrement de la clé d'accès a expiré, a été annulé ou n'est pas autorisé."
         already_added_error: "Vous avez déjà enregistré cette clé d'accès. Vous n'avez pas besoin de le faire à nouveau."
-        confirm_button: "ou utilisez une clé d'accès"
       change_about:
         title: "Modifier la rubrique « À propos de moi »"
         error: "Une erreur s'est produite lors de la modification de cette valeur."
@@ -2823,7 +2822,6 @@ fr:
       use_password_instead: "Connectez-vous avec votre mot de passe à la place"
       email_me_code: "Envoyez-moi un code de connexion à usage unique par e-mail"
       signup_title: "Créer votre compte"
-      signup_instructions: "Saisissez votre adresse e-mail pour rejoindre cette communauté. Nous vous enverrons un code de confirmation et vous pourrez ensuite commencer !"
       user_fields_title: "Presque terminé"
       user_fields_instructions: "Encore quelques détails pour finaliser la création de votre compte."
       account_ready_continue: "Continuer"

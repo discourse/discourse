@@ -367,7 +367,6 @@ fr:
             emotion: "Émotion"
         summarization:
           name: "Résumés"
-          description: "Met à disposition un bouton de résumé qui permet aux visiteurs de résumer les sujets"
           topic_summaries: "Résumés des sujets"
           gists: "Courts résumés de la liste des sujets"
           setting_groups:
@@ -401,12 +400,8 @@ fr:
           setting_groups:
             settings: "Paramètres de base"
             discord_configuration: "Configuration de Discord"
-        inference:
-          name: "Concepts inférés"
+        concepts:
           description: "Classifie les sujets et les publications en domaines d'intérêt ou en étiquettes."
-          generate_concepts: "Inférence de concepts"
-          match_concepts: "Correspondance de concepts"
-          deduplicate_concepts: "Déduplication des concepts"
           setting_groups:
             settings: "Paramètres de base"
             topic_criteria: "Critères relatifs aux sujets"
@@ -732,6 +727,14 @@ fr:
           deleted_stage: "Supprimés"
           save: "Enregistrer"
       ai_agent:
+        external:
+          replies: "Réponses:"
+          bot: "Robot"
+          read: "Lus:"
+          reply: "Réponse:"
+          access: "Accès"
+          title_model: "Modèle"
+          status: "Statut"
         ai_tools: "Outils"
         native_tools_help: "Les outils natifs du fournisseur, tels que la recherche Web ou la récupération de pages, apparaissent lorsque l'option « Toujours utiliser le modèle de langage par défaut » est activée et que le modèle de langage par défaut sélectionné les prend en charge."
         mcp_servers: "Serveurs MCP"
@@ -1007,6 +1010,8 @@ fr:
           primary: "Principal"
           relevance: "Pertinence"
         primary_badge: "Principal"
+        promote_to_tag:
+          tag_name: "Nom de l'étiquette"
       decision_models:
         no_preset: "Jamais"
         display_name: "Nom"
@@ -1518,9 +1523,8 @@ fr:
             total_count: "Total"
       summarization:
         chat:
-          title: "Résumer les messages"
-          description: "Sélectionnez une option ci-dessous pour résumer la conversation envoyée pendant la période souhaitée."
-          summarize: "Résumer"
+          title: "Résumer avec l'IA"
+          panel_title: "Résumé"
           since:
             one: "Dernière heure"
             other: "%{count} dernières heures"

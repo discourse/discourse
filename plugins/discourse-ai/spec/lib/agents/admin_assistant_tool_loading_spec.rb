@@ -280,7 +280,8 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
         "palette_authoring needs an upgrade.",
         "Fonts: available",
         "font sizes, spacing or hiding elements: not available: style_authoring needs an upgrade.",
-        "Core themes: can switch the site to #{Theme.horizon_theme.name}",
+        "Themes this site has, which install_popular_theme can switch to with theme_id:",
+        "  - #{Theme.horizon_theme.name} (theme_id #{Theme.horizon_theme.id}).",
         "Ready-made themes: installing them isn't available: theme_authoring needs an upgrade.",
         "own AI app: not available: mcp_theme_access needs an upgrade.",
       )
@@ -298,10 +299,63 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       expect(options).to include(
         "new light and dark palettes",
         "font sizes, spacing or hiding elements: available.",
-        "Ready-made themes: can install",
+        "Ready-made themes install_popular_theme can install with theme:",
       )
       expect(options).not_to include("needs an upgrade")
       expect(options.scan("Appearance options for this administrator").size).to eq(1)
+    end
+
+    it "offers themes first, with the ones the site has and the ready-made ones it can install" do
+      restricted.clear
+      fab_theme =
+        Fabricate(
+          :theme,
+          name: "Mint Theme",
+          remote_theme:
+            RemoteTheme.create!(remote_url: "https://github.com/discourse/discourse-mint-theme"),
+        )
+      Fabricate(:theme, name: "Hidden component", component: true)
+      draft = Fabricate(:theme, name: "Brand (draft)")
+      AppearanceChange.create!(kind: :theme, name: "Brand", theme: draft, user: admin)
+      replaced = Fabricate(:theme, name: "Logo (previous)")
+      AppearanceChange.create!(
+        kind: :theme,
+        name: "Logo",
+        theme: Fabricate(:theme, name: "Logo"),
+        replaces_theme: replaced,
+        activated_at: Time.zone.now,
+        user: admin,
+      )
+      load_groups(["appearance"])
+
+      options = appearance_options(assistant.craft_prompt(context))
+
+      expect(options).to include(
+        "Current theme: #{Theme.find_default.name}.",
+        "  - Mint Theme (theme_id #{fab_theme.id}). #{I18n.t("popular_themes.mint.description")} Preview: #{Discourse.base_url}/?preview_theme_id=#{fab_theme.id}",
+        "  - Graceful (theme graceful). #{I18n.t("popular_themes.graceful.description")} Preview: https://discourse.theme-creator.io/theme/Discourse/graceful-theme",
+        "offer the themes listed above first, before colors, fonts or styles",
+      )
+      expect(options).to include("  - Logo (theme_id")
+      expect(options).not_to include(
+        "(theme mint)",
+        "Hidden component",
+        "Brand (draft)",
+        "Logo (previous)",
+      )
+    end
+
+    it "lists only the themes the administrator can make the default" do
+      Fabricate(:theme, name: "Locked theme")
+      allow_any_instance_of(Guardian).to receive(:can_edit_theme?) do |_guardian, theme|
+        theme.id.negative?
+      end
+      load_groups(["appearance"])
+
+      options = appearance_options(assistant.craft_prompt(context))
+
+      expect(options).to include("(theme_id #{Theme.horizon_theme.id})")
+      expect(options).not_to include("Locked theme", "(theme graceful)")
     end
 
     it "says when no appearance changes are available" do

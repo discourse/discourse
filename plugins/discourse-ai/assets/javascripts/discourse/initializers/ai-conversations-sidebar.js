@@ -6,14 +6,24 @@ import { AI_CONVERSATIONS_PANEL } from "../services/ai-conversations-sidebar-man
 
 const NEW_CONVERSATION_ROUTE = "discourse-ai-bot-conversations";
 
-// Matches the rule the sidebar uses to treat a topic as an AI conversation
-function isOwnBotConversation(routeInfo, currentUser) {
-  const topic = findRoute(routeInfo, "topic")?.attributes;
+// Mirrors the server's AI conversation list: bot-started conversations belong
+// to every human invited directly.
+function isAiConversationFor(topic, currentUser) {
+  if (
+    !currentUser ||
+    topic?.archetype !== "private_message" ||
+    !topic.is_bot_pm
+  ) {
+    return false;
+  }
+
+  if (topic.user_id === currentUser.id) {
+    return true;
+  }
 
   return (
-    topic?.archetype === "private_message" &&
-    topic.user_id === currentUser?.id &&
-    !!topic.is_bot_pm
+    topic.user_id <= 0 &&
+    !!topic.details?.allowed_users?.some((user) => user.id === currentUser.id)
   );
 }
 
@@ -70,7 +80,10 @@ export default {
                 primary: true,
                 ownsRoute: (routeInfo) =>
                   routeInfo.name === "discourse-ai-bot-conversations" ||
-                  isOwnBotConversation(routeInfo, currentUser),
+                  isAiConversationFor(
+                    findRoute(routeInfo, "topic")?.attributes,
+                    currentUser
+                  ),
                 isNestedRoute: (routeInfo) => routeWithin(routeInfo, "topic"),
                 createActions: [
                   {
@@ -97,14 +110,7 @@ export default {
         }
 
         const topic = api.container.lookup("controller:topic").model;
-        // if the topic is not a private message, not created by the current user,
-        // or doesn't have a bot response, we don't need to override sidebar
-        if (
-          currentUser &&
-          topic?.archetype === "private_message" &&
-          topic.user_id === currentUser.id &&
-          topic.is_bot_pm
-        ) {
+        if (isAiConversationFor(topic, currentUser)) {
           return aiConversationsSidebarManager.forceCustomSidebar();
         }
 

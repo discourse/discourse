@@ -5,3 +5,9 @@
 # https://translate.discourse.org/
 
 sv:
+  js:
+    login:
+      apple:
+        title: "Logga in med Apple"
+        sr_title: "Logga in med Apple"
+        message: "Loggar in med Apple"
