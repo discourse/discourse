@@ -254,6 +254,9 @@ export default class ChatComposer extends Component {
   setupEditor(textManipulation) {
     const { element } = textManipulation;
 
+    // an attribute, as composers of one context can overlap in a transition
+    element.id = this.composerId;
+
     if (element.tagName === "TEXTAREA") {
       element.rows = 1;
       element.setAttribute("autocapitalize", "sentences");
@@ -262,7 +265,9 @@ export default class ChatComposer extends Component {
 
     element.addEventListener("paste", textManipulation.paste);
     this.composer.registerEditor(textManipulation);
-    this.#refreshTextareaHeight();
+    // reading the registered editor here would re-run this setup whenever
+    // another composer registers its own
+    this.#refreshTextareaHeight(element);
 
     this.#applyAutocompletes((options) =>
       textManipulation.autocomplete({
@@ -772,8 +777,7 @@ export default class ChatComposer extends Component {
     return event.isComposing || isAutocompleteOpen();
   }
 
-  #refreshTextareaHeight() {
-    const textarea = this.editor?.element;
+  #refreshTextareaHeight(textarea = this.editor?.element) {
     if (textarea?.tagName !== "TEXTAREA") {
       return;
     }
@@ -885,7 +889,6 @@ export default class ChatComposer extends Component {
                     @focusOut={{this.onTextareaFocusOut}}
                     @globalMentions={{this.globalMentions}}
                     @hashtagContext="chat-composer"
-                    @id={{this.composerId}}
                     @keymap={{this.keymap}}
                     @lineBreakOnEnter={{true}}
                     @markdownOptions={{this.markdownOptions}}
