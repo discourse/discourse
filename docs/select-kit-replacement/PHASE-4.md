@@ -225,11 +225,10 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     classes, and two themes import `PeriodChooser` directly (the official user card directory and
     one customer theme), which keep the old control until they switch.
   - ☑ Notifications filter (`templates/user/notifications-index.gjs`): a plain static `DSelect` at
-    its only call site, with no recipe. It holds All, Read or Unread and can't be emptied. The
-    field is named "Filter by", and its boxed trigger shows that caption before the value; the
-    caption is hidden from screen readers, so they hear the name once. The caption is now
-    sentence case ("Filter By" before), in `--token-color-text-subtle`. The old menu of
-    `menuitemradio` rows is a listbox that checks the held value. The `.notifications-filter`
+    its only call site, with no recipe. It holds All, Read or Unread and can't be emptied. Its
+    boxed trigger shows the `caption` text "Filter by" before the value, and that caption names
+    the field, so screen readers hear it once. The caption is now sentence case ("Filter By"
+    before), in `--token-color-text-subtle`. The old menu of `menuitemradio` rows is a listbox that checks the held value. The `.notifications-filter`
     root and its `-header`, `.filter-text` and `.header-text` classes are gone; the wrapper
     `.user-notifications-filter` stays. Outside repositories (`rg -uu`, checked 2026-12-01):
     three style the old control's classes (two themes and one customer plugin), three style

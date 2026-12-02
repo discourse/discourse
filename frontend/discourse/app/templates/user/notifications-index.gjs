@@ -1,4 +1,4 @@
-import { array, hash } from "@ember/helper";
+import { hash } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import MenuItem from "discourse/components/user-menu/menu-item";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -34,30 +34,14 @@ export default <template>
           @clearMode="never"
           @identifier="notifications-filter"
           @onChange={{@controller.updateFilter}}
-          @options={{array
-            (hash id="all" name=(i18n "user.user_notifications.filters.all"))
-            (hash id="read" name=(i18n "user.user_notifications.filters.read"))
-            (hash
-              id="unread" name=(i18n "user.user_notifications.filters.unread")
-            )
-          }}
+          @options={{@controller.filterOptions}}
           @selectedIcon="check"
           @texts={{hash
-            ariaLabel=(i18n "user.user_notifications.filters.filter_by")
+            caption=(i18n "user.user_notifications.filters.filter_by")
           }}
           @value={{@controller.filter}}
           @variant="static"
-        >
-          <:selection as |option|>
-            {{! The field's name is this caption, so screen readers skip it here. }}
-            <span aria-hidden="true" class="user-notifications-filter__caption">
-              {{~i18n "user.user_notifications.filters.filter_by"~}}
-            </span>
-            <span class="user-notifications-filter__value">
-              {{~option.label~}}
-            </span>
-          </:selection>
-        </DSelect>
+        />
       {{else}}
         <NotificationsFilter
           @onChange={{@controller.updateFilter}}

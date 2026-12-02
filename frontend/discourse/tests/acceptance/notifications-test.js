@@ -125,15 +125,6 @@ acceptance("User Notifications", function (needs) {
   });
 });
 
-/** Text as assistive technology gets it, without the parts hidden from it. */
-function spokenText(element) {
-  const copy = element.cloneNode(true);
-  copy
-    .querySelectorAll("[aria-hidden='true']")
-    .forEach((node) => node.remove());
-  return copy.textContent.replace(/\s+/g, " ").trim();
-}
-
 acceptance(
   "User Notifications | filter with new select controls",
   function (needs) {
@@ -152,24 +143,28 @@ acceptance(
       });
     });
 
-    test("names the filter and shows the held value after its caption", async function (assert) {
+    test("names the filter with its caption and shows the held value after it", async function (assert) {
+      const caption = i18n("user.user_notifications.filters.filter_by");
       await visit("/u/eviltrout/notifications");
 
+      const trigger = document.querySelector(FILTER);
       assert
-        .dom(FILTER)
+        .dom(trigger)
         .hasAttribute("role", "combobox")
-        .hasAria("label", i18n("user.user_notifications.filters.filter_by"));
+        .doesNotHaveAria("label", "the caption is the only name");
+      assert.dom(".d-select__caption", trigger).hasText(caption);
+      const [nameId] = trigger.getAttribute("aria-labelledby").split(" ");
+      assert.strictEqual(
+        document.getElementById(nameId)?.textContent.trim(),
+        caption,
+        "the caption names the field"
+      );
       assert.dSelect(FILTER).hasValue("all");
       assert
-        .dom(FILTER)
+        .dom(trigger)
         .includesText(
-          `${i18n("user.user_notifications.filters.filter_by")} ${i18n("user.user_notifications.filters.all")}`
+          `${caption} ${i18n("user.user_notifications.filters.all")}`
         );
-      assert.strictEqual(
-        spokenText(document.querySelector(FILTER)),
-        i18n("user.user_notifications.filters.all"),
-        "the caption isn't read twice"
-      );
     });
 
     test("lists all, read and unread, and checks the held one", async function (assert) {

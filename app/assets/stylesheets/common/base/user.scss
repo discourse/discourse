@@ -140,18 +140,15 @@
       max-width: 100%;
       justify-content: flex-start;
 
+      .d-select__caption {
+        color: var(--token-color-text-subtle);
+      }
+
       .d-select__value {
+        font-weight: bold;
         white-space: nowrap;
       }
     }
-  }
-
-  .user-notifications-filter__caption {
-    color: var(--token-color-text-subtle);
-  }
-
-  .user-notifications-filter__value {
-    font-weight: bold;
   }
 }
 
