@@ -7,6 +7,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   updateCurrentUser,
@@ -132,5 +133,32 @@ acceptance("post", function (needs) {
     await click(".btn-revoke-policy");
 
     assert.dom(".btn-accept-policy").exists();
+  });
+});
+
+acceptance("Policy email preferences | new select controls", function (needs) {
+  needs.user();
+  needs.settings({ policy_enabled: true, enable_new_select_controls: true });
+
+  let savedData;
+  needs.pretender((server, helper) => {
+    server.put("/u/eviltrout.json", (request) => {
+      savedData = helper.parsePostData(request.requestBody);
+      return helper.response({ user: {} });
+    });
+  });
+
+  test("names the policy email frequency with its caption and saves the pick", async function (assert) {
+    await visit("/u/eviltrout/preferences/emails");
+
+    assert
+      .dom("#user_policy_email_frequency")
+      .hasAttribute("role", "combobox")
+      .hasAria("labelledby", "user_policy_email_frequency_label");
+
+    await dSelect(".policy-setting .d-select").select("always");
+    await click(".save-changes");
+
+    assert.strictEqual(savedData.policy_email_frequency, "always");
   });
 });

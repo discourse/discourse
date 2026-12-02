@@ -1,5 +1,6 @@
 import { click, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   fakeTime,
@@ -167,6 +168,51 @@ acceptance(
       await visit("/u/charlie/preferences/notifications");
 
       assert.dom(".control-group.upcoming-changes").doesNotExist();
+    });
+  }
+);
+
+acceptance(
+  "User Preferences - Notifications | new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    let putRequestData;
+
+    needs.pretender((server, helper) => {
+      server.put("/u/eviltrout.json", (request) => {
+        putRequestData = helper.parsePostData(request.requestBody);
+        return helper.response({ user: {} });
+      });
+    });
+
+    needs.hooks.afterEach(() => {
+      putRequestData = null;
+    });
+
+    test("names the like frequency with its caption and saves the pick", async function (assert) {
+      const select =
+        "[data-setting-name='user-like-notification-frequency'] .d-select";
+      const combobox =
+        "[data-setting-name='user-like-notification-frequency'] [role='combobox']";
+
+      await visit("/u/eviltrout/preferences/notifications");
+
+      assert
+        .dom(combobox)
+        .hasAria("labelledby", "user-like-notification-frequency-label");
+      assert
+        .dom("#user-like-notification-frequency-label")
+        .hasText(i18n("user.like_notification_frequency.title"));
+
+      await dSelect(select).select(2);
+      await click(".save-changes");
+
+      assert
+        .dom(combobox)
+        .hasText(i18n("user.like_notification_frequency.first_time"));
+      assert.strictEqual(putRequestData.like_notification_frequency, "2");
     });
   }
 );

@@ -508,6 +508,25 @@ acceptance(
       );
     });
 
+    test("names the mode select with its caption", async function (assert) {
+      const site = Site.current();
+      Session.current().userDarkSchemeId = 1;
+      site.set("default_dark_color_scheme", { id: 1, name: "Dark" });
+      site.set("user_color_schemes", [
+        { id: 2, name: "Cool Breeze" },
+        { id: 3, name: "Dark Night", is_dark: true },
+      ]);
+
+      await visit("/u/eviltrout/preferences/interface");
+
+      assert
+        .dom(".interface-color-mode [role='combobox']")
+        .hasAria("labelledby", "user-interface-color-mode-label");
+      assert
+        .dom("#user-interface-color-mode-label")
+        .hasText(i18n("user.color_schemes.interface_mode"));
+    });
+
     test("marks the palettes in use while another is picked, until it's saved", async function (assert) {
       const site = Site.current();
       const session = Session.current();
@@ -554,6 +573,145 @@ acceptance(
       const dark = dSelect(DARK);
       await dark.open();
       assert.dSelect(DARK).hasOptions([-1, 3], "only dark palettes");
+    });
+  }
+);
+
+acceptance(
+  "User Preferences - Interface | new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    let putRequestData;
+
+    needs.pretender((server, helper) => {
+      server.put("/u/eviltrout.json", (request) => {
+        putRequestData = helper.parsePostData(request.requestBody);
+        return helper.response({ user: {} });
+      });
+    });
+
+    needs.hooks.afterEach(() => {
+      putRequestData = null;
+      removeCookie("text_size");
+    });
+
+    test("names each select with its caption", async function (assert) {
+      await visit("/u/eviltrout/preferences/interface");
+
+      for (const id of [
+        "text-size-selector",
+        "home-selector",
+        "user-title-count-mode",
+        "user-send-shortcut",
+        "bookmark-after-notification-mode",
+      ]) {
+        assert
+          .dom(`#${id}`)
+          .hasAttribute("role", "combobox")
+          .hasAria("labelledby", `${id}-label`);
+      }
+      assert
+        .dom("#text-size-selector-label")
+        .hasText(i18n("user.text_size.title"));
+    });
+
+    test("previews a picked text size at once", async function (assert) {
+      removeCookie("text_size");
+      await visit("/u/eviltrout/preferences/interface");
+      await dSelect(".text-size .d-select").select("larger");
+
+      assert.dom(document.documentElement).hasClass("text-size-larger");
+      assert.dom("#text-size-selector").hasText(i18n("user.text_size.larger"));
+    });
+
+    test("saves the picked choices", async function (assert) {
+      await visit("/u/eviltrout/preferences/interface");
+      await dSelect("[data-setting-name='user-page-title'] .d-select").select(
+        "contextual"
+      );
+      await dSelect(
+        "[data-setting-name='user-send-shortcut'] .d-select"
+      ).select("meta_enter");
+      await dSelect(
+        "[data-setting-name='user-bookmark-after-notification'] .d-select"
+      ).select(2);
+      await click(".save-changes");
+
+      assert.strictEqual(putRequestData.title_count_mode, "contextual");
+      assert.strictEqual(putRequestData.send_shortcut, "meta_enter");
+      assert.strictEqual(putRequestData.bookmark_auto_delete_preference, "2");
+    });
+
+    test("limits the interface languages, offers the site default and keeps the saved one", async function (assert) {
+      await visit("/");
+      const owner = getOwner(this);
+      Object.assign(owner.lookup("service:site-settings"), {
+        allowed_user_locales: "ja",
+        default_locale: "en",
+        content_localization_enabled: true,
+        available_locales: [
+          { name: "English", value: "en" },
+          { name: "French", value: "fr" },
+          { name: "German", value: "de" },
+          { name: "日本語", value: "ja" },
+        ],
+      });
+      await visit("/u/eviltrout/preferences/interface");
+      owner
+        .lookup("controller:preferences/interface")
+        .model.set("locale", "de");
+      await settled();
+
+      assert
+        .dom("#locale-selector")
+        .hasAria("labelledby", "locale-selector-label");
+      assert
+        .dom("#understood-languages-selector")
+        .hasAria("labelledby", "understood-languages-selector-label");
+      assert.dSelect(".pref-locale .d-select").hasValue("de");
+
+      await dSelect(".pref-locale .d-select").open();
+      assert
+        .dom(".d-select__option.--none")
+        .hasText(i18n("user.locale.default"));
+      assert
+        .dSelect(".pref-locale .d-select")
+        .hasOptions(
+          ["", "en", "de", "ja"],
+          "the site default, then the allowed, default and saved languages"
+        );
+      await dSelect(".pref-locale .d-select").close();
+
+      await dSelect(".pref-understood-languages .d-select").select("fr");
+      await click(".save-changes");
+
+      assert.strictEqual(putRequestData.locale, "de");
+      assert.deepEqual(putRequestData["understood_languages[]"], ["fr"]);
+    });
+
+    test("saves the picked theme", async function (assert) {
+      Site.current().set("user_themes", [
+        { theme_id: 1, name: "A Theme", default: true },
+        { theme_id: 2, name: "Another Theme" },
+      ]);
+
+      await visit("/u/eviltrout/preferences/interface");
+
+      assert
+        .dom("[data-setting-name='user-theme'] [role='combobox']")
+        .hasAria("labelledby", "user-theme-label");
+
+      await dSelect("[data-setting-name='user-theme'] .d-select").select(2);
+
+      assert
+        .dom(".save-theme-alert")
+        .exists("asks to save to change the theme");
+
+      await click(".save-changes");
+
+      assert.deepEqual(putRequestData["theme_ids[]"], ["2"]);
     });
   }
 );

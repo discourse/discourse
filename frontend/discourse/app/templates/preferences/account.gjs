@@ -325,14 +325,28 @@ export default <template>
 
   {{#if @controller.canSelectTitle}}
     <div class="control-group pref-title" data-setting-name="user-title">
-      <label class="control-label">{{i18n "user.title.title"}}</label>
+      <label class="control-label" id="user-title-label">{{i18n
+          "user.title.title"
+        }}</label>
       <div class="controls">
-        <ComboBox
-          @content={{@controller.model.availableTitles}}
-          @onChange={{fn (mut @controller.newTitleInput)}}
-          @options={{hash none="user.title.none"}}
-          @value={{@controller.newTitleInput}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="user-title-label"
+            @noneOption={{true}}
+            @onChange={{fn (mut @controller.newTitleInput)}}
+            @options={{@controller.model.availableTitles}}
+            @texts={{hash noneLabel=(i18n "user.title.none")}}
+            @value={{@controller.newTitleInput}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.model.availableTitles}}
+            @onChange={{fn (mut @controller.newTitleInput)}}
+            @options={{hash none="user.title.none"}}
+            @value={{@controller.newTitleInput}}
+          />
+        {{/if}}
       </div>
       <div class="instructions">
         {{i18n "user.title.instructions"}}
@@ -409,14 +423,28 @@ export default <template>
       class="control-group pref-primary-group"
       data-setting-name="user-primary-group"
     >
-      <label class="control-label">{{i18n "user.primary_group.title"}}</label>
+      <label class="control-label" id="user-primary-group-label">{{i18n
+          "user.primary_group.title"
+        }}</label>
       <div class="controls">
-        <ComboBox
-          @content={{@controller.model.filteredGroups}}
-          @onChange={{fn updatePrimaryGroup @controller}}
-          @options={{hash none="user.primary_group.none"}}
-          @value={{@controller.newPrimaryGroupInput}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="user-primary-group-label"
+            @noneOption={{true}}
+            @onChange={{fn updatePrimaryGroup @controller}}
+            @options={{@controller.model.filteredGroups}}
+            @texts={{hash noneLabel=(i18n "user.primary_group.none")}}
+            @value={{@controller.newPrimaryGroupInput}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.model.filteredGroups}}
+            @onChange={{fn updatePrimaryGroup @controller}}
+            @options={{hash none="user.primary_group.none"}}
+            @value={{@controller.newPrimaryGroupInput}}
+          />
+        {{/if}}
       </div>
     </div>
   {{/if}}

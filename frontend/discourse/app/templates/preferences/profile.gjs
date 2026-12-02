@@ -14,6 +14,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DEditor from "discourse/ui-kit/d-editor";
 import DSaveControls from "discourse/ui-kit/d-save-controls";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import DSelectTopic from "discourse/ui-kit/select/recipes/topics/d-select-topic";
 import { i18n } from "discourse-i18n";
@@ -254,19 +255,35 @@ export default <template>
 
     {{#if @controller.canChangeDefaultCalendar}}
       <div class="control-group" data-setting-name="user-default-calendar">
-        <label class="control-label">{{i18n
+        <label class="control-label" id="user-default-calendar-label">{{i18n
             "download_calendar.default_calendar"
           }}</label>
         <div>
-          <ComboBox
-            @content={{@controller.calendarOptions}}
-            @id="user-default-calendar"
-            @onChange={{fn
-              (mut @controller.model.user_option.default_calendar)
-            }}
-            @value={{@controller.model.user_option.default_calendar}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelect
+              @ariaLabelledBy="user-default-calendar-label"
+              @clearMode="never"
+              @id="user-default-calendar"
+              @onChange={{fn
+                (mut @controller.model.user_option.default_calendar)
+              }}
+              @options={{@controller.calendarOptions}}
+              @value={{@controller.model.user_option.default_calendar}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              @content={{@controller.calendarOptions}}
+              @id="user-default-calendar"
+              @onChange={{fn
+                (mut @controller.model.user_option.default_calendar)
+              }}
+              @value={{@controller.model.user_option.default_calendar}}
+              @valueProperty="value"
+            />
+          {{/if}}
         </div>
         <div class="instructions">
           {{i18n "download_calendar.default_calendar_instruction"}}

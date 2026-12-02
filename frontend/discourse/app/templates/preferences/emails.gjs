@@ -5,6 +5,7 @@ import PreferenceCheckbox from "discourse/components/preference-checkbox";
 import lazyHash from "discourse/helpers/lazy-hash";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DSaveControls from "discourse/ui-kit/d-save-controls";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -26,18 +27,35 @@ export default <template>
         class="controls controls-dropdown"
         data-setting-name="user-email-messages-level"
       >
-        <label for="user-email-messages-level">{{i18n
-            "user.email_messages_level"
-          }}</label>
-        <ComboBox
-          @content={{@controller.emailLevelOptions}}
-          @id="user-email-messages-level"
-          @onChange={{fn
-            (mut @controller.model.user_option.email_messages_level)
-          }}
-          @value={{@controller.model.user_option.email_messages_level}}
-          @valueProperty="value"
-        />
+        <label
+          for="user-email-messages-level"
+          id="user-email-messages-level-label"
+        >{{i18n "user.email_messages_level"}}</label>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="user-email-messages-level-label"
+            @clearMode="never"
+            @id="user-email-messages-level"
+            @onChange={{fn
+              (mut @controller.model.user_option.email_messages_level)
+            }}
+            @options={{@controller.emailLevelOptions}}
+            @value={{@controller.model.user_option.email_messages_level}}
+            @valueField="value"
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.emailLevelOptions}}
+            @id="user-email-messages-level"
+            @onChange={{fn
+              (mut @controller.model.user_option.email_messages_level)
+            }}
+            @value={{@controller.model.user_option.email_messages_level}}
+            @valueProperty="value"
+          />
+        {{/if}}
         {{#if @controller.emailMessagesLevelAway}}
           <div
             class="instructions"
@@ -49,14 +67,30 @@ export default <template>
         class="controls controls-dropdown"
         data-setting-name="user-email-level"
       >
-        <label for="user-email-level">{{i18n "user.email_level.title"}}</label>
-        <ComboBox
-          @content={{@controller.emailLevelOptions}}
-          @id="user-email-level"
-          @onChange={{fn (mut @controller.model.user_option.email_level)}}
-          @value={{@controller.model.user_option.email_level}}
-          @valueProperty="value"
-        />
+        <label for="user-email-level" id="user-email-level-label">{{i18n
+            "user.email_level.title"
+          }}</label>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="user-email-level-label"
+            @clearMode="never"
+            @id="user-email-level"
+            @onChange={{fn (mut @controller.model.user_option.email_level)}}
+            @options={{@controller.emailLevelOptions}}
+            @value={{@controller.model.user_option.email_level}}
+            @valueField="value"
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.emailLevelOptions}}
+            @id="user-email-level"
+            @onChange={{fn (mut @controller.model.user_option.email_level)}}
+            @value={{@controller.model.user_option.email_level}}
+            @valueProperty="value"
+          />
+        {{/if}}
         {{#if @controller.emailLevelAway}}
           <div
             class="instructions"
@@ -68,15 +102,32 @@ export default <template>
         class="controls controls-dropdown"
         data-setting-name="user-email-previous-replies"
       >
-        <label>{{i18n "user.email_previous_replies.title"}}</label>
-        <ComboBox
-          @content={{@controller.previousRepliesOptions}}
-          @onChange={{fn
-            (mut @controller.model.user_option.email_previous_replies)
-          }}
-          @value={{@controller.model.user_option.email_previous_replies}}
-          @valueProperty="value"
-        />
+        <label id="user-email-previous-replies-label">{{i18n
+            "user.email_previous_replies.title"
+          }}</label>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="user-email-previous-replies-label"
+            @clearMode="never"
+            @onChange={{fn
+              (mut @controller.model.user_option.email_previous_replies)
+            }}
+            @options={{@controller.previousRepliesOptions}}
+            @value={{@controller.model.user_option.email_previous_replies}}
+            @valueField="value"
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.previousRepliesOptions}}
+            @onChange={{fn
+              (mut @controller.model.user_option.email_previous_replies)
+            }}
+            @value={{@controller.model.user_option.email_previous_replies}}
+            @valueProperty="value"
+          />
+        {{/if}}
       </div>
       <PreferenceCheckbox
         data-setting-name="user-email-in-reply-to"
@@ -95,7 +146,7 @@ export default <template>
 
     {{#unless @controller.siteSettings.disable_digest_emails}}
       <div class="control-group pref-activity-summary">
-        <label class="control-label">{{i18n
+        <label class="control-label" id="user-email-digests-label">{{i18n
             "user.email_activity_summary"
           }}</label>
         <PreferenceCheckbox
@@ -109,15 +160,30 @@ export default <template>
             class="controls controls-dropdown"
             data-setting-name="user-email-digests-frequency"
           >
-            <ComboBox
-              @content={{@controller.digestFrequencies}}
-              @onChange={{fn
-                (mut @controller.model.user_option.digest_after_minutes)
-              }}
-              @options={{hash filterable=true}}
-              @value={{@controller.model.user_option.digest_after_minutes}}
-              @valueProperty="value"
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if @controller.siteSettings.enable_new_select_controls}}
+              <DSelect
+                @ariaLabelledBy="user-email-digests-label"
+                @clearMode="never"
+                @onChange={{fn
+                  (mut @controller.model.user_option.digest_after_minutes)
+                }}
+                @options={{@controller.digestFrequencies}}
+                @value={{@controller.model.user_option.digest_after_minutes}}
+                @valueField="value"
+                @variant="static"
+              />
+            {{else}}
+              <ComboBox
+                @content={{@controller.digestFrequencies}}
+                @onChange={{fn
+                  (mut @controller.model.user_option.digest_after_minutes)
+                }}
+                @options={{hash filterable=true}}
+                @value={{@controller.model.user_option.digest_after_minutes}}
+                @valueProperty="value"
+              />
+            {{/if}}
           </div>
           <PreferenceCheckbox
             data-setting-name="user-include-tl0-in-digests"
@@ -131,7 +197,7 @@ export default <template>
 
     {{#unless @controller.siteSettings.disable_mailing_list_mode}}
       <div class="control-group pref-mailing-list-mode">
-        <label class="control-label">{{i18n
+        <label class="control-label" id="user-mailing-list-mode-label">{{i18n
             "user.mailing_list_mode.label"
           }}</label>
         <PreferenceCheckbox
@@ -147,14 +213,33 @@ export default <template>
             class="controls controls-dropdown"
             data-setting-name="user-mailing-list-mode-options"
           >
-            <ComboBox
-              @content={{@controller.mailingListModeOptions}}
-              @onChange={{fn
-                (mut @controller.model.user_option.mailing_list_mode_frequency)
-              }}
-              @value={{@controller.model.user_option.mailing_list_mode_frequency}}
-              @valueProperty="value"
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if @controller.siteSettings.enable_new_select_controls}}
+              <DSelect
+                @ariaLabelledBy="user-mailing-list-mode-label"
+                @clearMode="never"
+                @onChange={{fn
+                  (mut
+                    @controller.model.user_option.mailing_list_mode_frequency
+                  )
+                }}
+                @options={{@controller.mailingListModeOptions}}
+                @value={{@controller.model.user_option.mailing_list_mode_frequency}}
+                @valueField="value"
+                @variant="static"
+              />
+            {{else}}
+              <ComboBox
+                @content={{@controller.mailingListModeOptions}}
+                @onChange={{fn
+                  (mut
+                    @controller.model.user_option.mailing_list_mode_frequency
+                  )
+                }}
+                @value={{@controller.model.user_option.mailing_list_mode_frequency}}
+                @valueProperty="value"
+              />
+            {{/if}}
           </div>
         {{/if}}
       </div>

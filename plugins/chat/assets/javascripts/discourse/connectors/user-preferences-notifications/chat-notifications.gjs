@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import PreferenceCheckbox from "discourse/components/preference-checkbox";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import {
   HEADER_INDICATOR_PREFERENCE_ALL_NEW,
@@ -24,6 +25,7 @@ export default class ChatNotifications extends Component {
   }
 
   @service chatAudioManager;
+  @service siteSettings;
 
   @tracked chatSound;
   @tracked headerIndicatorPreference;
@@ -103,16 +105,31 @@ export default class ChatNotifications extends Component {
       />
 
       <div class="controls controls-dropdown">
-        <label>{{i18n "chat.sound.title"}}</label>
+        <label id="chat-sound-label">{{i18n "chat.sound.title"}}</label>
         <div class="chat-sound-controls">
-          <ComboBox
-            class="chat-sound"
-            @content={{this.chatSounds}}
-            @onChange={{this.setChatSound}}
-            @options={{hash none="chat.sounds.none"}}
-            @value={{this.chatSound}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="chat-sound"
+              @ariaLabelledBy="chat-sound-label"
+              @noneOption={{true}}
+              @onChange={{this.setChatSound}}
+              @options={{this.chatSounds}}
+              @texts={{hash noneLabel=(i18n "chat.sounds.none")}}
+              @value={{this.chatSound}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="chat-sound"
+              @content={{this.chatSounds}}
+              @onChange={{this.setChatSound}}
+              @options={{hash none="chat.sounds.none"}}
+              @value={{this.chatSound}}
+              @valueProperty="value"
+            />
+          {{/if}}
           {{#if this.chatSound}}
             <DButton
               class="btn-flat chat-sound-preview"
@@ -125,14 +142,30 @@ export default class ChatNotifications extends Component {
       </div>
 
       <div class="controls controls-dropdown">
-        <label>{{i18n "chat.header_indicator_preference.title"}}</label>
-        <ComboBox
-          class="chat-header-indicator-preference"
-          @content={{this.headerIndicatorOptions}}
-          @onChange={{this.setHeaderIndicatorPreference}}
-          @value={{this.headerIndicatorPreference}}
-          @valueProperty="value"
-        />
+        <label id="chat-header-indicator-preference-label">{{i18n
+            "chat.header_indicator_preference.title"
+          }}</label>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="chat-header-indicator-preference"
+            @ariaLabelledBy="chat-header-indicator-preference-label"
+            @clearMode="never"
+            @onChange={{this.setHeaderIndicatorPreference}}
+            @options={{this.headerIndicatorOptions}}
+            @value={{this.headerIndicatorPreference}}
+            @valueField="value"
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            class="chat-header-indicator-preference"
+            @content={{this.headerIndicatorOptions}}
+            @onChange={{this.setHeaderIndicatorPreference}}
+            @value={{this.headerIndicatorPreference}}
+            @valueProperty="value"
+          />
+        {{/if}}
       </div>
     </div>
   </template>

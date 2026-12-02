@@ -7,6 +7,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance(
   "User - Preferences - Profile - Hide Profile Allowed",
@@ -290,6 +291,49 @@ acceptance(
       await visit("/my/preferences/profile");
 
       assert.dom(".pref-timezone .btn").exists();
+    });
+  }
+);
+
+acceptance(
+  "User Preferences - Profile | new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    let putRequestData;
+
+    needs.pretender((server, helper) => {
+      server.put("/u/eviltrout.json", (request) => {
+        putRequestData = helper.parsePostData(request.requestBody);
+        return helper.response({ user: {} });
+      });
+    });
+
+    needs.hooks.afterEach(() => {
+      putRequestData = null;
+    });
+
+    test("names the default calendar with its caption and saves the pick", async function (assert) {
+      const select = "[data-setting-name='user-default-calendar'] .d-select";
+
+      await visit("/u/eviltrout/preferences/profile");
+
+      assert
+        .dom("#user-default-calendar")
+        .hasAttribute("role", "combobox")
+        .hasAria("labelledby", "user-default-calendar-label");
+      assert
+        .dom("#user-default-calendar-label")
+        .hasText(i18n("download_calendar.default_calendar"));
+
+      await dSelect(select).select("outlook");
+      await click(".save-changes");
+
+      assert
+        .dom("#user-default-calendar")
+        .hasText(i18n("download_calendar.outlook"));
+      assert.strictEqual(putRequestData.default_calendar, "outlook");
     });
   }
 );

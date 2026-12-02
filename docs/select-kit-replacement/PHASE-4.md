@@ -234,6 +234,27 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     three style the old control's classes (two themes and one customer plugin), three style
     only the wrapper, and one targets a class core no longer renders. None imports
     `NotificationsFilter`.
+  - ◐ Preferences pages (`templates/preferences/` and the connectors plugins render into them),
+    converted page by page. Each select is named by the caption already on the page through
+    `@ariaLabelledBy`; captions without an id get one, and the digest and mailing list frequencies
+    are named by their section titles. Fields keep their `@id` and classes.
+    - Short fixed lists are static `DSelect`s that can't be emptied: emails 5 (plus the chat and
+      policy frequencies), notifications 1 (plus live notifications, the assign reminder and chat's
+      header indicator), profile 1, tracking 3 (plus assign's level when assigned) and interface 7
+      (the theme, text size, homepage, title count, send shortcut, bookmark after notification and
+      color mode). Chat's sound is static with a "None" row. The digest frequency loses its search
+      box; it has 6 rows.
+    - Lists that grow with the site or the user are typeaheads: the title and primary group
+      (account, next to the flair), the region (profile, events plugin) and both language pickers on
+      `DSelectLocale`. Typeaheads fill the field where select-kit sized to the value.
+    - A single static or button trigger is as wide as its value, as select-kit's was
+      (`d-select.scss`, at `:where` weight so a call site's width still wins). Compared flag off
+      and on, same theme: the static selects differ only by the engine's side padding (2-3px).
+    - Left on select-kit: the email and session wrench menus (`EmailDropdown`, `AuthTokenDropdown`),
+      pending the choice between `DSelect` and `DMenu` for the `DropdownSelectBox` subclasses, and
+      the content language modal, which is outside these pages.
+    - Outside repositories (`rg -uu`, checked 2026-12-02): none style these selects or drive them in
+      tests.
 - ☐ **FormKit `select` and `DNativeSelect`:** decide between new control types and a switch inside
   the shared control; preserve value types, empty values, disabled state, labels and errors, form
   participation, and query parameters (`d-filter-controls`). Deprecate `DNativeSelect`.
