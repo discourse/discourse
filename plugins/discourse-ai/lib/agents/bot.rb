@@ -590,6 +590,7 @@ module DiscourseAi
               llm_model_id: @model&.id,
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
+              visibility_user_id: context.guardian&.user&.id || context.user&.id,
             },
           )
 
