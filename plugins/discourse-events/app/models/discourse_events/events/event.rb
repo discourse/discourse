@@ -47,7 +47,6 @@ module DiscourseEvents
       before_save :chat_channel_sync
       # prepend so it runs before `dependent: :delete_all` wipes the invitees
       before_destroy :reset_invitees_topic_tracking, prepend: true
-      before_destroy :destroy_livestream_chat_channel
       after_save :sync_hosts
       after_commit :create_livestream_chat_channel, on: %i[create update]
       after_commit :enqueue_warm_livestream_onebox, on: %i[create update]
@@ -177,16 +176,6 @@ module DiscourseEvents
           topic_id: post.topic_id,
           name: [TOPIC_POST_EVENT_STARTS_AT, TOPIC_POST_EVENT_ENDS_AT, TOPIC_POST_EVENT_ALL_DAY],
         ).delete_all
-      end
-
-      # The channel belongs to the event, so removing the event removes it.
-      # Leaving it behind would drop the audience the event carried and hand the
-      # conversation back to the category it was created in.
-      def destroy_livestream_chat_channel
-        topic_id = Post.unscoped.where(id:).pick(:topic_id)
-        return if topic_id.blank?
-
-        DiscourseEvents::Livestream::TopicChatChannel.where(topic_id:).destroy_all
       end
 
       def create_or_update_event_date

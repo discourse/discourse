@@ -93,6 +93,25 @@ RSpec.describe DiscourseEvents::Livestream::TopicChatChannel do
       expect(channel.chat_channel.read_restricted?).to eq(true)
     end
 
+    it "includes the channel for everyone but staff once the event is removed" do
+      channel = create_channel(status: :public, raw_invitees: nil)
+      channel.topic.first_post.event.destroy!
+
+      expect(described_class.inaccessible_to(nil).pluck(:chat_channel_id)).to eq(
+        [channel.chat_channel_id],
+      )
+      expect(described_class.inaccessible_to(invitee).pluck(:chat_channel_id)).to eq(
+        [channel.chat_channel_id],
+      )
+      expect(described_class.inaccessible_to(moderator).pluck(:chat_channel_id)).to be_empty
+      expect(Chat::Publisher.permissions(channel.chat_channel.reload)).to eq(
+        group_ids:
+          Chat::CategoryChannel::STAFF_GROUP_IDS.map do |group_id|
+            Chat.restricted_category_message_bus_audience_id(group_id)
+          end,
+      )
+    end
+
     it "keeps including the channel once the event is no longer a livestream" do
       channel = create_channel
       channel.topic.first_post.event.update!(livestream: false)

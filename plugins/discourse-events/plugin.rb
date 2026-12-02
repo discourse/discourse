@@ -1075,11 +1075,12 @@ after_initialize do
   end
 
   register_modifier(:chat_channel_fetcher_category_channels_query) do |relation, guardian|
-    relation.where(
-      "chat_channels.id NOT IN (?)",
-      DiscourseEvents::Livestream::TopicChatChannel.inaccessible_to(guardian.user).select(
-        :chat_channel_id,
-      ),
+    relation.where.not(
+      DiscourseEvents::Livestream::TopicChatChannel
+        .inaccessible_to(guardian.user)
+        .where("livestream_topic_chat_channels.chat_channel_id = chat_channels.id")
+        .arel
+        .exists,
     )
   end
 

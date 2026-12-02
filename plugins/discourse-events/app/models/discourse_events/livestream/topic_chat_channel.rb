@@ -8,27 +8,31 @@ module DiscourseEvents
       belongs_to :chat_channel, class_name: "Chat::Channel", dependent: :destroy
 
       # The event lives on the topic's first post. `posts` is joined without its
-      # default scope so trashing the topic does not reopen its chat.
+      # default scope so trashing the topic does not reopen its chat. Both joins
+      # are outer joins so a channel whose event is gone still matches.
       EVENT_JOIN_SQL = <<~SQL
-        INNER JOIN posts ON posts.topic_id = livestream_topic_chat_channels.topic_id
+        LEFT JOIN posts ON posts.topic_id = livestream_topic_chat_channels.topic_id
           AND posts.post_number = 1
-        INNER JOIN discourse_post_event_events AS events ON events.id = posts.id
+        LEFT JOIN discourse_post_event_events AS events ON events.id = posts.id
       SQL
 
-      scope :private_events,
+      # Channels that no longer follow their category's audience: those of
+      # private events, and those whose event was removed. The latter cannot
+      # tell what audience the event had, so only staff keep access to them.
+      scope :audience_restricted,
             -> do
               joins(EVENT_JOIN_SQL).where(
-                "events.status = ?",
+                "events.id IS NULL OR events.status = ?",
                 DiscourseEvents::Events::Event.statuses[:private],
               )
             end
 
-      # Private events whose audience excludes `user`. Staff keep access so they
-      # can moderate, and the system user posts the reference message.
+      # Restricted channels whose audience excludes `user`. Staff keep access so
+      # they can moderate, and the system user posts the reference message.
       def self.inaccessible_to(user)
         return none if user.present? && (user.staff? || user.is_system_user?)
 
-        channels = private_events
+        channels = audience_restricted
         return channels if user.blank?
 
         channels.where(<<~SQL, user_id: user.id)
@@ -42,17 +46,21 @@ module DiscourseEvents
           SQL
       end
 
-      def self.private_event_for(chat_channel_id)
-        DiscourseEvents::Events::Event.where(
-          id: private_events.where(chat_channel_id:).select("events.id"),
-        ).first
+      # Returns nil when the channel follows its category, otherwise the invited
+      # group names of its event, which are empty once the event is gone.
+      def self.restricted_audience_for(chat_channel_id)
+        event_ids = audience_restricted.where(chat_channel_id:).limit(1).pluck("events.id")
+        return if event_ids.empty?
+        return [] if event_ids.first.nil?
+
+        DiscourseEvents::Events::Event.where(id: event_ids.first).pick(:raw_invitees).to_a
       end
 
       # Groups the event invites that can also reach the channel's category. In
       # an unrestricted category every invitee can read it, so the invited
       # groups are the audience on their own.
-      def self.audience_group_ids(event, category)
-        invited_group_ids = Group.where(name: Array(event.raw_invitees)).ids
+      def self.audience_group_ids(invited_group_names, category)
+        invited_group_ids = Group.where(name: invited_group_names).ids
         return invited_group_ids if !category.read_restricted?
 
         invited_group_ids & category_group_ids(category)
@@ -61,10 +69,10 @@ module DiscourseEvents
       # Invitees who reach the category through a group the event does not
       # invite. MessageBus ORs its user and group audiences, so a group-level
       # intersection cannot address them; they are named individually instead.
-      def self.audience_user_ids(event, category, covered_group_ids: [])
+      def self.audience_user_ids(invited_group_names, category, covered_group_ids: [])
         return [] if !category.read_restricted?
 
-        invited_group_ids = Group.where(name: Array(event.raw_invitees)).ids
+        invited_group_ids = Group.where(name: invited_group_names).ids
         return [] if invited_group_ids.empty?
 
         users = User.real.where(id: GroupUser.where(group_id: invited_group_ids).select(:user_id))

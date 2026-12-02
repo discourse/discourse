@@ -222,50 +222,65 @@ RSpec.describe "Private livestream event chat authorization" do
     expect(response.body).to include(secret)
   end
 
+  it "follows the event's status when it changes" do
+    topic, channel = livestream_with_invitee_message(status: :public)
+    event = topic.first_post.event
+
+    sign_in(mallory)
+
+    event.update!(
+      status: DiscourseEvents::Events::Event.statuses[:private],
+      raw_invitees: [board.name],
+    )
+    get "/chat/api/channels/#{channel.id}/messages.json"
+    expect(response.status).not_to eq(200)
+
+    # Making the event public again opens the whole conversation, including
+    # what was said while it was private.
+    event.update!(status: DiscourseEvents::Events::Event.statuses[:public], raw_invitees: nil)
+    get "/chat/api/channels/#{channel.id}/messages.json"
+    expect(response.status).to eq(200)
+    expect(response.body).to include(secret)
+  end
+
   describe "removing the event" do
-    it "does not reopen the channel when the event is destroyed through the API" do
-      topic, channel = livestream_with_invitee_message
-
-      sign_in(admin)
-      delete "/discourse-post-event/events/#{topic.first_post.event.id}.json"
-      expect(response.status).to eq(200)
-
-      sign_in(mallory)
-      get "/chat/api/channels.json", params: { filter: "" }
-      expect(response.parsed_body["channels"].map { |c| c["id"] }).not_to include(channel.id)
-      get "/chat/api/channels/#{channel.id}/messages.json"
-      expect(response.status).not_to eq(200)
-      expect(response.body).not_to include(secret)
-    end
-
-    it "does not reopen the channel when the [event] block is removed by an edit" do
-      topic, channel = livestream_with_invitee_message
-
+    def remove_event_by_edit(topic)
       sign_in(admin)
       put "/posts/#{topic.first_post.id}.json", params: { post: { raw: "The event is over." } }
       expect(response.status).to eq(200)
       expect(topic.first_post.reload.event).to be_nil
+    end
+
+    it "keeps the conversation, but only for staff" do
+      topic, channel = livestream_with_invitee_message
+
+      remove_event_by_edit(topic)
 
       get "/chat/api/channels/#{channel.id}/messages.json"
-      expect(response.status).not_to eq(200)
-      expect(response.body).not_to include(secret)
+      expect(response.status).to eq(200)
+      expect(response.body).to include(secret)
 
-      sign_in(mallory)
+      [mallory, alice].each do |user|
+        sign_in(user)
+        get "/chat/api/channels.json", params: { filter: "" }
+        expect(response.parsed_body["channels"].map { |c| c["id"] }).not_to include(channel.id)
+        get "/chat/api/channels/#{channel.id}/messages.json"
+        expect(response.status).not_to eq(200)
+      end
+
+      sign_out
       get "/chat/api/channels/#{channel.id}/messages.json"
       expect(response.status).not_to eq(200)
       expect(response.body).not_to include(secret)
     end
 
-    it "does not reopen the channel to anonymous visitors after the event is removed" do
-      topic, channel = livestream_with_invitee_message
+    it "does not delete a public event's channel or its messages" do
+      topic, channel = livestream_with_invitee_message(status: :public)
 
-      sign_in(admin)
-      delete "/discourse-post-event/events/#{topic.first_post.event.id}.json"
-      sign_out
+      remove_event_by_edit(topic)
 
-      get "/chat/api/channels/#{channel.id}/messages.json"
-      expect(response.status).not_to eq(200)
-      expect(response.body).not_to include(secret)
+      expect(Chat::Channel.find_by(id: channel.id)).to be_present
+      expect(channel.chat_messages.where(user: alice)).to be_present
     end
   end
 end

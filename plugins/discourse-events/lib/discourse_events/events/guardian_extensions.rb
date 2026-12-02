@@ -34,7 +34,8 @@ module DiscourseEvents
       end
 
       # A private event's channel belongs to the event's audience, not to its
-      # category. `can_join_chat_channel?`, `can_see_chat_message?` and
+      # category, and a channel whose event was removed is left to staff.
+      # `can_join_chat_channel?`, `can_see_chat_message?` and
       # `can_preview_anonymous_public_chat_channel?` all go through here.
       def can_preview_chat_channel?(channel)
         return false if !super
