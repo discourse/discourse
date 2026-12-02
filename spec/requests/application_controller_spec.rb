@@ -2242,6 +2242,35 @@ RSpec.describe ApplicationController do
         )
       end
 
+      it "includes subset ranges and keeps ordinary font variants in the wizard font map" do
+        regular = { filename: "regular.woff2", format: "woff2", weight: 400 }
+        latin = regular.merge(filename: "latin.woff2", unicode_range: "U+20-7E")
+        fonts = [
+          { key: "ordinary", variants: [regular] },
+          { key: "subset", variants: [regular], subset_variants: [latin] },
+        ]
+        available_fonts = DiscourseFonts.fonts + fonts
+        DiscourseFonts.stubs(:fonts).returns(available_fonts)
+
+        get "/latest"
+
+        map = JSON.parse(preloaded_json.fetch("fontMap"))
+        font_url = "#{Discourse.base_url}/fonts"
+        version = DiscourseFonts::VERSION
+        expect(map.fetch("subset")).to eq(
+          [
+            {
+              "url" => "#{font_url}/latin.woff2?v=#{version}",
+              "weight" => 400,
+              "unicodeRange" => "U+20-7E",
+            },
+          ],
+        )
+        expect(map.fetch("ordinary")).to eq(
+          [{ "url" => "#{font_url}/regular.woff2?v=#{version}", "weight" => 400 }],
+        )
+      end
+
       it "has correctly loaded visiblePlugins" do
         get "/latest"
         expect(JSON.parse(preloaded_json["visiblePlugins"])).to eq([])
