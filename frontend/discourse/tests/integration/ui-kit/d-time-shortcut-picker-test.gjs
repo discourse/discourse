@@ -1,5 +1,6 @@
 import { click, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import DTimeShortcutPicker from "discourse/ui-kit/d-time-shortcut-picker";
@@ -9,8 +10,9 @@ module("Integration | ui-kit | DTimeShortcutPicker", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
+    this.keyboardShortcuts = {};
     const itsatrapStub = {
-      bind: () => {},
+      bind: (combo, callback) => (this.keyboardShortcuts[combo] = callback),
       unbind: () => {},
     };
 
@@ -48,80 +50,6 @@ module("Integration | ui-kit | DTimeShortcutPicker", function (hooks) {
     assert.deepEqual(options, expected);
   });
 
-  test("show 'Later This Week' if today is < Thursday", async function (assert) {
-    const monday = "2100-06-07T08:00:00";
-    this.clock = fakeTime(monday, this.currentUser.user_option.timezone, true);
-
-    await render(
-      <template><DTimeShortcutPicker @_itsatrap={{this.itsatrap}} /></template>
-    );
-
-    assert.dom("#tap_tile_later_this_week").exists("has later this week");
-  });
-
-  test("does not show 'Later This Week' if today is >= Thursday", async function (assert) {
-    const thursday = "2100-06-10T08:00:00";
-    this.clock = fakeTime(
-      thursday,
-      this.currentUser.user_option.timezone,
-      true
-    );
-
-    await render(
-      <template><DTimeShortcutPicker @_itsatrap={{this.itsatrap}} /></template>
-    );
-
-    assert
-      .dom("#tap_tile_later_this_week")
-      .doesNotExist("it does not have later this week");
-  });
-
-  test("does not show 'Later Today' if 'Later Today' is tomorrow", async function (assert) {
-    this.clock = fakeTime(
-      "2100-12-11T22:00:00", // + 3 hours is tomorrow
-      this.currentUser.user_option.timezone,
-      true
-    );
-
-    await render(
-      <template><DTimeShortcutPicker @_itsatrap={{this.itsatrap}} /></template>
-    );
-
-    assert
-      .dom("#tap_tile_later_today")
-      .doesNotExist("it does not have later today");
-  });
-
-  test("shows 'Later Today' if it is before 5pm", async function (assert) {
-    this.clock = fakeTime(
-      "2100-12-11T16:50:00",
-      this.currentUser.user_option.timezone,
-      true
-    );
-
-    await render(
-      <template><DTimeShortcutPicker @_itsatrap={{this.itsatrap}} /></template>
-    );
-
-    assert.dom("#tap_tile_later_today").exists("has later today");
-  });
-
-  test("does not show 'Later Today' if it is after 5pm", async function (assert) {
-    this.clock = fakeTime(
-      "2100-12-11T17:00:00",
-      this.currentUser.user_option.timezone,
-      true
-    );
-
-    await render(
-      <template><DTimeShortcutPicker @_itsatrap={{this.itsatrap}} /></template>
-    );
-
-    assert
-      .dom("#tap_tile_later_today")
-      .doesNotExist("it does not have later today");
-  });
-
   test("default custom date time is in one hour from now", async function (assert) {
     this.clock = fakeTime(
       "2100-12-11T17:00:00",
@@ -155,21 +83,23 @@ module("Integration | ui-kit | DTimeShortcutPicker", function (hooks) {
       .hasText("Feb 1, 8:00 am");
   });
 
-  test("shows 'Next Monday' instead of 'Monday' on Mondays", async function (assert) {
-    const monday = "2100-01-25T08:00:00";
-    this.clock = fakeTime(monday, this.currentUser.user_option.timezone, true);
+  test("ignores the keyboard shortcut of a hidden option", async function (assert) {
+    const onTimeSelected = sinon.spy();
+    const sunday = "2100-01-24T08:00:00";
+    this.clock = fakeTime(sunday, this.currentUser.user_option.timezone, true);
 
     await render(
-      <template><DTimeShortcutPicker @_itsatrap={{this.itsatrap}} /></template>
+      <template>
+        <DTimeShortcutPicker
+          @_itsatrap={{this.itsatrap}}
+          @onTimeSelected={{onTimeSelected}}
+        />
+      </template>
     );
 
-    assert
-      .dom("#tap_tile_start_of_next_business_week .tap-tile-title")
-      .hasText("Next Monday");
+    this.keyboardShortcuts["l w"]();
 
-    assert
-      .dom("div#tap_tile_start_of_next_business_week div.tap-tile-date")
-      .hasText("Feb 1, 8:00 am");
+    assert.true(onTimeSelected.notCalled, "doesn't select 'Later this week'");
   });
 
   test("the 'Next Month' option points to the first day of the next month", async function (assert) {

@@ -1,14 +1,12 @@
 import {
   fourMonths,
   inNDays,
+  ISO_MONDAY,
+  ISO_SATURDAY,
+  ISO_SUNDAY,
   LATER_TODAY_CUTOFF_HOUR,
   laterThisWeek,
   laterToday,
-  MOMENT_FRIDAY,
-  MOMENT_MONDAY,
-  MOMENT_SATURDAY,
-  MOMENT_SUNDAY,
-  MOMENT_THURSDAY,
   nextBusinessWeekStart,
   nextMonth,
   now,
@@ -43,6 +41,26 @@ export const TIME_SHORTCUT_TYPES = {
   START_OF_NEXT_BUSINESS_WEEK: "start_of_next_business_week",
   LATER_THIS_WEEK: "later_this_week",
   POST_LOCAL_DATE: "post_local_date",
+};
+
+const NEXT_BUSINESS_WEEK_LABELS = {
+  [ISO_MONDAY]: {
+    label: "time_shortcut.start_of_next_business_week",
+    altLabel: "time_shortcut.start_of_next_business_week_alt",
+  },
+  [ISO_SATURDAY]: {
+    label: "time_shortcut.start_of_next_business_week_saturday",
+    altLabel: "time_shortcut.start_of_next_business_week_saturday_alt",
+  },
+  [ISO_SUNDAY]: {
+    label: "time_shortcut.start_of_next_business_week_sunday",
+    altLabel: "time_shortcut.start_of_next_business_week_sunday_alt",
+  },
+};
+
+const NEXT_WEEK_LABELS = {
+  label: "time_shortcut.next_week",
+  altLabel: "time_shortcut.next_week",
 };
 
 export function defaultTimeShortcuts(timezone) {
@@ -155,15 +173,16 @@ export function timeShortcuts(timezone) {
       };
     },
     monday() {
+      const time = nextBusinessWeekStart(timezone);
+      const weeksAway = time.diff(now(timezone).startOf("day"), "weeks");
+      const { label, altLabel } =
+        NEXT_BUSINESS_WEEK_LABELS[time.isoWeekday()] ?? NEXT_WEEK_LABELS;
+
       return {
         id: TIME_SHORTCUT_TYPES.START_OF_NEXT_BUSINESS_WEEK,
         icon: "briefcase",
-        label:
-          now(timezone).day() === MOMENT_MONDAY ||
-          now(timezone).day() === MOMENT_SUNDAY
-            ? "time_shortcut.start_of_next_business_week_alt"
-            : "time_shortcut.start_of_next_business_week",
-        time: nextBusinessWeekStart(timezone),
+        label: weeksAway > 0 ? altLabel : label,
+        time,
         timeFormatKey: "dates.long_no_year",
       };
     },
@@ -282,20 +301,19 @@ export function hideDynamicTimeShortcuts(
   siteSettings = {}
 ) {
   const shortcutsToHide = new Set();
-  const _now = now(timezone);
-  if (_now.hour() >= LATER_TODAY_CUTOFF_HOUR) {
+  if (now(timezone).hour() >= LATER_TODAY_CUTOFF_HOUR) {
     shortcutsToHide.add(TIME_SHORTCUT_TYPES.LATER_TODAY);
   }
 
-  if (_now.day === MOMENT_SUNDAY || _now.day() >= MOMENT_THURSDAY) {
+  const weekendStart = thisWeekend(timezone);
+
+  if (!laterThisWeek(timezone).isBefore(weekendStart)) {
     shortcutsToHide.add(TIME_SHORTCUT_TYPES.LATER_THIS_WEEK);
   }
 
   if (
     !siteSettings.suggest_weekends_in_date_pickers ||
-    _now.day() === MOMENT_FRIDAY ||
-    _now.day() === MOMENT_SATURDAY ||
-    _now.day() === MOMENT_SUNDAY
+    !weekendStart.isAfter(tomorrow(timezone))
   ) {
     shortcutsToHide.add(TIME_SHORTCUT_TYPES.THIS_WEEKEND);
   }

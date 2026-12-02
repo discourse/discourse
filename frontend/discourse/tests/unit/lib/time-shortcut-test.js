@@ -1,134 +1,120 @@
 import { module, test } from "qunit";
+import sinon from "sinon";
 import {
   defaultTimeShortcuts,
   hideDynamicTimeShortcuts,
+  timeShortcuts,
 } from "discourse/lib/time-shortcut";
-import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
+import { withFrozenTime } from "discourse/tests/helpers/qunit-helpers";
 
-module(
-  "Unit | Lib | time-shortcut | hideDynamicTimeShortcuts",
-  function (hooks) {
-    hooks.afterEach(function () {
-      this.clock?.restore();
-    });
+const timezone = moment.tz.guess();
 
-    test("hides 'Later Today' at the end of the day", function (assert) {
-      const timezone = moment.tz.guess();
-      const shortcuts = defaultTimeShortcuts(timezone);
+function visibleShortcutIds(siteSettings = {}) {
+  return hideDynamicTimeShortcuts(
+    defaultTimeShortcuts(timezone),
+    timezone,
+    siteSettings
+  ).map((item) => item.id);
+}
 
-      this.clock = fakeTime("2100-04-19 08:00:00", timezone, true); // morning
-      let result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
-        (item) => item.id
-      );
+module("Unit | Lib | time-shortcut | hideDynamicTimeShortcuts", function () {
+  test("hides 'Later Today' at the end of the day", function (assert) {
+    withFrozenTime("2100-04-19 08:00:00", timezone, () => {
       assert.true(
-        result.includes("later_today"),
+        visibleShortcutIds().includes("later_today"),
         "shows later_today in the morning"
       );
-
-      this.clock.restore();
-      this.clock = fakeTime("2100-04-19 18:00:00", timezone, true); // evening
-      result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
-        (item) => item.id
-      );
-      assert.false(result.includes("doesn't show later_today in the evening"));
     });
 
-    test("hides 'Later This Week' starting from Thursday", function (assert) {
-      const timezone = moment.tz.guess();
-      const shortcuts = defaultTimeShortcuts(timezone);
-
-      this.clock = fakeTime("2100-04-21 18:00:00", timezone, true); // Wednesday
-      let result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
-        (item) => item.id
-      );
-      assert.true(
-        result.includes("later_this_week"),
-        "shows later_this_week on Wednesdays"
-      );
-
-      this.clock.restore();
-      this.clock = fakeTime("2100-04-22 18:00:00", timezone, true); // Thursday
-      result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
-        (item) => item.id
-      );
+    withFrozenTime("2100-04-19 18:00:00", timezone, () => {
       assert.false(
-        result.includes("later_this_week"),
-        "doesn't show later_this_week on Thursdays"
-      );
-
-      this.clock.restore();
-      this.clock = fakeTime("2100-04-23 18:00:00", timezone, true); // Friday
-      result = hideDynamicTimeShortcuts(shortcuts, timezone).map(
-        (item) => item.id
-      );
-      assert.false(
-        result.includes("later_this_week"),
-        "doesn't show later_this_week on Fridays"
+        visibleShortcutIds().includes("later_today"),
+        "doesn't show later_today in the evening"
       );
     });
+  });
 
-    test("hides 'This Weekend' on Fridays, Saturdays and Sundays", function (assert) {
-      const siteSettings = { suggest_weekends_in_date_pickers: true };
-      const timezone = moment.tz.guess();
-      const shortcuts = defaultTimeShortcuts(timezone);
+  test("hides week-based shortcuts based on the weekend of the browser's region", function (assert) {
+    let language;
+    sinon.stub(window.navigator, "language").get(() => language);
+    const siteSettings = { suggest_weekends_in_date_pickers: true };
 
-      this.clock = fakeTime("2100-04-22 18:00:00", timezone, true); // Thursday
-      let result = hideDynamicTimeShortcuts(
-        shortcuts,
-        timezone,
-        siteSettings
-      ).map((item) => item.id);
-      assert.true(
-        result.includes("this_weekend"),
-        "shows this_weekend on Thursdays"
-      );
+    [
+      ["en-US", "2100-04-21", true, true],
+      ["en-US", "2100-04-22", false, true],
+      ["en-US", "2100-04-23", false, false],
+      ["en-US", "2100-04-24", false, false],
+      ["en-US", "2100-04-25", false, false],
+      ["he-IL", "2100-04-25", true, true],
+      ["he-IL", "2100-04-21", false, true],
+      ["he-IL", "2100-04-22", false, false],
+    ].forEach(([lang, date, laterThisWeek, thisWeekend]) => {
+      language = lang;
 
-      this.clock.restore();
-      this.clock = fakeTime("2100-04-23 18:00:00", timezone, true); // Friday
-      result = hideDynamicTimeShortcuts(shortcuts, timezone, siteSettings).map(
-        (item) => item.id
-      );
+      withFrozenTime(`${date} 08:00:00`, timezone, () => {
+        const ids = visibleShortcutIds(siteSettings);
+        const day = `${moment(date).format("dddd")} in ${lang}`;
+
+        assert.strictEqual(
+          ids.includes("later_this_week"),
+          laterThisWeek,
+          `later_this_week on ${day}`
+        );
+        assert.strictEqual(
+          ids.includes("this_weekend"),
+          thisWeekend,
+          `this_weekend on ${day}`
+        );
+      });
+    });
+  });
+
+  test("hides 'This Weekend' when disabled in site settings", function (assert) {
+    withFrozenTime("2100-04-19 08:00:00", timezone, () => {
       assert.false(
-        result.includes("this_weekend"),
-        "doesn't show this_weekend on Fridays"
-      );
-
-      this.clock.restore();
-      this.clock = fakeTime("2100-04-24 18:00:00", timezone, true); // Saturday
-      result = hideDynamicTimeShortcuts(shortcuts, timezone, siteSettings).map(
-        (item) => item.id
-      );
-      assert.false(
-        result.includes("this_weekend"),
-        "doesn't show this_weekend on Saturdays"
-      );
-
-      this.clock.restore();
-      this.clock = fakeTime("2100-04-25 18:00:00", timezone, true); // Sunday
-      result = hideDynamicTimeShortcuts(shortcuts, timezone, siteSettings).map(
-        (item) => item.id
-      );
-      assert.false(
-        result.includes("this_weekend"),
-        "doesn't show this_weekend on Sundays"
+        visibleShortcutIds({
+          suggest_weekends_in_date_pickers: false,
+        }).includes("this_weekend"),
+        "doesn't show this_weekend"
       );
     });
+  });
+});
 
-    test("hides 'This Weekend' when disabled in site settings", function (assert) {
-      const siteSettings = { suggest_weekends_in_date_pickers: false };
-      const timezone = moment.tz.guess();
-      const shortcuts = defaultTimeShortcuts(timezone);
+module("Unit | Lib | time-shortcut | timeShortcuts", function () {
+  test("names the first workday of the browser's region", function (assert) {
+    let language;
+    sinon.stub(window.navigator, "language").get(() => language);
 
-      this.clock = fakeTime("2100-04-19 18:00:00", timezone, true); // Monday
-      let result = hideDynamicTimeShortcuts(
-        shortcuts,
-        timezone,
-        siteSettings
-      ).map((item) => item.id);
-      assert.false(
-        result.includes("this_weekend"),
-        "shows this_weekend on Thursdays"
-      );
+    [
+      ["en-US", "2100-04-21", "start_of_next_business_week"],
+      ["en-US", "2100-04-25", "start_of_next_business_week_alt"],
+      ["en-US", "2100-04-26", "start_of_next_business_week_alt"],
+      ["he-IL", "2100-04-19", "start_of_next_business_week_sunday"],
+      ["he-IL", "2100-04-25", "start_of_next_business_week_sunday_alt"],
+      ["fa-IR", "2100-04-19", "start_of_next_business_week_saturday"],
+    ].forEach(([lang, date, label]) => {
+      language = lang;
+
+      withFrozenTime(`${date} 08:00:00`, timezone, () => {
+        assert.strictEqual(
+          timeShortcuts(timezone).monday().label,
+          `time_shortcut.${label}`,
+          `on ${date} in ${lang}`
+        );
+      });
     });
-  }
-);
+  });
+
+  test("falls back to 'Next week' for any other first workday", function (assert) {
+    sinon
+      .stub(Intl, "Locale")
+      .returns({ getWeekInfo: () => ({ weekend: [1, 2] }) });
+
+    assert.strictEqual(
+      timeShortcuts(timezone).monday().label,
+      "time_shortcut.next_week",
+      "uses the generic label"
+    );
+  });
+});
