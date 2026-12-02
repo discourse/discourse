@@ -32,3 +32,6 @@ hy:
           edit: "Խմբագրել"
           tabs:
             settings: "Կարգավորումներ"
+        dfp_settings:
+          category: "Կատեգորիա"
+          save: "Պահպանել"

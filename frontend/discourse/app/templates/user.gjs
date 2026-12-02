@@ -11,6 +11,7 @@ import routeAction from "discourse/helpers/route-action";
 import userStatus from "discourse/helpers/user-status";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
 import DButton from "discourse/ui-kit/d-button";
+import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import DHtmlWithLinks from "discourse/ui-kit/d-html-with-links";
 import DUserStatusMessage from "discourse/ui-kit/d-user-status-message";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -42,6 +43,13 @@ export default <template>
       >
         {{i18n "skip_user_nav"}}
       </a>
+      {{#if @controller.siteSettings.flaggable_user_profiles}}
+        <DFlashMessage
+          class="user-profile-flagged-notice"
+          @flash={{@controller.pendingProfileFlagNotice}}
+          @type="info"
+        />
+      {{/if}}
       <section
         class="{{if @controller.collapsedInfo 'collapsed-info'}}
           about
@@ -371,30 +379,26 @@ export default <template>
                 <div class="public-user-fields">
                   {{#each @controller.publicUserFields as |uf|}}
 
-                    {{#if uf.value}}
-                      <div
-                        class="public-user-field {{uf.field.dasherized_name}}"
-                      >
-                        <span class="user-field-name">{{uf.field.name}}</span>:
-                        <span class="user-field-value">
-                          {{#each uf.value as |v|}}
-                            {{! some values are arrays }}
-                            <span class="user-field-value-list-item">
-                              {{#if uf.field.searchable}}
-                                <LinkTo
-                                  @query={{hash name=v}}
-                                  @route="users"
-                                >{{v}}</LinkTo>
-                              {{else}}
-                                {{v}}
-                              {{/if}}
-                            </span>
-                          {{else}}
-                            {{uf.value}}
-                          {{/each}}
-                        </span>
-                      </div>
-                    {{/if}}
+                    <div class="public-user-field {{uf.field.dasherized_name}}">
+                      <span class="user-field-name">{{uf.field.name}}</span>:
+                      <span class="user-field-value">
+                        {{#each uf.value as |v|}}
+                          {{! some values are arrays }}
+                          <span class="user-field-value-list-item">
+                            {{#if uf.field.searchable}}
+                              <LinkTo
+                                @query={{hash name=v}}
+                                @route="users"
+                              >{{v}}</LinkTo>
+                            {{else}}
+                              {{v}}
+                            {{/if}}
+                          </span>
+                        {{else}}
+                          {{uf.value}}
+                        {{/each}}
+                      </span>
+                    </div>
                   {{/each}}
 
                   <span>
@@ -436,6 +440,30 @@ export default <template>
                       }}
                       @icon="envelope"
                       @label="user.private_message"
+                    />
+                  </li>
+                {{/if}}
+
+                {{#if
+                  (and
+                    @controller.siteSettings.flaggable_user_profiles
+                    (or
+                      @controller.model.available_profile_flag_ids.length
+                      @controller.model.can_report_profile_by_email
+                      @controller.model.can_submit_profile_dsa_notice
+                    )
+                  )
+                }}
+                  <li>
+                    <DButton
+                      class="btn-default flag-profile"
+                      @action={{@controller.flagProfile}}
+                      @icon="flag"
+                      @label="flagging_profile.action"
+                      @title={{unless
+                        @controller.currentUser
+                        "anonymous_flagging.title"
+                      }}
                     />
                   </li>
                 {{/if}}

@@ -125,7 +125,7 @@ RSpec.describe PostsController do
     end
 
     it "localizes posts from Accept-Language for clients classified as crawlers" do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_param = true
       SiteSetting.set_locale_from_accept_language_header = true
       SiteSetting.content_localization_enabled = true
@@ -493,7 +493,8 @@ RSpec.describe PostsController do
       end
 
       context "with permanently destroy" do
-        let!(:post) { Fabricate(:post, topic_id: topic.id, post_number: 3) }
+        fab!(:topic)
+        fab!(:post) { Fabricate(:post, topic_id: topic.id, post_number: 3) }
 
         before { SiteSetting.can_permanently_delete = true }
 
@@ -633,6 +634,33 @@ RSpec.describe PostsController do
         expect(post2.reload.deleted_at).to be_present
       end
 
+      context "when the author can no longer see the topic" do
+        fab!(:author) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
+        fab!(:restricted_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+        fab!(:author_topic) do
+          Fabricate(:topic, user: author, category: Fabricate(:category), created_at: 1.hour.ago)
+        end
+        fab!(:author_post) { Fabricate(:post, topic: author_topic, user: author, post_number: 1) }
+
+        before do
+          author_topic.update!(posts_count: 1)
+          sign_in(admin)
+          put "/t/#{author_topic.id}.json", params: { category_id: restricted_category.id }
+          sign_in(author)
+        end
+
+        it "does not delete the first post of the topic" do
+          original_raw = author_post.reload.raw
+
+          delete "/posts/destroy_many.json", params: { post_ids: [author_post.id] }
+
+          expect(response.status).to eq(403)
+          expect(author_post.reload.user_deleted).to eq(false)
+          expect(author_post.raw).to eq(original_raw)
+          expect(author_topic.reload.closed?).to eq(false)
+        end
+      end
+
       # bookmark
       it "triggers DiscourseEvent with :posts_destroyed and correct params" do
         sign_in(poster)
@@ -749,6 +777,63 @@ RSpec.describe PostsController do
           },
         },
       }
+    end
+
+    context "when editing a whisper with delegated edit permissions" do
+      fab!(:editor, :user)
+      fab!(:edit_group, :group)
+      let(:original_raw) { "staff-only whisper body" }
+      let!(:whisper) { Fabricate(:whisper, topic: post.topic, user: admin, raw: original_raw) }
+
+      before do
+        SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+        edit_group.add(editor)
+        sign_in(editor)
+      end
+
+      it "denies a wiki editor who cannot see whispers", :aggregate_failures do
+        whisper.update!(wiki: true)
+        SiteSetting.edit_wiki_post_allowed_groups = edit_group.id.to_s
+
+        put "/posts/#{whisper.id}.json", params: { post: { raw: "attacker replacement" } }
+
+        expect(response).to be_forbidden
+        expect(response.body).not_to include(original_raw)
+        expect(whisper.reload.raw).to eq(original_raw)
+      end
+
+      it "denies an edit-all user who cannot see whispers", :aggregate_failures do
+        SiteSetting.edit_all_post_groups = edit_group.id.to_s
+
+        put "/posts/#{whisper.id}.json", params: { post: { raw: "attacker replacement" } }
+
+        expect(response).to be_forbidden
+        expect(response.body).not_to include(original_raw)
+        expect(whisper.reload.raw).to eq(original_raw)
+      end
+
+      it "denies a category group moderator who cannot see whispers", :aggregate_failures do
+        SiteSetting.enable_category_group_moderation = true
+        Fabricate(:category_moderation_group, category: post.topic.category, group: edit_group)
+
+        put "/posts/#{whisper.id}.json", params: { post: { raw: "attacker replacement" } }
+
+        expect(response).to be_forbidden
+        expect(response.body).not_to include(original_raw)
+        expect(whisper.reload.raw).to eq(original_raw)
+      end
+
+      it "allows an edit-all user who can see whispers to edit the whisper" do
+        SiteSetting.whispers_allowed_groups = edit_group.id.to_s
+        SiteSetting.edit_all_post_groups = edit_group.id.to_s
+        updated_raw = "updated whisper body"
+
+        put "/posts/#{whisper.id}.json", params: { post: { raw: updated_raw } }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["post"]["raw"]).to eq(updated_raw)
+        expect(whisper.reload.raw).to eq(updated_raw)
+      end
     end
 
     context "when a trust level 1 user edits a public wiki post" do
@@ -5258,6 +5343,30 @@ RSpec.describe PostsController do
 
         expect(post_ids).to include(regular_post.id)
         expect(post_ids).to_not include(whisper_post.id)
+      end
+
+      it "does not disclose another participant's hidden private post" do
+        other_user = Fabricate(:user)
+        pm = Fabricate(:private_message_topic, user: other_user, recipient: user)
+        visible_post = Fabricate(:post, topic: pm, user: other_user, raw: "visible private message")
+        hidden_post =
+          Fabricate(:post, topic: pm, user: other_user, hidden: true, raw: "hidden private message")
+
+        expect(user.guardian.can_see_post?(hidden_post)).to be_falsey
+
+        sign_in(user)
+
+        get "/private-posts.json"
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(visible_post.raw)
+        expect(response.body).not_to include(hidden_post.raw)
+
+        get "/private-posts.rss"
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(visible_post.raw)
+        expect(response.body).not_to include(hidden_post.raw)
       end
 
       it "returns private posts for json" do

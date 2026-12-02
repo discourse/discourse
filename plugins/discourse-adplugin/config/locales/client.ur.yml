@@ -56,3 +56,7 @@ ur:
           topic_list_between:
             title: "موضوعات کے درمیان"
             description: "ہر N عنوان کے بعد موضوعات کے درمیان دکھائے جانے والے اشتہارات۔"
+        dfp_settings:
+          category: "زُمرَہ"
+          not_set: "سیٹ نہیں"
+          save: "محفوظ کریں"

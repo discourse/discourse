@@ -55,12 +55,22 @@ ro:
               label: "Permite postările de sistem"
               description: "Permite etichetarea postărilor create de utilizatorul sistemului."
     discourse_ai:
+      review_bulk:
+        refresh: "Reîmprospătează"
+        columns:
+          user: "Utilizator"
+          reason: "Semnalat ca"
+          created: "Creat"
+          status: "Stare"
       copied: "Copiat"
       ai_decoded_transcript:
         arguments: "Argumente"
         type: "Tip"
         error: "Eroare"
         response: "Răspuns"
+      post_image_captions:
+        image_descriptions:
+          apply: "Aplică"
       discourse_workflows:
         ai_agent:
           mode: "Mod"
@@ -227,6 +237,12 @@ ro:
           deleted_stage: "Șters"
           save: "Salvează"
       ai_agent:
+        external:
+          replies: "Răspunsuri:"
+          read: "Citit:"
+          reply: "Răspunde:"
+          access: "Acces"
+          status: "Stare"
         name: "Nume"
         edit: "Editează"
         export: "Exportă"
@@ -276,6 +292,29 @@ ro:
         edit: "Editează"
         delete: "Șterge"
         embedding: "Înglobare"
+      concepts:
+        edit: "Editează"
+        seed:
+          refresh: "Reîmprospătează"
+        delete: "Șterge"
+        columns:
+          status: "Stare"
+          topics: "Discuții"
+          posts: "Articole"
+        statuses:
+          active: "Activă"
+        form:
+          name: "Nume"
+          description: "Descriere"
+          status: "Stare"
+        shared_topics_count:
+          one: "Un subiect"
+          few: "%{count} subiecte"
+          other: "%{count} de subiecte"
+        tagged_topics: "Subiecte etichetate"
+        topic_columns:
+          topic: "Subiect"
+          relevance: "Relevanță"
       decision_models:
         no_preset: "Nimic"
         display_name: "Nume"
@@ -401,9 +440,7 @@ ro:
             total_count: "Total"
       summarization:
         chat:
-          title: "Rezumați mesajele"
-          description: "Selectați o opțiune de mai jos pentru a rezuma conversația trimisă în intervalul de timp dorit."
-          summarize: "Rezumat"
+          panel_title: "Rezumat"
       ai_search:
         related_replies:
           one: "%{count} răspuns"

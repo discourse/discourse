@@ -714,6 +714,8 @@ hy:
         delimiter: "կամ"
         something_else_wrong: "Ինչ-որ բան այն չէ՞ այս %{reviewable_type}-ում:"
       types:
+        reviewable_flagged_profile:
+          noun: "պրոֆիլ"
         reviewable_flagged_post:
           title: "Բողոքված Գրառում"
           flagged_by: "Ով է բողոքել"
@@ -1528,9 +1530,6 @@ hy:
         show_key_description: "Մուտքագրել ձեռքով"
         short_description: |
           Պաշտպանեք ձեր հաշիվը մեկանգամյա օգտագործման անվտանգության կոդերով կամ ֆիզիկական անվտանգության բանալիներով:
-        extended_description: |
-          Երկքայլ նույնականացումը ավելացնում է լրացուցիչ անվտանգություն ձեր հաշվին ՝ ձեր գաղտնաբառից բացի պահանջելով մեկանգամյա թոքեն: Թոքենները կարող են գեներացվել <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> և <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> սարքերով։
-        oauth_enabled_warning: "Խնդրում ենք նկատի ունենալ, որ սոցիալական ցանցերով մուտքը կանջատվի, երբ ձեր հաշվում միացված լինի երկքայլ նույնականացումը:"
         use: "Օգտագործեք Նույնականացման հավելվածը՝ ստուգման համար  "
         enforced_with_oauth_notice: "Դուք պետք է միացնեք երկքայլ նույնականացումը: Դա կպահանջվի միայն գաղտնաբառով մուտք գործելիս, այլ ոչ թե արտաքին վավերացման կամ սոցիալական ցանցերի միջոցով մուտք գործելիս:"
         enforced_notice: "Դուք պետք է միացնեք երկքայլ նույնականացումը՝ նախքան այս կայք մուտք գործելը:"
@@ -1583,7 +1582,6 @@ hy:
         never_used: "Երբեք Չի Օգտագործվել"
         not_allowed_error: "Մուտքի բանալու գրանցման գործընթացը կամ ավարտվել է ժամանակի սահմանափակման պատճառով, կամ չեղարկվել է, կամ թույլատրելի չէ։"
         already_added_error: "Դուք արդեն գրանցել եք այս մուտքի բանալին։ Այն կրկին գրանցելու կարիք չկա։"
-        confirm_button: "կամ օգտագործեք մուտքի բանալի"
       change_about:
         title: "Փոփոխել Իմ Մասին բաժինը"
         error: "Այս արժեքը փոփոխելիս տեղի է ունեցել սխալ:"
@@ -1902,6 +1900,7 @@ hy:
         forgot_password: "Մոռացե՞լ եք գաղտնաբառը"
         password_reset_email_sent: "Գաղտնաբառի վերակայման նամակն ուղարկվել է:"
         instructions: "Խնդրում ենք հաստատել ձեր ինքնությունը՝ այս գործողությունն ավարտելու համար:"
+        confirm_code: "Հաստատել"
       password:
         title: "Գաղտնաբառ"
         too_short:
@@ -2797,7 +2796,7 @@ hy:
         back_description: "Վերադառնալ Ձեր վերջին չկարդացած գրառմանը"
         replies_short: "%{current} / %{total}"
       progress:
-        title: թեմայի ընթացքը
+        title: "թեմայի ընթացքը"
         jump_prompt_to_date: "դեպի ամսաթիվ"
         jump_prompt_or: "կամ"
       notifications:
@@ -3236,19 +3235,14 @@ hy:
       save_error: 'Կատեգորիան պահելիս տեղի է ունեցել սխալ:'
       validations:
         icon_required: "Ընտրեք պատկերակ."
+      icon_search_placeholder: "Որոնել…"
       description: "Նկարագրույթուն"
-      icon: "Պատկերակ"
-      emoji: "Էմոջի"
       background_color: "Գույն"
       color_validations:
         cant_be_empty: "չի կարող դատարկ լինել"
       styles:
         icon: "Պատկերակ"
         emoji: "Էմոջի"
-        options:
-          icon: "Պատկերակ"
-          emoji: "Էմոջի"
-      color_placeholder: "Ցանկացած վեբ-գույն"
       delete_confirm: "Դուք համոզվա՞ծ եք, որ ցանկանում եք ջնջել այս կատեգորիան:"
       delete_error: "Այս կատեգորիան ջնջելիս սխալ է տեղի ունեցել:"
       no_description: "Խնդրում ենք այս կատեգորիայի համար ավելացնել նկարագրություն:"
@@ -3366,6 +3360,8 @@ hy:
         left:
           one: "%{count}-ը մնում է"
           other: "%{count} հատ է մնացել"
+    flagging_profile:
+      action: "Բողոքել"
     flagging_topic:
       title: "Շնորհակալություն մեր համայնքում կարգուկանոն պահպանելու համար։"
       action: "Բողոքել Թեման"
@@ -3713,6 +3709,7 @@ hy:
       share: "Կիսվել"
       dismiss: "Չեղարկել"
     mobile_tab_bar:
+      new_topic: "Նոր Թեմա"
       create: "Ստեղծել"
       more: "Ավելին"
       back: "Ետ"
@@ -5271,6 +5268,8 @@ hy:
           dropdown: "Բացվող Ցուցակ"
       site_text:
         search_label: "Որոնում"
+        preview:
+          default: "Լռելյայն"
         theme_disabled: "Անջատված"
         filters: "Ֆիլտրներ"
         edit: "Խմբագրել"
@@ -5353,7 +5352,7 @@ hy:
           modal_title: Կրծքանշանների Խմբավորումները
         granted_by: Շնորհող՝
         granted_at: Շնորհված
-        reason_help: (Գրառման կամ թեմայի հղում)
+        reason_help: Գրառման կամ թեմայի հղում
         save: Պահպանել
         delete: Ջնջել
         delete_confirm: 'Դուք համոզվա՞ծ եք, որ ցանկանում եք ջնջել այս կրծքանշանը:'

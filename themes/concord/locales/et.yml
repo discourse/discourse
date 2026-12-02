@@ -1,0 +1,39 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+et:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Nimi"
+            channels:
+              label: "Kanalid"
+              schema:
+                properties:
+                  type:
+                    label: "Tüüp"
+                  id:
+                    label: "ID"
+  create_channel:
+    types:
+      text:
+        title: "Tekst"
+      forum:
+        title: "Foorum"
+  channel_menu:
+    name: "Nimi"
+    delete: "Kustuta"
+    notifications: "Teavitus"
+    default: "Vaikimisi"
+    mute: "Vaigista"
+    privacy: "Privaatsus"
+  channel_header:
+    more: "Veel"
+  member_list:
+    title: "Liikmed"

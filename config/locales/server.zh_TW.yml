@@ -20,9 +20,13 @@ zh_TW:
     errors:
       topic_not_found: "未找到話題"
     oauth:
+      authorize_title_html: '授權「%{client_name}」'
+      logged_in_as: "登入身分"
+      permissions_header_html: '這將允許「%{client_name}」執行以下操作：'
       resource: "MCP 服務器"
-      deny: "拒絕"
+      scope_ids: "範圍"
       approve: "授權"
+      cancel: "取消"
   llms_txt:
     sections:
       optional: "選填"
@@ -360,9 +364,7 @@ zh_TW:
       s3_bucket_reused: "「s3_upload_bucket」與「s3_backup_bucket」不能使用相同的儲存貯體。請選擇不同的儲存貯體，或為每個儲存貯體使用不同路徑。"
       secure_uploads_requirements: "啟用安全上傳前，必須先啟用 S3 上傳。"
       share_quote_facebook_requirements: "您必須設定 Facebook 應用程式 ID，才能啟用 Facebook 引文分享。"
-      second_factor_cannot_be_enforced_with_disabled_local_login: "若已停用本機登入，則無法強制使用雙因素驗證。"
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "若已啟用 DiscourseConnect，則無法強制使用雙因素驗證。"
-      local_login_cannot_be_disabled_if_second_factor_enforced: "強制使用雙因素驗證時，無法停用本機登入。請先停用強制雙因素驗證，再停用本機登入。"
       cannot_enable_s3_uploads_when_s3_enabled_globally: "無法啟用 S3 上傳，因為 S3 上傳已在全域啟用；若在網站層級再次啟用，可能會造成嚴重的上傳問題"
       cors_origins_should_not_have_trailing_slash: "不應在 CORS 來源結尾加上斜線（/）。"
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "使用者代理字串必須至少有 3 個字元，以免意外對合法使用者套用速率限制。"
@@ -1022,6 +1024,7 @@ zh_TW:
       title: "確認管理員帳號"
       description: "您確定要將 <b>%{target_username}（%{target_email}）</b> 設為管理員嗎？"
       grant: "授予管理員權限"
+      cancel: "取消"
       complete: "<b>%{target_username}</b> 現在是管理員了。"
       back_to: "返回%{title}"
   reviewable_score_types:
@@ -1196,7 +1199,6 @@ zh_TW:
     otp_confirmation:
       confirm_title: 繼續訪問 %{site_name}
       logging_in_as: 正以 %{username} 的身分登入
-      confirm_button: 完成登入
     no_trust_level: "抱歉，您沒有訪問使用者 API 所需的信任級別"
     generic_error: "抱歉，我們無法發布使用者 API 密鑰，此功能可能被網站管理員禁用"
     scopes:
@@ -1760,7 +1762,6 @@ zh_TW:
     censored_words: "將被自動替換為 &#9632;&#9632;&#9632;&#9632; 的字詞"
     delete_old_hidden_posts: "自動刪除被隱藏超過 30 天的貼文。"
     default_locale: "此 Discourse 執行個體的預設語言。您可以在<a href='%{base_path}/admin/customize/site_texts' target='_blank'>自訂／文字</a>中替換系統產生之分類與主題的文字。"
-    allow_user_locale: "允許使用者選擇他們自己的語言界面偏好設置"
     set_locale_from_accept_language_header: "依匿名使用者網頁瀏覽器的語言標頭設定介面語言"
     set_locale_from_cookie: "允許透過「locale」瀏覽器 Cookie 設定匿名使用者的語言區域"
     set_locale_from_param: "允許透過「tl」URL 參數設定匿名使用者的語言區域，例如 ?tl=es"
@@ -1862,8 +1863,6 @@ zh_TW:
     email_subject: "標準電子郵件的可自訂主旨格式。請參閱 Meta 上的<a href='https://meta.discourse.org/t/customizing-specific-system-email-templates/88323' target='_blank'>自訂特定系統電子郵件範本</a>。"
     simple_email_subject: "啟用後，電子郵件主旨會更加精簡，只包含必要資訊，讓使用者能一眼快速瞭解電子郵件目的。"
     detailed_404: "向使用者提供更多無法存取特定主題的原因。注意：安全性較低，因為使用者會知道某個 URL 是否連結至有效主題。"
-    enforce_second_factor: "要求使用者先啟用雙因素驗證（2FA）才能存取 Discourse 介面。此設定不影響 API 或「DiscourseConnect 提供者」驗證。若已啟用 {{setting:enforce_second_factor_on_external_auth}}，使用者設定 2FA 後將無法透過外部驗證提供者登入。"
-    enforce_second_factor_on_external_auth: "要求使用者隨時使用雙因素驗證（2FA）。啟用後，已啟用 2FA 的使用者將無法透過社群登入等外部驗證方式登入。停用後，使用者只有在使用使用者名稱與密碼登入時才需確認 2FA。另請參閱 {{setting:enforce_second_factor}} 設定。"
     force_https: "強制您的網站僅使用 HTTPS。警告：在您驗證 HTTPS 已完全設置并在任何地方都可以正常工作之前，請勿啟用此功能！您是否檢查過您的 CDN、所有社交登錄以及任何外部徽標/依賴項，以確保它們都與 HTTPS 兼容？"
     summary_score_threshold: "將貼文包含在“總結此主題”中所需的最低分數"
     summary_posts_required: "啟用「摘要此主題」前，主題所需的最少貼文數。此設定的變更會在一週內追溯套用。"
@@ -2716,7 +2715,6 @@ zh_TW:
       pop3_polling_authentication_failed: "POP3 身份驗證失敗。請驗證您的 pop3 憑據。"
       reply_by_email_address_is_empty: "在啟用通過電子郵件回復之前，您必須先設置 'reply by email address'。"
       email_polling_disabled: "啟用電子郵件回覆前，您必須啟用手動處理、POP3 輪詢或自訂郵件輪詢器其中一項。"
-      user_locale_not_enabled: "在啟用此設置之前，您必須先啟用 'allow user locale'。"
       at_least_one_group_required: "此設定必須指定至少一個群組。"
       invalid_random_username_word_list: "此清單至少須包含一個詞彙，且每個詞彙都必須可單獨用於使用者名稱。"
       invalid_regex: "正則表達式無效或不被允許。"
@@ -2756,7 +2754,6 @@ zh_TW:
       invalid_uncategorized_category_setting: '若未啟用「允許未分類主題」，便無法選擇「未分類」分類。'
       invalid_search_ranking_weights: "search_ranking_weights 網站設定的值無效。例如：'{0.1,0.2,0.3,1.0}'。請注意，每個權重的最大值為 1.0。"
       content_localization_locale_limit: "支援的語言區域數量不能超過 %{max}。"
-      content_localization_language_switcher_requirements: "語言切換器需要啟用 {{setting:allow_user_locale}}，且 {{setting:content_localization_supported_locales}} 至少要有一種語言。{{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|所有必要設定}}"
       content_localization_crawler_param_requirements: "啟用此設定前，必須先啟用「set locale from param」。"
       mediaconvert_role_arn_required: "使用 AWS MediaConvert 進行影片轉換時，必須提供 AWS IAM 角色 ARN。"
       mediaconvert_output_subdirectory_required: "必須提供 MediaConvert 輸出子目錄。"
@@ -3361,20 +3358,6 @@ zh_TW:
       title: "貼文被隱藏"
       preview: "貼文因社群成員檢舉而隱藏。"
       subject_template: "貼文因社群檢舉而被隱藏"
-      text_body_template: |
-        您好，
-
-        這是來自 %{site_name} 的自動訊息，通知您貼文已被隱藏。
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        此貼文因社群檢舉而被隱藏，請考慮如何修改貼文以反映他們的意見。**您可以在 %{edit_delay} 分鐘後編輯貼文，之後系統會自動取消隱藏。**
-
-        不過，若此貼文第二次被社群隱藏，將保持隱藏直到工作人員處理。
-
-        如需更多指引，請參閱我們的[社群準則](%{base_url}/guidelines)。
     reviewable_queued_post_revise_and_reject_edit_post: "您可以在下方編輯原始貼文並重新提交以進行建議的變更；若有任何問題，也可以回覆此訊息。"
     reviewable_queued_post_revise_and_reject_edit_post_no_reply: "您可以在下方編輯原始貼文並重新提交以進行建議的變更。"
     reviewable_queued_post_revise_and_reject_edit_topic: "您可以在下方編輯主題的原始貼文並重新提交以進行建議的變更；若有任何問題，也可以回覆此訊息。"
@@ -3427,31 +3410,9 @@ zh_TW:
       title: "貼文被再次隱藏"
       preview: "貼文再次被社群成員隱藏。"
       subject_template: "貼文因社群檢舉而被隱藏，已通知管理人員"
-      text_body_template: |
-        您好，
-
-        這是來自 %{site_name} 的自動訊息，通知您貼文再次被隱藏。
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        社群檢舉了此貼文，現在它已被隱藏。**由於此貼文已被隱藏多次，在工作人員處理前將保持隱藏。**
-
-        如需更多指引，請參閱我們的[社群準則](%{base_url}/guidelines)。
     queued_by_staff:
       title: "貼文需要審批"
       subject_template: "貼文被工作人員隱藏，等待核准"
-      text_body_template: |
-        您好，
-
-        這是來自 %{site_name} 的自動訊息，通知您貼文已被隱藏。
-
-        <%{base_url}%{url}>
-
-        在工作人員審核前，您的貼文將保持隱藏。
-
-        如需更多指引，請參閱我們的[社群準則](%{base_url}/guidelines)。
     flags_disagreed:
       title: "遭檢舉貼文已由工作人員還原"
       subject_template: "遭檢舉貼文已由工作人員還原"
@@ -4002,16 +3963,6 @@ zh_TW:
     user_automatically_silenced_with_reason:
       title: "使用者已被自動禁言"
       subject_template: "新使用者 %{username} 因社群檢舉而被禁言"
-      text_body_template: |
-        這是一則自動訊息。
-
-        新使用者 [%{username}](%{user_url}) 已被自動禁言。
-
-        原因－%{reason}
-
-        請[審核檢舉](%{base_url}/review)。若 %{username} 遭到誤判禁言，請在[此使用者的管理員頁面](%{user_url})按一下解除禁言按鈕。
-
-        可透過 `silence_new_user` 網站設定變更此門檻。
     spam_post_blocked:
       title: "垃圾資訊貼文被屏蔽"
       subject_template: "新使用者 %{username} 的貼文因重復連結被屏蔽"
@@ -4553,10 +4504,6 @@ zh_TW:
     signup_after_reject:
       title: "遭拒後註冊"
       subject_template: "您在 %{site_name} 的註冊遭拒"
-      text_body_template: |
-        %{site_name} 的工作人員拒絕了您的帳號。
-
-        %{reject_reason}
     signup:
       title: "注冊"
       preview: "確認您的帳號。"
@@ -5080,7 +5027,6 @@ zh_TW:
     acknowledgement: "若存在使用電子郵件地址 %{email} 的管理員帳號，您將收到含登入連結的電子郵件。"
     email_input: "管理員電子郵件"
     submit_button: "發送電子郵件"
-    safe_mode: "安全模式：登入時停用所有佈景主題／外掛程式"
   performance_report:
     initial_post_raw: 此主題包括您網站的每日表現報告。
     initial_topic_title: 網站表現報告
@@ -5180,7 +5126,6 @@ zh_TW:
       dracula: "德古拉"
       grey_amber: "灰琥珀色"
       latte: "拿鐵"
-      dark_rose: "深玫瑰"
   wizard:
     title: "Discourse 設置"
     step:
@@ -5410,6 +5355,7 @@ zh_TW:
       delete_and_ignore_replies:
         title: "刪除貼文與回復，并忽略檢舉"
         description: "刪除貼文及其所有回復，忽略檢舉，并將其從隊列中移除；如果是第一個貼文，同時刪除主題"
+        confirm_title: "刪除貼文與回復，并忽略檢舉?"
         confirm: "您確定也要刪除此貼文的回覆嗎？"
         complete: "貼文及回覆已刪除。"
       delete_and_agree:
@@ -5419,6 +5365,7 @@ zh_TW:
       delete_and_agree_replies:
         title: "刪除貼文和回復"
         description: "同意檢舉并刪除此貼文及其所有回復；如果是第一個貼文，同時刪除主題。"
+        confirm_title: "刪除貼文和回復?"
         confirm: "您確定也要刪除此貼文的回覆嗎？"
         complete: "貼文及回覆已刪除。"
       disagree_and_restore:
@@ -5458,6 +5405,10 @@ zh_TW:
       approve_post:
         title: "是"
         complete: "貼文已核准。"
+      deny_and_delete_post:
+        complete: "貼文已刪除。"
+      deny_and_keep_deleted:
+        complete: "貼文保持刪除狀態。"
       approve_post_closed:
         title: "是"
         confirm: "此主題已被關閉。仍要創建貼文嗎？"

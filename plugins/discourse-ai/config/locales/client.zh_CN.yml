@@ -61,6 +61,7 @@ zh_CN:
             coverage: "分析了 %{count} 个问题中的 %{total} 个问题"
           questions: "问的问题"
           askers: "用户提问"
+          cache_hits: "已返回缓存的答案"
           latency: "应答延迟"
           latency_tooltip: "服务器接受查询到发送第一个响应更新的平均时间，包括队列等待时间。此时间不包括网络传输到用户所需的时间。"
           seconds: "%{seconds} s"
@@ -128,10 +129,13 @@ zh_CN:
       nodes:
         "action:ai_agent": "AI 智能体"
         "action:ai_tool": "AI 工具"
+        "action:mcp_tool": "MCP 工具"
         "action:classify": "分类"
         "trigger:post_locale_detected": "检测到的帖子"
       node_descriptions:
         "action:ai_agent": "运行 AI 智能体来处理数据或生成内容"
+        "action:ai_tool": "为每个输入项运行一次 AI 工具"
+        "action:mcp_tool": "在已配置的 MCP 服务器上调用一个工具"
         "action:classify": "针对每个项目，向决策模型提出问题"
         "trigger:post_locale_detected": "当检测到新帖子或已编辑帖子时触发。"
     discourse_automation:
@@ -310,6 +314,37 @@ zh_CN:
               description: "允许为系统用户创建的帖子添加标签。"
     discourse_ai:
       title: "AI"
+      apply_review_suggestion: "应用 AI 建议： %{action}"
+      review_bulk:
+        title: "AI 建议"
+        description: "这些项目有 AI 建议的操作。 取消勾选您不同意的选项，然后将其余部分一起应用。"
+        more_pending:
+          other: "%{count} 处理完这些问题后，将会出现更多建议。"
+        apply:
+          other: "应用 %{count} 建议"
+        refresh: "刷新"
+        select_all: "选择所有建议"
+        select_item: "选择要审核的项目 %{id}"
+        untitled: "审核项目 %{id}"
+        confidence: "%{percent}% 置信度"
+        none: "目前没有待审核项目需要 AI 建议。"
+        confirm:
+          other: "将建议的操作应用于 %{count} 项审核项目？"
+        confirm_destructive:
+          other: "将建议的操作应用于 %{count} 个审核项目？ %{destructive} 个已选操作无法撤消。"
+        columns:
+          item: "项目"
+          user: "用户"
+          reason: "被标记为"
+          created: "创建时间"
+          action: "建议的操作"
+          status: "状态"
+        status:
+          applying: "应用…"
+          applied: "已应用"
+          handled: "已处理"
+        blocked:
+          needs_input: "需要更多的信息。 打开要审核的项目。"
       dsa_classification:
         suggest: "通过 AI 提出建议"
         suggested_by_ai: "由 AI 建议"
@@ -330,11 +365,9 @@ zh_CN:
         error: "错误"
         response: "回答"
       post_image_captions:
-        edit: "编辑 AI 图片说明"
-        title: "编辑 AI 图片说明"
-        description: "说明"
-        save: "保存说明"
         saved: "AI 图片说明已保存"
+        image_descriptions:
+          apply: "应用"
       discourse_workflows:
         ai_agent:
           agent_id: "智能体"
@@ -495,8 +528,9 @@ zh_CN:
             background_processing: "后台处理"
         summarization:
           name: "总结"
-          description: "提供总结按钮，允许访客总结话题"
+          description: "提供总结按钮，允许访客总结话题和聊天频道。"
           topic_summaries: "话题总结"
+          chat_summaries: "聊天摘要"
           gists: "话题列表的简短总结"
           setting_groups:
             settings: "基本设置"
@@ -531,14 +565,15 @@ zh_CN:
           setting_groups:
             settings: "基本设置"
             discord_configuration: "Discord 配置"
-        inference:
-          name: "推断的概念"
+        concepts:
+          name: "概念"
           description: "将话题和帖子分类到感兴趣的领域/标签。"
-          generate_concepts: "概念推理"
+          generate_concepts: "概念发现"
           match_concepts: "概念匹配"
           deduplicate_concepts: "概念去重"
           setting_groups:
             settings: "基本设置"
+            seeding_and_backfill: "Seeding 和 backfill"
             topic_criteria: "话题条件"
             post_criteria: "帖子条件"
             agents: "智能体"
@@ -912,6 +947,14 @@ zh_CN:
             summary_forever: "有效载荷保留 %{detailed} 天，摘要永久保留"
             finite: "有效载荷保留 %{detailed} 天，摘要保留 %{summary} 天，然后删除"
       ai_agent:
+        external:
+          replies: "回复:"
+          bot: "机器人"
+          read: "已读:"
+          reply: "回复:"
+          access: "访问权限"
+          title_model: "模型"
+          status: "状态"
         new_bot_option:
           label: "AI 智能体"
           description: "创建机器人及其语言模型、提示、工具和权限。"
@@ -1193,6 +1236,36 @@ zh_CN:
         decision_model: "决策模型"
         modal:
           title: "创建新凭据"
+      concepts:
+        edit: "编辑"
+        seed:
+          refresh: "刷新"
+        load_more: "加载更多"
+        delete: "删除"
+        parent_label: "父级： %{name}"
+        columns:
+          status: "状态"
+          topics: "话题"
+          posts: "帖子"
+        statuses:
+          all: "所有状态"
+          active: "有效"
+        form:
+          name: "名称"
+          description: "描述"
+          aliases: "别名"
+          status: "状态"
+        shared_topics_count:
+          other: "%{count} 个话题"
+        tagged_topics: "带标签的话题"
+        topic_columns:
+          topic: "话题"
+          primary: "主要"
+          relevance: "相关性"
+        primary_badge: "主要"
+        secondary_badge: "次要"
+        promote_to_tag:
+          tag_name: "标签名称"
       decision_models:
         seeded_description: "预配置模型"
         manage: "管理决策模型"
@@ -1859,11 +1932,16 @@ zh_CN:
             total_count: "总计"
       summarization:
         chat:
-          title: "总结消息"
-          description: "选择以下选项，以总结在所需时间范围内发送的对话。"
-          summarize: "总结"
+          title: "使用 AI 总结"
+          modal_title: "频道简介"
+          panel_title: "摘要"
+          timeframe_label: "时间范围"
+          since_last_visit: "自上次访问以来"
+          error: "生成摘要时出错，请重试。"
           since:
             other: "过去 %{count} 小时"
+          since_days:
+            other: "过去 %{count} 天"
         topic:
           title: "话题摘要"
           close: "关闭摘要面板"

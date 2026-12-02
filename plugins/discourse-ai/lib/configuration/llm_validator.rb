@@ -60,7 +60,11 @@ module DiscourseAi
       end
 
       def is_using(llm_model)
-        in_use_by = AiAgent.where(default_llm_id: llm_model.id).pluck(:name)
+        in_use_by =
+          AiAgent
+            .where(default_llm_id: llm_model.id)
+            .or(AiAgent.where(title_llm_model_id: llm_model.id))
+            .pluck(:name)
         in_use_by.concat(
           LlmModel
             .where(vision_llm_model_id: llm_model.id)

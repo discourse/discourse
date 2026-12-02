@@ -227,6 +227,73 @@ RSpec.describe ReviewableAiToolAction do
       expect(Category.find_by!(name: "Bug reports").user_id).to eq(admin.id)
     end
 
+    it "changes category permissions as the approver" do
+      category = Fabricate(:category)
+      tool_action =
+        create_tool_action(
+          tool_name: "set_category_permissions",
+          params: {
+            category_id: category.id,
+            create_reply_see_groups: ["staff"],
+            reason: "Staff only",
+          },
+        )
+
+      result = create_reviewable(tool_action).perform(admin, :approve)
+
+      expect(result.transition_to).to eq(:approved)
+      expect(category.reload.read_restricted).to eq(true)
+      expect(
+        UserHistory.exists?(
+          acting_user_id: admin.id,
+          action: UserHistory.actions[:change_category_settings],
+          category_id: category.id,
+        ),
+      ).to eq(true)
+    end
+
+    it "deletes an empty category as the approver" do
+      category = Fabricate(:category)
+      tool_action =
+        create_tool_action(
+          tool_name: "delete_category",
+          params: {
+            category_id: category.id,
+            reason: "Unused",
+          },
+        )
+
+      result = create_reviewable(tool_action).perform(admin, :approve)
+
+      expect(result.transition_to).to eq(:approved)
+      expect(Category.exists?(category.id)).to eq(false)
+      expect(
+        UserHistory.exists?(
+          acting_user_id: admin.id,
+          action: UserHistory.actions[:delete_category],
+        ),
+      ).to eq(true)
+    end
+
+    it "keeps a category that gained topics while its deletion awaited approval" do
+      category = Fabricate(:category)
+      reviewable =
+        create_reviewable(
+          create_tool_action(
+            tool_name: "delete_category",
+            params: {
+              category_id: category.id,
+              reason: "Unused",
+            },
+          ),
+        )
+      Fabricate(:topic, category:)
+
+      expect { reviewable.perform(admin, :approve) }.to raise_error(Discourse::InvalidAccess)
+      expect(reviewable.reload).to be_pending
+      expect(Category.exists?(category.id)).to eq(true)
+    end
+
     it "rejects an approval card copied by an unrelated agent" do
       other_agent_user = Fabricate(:ai_agent).create_user!
       source_post = Fabricate(:post, topic: topic)
@@ -342,6 +409,25 @@ RSpec.describe ReviewableAiToolAction do
       expect(reviewable.payload["continuation"]).to be_nil
     end
 
+    it "does not run the action with the bot's permissions when the approver cannot take it" do
+      SiteSetting.enable_category_group_moderation = true
+      category_moderator = Fabricate(:group_user)
+      moderated_category = Fabricate(:category)
+      Fabricate(
+        :category_moderation_group,
+        category: moderated_category,
+        group: category_moderator.group,
+      )
+      trigger_post = Fabricate(:post, topic: Fabricate(:topic, category: moderated_category))
+      reviewable = create_reviewable(create_tool_action(post_id: trigger_post.id))
+
+      expect { reviewable.perform(category_moderator.user, :approve) }.to raise_error(
+        Discourse::InvalidAccess,
+      )
+      expect(reviewable.reload).to be_pending
+      expect(topic.reload.closed).to eq(false)
+    end
+
     it "raises and stays pending when the approver lacks permission at replay time" do
       target_user = Fabricate(:user)
       tool_action =
@@ -372,7 +458,7 @@ RSpec.describe ReviewableAiToolAction do
       expect(topic.reload.closed).to eq(false)
     end
 
-    it "attributes the action to the approving moderator for tools that opt into attribute_to_approver?" do
+    it "records the approving moderator as the actor in staff action history" do
       target_user = Fabricate(:user)
       tool_action =
         create_tool_action(

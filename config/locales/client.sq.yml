@@ -708,6 +708,8 @@ sq:
         delimiter: "ose"
         something_else_wrong: "A ka diçka të gabuar me këtë %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profili"
         reviewable_flagged_post:
           title: "Postim i shënuar"
           flagged_by: "E shënuar nga"
@@ -1541,9 +1543,6 @@ sq:
         show_key_description: "Futni manualisht"
         short_description: |
           Mbroni llogarinë tuaj me kode sigurie një përdorimshe ose çelësa sigurie fizike.
-        extended_description: |
-          Autentifikimi me dy faktorë shton siguri shtesë në llogarinë tuaj duke kërkuar një shenjë një herë përveç fjalëkalimit tuaj. Shenjat mund të gjenerohen në pajisjet <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> dhe <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> .
-        oauth_enabled_warning: "Ju lutemi vini re se hyrjet sociale do të çaktivizohen pasi të jetë aktivizuar vërtetimi me dy faktorë në llogarinë tuaj."
         use: "Përdorni aplikacionin Authenticator"
         enforced_with_oauth_notice: "Ju kërkohet të aktivizoni vërtetimin me dy faktorë. Do t'ju kërkohet ta përdorni këtë vetëm kur identifikoheni me një fjalëkalim, jo me vërtetimin e jashtëm ose metodat e hyrjes në rrjetet sociale."
         enforced_notice: "Ju kërkohet të aktivizoni vërtetimin me dy faktorë përpara se të hyni në këtë faqe."
@@ -1596,7 +1595,6 @@ sq:
         never_used: "Nuk është përdorur kurrë"
         not_allowed_error: "Procesi i regjistrimit të fjalëkalimit ose ka mbaruar, është anuluar ose nuk lejohet."
         already_added_error: "Ju e keni regjistruar tashmë këtë çelëskalim. Nuk duhet ta regjistroni përsëri."
-        confirm_button: "ose përdorni një çelëskalim"
       change_about:
         title: "Ndrysho Rreth meje"
         error: "Pati një gabim gjatë ndryshimit të kësaj të dhëne."
@@ -1955,6 +1953,7 @@ sq:
         cannot_send_password_reset_email: "Email për rivendosjen e fjalëkalimit nuk mund të dërgohej."
         instructions: "Ju lutemi konfirmoni identitetin tuaj për të përfunduar këtë veprim."
         fine_print: "Ne po ju kërkojmë të konfirmoni identitetin tuaj sepse ky është një veprim potencialisht i ndjeshëm. Pasi të vërtetoheni, do t'ju kërkohet të ri-autentikoni përsëri pas disa orësh pasiviteti."
+        confirm_code: "Konfirmoni"
       password:
         title: "Fjalëkalimi"
         too_short:
@@ -3216,7 +3215,7 @@ sq:
         back_description: "Kthehu mbrapa tek postimi i fundit i palexuar"
         replies_short: "%{current} / %{total}"
       progress:
-        title: progresi i temës
+        title: "progresi i temës"
         jump_prompt: "shkoni në…"
         jump_prompt_of:
           one: "nga %{count} postim"
@@ -3554,19 +3553,14 @@ sq:
       save_error: Pati një gabim gjatë ruajtjes së kategorisë
       validations:
         icon_required: "Zgjidhni një ikonë."
+      icon_search_placeholder: "Kërkoni…"
       description: "Përshkrimi"
-      icon: "Ikonë"
-      emoji: "Emoji"
       background_color: "Ngjyra"
       color_validations:
         cant_be_empty: "nuk mund të lihet bosh"
       styles:
         icon: "Ikonë"
         emoji: "Emoji"
-        options:
-          icon: "Ikonë"
-          emoji: "Emoji"
-      color_placeholder: "Çdo ngjyrë web"
       delete_confirm: "Jeni i sigurtë që dëshironi ta fshini këtë kategori?"
       delete_error: "Pati një gabim gjatë fshirjes së kategorisë."
       no_description: "Shto një përshkrim për këtë kategori."
@@ -3643,6 +3637,8 @@ sq:
         left:
           one: "edhe %{count} gërmë"
           other: "edhe %{count} gërma"
+    flagging_profile:
+      action: "Sinjalizoni"
     flagging_topic:
       action: "Raporto Temën"
       notify_action: "Message"
@@ -3922,6 +3918,7 @@ sq:
       share: "Shpërndaje"
       dismiss: "Hiqe"
     mobile_tab_bar:
+      new_topic: "Temë e re"
       create: "Krijo"
       more: "Më shumë"
       back: "Kthehu mbrapa"
@@ -5000,6 +4997,8 @@ sq:
           dropdown: "Listë Dropdown"
       site_text:
         search_label: "Kërko"
+        preview:
+          default: "Paracaktuar"
         theme_disabled: "E çaktivizuar"
         edit: "Redaktoni"
         revert_confirm: "A jeni të sigurtë se doni të riktheni mbrapsht ndryshimet e bëra?"
@@ -5068,7 +5067,6 @@ sq:
           modal_title: Grupime Steme
         granted_by: Atribuar nga
         granted_at: Atribuar më
-        reason_help: '{një lidhje për një postim ose temë)'
         save: Ruaj
         delete: Fshij
         delete_confirm: Jeni i sigurtë që doni ta fshini këtë stemë?

@@ -12,9 +12,10 @@ class PostRevisor
     attr_reader :topic, :user
     attr_accessor :silent
 
-    def initialize(topic, user)
+    def initialize(topic, user, guardian: nil)
       @topic = topic
       @user = user
+      @guardian = guardian
       @changed = {}
       @errored = false
       @silent = false
@@ -282,6 +283,7 @@ class PostRevisor
   # @option opts [Boolean] :skip_validations Ask ActiveRecord to skip validations
   # @option opts [Boolean] :skip_revision Do not create a new PostRevision record
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
+  # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
@@ -292,7 +294,8 @@ class PostRevisor
     @fields = fields.with_indifferent_access
     @opts = opts
 
-    @topic_changes = TopicChanges.new(@topic, editor)
+    @guardian = opts[:guardian] || Guardian.new(editor)
+    @topic_changes = TopicChanges.new(@topic, editor, guardian: @guardian)
 
     # some normalization
     @fields[:raw] = cleanup_whitespaces(@fields[:raw]) if @fields.has_key?(:raw)
@@ -896,7 +899,12 @@ class PostRevisor
         @post.raw_mentions - PostAnalyzer.new(old_raw, @post.topic_id).raw_mentions
       end
 
-    Jobs.enqueue(:post_alert, post_id: @post.id, added_mentions: added_mentions)
+    Jobs.enqueue(
+      :post_alert,
+      post_id: @post.id,
+      added_mentions: added_mentions,
+      editor_id: @editor.id,
+    )
   end
 
   def publish_changes

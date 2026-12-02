@@ -25,9 +25,13 @@ tr_TR:
       topic_not_found: "Konu bulunamadı."
       user_not_found: "Kullanıcı bulunamadı"
     oauth:
+      authorize_title_html: '"%{client_name}" için yetkilendirme'
+      logged_in_as: "olarak oturum açıldı"
+      permissions_header_html: 'Bu, "%{client_name}"in şunları yapmasına olanak tanıyacaktır:'
       resource: "MCP sunucusu"
-      deny: "Reddet"
+      scope_ids: "Kapsamlar"
       approve: "Yetkilendir"
+      cancel: "İptal et"
   llms_txt:
     sections:
       optional: "İsteğe bağlı"
@@ -373,9 +377,7 @@ tr_TR:
       s3_bucket_reused: "\"s3_upload_bucket\" ve \"s3_backup_bucket\" için aynı kovayı kullanamazsınız. Farklı bir kova seçin veya her kova için farklı bir yol kullanın."
       secure_uploads_requirements: "Güvenli yüklemeler etkinleştirilmeden önce S3 yüklemeleri etkinleştirilmeli."
       share_quote_facebook_requirements: "Facebook için alıntı paylaşımını etkinleştirmek üzere bir Facebook uygulama kimliği belirlemeniz gerekiyor."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Yerel girişler devre dışı bırakılmışsa 2 adımlı kimlik doğrulamayı zorlayamazsınız."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "DiscourseConnect etkinleştirilmişse 2 adımlı kimlik doğrulamayı zorlayamazsınız."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "2 adımlı kimlik doğrulama zorlanmışsa yerel girişi devre dışı bırakamazsınız. Yerel girişleri devre dışı bırakmadan önce zorunlu 2 adımlı kimlik doğrulamayı devre dışı bırakın."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "S3 yüklemelerini etkinleştiremezsiniz çünkü S3 yüklemeleri zaten genel olarak etkindir ve bu site seviyesini etkinleştirmek yüklemelerle ilgili kritik sorunlara neden olabilir"
       cors_origins_should_not_have_trailing_slash: "CORS kaynaklarına sondaki eğik çizgiyi (/) eklememelisiniz."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Kullanıcı aracıları, geçerli kullanıcıların yanlışlıkla sınırlandırılmasını önlemek için en az 3 karakter uzunluğunda olmalıdır."
@@ -1046,6 +1048,7 @@ tr_TR:
       title: "Yönetici Hesabını Onayla"
       description: "<b>%{target_username} (%{target_email})</b> adlı kullanıcının yönetici olmasını istediğinizden emin misiniz?"
       grant: "Yönetici Erişimi Ver"
+      cancel: "İptal et"
       complete: "<b>%{target_username}</b> artık bir yönetici."
       back_to: "%{title} başlığına dön"
   reviewable_score_types:
@@ -1218,7 +1221,6 @@ tr_TR:
     otp_confirmation:
       confirm_title: '%{site_name} adresine devam edin'
       logging_in_as: '%{username} olarak giriş yapılıyor'
-      confirm_button: Giriş yapmayı bitir
     no_trust_level: "Üzgünüz, kullanıcı API'sine erişmek için gerekli güven seviyesine sahip değilsiniz"
     generic_error: "Üzgünüz, kullanıcı API anahtarları veremiyoruz, bu özellik site yöneticisi tarafından devre dışı bırakılmış olabilir"
     scopes:
@@ -1735,7 +1737,6 @@ tr_TR:
     censored_words: "Otomatik olarak &#9632;&#9632;&#9632;&#9632; ile değiştirilecek kelimeler"
     delete_old_hidden_posts: "Gizli kalan gönderileri 30 günden fazla süreyle otomatik olarak silin."
     default_locale: "Bu Discourse örneğinin varsayılan dili. Sistem tarafından oluşturulan kategorilerin ve konuların metnini <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Özelleştir / Metin'den</a> değiştirebilirsiniz."
-    allow_user_locale: "Kullanıcıların kendi dil arayüzü tercihlerini seçmelerine izin verin"
     set_locale_from_accept_language_header: "Anonim kullanıcılar için arayüz dilini web tarayıcılarının dil başlıklarından ayarlayın"
     set_locale_from_cookie: "\"Yerel ayar\" tarayıcı çerezi aracılığıyla anonim bir kullanıcının yerel ayarının ayarlanmasına izin verir"
     set_locale_from_param: "\"tl\" URL parametresi aracılığıyla anonim bir kullanıcının yerel ayarlarının ayarlanmasına izin verir, ör. ?tl=es"
@@ -2539,7 +2540,6 @@ tr_TR:
       pop3_polling_authentication_failed: "POP3 kimlik doğrulaması başarısız oldu. Lütfen pop3 giriş bilgilerinizi doğrulayın."
       reply_by_email_address_is_empty: "E-posta ile yanıtlamayı etkinleştirmeden önce bir \"yanıtlama e-postası\" ayarlamanız gerekiyor."
       email_polling_disabled: "E-posta ile yanıtlamayı etkinleştirmeden önce manuel, POP3 yoklamasını veya özel bir posta yoklayıcısını etkinleştirmeniz gerekir."
-      user_locale_not_enabled: "Bu ayarı etkinleştirmeden önce \"kullanıcı yerel ayarına izin ver\" seçeneğini etkinleştirmeniz gerekiyor."
       at_least_one_group_required: "Bu ayar için en az bir grup belirtmelisiniz."
       invalid_regex: "Regex geçersiz veya izin verilmiyor."
       invalid_regex_with_message: "\"%{regex}\" regex'inde bir hata var: %{message}"
@@ -3126,20 +3126,6 @@ tr_TR:
       title: "Gönderi Gizlendi"
       preview: "Topluluk üyeleri tarafından bildirildiği için gizlenmiş gönderi."
       subject_template: "Gönderi topluluk bayrakları tarafından gizlendi"
-      text_body_template: |
-        Merhaba,
-
-        Bu, gönderinizin gizlendiğini bildirmek için %{site_name} tarafından gönderilen otomatik bir mesajdır.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Bu gönderi topluluktan gelen bayraklar nedeniyle gizlendi, bu nedenle lütfen gönderinizi geri bildirimlerini yansıtacak şekilde nasıl revize edebileceğinizi düşünün. **Gönderinizi %{edit_delay} dakika sonra düzenleyebilirsiniz ve otomatik olarak gizlenmesi kaldırılacaktır.**
-
-        Ancak, gönderi topluluk tarafından ikinci kez gizlenirse personel tarafından ele alınana kadar gizli kalır.
-
-        Daha fazla bilgi için lütfen [topluluk kılavuzumuzu](%{base_url}/guidelines) inceleyin.
     reviewable_queued_post_revise_and_reject_edit_post: "Önerilen değişiklikleri yapmak için aşağıdaki orijinal gönderinizi düzenleyip yeniden gönderebilir veya sorularınız varsa bu mesaja yanıt verebilirsiniz."
     reviewable_queued_post_revise_and_reject_edit_post_no_reply: "Aşağıda ilk gönderinizi düzenleyebilir ve önerilen değişiklikleri yaparak yeniden gönderebilirsiniz."
     reviewable_queued_post_revise_and_reject_edit_topic: "Aşağıda konunuzun ilk mesajını düzenleyip önerilen değişiklikleri yaparak yeniden gönderebilir veya sorularınız varsa bu mesaja yanıt verebilirsiniz."
@@ -3192,31 +3178,9 @@ tr_TR:
       title: "Gönderi Tekrar Gizlendi"
       preview: "Topluluk üyeleri tarafından tekrar gizlendi."
       subject_template: "Gönderi topluluk bayrakları tarafından gizlendi, personel bilgilendirildi"
-      text_body_template: |
-        Merhaba,
-
-        Bu, gönderinizin tekrar gizlendiğini bildirmek için %{site_name} tarafından gönderilen otomatik bir mesajdır.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Topluluk bu gönderiye bayrak ekledi ve gönderi artık gizli. **Bu gönderi birden fazla kez gizlendiğinden, gönderiniz bir personel tarafından incelenene kadar gizli kalacak.**
-
-        Daha fazla bilgi için lütfen [topluluk kılavuzumuzu](%{base_url}/guidelines) inceleyin.
     queued_by_staff:
       title: "Gönderi Onay Gerektiriyor"
       subject_template: "Gönderi personel tarafından gizlendi, onay bekleniyor"
-      text_body_template: |
-        Merhaba,
-
-        Bu, %{site_name}'tan gönderinizin gizlendiğini bildirmek için gönderilen otomatik bir mesajdır.
-
-        <%{base_url}%{url}>
-
-        Gönderiniz bir personel tarafından incelenene kadar gizli kalacak.
-
-        Daha fazla bilgi için lütfen [topluluk kılavuzumuzu](%{base_url}/guidelines) inceleyin.
     flags_disagreed:
       title: "Bayrak eklenen gönderi personel tarafından geri yüklendi"
       subject_template: "Bayrak eklenen gönderi personel tarafından geri yüklendi"
@@ -3751,16 +3715,6 @@ tr_TR:
     user_automatically_silenced_with_reason:
       title: "Kullanıcı Otomatik Olarak Susturuldu"
       subject_template: "Yeni kullanıcı %{username} topluluk bayraklarıyla susturuldu"
-      text_body_template: |
-        Bu otomatik bir mesajdır.
-
-        Yeni kullanıcı [%{username}](%{user_url}) otomatik olarak susturuldu.
-
-        Nedeni - %{reason}
-
-        Lütfen [bayrakları inceleyin](%{base_url}/review). %{username} yanlışlıkla sessizleştirilmişse, [bu kullanıcının yönetici sayfasında](%{user_url}) sessizleştirmeyi kaldır düğmesine tıklayın.
-
-        Bu eşik, `silence_new_user` site ayarları üzerinden değiştirilebilir.
     spam_post_blocked:
       title: "İstenmeyen Gönderi Engellendi"
       subject_template: "%{username} adlı yeni kullanıcının gönderileri tekrarlanan bağlantılar nedeniyle engellendi"
@@ -4285,10 +4239,6 @@ tr_TR:
     signup_after_reject:
       title: "Reddedildikten Sonra Kayıt"
       subject_template: "%{site_name}'ta reddedildiniz"
-      text_body_template: |
-        Bir personel üyesi, %{site_name}'taki hesabınızı reddetti.
-
-        %{reject_reason}
     signup:
       title: "Kaydol"
       preview: "Hesabınızı onaylayın."
@@ -4805,7 +4755,6 @@ tr_TR:
     acknowledgement: "%{email} e-posta adresine sahip bir yönetici hesabı varsa giriş yapmanız için bir bağlantı içeren bir e-posta alacaksınız."
     email_input: "Yönetici e-postası"
     submit_button: "E-posta Gönder"
-    safe_mode: "Güvenli Mod: Giriş yaparken tüm temaları/eklentileri devre dışı bırakın"
   performance_report:
     initial_post_raw: Bu konu, siteniz için günlük performans raporlarını içerir.
     initial_topic_title: Web sitesi performans raporları
@@ -4892,7 +4841,6 @@ tr_TR:
       dracula: "Drakula"
       grey_amber: "Gri Kehribar"
       latte: "Latte"
-      dark_rose: "Kara Gül"
   wizard:
     title: "Discourse Kurulumu"
     step:
@@ -5107,6 +5055,7 @@ tr_TR:
       delete_and_ignore_replies:
         title: "Gönderiyi ve yanıtları sil, bayrağı yok say"
         description: "Gönderiyi ve tüm yanıtlarını silin, ardından kuyruktan kaldırarak bildirimi yok sayın; ilk gönderi ise konuyu da silin."
+        confirm_title: "Gönderiyi ve yanıtları sil, bayrağı yok say?"
         confirm: "Gönderiye verilen yanıtları da silmek istediğinizden emin misiniz?"
         complete: "Gönderi ve yanıtlar silindi."
       delete_and_agree:
@@ -5116,6 +5065,7 @@ tr_TR:
       delete_and_agree_replies:
         title: "Gönderiyi ve yanıtları sil"
         description: "Bayrağı kabul edin ve bu gönderiyi ve tüm yanıtlarını silin; ilk gönderiyse konuyu da silin."
+        confirm_title: "Gönderiyi ve yanıtları sil?"
         confirm: "Gönderiye verilen yanıtları da silmek istediğinizden emin misiniz?"
         complete: "Gönderi ve yanıtlar silindi."
       disagree_and_restore:
@@ -5150,6 +5100,8 @@ tr_TR:
       approve_post:
         title: "Evet"
         complete: "Gönderi onaylandı."
+      deny_and_delete_post:
+        complete: "Gönderi silindi."
       approve_post_closed:
         title: "Evet"
         confirm: "Bu konu kapalı. Yine de gönderiyi oluşturmak istiyor musunuz?"

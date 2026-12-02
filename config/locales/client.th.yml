@@ -522,6 +522,8 @@ th:
       context_question:
         delimiter: "หรือ"
       types:
+        reviewable_flagged_profile:
+          noun: "โปรไฟล์"
         reviewable_flagged_post:
           title: "โพสต์ที่ถูกปักธง"
           flagged_by: "ถูกปักธงโดย"
@@ -2232,15 +2234,10 @@ th:
       validations:
         icon_required: "เลือกไอคอน."
       description: "รายละเอียด"
-      icon: "ไอคอน"
-      emoji: "Emoji"
       background_color: "สี"
       styles:
         icon: "ไอคอน"
         emoji: "Emoji"
-        options:
-          icon: "ไอคอน"
-          emoji: "Emoji"
       delete_confirm: "คุณแน่ใจหรือว่าจะลบหมวดหมู่นี้ออก"
       delete_error: "มีข้อผิดพลาดในการลบหมวดหมู่"
       no_description: "กรุณาเพิ่มรายละเอียดสำหรับหมวดหมู่นี้"
@@ -2312,6 +2309,8 @@ th:
           other: "กรอกอย่างน้อย %{count} ตัวอักษร"
         left:
           other: "เหลืออีก %{count}"
+    flagging_profile:
+      action: "ธง"
     flagging_topic:
       action: "ปักธงกระทู้"
       notify_action: "ข้อความส่วนตัว"
@@ -2578,6 +2577,7 @@ th:
       share: "แบ่งปัน"
       dismiss: "ซ่อน"
     mobile_tab_bar:
+      new_topic: "กระทู้ใหม่"
       create: "สร้าง"
       more: "อื่น"
       back: "กลับ"
@@ -3560,6 +3560,8 @@ th:
           dropdown: "ดร็อปดาวน์"
       site_text:
         search_label: "ค้นหา"
+        preview:
+          default: "ค่าเริ่มต้น"
         theme_disabled: "ปิดใช้งานแล้ว"
         edit: "แก้ไข"
         revert_confirm: "คุณแน่ใจหรือว่าจะย้อนกลับการแก้ไข"
@@ -3628,7 +3630,7 @@ th:
           modal_title: การจัดกลุ่มเหรียญ
         granted_by: อนุญาตโดย
         granted_at: อนุญาตเมื่อ
-        reason_help: (ลิงก์ไปยังหัวข้อหรือโพส)
+        reason_help: ลิงก์ไปยังหัวข้อหรือโพส
         save: บันทึก
         delete: ลบ
         delete_confirm: คุณแน่ใจหรือว่าต้องการลบเหรียญนี้

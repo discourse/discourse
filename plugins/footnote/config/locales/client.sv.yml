@@ -5,3 +5,7 @@
 # https://translate.discourse.org/
 
 sv:
+  js:
+    footnote:
+      title: "Fotnoter"
+      add: "Lägg till fotnot"

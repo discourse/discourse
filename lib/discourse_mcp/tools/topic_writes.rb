@@ -4,11 +4,16 @@ module DiscourseMcp
   module Tools
     class SetTopicClosed
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          closed: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          closed: OutputSchema::BOOLEAN,
-          archived: OutputSchema::BOOLEAN,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer,
+          closed: SchemaDefinition::BOOLEAN,
+          archived: SchemaDefinition::BOOLEAN,
         )
 
       def self.call(arguments:, request_context:)
@@ -34,12 +39,17 @@ module DiscourseMcp
 
     class SetTopicPin
       REQUIRED_SCOPES = [Scopes::MODERATION_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          mode: SchemaDefinition.string(enum: %w[category global unpin]),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          topic_id: OutputSchema::INTEGER,
-          pinned: OutputSchema::BOOLEAN,
-          pinned_globally: OutputSchema::BOOLEAN,
-          pinned_until: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          topic_id: SchemaDefinition.integer,
+          pinned: SchemaDefinition::BOOLEAN,
+          pinned_globally: SchemaDefinition::BOOLEAN,
+          pinned_until: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -74,91 +84,134 @@ module DiscourseMcp
 
     class CreateTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[title raw],
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          category_id: SchemaDefinition.integer,
+          tags: SchemaDefinition.array(items: SchemaDefinition.string, max_items: 10),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          slug: OutputSchema::STRING,
-          title: OutputSchema::STRING,
-          username: OutputSchema::STRING,
-          requested_author: OutputSchema::STRING_OR_NULL,
-          author_applied: OutputSchema::BOOLEAN_OR_NULL,
+        SchemaDefinition.object(
+          queued: SchemaDefinition::BOOLEAN,
+          id: SchemaDefinition.integer(nullable: true),
+          topic_id: SchemaDefinition.integer(nullable: true),
+          slug: SchemaDefinition.string(nullable: true),
+          title: SchemaDefinition.string,
+          username: SchemaDefinition.string,
+          requested_author: SchemaDefinition.string(nullable: true),
+          author_applied: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
-        ToolHelpers.ensure_current_author!(arguments, request_context.user)
-        post =
-          PostCreator.create!(
-            request_context.user,
-            title: arguments.fetch("title"),
+        user = request_context.user
+        ToolHelpers.ensure_current_author!(arguments, user)
+        category_id = arguments["category_id"]
+        if category_id
+          request_context.guardian.ensure_can_create!(Topic)
+          # NewPostManager raises ActiveRecord::RecordNotFound for a missing category.
+          raise Discourse::InvalidParameters.new(:category_id) if !Category.exists?(id: category_id)
+        end
+        submitted_title = arguments.fetch("title")
+        submission =
+          ToolHelpers.submit_post!(
+            user,
+            title: submitted_title,
             raw: arguments.fetch("raw"),
-            category: arguments["category_id"],
+            category: category_id,
             tags: Array(arguments["tags"]),
-            skip_validations: false,
           )
-        requested_author = arguments["author_username"]
         ToolHelpers.text_and_structured(
-          id: post.id,
-          topic_id: post.topic_id,
-          slug: post.topic.slug,
-          title: post.topic.title,
-          username: post.user.username,
-          requested_author:,
-          author_applied:
-            requested_author.present? ? post.user.username.casecmp?(requested_author) : nil,
+          **topic_fields(submission, submitted_title),
+          **ToolHelpers.author_fields(arguments, user),
         )
       end
+
+      def self.topic_fields(submission, submitted_title)
+        if ToolHelpers.queued?(submission)
+          { queued: true, id: nil, topic_id: nil, slug: nil, title: submitted_title }
+        else
+          post = submission.post
+          topic = post.topic
+          { queued: false, id: post.id, topic_id: topic.id, slug: topic.slug, title: topic.title }
+        end
+      end
+      private_class_method :topic_fields
     end
 
     class ReplyTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id raw],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          reply_to_post_number: SchemaDefinition.integer(minimum: 1),
+          author_username: SchemaDefinition.string(min_length: 1, max_length: 60),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          username: OutputSchema::STRING,
-          requested_author: OutputSchema::STRING_OR_NULL,
-          author_applied: OutputSchema::BOOLEAN_OR_NULL,
+        SchemaDefinition.object(
+          queued: SchemaDefinition::BOOLEAN,
+          id: SchemaDefinition.integer(nullable: true),
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer(nullable: true),
+          username: SchemaDefinition.string,
+          requested_author: SchemaDefinition.string(nullable: true),
+          author_applied: SchemaDefinition::BOOLEAN_OR_NULL,
         )
 
       def self.call(arguments:, request_context:)
-        ToolHelpers.ensure_current_author!(arguments, request_context.user)
+        user = request_context.user
+        ToolHelpers.ensure_current_author!(arguments, user)
         topic = Topic.find_by(id: arguments.fetch("topic_id"))
         if topic.blank? || !request_context.guardian.can_see?(topic)
           raise ToolError, I18n.t("mcp.errors.topic_not_found")
         end
         ToolHelpers.ensure_private_message_scope!(topic, request_context, access: :write)
-        post =
-          PostCreator.create!(
-            request_context.user,
-            topic_id: arguments.fetch("topic_id"),
+        submission =
+          ToolHelpers.submit_post!(
+            user,
+            topic_id: topic.id,
             raw: arguments.fetch("raw"),
             reply_to_post_number: arguments["reply_to_post_number"],
           )
-        requested_author = arguments["author_username"]
         ToolHelpers.text_and_structured(
-          id: post.id,
-          topic_id: post.topic_id,
-          post_number: post.post_number,
-          username: post.user.username,
-          requested_author:,
-          author_applied:
-            requested_author.present? ? post.user.username.casecmp?(requested_author) : nil,
+          **reply_fields(submission),
+          topic_id: topic.id,
+          **ToolHelpers.author_fields(arguments, user),
         )
       end
+
+      def self.reply_fields(submission)
+        if ToolHelpers.queued?(submission)
+          { queued: true, id: nil, post_number: nil }
+        else
+          post = submission.post
+          { queued: false, id: post.id, post_number: post.post_number }
+        end
+      end
+      private_class_method :reply_fields
     end
 
     class EditPost
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[post_id raw],
+          post_id: SchemaDefinition.integer(minimum: 1),
+          raw: SchemaDefinition.string(min_length: 1, max_length: 30_000),
+          edit_reason: SchemaDefinition.string(max_length: 500),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          id: OutputSchema::INTEGER,
-          topic_id: OutputSchema::INTEGER,
-          post_number: OutputSchema::INTEGER,
-          raw: OutputSchema::STRING,
-          updated_at: OutputSchema::STRING,
-          edit_reason: OutputSchema::STRING_OR_NULL,
+        SchemaDefinition.object(
+          id: SchemaDefinition.integer,
+          topic_id: SchemaDefinition.integer,
+          post_number: SchemaDefinition.integer,
+          raw: SchemaDefinition.string,
+          updated_at: SchemaDefinition.string,
+          edit_reason: SchemaDefinition.string(nullable: true),
         )
 
       def self.call(arguments:, request_context:)
@@ -187,12 +240,31 @@ module DiscourseMcp
     class UpdateTopic
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       MUTABLE_FIELDS = %w[title category_id tags featured_link].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[topic_id],
+          topic_id: SchemaDefinition.integer(minimum: 1),
+          title: SchemaDefinition.string(min_length: 1, max_length: 300),
+          category_id: SchemaDefinition.integer(minimum: 0),
+          tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
+          featured_link: SchemaDefinition.string(max_length: 2_048),
+          original_title: SchemaDefinition.string(max_length: 300),
+          original_tags:
+            SchemaDefinition.array(
+              items: SchemaDefinition.string(min_length: 1, max_length: 100),
+              max_items: 10,
+            ),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
-          success: OutputSchema::BOOLEAN,
-          topic_id: OutputSchema::INTEGER,
-          updated_fields: OutputSchema::STRING_ARRAY,
-          topic: OutputSchema::OBJECT,
+        SchemaDefinition.object(
+          success: SchemaDefinition::BOOLEAN,
+          topic_id: SchemaDefinition.integer,
+          updated_fields: SchemaDefinition.array(items: SchemaDefinition.string),
+          topic: SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)
@@ -295,8 +367,16 @@ module DiscourseMcp
 
     class SetPostDeleted
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          post_id: SchemaDefinition.integer(minimum: 1),
+          deleted: SchemaDefinition::BOOLEAN,
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(post_id: OutputSchema::INTEGER, deleted: OutputSchema::BOOLEAN)
+        SchemaDefinition.object(
+          post_id: SchemaDefinition.integer,
+          deleted: SchemaDefinition::BOOLEAN,
+        )
 
       def self.call(arguments:, request_context:)
         posts = arguments.fetch("deleted") ? Post.all : Post.with_deleted

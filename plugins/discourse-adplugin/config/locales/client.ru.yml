@@ -67,3 +67,7 @@ ru:
           topic_list_between:
             title: "Между темами"
             description: "Показывать рекламу между темами, после каждых N тем."
+        dfp_settings:
+          category: "Категория"
+          not_set: "Не установлено"
+          save: "Сохранить"

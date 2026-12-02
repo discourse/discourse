@@ -17,6 +17,9 @@ class WebHookUserSerializer < UserSerializer
     can_edit_name
     can_send_private_messages
     can_send_private_message_to_user
+    available_profile_flag_ids
+    can_report_profile_by_email
+    can_submit_profile_dsa_notice
     can_ignore_user
     can_mute_user
     ignored
@@ -47,6 +50,7 @@ class WebHookUserSerializer < UserSerializer
     sidebar_category_ids
     sidebar_tags
     can_pick_theme_with_custom_homepage
+    staff_only_settings
   ].each { |attr| define_method("include_#{attr}?") { false } }
 
   def include_email?

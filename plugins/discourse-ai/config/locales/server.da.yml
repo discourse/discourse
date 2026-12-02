@@ -74,6 +74,12 @@ da:
       edit_category:
         errors:
           not_found: "Denne kategori blev ikke fundet."
+      set_category_permissions:
+        errors:
+          not_found: "Denne kategori blev ikke fundet."
+      delete_category:
+        errors:
+          not_found: "Denne kategori blev ikke fundet."
       change_topic_category:
         errors:
           not_found: "Emne ikke fundet."

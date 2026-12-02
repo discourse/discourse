@@ -70,6 +70,12 @@ hy:
       edit_category:
         errors:
           not_found: "Կատեգորիան չի գտնվել."
+      set_category_permissions:
+        errors:
+          not_found: "Կատեգորիան չի գտնվել."
+      delete_category:
+        errors:
+          not_found: "Կատեգորիան չի գտնվել."
       change_topic_category:
         errors:
           not_found: "Թեման չի գտնվել."

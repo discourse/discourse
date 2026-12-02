@@ -20,8 +20,9 @@ pt:
     errors:
       topic_not_found: "Tópico não encontrado"
     oauth:
-      deny: "Rejeitar"
+      scope_ids: "Escopos"
       approve: "Autorizar"
+      cancel: "Cancelar"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -216,9 +217,7 @@ pt:
       s3_backup_requires_s3_settings: "Não pode utilizar S3 como local para cópia de segurança a não ser que providencie '%{setting_name}'."
       s3_bucket_reused: "Não pode utilizar o mesmo balde para 's3_upload_bucket' e 's3_backup_bucket'. Escolha um balde diferente ou use uma localização diferente para cada balde."
       share_quote_facebook_requirements: "Você tem de definir um ID de Aplicação do Facebook para ativar a partilha de citações para o Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Não pode forçar 2FA se logins locais estiver desativado."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Você não pode impor 2FA se o DiscourseConnect estiver habilitado."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Você não pode desabilitar o login local se 2FA for obrigatório. Desative o 2FA obrigatório antes de desativar os logins locais."
       cors_origins_should_not_have_trailing_slash: "Você não deve adicionar a barra final (/) às origins de CORS."
   word_connector:
     comma: ", "
@@ -648,6 +647,7 @@ pt:
     admin_confirm:
       title: "Confirmar Conta de Administrador"
       grant: "Conceder Acesso de Administrador"
+      cancel: "Cancelar"
       complete: "<b>%{target_username}</b> é agora um administrador."
       back_to: "Voltar para %{title}"
   reviewable_score_types:
@@ -741,7 +741,6 @@ pt:
     otp_confirmation:
       confirm_title: Continuar para %{site_name}
       logging_in_as: Fazendo login como %{username}
-      confirm_button: Concluir o Login
     no_trust_level: "Desculpe, não tem o nível de confiança requerido para aceder à API de utilizador"
     generic_error: "Desculpe, nós não conseguimos gerar as chaves de API do utilizador, esta funcionalidade poderá estar desativada pela administração do site"
     scopes:
@@ -1064,7 +1063,6 @@ pt:
     disabled: "desativado"
     censored_words: "Palavras que serão automaticamente substituídas por &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Eliminar automaticamente quaisquer mensagens ocultas que permaneçam escondidas por mais de 30 dias."
-    allow_user_locale: "Permitir aos utilizadores escolherem a sua própria língua preferencial para a interface."
     max_post_length: "Tamanho máximo permitido por mensagem, em caracteres"
     show_topic_featured_link_in_digest: "Mostrar a hiperligação em destaque do tópico na mensagem de resumo."
     min_topic_title_length: "Tamanho mínimo permitido por título de cada tópico, em caracteres"
@@ -1339,7 +1337,6 @@ pt:
       pop3_polling_password_is_empty: "Deve configurar uma 'palavra-passe de polling pop3' antes de ativar o polling POP3."
       pop3_polling_authentication_failed: "Autenticação POP3 falhada. Por favor verifique as suas credenciais pop3."
       reply_by_email_address_is_empty: "É necessário definir um email para 'resposta por endereço de email' antes de ligar a resposta por email."
-      user_locale_not_enabled: "Tem de ligar 'permitir definições regionais do utilizador' antes de ligar esta configuração."
       invalid_regex: "A expressão regular não é válida ou permitida."
     keywords:
       company_url: "site"
@@ -1500,16 +1497,6 @@ pt:
     queued_by_staff:
       title: "A Publicação Necessita de Aprovação"
       subject_template: "Publicação ocultada pelo pessoal, aguardando aprovação"
-      text_body_template: |
-        Olá,
-
-        Esta é uma mensagem automática de %{site_name} a dar-lhe conta de que a sua publicação foi ocultada.
-
-        <%{base_url}%{url}>
-
-        A sua publicação permanecerá oculta até que um membro do pessoal a reveja.
-
-        Para orientações adicionais, por favor consulte as nossas [regras da comunidade](%{base_url}/guidelines).
     welcome_user:
       title: "Bem-vindo Utilizador"
       preview: "Bem-vindo a %{site_name}!"
@@ -2215,6 +2202,8 @@ pt:
         title: "Sim"
       approve_post:
         title: "Sim"
+      deny_and_delete_post:
+        complete: "Publicação eliminada."
       approve_post_closed:
         title: "Sim"
         complete: "Mensagem aprovada."

@@ -20,6 +20,7 @@ module ::Blog
                :preview_url,
                :url,
                :path,
+               :generated_paths,
                :excerpt,
                :meta_description,
                :canonical_url,
@@ -37,6 +38,8 @@ module ::Blog
                :draft,
                :replies,
                :can_publish,
+               :blog_id,
+               :can_change_blog,
                :review_feedback_count,
                :active_review_links,
                :awaiting_approval,
@@ -115,6 +118,14 @@ module ::Blog
       metadata["path"]
     end
 
+    def generated_paths
+      @generated_paths ||= object.generated_paths
+    end
+
+    def include_generated_paths?
+      generated_paths.present?
+    end
+
     def excerpt
       metadata["excerpt"]
     end
@@ -177,6 +188,10 @@ module ::Blog
 
     def can_publish
       scope.is_blog_publisher?
+    end
+
+    def can_change_blog
+      object.blog_movable?
     end
 
     def review_feedback_count

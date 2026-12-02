@@ -20,7 +20,7 @@ sl:
     errors:
       topic_not_found: "Ne najdemo temo."
     oauth:
-      deny: "Zavrni"
+      cancel: "Prekliči"
   llms_txt:
     sections:
       optional: "Neobvezno"
@@ -520,6 +520,8 @@ sl:
     revoke_failed: "Nismo uspeli razveljaviti vaš račun pri %{provider_name}."
   activation:
     approval_required: "Moderator mora ročno potrditi vaš nov uporabniški račun da boste lahko dostopali do foruma. Ko bo račun potrjen boste prejeli e-sporočilo."
+    admin_confirm:
+      cancel: "Prekliči"
   reviewable_score_types:
     needs_approval:
       title: "Potrebuje odobritev"
@@ -607,7 +609,6 @@ sl:
     otp_confirmation:
       confirm_title: Nadaljujte na %{site_name}
       logging_in_as: Prijava kot %{username}
-      confirm_button: Zaključi prijavo
     device:
       code: "Koda"
       continue: "Nadaljuj"
@@ -1693,10 +1694,6 @@ sl:
     signup_after_reject:
       title: "Prijava po zavrnitvi"
       subject_template: "Zavrnjeni ste bili na %{site_name}"
-      text_body_template: |
-        Član osebja je zavrnil vaš račun na %{site_name}.
-
-        %{reject_reason}
     signup:
       title: "Registracija"
       subject_template: "[%{email_prefix}] Potrdite nov uporabniški račun"
@@ -2102,6 +2099,8 @@ sl:
       approve_post:
         title: "Da"
         complete: "Objava odobrena."
+      deny_and_delete_post:
+        complete: "Prispevek izbrisan."
       approve_post_closed:
         title: "Da"
         complete: "Objava odobrena."

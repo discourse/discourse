@@ -141,6 +141,12 @@ export default class LivekitRoomSession {
     this.#getQualityTiers = getQualityTiers;
   }
 
+  // A rejected publish is logged, not raised, so callers that must know the
+  // microphone reached the room check here.
+  get microphonePublished() {
+    return !!this.#micPublication;
+  }
+
   async connect(wsUrl, token) {
     this.#sdk ||= await this.#loadSdk();
 
@@ -226,6 +232,15 @@ export default class LivekitRoomSession {
       await this.#micPublication.track.replaceTrack(track);
     } else {
       await this.#publishMicrophone();
+    }
+  }
+
+  // A moderator's mute lands on the publication itself, which flipping
+  // track.enabled cannot undo: the SFU keeps dropping the track until the
+  // publisher unmutes it through the SDK.
+  async unmuteMicrophone() {
+    if (this.#micPublication?.isMuted) {
+      await this.#micPublication.unmute();
     }
   }
 
@@ -347,7 +362,13 @@ export default class LivekitRoomSession {
         publication.source === this.#sdk.Track.Source.ScreenShareAudio
           ? []
           : [track.mediaStream ?? new MediaStream()];
-      this.#onTrack(this.#roomId, userId, track.mediaStreamTrack, streams);
+      this.#onTrack(
+        this.#roomId,
+        userId,
+        track.mediaStreamTrack,
+        streams,
+        track.receiver
+      );
     });
   }
 
@@ -659,7 +680,13 @@ export default class LivekitRoomSession {
         ? []
         : [track.mediaStream ?? new MediaStream()];
 
-      this.#onTrack(this.#roomId, userId, track.mediaStreamTrack, streams);
+      this.#onTrack(
+        this.#roomId,
+        userId,
+        track.mediaStreamTrack,
+        streams,
+        track.receiver
+      );
     });
 
     room.on(RoomEvent.TrackPublished, (publication) => {

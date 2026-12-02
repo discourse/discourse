@@ -451,8 +451,6 @@ da:
       fonts:
         base_font: "Brødtekst"
         heading_font: "Overskrifter"
-      logo:
-        help_text: "Anbefalet størrelse er 600 x 80 pixels."
       homepage:
         topics: "Emner"
         categories: "Kategorier"
@@ -817,8 +815,9 @@ da:
           title: "Alting"
       context_question:
         delimiter: "eller"
-        something_wrong_with_post: "Er der noget galt med dette indlæg?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Markeret indlæg"
           flagged_by: "Markeret af"
@@ -1595,9 +1594,6 @@ da:
           Scan denne QR-kode i en understøttet app ( <a href="https://www.google.com/search?q=authenticator+apps+for+android" target="_blank">Android</a> - <a href="https://www.google.com/search?q=authenticator+apps+for+ios" target="_blank">iOS</a>), og indtast din godkendelseskode.
         disable_description: "Indtast godkendelseskoden fra din app"
         show_key_description: "Indtast manuelt"
-        extended_description: |
-          To-faktor godkendelse tilføjer ekstra sikkerhed til din konto ved at kræve en engangstoken ud over dit adgangskode. Tokens kan genereres på <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android-</a> og <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS-</a> enheder.
-        oauth_enabled_warning: "Bemærk, at sociale logins deaktiveres, når To-faktor godkendelse er aktiveret på din konto."
         use: "Brug Autentificeringsapp"
         enforced_notice: "Du skal aktivere To-faktor godkendelse før du kan gå ind på denne side."
         disable: "Deaktivér"
@@ -1967,6 +1963,7 @@ da:
         logged_in_as: "Du er logget ind som: "
         forgot_password: "Glemt din adgangskode?"
         password_reset_email_sent: "Adgangskode nulstillings e-mail sendt."
+        confirm_code: "Bekræft"
       password:
         title: "Adgangskode"
         common: "Denne adgangskode er for almindelig."
@@ -2270,7 +2267,6 @@ da:
       not_allowed_from_ip_address: "Du kan ikke logge ind fra den IP adresse."
       admin_not_allowed_from_ip_address: "Du kan ikke logge på som administrator fra denne IP adresse."
       resend_activation_email: "Klik her for at sende aktiverings-e-mail’en igen."
-      omniauth_disallow_totp: "Din konto har tofaktorgodkendelse aktiveret. Log venligst ind med dit kodeord."
       activate_account: "Aktivér konto"
       resend_title: "Gensend Aktiverings-e-mail"
       change_email: "Skift e-mailadresse"
@@ -3065,7 +3061,7 @@ da:
         back_description: "Tilbage til dit seneste ulæste indlæg"
         replies_short: "%{current} / %{total}"
       progress:
-        title: emnestatus
+        title: "emnestatus"
         jump_prompt: "spring til…"
         jump_prompt_of:
           one: "af %{count} indlæg"
@@ -3597,23 +3593,17 @@ da:
       save_error: Der opstod en fejl da kategorien skulle gemmes.
       validations:
         icon_required: "Vælg et ikon."
+      icon_search_placeholder: "Søg…"
       description: "Beskrivelse"
       style: "Stil"
-      icon: "Ikon"
-      emoji: "Humørikon"
       background_color: "Farve"
       foreground_color: "Tekst farve"
       color_validations:
         cant_be_empty: "kan ikke være tom"
       styles:
-        type: "Stil"
         icon: "Ikon"
         emoji: "Humørikon"
-        options:
-          icon: "Ikon"
-          emoji: "Humørikon"
       color_used: "Farve i brug"
-      color_placeholder: "Enhver webfarve"
       delete_confirm: "Er du sikker på, at du vil slette denne kategori?"
       delete_error: "Der opstod en fejl under sletningen af kategorien."
       no_description: "Der er ingen beskrivelse for denne kategori."
@@ -3751,6 +3741,8 @@ da:
         left:
           one: "%{count} tilbage"
           other: "%{count} tilbage"
+    flagging_profile:
+      action: "Rapportér"
     flagging_topic:
       action: "Rapporter emne"
       notify_action: "Besked"
@@ -6251,6 +6243,8 @@ da:
           multiselect: "Multivælg"
       site_text:
         search_label: "Søg"
+        preview:
+          default: "Standard"
         theme_disabled: "Deaktiveret"
         edit: "Rediger"
         revert_confirm: "Er du sikker på, at du vil rulle ændringerne tilbage?"
@@ -6373,7 +6367,7 @@ da:
           modal_title: Badge grupperinger
         granted_by: Givet af
         granted_at: Givet på
-        reason_help: (Et link til et indlæg eller et emne)
+        reason_help: Et link til et indlæg eller et emne
         save: Gem
         delete: Slet
         delete_confirm: Er du sikker på du vil slette denne badge ?

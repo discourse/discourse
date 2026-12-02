@@ -3,6 +3,8 @@
 module DiscourseAi
   module Agents
     class Bot
+      include Completions::PromptHints
+
       BOT_NOT_FOUND = Class.new(StandardError)
 
       DEFAULT_MAX_TURN_TOKENS = 500_000
@@ -17,49 +19,10 @@ module DiscourseAi
         DiscourseAi::Completions::PromptMessagesBuilder::COMPRESSED_CONTEXT_ACK
 
       SUBAGENT_FEATURE_CONTEXT_KEYS = %w[
+        workflow_id
         subagent_parent_agent_id
         subagent_agent_id
         subagent_depth
-      ].freeze
-
-      TOKEN_BUDGET_FINAL_ANSWER_HINT = <<~TEXT.strip
-        [The turn work allowance has been reached — no further tool calls are available.]
-        Answer directly from what you have; do not spend tokens deliberating at length.
-        Provide your final response now using the information already gathered.
-        Do not describe additional tool calls or future work as though you will perform them.
-        If the task is not fully complete, clearly state what was accomplished
-        and what still needs to be done so the user can continue in a follow-up message.
-      TEXT
-      TOOL_INVOCATION_BUDGET_FINAL_ANSWER_HINT = <<~TEXT.strip
-        [The tool invocation limit has been reached — no further tool calls are available.]
-        Answer directly from what you have; do not spend tokens deliberating at length.
-        Provide your final response now using the information already gathered.
-        If the evidence is insufficient, say so instead of attempting another tool call.
-      TEXT
-      COMPLETION_LIMIT_FINAL_ANSWER_HINT = <<~TEXT.strip
-        [The shared completion safety limit has been reached — no further tool calls are available.]
-        Answer directly from what you have; do not spend tokens deliberating at length.
-        Provide one final response using the information already gathered.
-      TEXT
-      MCP_FAILURE_FINAL_ANSWER_HINT = <<~TEXT.strip
-        [Repeated MCP tool failures have stopped further tool calls for this turn.]
-        Provide a concise final answer explaining the actual error and what remains undone.
-        Do not claim success without successful tool evidence. Do not repeat or promise more calls.
-      TEXT
-      LEGACY_BUDGET_EXHAUSTED_HINT = <<~TEXT.strip
-        [Turn budget exhausted — you cannot call any more tools.]
-        Answer directly from what you have; do not spend tokens deliberating at length.
-        Provide your final response using the information already gathered.
-        If the task is not fully complete, clearly state what was accomplished
-        and what still needs to be done so the user can continue in a follow-up message.
-      TEXT
-      BUDGET_EXHAUSTED_HINT = TOKEN_BUDGET_FINAL_ANSWER_HINT
-      TRANSIENT_TOKEN_BUDGET_HINTS = [
-        TOKEN_BUDGET_FINAL_ANSWER_HINT,
-        TOOL_INVOCATION_BUDGET_FINAL_ANSWER_HINT,
-        COMPLETION_LIMIT_FINAL_ANSWER_HINT,
-        MCP_FAILURE_FINAL_ANSWER_HINT,
-        LEGACY_BUDGET_EXHAUSTED_HINT,
       ].freeze
 
       def self.inject_tool_invocation_budget_final_answer_hint(prompt)
@@ -153,9 +116,7 @@ module DiscourseAi
         if force_tool && agent.forced_tool_count > 0 && !ignore_forced_tool_count
           user_turns =
             context.user_turn_count ||
-              prompt.messages.count do |message|
-                message[:type] == :user && !transient_prompt_hint?(message)
-              end
+              prompt.messages.count { |message| Completions::Prompt.user_request?(message) }
           force_tool = false if user_turns > agent.forced_tool_count
         end
 
@@ -199,7 +160,7 @@ module DiscourseAi
 
         context.user_turn_count ||=
           context.messages.count do |message|
-            message[:type] == :user && !transient_prompt_hint?(message) &&
+            Completions::Prompt.user_request?(message) &&
               !DiscourseAi::Completions::PromptMessagesBuilder.message_text(message).start_with?(
                 COMPRESSED_CONTEXT_PREFIX,
               )
@@ -210,14 +171,10 @@ module DiscourseAi
             current_llm,
             threshold: agent.class.compression_threshold,
           )
-        protected_user_message =
-          if context.protected_message_count
-            prompt.messages[-context.protected_message_count]
-          else
-            prompt.messages.reverse.find do |message|
-              message[:type] == :user && !transient_prompt_hint?(message)
-            end
-          end
+        protected_offset =
+          prompt.original_message_count -
+            context.protected_message_count if context.protected_message_count
+        protected_user_index = prompt.normalized_user_request_index(protected_offset)
         defer_forced_tool =
           agent.defer_forced_tool_for_vision? &&
             context.runtime_tools&.include?(Tools::ViewImage) &&
@@ -257,6 +214,8 @@ module DiscourseAi
             break # already ran the final text-only generate
           end
           break if context.cancel_manager.cancelled?
+
+          agent.prepare_next_completion(prompt: prompt, context: context, llm: current_llm)
 
           if context.mcp_failure_limit_reached?
             prompt.push(type: :user, content: MCP_FAILURE_FINAL_ANSWER_HINT)
@@ -354,11 +313,11 @@ module DiscourseAi
               cancel_manager: context.cancel_manager,
               subagent_execution_state: context.subagent_execution_state,
               feature_context: llm_kwargs[:feature_context],
-              protected_user_index: prompt.messages.index(protected_user_message),
+              protected_user_index:,
               **capacity_options,
             )
           if compression_result == :compressed
-            protected_user_message = prompt.messages[preparation.protected_user_index]
+            protected_user_index = preparation.protected_user_index
             raw_context.replace(messages_to_raw_context(prompt.messages.drop(1)))
           end
           break if context.cancel_manager.cancelled?
@@ -373,6 +332,9 @@ module DiscourseAi
             )
           break if !reservation
           tool_batch_count = 0
+          batch_start = prompt.messages.length
+          raw_batch_start = raw_context.length
+          batch_evidence = []
 
           begin
             result =
@@ -427,6 +389,7 @@ module DiscourseAi
                       prompt: prompt,
                       context: context,
                       current_thinking: current_thinking,
+                      batch_evidence: batch_evidence,
                     )
 
                   tool_invocation_budget_exhausted ||=
@@ -478,6 +441,13 @@ module DiscourseAi
               end
           ensure
             work_budget.release_output(reservation)
+            cap_tool_batch!(
+              DiscourseAi::Completions::ToolResultGuard.new(current_llm, **capacity_options),
+              prompt.messages.drop(batch_start),
+              raw_context.drop(raw_batch_start),
+              batch_evidence,
+              context.execution_context.work_budget,
+            )
           end
 
           if !tool_found
@@ -602,7 +572,7 @@ module DiscourseAi
         tool_action =
           AiToolAction.create!(
             tool_name: tool.name,
-            tool_parameters: tool.parameters,
+            tool_parameters: tool.parameters_for_approval,
             tool_options: tool.agent_options.to_h,
             ai_agent_id: @agent.id,
             bot_user_id: @bot_user.id,
@@ -620,6 +590,7 @@ module DiscourseAi
               llm_model_id: @model&.id,
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
+              visibility_user_id: context.guardian&.user&.id || context.user&.id,
             },
           )
 
@@ -682,6 +653,7 @@ module DiscourseAi
         prompt:,
         context:,
         current_thinking:,
+        batch_evidence:,
         execute: true
       )
         tool_call_id = tool.tool_call_id
@@ -746,11 +718,7 @@ module DiscourseAi
 
         prompt.push(**tool_call_message)
         prompt.push(**tool_message)
-        evidence = tool.work_evidence(invocation_result)
-        context.execution_context.work_budget.debit(
-          current_llm.tokenizer.size(evidence),
-          event_id: "tool:#{SecureRandom.uuid}",
-        )
+        batch_evidence << tool.work_evidence(invocation_result)
 
         raw_context << [
           tool_call_message[:content],
@@ -762,6 +730,27 @@ module DiscourseAi
         ]
         raw_context << [invocation_result_json, tool_call_id, "tool", tool.name]
         invocation_result
+      end
+
+      # Results are capped once the whole batch is known, so they can share its budget,
+      # and the work budget is charged for what the model will see, not the raw output.
+      def cap_tool_batch!(guard, messages, raw_entries, evidence, work_budget)
+        messages = messages.select { |message| message[:type] == :tool }
+        return if messages.empty?
+
+        raw_entries = raw_entries.select { |entry| entry.is_a?(Array) && entry[2] == "tool" }
+        guard
+          .cap(messages.map { |message| message[:content] })
+          .each_with_index do |content, index|
+            messages[index][:content] = content
+            raw_entry = raw_entries[index]
+            raw_entry[0] = content if raw_entry && raw_entry[1] == messages[index][:id]
+            next if !evidence[index]
+            work_budget.debit(
+              [guard.capped_size(evidence[index]), guard.capped_size(content)].min,
+              event_id: "tool:#{SecureRandom.uuid}",
+            )
+          end
       end
 
       def extract_tool_image_references(value, references = [])
@@ -834,6 +823,16 @@ module DiscourseAi
           if (error = tool.validation_error)
             return error
           end
+          if (limit = @agent.max_pending_approvals_per_request) &&
+               !context.reserve_pending_approval(limit:)
+            return(
+              {
+                status: "error",
+                error:
+                  I18n.t("discourse_ai.ai_bot.tool_errors.approval_limit_reached", count: limit),
+              }
+            )
+          end
           return enqueue_tool_for_approval(tool, context, &update_blk)
         end
 
@@ -850,6 +849,7 @@ module DiscourseAi
         show_placeholder = !context.skip_show_thinking && !tool.class.allow_partial_tool_calls?
 
         update_blk.call("", build_placeholder(tool.summary, ""), :thinking) if show_placeholder
+        context.tool_started_callback&.call(tool)
 
         result =
           tool.invoke do |progress, render_raw|
@@ -895,7 +895,9 @@ module DiscourseAi
             when :tool
               [message[:content], message[:id], "tool", message[:name]]
             when :user
-              [message[:content], message[:id], "user"] if !transient_prompt_hint?(message)
+              unless Completions::Prompt.transient_user?(message)
+                [message[:content], message[:id], "user"]
+              end
             when :model
               [
                 message[:content],
@@ -908,10 +910,6 @@ module DiscourseAi
             end
           end
           .compact
-      end
-
-      def transient_prompt_hint?(message)
-        message[:type] == :user && TRANSIENT_TOKEN_BUDGET_HINTS.include?(message[:content])
       end
 
       def thinking_context(message)

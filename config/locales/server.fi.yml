@@ -22,8 +22,9 @@ fi:
       draft_too_long: "Luonnos on liian pitkä"
       topic_not_found: "Ketjua ei löytynyt"
     oauth:
-      deny: "Hylkää"
+      scope_ids: "Näkyvyysalueet"
       approve: "Anna käyttöoikeus"
+      cancel: "Peruuta"
   llms_txt:
     sections:
       optional: "Valinnainen"
@@ -364,9 +365,7 @@ fi:
       s3_bucket_reused: "Sama säiliö ei voi olla sekä 's3_upload_bucket' että 's3_backup_bucket'. Valitse eri säiliö tai määritä eri polku jokaiselle säiliölle."
       secure_uploads_requirements: "S3-lataukset täytyy ottaa käyttöön ennen suojattujen latausten käyttöönottoa."
       share_quote_facebook_requirements: "Facebook-sovellustunnus on määritettävä, jotta lainausten jakaminen Facebookiin on mahdollista."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Et voi pakottaa kaksivaiheista tunnistusta, jos paikallinen kirjautuminen on pois käytöstä."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Et voi pakottaa 2FA-asetusta käyttöön kun DiscourseConnect on aktiivisena."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Et voi poistaa paikallista kirjautumista käytöstä, jos kaksivaiheinen tunnistus on pakollinen. Kun poistat kaksivaiheisen tunnistuksen pakollisuuden, voit ottaa käyttöön paikallisen kirjautumisen."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Et voi ottaa S3-latauksia käyttöön, koska S3-lataukset ovat käytössä globaalisti, ja käyttöönotto sivustonlaajuisesti voi aiheuttaa kriittisiä latauksiin liittyviä ongelmia"
       cors_origins_should_not_have_trailing_slash: "CORS-poluissa ei tulisi olla kauttaviivaa (/) lopussa."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Käyttäjäagenttien täytyy sisältää vähintään kolme merkkiä aitojen käyttäjien pyyntöjen virheellisen rajoittamisen välttämiseksi."
@@ -1016,6 +1015,7 @@ fi:
       title: "Vahvista ylläpitäjätili"
       description: "Oletko varma, että haluat käyttäjästä <b>%{target_username} (%{target_email})</b> ylläpitäjän?"
       grant: "Myönnä ylläpitäjäoikeudet"
+      cancel: "Peruuta"
       complete: "<b>%{target_username}</b> on nyt ylläpitäjä."
       back_to: "Palaa kohteeseen %{title}"
   reviewable_score_types:
@@ -1177,7 +1177,6 @@ fi:
     otp_confirmation:
       confirm_title: Jatka sivustolle %{site_name}
       logging_in_as: Kirjaudutaan käyttäjänä %{username}
-      confirm_button: Kirjaudu
     no_trust_level: "Luottamustasosi ei ole riittävä käyttäjä-APIn käyttämiseen"
     generic_error: "Käyttäjä-API-avaimien luominen ei onnistunut, sivuston ylläpitäjä on saattanut poistaa ominaisuuden käytöstä"
     scopes:
@@ -1682,7 +1681,6 @@ fi:
     censored_words: "Sanat, jotka korvataan automaattisesti merkeillä &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Poista automaattisesti kaikki yli 30 päivää piilotettuna olleet viestit."
     default_locale: "Tämän Discourse-ympäristön oletuskieli. Voit korvata järjestelmän luomien alueiden ja ketjujen tekstejä kohteessa <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Mukauta / Tekstit</a>."
-    allow_user_locale: "Salli käyttäjien vaihtaa käyttöliittymän kieli omista asetuksista"
     set_locale_from_accept_language_header: "Aseta käyttöliittymän kieli anonyymeille käyttäjille verkkoselaimen kieliotsikkotiedoista"
     set_locale_from_cookie: "Mahdollistaa anonyymin käyttäjän kielialueen asettamisen locale-selainevästeen kautta"
     set_locale_from_param: "Mahdollistaa anonyymin käyttäjän kielialueen asettamisen tl-URL-parametrilla, esim. ?tl=fi"
@@ -2426,7 +2424,6 @@ fi:
       pop3_polling_authentication_failed: "POP3-todennus epäonnistui. Tarkista pop3-tunnistetiedot."
       reply_by_email_address_is_empty: "'Reply by email address' täytyy olla asetettuna ennen sähköpostivastausten ottamista käyttöön."
       email_polling_disabled: "Sinun täytyy ottaa joko manuaalinen tarkistus, POP3-tarkistus tai mukautettu postin tarkistus käyttöön ennen kuin otat vastaamisen sähköpostilla käyttöön."
-      user_locale_not_enabled: "'Allow user locale' täytyy olla asetettuna ennen tämän asetuksen ottamista käyttöön."
       at_least_one_group_required: "Sinun täytyy määrittäää vähintään yksi ryhmä tälle asetukselle."
       invalid_regex: "Säännöllinen lauseke ei kelpaa tai ei ole sallittu."
       invalid_regex_with_message: "Säännöllisessä lausekkeessa \"%{regex}\" on virhe: %{message}"
@@ -2958,20 +2955,6 @@ fi:
     post_hidden:
       title: "Viesti piilotettu"
       subject_template: "Yhteisön piiloon merkitsemä viesti"
-      text_body_template: |
-        Hello,
-
-        Tämä automaattinen viesti lähetettiin sivustolta %{site_name} kertoaksemme, että viestisi piilotettiin.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Viesti piilotettiin yhteisön liputusten vuoksi, joten harkitse miten voisit muokata viestiä palautteen pohjalta. **Voit muokata viestiä %{edit_delay} minuutin kuluttua, mikä palauttaa automaattisesti sen näkyville.**
-
-        Jos viesti kuitenkin piilotetaan toisen kerran, se pysyy piilotettuna, kunnes henkilökunta selvittää tilanteen.
-
-        Saat lisätietoa [yhteisön säännöistä](%{base_url}/guidelines).
     reviewable_queued_post_revise_and_reject:
       title: "Palaute viestistäsi"
       subject_template: "Palaute viestiisi ketjussa %{topic_title}"
@@ -2981,31 +2964,9 @@ fi:
     post_hidden_again:
       title: "Viesti piilotettiin jälleen"
       subject_template: "Yhteisön merkinnät piilottivat viestin, henkilökunnalle ilmoitettiin"
-      text_body_template: |
-        Hei,
-
-        Tämä automaattinen viesti lähetettiin sivustolta %{site_name} kertoaksemme, että viestisi piilotettiin uudelleen.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Yhteisö liputti viestin, ja se on nyt piilotettu. **Koska viestisi on piilotettu useammin kuin kerran, se pysyy piilotettuna, kunnes henkilökunnan jäsen selvittää tilanteen.**
-
-        Saat lisätietoa [yhteisön säännöistä](%{base_url}/guidelines).
     queued_by_staff:
       title: "Viesti odottaa hyväksyntää"
       subject_template: "Henkilökunnan piilottama viesti odottaa hyväksyntää"
-      text_body_template: |
-        Hei,
-
-        Tämä on automaattinen viesti sivustolta %{site_name}, joka ilmoittaa sinulle, että viestisi on piilotettu.
-
-        <%{base_url}%{url}>
-
-        Viestisi pysyy piilossa, kunnes henkilökunnan jäsen tarkistaa sen.
-
-        Lisätietoja on [yhteisön ohjeissa](%{base_url}/guidelines).
     flags_disagreed:
       title: "Henkilökunta palautti merkityn viestin"
       subject_template: "Henkilökunta palautti merkityn viestin"
@@ -3983,10 +3944,6 @@ fi:
     signup_after_reject:
       title: "Rekisteröityminen hylkäyksen jälkeen"
       subject_template: "Sinut on hylätty palveluta %{site_name}"
-      text_body_template: |
-        Palvelun %{site_name} ylläpitäjät ovat hylänneet tilisi.
-
-        %{reject_reason}
     signup:
       title: "Rekisteröityminen"
       subject_template: "[%{email_prefix}] Vahvista uusi tilisi"
@@ -4396,7 +4353,6 @@ fi:
     acknowledgement: "Jos ylläpitäjän tili sähköpostiosoitteella %{email} on olemassa, saat sähköpostitse linkin, jolla voit kirjautua."
     email_input: "Ylläpitäjän sähköpostiosoite"
     submit_button: "Lähetä sähköposti"
-    safe_mode: "Vikasietotila: poista kaikki teemat ja lisäosat käytöstä kirjautuessasi sisään"
   performance_report:
     initial_post_raw: Tämä ketju sisältää päivittäisiä suorituskykyrapotteja sivustoltasi
     initial_topic_title: Sivuston suorituskykyraportit
@@ -4463,7 +4419,6 @@ fi:
       dracula: "Dracula"
       grey_amber: "Harmaa ambra"
       latte: "Latte"
-      dark_rose: "Tumma ruusu"
   wizard:
     title: "Discoursen asennus"
     step:
@@ -4669,6 +4624,7 @@ fi:
       delete_and_agree_replies:
         title: "Poista viesti ja vastaukset"
         description: "Hyväksy liputus ja poista tämä viesti ja kaikki sen vastaukset; jos viesti on ensimmäinen viesti, poista myös ketju."
+        confirm_title: "Poista viesti ja vastaukset?"
         confirm: "Oletko varma, että haluat poistaa myös viestin vastaukset?"
         complete: "Viesti ja vastaukset poistettu."
       disagree_and_restore:
@@ -4699,6 +4655,8 @@ fi:
       approve_post:
         title: "Kyllä"
         complete: "Viesti hyväksytty."
+      deny_and_delete_post:
+        complete: "Viesti poistettu."
       approve_post_closed:
         title: "Kyllä"
         confirm: "Tämä ketju on suljettu. Haluatko silti luoda viestin?"

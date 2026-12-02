@@ -606,6 +606,36 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu").exists();
   });
 
+  test("Escape closes only the newest of nested menus", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          @contentClass="outer-content"
+          @inline={{true}}
+          @label="outer"
+          @triggerClass="outer-trigger"
+        >
+          <DMenu
+            @contentClass="inner-content"
+            @inline={{true}}
+            @label="inner"
+            @triggerClass="inner-trigger"
+          />
+        </DMenu>
+      </template>
+    );
+    await click(".outer-trigger");
+    await click(".inner-trigger");
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".inner-content").doesNotExist("the inner menu closes");
+    assert.dom(".outer-content").exists("the outer menu stays open");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".outer-content").doesNotExist("the next Escape closes it");
+  });
+
   test("@closeOnClickOutside", async function (assert) {
     await render(
       <template>
@@ -1518,5 +1548,30 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       .doesNotExist(
         "scrolling the nearest scrollable ancestor closes the menu"
       );
+  });
+
+  test("closing an unregistered menu does not probe the registry", async function (assert) {
+    const menu = getOwner(this).lookup("service:menu");
+    const instance = menu.newInstance(document.createElement("button"));
+    let probes = 0;
+
+    // A tracked set strongly retains any absent key passed to `has()`, and
+    // nothing else exposes that retention, so the probe itself is asserted.
+    menu.registeredMenus = new Proxy(menu.registeredMenus, {
+      get(target, prop, receiver) {
+        if (prop === "has") {
+          probes++;
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+
+    await menu.close(instance);
+
+    assert.strictEqual(
+      probes,
+      0,
+      "the registry is not probed for an absent menu"
+    );
   });
 });

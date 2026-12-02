@@ -396,6 +396,22 @@ RSpec.describe NotificationsController do
             expect(response.status).to eq(200)
             expect(response.parsed_body["notifications"].map { |n| n["id"] }).to eq([liked1.id])
           end
+
+          it "filters the full list and keeps the types in the load more URL" do
+            get "/notifications.json", params: { filter_by_types: "liked", limit: 1 }
+
+            expect(response.parsed_body["notifications"].map { |n| n["id"] }).to eq([liked1.id])
+            expect(response.parsed_body["total_rows_notifications"]).to eq(2)
+            expect(response.parsed_body["load_more_notifications"]).to include(
+              "filter_by_types=liked",
+            )
+          end
+
+          it "rejects types that are not a comma separated string" do
+            get "/notifications.json", params: { filter_by_types: %w[liked] }
+
+            expect(response.status).to eq(400)
+          end
         end
 
         context "when username params is not valid" do
@@ -616,7 +632,7 @@ RSpec.describe NotificationsController do
 
           it "displays the localized fancy title in the user's locale when content_localization_enabled enabled" do
             SiteSetting.content_localization_enabled = true
-            SiteSetting.allow_user_locale = true
+            SiteSetting.allowed_user_locales = "all"
             user.update!(locale: "ja")
 
             get "/notifications.json"
@@ -628,7 +644,7 @@ RSpec.describe NotificationsController do
 
           it "does not display the localized fancy title in the user's locale when content_localization_enabled disabled" do
             SiteSetting.content_localization_enabled = false
-            SiteSetting.allow_user_locale = true
+            SiteSetting.allowed_user_locales = "all"
             user.update!(locale: "ja")
 
             get "/notifications.json"
@@ -705,6 +721,21 @@ RSpec.describe NotificationsController do
               notification.reload
             }.not_to change { notification.read }
           end
+        end
+
+        it "rejects a malformed id or types instead of marking everything as read" do
+          [
+            { id: false },
+            { id: [notification.id] },
+            { dismiss_types: "," },
+            { dismiss_types: %w[liked] },
+          ].each do |params|
+            put "/notifications/mark-read.json", params:, as: :json
+
+            expect(response.status).to eq(400)
+          end
+
+          expect(notification.reload.read).to eq(false)
         end
 
         context "when targeting notifications by type" do

@@ -21,3 +21,7 @@ hr:
           edit: "Uredi"
           tabs:
             settings: "Postavke"
+        dfp_settings:
+          category: "Kategorija"
+          not_set: "Nije postavljeno"
+          save: "Spremi"

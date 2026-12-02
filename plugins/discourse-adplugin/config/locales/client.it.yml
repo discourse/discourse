@@ -56,3 +56,7 @@ it:
           topic_list_between:
             title: "Tra argomenti"
             description: "Annunci da mostrare tra gli argomenti, ogni N argomenti."
+        dfp_settings:
+          category: "Categoria"
+          not_set: "Non impostato"
+          save: "Salva"

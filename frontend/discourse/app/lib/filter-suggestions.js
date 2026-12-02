@@ -12,6 +12,15 @@ const EMPTY_SEGMENT = Object.freeze({
   filterName: null,
   value: null,
 });
+const customTypeSuggesters = new Map();
+
+export function registerFilterTypeSuggester(type, callback) {
+  customTypeSuggesters.set(type, callback);
+}
+
+export function resetFilterTypeSuggesters() {
+  customTypeSuggesters.clear();
+}
 
 /**
  * @typedef {{ name: string, description: string }} FilterOptionModifier
@@ -183,8 +192,13 @@ export default class FilterSuggestions {
         return suggester.getDateSuggestions();
       case "number":
         return suggester.getNumberSuggestions();
-      default:
+      default: {
+        const customSuggester = customTypeSuggesters.get(tip.type);
+        if (customSuggester) {
+          return await suggester.getCustomSuggestions(customSuggester);
+        }
         return [];
+      }
     }
   }
 }
@@ -453,6 +467,31 @@ class FilterTypeValueSuggester {
         term: opt.value,
         isSuggestion: true,
       }));
+  }
+
+  async getCustomSuggestions(callback) {
+    try {
+      const rawResults = await callback({
+        searchTerm: this.searchTerm,
+        previousValues: this.previousValues,
+        tip: this.tip,
+        context: this.context,
+      });
+
+      const results = (rawResults || []).map((entry) => {
+        const term = entry.quote ? this.quoteIfNeeded(entry.term) : entry.term;
+        return {
+          name: this.buildSuggestionName(term),
+          description: entry.description,
+          term,
+          isSuggestion: true,
+        };
+      });
+
+      return this.prepareDelimiterSuggestions(results);
+    } catch {
+      return [];
+    }
   }
 
   async #fetchGroups(limit = 10) {

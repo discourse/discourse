@@ -104,6 +104,7 @@ ug:
         suspend_user: "ئىشلەتكۈچىنى توختات"
         silence_user: "ئىشلەتكۈچىنى ئۈنسىزلە"
         edit_post: "يازما تەھرىر"
+        delete_category: "سەھىپە ئۆچۈر"
         search: "ئىزدە"
         tags: "بەلگە تىزىمىنى كۆرسىتىدۇ"
         time: "ۋاقىت"
@@ -153,6 +154,12 @@ ug:
       edit_category:
         errors:
           not_found: "سەھىپە تېپىلمىدى."
+      set_category_permissions:
+        errors:
+          not_found: "سەھىپە تېپىلمىدى."
+      delete_category:
+        errors:
+          not_found: "سەھىپە تېپىلمىدى."
       change_topic_category:
         errors:
           not_found: "تېما تېپىلمىدى."
@@ -174,6 +181,8 @@ ug:
           not_allowed: "تەكشۈرۈش ئۆچىرىتىنى زىيارەت قىلىشىڭىزغا يول قويۇلمىغان"
           not_found: "تەكشۈرۈش ئۆچرىتى تۈرى تېپىلمىدى"
     appearance_authoring:
+      component_on: "ئوچۇق"
+      component_off: "تاقاق"
       default_theme: "كۆڭۈلدىكى ئۆرنەك"
       colors:
         light:

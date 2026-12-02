@@ -62,11 +62,9 @@ pl_PL:
         notify_author_pm:
           subject: "Twój post został tymczasowo usunięty w celu sprawdzenia"
           body: |
-            Cześć @%{username},
+            Cześć, @%{username},
 
-            Twój post w „%{topic_title}” został tymczasowo usunięty i umieszczony w kolejce do sprawdzenia przez moderatora. Po zatwierdzeniu zostanie automatycznie przywrócony.
-
-            Źródło: %{post_url}
+            Twój wpis w „%{topic_title}” został tymczasowo usunięty i umieszczony w kolejce do sprawdzenia przez moderatora. Po zatwierdzeniu zostanie automatycznie przywrócony i będziesz mógł ponownie [wyświetlić swój wpis](%{base_url}%{post_url}).
       llm_report:
         title: Raport okresowy z wykorzystaniem AI
         description: "Okresowy raport oparty na dużym modelu językowym"
@@ -156,12 +154,14 @@ pl_PL:
     ai_admin_dashboard_highlights_categories: "Kategorie używane, gdy zakres kategorii wyróżnień sztucznej inteligencji jest ustawiony na <strong>obejmują</strong> lub <strong>wykluczają</strong>."
     ai_summarization_enabled: "Włącz funkcję podsumowania"
     ai_summaries_for_crawlers: "Uwzględnij podsumowania tematów AI na publicznych stronach tematycznych HTML udostępnianych wyszukiwarkom i innym robotom indeksującym, a także w wersji Markdown tych stron. Wymaga wartości {{setting:ai_summarization_enabled}} i {{setting:ai_summary_backfill_maximum_topics_per_hour}} powyżej 0, aby podsumowania były aktualne."
-    ai_summarization_agent: "Agent do wykorzystania w funkcji podsumowania"
+    ai_summarization_agent: "Agent do wykorzystania w celu podsumowania tematu"
+    ai_chat_summarization_agent: "Agent do wykorzystania w celu podsumowania kanału czatu"
     ai_pm_summarization_allowed_groups: "Grupy mogą tworzyć i przeglądać podsumowania w wiadomościach prywatnych."
     ai_summary_gists_enabled: "Automatycznie generuj krótkie podsumowania najnowszych odpowiedzi w tematach"
     ai_summary_gists_agent: "Agent służący do generowania krótkich podsumowań tematów. Podczas ich generowania zawsze wykorzystywane jest wbudowane narzędzie „final-summary”; inne narzędzia oraz skonfigurowane w agencie formaty odpowiedzi strukturalnych są ignorowane."
     ai_summary_backfill_maximum_topics_per_hour: "Liczba streszczeń tematów do uzupełnienia na godzinę. Każde zlokalizowane streszczenie wlicza się do tego limitu. Wartość musi być większa od 0, żeby włączyć funkcję „ {{setting:ai_summaries_for_crawlers}}”."
     ai_bot_enabled: "Włącz moduł bota AI."
+    ai_bot_show_model_name: "Pokaż nazwę modelu w postach bota AI i odpowiedziach czatu."
     ai_bot_enabled_llms: "Dostępne do wyboru LLM-y do rozmów z botami AI"
     ai_bot_enable_chat_warning: "Wyświetl ostrzeżenie po zainicjowaniu czatu PW. Można to pominąć, edytując ciąg tłumaczenia: discourse_ai.ai_bot.pm_warning"
     ai_bot_allowed_groups: "Członkowie tych grup mogą prowadzić rozmowy z botami AI. Agenci, którzy zezwalają na wiadomości prywatne, korzystają z własnych, dozwolonych grup. Użytkownicy anonimowi nie mogą korzystać z bota; po dodaniu tego ustawienia mogą jedynie przeglądać stronę rozmów z botem AI i są proszeni o zalogowanie się w celu zadania pytania."
@@ -199,9 +199,9 @@ pl_PL:
     ai_discord_search_agent: "Agent używany do wyszukiwania Discord."
     ai_discord_allowed_guilds: "Gildie (serwery) Discord, na których bot może wyszukiwać"
     ai_translation_enabled: "Włącz funkcję tłumaczenia AI"
-    ai_reviewable_action_suggestions_enabled: "Generuj sugestie działań dla nowych elementów kolejki przeglądu."
-    ai_reviewable_action_decision_model: "Wyślij nowe elementy oczekujące na sprawdzenie, w tym oznaczone treści prywatne, do tego modelu decyzyjnego w celu uzyskania sugestii działań. Pozostaw puste, aby wyłączyć."
-    ai_reviewable_action_min_confidence: "Minimalny poziom ufności wymagany do zapisania sugerowanej czynności przeglądu, od 0 do 1."
+    ai_reviewable_action_suggestions_enabled: "Generuj sugestie działań dla oczekujących na sprawdzenie elementów w kolejce."
+    ai_reviewable_action_decision_model: "Wyślij elementy oczekujące na sprawdzenie, w tym oznaczone treści prywatne, do tego modelu decyzyjnego w celu uzyskania sugestii działań. Pozostaw puste, aby wyłączyć."
+    ai_reviewable_action_min_confidence: "Minimalny poziom ufności wymagany do wyświetlenia sugerowanej czynności przeglądu, od 0 do 1."
     ai_dsa_classification_decision_model: "Wybierz model używany do sugerowania reguł i kategorii społeczności podczas klasyfikacji DSA. Pozostaw puste, aby wyłączyć sugestie."
     ai_translation_locale_detector_decision_model: "Model decyzyjny, który wykrywa język treści przed jej przetłumaczeniem. Treści w języku, którego nie można poprawnie przetłumaczyć, są pozostawiane agentowi wykrywającemu ustawienia regionalne. Pozostaw puste pole, aby wykryć wszystkie języki za pomocą agenta."
     ai_translation_category_scope: "Wybierz kategorie, z których może korzystać tłumaczenie AI. Opcje uwzględnienia i wykluczenia użyj {{setting:ai_translation_categories}}. Prywatne wiadomości są kontrolowane przez {{setting:ai_translation_personal_messages}}."
@@ -211,6 +211,22 @@ pl_PL:
     ai_translation_backfill_start_date: "Data UTC, od której historyczne wpisy i tematy będą wysyłane do uzupełnienia tłumaczeń. Pozostaw puste, aby wyłączyć uzupełnianie. Nowe treści będą nadal tłumaczone."
     ai_translation_backfill_hourly_rate: "Liczba wpisów i tematów do przetłumaczenia na godzinę podczas operacji uzupełniania. Ustaw na 0, aby wyłączyć automatyczne uzupełnianie tłumaczeń dla istniejących treści."
     ai_translation_backfill_parallel_jobs: "Liczba równoległych zadań postlokalizacyjnych uruchamianych w każdym cyklu uzupełniania. Wyższe wartości zwiększają przepustowość, ale zużywają więcej zasobów."
+    inferred_concepts_enabled: "Włącz automatyczne wyszukiwanie, selekcję i dopasowywanie wywnioskowanych koncepcji w dyskusjach na forum. Wymaga {{setting:ai_embeddings_enabled}}. Wiadomości prywatne, tematy niewymienione na liście i usunięte treści są wyłączone."
+    inferred_concepts_daily_topics_limit: "Maksymalna liczba popularnych tematów analizowanych każdego dnia w celu odkrywania i przypisywania pojęć. Ustaw na 0, aby wyłączyć codzienne odkrywanie tematów."
+    inferred_concepts_min_posts: "Minimalna liczba postów, jakie musi zawierać dany temat, aby kwalifikować się do codziennego odkrywania koncepcji."
+    inferred_concepts_min_likes: "Minimalna liczba polubień, jaką musi uzyskać dany temat, aby kwalifikować się do codziennego odkrywania koncepcji."
+    inferred_concepts_min_views: "Aby temat kwalifikował się do codziennego odkrywania koncepcji, musi mieć minimalną liczbę wyświetleń."
+    inferred_concepts_lookback_days: "Liczba ostatnich dni, którą należy wziąć pod uwagę przy wyborze popularnych tematów i postów do codziennego odkrywania koncepcji."
+    inferred_concepts_daily_posts_limit: "Maksymalna liczba popularnych odpowiedzi analizowanych każdego dnia w celu odkrycia i przypisania pojęć. Ustaw na 0, aby wyłączyć codzienne odkrywanie wpisów."
+    inferred_concepts_post_min_likes: "Aby wpis kwalifikował się do codziennego odkrywania koncepcji, odpowiedź musi mieć minimalną liczbę polubień."
+    inferred_concepts_generate_agent: "Agent używany podczas początkowego zasiewania i codziennego odkrywania w celu klasyfikowania treści i proponowania nowych koncepcji."
+    inferred_concepts_match_agent: "Agent służy do dopasowywania treści do istniejących koncepcji, gdy {{setting:inferred_concepts_match_decision_model}} jest puste."
+    inferred_concepts_deduplicate_agent: "Agent używany podczas cotygodniowej selekcji oraz po zasiewaniu w celu scalania zduplikowanych koncepcji i dopracowywania opisów."
+    inferred_concepts_match_decision_model: "Opcjonalny model decyzyjny używany do dopasowywania tematów i wpisów do istniejących koncepcji podczas dopasowywania i uzupełniania danych historycznych. Szybszy i tańszy niż model językowy; pozostaw puste pole, aby użyć {{setting:inferred_concepts_match_agent}}."
+    inferred_concepts_backfill_maximum_topics_per_hour: "Maksymalna liczba nieoznaczonych tematów do dopasowania do aktywnych koncepcji na godzinę, priorytetowo traktując najnowsze tematy i uzupełniając starsze pozostałym limitem. Ustaw na 0, aby wyłączyć ciągłe dopasowywanie i uzupełnianie. Używa {{setting:inferred_concepts_match_decision_model}} po skonfigurowaniu lub wraca do {{setting:inferred_concepts_match_agent}}. Wymaga istniejących osadzeń tematów i co najmniej jednej aktywnej koncepcji; wiadomości prywatne, tematy niewymienione na liście i usunięte treści są wyłączone."
+    inferred_concepts_backfill_max_age_days: "Uzupełnij tylko tematy utworzone w ciągu podanej liczby dni, jeśli {{setting:inferred_concepts_backfill_maximum_topics_per_hour}} jest większe od 0. Ustaw wartość 0, aby uwzględnić tematy o dowolnym wieku."
+    inferred_concepts_backfill_minimum_word_count: "Minimalna liczba słów wymagana, aby temat został uwzględniony w uzupełnieniu koncepcji historycznej, gdy {{setting:inferred_concepts_backfill_maximum_topics_per_hour}} jest większe od 0."
+    inferred_concepts_seed_topics_limit: "Maksymalna liczba tematów o dużym zaangażowaniu wybranych w różnych kategoriach podczas wstępnego tworzenia koncepcji ze strony administracyjnej Koncepcje."
     ai_usage_rollup_after_days: "Liczba dni przechowywania statystyk użycia AI dla każdego żądania przed ich przekształceniem w dzienne agregaty. Ustaw na 0, aby wyłączyć agregacje."
     ai_audit_logs_detailed_retention_days: "Zachowaj surowe ładunki żądań i odpowiedzi AI przez określoną liczbę dni. Ustaw na 0, aby zachować ładunki do momentu usunięcia dziennika podsumowania. Surowe ładunki mogą zawierać treści prywatne lub poufne. Czyszczenie będzie kontynuowane, gdy wtyczka AI będzie wyłączona."
     ai_audit_logs_purge_after_days: "Zachowaj podsumowania logów audytu API AI przez określoną liczbę dni przed usunięciem całego logu. Ustaw na 0, aby zachować podsumowania na zawsze. Czyszczenie będzie kontynuowane, gdy wtyczka AI będzie wyłączona."
@@ -368,6 +384,7 @@ pl_PL:
           invalid_arguments: "Argumenty narzędzia AI są nieprawidłowe"
           invalid_schema: "Narzędzie zwróciło schemat argumentów, którego nie można rozwiązać."
           llm_not_found: "Wybrany model języka nie został znaleziony."
+          failed: "Narzędzie AI zawiodło."
       ai_agent:
         errors:
           invalid_mode: "„%{mode}” nie jest obsługiwanym trybem wykonywania agenta AI."
@@ -530,8 +547,9 @@ pl_PL:
           other: "Podpis musi mieć %{count} znaków lub mniej."
     share_ai:
       read_more: "Przeczytaj pełną transkrypcję"
-      onebox_title: "Rozmowa AI z %{llm_name}"
-      formatted_excerpt: "Rozmowa AI z %{llm_name}:\n %{excerpt}"
+      conversation: "Rozmowa AI"
+      conversation_with_agent: "Rozmowa AI z %{agent_name}"
+      conversation_excerpt: "%{conversation}:\n %{excerpt}"
       title: "%{title} - Rozmowa AI - %{site_name}"
       errors:
         not_allowed: "Nie masz uprawnień do udostępniania tego tematu"
@@ -619,6 +637,7 @@ pl_PL:
       default_pm_prefix: "[PW bota AI bez tytułu]"
       thinking: "Myślenie"
       tool_pending_approval: "Ta czynność wymaga zatwierdzenia:"
+      tool_status: "%{status}…"
       spawn_agent:
         description: "Deleguj samodzielny monit do jednego z dozwolonych agentów i zwróć jego odpowiedź"
         prompt_description: "Kompletny, samodzielny monit wysyłany do wybranego agenta i wyświetlany w bloku myślowym"
@@ -629,6 +648,11 @@ pl_PL:
         unknown_post: "post"
       tool_errors:
         invocation_limit_reached: "To narzędzie osiągnęło skonfigurowany limit wywołań. Wykorzystaj już zebrane dowody."
+        approval_limit_reached:
+          one: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          few: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmian. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          many: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
+          other: "Ta zmiana nie została umieszczona w kolejce, ponieważ na żądanie można umieścić w kolejce do zatwierdzenia tylko %{count} zmiany. Poinformuj administratora, które zmiany pozostały i poproś go o ponowne złożenie wniosku po przejrzeniu tych oczekujących."
       subagent_errors:
         invalid_agent: "Żądany podagent jest nieprawidłowy."
         invalid_prompt: "Wymagany jest delegowany monit."
@@ -656,17 +680,26 @@ pl_PL:
           palettes: "Zapisz palety: %{name}"
           existing_palettes: "Użyj palet: %{name}"
           theme: "Zapisz motyw: %{name}"
+          component: "Zapisz style: %{name}"
         save_appearance_details:
           palettes: "Zapisuje te kolory bez zmiany witryny, dzięki czemu można je najpierw podejrzeć."
           existing_palettes: "Zapisuje wybór palet, które witryna już ma, bez konieczności wprowadzania zmian w witrynie, dzięki czemu można je najpierw podejrzeć."
           theme: "Zapisuje nowy motyw bazujący na Foundation, domyślnym projekcie Core, nie czyniąc go jednak motywem domyślnym, dzięki czemu można go najpierw wyświetlić w podglądzie."
+          component: "Zapisuje te style jako komponent bieżącego motywu, wyłączone, dzięki czemu można je najpierw wyświetlić. Witryna zachowuje swój motyw i układ."
         save_appearance_question: "Czy chcesz to zapisać?"
         activate_appearance_title: "Opublikuj na żywo: %{name}"
         activate_appearance_details: "Wszyscy zobaczą to od razu po zatwierdzeniu. [Najpierw wyświetl podgląd](%{preview_url}). Możesz później wrócić do poprzedniego widoku."
         activate_appearance_question: "Czy chcesz to udostępnić?"
+        activate_component_details: "Włącza komponent dla wszystkich natychmiast po zatwierdzeniu. %{theme} zachowuje swój układ. [Najpierw wyświetl podgląd](%{preview_url}). Możesz później wrócić do poprzedniego stanu."
         revert_appearance_title: "Przełącz z powrotem z: %{name}"
         revert_appearance_details: "Przywraca wygląd witryny sprzed uruchomienia %{name}."
         revert_appearance_question: "Czy chcesz powrócić do poprzedniej wersji?"
+        install_theme_title: "Zainstaluj motyw: %{name}"
+        install_theme_details: "%{description} Instaluje go z %{remote_url}, który jest utrzymywany przez Discourse, bez ustawiania go jako domyślnego motywu, dzięki czemu można go najpierw podejrzeć. Uruchamia własny kod i ma własny układ oraz palety barw."
+        install_theme_question: "Czy chcesz zainstalować ten motyw?"
+        use_theme_title: "Użyj motywu: %{name}"
+        use_theme_details: "%{name} jest już zainstalowany na tej stronie. Zapisuje go jako zmianę, którą możesz wyświetlić w podglądzie, a następnie ustawić jako domyślny motyw bez konieczności zmiany strony."
+        use_theme_question: "Czy chcesz użyć tego motywu?"
         topic_status_label: "Zmiana statusu:"
         topic_visibility_label: "Zmiana widoczności:"
         topic_solution_label: "Zmiana rozwiązania:"
@@ -726,6 +759,20 @@ pl_PL:
         question: "Czy chcesz wprowadzić tę zmianę?"
         category_question: "Czy chcesz wprowadzić tę zmianę do %{category}?"
         category_change: "Zmiana `%{field}` z %{before} → %{after}"
+        category_group_access_label: "%{group}:"
+        category_access_levels:
+          full: "Możliwość tworzenia tematów, odpowiadania i przeglądania"
+          create_post: "Można odpowiedzieć i zobaczyć"
+          readonly: "Można zobaczyć"
+          none: "Brak dostępu"
+        category_group_access_change: "Zmiana `%{group}` z %{before} → %{after}"
+        category_permissions_question: "Chcesz zmienić, kto ma dostęp do tej kategorii?"
+        category_make_private_for_groups_question: "Tylko %{groups} będzie widzieć tę kategorię. Czy chcesz ją ustawić jako prywatną?"
+        category_administrators: "administratorzy"
+        category_make_public_question: "Każdy będzie mógł zobaczyć tę kategorię. Czy chcesz ją upublicznić?"
+        delete_category_title: "Usuń kategorię: %{category}"
+        delete_category_details: "Trwale usuwa tę pustą kategorię. Tej czynności nie można cofnąć."
+        delete_category_question: "Czy chcesz usunąć tę kategorię?"
         empty_value: "Puste"
         approved: "Zatwierdzone przez @%{username}."
         rejected: "Odrzucone przez @%{username}."
@@ -734,6 +781,8 @@ pl_PL:
         details_shortened: "Szczegóły zostały skrócone, aby pasowały do czatu."
       agents:
         forced_default_llm_required: "Wybierz domyślny model języka, zanim zaczniesz wymagać od agenta, aby zawsze go używał."
+        interactive_bot_required: "Wybierz aktywnego interaktywnego bota"
+        bot_already_connected: "Ten bot jest już połączony z agentem"
         bot_user_unsupported: "Ten agent jest używany wewnętrznie przez funkcję i nie może mieć użytkownika bota"
         cannot_delete_system_agent: "Nie można usunąć agentów systemowych, zamiast tego należy je wyłączyć"
         cannot_edit_system_agent: "Można zmienić tylko nazwy agentów systemowych, nie można edytować narzędzi ani komunikatów systemowych, zamiast tego należy je wyłączyć i utworzyć kopię"
@@ -782,8 +831,8 @@ pl_PL:
         discourse_helper:
           name: "Pomocnik Discourse"
           description: "Bot AI specjalizujący się w pomocy w zadaniach związanych z Discourse"
-        discourse_admin_assistant:
-          name: "Asystent administratora Discourse"
+        admin_assistant:
+          name: "Asystent administratora"
           description: "Bot AI, który odpowiada na pytania Discourse i pomaga administratorom zarządzać ustawieniami witryny"
         web_artifact_creator:
           name: "Twórca artefaktów internetowych"
@@ -791,6 +840,9 @@ pl_PL:
         summarizer:
           name: "Podsumowanie"
           description: "Domyślny agent używany do zasilania podsumowań AI"
+        chat_summarizer:
+          name: "Podsumowanie czatu"
+          description: "Domyślny agent używany do zasilania podsumowań AI dla kanałów czatu"
         short_summarizer:
           name: "Podsumowanie (forma krótka)"
           description: "Domyślny agent używana do zasilania krótkich podsumowań elementów list tematycznych przez AI"
@@ -958,7 +1010,9 @@ pl_PL:
           name: "Wykonywanie kodu (natywne)"
           help: "Umożliwia modelowi pisanie i uruchamianie kodu Python w piaskownicy dostawcy, gdy agent jest wymuszony do obsługiwanego Gemini LLM."
       tool_summary:
+        load_admin_tools: "Narzędzia do administrowania obciążeniem"
         theme_app_handoff: "Sprawdzanie, jak tworzyć motywy za pomocą aplikacji AI"
+        install_popular_theme: "Zainstaluj motyw"
         enable_mcp_theme_access: "Pozwól aplikacjom AI tworzyć motywy"
         load_discourse_website_page: "Załaduj stronę internetową Discourse"
         read_artifact: "Przeczytaj artefakt sieciowy"
@@ -973,6 +1027,7 @@ pl_PL:
         github_diff: "Różnica GitHub"
         random_picker: "Losowy selektor"
         categories: "Wymień kategorie"
+        find_category: "Znajdź kategorię"
         users: "Wyświetl użytkowników"
         flag_post: "Oflaguj post"
         close_topic: "Zamknij temat"
@@ -987,6 +1042,8 @@ pl_PL:
         edit_tag: "Edytuj tag"
         create_category: "Utwórz kategorię"
         edit_category: "Edytuj kategorię"
+        set_category_permissions: "Ustaw uprawnienia kategorii"
+        delete_category: "Usuń kategorię"
         change_topic_category: "Zmień kategorię tematu"
         set_topic_timer: "Ustaw minutnik tematu"
         set_slow_mode: "Ustaw tryb powolny"
@@ -1026,7 +1083,9 @@ pl_PL:
         researcher: "Badanie"
         researcher_dry_run: "Przygotowywanie badań"
       tool_help:
+        load_admin_tools: "Załaduj narzędzia administracyjne potrzebne do realizacji żądania."
         theme_app_handoff: "Wyjaśnij, jak tworzyć motywy za pomocą aplikacji AI za pośrednictwem serwera MCP"
+        install_popular_theme: "Zainstaluj gotowy motyw obsługiwany przez Discourse bez jego udostępniania"
         enable_mcp_theme_access: "Pozwól aplikacjom AI tworzyć motywy za pośrednictwem serwera MCP"
         load_discourse_website_page: "Załaduj nazwaną stronę z oficjalnej witryny Discourse"
         read_artifact: "Odczytaj artefakt sieciowy za pomocą bota AI"
@@ -1041,6 +1100,7 @@ pl_PL:
         github_diff: "Pobierz pull request z GitHub lub zatwierdź różnicę"
         random_picker: "Wybierz losową liczbę lub losowy element listy"
         categories: "Wyświetl wszystkie publicznie widoczne kategorie na forum"
+        find_category: "Znajdź kategorię według nazwy, w tym kategorie prywatne, wraz z uprawnieniami"
         users: "Wyświetl użytkowników na forum"
         flag_post: "Oflaguj bieżący wpis do sprawdzenia przez zespół"
         close_topic: "Zamknij lub otwórz temat"
@@ -1055,6 +1115,8 @@ pl_PL:
         edit_tag: "Zmień nazwę tagu lub zmień jego opis"
         create_category: "Utwórz nową kategorię"
         edit_category: "Edytuj nazwę, opis lub kolory istniejącej kategorii"
+        set_category_permissions: "Zmień, które grupy mogą widzieć, odpowiadać na lub tworzyć tematy w kategorii"
+        delete_category: "Usuń pustą kategorię"
         change_topic_category: "Przenieś temat do innej kategorii"
         set_topic_timer: "Ustaw minutnik dla tematu, aby go zamknąć, otworzyć, usunąć lub przesunąć"
         set_slow_mode: "Włączanie lub wyłączanie trybu powolnego w temacie"
@@ -1093,6 +1155,7 @@ pl_PL:
         javascript_evaluator: "Oceń JavaScript"
         researcher: "Informacje o forum badawczym z wykorzystaniem bota AI"
       tool_description:
+        load_admin_tools: "Ładowanie narzędzi administracyjnych"
         load_discourse_website_page: "Załadowano stronę %{page_name} z oficjalnej witryny Discourse"
         read_artifact: "Odczytaj artefakt sieciowy za pomocą bota AI"
         view_image: "Przeanalizowano obraz dostępny podczas tego zadania"
@@ -1122,6 +1185,8 @@ pl_PL:
         edit_tag: "Edycja tagu '%{name}' (%{fields})"
         create_category: "Tworzenie kategorii '%{name}'"
         edit_category: "Edycja %{fields} dla %{category_name}"
+        set_category_permissions: "Zmiana dostępu do %{category_name}"
+        delete_category: "Usuwanie %{category_name}"
         change_topic_category: "Przeniesienie tematu %{topic_id} do kategorii %{category_id}"
         set_topic_timer: "Ustawienie minutnika %{timer_type} w temacie %{topic_id} (%{duration_hours}h)"
         set_slow_mode: "Ustawianie trybu powolnego w temacie %{topic_id} (%{slow_mode_seconds}s)"
@@ -1146,6 +1211,11 @@ pl_PL:
           few: "Znaleziono %{count} kategorie"
           many: "Znaleziono %{count} kategorii"
           other: "Znaleziono %{count} kategorii"
+        find_category:
+          one: "Znaleziono %{count} kategorię pasującą do „%{query}”"
+          few: "Znaleziono %{count} kategorie pasujące do „%{query}”"
+          many: "Znaleziono %{count} kategorii pasujących do „%{query}”"
+          other: "Znaleziono %{count} kategorii pasujących do „%{query}”"
         users:
           one: "Znaleziono %{count} użytkownika"
           few: "Znaleziono %{count} użytkowników"
@@ -1310,6 +1380,38 @@ pl_PL:
           nothing_to_edit: "Należy podać co najmniej jedną z następujących wartości: nazwa, opis, kolor lub kolor tekstu."
           no_reason: "Aby edytować kategorię, trzeba podać powód."
         success: "Kategoria „%{name}” została pomyślnie zaktualizowana."
+      find_category:
+        no_results: "Żadna z kategorii, którymi zarządzasz, nie pasuje do hasła „%{query}”."
+        errors:
+          no_query: "Trzeba podać nazwę kategorii albo slug."
+          not_allowed: "Wyszukiwanie kategorii jest dostępne tylko dla osób zarządzających kategoriami w prywatnych rozmowach."
+      set_category_permissions:
+        errors:
+          unavailable: "Na tej stronie nie ma możliwości zmiany uprawnień dla kategorii."
+          private_conversation_required: "Uprawnienia kategorii można zmienić tylko w prywatnej rozmowie z asystentem."
+          not_found: "Nie odnaleziono kategorii."
+          not_allowed: "Nie możesz zmieniać uprawnień tej kategorii."
+          uncategorized: "Uprawnień kategorii „Bez kategorii” nie da się zmienić."
+          no_reason: "Aby zmienić uprawnienia kategorii, trzeba podać powód."
+          no_groups: "Przynajmniej jedna grupa musi mieć dostęp. Użyj „wszyscy”, aby upublicznić kategorię."
+          duplicate_groups: "Każda grupa może mieć tylko jeden poziom uprawnień, ale zostały one wymienione więcej niż raz: %{groups}."
+          unknown_groups: "Te grupy nie istnieją: %{groups}. Dostępne grupy to: %{available}."
+          unchanged: "Kategoria ma już te uprawnienia."
+        success: "Uprawnienia dla '%{name}' zostały pomyślnie zaktualizowane."
+      delete_category:
+        errors:
+          not_found: "Nie odnaleziono kategorii."
+          not_allowed: "Nie masz uprawnień do usunięcia tej kategorii."
+          private_conversation_required: "Kategorie można usuwać tylko w prywatnej rozmowie z asystentem."
+          no_reason: "Aby usunąć kategorię, trzeba podać powód."
+          uncategorized: "Kategoria bez kategorii nie może zostać usunięta."
+          has_subcategories: "„%{name}” ma podkategorie, więc nie da się go usunąć. Najpierw usuń lub przenieś jego podkategorie, a potem usuń go w ustawieniach: %{url}"
+          has_topics:
+            one: "„%{name}” nadal zawiera %{count} temat, więc nie można go usunąć. Najpierw przenieś lub usuń temat, a następnie usuń kategorię z jego ustawień: %{url}"
+            few: "„%{name}” nadal zawiera %{count} tematy, więc nie można go usunąć. Najpierw przenieś lub usuń tematy, a następnie usuń kategorię z jego ustawień: %{url}"
+            many: "„%{name}” nadal zawiera %{count} tematów, więc nie można go usunąć. Najpierw przenieś lub usuń tematy, a następnie usuń kategorię z jego ustawień: %{url}"
+            other: "„%{name}” nadal zawiera %{count} tematów, więc nie można go usunąć. Najpierw przenieś lub usuń tematy, a następnie usuń kategorię z jego ustawień: %{url}"
+        success: "Kategoria „%{name}” została pomyślnie usunięta."
       change_topic_category:
         errors:
           not_found: "Temat nie został znaleziony."
@@ -1425,6 +1527,17 @@ pl_PL:
       not_allowed: "Tylko administratorzy mogą zmieniać wygląd witryny."
       unavailable: "Zmiana wyglądu witryny nie jest tutaj dostępna."
       themes_unavailable: "Tworzenie nowych motywów nie jest dostępne na tej stronie. Zamiast tego mogę zmienić kolory i czcionki bieżącego motywu."
+      styles_unavailable: "Style inne niż kolory i czcionki nie są dostępne na tej stronie. Zamiast tego mogę zmienić kolory i czcionki bieżącego motywu."
+      styles_failed: "Nie udało mi się napisać stylów, które przeszłyby testy bezpieczeństwa motywu. Poproś administratora o inny opis zmiany lub zaproponuj stworzenie jej za pomocą własnej aplikacji AI."
+      more_styles: "Więcej zmian stylu"
+      theme_changed: "Ten motyw został zmieniony od czasu zapisania, więc nie mogę go udostępnić. Ustaw go jako domyślny w Administracja > Wygląd > Motywy albo poproś mnie o nową wersję."
+      component_target: "Style dodane do %{theme} jako komponent, dzięki czemu jego układ pozostaje taki sam"
+      component_version_target: "Nowa wersja %{name}została dodana do %{theme} jako komponent. Aktualna wersja została zachowana, więc możesz wrócić do poprzedniej."
+      component_label: "Komponent: %{name}"
+      component_on: "Wł."
+      component_off: "Wył."
+      new_version_target: "Nowa wersja %{name}, zapisana jako wersja robocza do momentu publikacji. Aktualna wersja jest zachowywana, więc możesz do niej wrócić."
+      styles_unsupported: "Te style nie mogą wprowadzić tej zmiany: %{requests}. Zamiast tego zaproponuj zbudowanie jej przy użyciu własnej aplikacji AI administratora."
       name_required: "Nadaj paletom lub motywom krótką nazwę."
       brand_color_required: "Podaj kolor marki lub adres strony internetowej, z której mają zostać pobrane kolory."
       invalid_color: "Użyj kolorów szesnastkowych, takich jak #635bff. Te kolory są nieprawidłowe: %{colors}"
@@ -1445,6 +1558,15 @@ pl_PL:
       not_live: "Ta zmiana wyglądu nie jest zmianą na żywo."
       cannot_restore: "To, co zostało zastąpione tą zmianą, już nie istnieje, więc witryna nie może do tego powrócić."
       failed: "Zmiany nie udało się wprowadzić."
+      installed: "Zainstalowano bez ustawiania go jako motywu domyślnego. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić."
+      install_failed: "Nie udało się zainstalować motywu. Spróbuj ponownie później lub zainstaluj go w sekcji Administracja > Wygląd > Motywy."
+      not_popular: "To nie jest gotowy motyw, który mogę zainstalować."
+      theme_not_found: "Ta witryna nie ma tego motywu."
+      theme_not_selectable: "Motywu tego nie można ustawić jako domyślnego motywu witryny."
+      saved_existing_theme: "Zapisano bez zmiany strony. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić."
+      already_default: "%{name} jest już domyślnym motywem."
+      theme_already_default: "Ten motyw jest już motywem domyślnym."
+      theme_repo_not_allowed: "Ta witryna nie może zainstalować tego motywu."
       saved: "Zapisano bez zmiany strony. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić. Czcionki zmieniają się po udostępnieniu."
       live: "%{name} jest aktywny. Poproś administratora o odświeżenie strony, aby go zobaczyć, ponieważ strony już otwarte zachowują stary wygląd, dopóki się nie załadują."
       switched_back: "Powrócono do %{name}. Poproś administratora o odświeżenie strony, aby ją zobaczyć, ponieważ strony już otwarte zachowują stary wygląd, dopóki nie zostaną ponownie załadowane."
@@ -1572,6 +1694,7 @@ pl_PL:
         other: "Najpierw skonfiguruj ustawienia: %{settings}"
       chat:
         no_targets: "W wybranym okresie nie było żadnych wiadomości."
+        error: "Wystąpił błąd podczas generowania podsumowania. Spróbuj ponownie."
     sentiment:
       reports:
         overall_sentiment: "Ogólny nastrój (pozytywny - negatywny)"
@@ -1631,6 +1754,7 @@ pl_PL:
       configuration:
         disable_embeddings: "Najpierw musisz wyłączyć opcję „włączone osadzanie sztucznej inteligencji”."
         choose_model: "Najpierw ustaw „osadzenia sztucznej inteligencji wybrane modele”."
+        enable_embeddings_first: "Zanim włączysz tę funkcję, musisz włączyć osadzanie modeli AI i wybrać model osadzania."
         model_test_failed: "Nie udało nam się wygenerować testowego osadzenia z tym modelem. Sprawdź, czy jest poprawnie skonfigurowany."
     decision_models:
       custom_headers:
@@ -1672,6 +1796,24 @@ pl_PL:
       errors:
         disabled: "Funkcja tłumaczenia AI nie jest w pełni skonfigurowana."
         all_posts_translated: "Wszystkie wpisy tego tematu są już przetłumaczone."
+    concepts:
+      filter:
+        description: "Filtruj tematy według wywnioskowanej koncepcji"
+        concepts_any: "Uwzględnij tematy pasujące do którejkolwiek z tych koncepcji"
+        concepts_all: "Uwzględnij tematy odpowiadające wszystkim tym koncepcjom"
+        exclude_concept: "Wyklucz tematy z tą koncepcją"
+      errors:
+        invalid_status: "Status koncepcji musi być „aktywny”, „kandydat” albo „wycofany”."
+        invalid_parent: "Koncepcja nadrzędna musi istnieć i nie może zostać wycofana."
+        invalid_merge: "Wybierz poprawną, nieusuniętą koncepcję docelową, z którą chcesz połączyć obecną."
+        invalid_promote_to_tag: "Tylko niewycofane koncepcje mogą zostać awansowane do tagu."
+        tagging_disabled: "Przed awansowaniem koncepcji do tagu należy włączyć tagowanie."
+        invalid_tag_name: "Wpisz poprawną nazwę tagu."
+        tag_name_too_long: "Nazwa tagu nie może być dłuższa niż %{max} znaków."
+        tag_already_exists: "Tag „%{name}” już istnieje."
+        curation_unavailable: "Przed rozpoczęciem selekcji włącz wywnioskowane pojęcia i osadzenia AI."
+        seed_unavailable: "Włącz wnioskowane koncepcje i osadzenia AI przed zaszczepianiem koncepcji."
+        seed_in_progress: "Zasiewanie koncepcji już trwa."
     llm_credit_allocation:
       limit_exceeded_user: "Ta społeczność osiągnęła limit kredytów AI na dziś. Spróbuj ponownie po %{reset_time} lub skontaktuj się z administratorem witryny, aby uzyskać więcej informacji."
       limit_exceeded_admin: "Osiągnięto limit kredytu AI. Spróbuj ponownie po %{reset_time}."
@@ -1701,6 +1843,7 @@ pl_PL:
       no_pending_tool_calls: Nie ma żadnych oczekujących wywołań narzędzi dla tego tokena CV.
       missing_tool_results: "Brak wyników wyszukiwania dla identyfikatorów wywołań narzędzi: %{ids}"
       unexpected_tool_results: "Nieoczekiwane wyniki narzędzia dla identyfikatorów wywołań narzędzia: %{ids}"
+      duplicate_tool_results: "Duplikaty wyników narzędzia dla identyfikatorów wywołań narzędzia: %{ids}"
       invalid_tool_result_content: "Wynik narzędzia dla %{id} musi zawierać treść"
       tool_result_content_too_large: "Każdy ładunek zawartości wyniku narzędzia musi mieć maksymalnie %{max} bajtów."
       stream_reply_max_resume_rounds_reached: Osiągnięto maksymalną liczbę rund wznawiania używania niestandardowych narzędzi (%{max}).

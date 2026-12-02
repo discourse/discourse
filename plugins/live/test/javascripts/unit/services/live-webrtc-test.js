@@ -20,6 +20,7 @@ const SAFE_PEER_TIMING = {
   restartDisconnectedDelayMs: 60_000,
   maxRestartDelayMs: 60_000,
   connectionTimeoutMs: 60_000,
+  connectingTimeoutMs: 60_000,
 };
 
 class LiveRoomsStub extends Service {
@@ -597,6 +598,18 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       1,
       "participants who have left the call receive no further notice"
     );
+  });
+
+  test("a quick rejoin survives the previous leave's deferred teardown", async function (assert) {
+    await this.subject.join(this.room);
+    this.subject.leave(this.room);
+    await this.subject.join(this.room);
+    await wait(600);
+
+    const toasts = this.owner.lookup("service:toasts");
+    this.rooms.emit(this.room.id, { type: "chat_disabled" });
+    await waitUntil(() => toasts.defaults.length === 1).catch(() => {});
+    assert.strictEqual(toasts.defaults.length, 1, "keeps the room handler");
   });
 
   test("file transfer size follows the current site setting in binary MiB", function (assert) {
@@ -3882,5 +3895,827 @@ module("Live | Unit | Service | live-webrtc", function (hooks) {
       audioEnvironment.restore();
       localStorage.removeItem("voice_audio_input_device");
     }
+  });
+
+  test("stage listener joins muted, ignores toggleMute, and undeafening never sends muted=false", async function (assert) {
+    const muteRequests = [];
+    const stageRoom = {
+      id: 42,
+      slug: "stage-test",
+      name: "Stage Test",
+      room_type: "stage",
+      public: true,
+      active_participants: [
+        {
+          id: this.currentUser.id,
+          username: this.currentUser.username,
+          role: "participant",
+          is_muted: true,
+        },
+      ],
+    };
+
+    pretender.post("/live/rooms/42/join", () =>
+      response({
+        transport: "mesh",
+        participant_session_id: "stage-session",
+        ice: { iceServers: [] },
+        room: stageRoom,
+      })
+    );
+    pretender.post("/live/rooms/42/toggle_mute", (request) => {
+      muteRequests.push(request.requestBody);
+      return response(204, {});
+    });
+    pretender.delete("/live/rooms/42/leave", () => response(204, {}));
+
+    this.owner.lookup("service:live-rooms").seedRoom(stageRoom);
+    await this.subject.join(stageRoom);
+
+    assert.false(
+      this.subject.audioEnabled,
+      "stage listener starts with audioEnabled false"
+    );
+
+    this.subject.toggleMute();
+    assert.false(
+      this.subject.audioEnabled,
+      "toggleMute is a no-op for a stage listener"
+    );
+    assert.strictEqual(
+      muteRequests.length,
+      0,
+      "toggleMute sends no server state request for a stage listener"
+    );
+
+    this.subject.toggleDeafen();
+    this.subject.toggleDeafen();
+    assert.false(this.subject.deafened, "undeafens locally");
+    assert.false(
+      this.subject.audioEnabled,
+      "undeafening does not unmute a stage listener"
+    );
+    assert.strictEqual(muteRequests.length, 2, "sends both deafen transitions");
+    assert.true(
+      muteRequests.every((body) => body.includes("muted=true")),
+      "every toggle_mute payload keeps muted=true for a stage listener"
+    );
+  });
+
+  test("joins an open mesh room muted when microphone permission is denied and allows unmuting once granted", async function (assert) {
+    assert.timeout(2000);
+
+    const rawTrack = createFakeTrack("late-raw-track");
+    const rawStream = createFakeStream("late-raw-stream", rawTrack);
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "late-processed-stream",
+        createFakeTrack("late-processed-track")
+      ),
+    });
+
+    let allowMic = false;
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (!allowMic) {
+        throw new DOMException("Permission denied", "NotAllowedError");
+      }
+      return rawStream;
+    };
+
+    const modalCalls = [];
+    const modalService = this.owner.lookup("service:modal");
+    const originalModalShow = modalService.show;
+    modalService.show = async (component) => {
+      modalCalls.push(component);
+    };
+
+    const muteRequests = [];
+    const signalRequests = [];
+    let leaveRequests = 0;
+
+    this.currentUser.id = 50;
+    this.room.room_type = "open";
+    this.room.membership = { role_name: "participant" };
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant", is_muted: false },
+      { id: 2, role: "participant", is_muted: false },
+    ];
+
+    pretender.post("/live/rooms/1/toggle_mute", (request) => {
+      muteRequests.push(request.requestBody);
+      return response(204, {});
+    });
+    pretender.post("/live/rooms/1/signal", (request) => {
+      signalRequests.push(...signalsFrom(request));
+      return response({});
+    });
+    pretender.delete("/live/rooms/1/leave", () => {
+      leaveRequests++;
+      return response(204, {});
+    });
+
+    try {
+      await this.subject.join(this.room);
+
+      assert.strictEqual(
+        leaveRequests,
+        0,
+        "does not leave the room when microphone permission is denied"
+      );
+      assert.strictEqual(
+        this.subject.connectionStateFor(1),
+        "connected",
+        "connects to the room without a microphone"
+      );
+      assert.strictEqual(this.subject.activeRoomId, 1, "sets the active room");
+      assert.strictEqual(
+        this.subject.localStream,
+        null,
+        "has no local microphone stream"
+      );
+      assert.false(this.subject.audioEnabled, "starts muted");
+      assert.strictEqual(
+        modalCalls.length,
+        0,
+        "does not block joining with the permission help modal"
+      );
+
+      const toasts = this.owner.lookup("service:toasts");
+      assert.strictEqual(
+        toasts.errors.length,
+        0,
+        "does not show an error toast on join"
+      );
+      assert.strictEqual(
+        toasts.defaults.length,
+        1,
+        "shows a non-blocking listen-only notice on join"
+      );
+      assert.strictEqual(
+        toasts.defaults[0].data.message,
+        i18n("live.room.joined_without_mic_permission")
+      );
+      assert.true(
+        muteRequests.some((body) => body.includes("muted=true")),
+        "reports muted=true to the server on join"
+      );
+
+      // Receives and plays remote speaker audio while mic-less.
+      const pc = await answerRemoteOffer(this, 2);
+      const remoteTrack = createFakeTrack("peer-2-mic");
+      pc.ontrack({
+        streams: [createFakeStream("peer-2-stream", remoteTrack)],
+        track: remoteTrack,
+      });
+      await wait(10);
+      assert.true(
+        this.subject
+          .remoteStreamsFor(1)
+          .some((stream) =>
+            stream.getTracks().some((track) => track.id === "peer-2-mic")
+          ),
+        "receives remote peer audio while joined without a mic"
+      );
+
+      // Deafen + undeafen keeps the user muted.
+      this.subject.toggleDeafen();
+      this.subject.toggleDeafen();
+      assert.false(this.subject.deafened, "undeafens locally");
+      assert.false(
+        this.subject.audioEnabled,
+        "undeafening does not unmute without a microphone"
+      );
+
+      // Clicking unmute while permission is still denied opens the help modal
+      // and leaves the peer connection and remote stream intact.
+      const pcsBeforeUnmute = FakeRTCPeerConnection.created;
+      await this.subject.toggleMute();
+      assert.strictEqual(
+        modalCalls.length,
+        1,
+        "opens the permission help modal when explicitly unmuting while blocked"
+      );
+      assert.false(this.subject.audioEnabled, "remains muted");
+      assert.strictEqual(
+        FakeRTCPeerConnection.created,
+        pcsBeforeUnmute,
+        "does not tear down peers when unmute capture fails"
+      );
+      assert.true(
+        this.subject
+          .remoteStreamsFor(1)
+          .some((stream) =>
+            stream.getTracks().some((track) => track.id === "peer-2-mic")
+          ),
+        "keeps remote peer audio playing after a failed unmute attempt"
+      );
+
+      // Once permission is granted, clicking unmute captures the mic and
+      // sends it over the existing connection, which keeps its data channel.
+      allowMic = true;
+      muteRequests.length = 0;
+      signalRequests.length = 0;
+
+      await this.subject.toggleMute();
+
+      assert.true(this.subject.audioEnabled, "unmutes once the mic is granted");
+      assert.notStrictEqual(
+        this.subject.localStream,
+        null,
+        "stores the newly acquired microphone stream"
+      );
+      assert.strictEqual(
+        FakeRTCPeerConnection.created,
+        pcsBeforeUnmute,
+        "keeps the existing peer connection"
+      );
+      assert.false(
+        signalRequests.some((s) => s.type === "offer"),
+        "does not renegotiate"
+      );
+      assert.strictEqual(
+        pc.transceivers[0].sender.track,
+        this.subject.localStream.getAudioTracks()[0],
+        "attaches the microphone to the idle microphone sender"
+      );
+      assert.true(
+        muteRequests.some((body) => body.includes("muted=false")),
+        "broadcasts muted=false to the server"
+      );
+    } finally {
+      modalService.show = originalModalShow;
+      audioEnvironment.restore();
+    }
+  });
+
+  test("joins an open mesh room muted when no microphone device is available", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream(
+      "unused-raw",
+      createFakeTrack("unused-raw-track")
+    );
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "unused-proc",
+        createFakeTrack("unused-proc-track")
+      ),
+    });
+
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Requested device not found", "NotFoundError");
+    };
+
+    const modalCalls = [];
+    const modalService = this.owner.lookup("service:modal");
+    const originalModalShow = modalService.show;
+    modalService.show = async (component) => {
+      modalCalls.push(component);
+    };
+
+    this.room.room_type = "open";
+    this.room.membership = { role_name: "participant" };
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant", is_muted: false },
+      { id: 2, role: "participant", is_muted: false },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+
+      assert.strictEqual(
+        this.subject.connectionStateFor(1),
+        "connected",
+        "joins the room even when no microphone hardware exists"
+      );
+      assert.false(this.subject.audioEnabled, "starts muted");
+
+      const toasts = this.owner.lookup("service:toasts");
+      assert.strictEqual(
+        toasts.defaults[0]?.data?.message,
+        i18n("live.room.joined_without_mic"),
+        "shows the missing-microphone listen-only notice"
+      );
+      assert.strictEqual(
+        toasts.errors.length,
+        0,
+        "does not show an error toast on join"
+      );
+
+      // Explicitly unmuting without hardware shows the mic_unavailable error
+      // toast without leaving the room.
+      await this.subject.toggleMute();
+      assert.strictEqual(
+        modalCalls.length,
+        0,
+        "does not show the permission modal for missing hardware"
+      );
+      assert.strictEqual(
+        toasts.errors[0]?.data?.message,
+        i18n("live.room.mic_unavailable"),
+        "explains that no microphone could be accessed on explicit unmute"
+      );
+      assert.strictEqual(
+        this.subject.connectionStateFor(1),
+        "connected",
+        "stays connected to the room"
+      );
+    } finally {
+      modalService.show = originalModalShow;
+      audioEnvironment.restore();
+    }
+  });
+
+  test("activeRemoteScreenAudioStreams hides pre-negotiated idle screen audio in mesh rooms until screen sharing begins", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream("raw-stream", createFakeTrack("raw"));
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed")
+      ),
+    });
+
+    this.room.room_type = "open";
+    this.room.video_enabled = true;
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      {
+        id: 2,
+        role: "participant",
+        is_screen_sharing: false,
+        can_publish_video: true,
+        can_screen_share: true,
+      },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+      await wait(50);
+
+      const pc = await answerRemoteOffer(this, 2);
+      const screenAudioTrack = createFakeTrack("screen-audio-2", "audio");
+      pc.ontrack({ streams: [], track: screenAudioTrack });
+      await wait(10);
+
+      assert.strictEqual(
+        this.subject.remoteScreenAudioStreams.length,
+        1,
+        "registers the pre-negotiated screen audio track"
+      );
+      assert.strictEqual(
+        this.subject.activeRemoteScreenAudioStreams.length,
+        0,
+        "does not expose idle screen audio before the peer shares their screen"
+      );
+
+      this.rooms.emit(1, {
+        type: "participants",
+        participants: [
+          { id: this.currentUser.id, role: "participant" },
+          {
+            id: 2,
+            role: "participant",
+            is_screen_sharing: true,
+            can_publish_video: true,
+            can_screen_share: true,
+          },
+        ],
+      });
+      await wait(10);
+
+      assert.strictEqual(
+        this.subject.activeRemoteScreenAudioStreams.length,
+        1,
+        "exposes screen audio once the peer is actively screen sharing"
+      );
+    } finally {
+      audioEnvironment.restore();
+    }
+  });
+
+  test("monitors remote peer microphone without createMediaStreamSource when receiver exposes getSynchronizationSources", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream("raw-stream", createFakeTrack("raw"));
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed")
+      ),
+    });
+
+    this.room.room_type = "open";
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 2, role: "participant" },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+      await wait(50);
+
+      audioEnvironment.sourceStreams.length = 0;
+
+      const pc = await answerRemoteOffer(this, 2);
+      const remoteTrack = createFakeTrack("peer-2-mic");
+      const remoteStream = createFakeStream("peer-2-stream", remoteTrack);
+
+      pc.ontrack({
+        streams: [remoteStream],
+        track: remoteTrack,
+        receiver: {
+          getSynchronizationSources: () => [
+            { audioLevel: 0.1, timestamp: 1000, rtpTimestamp: 4800 },
+          ],
+        },
+      });
+      await wait(10);
+
+      assert.strictEqual(
+        audioEnvironment.sourceStreams.length,
+        0,
+        "does not route remote WebRTC playback streams through AudioContext"
+      );
+    } finally {
+      audioEnvironment.restore();
+    }
+  });
+
+  test("join coalesces multiple queued offers from a peer during slow microphone acquisition", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream(
+      "raw-stream",
+      createFakeTrack("raw-track")
+    );
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed-track")
+      ),
+    });
+    const micGranted = deferred();
+    const signalRequests = [];
+    navigator.mediaDevices.getUserMedia = () =>
+      micGranted.promise.then(() => rawStream);
+
+    this.currentUser.id = 2;
+    this.room.room_type = "open";
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 50, role: "participant" },
+    ];
+
+    pretender.post("/live/rooms/1/signal", (request) => {
+      signalRequests.push(...signalsFrom(request));
+      return response({});
+    });
+
+    try {
+      const join = this.subject.join(this.room);
+      await wait(20);
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: { type: "offer", sdp: "v=0\r\na=ice-ufrag:stale1\r\n" },
+      });
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:1 1 UDP 1 192.0.2.1 1000 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+            usernameFragment: "stale1",
+          },
+        },
+      });
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: { type: "offer", sdp: "v=0\r\na=ice-ufrag:fresh2\r\n" },
+      });
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:2 1 UDP 1 192.0.2.2 2000 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+            usernameFragment: "fresh2",
+          },
+        },
+      });
+
+      micGranted.resolve();
+      await join;
+      await waitUntil(() => signalRequests.length >= 1, 1000);
+      await wait(50);
+
+      assert.strictEqual(
+        signalRequests.length,
+        1,
+        "sends only one answer for the final coalesced offer"
+      );
+      assert.strictEqual(signalRequests[0].type, "answer");
+      assert.strictEqual(FakeRTCPeerConnection.created, 1);
+      const pc = FakeRTCPeerConnection.instances[0];
+      assert.true(
+        pc.remoteDescription.sdp.includes("a=ice-ufrag:fresh2"),
+        "applies the latest offer SDP"
+      );
+      assert.deepEqual(
+        pc.addedCandidates.map((c) => c.usernameFragment),
+        ["fresh2"],
+        "drops stale-ufrag candidates from the superseded offer"
+      );
+    } finally {
+      audioEnvironment.restore();
+    }
+  });
+
+  test("serializes live MessageBus signals behind queued join replay", async function (assert) {
+    assert.timeout(2000);
+
+    const rawStream = createFakeStream(
+      "raw-stream",
+      createFakeTrack("raw-track")
+    );
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed-track")
+      ),
+    });
+    const micGranted = deferred();
+    const replayGate = deferred();
+    const order = [];
+    navigator.mediaDevices.getUserMedia = () =>
+      micGranted.promise.then(() => rawStream);
+
+    const originalSetRemoteDescription =
+      FakeRTCPeerConnection.prototype.setRemoteDescription;
+    const originalCreateAnswer = FakeRTCPeerConnection.prototype.createAnswer;
+    const originalAddIceCandidate =
+      FakeRTCPeerConnection.prototype.addIceCandidate;
+
+    FakeRTCPeerConnection.prototype.setRemoteDescription = async function (
+      description
+    ) {
+      order.push("replay:setRemoteDescription");
+      await replayGate.promise;
+      return originalSetRemoteDescription.call(this, description);
+    };
+    FakeRTCPeerConnection.prototype.createAnswer = async function () {
+      order.push("replay:createAnswer");
+      return originalCreateAnswer.call(this);
+    };
+    FakeRTCPeerConnection.prototype.addIceCandidate = async function (
+      candidate
+    ) {
+      order.push("live:addIceCandidate");
+      return originalAddIceCandidate.call(this, candidate);
+    };
+
+    this.room.room_type = "open";
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 2, role: "participant" },
+    ];
+
+    try {
+      const join = this.subject.join(this.room);
+      await wait(20);
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 2,
+        data: { type: "offer", sdp: "v=0\r\na=ice-ufrag:u1\r\n" },
+      });
+
+      micGranted.resolve();
+      await waitUntil(
+        () => order.includes("replay:setRemoteDescription"),
+        1000
+      );
+
+      // Emit a live MessageBus signal while join is mid-replay inside the queue.
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 2,
+        data: {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:1 1 UDP 1 192.0.2.1 1000 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+          },
+        },
+      });
+      await wait(30);
+
+      assert.deepEqual(
+        order,
+        ["replay:setRemoteDescription"],
+        "defers the live signal until queued join replay completes"
+      );
+
+      replayGate.resolve();
+      await join;
+      await waitUntil(() => order.includes("live:addIceCandidate"), 1000);
+
+      assert.deepEqual(
+        order,
+        [
+          "replay:setRemoteDescription",
+          "replay:createAnswer",
+          "live:addIceCandidate",
+        ],
+        "processes the live signal strictly after join replay completes"
+      );
+    } finally {
+      FakeRTCPeerConnection.prototype.setRemoteDescription =
+        originalSetRemoteDescription;
+      FakeRTCPeerConnection.prototype.createAnswer = originalCreateAnswer;
+      FakeRTCPeerConnection.prototype.addIceCandidate = originalAddIceCandidate;
+      audioEnvironment.restore();
+    }
+  });
+
+  test("bare candidates keep pending restarts alive and newer-ufrag stable answers trigger a restart", async function (assert) {
+    assert.timeout(3000);
+
+    const rawStream = createFakeStream(
+      "raw-stream",
+      createFakeTrack("raw-track")
+    );
+    const audioEnvironment = installFakeAudioEnvironment({
+      rawStream,
+      processedStream: createFakeStream(
+        "processed-stream",
+        createFakeTrack("processed-track")
+      ),
+    });
+
+    setPeerTimingForTesting({
+      ...SAFE_PEER_TIMING,
+      restartImmediateDelayMs: 30,
+      restartDisconnectedDelayMs: 120,
+    });
+
+    this.currentUser.id = 2;
+    this.room.room_type = "open";
+    this.room.membership.role_name = "participant";
+    this.room.active_participants = [
+      { id: this.currentUser.id, role: "participant" },
+      { id: 50, role: "participant" },
+    ];
+
+    try {
+      await this.subject.join(this.room);
+      await waitUntil(() => FakeRTCPeerConnection.instances.length >= 1, 1000);
+
+      const pc1 = FakeRTCPeerConnection.instances[0];
+      await waitUntil(() => pc1.signalingState === "have-local-offer", 1000);
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: { type: "answer", sdp: "v=0\r\na=ice-ufrag:u1\r\n" },
+      });
+      await waitUntil(() => pc1.signalingState === "stable", 1000);
+
+      pc1.connectionState = "disconnected";
+      pc1.onconnectionstatechange();
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: {
+          type: "candidate",
+          candidate: {
+            candidate: "candidate:1 1 UDP 1 192.0.2.1 1000 typ host",
+            sdpMid: "0",
+            sdpMLineIndex: 0,
+          },
+        },
+      });
+
+      await waitUntil(() => FakeRTCPeerConnection.created >= 2, 1000);
+      assert.strictEqual(
+        FakeRTCPeerConnection.created,
+        2,
+        "bare candidate does not cancel a scheduled peer restart"
+      );
+
+      const pc2 = FakeRTCPeerConnection.instances[1];
+      pc2.signalingState = "stable";
+      pc2.connectionState = "connecting";
+      pc2.remoteDescription = {
+        type: "answer",
+        sdp: "v=0\r\na=ice-ufrag:u1\r\n",
+      };
+
+      this.rooms.emit(1, {
+        type: "signal",
+        sender_id: 50,
+        data: { type: "answer", sdp: "v=0\r\na=ice-ufrag:u2\r\n" },
+      });
+
+      await waitUntil(() => FakeRTCPeerConnection.created >= 3, 1000);
+      assert.strictEqual(
+        FakeRTCPeerConnection.created,
+        3,
+        "answer with a mismatched ufrag in stable non-connected state restarts the peer"
+      );
+    } finally {
+      audioEnvironment.restore();
+    }
+  });
+
+  test("attachStream and attachVideoStream rebind srcObject only when a matching track kind changes", function (assert) {
+    const trackElement = () => {
+      let current = null;
+      const assignments = [];
+      let playCalls = 0;
+      return {
+        assignments,
+        get playCalls() {
+          return playCalls;
+        },
+        get srcObject() {
+          return current;
+        },
+        set srcObject(value) {
+          current = value;
+          assignments.push(value);
+        },
+        play() {
+          playCalls++;
+          return Promise.resolve();
+        },
+      };
+    };
+
+    const stream = new globalThis.MediaStream();
+    const audioEl = trackElement();
+    const videoEl = trackElement();
+
+    this.subject.attachStream(stream, audioEl);
+    this.subject.attachVideoStream(stream, videoEl);
+
+    assert.deepEqual(audioEl.assignments, [stream]);
+    assert.deepEqual(videoEl.assignments, [stream]);
+    assert.strictEqual(audioEl.playCalls, 1);
+    assert.strictEqual(videoEl.playCalls, 1);
+
+    // Adding a video track triggers rebind on <video>, leaves <audio> alone.
+    stream.addTrack(createFakeTrack("video-1", "video"));
+    this.subject.attachStream(stream, audioEl);
+    this.subject.attachVideoStream(stream, videoEl);
+
+    assert.deepEqual(
+      audioEl.assignments,
+      [stream],
+      "does not rebind audio element when a video track is added"
+    );
+    assert.deepEqual(
+      videoEl.assignments,
+      [stream, null, stream],
+      "rebinds video element when a video track is added to an existing stream"
+    );
+
+    // Adding an audio track triggers rebind on <audio>, leaves <video> alone.
+    stream.addTrack(createFakeTrack("audio-1", "audio"));
+    this.subject.attachStream(stream, audioEl);
+    this.subject.attachVideoStream(stream, videoEl);
+
+    assert.deepEqual(
+      audioEl.assignments,
+      [stream, null, stream],
+      "rebinds audio element when an audio track is added to an existing stream"
+    );
+    assert.strictEqual(
+      videoEl.assignments.length,
+      3,
+      "does not rebind video element when an audio track is added"
+    );
   });
 });

@@ -480,6 +480,8 @@ et:
       context_question:
         delimiter: "või"
       types:
+        reviewable_flagged_profile:
+          noun: "profiil"
         reviewable_flagged_post:
           noun: "postitus"
         reviewable_queued_topic:
@@ -1902,7 +1904,7 @@ et:
         back_description: "Mine tagasi oma viimase lugemata postituse juurde"
         replies_short: "%{current} / %{total}"
       progress:
-        title: teema edenemine
+        title: "teema edenemine"
         jump_prompt_or: "või"
       notifications:
         title: muuda, kui tihti sind sellest teemast teavitatakse
@@ -2281,19 +2283,14 @@ et:
       save_error: Kategooria salvestamisel tekkis viga.
       validations:
         icon_required: "Vali ikoon."
+      icon_search_placeholder: "Otsi..."
       description: "Kirjeldus"
-      icon: "Ikoon"
-      emoji: "Emotikon"
       background_color: "Värv"
       color_validations:
         cant_be_empty: "ei tohi olla tühi"
       styles:
         icon: "Ikoon"
         emoji: "Emotikon"
-        options:
-          icon: "Ikoon"
-          emoji: "Emotikon"
-      color_placeholder: "Mis tahes veebivärv"
       delete_confirm: "Kas oled kindel, et soovid selle kategooria kustutada?"
       delete_error: "Kategooria kustutamisel tekkis viga."
       no_description: "Palun lisa sellele kategooriale kirjeldus."
@@ -2396,6 +2393,8 @@ et:
         left:
           one: "%{count} jäänud"
           other: "%{count} jäänud"
+    flagging_profile:
+      action: "Tähis"
     flagging_topic:
       action: "Tähista teema"
       notify_action: "Sõnum"
@@ -2677,6 +2676,7 @@ et:
       share: "Jaga"
       dismiss: "Ignoreeri"
     mobile_tab_bar:
+      new_topic: "Uus teema"
       create: "Loo"
       more: "Veel"
       back: "Tagasi"
@@ -3926,6 +3926,8 @@ et:
           dropdown: "Rippmenüü"
       site_text:
         search_label: "Otsi"
+        preview:
+          default: "Vaikimisi"
         theme_disabled: "Välja lülitatud"
         filters: "Filtrid"
         edit: "Muuda"
@@ -3998,7 +4000,7 @@ et:
           modal_title: Märgiste rühmitamised
         granted_by: Märgistaja
         granted_at: Märgistuse aeg
-        reason_help: (Viide postitusele või teemale)
+        reason_help: Viide postitusele või teemale
         save: Salvesta
         delete: Kustuta
         delete_confirm: Kas oled kindel, et soovid selle märgise kustutada?

@@ -25,9 +25,13 @@ nl:
       topic_not_found: "Topic niet gevonden"
       user_not_found: "Gebruiker niet gevonden"
     oauth:
+      authorize_title_html: '''%{client_name}'' autoriseren'
+      logged_in_as: "Aanmelden als"
+      permissions_header_html: 'Dit staat ''%{client_name}'' toe om:'
       resource: "MCP-server"
-      deny: "Weigeren"
+      scope_ids: "Scopes"
       approve: "Autoriseren"
+      cancel: "Annuleren"
   llms_txt:
     sections:
       optional: "Optioneel"
@@ -373,9 +377,7 @@ nl:
       s3_bucket_reused: "Je kunt niet dezelfde bucket voor 's3_upload_bucket' en 's3_backup_bucket' gebruiken. Kies een andere bucket of gebruik een ander pad voor elke bucket."
       secure_uploads_requirements: "S3-uploads moeten zijn ingeschakeld voordat beveiligde uploads worden ingeschakeld."
       share_quote_facebook_requirements: "Je moet een Facebook-app-ID instellen om het delen van citaten in te schakelen voor Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Je kunt geen 2FA afdwingen als lokale aanmeldingen zijn uitgeschakeld."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Je kunt 2FA niet afdwingen als DiscourseConnect is ingeschakeld."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Je kunt lokale aanmelding niet uitschakelen als 2FA wordt afgedwongen. Schakel afgedwongen 2FA uit voordat je lokale aanmeldingen uitschakelt."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Je kunt geen S3-uploads inschakelen, omdat S3-uploads al globaal zijn ingeschakeld, en inschakelen hiervan op websiteniveau kan kritieke problemen met uploads veroorzaken"
       cors_origins_should_not_have_trailing_slash: "Voeg geen schuine streep (/) toe aan CORS-oorsprongen."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "User agents moeten minimaal 3 tekens lang zijn om te voorkomen dat de snelheid van legitieme gebruikers per ongeluk wordt beperkt."
@@ -1046,6 +1048,7 @@ nl:
       title: "Beheerdersaccount bevestigen"
       description: "Weet je zeker dat je <b>%{target_username} (%{target_email})</b> een beheerder wilt laten worden?"
       grant: "Beheerderstoegang verlenen"
+      cancel: "Annuleren"
       complete: "<b>%{target_username}</b> is nu een beheerder."
       back_to: "Terug naar %{title}"
   reviewable_score_types:
@@ -1218,7 +1221,6 @@ nl:
     otp_confirmation:
       confirm_title: Doorgaan naar %{site_name}
       logging_in_as: Aanmelden als %{username}
-      confirm_button: Aanmelding voltooien
     no_trust_level: "Sorry, je hebt niet het vereiste vertrouwensniveau voor toegang tot de gebruikers-API."
     generic_error: "Sorry, we kunnen geen API-sleutels voor gebruikers uitgeven; deze functie is mogelijk uitgeschakeld door de websitebeheerder."
     scopes:
@@ -1735,7 +1737,6 @@ nl:
     censored_words: "Woorden die automatisch door &#9632;&#9632;&#9632;&#9632; zullen worden vervangen"
     delete_old_hidden_posts: "Verborgen berichten die meer dan 30 dagen verborgen blijven automatisch verwijderen"
     default_locale: "De standaardtaal van deze Discourse-instantie. Je kunt de tekst van door het systeem gegenereerde categorieën en topics vervangen onder <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Aanpassen / Tekst</a>."
-    allow_user_locale: "Gebruikers mogen een eigen voorkeur voor de interfacetaal kiezen"
     set_locale_from_accept_language_header: "Interfacetaal voor anonieme gebruikers instellen vanuit de taalheaders van hun browser"
     set_locale_from_cookie: "Maakt het mogelijk om de taalinstelling van een anonieme gebruiker in te stellen via de browsercookie 'locale'"
     set_locale_from_param: "Maakt het mogelijk om de taal van een anonieme gebruiker in te stellen via de URL-parameter 'tl', bijvoorbeeld ?tl=nl"
@@ -2539,7 +2540,6 @@ nl:
       pop3_polling_authentication_failed: "POP3-verificatie mislukt. Verifieer je POP3-referenties."
       reply_by_email_address_is_empty: "Je moet een 'reply by email address' instellen voordat je antwoorden via e-mail inschakelt."
       email_polling_disabled: "Je moet handmatige polling, POP3-polling of een aangepaste e-mailpoller inschakelen voordat je antwoorden via e-mail inschakelt."
-      user_locale_not_enabled: "Je moet 'allow user locale' inschakelen voordat je deze instelling inschakelt."
       at_least_one_group_required: "Je moet minimaal één groep opgeven voor deze instelling."
       invalid_regex: "Regex is ongeldig of niet toegestaan."
       invalid_regex_with_message: "De reguliere expressie '%{regex}' bevat een fout: %{message}"
@@ -3139,20 +3139,6 @@ nl:
       title: "Bericht verborgen"
       preview: "Bericht verborgen vanwege markeringen door communityleden."
       subject_template: "Bericht verborgen door communitymarkeringen"
-      text_body_template: |
-        Hallo,
-
-        Dit is een automatisch bericht van %{site_name} om je te laten weten dat je bericht is verborgen.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Dit bericht is verborgen vanwege communitymarkeringen, dus bedenk hoe je je bericht zou kunnen herzien om hun feedback te weerspiegelen. **Je kunt je bericht na %{edit_delay} minuten bewerken, waarna het automatisch zichtbaar wordt gemaakt.**
-
-        Als het bericht echter voor de tweede keer door de community wordt verborgen, blijft het verborgen totdat het door een medewerker is afgehandeld.
-
-        Zie onze [communityrichtlijnen](%{base_url}/richtlijnen) voor meer advies.
     reviewable_queued_post_revise_and_reject_edit_post: "Je kunt je oorspronkelijke bericht hieronder bewerken en opnieuw verzenden om de voorgestelde wijzigingen aan te brengen of dit bericht beantwoorden als je vragen hebt."
     reviewable_queued_post_revise_and_reject_edit_post_no_reply: "Je kunt je oorspronkelijke bericht hieronder bewerken en opnieuw verzenden om de voorgestelde wijzigingen aan te brengen."
     reviewable_queued_post_revise_and_reject_edit_topic: "Je kunt het oorspronkelijke bericht van je topic hieronder bewerken en opnieuw verzenden om de voorgestelde wijzigingen aan te brengen of dit bericht beantwoorden als je vragen hebt."
@@ -3205,31 +3191,9 @@ nl:
       title: "Bericht opnieuw verborgen"
       preview: "Bericht opnieuw verborgen door communityleden."
       subject_template: "Bericht verborgen door communitymarkeringen, medewerkers geïnformeerd"
-      text_body_template: |
-        Hallo,
-
-        Dit is een automatisch bericht van %{site_name} om je te laten weten dat je post opnieuw is verborgen.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        De community heeft dit bericht gemarkeerd en nu is het verborgen. **Omdat dit bericht meer dan eens is verborgen, blijft je bericht nu verborgen totdat het wordt behandeld door een medewerker.**
-
-        Zie onze [communityrichtlijnen](%{base_url}/richtlijnen) voor meer informatie.
     queued_by_staff:
       title: "Bericht vereist goedkeuring"
       subject_template: "Bericht verborgen door medewerker, wacht op goedkeuring"
-      text_body_template: |
-        Hallo,
-
-        Dit is een automatisch bericht van %{site_name} om je te laten weten dat je bericht is verborgen.
-
-        <%{base_url}%{url}>
-
-        Je bericht blijft verborgen totdat een medewerker het heeft beoordeeld.
-
-        Zie onze [communityrichtlijnen](%{base_url}/richtlijnen) voor meer advies.
     flags_disagreed:
       title: "Gemarkeerd bericht teruggezet door medewerker"
       subject_template: "Gemarkeerd bericht teruggezet door medewerker"
@@ -3762,16 +3726,6 @@ nl:
     user_automatically_silenced_with_reason:
       title: "Gebruiker automatisch gedempt"
       subject_template: "Nieuwe gebruiker %{username} gedempt wegens markeringen door community"
-      text_body_template: |
-        Dit is een automatisch bericht.
-
-        De nieuwe gebruiker [%{username}](%{user_url}) is automatisch gedempt.
-
-        Reden - %{reason}
-
-        [Beoordeel de markeringen](%{base_url}/review). Als %{username} ten onrechte is gedempt, klik dan op de knop voor opheffen van het dempen op [de beheerpagina van deze gebruiker](%{user_url}).
-
-        Deze drempel kan worden gewijzigd via de site-instellingen 'silence_new_user'.
     spam_post_blocked:
       title: "Spambericht geblokkeerd"
       subject_template: "Berichten van nieuwe gebruiker %{username} geblokkeerd vanwege herhaalde links"
@@ -4319,10 +4273,6 @@ nl:
     signup_after_reject:
       title: "Registratie na afwijzen"
       subject_template: "Je bent afgewezen op %{site_name}"
-      text_body_template: |
-        Een medewerker heeft je account op %{site_name} afgewezen.
-
-        %{reject_reason}
     signup:
       title: "Registratie"
       preview: "Bevestig je account."
@@ -4845,7 +4795,6 @@ nl:
     acknowledgement: "Als er een beheerdersaccount met het e-mailadres %{email} bestaat, ontvang je een e-mail met een link om je aan te melden."
     email_input: "E-mailadres van beheerder"
     submit_button: "E-mail versturen"
-    safe_mode: "Veilige modus: schakel alle thema's/plug-ins uit bij het aanmelden"
   performance_report:
     initial_post_raw: Dit topic bevat dagelijkse prestatierapporten voor je website.
     initial_topic_title: Performancerapportages van de website
@@ -4932,7 +4881,6 @@ nl:
       dracula: "Dracula"
       grey_amber: "Grijsgeel"
       latte: "Latte"
-      dark_rose: "Donkerroze"
   wizard:
     title: "Discourse instellen"
     step:
@@ -5147,6 +5095,7 @@ nl:
       delete_and_ignore_replies:
         title: "Bericht en antwoorden verwijderen, markering negeren"
         description: "Verwijder het bericht en alle antwoorden, negeer vervolgens de markering door het uit de wachtrij te verwijderen Als het het eerste bericht is, verwijder dan ook het topic."
+        confirm_title: "Bericht en antwoorden verwijderen, markering negeren?"
         confirm: "Weet je zeker dat je de antwoorden op het bericht ook wilt verwijderen?"
         complete: "Berichten en reacties verwijderd."
       delete_and_agree:
@@ -5156,6 +5105,7 @@ nl:
       delete_and_agree_replies:
         title: "Bericht en antwoorden verwijderen"
         description: "Ga akkoord met de markering en verwijder dit bericht en alle antwoorden. Als dit het eerste bericht is, wordt ook het topic verwijderd."
+        confirm_title: "Bericht en antwoorden verwijderen?"
         confirm: "Weet je zeker dat je de antwoorden op het bericht ook wilt verwijderen?"
         complete: "Berichten en reacties verwijderd."
       disagree_and_restore:
@@ -5190,6 +5140,8 @@ nl:
       approve_post:
         title: "Ja"
         complete: "Bericht goedgekeurd."
+      deny_and_delete_post:
+        complete: "Bericht verwijderd."
       approve_post_closed:
         title: "Ja"
         confirm: "Dit topic is gesloten. Wil je het bericht toch maken?"

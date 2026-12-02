@@ -555,6 +555,8 @@ bs_BA:
       context_question:
         delimiter: "ili"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Kažnjen post"
           flagged_by: "Kaznio je"
@@ -2184,7 +2186,7 @@ bs_BA:
         back_description: "Vratite se nazad na vašu zadnju nepročitanu objavu"
         replies_short: "%{current} / %{total}"
       progress:
-        title: progres teme
+        title: "progres teme"
         jump_prompt_to_date: "do datuma"
         jump_prompt_or: "ili"
       notifications:
@@ -2610,16 +2612,10 @@ bs_BA:
       validations:
         icon_required: "Odaberi ikonu."
       description: "Description"
-      icon: "Icon"
-      emoji: "Emoji"
       background_color: "Color"
       styles:
         icon: "Icon"
         emoji: "Emoji"
-        options:
-          icon: "Icon"
-          emoji: "Emoji"
-      color_placeholder: "Any web color"
       delete_confirm: "Are you sure you want to delete this category?"
       delete_error: "There was an error deleting the category."
       no_description: "Please add a description for this category."
@@ -2726,6 +2722,8 @@ bs_BA:
           one: "%{count} preostalo"
           few: "%{count} preostalo"
           other: "%{count} preostalo"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       action: "Prijavi temu"
       notify_action: "Privatna poruka"
@@ -3082,6 +3080,7 @@ bs_BA:
       share: "Podijeli"
       dismiss: "Odpusti"
     mobile_tab_bar:
+      new_topic: "Nova tema"
       create: "napravi"
       more: "Više"
       back: "Prethodno"
@@ -4524,6 +4523,8 @@ bs_BA:
           dropdown: "Ispustiti"
       site_text:
         search_label: "Pretraži"
+        preview:
+          default: "Uobičajen"
         theme_disabled: "Neomogućen"
         edit: "Edit"
         revert_confirm: "Jeste li sigurni da želite vratiti promjene?"
@@ -4604,7 +4605,7 @@ bs_BA:
           modal_title: Grupiranje bedževa
         granted_by: Dat od
         granted_at: Dato na
-        reason_help: (Veza do posta ili teme)
+        reason_help: Veza do posta ili teme
         save: Sačuvaj
         delete: Obriši
         delete_confirm: Are you sure you want to delete this badge?

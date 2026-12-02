@@ -20,8 +20,8 @@ ca:
       category_not_found: "Categoria no trobada"
       topic_not_found: "Tema no trobat"
     oauth:
-      deny: "Denega"
       approve: "Autoritza"
+      cancel: "Cancel·la"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -636,6 +636,7 @@ ca:
       title: "Confirma el compte d'administrador"
       description: "Esteu segur que voleu que <b>%{target_username}(%{target_email})</b> sigui administrador?"
       grant: "Atorga accés d'administrador"
+      cancel: "Cancel·la"
       complete: "<b>%{target_username}</b> és ara administrador."
       back_to: "Torna a %{title}"
   reviewable_score_types:
@@ -766,7 +767,6 @@ ca:
     otp_confirmation:
       confirm_title: Continua a %{site_name}
       logging_in_as: Iniciant sessió com a %{username}
-      confirm_button: Acaba l'inici de sessió
     no_trust_level: "No teniu el nivell de confiança necessari per a accedir a l'API d'usuari."
     generic_error: "No hem pogut emetre les claus API d'usuari. Aquesta característica pot haver estat desactivada per l'administració del lloc web."
     scopes:
@@ -1198,7 +1198,6 @@ ca:
     censored_words: "Paraules que es reemplaçaran automàticament amb &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Suprimeix automàticament qualsevol publicació que resti oculta durant més de 30 dies."
     default_locale: "L'idioma per defecte d'aquesta instància de Discourse. Podeu substituir el text de les categories i els temes generats pel sistema en <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Personalitza / Text</a>."
-    allow_user_locale: "Permet que els usuaris triïn la seva preferència de llengua d'interfície"
     support_mixed_text_direction: "Permet direccions de text mixtes d'esquerra a dreta i de dreta a esquerra"
     max_post_length: "Màxim longitud permesa de les publicacions en caràcters"
     show_topic_featured_link_in_digest: "Mostra l'enllaç de tema destacat en el correu de resum. "
@@ -1596,7 +1595,6 @@ ca:
       pop3_polling_password_is_empty: "Cal configurar 'pop3 polling password' abans d'activar la consulta POP3."
       pop3_polling_authentication_failed: "L'autenticació POP3 ha fallat. Verifiqueu les credencials POP3."
       reply_by_email_address_is_empty: "Cal definir 'reply by email address' abans de respondre per correu."
-      user_locale_not_enabled: "Cal configurar 'allow user locale' abans d'activar aquest paràmetre."
       invalid_regex: "L'expressió regular no és vàlida o no és permesa."
       email_editable_enabled: "Cal desactivar \"editable per correu\" abans d'activar aquest paràmetre."
       staged_users_disabled: "Cal activar 'usuaris ficticis' abans d'activar aquest paràmetre."
@@ -1848,11 +1846,9 @@ ca:
     post_hidden:
       title: "Publicació amagada"
       subject_template: "Publicació ocultada per banderes de la comunitat"
-      text_body_template: "Bon dia, \n\nAixò és un missatge automàtic de %{site_name} per a fer-vos saber que la vostra publicació estava amagada. \n\n<%{base_url}%{url}> \n\n%{flag_reason} \n\nDiversos membres de la comunitat han marcat amb bandera aquesta publicació abans de ser amagada, així que considereu com podeu revisar la publicació per a reflectir els comentaris. **Podeu editar la  publicació després de %{edit_delay} minuts, i deixarà d'estar amagada automàticament.** \n\nNo obstant això, si la comunitat amaga la publicació per segona vegada, romandrà oculta fins que sigui revisada per l'equip responsable.\n\nPer a obtenir més informació, consulteu les nostres [directrius comunitàries](%{base_url}/guidelines).\n"
     post_hidden_again:
       title: "Publicació amagada una altra vegada"
       subject_template: "Publicació amagada per les banderes de la comunitat. S'ha notificat l'equip responsable. "
-      text_body_template: "Bon dia, \n\nAixò és un missatge automàtic de %{site_name} per a fer-vos saber que la vostra publicació ha estat amagada de nou. \n\n<%{base_url}%{url}>\n\n%{flag_reason} \n\nDiversos membres de la comunitat han marcat amb bandera aquesta publicació i ara és amagada. **Atès que la publicació ha estat amagada més d'una vegada, romandrà amagada fins que no sigui revisada per un membre de l'equip responsable.** \n\nPer a obtenir més informació, consulteu les nostres [directrius comunitàries](%{base_url}/guidelines).\n"
     queued_by_staff:
       title: "Cal aprovar la publicació"
     flags_disagreed:
@@ -2786,7 +2782,6 @@ ca:
       summer: "Estiu"
       grey_amber: "Gris ambre"
       latte: "Latte"
-      dark_rose: "Rosa fosc"
   wizard:
     title: "Instal·lació de Discourse"
     step:
@@ -2898,6 +2893,8 @@ ca:
         title: "Sí"
       approve_post:
         title: "Sí"
+      deny_and_delete_post:
+        complete: "Publicació suprimida."
       approve_post_closed:
         title: "Sí"
         confirm: "Aquest tema és tancat. Voleu crear la publicació de totes maneres?"

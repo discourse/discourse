@@ -811,6 +811,8 @@ sr:
         delimiter: "ili"
         something_else_wrong: "Da li je nešto pogrešno sa ovim %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Naznačen Post"
           noun: "post"
@@ -2145,7 +2147,7 @@ sr:
         back: "Nazad"
         replies_short: "%{current} / %{total}"
       progress:
-        title: napredak teme
+        title: "napredak teme"
         jump_prompt_to_date: "до датума"
         jump_prompt_or: "ili"
       notifications:
@@ -2364,21 +2366,16 @@ sr:
       save_error: Dogodila se greška pri čuvanju kategorije.
       validations:
         icon_required: "Odaberite ikonu."
+      icon_search_placeholder: "Pretraži"
       description: "Opis"
-      icon: "Ikona"
-      emoji: "Emoji"
       background_color: "Boja"
       styles:
         icon: "Ikona"
         emoji: "Emoji"
-        options:
-          icon: "Ikona"
-          emoji: "Emoji"
       category_types: "Tipovi kategorija"
       unknown_category_type: "Nepoznat tip kategorije"
       unknown_category_type_description: "Tip kategorije \"%{categoryType}\" nije podržan ili nije omogućen na ovoj kategoriji."
       category_types_no_results: "Nisu pronađeni drugi tipovi kategorija"
-      color_placeholder: "bilo koja boja"
       delete_confirm: "Jeste li sigurni da želite izbrisati ovu kategoriju?"
       delete_error: "Dogodila se greška pri brisanju kategorije."
       no_description: "Molimo dodajte opis ovoj kategoriji."
@@ -2447,6 +2444,8 @@ sr:
         spam: "Nepoželjno je."
       custom_placeholder_notify_user: "Budite specifični, konstruktivni i uvek ljubazni."
       custom_placeholder_notify_moderators: "Recite nam tačno šta vas brine, i gde je moguće dajte relevantne linkove i primere ako je moguće."
+    flagging_profile:
+      action: "Označi Zastavom"
     flagging_topic:
       action: "Označi Temu Zastavom"
       notify_action: "Privatna poruka"
@@ -2720,6 +2719,7 @@ sr:
       share: "Podeli"
       dismiss: "Odbaci"
     mobile_tab_bar:
+      new_topic: "Nova Tema"
       create: "Kreiraj"
       more: "Više"
       back: "Nazad"
@@ -3821,6 +3821,8 @@ sr:
           confirm: "Potvrda"
       site_text:
         search_label: "Pretraži"
+        preview:
+          default: "Подразумевано"
         theme_disabled: "Isključeno"
         edit: "Izmeni"
         show_overriden: "Pokazuj samo promenjeno"

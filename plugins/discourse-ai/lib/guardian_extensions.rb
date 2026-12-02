@@ -52,6 +52,17 @@ module DiscourseAi
       in_any_groups?(ai_agent.allowed_group_ids.to_a)
     end
 
+    def can_request_chat_summary?
+      return false if anonymous?
+      return false if !SiteSetting.ai_summarization_enabled
+
+      if (ai_agent = AiAgent.find_by_id_from_cache(SiteSetting.ai_chat_summarization_agent)).blank?
+        return false
+      end
+
+      in_any_groups?(ai_agent.allowed_group_ids.to_a)
+    end
+
     def can_debug_ai_bot_conversation?(target)
       return false if anonymous?
 

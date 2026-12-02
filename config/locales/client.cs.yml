@@ -544,9 +544,6 @@ cs:
       fonts:
         base_font: "Tělo"
         heading_font: "Nadpisy"
-      logo:
-        description: "Zobrazuje se v horní navigační liště webu a také v horní části e-mailových oznámení webu."
-        help_text: "Doporučená velikost je 600 x 80 pixelů."
       homepage:
         topics: "Témata"
         categories: "Kategorie"
@@ -1044,8 +1041,9 @@ cs:
         suspect_user: "Jedná se o uživatelský spam?"
         approve_post: "Schválit tento příspěvek?"
         approve_topic: "Schválit toto téma?"
-        something_wrong_with_post: "Je na tomto příspěvku něco špatně?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Nahlášený příspěvek"
           flagged_by: "Nahlásil"
@@ -2065,9 +2063,6 @@ cs:
         show_key_description: "Vložit ručně"
         short_description: |
           Chraňte svůj účet pomocí jednorázových bezpečnostních kódů nebo fyzických bezpečnostních klíčů.
-        extended_description: |
-          Dvoufaktorové ověření zvyšuje zabezpečení vašeho účtu tím, že vyžaduje jednorázový kód navíc k vašemu heslu. Kódy mohou být generovány na <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> a <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> zařízeních.
-        oauth_enabled_warning: "Vezměte prosím na vědomí, že přihlášení pomocí sociálních sítí bude zakázáno, jakmile bude dvoufaktorové ověřování na vašem účtu povoleno."
         use: "Použijte ověřovací aplikaci"
         enforced_with_oauth_notice: "Je nutné povolit dvoufaktorové ověřování. K jeho použití budete vyzváni pouze při přihlašování pomocí hesla, nikoli při externím ověřování nebo metodách přihlašování přes sociální sítě."
         enforced_notice: "Před přístupem na tento web musíte povolit dvoufaktorové ověřování."
@@ -2120,7 +2115,6 @@ cs:
         never_used: "Nikdy nepoužito"
         not_allowed_error: "Proces registrace přístupového klíče Passkey buď vypršel, byl zrušen, nebo není povolen."
         already_added_error: "Tento přístupový klíč Passkey jste již zaregistrovali. Nemusíte jej znovu registrovat."
-        confirm_button: "nebo použít přístupový klíč Passkey"
       change_about:
         title: "Změna o mně"
         error: "Došlo k chybě při pokusu změnit tuto hodnotu."
@@ -2501,6 +2495,7 @@ cs:
         cannot_send_password_reset_email: "Nebylo možné odeslat e-mail pro obnovení hesla."
         instructions: "Pro dokončení této akce prosím potvrďte svou totožnost."
         fine_print: "Žádáme vás o potvrzení vaší totožnosti, protože se jedná o potenciálně citlivou akci. Po ověření budete požádáni o opětovné ověření až po několika hodinách nečinnosti."
+        confirm_code: "Potvrdit"
       password:
         title: "Heslo"
         too_short:
@@ -2947,7 +2942,6 @@ cs:
       not_allowed_from_ip_address: "Z této IP adresy se nemůžete přihlásit."
       admin_not_allowed_from_ip_address: "Z této IP adresy se nemůžete přihlásit jako administrátor."
       resend_activation_email: "Klikněte sem pro zaslání aktivačního emailu."
-      omniauth_disallow_totp: "Váš účet má povoleno dvoufaktorové ověřování. Přihlaste se prosím pomocí svého hesla."
       works_with: "Funguje s"
       activate_account: "Aktivovat účet"
       resend_title: "Znovu odeslat aktivační email"
@@ -4127,7 +4121,7 @@ cs:
         back_description: "Přejít na poslední nepřečtený příspěvek"
         replies_short: "%{current} / %{total}"
       progress:
-        title: pozice v tématu
+        title: "pozice v tématu"
         jump_prompt: "přejít na..."
         jump_prompt_of:
           one: "z %{count} příspěvku"
@@ -4845,7 +4839,7 @@ cs:
       validations:
         icon_required: "Vyberte ikonu."
       name: "Název kategorie"
-      untitled: "Nepojmenovaná kategorie"
+      icon_search_placeholder: "Vyhledat..."
       description: "Popis"
       logo: "Obrázek loga kategorie"
       logo_dark: "Obrázek loga kategorie (tmavý režim)"
@@ -4853,9 +4847,6 @@ cs:
       background_image: "Obrázek pozadí kategorie"
       background_image_dark: "Obrázek pozadí kategorie (tmavý režim)"
       style: "Styl"
-      icon: "Ikona"
-      emoji: "Emotikon"
-      select_emoji: "Vyberte emotikon"
       background_color: "Barva"
       foreground_color: "Barva textu"
       color_validations:
@@ -4863,18 +4854,11 @@ cs:
         incorrect_length: "musí odpovídat formátu #RRGGBB nebo #RGB"
         non_hexdecimal: "musí obsahovat pouze hexadecimální znaky (0-9, AF)"
       styles:
-        type: "Styl"
         icon: "Ikona"
         emoji: "Smajlíky :)"
         square: "Čtverec"
-        options:
-          square: "Čtverec"
-          icon: "Ikona"
-          emoji: "Emoji"
       color_used: "Používaná barva"
-      predefined_colors: "Předdefinované možnosti barev"
       name_placeholder: "Nejlépe jedno nebo dvě slova"
-      color_placeholder: "Jakákoliv webová barva"
       delete_confirm: "Opravdu chcete odstranit tuto kategorii?"
       delete_error: "Nastala chyba při odstraňování kategorie."
       list: "Přehled kategorií"
@@ -5070,6 +5054,8 @@ cs:
           few: "%{count} zbývají"
           many: "%{count} zbývá"
           other: "%{count} zbývá"
+    flagging_profile:
+      action: "Nahlášení"
     flagging_topic:
       title: "Děkujeme, že udržujete naši komunitu civilní!"
       action: "Nahlásit téma"
@@ -5617,7 +5603,6 @@ cs:
         other: "Koncepty (%{count})"
     safe_mode:
       enabled: "Bezpečný režim je povolený, k jeho zakázání zavřete toto okno prohlížeče"
-    theme_preview_notice: "V současné době prohlížíte náhled motivu, zavřete tuto kartu nebo okno prohlížeče a vraťte se do normální konfigurace webu."
     theme_preview_failed: "Náhled motivu se nepodařilo zobrazit, protože neexistuje nebo k němu nemáte oprávnění."
     image_removed: "(obrázek odstraněn)"
     pause_notifications:
@@ -7793,8 +7778,6 @@ cs:
           title: "Barvy"
           edit: "Upravit"
           view: "Zobrazit"
-          set_default_light: "Nastavit jako světlou paletu ve výchozím motivu (%{theme})"
-          set_default_dark: "Nastavit jako tmavou paletu ve výchozím motivu (%{theme})"
           set_default_success: "%{schemeName} nastavena jako výchozí paleta pro %{themeName}"
           saved_refreshing: "Uloženo! Obnovuji barvy..."
           from_theme: "Z motivu: %{name}"
@@ -8781,6 +8764,8 @@ cs:
       site_text:
         description: "Můžete přizpůsobit libovolný text na vašem fóru."
         search_label: "Vyhledat"
+        preview:
+          default: "Výchozí"
         theme_disabled: "Vypnuto"
         filters: "Filtry"
         title: "Texty"
@@ -8952,7 +8937,7 @@ cs:
           modal_title: Skupiny odznaků
         granted_by: Uděleno
         granted_at: Uděleno v
-        reason_help: (Odkaz na příspěvek nebo téma)
+        reason_help: Odkaz na příspěvek nebo téma
         save: Uložit
         delete: Smazat
         delete_confirm: Určitě chcete tento oznak smazat?

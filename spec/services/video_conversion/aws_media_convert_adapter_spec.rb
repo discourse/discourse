@@ -579,4 +579,86 @@ RSpec.describe VideoConversion::AwsMediaConvertAdapter do
       end
     end
   end
+
+  context "when s3_upload_bucket includes a folder" do
+    let(:s3_bucket) { "test-bucket/site-folder" }
+    let(:s3_client) { Aws::S3::Client.new(stub_responses: true, region: s3_region) }
+    let(:s3_helper) { S3Helper.new(s3_bucket, "", client: s3_client) }
+    let(:mediaconvert_output_keys) { [] }
+
+    before do
+      upload.update!(
+        url: "//test-bucket.s3.#{s3_region}.amazonaws.com/site-folder/original/1X/test.mp4",
+      )
+      allow(mediaconvert_job).to receive(:id).and_return("job-123")
+      # Record where MediaConvert writes the output (it adds the .mp4 extension)
+      allow(mediaconvert_client).to receive(:create_job) do |params|
+        destination =
+          params[:settings][:output_groups][0][:output_group_settings][:file_group_settings][
+            :destination
+          ]
+        mediaconvert_output_keys << "#{destination.delete_prefix("s3://test-bucket/")}.mp4"
+        mediaconvert_job_response
+      end
+
+      allow(s3_store).to receive(:s3_helper).and_return(s3_helper)
+      allow(s3_store).to receive(:default_s3_options).and_return({})
+      allow(s3_store).to receive(:update_file_access_control)
+      allow(s3_store).to receive(:absolute_base_url).and_return(
+        "//test-bucket.s3.#{s3_region}.amazonaws.com",
+      )
+      allow(OptimizedVideo).to receive(:create_for).and_return(instance_double(OptimizedVideo))
+
+      s3_client.stub_responses(
+        :head_object,
+        ->(context) do
+          key = context.params[:key]
+          copied_keys =
+            s3_client
+              .api_requests
+              .select { |r| r[:operation_name] == :copy_object }
+              .map { |r| r[:params][:key] }
+          if mediaconvert_output_keys.include?(key) || copied_keys.include?(key)
+            { content_length: 1024 }
+          else
+            { status_code: 404, headers: {}, body: "" }
+          end
+        end,
+      )
+    end
+
+    it "finds, copies and removes the file where MediaConvert wrote it" do
+      expect(adapter.convert).to eq(true)
+      expect(mediaconvert_output_keys.size).to eq(1)
+      output_key = mediaconvert_output_keys.first
+
+      expect(adapter.handle_completion("job-123", new_sha1)).to eq(true)
+
+      copy_request = s3_client.api_requests.find { |r| r[:operation_name] == :copy_object }
+      expect(copy_request[:params][:copy_source]).to eq("test-bucket/#{output_key}")
+      expect(copy_request[:params][:key]).to start_with("site-folder/")
+
+      delete_request = s3_client.api_requests.find { |r| r[:operation_name] == :delete_object }
+      expect(delete_request[:params][:key]).to eq(output_key)
+    end
+
+    it "stops when the copied file is missing" do
+      s3_client.stub_responses(
+        :head_object,
+        ->(context) do
+          if mediaconvert_output_keys.include?(context.params[:key])
+            { content_length: 1024 }
+          else
+            { status_code: 404, headers: {}, body: "" }
+          end
+        end,
+      )
+
+      adapter.convert
+      expect(adapter.handle_completion("job-123", new_sha1)).to eq(false)
+
+      expect(s3_client.api_requests.map { |r| r[:operation_name] }).not_to include(:delete_object)
+      expect(OptimizedVideo).not_to have_received(:create_for)
+    end
+  end
 end

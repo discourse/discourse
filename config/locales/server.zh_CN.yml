@@ -75,6 +75,7 @@ zh_CN:
       date_with_timezone: "%{date} (%{timezone})"
   mcp:
     errors:
+      authoring_guide_unavailable: "指南不可用。请从本站存储库的 .skills/ 或 docs/developer-guides/ 目录下选择一个 Markdown 文件（最大 256 KiB）。"
       category_create_failed: "无法创建类别。"
       category_delete_confirmation_required: "类别删除必须得到确认"
       category_delete_name_mismatch: "类别名称不匹配"
@@ -101,6 +102,7 @@ zh_CN:
       invalid_directory_period: "无效的目录时间范围"
       invalid_reply_mode: "无效回复模式"
       post_not_found: "帖子未找到"
+      post_not_created: "无法发布该帖子"
       user_directory_disabled: "用户目录已禁用"
       filter_only_for_filtered_view: "筛选功能仅在已筛选视图中受支持。"
       filter_required: "筛选视图需要一个非空白的筛选器。"
@@ -159,6 +161,10 @@ zh_CN:
       topic_not_found: "找不到话题"
       topic_update_required: "至少提供一个要更新的主题字段"
       top_period_only_for_top_view: "热门时间范围仅支持热门视图"
+      webhook_event_not_deliverable: "此事件无法重新发送。请使用 ping 工具发送 ping 事件。"
+      webhook_event_not_found: "此事件不属于此 Webhook 或已不再可用。"
+      webhook_not_found: "未找到 Webhook"
+      webhook_unknown_selection: "%{field} 中的一个或多个 ID 未知或不可用"
       upload_not_found: "未找到上传文件"
       upload_too_large: "上传文件过大"
       user_create_failed: "无法创建用户"
@@ -166,20 +172,13 @@ zh_CN:
       user_not_found: "用户未找到"
       user_update_required: "至少提供一个个人资料字段以供更新"
     oauth:
-      authorize_title: "授权 MCP 客户端"
-      client_request: "%{client_name} 请求访问 %{site_name}。"
-      client_id: "客户端 ID"
-      redirect_uri: "重定向 URI"
+      authorize_title_html: '授权“%{client_name}”'
+      logged_in_as: "登录身份"
+      permissions_header_html: '这将允许“%{client_name}”：'
       resource: "MCP 服务器"
-      requested_permission_count:
-        other: "%{client_name} 请求 %{count} 权限。"
-      eligible_permission_count:
-        other: "您的账户符合 %{count}的条件。"
-      granted_permissions:
-        other: "将授予以下权限"
-      guardian_notice: "客户端充当您的帐户，并受您正常的 Discourse 权限约束。"
-      deny: "拒绝"
+      scope_ids: "范围"
       approve: "授权"
+      cancel: "取消"
     admin:
       site_enabled: "启用 MCP 服务器站点设置"
       primitives_enabled: "在 “能力” 中启用至少一个原语"
@@ -555,9 +554,7 @@ zh_CN:
       s3_bucket_reused: "您无法将同一个存储桶同时用作 's3_upload_bucket' 和 's3_backup_bucket'。请选择一个不同的存储桶或为每个存储桶使用不同的路径。"
       secure_uploads_requirements: "必须先启用 S3 上传，然后才能启用安全上传。"
       share_quote_facebook_requirements: "您必须设置 Facebook 应用 ID 才能为 Facebook 启用引用共享。"
-      second_factor_cannot_be_enforced_with_disabled_local_login: "如果禁用本地登录，则无法强制执行双重身份验证。"
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "如果启用了 DiscourseConnect，则无法强制执行双重身份验证。"
-      local_login_cannot_be_disabled_if_second_factor_enforced: "如果强制执行双重身份验证，则无法禁用本地登录。先禁用强制双重身份验证，然后再禁用本地登录。"
       cannot_enable_s3_uploads_when_s3_enabled_globally: "您无法启用 S3 上传，因为 S3 上传已全局启用，启用此网站级设置可能会导致上传出现严重问题"
       cors_origins_should_not_have_trailing_slash: "您不应该将尾部反斜杠 (/) 添加到 CORS 源。"
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "用户代理的长度必须至少为 3 个字符，以避免意外限制合法用户的速率。"
@@ -1228,6 +1225,7 @@ zh_CN:
       title: "确认管理员帐户"
       description: "确定要将 <b>%{target_username} (%{target_email})</b> 设为管理员吗？"
       grant: "授予管理员权限"
+      cancel: "取消"
       complete: "<b>%{target_username}</b> 现在是管理员了。"
       back_to: "返回%{title}"
   reviewable_score_types:
@@ -1403,7 +1401,6 @@ zh_CN:
     otp_confirmation:
       confirm_title: 继续访问 %{site_name}
       logging_in_as: 以 %{username} 登录
-      confirm_button: 完成登录
     no_trust_level: "抱歉，您没有访问用户 API 所需的信任级别"
     generic_error: "抱歉，我们无法发布用户 API 密钥，此功能可能被网站管理员禁用"
     scopes:
@@ -1980,7 +1977,6 @@ zh_CN:
     censored_words: "将被自动替换为 &#9632;&#9632;&#9632;&#9632; 的字词"
     delete_old_hidden_posts: "自动删除被隐藏超过 30 天的帖子。"
     default_locale: "此 Discourse 实例的默认语言。您可以在<a href='%{base_path}/admin/customize/site_texts' target='_blank'>自定义/文本</a>中替换系统生成的类别和话题的文本。"
-    allow_user_locale: "允许用户选择他们自己的语言界面偏好设置"
     set_locale_from_accept_language_header: "从网络浏览器的语言标头为匿名用户设置界面语言"
     set_locale_from_cookie: "允许通过 'locale' 浏览器 Cookie 设置匿名用户的区域设置"
     set_locale_from_param: "允许通过 'tl' URL 参数设置匿名用户的语言区域，例如 ?tl=es"
@@ -2083,8 +2079,6 @@ zh_CN:
     email_subject: "标准电子邮件的可自定义主题格式。请参阅 <a href='https://meta.discourse.org/t/customizing-specific-system-email-templates/88323' target='_blank'>在 Meta 上自定义特定系统电子邮件模板</a>。"
     simple_email_subject: "启用此功能后，电子邮件主题行将更加简洁，仅包含必要信息。这样，用户可以一目了然地快速了解邮件的目的。"
     detailed_404: "向用户提供有关他们无法访问特定话题的更多详细信息。注意：这不太安全，因为用户会知道 URL 是否链接到有效话题。"
-    enforce_second_factor: "要求用户启用双重身份验证 (2FA)，然后才能访问 Discourse 用户界面。此设置不影响 API 或 'DiscourseConnect provider' 身份验证。如果启用了 {{setting:enforce_second_factor_on_external_auth}}，则用户在设置 2FA 后将无法使用外部身份验证提供商登录。"
-    enforce_second_factor_on_external_auth: "要求用户始终使用双重身份验证 (2FA)。启用后，如果用户已启用双重身份验证 (2FA)，将阻止他们使用外部身份验证方法（例如社交登录）登录。禁用后，用户只需要在使用用户名和密码登录时确认双重身份验证 (2FA)。另请参阅 {{setting:enforce_second_factor}} 设置。"
     force_https: "强制您的网站仅使用 HTTPS。警告：在您验证 HTTPS 已完全设置并在任何地方都可以正常工作之前，请勿启用此功能！您是否检查过您的 CDN、所有社交登录以及任何外部徽标/依赖项，以确保它们都与 HTTPS 兼容？"
     summary_score_threshold: "将帖子包含在“总结此话题”中所需的最低分数"
     summary_posts_required: "启用“总结此话题”之前话题中的最少帖子数。对此设置的更改将在一周内追溯应用。"
@@ -2865,7 +2859,6 @@ zh_CN:
     enable_composer_redesign: "启用重新设计的编辑器。"
     enable_new_reordering_controls: "在列表设置、管理列表、用户目录列和侧边栏链接上使用共享的重新排序控件，使每个控件都具有相同的拖动手柄、移动菜单和键盘支持。"
     enable_main_outlet_grid_layout_change: "将编辑器放置在主布局网格内，以便主题可以将其定位在网格列中，并使用更窄的侧边栏。"
-    review_queue_consistent_answers: "统一所有审核队列问题的表述，让“是”始终表示存在问题，并将所有类型的审核结果标记为“确认存在问题”或“未发现问题”。"
     enable_composer_toolbar_customization: "允许成员在其界面偏好设置中选择哪些按钮显示在编辑器工具栏中。"
     prioritize_recently_used_tags: "如果在创建或编辑话题时添加标签，会在列表顶部显示该成员最近在自己的话题中使用过的标签，然后再显示论坛最热门的标签。"
     experimental_impersonation_time_limit_minutes: "模拟会话需要多长时间才能自动结束。"
@@ -2970,7 +2963,6 @@ zh_CN:
       pop3_polling_authentication_failed: "POP3 身份验证失败。请验证您的 pop3 凭据。"
       reply_by_email_address_is_empty: "在启用通过电子邮件回复之前，您必须先设置 'reply by email address'。"
       email_polling_disabled: "您必须先启用手动、POP3 轮询或启用自定义邮件轮询器，然后才能通过电子邮件进行回复。"
-      user_locale_not_enabled: "在启用此设置之前，您必须先启用 'allow user locale'。"
       at_least_one_group_required: "您必须为此设置至少指定一个群组。"
       invalid_random_username_word_list: "此列表必须至少包含一个单词，并且每个单词都必须能够单独用作用户名。"
       invalid_regex: "正则表达式无效或不被允许。"
@@ -3013,7 +3005,6 @@ zh_CN:
       uncategorized_category_missing: '“允许未分类主题”功能无法启用，因为“未分类”类别已不存在。'
       invalid_search_ranking_weights: "该值对于 search_ranking_weights 站点设置无效。示例：'{0.1,0.2,0.3,1.0}'。注意，每个权重的最大值为 1.0。"
       content_localization_locale_limit: "支持的语言环境数量不能超过 %{max} 个。"
-      content_localization_language_switcher_requirements: "语言切换器需要启用 {{setting:allow_user_locale}} ，并且 {{setting:content_localization_supported_locales}} 至少包含一种语言。 {{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|All required settings}}"
       content_localization_crawler_param_requirements: "在启用此设置之前，您必须先启用 'set locale from param'。"
       mediaconvert_role_arn_required: "使用 AWS MediaConvert 进行视频转换时需要具有 AWS IAM 角色 ARN。"
       mediaconvert_output_subdirectory_required: "MediaConvert 输出子目录为必选项。"
@@ -3634,20 +3625,6 @@ zh_CN:
       title: "帖子被隐藏"
       preview: "由于社区成员的举报，帖子已被隐藏。"
       subject_template: "帖子因社区举报而被隐藏"
-      text_body_template: |
-        您好，
-
-        这是一封由 %{site_name} 自动发送的邮件，旨在通知您的帖子已被隐藏。
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        此帖子由于社区举报而被隐藏，因此请考虑根据他们的反馈修改您的帖子。**您可以在 %{edit_delay} 分钟后编辑您的帖子，然后它将自动被取消隐藏**。
-
-        不过，如果帖子再次由于社区举报而被隐藏，它将保持隐藏至管理人员介入。
-
-        有关更多指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     reviewable_queued_post_revise_and_reject_edit_post: "您可以编辑下方的原帖并重新提交以进行建议的更改，或者如果您有任何疑问，请回复此消息。"
     reviewable_queued_post_revise_and_reject_edit_post_no_reply: "您可以编辑下方的原帖并重新提交，以进行建议的更改。"
     reviewable_queued_post_revise_and_reject_edit_topic: "您可以编辑下方的话题原帖并重新提交以进行建议的更改，或者如果您有任何疑问，请回复此消息。"
@@ -3700,31 +3677,9 @@ zh_CN:
       title: "帖子被再次隐藏"
       preview: "由于社区成员的再次举报，帖子已被隐藏。"
       subject_template: "帖子因社区举报而被隐藏，已通知管理人员"
-      text_body_template: |
-        您好，
-
-        这是一封由 %{site_name} 自动发送的邮件，旨在通知您的帖子已被重新隐藏。
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        此帖子被社区举报，现已被隐藏。**由于此帖子已被隐藏超过一次，您的帖子现在将持续隐藏，直至由管理人员处理**。
-
-        有关其他指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     queued_by_staff:
       title: "帖子需要审批"
       subject_template: "帖子被管理人员隐藏，等待审批"
-      text_body_template: |
-        您好，
-
-        这是一封由 %{site_name} 自动发送的邮件，旨在通知您的帖子已被隐藏。
-
-        <%{base_url}%{url}>
-
-        在管理人员审核之前，您的帖子将保持隐藏状态。
-
-        有关更多指导，请参阅我们的[社区准则](%{base_url}/guidelines)。
     flags_disagreed:
       title: "遭到举报的帖子被管理人员恢复"
       subject_template: "遭到举报的帖子被管理人员恢复"
@@ -4294,16 +4249,6 @@ zh_CN:
     user_automatically_silenced_with_reason:
       title: "用户被自动禁言"
       subject_template: "新用户 %{username} 因社区举报被禁言"
-      text_body_template: |
-        这是一条由系统发送的消息。
-
-        新用户 [%{username}](%{user_url}) 已被自动禁言。
-
-        原因 - %{reason}
-
-        请[审核举报内容](%{base_url}/review)。如果 %{username} 被错误地禁言，请点击[此用户管理页面](%{user_url})中的解除禁言按钮。
-
-        此阈值可以通过 `silence_new_user` 站点设置进行更改。
     spam_post_blocked:
       title: "垃圾信息帖子被屏蔽"
       subject_template: "新用户 %{username} 的帖子因重复链接被屏蔽"
@@ -4649,26 +4594,10 @@ zh_CN:
       title: "帐户被封禁"
       subject_template: "[%{email_prefix}] 您的帐户已被封禁"
       subject_template_improved: "您的帐户已被封禁"
-      text_body_template: |
-        您好，
-
-        这是来自 %{site_name} 的自动消息，通知您您的帐户已被暂停，直至 %{suspended_till}。
-
-        原因 - %{reason}
-
-        如需更多帮助，请参阅我们的[社区准则](%{base_url}/guidelines)。
     account_suspended_forever:
       title: "帐户被封禁"
       subject_template: "[%{email_prefix}] 您的帐户已被封禁"
       subject_template_improved: "您的帐户已被封禁"
-      text_body_template: |
-        您好，
-
-        这是来自 %{site_name} 的自动消息，通知您您的帐户已被暂停。
-
-        原因 - %{reason}
-
-        如需更多帮助，请参阅我们的[社区准则](%{base_url}/guidelines)。
     account_deleted:
       title: "帐户已删除"
       subject_template: "[%{email_prefix}] 您的帐户已被删除"
@@ -4873,10 +4802,6 @@ zh_CN:
     signup_after_reject:
       title: "拒绝后注册"
       subject_template: "您加入 %{site_name} 的请求被拒绝"
-      text_body_template: |
-        一名管理人员拒绝了您在 %{site_name} 上的帐户。
-
-        %{reject_reason}
     signup:
       title: "注册"
       preview: "确认您的帐户。"
@@ -5403,7 +5328,6 @@ zh_CN:
     acknowledgement: "如果存在电子邮件地址为 %{email} 的管理员帐户，您将收到一封包含登录链接的电子邮件。"
     email_input: "管理员电子邮件"
     submit_button: "发送电子邮件"
-    safe_mode: "安全模式：登录时禁用所有主题/插件"
   performance_report:
     initial_post_raw: 此话题包括您网站的每日表现报告。
     initial_topic_title: 网站表现报告
@@ -5510,7 +5434,6 @@ zh_CN:
       dracula: "Dracula"
       grey_amber: "灰琥珀色"
       latte: "棕色"
-      dark_rose: "黑红"
   wizard:
     title: "Discourse 设置"
     step:
@@ -5712,8 +5635,6 @@ zh_CN:
     actions:
       answer_yes:
         title: "是"
-        delete_post_title: "是的，删除帖子"
-        keep_post_deleted_title: "是，保持帖子已删除状态"
       answer_no:
         title: "否"
       agree:
@@ -5760,6 +5681,7 @@ zh_CN:
       delete_and_ignore_replies:
         title: "删除帖子与回复，并忽略举报"
         description: "删除帖子及其所有回复，忽略举报，并将其从队列中移除；如果是第一个帖子，同时删除话题"
+        confirm_title: "删除帖子与回复，并忽略举报?"
         confirm: "确定要同时删除对帖子的回复吗？"
         complete: "帖子和回复已被删除。"
       delete_and_agree:
@@ -5769,6 +5691,7 @@ zh_CN:
       delete_and_agree_replies:
         title: "删除帖子和回复"
         description: "同意举报并删除此帖子及其所有回复；如果是第一个帖子，同时删除话题。"
+        confirm_title: "删除帖子和回复?"
         confirm: "确定要同时删除对帖子的回复吗？"
         complete: "帖子和回复已被删除。"
       disagree_and_restore:
@@ -5814,6 +5737,10 @@ zh_CN:
         title: "是"
         action_title: "批准帖子"
         complete: "帖子已被批准。"
+      deny_and_delete_post:
+        complete: "帖子已被删除。"
+      deny_and_keep_deleted:
+        complete: "帖子保持删除状态。"
       approve_post_closed:
         title: "是"
         confirm: "此话题已被关闭。仍要创建帖子吗？"
@@ -5835,11 +5762,13 @@ zh_CN:
         delete:
           title: "删除用户"
           description: "删除用户，但不屏蔽其电子邮件地址或 IP 地址"
+          confirm_title: "删除 @%{username}？"
           confirm: "您确定要删除 @%{username} 吗？"
           complete: "用户已被删除。"
         block:
           title: "删除并阻止用户"
           description: "删除用户并屏蔽其电子邮件地址和 IP 地址"
+          confirm_title: "删除并阻止 @%{username} ？"
           confirm: "您确定要删除并屏蔽 @%{username} 吗？"
           complete: "用户已被删除并被屏蔽。"
       confirm_spam:

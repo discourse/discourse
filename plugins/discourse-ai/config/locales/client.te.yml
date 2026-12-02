@@ -40,10 +40,19 @@ te:
             canned_reply:
               label: "ప్రత్యుత్తరం ఇవ్వండి"
     discourse_ai:
+      review_bulk:
+        refresh: "రిఫ్రెష్ చేయండి"
+        columns:
+          user: "సభ్యుడు"
+          created: "సృష్టించిన"
+          status: "స్థితి"
       ai_decoded_transcript:
         type: "రకం"
         error: "లోపం"
         response: "ప్రతిస్పందన"
+      post_image_captions:
+        image_descriptions:
+          apply: "దరఖాస్తు చేసుకోండి"
       discourse_workflows:
         ai_tool:
           list_item: "జాబితా అంశం"
@@ -176,6 +185,10 @@ te:
           summary_stage: "సారాంశం"
           save: "సేవ్ చేయండి"
       ai_agent:
+        external:
+          read: "చదివిన:"
+          access: "యాక్సెస్"
+          status: "స్థితి"
         name: "పేరు"
         edit: "సవరించండి"
         export: "ఎగుమతి"
@@ -219,6 +232,32 @@ te:
         edit: "సవరించండి"
         delete: "తొలగించు"
         embedding: "పొందుపరచడం"
+      concepts:
+        edit: "సవరించండి"
+        seed:
+          refresh: "రిఫ్రెష్ చేయండి"
+        delete: "తొలగించు"
+        columns:
+          status: "స్థితి"
+          topics: "విషయాలు"
+          posts: "పోస్ట్‌లు"
+        statuses:
+          active: "క్రియాశీల"
+        form:
+          name: "పేరు"
+          description: "వివరణ"
+          status: "స్థితి"
+        shared_topics_count:
+          one: "%{count} విషయం"
+          other: "%{count} విషయాలు"
+        tagged_topics: "ట్యాగ్ చేయబడిన విషయాలు"
+        topic_columns:
+          topic: "విషయం"
+          primary: "ప్రాథమిక"
+          relevance: "ఔచిత్యం"
+        primary_badge: "ప్రాథమిక"
+        promote_to_tag:
+          tag_name: "ట్యాగ్ పేరు"
       decision_models:
         no_preset: "ఏదీ లేదు"
         display_name: "పేరు"
@@ -318,6 +357,10 @@ te:
             tag: "ట్యాగ్"
           table:
             total_count: "మొత్తం"
+      summarization:
+        chat:
+          title: "AI తో సంగ్రహించండి"
+          panel_title: "సారాంశం"
       ai_search:
         related_replies:
           one: "%{count} ప్రత్యుత్తరం"

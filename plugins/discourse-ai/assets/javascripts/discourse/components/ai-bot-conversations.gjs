@@ -162,10 +162,17 @@ export default class AiBotConversations extends Component {
     return this.uploads?.length > 0 || this.inProgressUploads?.length > 0;
   }
 
+  get selectedAgentIsExternal() {
+    return this.currentUser.ai_enabled_agents?.some(
+      (agent) => agent.id === this.selectedAgentId && agent.external_bot
+    );
+  }
+
   get isSubmitDisabled() {
     return (
       !this.selectedAgentId ||
-      (this.currentUser.ai_available_llm_models?.length > 0 &&
+      (!this.selectedAgentIsExternal &&
+        this.currentUser.ai_available_llm_models?.length > 0 &&
         !this.selectedLlmId) ||
       this.creditStatus?.hard_limit_reached === true
     );
@@ -183,7 +190,9 @@ export default class AiBotConversations extends Component {
     this.aiBotConversationsHiddenSubmit.agentId = id;
     // Only check agent credits if no LLM is explicitly selected
     // (e.g., when agent has force_default_llm)
-    if (!this.selectedLlmId) {
+    if (this.selectedAgentIsExternal) {
+      this.creditStatus = null;
+    } else if (!this.selectedLlmId) {
       await this.#checkCreditStatus(id, "agent");
     }
   }

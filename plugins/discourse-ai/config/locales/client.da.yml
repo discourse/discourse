@@ -46,11 +46,21 @@ da:
             canned_reply:
               label: "Svar"
     discourse_ai:
+      review_bulk:
+        refresh: "Genindlæs"
+        columns:
+          user: "Bruger"
+          reason: "Anmeldt som"
+          created: "Oprettet"
+          status: "Status"
       copied: "Kopieret"
       ai_decoded_transcript:
         type: "Type"
         error: "Fejl"
         response: "Svar"
+      post_image_captions:
+        image_descriptions:
+          apply: "Anvend"
       discourse_workflows:
         ai_agent:
           mode: "Tilstand"
@@ -203,6 +213,13 @@ da:
           deleted_stage: "Slettet"
           save: "Gem"
       ai_agent:
+        external:
+          replies: "Svar:"
+          read: "Læs:"
+          reply: "Svar:"
+          access: "Adgang"
+          title_model: "Model"
+          status: "Status"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -255,6 +272,32 @@ da:
         edit: "Rediger"
         delete: "Slet"
         embedding: "Indlejring"
+      concepts:
+        edit: "Rediger"
+        seed:
+          refresh: "Genindlæs"
+        delete: "Slet"
+        columns:
+          status: "Status"
+          topics: "Emner"
+          posts: "Indlæg"
+        statuses:
+          active: "Aktiv"
+        form:
+          name: "Navn"
+          description: "Beskrivelse"
+          status: "Status"
+        shared_topics_count:
+          one: "%{count} emne"
+          other: "%{count} emner"
+        tagged_topics: "Markerede emner"
+        topic_columns:
+          topic: "Emne"
+          primary: "Primær"
+          relevance: "Relevans"
+        primary_badge: "Primær"
+        promote_to_tag:
+          tag_name: "Mærke navn"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"
@@ -378,7 +421,7 @@ da:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Opsummer"
+          panel_title: "Statistik"
       ai_search:
         related_replies:
           one: "%{count} svar"

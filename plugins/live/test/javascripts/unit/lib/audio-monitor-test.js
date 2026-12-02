@@ -1,4 +1,5 @@
 import { module, test } from "qunit";
+import sinon from "sinon";
 import AudioMonitor from "discourse/plugins/live/discourse/lib/live/audio-monitor";
 
 function wait(ms) {
@@ -173,5 +174,173 @@ module("Live | Unit | Lib | audio-monitor", function (hooks) {
       this.analyserSampleCount >= 2,
       "keeps polling the analyser after the initial sample"
     );
+  });
+
+  test("monitors remote speaking via synchronization sources without creating an AudioContext", function (assert) {
+    const clock = sinon.useFakeTimers({
+      now: Date.now(),
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
+
+    let contextCreated = 0;
+    let mediaStreamSourceCalls = 0;
+    const BaseAudioContext = window.AudioContext;
+
+    class SpyAudioContext extends BaseAudioContext {
+      constructor() {
+        super();
+        contextCreated++;
+      }
+
+      createMediaStreamSource() {
+        mediaStreamSourceCalls++;
+        return super.createMediaStreamSource(...arguments);
+      }
+    }
+
+    window.AudioContext = SpyAudioContext;
+    window.webkitAudioContext = SpyAudioContext;
+    globalThis.AudioContext = SpyAudioContext;
+
+    let currentLevel = 0.0005;
+    let timestamp = 1000;
+    let rtpTimestamp = 4800;
+    const speakingChanges = [];
+
+    const monitor = new AudioMonitor({
+      onSpeakingChange: (_roomId, _userId, speaking) => {
+        speakingChanges.push(speaking);
+      },
+      onVoiceActivity: () => {},
+    });
+
+    try {
+      const stream = { getAudioTracks: () => [{ kind: "audio" }] };
+      const receiver = {
+        getSynchronizationSources: () => [
+          { audioLevel: currentLevel, timestamp, rtpTimestamp },
+        ],
+      };
+
+      monitor.ensure(1, 2, stream, false, { receiver });
+
+      assert.strictEqual(
+        contextCreated,
+        0,
+        "does not instantiate an AudioContext for receiver-backed remote tracks"
+      );
+      assert.strictEqual(
+        mediaStreamSourceCalls,
+        0,
+        "does not tap remote streams into Web Audio"
+      );
+
+      // Adapt the noise floor down to quiet ambient audio.
+      for (let i = 0; i < 8; i++) {
+        timestamp += 100;
+        rtpTimestamp += 4800;
+        clock.tick(100);
+      }
+      assert.deepEqual(speakingChanges, [], "silence stays non-speaking");
+
+      currentLevel = 0.08;
+      for (let i = 0; i < 3; i++) {
+        timestamp += 100;
+        rtpTimestamp += 4800;
+        clock.tick(100);
+      }
+      assert.deepEqual(
+        speakingChanges,
+        [true],
+        "detects speech from synchronization source audioLevel"
+      );
+
+      // Stop advancing source timestamps: after stale window + hangover it turns off.
+      clock.tick(1200);
+      assert.deepEqual(
+        speakingChanges,
+        [true, false],
+        "drops speaking when synchronization sources stop updating"
+      );
+
+      monitor.teardown(1, 2);
+    } finally {
+      monitor.destroyAll();
+      clock.restore();
+    }
+  });
+
+  test("closes the shared AudioContext when the local monitor is torn down while receiver monitors stay active", function (assert) {
+    const clock = sinon.useFakeTimers({
+      now: Date.now(),
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
+
+    let closeCalls = 0;
+    const BaseAudioContext = window.AudioContext;
+
+    class SpyAudioContext extends BaseAudioContext {
+      close() {
+        closeCalls++;
+        return super.close();
+      }
+    }
+
+    window.AudioContext = SpyAudioContext;
+    window.webkitAudioContext = SpyAudioContext;
+    globalThis.AudioContext = SpyAudioContext;
+
+    let remoteLevel = 0.0005;
+    let timestamp = 1000;
+    const speakingChanges = [];
+
+    const monitor = new AudioMonitor({
+      onSpeakingChange: (_roomId, userId, speaking) => {
+        speakingChanges.push([userId, speaking]);
+      },
+      onVoiceActivity: () => {},
+    });
+
+    try {
+      monitor.ensure(1, 1, { getAudioTracks: () => [{ kind: "audio" }] }, true);
+      monitor.ensure(
+        1,
+        2,
+        { getAudioTracks: () => [{ kind: "audio" }] },
+        false,
+        {
+          receiver: {
+            getSynchronizationSources: () => [
+              { audioLevel: remoteLevel, timestamp, rtpTimestamp: timestamp },
+            ],
+          },
+        }
+      );
+
+      assert.strictEqual(closeCalls, 0);
+      monitor.teardown(1, 1);
+      assert.strictEqual(
+        closeCalls,
+        1,
+        "closes Web Audio resources once no Web Audio monitors remain"
+      );
+
+      for (let i = 0; i < 8; i++) {
+        timestamp += 100;
+        clock.tick(100);
+      }
+      remoteLevel = 0.08;
+      for (let i = 0; i < 3; i++) {
+        timestamp += 100;
+        clock.tick(100);
+      }
+      assert.true(
+        speakingChanges.some(([userId, speaking]) => userId === 2 && speaking),
+        "continues polling receiver-backed monitors after closing AudioContext"
+      );
+    } finally {
+      monitor.destroyAll();
+      clock.restore();
+    }
   });
 });

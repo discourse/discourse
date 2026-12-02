@@ -2040,6 +2040,48 @@ RSpec.describe TopicsController do
       end
     end
 
+    context "when logged in as the author of a recent topic without replies" do
+      fab!(:author) { Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true) }
+      fab!(:restricted_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+      fab!(:author_topic) do
+        Fabricate(:topic, user: author, category: category, created_at: 1.hour.ago)
+      end
+      fab!(:author_post) { Fabricate(:post, topic: author_topic, user: author, post_number: 1) }
+
+      before do
+        author_topic.update!(posts_count: 1)
+        sign_in(author)
+      end
+
+      it "deletes the topic while the author can see it" do
+        delete "/t/#{author_topic.id}.json"
+
+        expect(response.status).to eq(200)
+        expect(author_post.reload.user_deleted).to eq(true)
+      end
+
+      it "refuses to delete the topic after staff move it to a category the author cannot see" do
+        sign_in(admin)
+        put "/t/#{author_topic.id}.json", params: { category_id: restricted_category.id }
+
+        expect(response.status).to eq(200)
+        expect(author_topic.reload.posts_count).to eq(1)
+
+        sign_in(author)
+        get "/t/#{author_topic.id}.json"
+        expect(response.status).to eq(404)
+
+        original_raw = author_post.reload.raw
+
+        delete "/t/#{author_topic.id}.json"
+
+        expect(response.status).to eq(422)
+        expect(author_post.reload.user_deleted).to eq(false)
+        expect(author_post.raw).to eq(original_raw)
+        expect(author_topic.reload.closed?).to eq(false)
+      end
+    end
+
     context "when logged in as a category group moderator" do
       fab!(:private_category) do
         Fabricate(:private_category, group: Fabricate(:group), user: post_author1)
@@ -3003,11 +3045,13 @@ RSpec.describe TopicsController do
             filter_top_level_replies: true,
             print: true,
             preview_theme_id: 9999,
+            preview_color_scheme_id: 1,
+            preview_dark_color_scheme_id: 2,
             include_raw: true,
           }
       expect(response.status).to eq(301)
       expect(response).to redirect_to(
-        "#{topic.relative_url}.json?print=true&filter_top_level_replies=true&preview_theme_id=9999&include_raw=true",
+        "#{topic.relative_url}.json?print=true&filter_top_level_replies=true&preview_theme_id=9999&preview_color_scheme_id=1&preview_dark_color_scheme_id=2&include_raw=true",
       )
 
       get "/t/external_id/asdf.json", params: { page: "0" }
@@ -3111,10 +3155,16 @@ RSpec.describe TopicsController do
       it "shows a descriptive error message containing the group name" do
         get "/t/#{topic.id}.json"
 
-        html = CGI.unescapeHTML(response.parsed_body["extras"]["html"])
+        extras = response.parsed_body["extras"]
+        html = CGI.unescapeHTML(extras["html"])
         expect(response.status).to eq(403)
+        expect(extras["title"]).to eq(I18n.t("js.errors.reasons.forbidden"))
         expect(html).to include(I18n.t("not_in_group.title_topic", group: group.name))
         expect(html).to include(I18n.t("not_in_group.join_group"))
+
+        get "/t/#{topic.id}"
+        expect(response).to have_http_status(:forbidden)
+        expect(css_select("title").text).to include(I18n.t("js.errors.reasons.forbidden"))
       end
     end
 
@@ -3400,6 +3450,21 @@ RSpec.describe TopicsController do
       expect(response.body).not_to include(hidden_link.url)
     end
 
+    it "keeps the preview params when redirecting a short topic URL" do
+      get "/t/#{topic.id}",
+          params: {
+            preview_theme_id: 9999,
+            preview_base_font: "lora",
+            preview_heading_font: "roboto",
+            preview_component_ids: "12,13",
+          }
+
+      expect(response.status).to eq(301)
+      expect(response).to redirect_to(
+        "#{topic.relative_url}?preview_theme_id=9999&preview_base_font=lora&preview_heading_font=roboto&preview_component_ids=12%2C13",
+      )
+    end
+
     it "shows a blank-slug topic without redirecting" do
       topic.update_columns(title: "", slug: nil)
       topic.reload
@@ -3676,7 +3741,7 @@ RSpec.describe TopicsController do
         end
 
         before do
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.content_localization_supported_locales = "en|ja"
         end
 
@@ -7807,7 +7872,7 @@ RSpec.describe TopicsController do
 
         before do
           SiteSetting.content_localization_enabled = true
-          SiteSetting.allow_user_locale = true
+          SiteSetting.allowed_user_locales = "all"
           SiteSetting.set_locale_from_param = true
         end
 

@@ -619,7 +619,6 @@ zh_CN:
           title: "外观和感觉"
           description: "选择字体以及会员首先看到的内容。"
       sections:
-        colors: "站点颜色模式"
         fonts: "字体"
         logo: "徽标"
         homepage: "首页"
@@ -628,9 +627,6 @@ zh_CN:
         applying: "应用…"
         custom_theme_notice: "您的网站当前使用 %{name} 作为其默认主题。请选择以下主题进行预览。保存后将替换您当前的主题。"
       colors:
-        description: "为每个模式设置一个默认调色板。成员的外观首选项决定他们看到哪一个。"
-        light_palette: "浅色调"
-        dark_palette: "深色调"
         modes:
           label: "颜色模式"
           both: "浅色与深色"
@@ -639,9 +635,6 @@ zh_CN:
       fonts:
         base_font: "正文"
         heading_font: "标题"
-      logo:
-        description: "显示在站点顶部导航以及站点电子邮件通知的顶部。"
-        help_text: "建议尺寸为 600 x 80 像素。"
       homepage:
         topics: "话题"
         categories: "类别"
@@ -1100,10 +1093,9 @@ zh_CN:
         suspect_user: "此用户是垃圾用户吗？"
         approve_post: "是否批准此帖子？"
         approve_topic: "是否批准此话题？"
-        something_wrong_with_post: "此帖子有什么问题吗？"
-        something_wrong_with_topic: "此话题有什么问题吗？"
-        something_wrong_with_account: "此帐户有什么问题吗？"
       types:
+        reviewable_flagged_profile:
+          noun: "资料"
         reviewable_flagged_post:
           title: "被举报的帖子"
           flagged_by: "举报人"
@@ -1130,6 +1122,7 @@ zh_CN:
           title: "被举报的评论"
           noun: "评论"
       flagged_as: "被标记为"
+      view_image: "查看图片"
       post_flagged_as: "帖子被标记为"
       chat_flagged_as: "聊天被标记为"
       queued_post_label: "已加入队列的帖子"
@@ -2090,9 +2083,6 @@ zh_CN:
         show_key_description: "手动输入"
         short_description: |
           使用一次性安全代码或实体安全密钥保护您的帐户。
-        extended_description: |
-          双重身份验证会要求您提供除密码之外的一次性令牌，从而为您的帐户增加额外的安全性。可以在 <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> 和 <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> 设备上生成令牌。
-        oauth_enabled_warning: "请注意，一旦您为帐户启用双重身份验证，社交登录将被禁用。"
         use: "使用身份验证器应用"
         enforced_with_oauth_notice: "您需要启用双重身份验证。只有在使用密码登录时，您才会被提示使用此验证方式，而使用外部身份验证或社交登录方式时则不需要。"
         enforced_notice: "您需要启用双重身份验证才能访问此网站。"
@@ -2145,7 +2135,6 @@ zh_CN:
         never_used: "从未使用"
         not_allowed_error: "通行密钥注册过程超时、被取消或不被允许。"
         already_added_error: "您已注册此通行密钥，无需再次注册。"
-        confirm_button: "或使用通行密钥"
       change_about:
         title: "更改自我介绍"
         error: "更改此值时出错。"
@@ -2537,12 +2526,17 @@ zh_CN:
         title: "确认访问"
         incorrect_password: "输入的密码不正确。"
         incorrect_passkey: "该通行密钥不正确。"
+        incorrect_code: "该验证码错误或已过期。请申请新的验证码并重试。"
         logged_in_as: "您的登录身份为："
         forgot_password: "忘记了密码？"
         password_reset_email_sent: "已发送密码重置电子邮件。"
         cannot_send_password_reset_email: "无法发送密码重置电子邮件。"
         instructions: "请确认您的身份以完成此操作。"
         fine_print: "我们要求您确认您的身份，因为这是一项潜在的敏感操作。一旦通过身份验证，只有在几个小时不活动后才会要求重新进行身份验证。"
+        confirm_code: "确认"
+        resend_code: "重新发送验证码"
+        resend_code_countdown: "重新发送验证码 (%{count}s)"
+        code_resent: "我们发送了一个新的验证码。"
       password:
         title: "密码"
         too_short:
@@ -2874,7 +2868,6 @@ zh_CN:
       use_password_instead: "改用密码登录"
       email_me_code: "通过电子邮件向我发送一次性登录代码"
       signup_title: "创建您的帐户"
-      signup_instructions: "输入您的电子邮件地址即可加入此社区。我们将向您发送验证码，验证通过后您就可以加入了！"
       user_fields_title: "即将完成"
       user_fields_instructions: "只需再填写一些详细信息，即可完成帐户创建。"
       signup_details_title: "选择您的用户名和头像"
@@ -2941,7 +2934,6 @@ zh_CN:
       not_allowed_from_ip_address: "您无法从该 IP 地址登录。"
       admin_not_allowed_from_ip_address: "您无法从该 IP 地址以管理员身份登录。"
       resend_activation_email: "点击此处重新发送激活电子邮件。"
-      omniauth_disallow_totp: "您的帐户已启用双重身份验证。请使用您的密码登录。"
       works_with: "支持"
       activate_account: "激活帐户"
       resend_title: "重新发送激活电子邮件"
@@ -3279,7 +3271,6 @@ zh_CN:
       more_emoji: "更多…"
       options: "选项"
       ai_content:
-        menu: "添加 AI 生成内容..."
         code: "代码"
         quote: "引用"
         details: "详细信息"
@@ -3921,6 +3912,7 @@ zh_CN:
         default_item: "可审核条目 #%{reviewable_id}"
     topics:
       new_messages_marker: "上次访问"
+      list_options: "列表选项"
       bulk:
         select: "批量选择"
         confirm: "确认"
@@ -4349,7 +4341,7 @@ zh_CN:
         back_description: "返回上一个未读帖子"
         replies_short: "%{current} / %{total}"
       progress:
-        title: 话题进度
+        title: "话题进度"
         jump_prompt: "跳到…"
         jump_prompt_of:
           other: "/%{count} 个帖子"
@@ -4594,8 +4586,10 @@ zh_CN:
           label: "已选择"
           title: "点击以将帖子从选择中移除"
         select_replies:
+          label: "选择 & 回复"
           title: "将帖子及其所有回复添加到选择中"
         select_below:
+          label: "选择 & 之后"
           title: "将帖子和之后的所有内容添加到选择中"
         delete: 删除所选项
         cancel: 取消选择
@@ -4623,6 +4617,7 @@ zh_CN:
     post:
       accessible_heading: "由 %{username} 于 %{date} 发布"
       ai_generated: "AI"
+      ai_generated_title: "这些内容部分或全部由 AI 生成"
       heading_anchor: "标题链接"
       confirm_delete: "确定要删除此帖子吗？"
       quote_reply: "引用"
@@ -5001,6 +4996,8 @@ zh_CN:
         delete_title: "删除此类别"
         delete_description: "删除后，此类别及其设置将无法恢复。其中的话题需要事先重新指定。"
         delete_title_forbidden: "无法删除此类别"
+      empty_state:
+        edit_category: "编辑类别"
       create: "新建类别"
       create_with_type: "新建%{typeName}类别"
       create_long: "创建新类别"
@@ -5030,7 +5027,7 @@ zh_CN:
         icon_required: "选择一个图标。"
         groups_required: "为此审批模式选择至少一个群组。"
       name: "类别名称"
-      untitled: "无标题类别"
+      icon_search_placeholder: "搜索…"
       description: "描述"
       logo: "类别徽标图片"
       logo_dark: "深色模式类别徽标图片"
@@ -5038,10 +5035,6 @@ zh_CN:
       background_image: "类别背景图片"
       background_image_dark: "深色类别背景图片"
       style: "样式"
-      icon: "图标"
-      emoji: "表情符号"
-      select_emoji: "选择表情符号"
-      select_icon: "选择图标"
       background_color: "颜色"
       foreground_color: "文本颜色"
       color_validations:
@@ -5049,22 +5042,15 @@ zh_CN:
         incorrect_length: "必须匹配格式 #RRGGBB 或 #RGB"
         non_hexdecimal: "必须仅包含十六进制字符（0-9、AF）"
       styles:
-        type: "样式"
         icon: "图标"
         emoji: "表情符号"
         square: "方形"
-        options:
-          square: "方形"
-          icon: "图标"
-          emoji: "表情符号"
       color_used: "使用的颜色"
-      predefined_colors: "预定义颜色选项"
       name_placeholder: "建议使用一到两个词"
       category_types: "类别类型"
       unknown_category_type: "未知类别类型"
       unknown_category_type_description: "此类别不支持或未启用类别类型 '%{categoryType}'。"
       category_types_no_results: "找不到其他类别类型"
-      color_placeholder: "任意网页颜色"
       delete_confirm: "确定要删除此类别吗？"
       delete_error: "删除类别时出错。"
       list: "列出类别"
@@ -5257,6 +5243,8 @@ zh_CN:
           other: "还差 %{count} 条…"
         left:
           other: "剩余 %{count} 个字符"
+    flagging_profile:
+      action: "举报"
     flagging_topic:
       title: "感谢您维护社区的文明！"
       action: "举报话题"
@@ -5811,16 +5799,22 @@ zh_CN:
       share: "分享"
       dismiss: "忽略"
     mobile_tab_bar:
+      label: "站点分区"
       new_topic: "新建话题"
+      new_personal_message: "新个人消息"
       create: "创建"
+      menu: "菜单"
       more: "更多"
+      menu_with_reviewables:
+        other: "菜单， %{count} 项待审核"
       back: "返回"
       topics: "话题"
       drafts:
         other: "草稿 (%{count})"
+      hub: "Hub"
     safe_mode:
       enabled: "安全模式已启用，要退出安全模式，请关闭此浏览器窗口"
-    theme_preview_notice: "您当前正在预览主题，请关闭此浏览器标签页或窗口以返回到正常网站配置。"
+    exit_theme_preview: "退出预览"
     theme_preview_failed: "无法预览主题，因为它不存在，或者您没有访问它的权限。"
     image_removed: "（图片被移除）"
     pause_notifications:
@@ -8577,8 +8571,6 @@ zh_CN:
           title: "颜色"
           edit: "编辑"
           view: "查看"
-          set_default_light: "在默认主题 (%{theme}) 中设置为浅色调色板"
-          set_default_dark: "在默认主题 (%{theme}) 中设置为深色调色板"
           set_default_success: "%{schemeName} 设置为 %{themeName} 的默认调色板"
           saved_refreshing: "已保存！正在刷新颜色…"
           from_theme: "来自主题：%{name}"
@@ -9580,6 +9572,10 @@ zh_CN:
         description: "您可以自定义论坛上的任何文本。"
         search: "搜索文本或翻译键"
         search_label: "搜索"
+        preview:
+          label: "文本预览： %{key}"
+          customized: "您的文本"
+          default: "默认"
         theme: "主题或组件"
         all_themes: "所有站点文本"
         theme_disabled: "已禁用"
@@ -9776,7 +9772,6 @@ zh_CN:
           modal_title: 徽章组
         granted_by: 授予人
         granted_at: 授予时间
-        reason_help: '（帖子或话题的链接）'
         save: 保存
         delete: 删除
         delete_confirm: 确定要删除此徽章吗？

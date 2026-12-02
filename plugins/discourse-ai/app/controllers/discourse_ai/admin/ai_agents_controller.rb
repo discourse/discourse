@@ -14,7 +14,7 @@ module DiscourseAi
           AiAgent
             .ordered
             .includes(:user, :uploads, :rag_document_sources, ai_agent_mcp_servers: :ai_mcp_server)
-            .map { |agent| LocalizedAiAgentSerializer.new(agent, root: false) }
+            .map { |agent| serialize_agent(agent) }
 
         tools =
           DiscourseAi::Agents::Agent.all_available_tools.map do |tool|
@@ -75,7 +75,34 @@ module DiscourseAi
         render_ai_agent_resource(@ai_agent)
       end
 
+      def bot_candidates
+        bots =
+          User
+            .interactive_bots
+            .where(active: true)
+            .where.not(id: LlmModel.with_user.select(:user_id))
+            .order(:username_lower)
+            .to_a
+        bot_ids = bots.map(&:id)
+        agents = AiAgent.where(user_id: bot_ids).pluck(:user_id, :name).to_h
+        with_key = ApiKey.active.where(user_id: bot_ids).distinct.pluck(:user_id).to_set
+
+        render json: {
+                 bot_candidates:
+                   bots.map do |bot|
+                     BasicUserSerializer
+                       .new(bot, root: false)
+                       .as_json
+                       .merge(has_api_key: with_key.include?(bot.id), agent_name: agents[bot.id])
+                   end,
+               }
+      end
+
       def create
+        if ActiveModel::Type::Boolean.new.cast(ai_agent_payload[:external_bot])
+          return create_external_bot
+        end
+
         params = ai_agent_params
         mcp_server_ids = params.delete(:ai_mcp_server_ids)
         mcp_server_tool_names = params.delete(:mcp_server_tool_names) || {}
@@ -98,13 +125,15 @@ module DiscourseAi
       end
 
       def create_user
-        raise Discourse::InvalidAccess if !@ai_agent.supports_bot_user?
+        raise Discourse::InvalidAccess if @ai_agent.external_bot? || !@ai_agent.supports_bot_user?
 
         user = @ai_agent.create_user!
         render json: BasicUserSerializer.new(user, root: "user")
       end
 
       def update
+        return update_external_bot if @ai_agent.external_bot?
+
         params = ai_agent_params
         mcp_server_ids = params.delete(:ai_mcp_server_ids)
         mcp_server_tool_names = params.delete(:mcp_server_tool_names) || {}
@@ -147,7 +176,9 @@ module DiscourseAi
       end
 
       def export
-        agent = AiAgent.find(params[:id])
+        agent = @ai_agent
+        raise Discourse::InvalidAccess if agent.external_bot?
+
         exporter = DiscourseAi::AgentExporter.new(agent: agent)
 
         response.headers[
@@ -238,6 +269,7 @@ module DiscourseAi
         return render_json_error(I18n.t("discourse_ai.errors.agent_not_found")) if agent.nil?
 
         return render_json_error(I18n.t("discourse_ai.errors.agent_disabled")) if !agent.enabled
+        raise Discourse::InvalidAccess if agent.external_bot?
 
         if agent.default_llm.blank? && SiteSetting.ai_default_llm_model.blank?
           return render_json_error(I18n.t("discourse_ai.errors.no_default_llm"))
@@ -306,9 +338,40 @@ module DiscourseAi
 
       AI_STREAM_CONVERSATION_UNIQUE_ID = "ai-stream-conversation-unique-id"
       MAX_STREAM_REPLY_CUSTOM_TOOLS = 20
-      MAX_STREAM_REPLY_TOOL_RESULTS = 20
+      MAX_STREAM_REPLY_TOOL_RESULTS =
+        DiscourseAi::AiBot::StreamReplyCustomToolsSession::MAX_TOOL_RESULTS
       MAX_STREAM_REPLY_CUSTOM_TOOL_DEFINITION_BYTES = 10_000
       MAX_STREAM_REPLY_TOOL_RESULT_CONTENT_BYTES = 100 * 1024
+
+      def create_external_bot
+        attributes = external_agent_params
+        create_bot = ActiveModel::Type::Boolean.new.cast(attributes.delete(:create_bot))
+        if create_bot && attributes[:user_id].present?
+          raise Discourse::InvalidParameters.new(:user_id)
+        end
+
+        agent = AiAgent.new(**attributes, external_bot: true)
+        create_bot ? agent.create_user! : agent.save!
+        log_ai_agent_creation(agent)
+        render_ai_agent_resource(agent, status: :created)
+      rescue ActiveRecord::RecordInvalid => error
+        render_json_error error.record
+      end
+
+      def update_external_bot
+        initial_attributes = @ai_agent.attributes.dup
+        @ai_agent.update!(external_agent_params)
+        log_ai_agent_update(@ai_agent, initial_attributes)
+        render_ai_agent_resource(@ai_agent)
+      rescue ActiveRecord::RecordInvalid => error
+        render_json_error error.record
+      end
+
+      def external_agent_params
+        fields = %i[name description enabled title_llm_model_id]
+        fields += %i[user_id create_bot] if action_name == "create"
+        ai_agent_payload.permit(*fields, allowed_group_ids: [])
+      end
 
       def stage_user
         unique_id = params[:user_unique_id].to_s
@@ -412,8 +475,8 @@ module DiscourseAi
 
         raw_results.map do |tool_result|
           hash = normalize_hash_param(tool_result, key: :tool_results)
-          id = hash["tool_call_id"].presence || hash["id"].presence
-          if id.blank?
+          id = DiscourseAi::AiBot::StreamReplyCustomToolsSession.tool_result_id(hash)
+          if id.nil?
             raise ArgumentError,
                   I18n.t("discourse_ai.errors.invalid_tool_results", details: "tool_call_id")
           end
@@ -438,7 +501,7 @@ module DiscourseAi
                   )
           end
 
-          { "tool_call_id" => id.to_s, "content" => content }
+          { "tool_call_id" => id, "content" => content }
         rescue JSON::GeneratorError
           raise ArgumentError,
                 I18n.t("discourse_ai.errors.invalid_tool_results", details: "content")
@@ -557,8 +620,15 @@ module DiscourseAi
       end
 
       def render_ai_agent_resource(agent, status: :ok)
-        serialized = LocalizedAiAgentSerializer.new(agent, root: false)
-        render json: { ai_agent: serialized }, status: status
+        render json: { ai_agent: serialize_agent(agent, include_key_status: true) }, status: status
+      end
+
+      def serialize_agent(agent, include_key_status: false)
+        if agent.external_bot?
+          ExternalAiAgentSerializer.new(agent, root: false, include_key_status:)
+        else
+          LocalizedAiAgentSerializer.new(agent, root: false)
+        end
       end
 
       def permit_tools(tools)
@@ -692,6 +762,10 @@ module DiscourseAi
           top_p: {
           },
           user_id: {
+          },
+          external_bot: {
+          },
+          title_llm_model_id: {
           },
           vision_enabled: {
           },

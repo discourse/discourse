@@ -43,6 +43,16 @@ html.composer-open:not(.has-full-page-chat) {
   z-index: z("mobile-composer");
 }
 
+.composer-action-title,
+.composer-actions-btn[data-action-id="reply_to_post"],
+.composer-actions-btn[data-action-id="reply_to_topic"],
+[data-name="change-reply-to"],
+.draft-text {
+  .d-icon-reply {
+    transform: scaleX(-1);
+  }
+}
+
 #reply-control {
   position: fixed;
   display: flex;
@@ -648,6 +658,18 @@ html.composer-open:not(.has-full-page-chat) {
     }
   }
 
+  @include viewport.until(sm) {
+    &.private-message .with-tags {
+      .title-and-category {
+        flex-wrap: wrap;
+      }
+
+      .tags-input {
+        max-width: 100%;
+      }
+    }
+  }
+
   @include viewport.from(sm) {
     &.private-message {
       .with-tags {
@@ -699,6 +721,12 @@ html.composer-open:not(.has-full-page-chat) {
       display: none;
     }
   }
+}
+
+// ChromeOS's on-screen keyboard overlays the page (see DVirtualHeight)
+html.chromeos-device.keyboard-visible #reply-control.open {
+  bottom: var(--keyboard-offset, 0);
+  max-height: calc(var(--composer-vh, 1vh) * 100);
 }
 
 .md-table {

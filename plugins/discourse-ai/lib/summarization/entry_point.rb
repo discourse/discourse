@@ -46,6 +46,10 @@ module DiscourseAi
           scope.user.in_any_groups?(ai_agent.allowed_group_ids.to_a)
         end
 
+        plugin.add_to_serializer(:current_user, :can_summarize_chat) do
+          scope.can_request_chat_summary?
+        end
+
         plugin.add_to_serializer(:topic_view, :summarizable) do
           scope.can_see_summary?(object.topic, cached_summary: ai_summary_record)
         end
@@ -131,6 +135,8 @@ module DiscourseAi
         end
 
         plugin.on(:post_destroyed) { |post, _, user| invalidate_summaries(post, actor: user) }
+
+        plugin.on(:post_hidden) { |post| AiSummary.drop_since!(post.topic_id) }
 
         plugin.on(:post_revision_hidden) do |post_revision|
           AiSummary.drop_for_post!(post_revision.post_id)

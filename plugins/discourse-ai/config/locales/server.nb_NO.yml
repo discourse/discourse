@@ -71,6 +71,12 @@ nb_NO:
       edit_category:
         errors:
           not_found: "Kategorien finnes ikke."
+      set_category_permissions:
+        errors:
+          not_found: "Kategorien finnes ikke."
+      delete_category:
+        errors:
+          not_found: "Kategorien finnes ikke."
       change_topic_category:
         errors:
           not_found: "Fant ikke emnet."

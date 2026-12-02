@@ -535,8 +535,6 @@ el:
       fonts:
         base_font: "Κύριο μέρος"
         heading_font: "Επικεφαλίδες"
-      logo:
-        help_text: "Το συνιστώμενο μέγεθος είναι 600 x 80 pixel."
       homepage:
         topics: "Θέματα"
         categories: "Κατηγορίες"
@@ -997,6 +995,8 @@ el:
         approve_post: "Έγκριση αυτής της ανάρτησης;"
         approve_topic: "Έγκριση αυτού του θέματος;"
       types:
+        reviewable_flagged_profile:
+          noun: "προφίλ"
         reviewable_flagged_post:
           title: "Επισημασμένη ανάρτηση"
           flagged_by: "Αναφορά από"
@@ -1944,7 +1944,6 @@ el:
           Σαρώστε αυτόν τον κωδικό QR σε μια υποστηριζόμενη εφαρμογή (<a href="https://www.google.com/search?q=authenticator+apps+for+android" target="_blank">Android</a> - <a href="https://www.google.com/search?q=authenticator+apps+for+ios" target="_blank">iOS</a>) και εισαγάγετε τον κωδικό ελέγχου ταυτότητας.
         disable_description: "Παρακαλώ εισαγάγετε τον κωδικό ελέγχου ταυτότητας από την εφαρμογή σας"
         show_key_description: "Εισαγάγετε χειροκίνητα"
-        oauth_enabled_warning: "Λάβετε υπόψη ότι οι συνδέσεις κοινωνικών δικτύων θα απενεργοποιηθούν μόλις ενεργοποιηθεί ο έλεγχος ταυτότητας δύο παραγόντων στον λογαριασμό σας."
         use: "Χρησιμοποιήστε την εφαρμογή Authenticator"
         disable: "Απενεργοποίηση"
         delete: "Διαγραφή"
@@ -1986,7 +1985,6 @@ el:
         never_used: "Ποτέ δεν χρησιμοποιήθηκε"
         not_allowed_error: "Η διαδικασία καταχώρισης κλειδιού πρόσβασης είτε έληξε, είτε ακυρώθηκε, είτε δεν επιτρέπεται."
         already_added_error: "Έχετε ήδη καταχωρίσει αυτό το κλειδί πρόσβασης. Δε χρειάζεται να το καταχωρίσετε ξανά."
-        confirm_button: "ή χρησιμοποιήστε ένα κλειδί πρόσβασης"
       change_about:
         title: "Άλλαξε τα «σχετικά με εμένα»"
         error: "Προέκυψε σφάλμα στην αλλαγή της αξίας."
@@ -2360,6 +2358,7 @@ el:
         cannot_send_password_reset_email: "Δεν ήταν δυνατή η αποστολή email επαναφοράς κωδικού πρόσβασης."
         instructions: "Επιβεβαιώστε την ταυτότητά σας για να ολοκληρώσετε αυτήν την ενέργεια."
         fine_print: "Σας ζητάμε να επιβεβαιώσετε την ταυτότητά σας, επειδή πρόκειται για μια δυνητικά ευαίσθητη ενέργεια. Μόλις ολοκληρωθεί η επαλήθευση, θα σας ζητηθεί να επαληθεύσετε ξανά την ταυτότητά σας μόνο μετά από μερικές ώρες αδράνειας."
+        confirm_code: "Επιβεβαίωση"
       password:
         title: "Κωδικός Πρόσβασης"
         too_short:
@@ -3979,7 +3978,7 @@ el:
         back_description: "Πήγαινε πίσω στην τελευταία αδιάβαστη ανάρτηση"
         replies_short: "%{current} / %{total}"
       progress:
-        title: πρόοδος θέματος
+        title: "πρόοδος θέματος"
         jump_prompt: "μετάβαση σε…"
         jump_prompt_of:
           one: "από %{count} ανάρτηση"
@@ -4612,6 +4611,8 @@ el:
         tag_group: "Ομάδα ετικετών"
       topic_featured_link_allowed: "Να επιτρέπονται αναδεδειγμένοι συνδέσμοι σε αυτήν την κατηγορία"
       delete: "Διαγραφή κατηγορίας"
+      empty_state:
+        edit_category: "Επεξεργασία κατηγορίας"
       create: "Νέα κατηγορία"
       create_with_type: "Νέα %{typeName} κατηγορία"
       create_long: "Δημιουργία νέας κατηγορίας"
@@ -4632,7 +4633,7 @@ el:
         emoji_required: "Επιλέξτε ένα emoji."
         icon_required: "Επιλέξτε ένα εικονίδιο."
       name: "Όνομα κατηγορίας"
-      untitled: "Κατηγορία χωρίς τίτλο"
+      icon_search_placeholder: "Αναζήτησε…"
       description: "Περιγραφή"
       logo: "Εικόνα λογότυπου κατηγορίας"
       logo_dark: "Εικόνα λογότυπου κατηγορίας σκοτεινής λειτουργίας"
@@ -4640,10 +4641,6 @@ el:
       background_image: "Εικόνα φόντου κατηγορίας"
       background_image_dark: "Σκοτεινή εικόνα φόντου κατηγορίας"
       style: "Στυλ"
-      icon: "Σύμβολο"
-      emoji: "Emoji"
-      select_emoji: "Επιλέξτε emoji"
-      select_icon: "Επιλογή εικονιδίου"
       background_color: "Χρώμα"
       foreground_color: "Χρώμα κειμένου"
       color_validations:
@@ -4651,22 +4648,15 @@ el:
         incorrect_length: "πρέπει να ταιριάζει με τη μορφή #RRGGBB ή #RGB"
         non_hexdecimal: "πρέπει να περιέχει μόνο δεκαεξαδικούς χαρακτήρες (0-9, AF)"
       styles:
-        type: "Στυλ"
         icon: "Σύμβολο"
         emoji: "Emoji"
         square: "Τετράγωνο"
-        options:
-          square: "Τετράγωνο"
-          icon: "Σύμβολο"
-          emoji: "Emoji"
       color_used: "Χρώμα σε χρήση"
-      predefined_colors: "Προκαθορισμένες επιλογές χρωμάτων"
       name_placeholder: "Συνιστάται μία ή δύο λέξεις"
       category_types: "Τύποι κατηγοριών"
       unknown_category_type: "Άγνωστος τύπος κατηγορίας"
       unknown_category_type_description: "Ο τύπος κατηγορίας '%{categoryType}' δεν υποστηρίζεται ή δεν είναι ενεργοποιημένος σε αυτήν την κατηγορία."
       category_types_no_results: "Δεν βρέθηκαν άλλοι τύποι κατηγοριών"
-      color_placeholder: "Οποιοδήποτε χρώμα"
       delete_confirm: "Είσαι σίγουρος ότι θέλεις να διαγράψεις αυτή την κατηγορία;"
       delete_error: "Παρουσιάστηκε κάποιο σφάλμα κατά τη διαγραφή της κατηγορίας."
       list: "Λίστα κατηγοριών"
@@ -4836,6 +4826,8 @@ el:
         left:
           one: "%{count} απομένει"
           other: "%{count} απομένουν"
+    flagging_profile:
+      action: "Αναφορά"
     flagging_topic:
       title: "Σας ευχαριστούμε που κρατάτε την κοινότητά μας πολιτισμένη!"
       action: "Αναφορά Θέματος"
@@ -7439,8 +7431,6 @@ el:
           title: "Χρώματα"
           edit: "Επεξεργασία"
           view: "Προβολή"
-          set_default_light: "Ορισμός ως φωτεινή παλέτα στο προεπιλεγμένο θέμα (%{theme})"
-          set_default_dark: "Ορισμός ως σκοτεινή παλέτα στο προεπιλεγμένο θέμα (%{theme})"
           set_default_success: "Το %{schemeName} ορίστηκε ως προεπιλεγμένη παλέτα για %{themeName}"
           saved_refreshing: "Αποθηκεύτηκε! Γίνεται ανανέωση των χρωμάτων..."
           from_theme: "Από θέμα: %{name}"
@@ -8312,6 +8302,8 @@ el:
       site_text:
         description: "Μπορείτε να προσαρμόσετε οποιοδήποτε κείμενο στο φόρουμ σας."
         search_label: "Αναζήτηση"
+        preview:
+          default: "Προεπιλογή"
         theme_disabled: "Απενεργοποιημένος"
         filters: "Φίλτρα"
         title: "Κείμενα ιστότοπου"
@@ -8462,7 +8454,7 @@ el:
           modal_title: Ομαδοποίηση Παράσημων
         granted_by: Απονεμήθηκε από
         granted_at: Απονεμήθηκε στις
-        reason_help: (Ένας σύνδεσμος προς μια ανάρτηση ή ένα θέμα)
+        reason_help: Ένας σύνδεσμος προς μια ανάρτηση ή ένα θέμα
         save: Αποθήκευση
         delete: Διαγραφή
         delete_confirm: Σίγουρα θέλετε να διαγράψετε αυτό το παράσημο;

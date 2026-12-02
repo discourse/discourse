@@ -3,6 +3,8 @@ import { tracked } from "@glimmer/tracking";
 import { array } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import Navbar from "discourse/plugins/chat/discourse/components/chat/navbar";
 import ChatChannel from "discourse/plugins/chat/discourse/components/chat-channel";
 
@@ -55,6 +57,10 @@ export default class ChatDrawerRoutesChannel extends Component {
 
             <a.PinnedMessagesButton @channel={{@model.channel}} />
             <a.ThreadsListButton @channel={{@model.channel}} />
+            <PluginOutlet
+              @name="chat-channel-navbar-actions"
+              @outletArgs={{lazyHash channel=@model.channel}}
+            />
             <a.ToggleDrawerButton />
             <a.FullPageButton />
             <a.CloseDrawerButton />

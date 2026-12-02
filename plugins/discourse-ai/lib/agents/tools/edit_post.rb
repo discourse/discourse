@@ -57,6 +57,11 @@ module DiscourseAi
           title = parameters[:title]
           edit_reason = parameters[:edit_reason].to_s.strip
 
+          # PostRevisor changes the topic title from any post without a permission check
+          if title.present? && title != post.topic.title && !guardian.can_edit_topic?(post.topic)
+            return error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.title_not_allowed"))
+          end
+
           if raw.blank? && title.blank?
             return error_response(I18n.t("discourse_ai.ai_bot.edit_post.errors.nothing_to_edit"))
           end

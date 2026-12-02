@@ -13,13 +13,22 @@ on:
       - beta
       - stable
       - release/*
+  workflow_dispatch:
+    inputs:
+      js_deprecation_report:
+        description: "Publish a combined JavaScript deprecation report"
+        default: false
+        type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  PUBLISH_JS_DEPRECATION_REPORT: ${{ inputs.js_deprecation_report && '1' || '' }}
 
 jobs:
   build:
@@ -56,6 +65,7 @@ jobs:
 
     env:
       RAILS_ENV: test
+      RUBY_YJIT_ENABLE: "1"
       PGUSER: discourse
       PGPASSWORD: discourse
       USES_PARALLEL_DATABASES: ${{ matrix.build_type == 'backend' || matrix.build_type == 'system' }}
@@ -68,7 +78,12 @@ jobs:
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
       DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && '1' || '' }}
-      LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat') && '1' || '0' }}
+      DISCOURSE_SYSTEM_TEST_HEADLESS_SHELL: ${{ matrix.build_type == 'system' && '1' || '' }}
+      DISCOURSE_SYSTEM_TEST_NODE_READ_FAST: ${{ matrix.build_type == 'system' && '1' || '' }}
+      DISCOURSE_SYSTEM_TEST_REUSE_PAGE: ${{ matrix.build_type == 'system' && '1' || '' }}
+      DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES: ${{ matrix.build_type == 'system' && '1' || '' }}
+      DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
+      LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat' || (matrix.target == 'themes' && matrix.build_type == 'system')) && '1' || '0' }}
       QUNIT_REUSE_BUILD: 1
       PLAYWRIGHT_BROWSERS_PATH: /home/discourse/.cache/ms-playwright
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
@@ -126,6 +141,10 @@ jobs:
           GIT_HTTP_LOW_SPEED_LIMIT: 1000
           GIT_HTTP_LOW_SPEED_TIME: 30
 
+      - name: Log Ruby version and YJIT status
+        run: |
+          LD_PRELOAD="$RUBY_ALLOCATOR" ruby --disable=gems -v -e 'puts "YJIT enabled: #{defined?(RubyVM::YJIT) ? RubyVM::YJIT.enabled? : false}"'
+
       - name: Setup Git
         run: |
           git config --global user.email "ci@ci.invalid"
@@ -161,7 +180,7 @@ jobs:
         run: bin/rake plugin:install_all_official
 
       - name: Symlinking plugin gems from image
-        if: matrix.target == 'plugins' || matrix.target == 'core-plugins' || matrix.target == 'official-plugins'
+        if: env.LOAD_PLUGINS == '1'
         run: |
           for dir in /var/www/discourse/plugins/*/gems; do
             plugin_name=$(basename "$(dirname "$dir")")
@@ -198,6 +217,8 @@ jobs:
 
       - parallel:
           - name: Migrate database
+            env:
+              RAISE_SEED_ERRORS: "1"
             run: bin/rake db:migrate
 
           - name: Ember Build
@@ -276,9 +297,14 @@ jobs:
             exit 1
           fi
 
-      - name: Install playwright
+      - name: Install Playwright
         if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
-        run: pnpm playwright-install
+        run: |
+          if [[ "${{ matrix.build_type }}" == system ]]; then
+            pnpm exec playwright install chromium
+          else
+            pnpm playwright-install
+          fi
 
       - name: Precompile the JS bundles
         if: matrix.build_type == 'backend' || matrix.build_type == 'system'
@@ -369,7 +395,7 @@ jobs:
         run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation tmp/themes/*/spec/system themes/*/spec/system
 
       - name: Prepare JS deprecation reports
-        if: always() && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
+        if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
         run: |
           # Replace stale results even when a rerun produces no report files.
           if ! compgen -G 'tmp/deprecation-reports/*.json' > /dev/null; then
@@ -379,7 +405,7 @@ jobs:
 
       - name: Upload JS deprecation reports
         uses: actions/upload-artifact@v7
-        if: always() && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
+        if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
         with:
           name: deprecation-reports-${{ matrix.build_type }}-${{ matrix.target }}
           overwrite: true
@@ -420,7 +446,7 @@ jobs:
 
   deprecation-report:
     name: JS deprecation report
-    if: ${{ !cancelled() && github.repository == 'discourse/discourse' && needs.build.result != 'skipped' }}
+    if: ${{ !cancelled() && inputs.js_deprecation_report && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     needs: build
     permissions:
@@ -462,7 +488,7 @@ jobs:
           overwrite: true
 
   merge:
-    if: github.repository == 'discourse/discourse' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.repository == 'discourse/discourse' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     needs: build
     steps:

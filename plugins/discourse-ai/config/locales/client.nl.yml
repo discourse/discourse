@@ -239,6 +239,13 @@ nl:
               description: "Taggen van berichten die zijn gemaakt door de systeemgebruiker toestaan."
     discourse_ai:
       title: "AI"
+      review_bulk:
+        refresh: "Vernieuwen"
+        columns:
+          user: "Gebruiker"
+          reason: "Gemarkeerd als"
+          created: "Gemaakt"
+          status: "Status"
       dsa_classification:
         suggest: "Voorstellen met AI"
       copied: "Gekopieerd"
@@ -249,6 +256,9 @@ nl:
         type: "Type"
         error: "Fout"
         response: "Antwoord"
+      post_image_captions:
+        image_descriptions:
+          apply: "Toepassen"
       discourse_workflows:
         ai_agent:
           agent_id: "Agent"
@@ -334,7 +344,6 @@ nl:
             emotion: "Emotie"
         summarization:
           name: "Samenvattingen"
-          description: "Maakt een samenvattingsknop beschikbaar waarmee bezoekers topics kunnen samenvatten"
           topic_summaries: "Topicsamenvattingen"
           gists: "Korte samenvattingen voor topiclijst"
           setting_groups:
@@ -365,12 +374,8 @@ nl:
           setting_groups:
             settings: "Basisinstellingen"
             discord_configuration: "Discord-configuratie"
-        inference:
-          name: "Afgeleide concepten"
+        concepts:
           description: "Classificeert topics en berichten in interessegebieden / labels."
-          generate_concepts: "Conceptenafleiding"
-          match_concepts: "Conceptenmatching"
-          deduplicate_concepts: "Conceptendeduplicatie"
           setting_groups:
             settings: "Basisinstellingen"
             topic_criteria: "Topiccriteria"
@@ -632,6 +637,14 @@ nl:
           deleted_stage: "Verwijderd"
           save: "Opslaan"
       ai_agent:
+        external:
+          replies: "Antwoorden:"
+          bot: "Bot"
+          read: "Gelezen:"
+          reply: "Antwoord:"
+          access: "Toegang"
+          title_model: "Model"
+          status: "Status"
         ai_tools: "Tools"
         mcp_servers: "MCP-servers"
         mcp_server_tools_help: "Bepaalde MCP-servers geven standaard al hun tools vrij. Beperk ze per agent om het gebruik van tokens te verminderen en de keuze van tools gericht te houden."
@@ -871,6 +884,33 @@ nl:
         mcp_server_oauth_client_secret: "OAuth-clientgeheim MCP-server"
         modal:
           title: "Nieuwe aanmeldingsgegevens maken"
+      concepts:
+        edit: "Bewerken"
+        seed:
+          refresh: "Vernieuwen"
+        delete: "Verwijderen"
+        columns:
+          status: "Status"
+          topics: "Topics"
+          posts: "Berichten"
+        statuses:
+          all: "Alle statussen"
+          active: "Actief"
+        form:
+          name: "Naam"
+          description: "Beschrijving"
+          status: "Status"
+        shared_topics_count:
+          one: "%{count} topic"
+          other: "%{count} topics"
+        tagged_topics: "Topics met tags"
+        topic_columns:
+          topic: "Topic"
+          primary: "Primair"
+          relevance: "Relevantie"
+        primary_badge: "Primair"
+        promote_to_tag:
+          tag_name: "Tagnaam"
       decision_models:
         no_preset: "Geen"
         display_name: "Naam"
@@ -1348,9 +1388,8 @@ nl:
             total_count: "Totaal"
       summarization:
         chat:
-          title: "Berichten samenvatten"
-          description: "Selecteer hieronder een optie om het gesprek samen te vatten dat tijdens de gewenste periode is gevoerd."
-          summarize: "Samenvatten"
+          title: "Samenvatten met AI"
+          panel_title: "Samenvatting"
           since:
             one: "Afgelopen uur"
             other: "Afgelopen %{count} uur"

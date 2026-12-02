@@ -45,9 +45,22 @@ after_initialize do
 
   add_to_serializer(
     :site,
-    :blog_base_url,
+    :blogs,
     include_condition: -> { UpcomingChanges.enabled?(:blog_enabled) },
-  ) { Blog::Configuration.base_url }
+  ) do
+    blogs = Blog::Instance.cached
+    blogs = blogs.select(&:published) if !scope.is_blog_contributor?
+    blogs.map do |blog|
+      {
+        id: blog.id,
+        name: blog.name,
+        base_url: Blog::Configuration.base_url(blog),
+        category_id: blog.category_id,
+        path_format: blog.path_format,
+        is_default: blog.is_default,
+      }
+    end
+  end
   add_to_serializer(:current_user, :can_blog_edit) { scope.is_blog_contributor? }
   reloadable_patch { ::Guardian.prepend(Blog::GuardianExtensions) }
   reloadable_patch { ::Topic.prepend(Blog::TopicExtensions) }
@@ -61,6 +74,11 @@ after_initialize do
   # Article titles like "Contact" are shorter than a forum topic title needs to be.
   register_modifier(:min_topic_title_length) do |min_length, topic|
     topic.blog_article_topic? ? 1 : min_length
+  end
+
+  # While an article is live it is the canonical page, so its topic stays out of the forum sitemap.
+  register_modifier(:sitemap_topics_query) do |topics|
+    topics.where.not(id: Blog::Publication.publicly_visible.select(:discussion_topic_id))
   end
 
   add_to_serializer(
@@ -101,24 +119,24 @@ after_initialize do
     @blog_publication
   end
 
-  # Not `on`, which skips events while the plugin is disabled: the settings can
-  # still be changed then.
-  DiscourseEvent.on(:site_setting_changed) do |name| # rubocop:disable Discourse/Plugins/UsePluginInstanceOn
-    Blog::DefaultBlogMirror.sync! if Blog::DefaultBlogMirror.setting?(name.to_sym)
+  # "New draft" sends the blog the editor was viewing, and "New page" that it is a page.
+  add_permitted_post_create_param(:blog_id)
+  add_permitted_post_create_param(:blog_page)
+  on(:topic_created) do |topic, opts, user|
+    next if user.nil?
+    next if opts[:blog_id].blank? && opts[:blog_page].blank?
+    Blog::Publication::StartOnBlog.call(
+      params: {
+        topic_id: topic.id,
+        blog_id: opts[:blog_id],
+        page: opts[:blog_page],
+      },
+      guardian: user.guardian,
+    )
   end
 
   on(:site_setting_changed) do |name|
-    name = name.to_sym
-    if name == :blog_publisher_groups
-      Blog::Instance.category_ids.each do |category_id|
-        Blog::AddPublishersToPublicCategory.call(params: { category_id: })
-      end
-    end
-    if name == :blog_category
-      Blog::AddPublishersToPublicCategory.call(params: { category_id: SiteSetting.blog_category })
-    end
-    next if %i[blog_contributor_groups blog_editor_groups blog_publisher_groups].exclude?(name)
-    Blog::EnsureDraftsCategory.call(options: { create_missing: false })
+    Blog::ManagedCategories.sync_role_access if Blog::Roles::SETTINGS.include?(name.to_sym)
   end
 
   Discourse::Application.routes.prepend(&Blog::Routes::DRAW)

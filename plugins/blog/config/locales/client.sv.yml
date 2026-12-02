@@ -6,53 +6,381 @@
 
 sv:
   admin_js:
+    admin:
+      logs:
+        staff_actions:
+          actions:
+            blog_submit: Skicka in bloggändring
+            blog_approve: Godkänn bloggändring
+            blog_schedule: Schemalägg publicering av blogginlägg
+            blog_review_create: Skapa granskningslänk för utkast
+            blog_review_revoke: Återkalla granskningslänk för utkast
+            blog_theme_save: Spara utkast till bloggtema
+            blog_theme_activate: Aktivera bloggtema
+            blog_theme_delete: Ta bort bloggtema
+      site_settings:
+        categories:
+          blog: Blogg
     blog:
       admin:
+        title: Blogg
+        go_to_editor: Gå till bloggredigeraren
+        view_blog: Visa bloggen
+        open_blog: Öppna bloggen
+        safe_mode: Öppna utan anpassad kod
+        blog_title: Bloggens namn
+        tagline: Underrubrik
+        accent: Accentfärg
+        paper: Bakgrundsfärg
+        ink: Textfärg
+        about: Om-sida
+        authoring_design: Utseende
+        authoring_sections: Avsnitt i temaredigeraren
+        template_builtin_state: Inbyggd mall. Anpassa den för att göra ändringar.
+        template_custom_state: Anpassad mall. Återställ standardmallen om du vill ångra dina ändringar.
         overridden: Anpassad
+        customize_template: Anpassa den här mallen
+        restore_default: Återställ standardmallen
+        restore_confirm: Vill du ta bort mallens anpassningar och använda den inbyggda mallen? Spara temat för att behålla ändringen.
+        variable_reference: Variabler och exempel
+        find_variable: Sök efter en variabel
+        no_variables: Inga variabler matchar sökningen.
         insert: Infoga
+        sample_article: Exempel på publicerat blogginlägg
+        no_published_articles: Inga publicerade blogginlägg
+        array_value: Lista
+        trusted_html: Betrodd HTML
+        escaped_text: Värde med HTML-entiteter
+        layout_content: Den renderade sidan och diskussionen. Används en gång inuti layoutens huvudelement.
+        insert_hint: Exemplen innehåller bara offentligt innehåll. Knappen Infoga lägger till en kodsnutt i Liquid sist i den här mallen. Vanliga värden kodas för HTML; betrodda HTML-fragment renderas som HTML.
+        retry_reference: Hämta mallreferensen igen
+        working_preview_hint: Förhandsgranska osparade ändringar utan att spara eller aktivera dem. När du ändrar sida eller exempelartikel uppdateras förhandsvisningen.
+        preview_article_unavailable: Förhandsvisning av artiklar kräver ett publicerat blogginlägg.
+        preview_page_unavailable: Förhandsvisning av sidor kräver en publicerad fristående sida.
+        preview_page: Sida att förhandsvisa
         preview_home: Hemsida
         preview_archive: Arkiv
+        preview_article: Artikel
+        preview_size: Storlek på förhandsvisningen
         desktop: Skrivbord
         mobile: Mobil
+        open_working_preview: Öppna förhandsvisningen i en ny flik
+        template_layout: Bloggens layout
+        template_index: Startsida och arkiv
+        template_article: Artikel
+        template_page: Fristående sida
+        template_about: Om-sida
+        template_not_found: Sida som saknas
+        code_warning: "Lägg bara till kod du litar på: den körs med samma behörighet som bloggdomänen och kan laddas ned av alla. Den körs aldrig i förhandsvisningar i gemenskapen när du är inloggad."
+        css: Anpassad CSS
+        css_description: Vanlig CSS, högst 65 536 byte. Läses in efter den grundläggande formatmallen.
+        js: Anpassad JavaScript
+        js_description: Vanlig JavaScript, högst 65 536 byte. Taggar för skript tolkas inte – ladda ett annat skript genom att lägga till ett element för skript (document.createElement("script")).
         save: Spara
+        saved: Blogginställningarna har sparats. Läs in bloggen igen för att se ändringarna.
+        about_tab: Om
+        about_tab_description: Ange namnet och sloganen som presenterar bloggen för läsarna
+        back_to_blogs: Tillbaka till bloggarna
+        blogs_tab: Bloggar
+        blogs_tab_description: Redigera en blogg för att ändra namn, tema och inställningar
+        themes_tab_description: Bläddra bland och hantera temana som är tillgängliga för bloggen
+        add_blog: Lägg till blogg
+        setup_title: "Hej %{name}, nu sätter vi upp din blogg"
+        setup_description: Ge den ett namn och en slogan, välj ett tema och skriv sedan din första artikel
+        setup_button: Kom igång med min blogg
+        new_blog: Ny blogg
+        new_blog_description: Bloggen skapas som opublicerad, så att du kan göra i ordning den innan läsarna ser den.
+        create_blog: Skapa blogg
+        blog_slug: Slug
+        blog_slug_description: "Används i bloggens adress på webbplatsen: /blog/<slug>."
+        blog_slug_locked: Bloggen har publicerade inlägg, så webbadressen är låst för att deras adresser ska fortsätta fungera.
+        blog_url: Egen domän
+        blog_url_description: Visa bloggen på en egen domän. Domänen måste redan leda till den här webbplatsen.
+        blog_category: Diskussionskategori
+        blog_category_description: Varje publicerat blogginlägg får ett diskussionsämne här.
+        blog_category_locked: Bloggens diskussionskategori kan inte ändras eftersom den har publicerade artiklar.
+        posts_per_page: Blogginlägg per sida
+        settings_tab: Inställningar
+        settings_tab_description: Välj var bloggen ska finnas och hur artiklarnas webbadresser ska se ut
+        theme_tab: Tema
+        theme_tab_description: Välj ett lämpligt tema för bloggen
+        add_or_edit_themes: Lägg till eller redigera teman
+        published_status: Publicerad
+        unpublished_status: Inte publicerad
+        publish_blog: Publicera bloggen
+        unpublish_blog: Avpublicera bloggen
+        publish_blog_confirm: Publicera ”%{name}”? Bloggens sidor, flöde och webbplatskarta blir offentliga.
+        unpublish_blog_confirm: Avpublicera ”%{name}”? Läsarna förlorar åtkomsten till bloggens sidor, men artiklarna finns kvar.
+        delete_blog: Ta bort bloggen
+        delete_blog_confirm: Ta bort ”%{name}”? Diskussionskategorin finns kvar.
+        blog_deleted: Bloggen har tagits bort.
+        column_name: Namn
+        column_address: Webbadress
+        column_category: Kategori
+        column_status: Status
+        needs_attention: Kräver åtgärd
+        select_theme: Välj tema
+        update_to_revision: Uppdatera till version %{revision}
+        active_on: Används av %{blogs}
+        path_format: Adressformat
+        path_format_description: Gäller nya artiklar. Publicerade artiklar behåller sina webbadresser.
+        path_format_sample_slug: min-artikel
         path_formats:
+          slug: Artikelnamn
+          year_month_slug: Månad och namn
+          year_month_day_slug: Datum och namn
           custom: Anpassad
+        custom_path_format: Anpassat format
+        custom_path_format_description: "Använd {year}, {month}, {day}, {slug} och {id}. Ta med {slug} eller {id} så att varje webbadress blir unik."
+        custom_path_format_invalid: "Börja med / och ta med {slug} eller {id}. Du kan bara använda {year}, {month}, {day}, {slug} och {id}."
+        thumbnail:
+          journal: Bloggen
+          headline: Var nyfiken.
+          excerpt: Tankar om att skapa, vara nyfiken och hitta mening i vardagen.
+          palette: Temats färgpalett
+        back_to_themes: Tillbaka till teman
+        editor_description: Redigera temat, spara ett utkast och förhandsvisa eller aktivera det.
+        preview_short: Förhandsvisa utkast
+        new_theme_short: Nytt tema
+        git_source: Git-källa
         themes: Teman
+        themes_description: Ha flera utseenden och prova dig fram utan att ändra den publicerade bloggen. Läsarna ser den senast aktiverade versionen, inte dina utkast eller ändringar från Git.
         theme_name: Temanamn
         edit: Redigera
+        activate: Aktivera
         preview: Förhandsgranska
+        theme_actions: Temaåtgärder
+        local_edits_badge: Lokala ändringar
+        preset_description: Ingår i bloggen
         customize: Anpassa
+        customized_theme_name: "%{name} (anpassat)"
+        new_theme_name: Nytt bloggtema
+        start_from: Utgå från
+        start_from_included: Teman som ingår
+        start_from_drafts: Sparade utkast
+        start_from_confirm: "Börja om utifrån %{name}? Dina ändringar på den här sidan går förlorade."
         import: Importera
+        import_description: "Importera ett tema från ett Git-arkiv eller en ZIP-fil. Importen skapar ett nytt utkast utan att ändra det aktiva temat."
+        import_source: Importera från
+        import_file: ZIP-fil
+        theme_file: Fil med tema
+        choose_theme_file: Välj ZIP-fil
+        import_file_description: "Välj en exporterad ZIP-fil med bloggtema (högst 2 MB). Exporter av forumteman för Discourse stöds inte."
         export: Exportera
+        export_description: "Hämta den senast sparade versionen som ZIP-fil. Spara ändringar innan du exporterar."
+        import_git: Git-arkiv
+        git_description: "Importera ett offentligt HTTPS-arkiv som innehåller blog-theme.json (version, name, accent_color, paper_color, ink_color), valfri blog.css och blog.js samt, för version 2, valfria mallar i templates/*.liquid som ersätter standardmallarna i arkivets rot. Filerna används som de är, utan något byggsteg. Importen skapar bara utkast."
+        repository: URL till offentligt Git-arkiv
+        branch: Gren (lämna tomt för standardgrenen)
+        active_theme: "Aktivt utseende: %{name} · version %{revision}"
         active: Aktiv
+        revision: Utkastversion
+        save_draft: Spara utkast
+        draft_saved: Temautkastet har sparats. Den publicerade bloggen är oförändrad.
+        save_before_activate: Spara ändringarna innan du aktiverar utkastet.
+        activate_theme: Aktivera sparat utkast
+        activate_confirm: "Aktivera %{name}? Det ersätter utseendet som läsarna ser. Dina andra sparade teman finns kvar."
+        activated: Temat har aktiverats. Läsarna ser nu det här utseendet.
+        pull_git: Hämta den senaste versionen från Git
+        pull_confirm: Hämta den senaste incheckningen? Det ersätter det sparade utkastet, inklusive lokala ändringar. Det aktiva utseendet ändras inte.
+        local_edits: Det här utkastet har ändrats lokalt sedan det senast hämtades från Git.
+        delete_theme: Ta bort tema
+        delete_confirm: "Ta bort %{name} och dess sparade utkast? Det går inte att ångra."
   js:
     blog:
+      homepage_option: Blogg
       panel:
+        aria_label: Publicering av blogginlägg
         badge:
           draft: Utkast
+          live: Publicerad
+          changes_pending: Väntande ändringar
+          scheduled: Schemalagd
+          unpublished: Avpublicerad
+        headline:
+          draft: Inte på bloggen ännu
+          live: Publicerad på bloggen
+          changes_pending: Det publicerade inlägget är inaktuellt
+          scheduled: "Publiceras den %{date}"
+          unpublished: Borttagen från bloggen
+        last_updated: "Senast ändrad %{age}"
+        published_as: "Publicerad den %{date}"
+        view_live: Visa på bloggen ↗
+        edits_since:
+          one: "%{count} ändring sedan publiceringen"
+          other: "%{count} ändringar sedan publiceringen"
+        scheduled_revision: "Godkänd av %{user}"
+        scheduled_notice: Ändringar du gör nu tas inte med om du inte schemalägger publiceringen på nytt
+        last_published: "Senast publicerad %{date}"
+        unpublished_notice: Forumdiskussionen är fortfarande synlig för alla
         preview: Förhandsgranska
+        preview_scheduled: Förhandsvisa den schemalagda versionen
+        share_for_review: Skapa förhandsvisningslänk
+        share_for_review_hint: Samla in privat återkoppling om utkastet
+        publish_changes: Publicera ändringar
+        publish_now: Publicera nu
+        more_options: Fler publiceringsalternativ
+        schedule: Schemalägg…
+        schedule_hint: Välj datum och tid
+        schedule_title: Schemalägg publicering
+        schedule_notice: Artikeln schemaläggs i sitt nuvarande skick. Senare ändringar tas inte med om du inte schemalägger den på nytt.
+        schedule_time: Publiceringstid
+        schedule_time_hint: Tiden anges i din lokala tidszon. Välj en tid som är minst en minut framåt.
+        schedule_submit: Schemalägg
+        submit: Skicka för godkännande
+        submit_hint: Be en annan utgivare godkänna först
+        needs_approval: Väntar på godkännande
+        unpublish_hint: Ta bort från bloggen; diskussionen förblir offentlig
+        cancel_schedule: Avbryt schemaläggning
+        published: Publicerad – artikeln visas på bloggen.
+        published_closed_links:
+          one: Publicerad – artikeln visas på bloggen. Dess förhandsvisningslänk har stängts.
+          other: Publicerad – artikeln visas på bloggen. Dess %{count} förhandsvisningslänkar har stängts.
+        publish_confirm: "Publicera ”%{title}” på bloggen nu? Endast artikeln kopieras; forumämnet och dess svar förblir privata."
+        publish_correction_confirm: "Ersätta den publicerade artikeln med det aktuella utkastet? Artikeln behåller sin webbadress och offentliga diskussion."
+        changes_title: Ändringar på bloggen
+        changed: "Ändrat: %{fields}"
         change:
           title: rubrik
           body: huvuddel
+          path: sökväg
+          excerpt: ingress
+          meta_description: metabeskrivning
+          canonical_url: kanonisk webbadress
+          cover: omslagsbild
+          co_authors: medförfattare
+          featured: utvald
+          page: fristående sida
           tags: taggar
+          published_at: publiceringsdatum
+        show_diff: Visa skillnader
+        hide_diff: Dölj skillnader
+        diff_error: Ändringen är för stor för att visas. Förhandsgranska i stället.
+        settings: Artikelinställningar
+        page_settings: Sidinställningar
+        settings_button: Inställningar
+        feedback:
+          none: Ingen privat återkoppling ännu
+          show: Visa återkoppling
+          hide: Dölj återkoppling
+          show_older:
+            one: Visa %{count} tidigare återkoppling
+            other: Visa %{count} tidigare återkopplingar
+          hide_older: Dölj tidigare återkopplingar
+          no_new: Ingen ny återkoppling sedan den senaste publiceringen.
+          manage_links: Granskningslänkar
+        discussion:
+          live: Publicerad på bloggen
+          not_live: Inte på bloggen
+          intro: Det här är den offentliga diskussionen. Svar här visas på bloggen.
+          intro_not_live: Det här ämnet finns inte på bloggen.
+          no_working_copy: Redigera privat för att förbereda ändringar i ett privat arbetsutkast utan att påverka det här ämnet.
+          edit_privately: Redigera privat
       review:
+        anonymous: Anonym granskare
+        page_title: Granskning av utkast
+        expires: "Upphör att gälla %{date}"
+        manage: Dela för granskning och återkoppling
+        intro: Alla med länken kan läsa utkastet och lämna privat återkoppling.
+        label: Etikett
+        label_placeholder: 'Till exempel: redaktionell omgång'
+        create: Skapa länk
+        untitled: Namnlös granskningslänk
         copy: Kopiera
+        copied: Granskningslänken har kopierats
+        copy_failed: "Webbläsaren blockerade kopieringen. Kopiera den här länken i stället: %{url}"
         open: Öppen
+        links: Granskningslänkar
         status:
           active: Aktiv
           expired: Utgången
           revoked: Återkallad
+          published: Stängd vid publicering
           inactive: Inaktiv
+        expired_on: "Upphörde att gälla %{date}"
+        revoked_on: "Återkallad %{date}"
         closed_on: "Stängdes %{date}"
         revoke: Återkalla
+        revoke_confirm: Återkalla den här granskningslänken? Den slutar genast fungera för nya besök och ny återkoppling. Befintlig återkoppling förblir privat och tillgänglig här.
+        feedback_count: "Läs återkoppling (%{count})"
+        no_links: Inga granskningslänkar ännu.
+        unverified: Endast synligt för redigerare. Namn och e-postadresser är inte verifierade.
+        no_feedback: Ingen återkoppling ännu
+        unavailable: Granskningslänken har upphört att gälla, återkallats eller är inte längre tillgänglig.
+        published_title: Det här utkastet har publicerats
+        published_body: Förhandsvisningslänken stängdes när artikeln publicerades.
+        read_article: Läs artikeln
+        reader_badge: "Utkastversion %{version} för granskning"
+        leave_feedback: Lämna återkoppling
+        feedback_privacy: Din återkoppling är privat och endast synlig för artikelns redigerare. Du behöver inget konto. Namn och e-postadress är frivilliga. Lägg till en e-postadress om du vill att redigeraren ska kunna kontakta dig.
         message: Feedback
+        name: Ditt namn
+        email: Din e-postadress
+        send_feedback: Skicka privat återkoppling
+        thanks: Tack. Din återkoppling har sparats privat för redigerarna.
+      article_summary:
+        from_blog: "Från bloggen %{blog}"
+        read: Läs artikeln
+        expand: Visa hela artikeln här
+        collapse: Dölj artikeln
+      editor_search_hint: Sök efter rubrik eller artikelns sökväg
+      editor_no_results: Inga matchande artiklar
+      editor_no_results_hint: Prova en annan sökning eller ett annat statusfilter, eller skapa ett nytt utkast.
+      editor_title: Bloggredigerare
+      editor_description: Utkast förblir privata tills du publicerar dem. Redigera en artikel om du vill publicera, schemalägga eller korrigera den.
       editor_table:
+        blog: Blogg
         edit: Redigera
         status: Status
+        published: Publiceringsdatum
         replies: Svar
         title: Rubrik
+        edits_pending: Väntande ändringar
+        edits_need_approval: Ändringar väntar på godkännande
+        more_actions: Fler åtgärder
+        page: Sida
+        preview_changes: Förhandsgranska ändringar
+        view_on_blog: Visa på bloggen
+      new_draft: Nytt utkast
+      new_page: Ny sida
+      settings: Konfigurera blogginställningar
       all: Alla
+      all_blogs: Alla bloggar
       drafts: Utkast
+      published: Publicerad
+      visit_blog: Besök bloggen
+      public_discussion: Offentlig diskussion
+      not_published: Inte på bloggen
+      pages: Sidor
       preview: Förhandsgranska
+      load_more: Läs in fler
+      unpublish_confirm: Ta bort den här artikeln från bloggen? Ämnet och dess svar förblir offentliga i forumet. Kopior som redan finns i flöden och sökmotorer går inte att återkalla.
+      article_settings:
+        kind_article: Artikel
+        kind_page: Sida
+        search: Sökmotorer
+        options: Författare och alternativ
+        discard_confirm: Vill du kasta bort ändringarna som inte har sparats?
+      blog_field: Blogg
+      blog_field_hint: Fram till första publiceringen kan artikeln flyttas till en annan blogg.
+      path: Artikelns sökväg
+      path_hint: Uppdateras efter rubriken tills du publicerar.
+      path_hint_dated: Uppdateras efter rubriken och datumet tills du publicerar.
+      excerpt: Ingress
+      excerpt_hint: En kort introduktion som visas på artikelkort och i sökresultat.
+      cover: Omslagsbild
+      cover_hint: Visas ovanför artikeln och används på artikelkort och i länkförhandsvisningar.
+      cover_alt: Alternativtext för omslagsbild
+      cover_alt_hint: Beskriver omslagsbilden för personer som inte kan se den.
+      co_authors: Medförfattare
+      co_authors_hint: Visas bredvid författaren i författarraden och på medförfattarnas egna författarsidor.
+      meta_description: Metabeskrivning
+      meta_description_hint: Sammanfattningen som visas i sökresultat och länkförhandsvisningar.
+      canonical_url: Kanonisk webbadress
+      canonical_url_hint: Den ursprungliga webbadressen, om artikeln först publicerades någon annanstans.
+      date: Publiceringsdatum
+      date_hint: Lämna tomt för att använda tidpunkten för den första publiceringen. Datum anges i UTC.
+      featured: Lyft fram på startsidan
+      save: Spara inställningar
       unpublish: Avpublicera
       appearance_link: Utseende

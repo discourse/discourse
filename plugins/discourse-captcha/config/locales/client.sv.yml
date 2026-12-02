@@ -7,5 +7,19 @@
 sv:
   js:
     discourse_captcha:
+      title: "CAPTCHA"
       configuration_test:
         tab_title: "Testa"
+        title: "Konfigurationstest"
+        description: "Testa dina sparade CAPTCHA-nycklar."
+        start: "Testa konfigurationen"
+        retry: "Testa igen"
+        complete_challenge: "Slutför utmaningen för att verifiera dina sparade nycklar."
+        verifying: "Verifierar med din CAPTCHA-leverantör…"
+        not_configured: "Välj en CAPTCHA-leverantör och spara både webbplatsnyckeln och den hemliga nyckeln i Inställningar innan du testar."
+        challenge_failed: "Det gick inte att läsa in CAPTCHA. Kontrollera dina nycklar och leverantörsinställningarna."
+        expired: "Utmaningen har gått ut. Starta ett nytt test och slutför det igen."
+      missing_token: "Slutför CAPTCHA-utmaningen."
+      verification_failed: "CAPTCHA-verifieringen misslyckades. Försök igen."
+      placeholder: platshållare
+      contact_system_administrator: "Det uppstod ett problem med CAPTCHA-leverantören. Kontakta systemadministratören om problemet kvarstår"
