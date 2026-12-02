@@ -281,6 +281,10 @@ gem "rrule"
 
 gem "dry-initializer", "~> 3.1"
 
+# Framework and progress reporting for script/disco and the commands plugins add to it.
+gem "discourse-disco-cli", require: false
+gem "mini_progress", require: false
+
 gem "parallel"
 gem "tty-prompt", require: false
 
