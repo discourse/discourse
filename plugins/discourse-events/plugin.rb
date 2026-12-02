@@ -1026,7 +1026,7 @@ after_initialize do
         event.can_access_livestream_chat?(nil) &&
           scope.can_preview_anonymous_public_chat_channel?(topic_chat_channel.chat_channel)
       else
-        scope.is_admin? || event.can_access_livestream_chat?(scope.user)
+        event.can_access_livestream_chat?(scope.user)
       end
     end,
   ) { object.topic.topic_chat_channel.chat_channel_id }
