@@ -46,11 +46,11 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     )
   end
 
-  def connect(user, consented_at: 2.days.ago)
+  def connect(user, consented_at: 2.days.ago, app: client)
     DiscourseMcp::OAuth::AuthorizationGrant
       .create!(
         user:,
-        client:,
+        client: app,
         redirect_uri: client.redirect_uris.first,
         requested_scopes: %w[mcp:profile:read],
       )
@@ -64,8 +64,8 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     McpGroupScope.create!(group:, scope: "mcp:profile:read")
   end
 
-  it "lists connected agents and the tools they called, newest first" do
-    connect(user)
+  it "lists the admin's connected agents and the tools they called, newest first" do
+    connect(admin)
     log_tool_call("discourse_create_category", occurred_at: 2.hours.ago)
     log_tool_call("discourse_create_topic", occurred_at: 1.hour.ago, outcome: "error")
 
@@ -82,7 +82,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
       has_more_activity: false,
     )
     expect(result[:connections]).to contain_exactly(
-      include(app: "Claude", username: user.username, status: "active"),
+      include(app: "Claude", username: admin.username, status: "active"),
     )
     expect(result[:activity].map { it.slice(:app, :username, :tool, :outcome) }).to eq(
       [
@@ -157,11 +157,27 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     expect(tool_for({ days: 7 }).invoke).to include(window_exceeds_history: false)
   end
 
-  it "reports whether each connection can still connect" do
+  it "leaves out other users' agents and what they did" do
     connect(user)
-    McpGroupScope.where(group:).delete_all
+    log_tool_call("discourse_create_category", by: user)
+    log_tool_call(nil, outcome: "rate_limited", method: nil, by: user)
 
-    expect(tool_for.invoke[:connections]).to contain_exactly(include(status: "access_removed"))
+    result = tool_for.invoke
+
+    expect(result).to include(
+      connections: [],
+      total_connections: 0,
+      activity: [],
+      tool_calls: 0,
+      rate_limit_events: 0,
+    )
+  end
+
+  it "reports whether each connection can still connect" do
+    connect(admin)
+    client.update!(trust_state: "blocked")
+
+    expect(tool_for.invoke[:connections]).to contain_exactly(include(status: "client_blocked"))
   end
 
   it "reports tool names this site doesn't offer under a neutral label" do
@@ -173,13 +189,21 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
   it "says when the lists are partial" do
     stub_const(described_class, "MAX_CONNECTIONS", 1) do
       stub_const(described_class, "MAX_ACTIVITY", 1) do
-        connect(user)
-        connect(admin, consented_at: 1.day.ago)
+        other_app =
+          McpOauthClient.create!(
+            client_id: "other-app",
+            name: "Other",
+            registration_type: "pre_registered",
+            trust_state: "approved",
+            redirect_uris: ["http://127.0.0.1/callback"],
+          )
+        connect(admin)
+        connect(admin, consented_at: 1.day.ago, app: other_app)
         2.times { log_tool_call("discourse_create_category") }
 
         result = tool_for.invoke
 
-        expect(result[:connections].map { it[:username] }).to eq([admin.username])
+        expect(result[:connections].map { it[:app] }).to eq(["Other"])
         expect(result).to include(
           total_connections: 2,
           has_more_connections: true,
@@ -190,7 +214,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
   end
 
   it "leaves out revoked connections and activity older than the requested days" do
-    connect(user).revoke!
+    connect(admin).revoke!
     log_tool_call("discourse_create_category", occurred_at: 10.days.ago)
     log_tool_call("discourse_create_topic", occurred_at: 1.hour.ago)
 
@@ -205,7 +229,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
   end
 
   it "says when the MCP server is off" do
-    connect(user)
+    connect(admin)
     SiteSetting.mcp_server_enabled = false
 
     result = tool_for.invoke

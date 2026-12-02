@@ -21,7 +21,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "List the AI agents and apps connected to this site's MCP server and the tools they called recently, newest first. Read-only. Use it to answer what an external AI agent did on this site. `app_id` identifies an app; its name is only a label and may be shared. `rate_limit_events` counts each app and user at most once a minute, not every rejected request. Older activity than `history_retained_days` has been deleted.",
+              "List the AI agents and apps you, the requesting administrator, connected to this site's MCP server and the tools they called recently, newest first. Read-only. Other users' agents are not included; for those, link to `url`. `app_id` identifies an app; its name is only a label and may be shared. `rate_limit_events` counts each app and user at most once a minute, not every rejected request. Older activity than `history_retained_days` has been deleted.",
             parameters: [
               {
                 name: "days",
@@ -44,8 +44,9 @@ module DiscourseAi
           }
         end
 
-        # Results cover every user's agents, so they're only offered to admins in
-        # conversations nobody else reads. Bots are trusted only if this site
+        # Results only cover the requesting admin's own agents, so other users'
+        # activity never ends up in a reply. Even so, they're only offered to
+        # admins in conversations nobody else reads. Bots are trusted only if this site
         # writes their replies: external bots read conversations with their own
         # API keys.
         def self.available_for_context?(context)
@@ -70,7 +71,7 @@ module DiscourseAi
             )
           end
 
-          tool_calls = for_app(tool_calls_in_range)
+          tool_calls = for_app(tool_calls_in_range).where(user_id: context.user.id)
           tool_calls = tool_calls.where(tool: tool_filter) if tool_filter
           recent = tool_calls.preload(:user, :client).recent_first.limit(MAX_ACTIVITY + 1).to_a
           has_more_activity = recent.length > MAX_ACTIVITY
@@ -90,7 +91,13 @@ module DiscourseAi
             failed_tool_calls: tool_calls.where(outcome: "error").sum(:occurrences),
             # one row per user, client and minute, however many requests were rejected
             rate_limit_events:
-              for_app(McpAuditLog.where(occurred_at: range, outcome: "rate_limited")).count,
+              for_app(
+                McpAuditLog.where(
+                  occurred_at: range,
+                  outcome: "rate_limited",
+                  user_id: context.user.id,
+                ),
+              ).count,
             activity: recent.map { |entry| serialize_tool_call(entry) },
             has_more_activity: has_more_activity,
           }
@@ -152,7 +159,10 @@ module DiscourseAi
         # Grants stay in the database after access is removed, so report what the
         # admin authorizations page reports: whether the app can still connect.
         def connections
-          grants = McpOauthAuthorization.where(revoked_at: nil).where.not(status: "revoked")
+          grants =
+            McpOauthAuthorization
+              .where(user_id: context.user.id, revoked_at: nil)
+              .where.not(status: "revoked")
           total = grants.count
           listed =
             grants
