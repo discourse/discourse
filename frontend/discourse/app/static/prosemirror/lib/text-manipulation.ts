@@ -1170,19 +1170,13 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
       return false;
     }
 
-    // a selection across lines becomes a code block, which keeps the url
-    const { $from, $to, from, to } = this.view.state.selection;
-    if (!$from.sameParent($to)) {
-      return false;
-    }
-
+    const { from, to } = this.view.state.selection;
     let found = false;
-    let lineBreak = false;
     this.view.state.doc.nodesBetween(from, to, (node) => {
       found ||= node.type === onebox_inline;
-      lineBreak ||= node.type === this.schema.nodes.hard_break;
+      return !found;
     });
-    return found && !lineBreak;
+    return found;
   }
 }
 
