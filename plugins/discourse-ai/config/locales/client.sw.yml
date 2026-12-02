@@ -172,6 +172,11 @@ sw:
           summary_stage: "Muhtasari"
           save: "Hifadhi"
       ai_agent:
+        external:
+          replies: "Majibu:"
+          read: "Soma:"
+          reply: "Jibu:"
+          access: "Kufikia"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -321,6 +326,9 @@ sw:
             category: "Kikundi"
           table:
             total_count: "Jumla"
+      summarization:
+        chat:
+          panel_title: "Muhtasari"
       ai_search:
         related_replies:
           one: "%{count} jibu"

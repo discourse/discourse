@@ -625,6 +625,8 @@ sl:
       context_question:
         delimiter: "ali"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Prijavljen prispevek"
           flagged_by: "Prijavljen od"
@@ -1637,6 +1639,7 @@ sl:
         incorrect_password: "Vneseno geslo ni pravilno."
         logged_in_as: "Prijavljeni ste kot: "
         instructions: "Za dokončanje tega dejanja potrdite svojo identiteto."
+        confirm_code: "Potrdi"
       password:
         title: "Geslo"
         common: "To geslo je preveč običajno."
@@ -3221,6 +3224,8 @@ sl:
           two: "%{count} preostala"
           few: "%{count} preostali"
           other: "%{count} preostalih"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       action: "Prijavi temo"
       notify_action: "Opozorilo"

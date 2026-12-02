@@ -286,7 +286,6 @@ he:
             emotion: "רגש"
         summarization:
           name: "סיכומים"
-          description: "להנגיש את כפתור הסיכום שמאפשר למבקרים לסכם נושאים"
           topic_summaries: "תקצירי נושאים."
           gists: "תקצירים מקוצרים של רשימת הנושאים"
         search:
@@ -302,11 +301,8 @@ he:
         discord:
           name: "שילוב מול Discord"
           search: "חיפוש ב־Discord"
-        inference:
+        concepts:
           description: "סיווג נושאים ופוסטים לפי תחומי עניין / תוויות."
-          generate_concepts: "הסקת תפיסות"
-          match_concepts: "תיאום מושגים"
-          deduplicate_concepts: "הסרת כפילות מושגים"
         ai_helper:
           name: "מסייע בינה מלאכותית"
           proofread: הגהת הטקסט
@@ -537,6 +533,14 @@ he:
           deleted_stage: "נמחק"
           save: "שמירה"
       ai_agent:
+        external:
+          replies: "תשובות:"
+          bot: "בוט"
+          read: "נקרא:"
+          reply: "להגיב:"
+          access: "גישה"
+          title_model: "מודל"
+          status: "מצב"
         ai_tools: "כלים"
         tool_strategies:
           all: "החלה על כל התגובות"
@@ -712,6 +716,8 @@ he:
           primary: "ראשית"
           relevance: "רלוונטיות"
         primary_badge: "ראשית"
+        promote_to_tag:
+          tag_name: "שם תגית"
       decision_models:
         no_preset: "ללא"
         display_name: "שם"
@@ -1075,9 +1081,8 @@ he:
             total_count: "סך הכל"
       summarization:
         chat:
-          title: "סיכום הודעות"
-          description: "נא לבחור אפשרות להלן כדי לסכם את הדיון שנשלח בפרק הזמן המבוקש."
-          summarize: "סיכום"
+          title: "לסכם עם בינה מלאכותית"
+          panel_title: "תקציר"
           since:
             one: "השעה האחרונה"
             two: "השעתיים האחרונות"

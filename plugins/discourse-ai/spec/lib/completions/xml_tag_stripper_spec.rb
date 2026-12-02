@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-describe DiscourseAi::Completions::PromptMessagesBuilder do
+RSpec.describe DiscourseAi::Completions::XmlTagStripper do
   let(:tag_stripper) { DiscourseAi::Completions::XmlTagStripper.new(%w[thinking results]) }
 
   before { enable_current_plugin }
@@ -14,7 +14,7 @@ describe DiscourseAi::Completions::PromptMessagesBuilder do
 
     it "returns a dangling tag prefix outside stripped blocks" do
       expect(tag_stripper << "<thinking>Hidden</thinking><res").to be_nil
-      expect(tag_stripper.finish_visible).to eq("<res")
+      expect(tag_stripper.finish_visible).to eq("<res").and be_frozen
     end
   end
 

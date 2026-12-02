@@ -5,6 +5,7 @@ import {
   render,
   rerender,
   triggerEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -53,6 +54,56 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
         "ember-view sidebar-section-link sidebar-row 123 abc",
         "has the right class attribute for the link"
       );
+  });
+
+  test("a clipped label reveals updated text while its link keeps keyboard focus", async function (assert) {
+    const title = tracked("Brief");
+    await render(
+      <template>
+        <div style="width: 160px">
+          <SectionLink
+            @badgeText="2"
+            @content={{title.value}}
+            @hoverType="icon"
+            @hoverValue="ellipsis-vertical"
+            @route="discovery.latest"
+          />
+        </div>
+      </template>
+    );
+
+    const link = find(".sidebar-section-link");
+    const label = find(".sidebar-section-link-content-text");
+    assert
+      .dom(label)
+      .doesNotHaveAttribute("data-d-scroll-overflow", "short text fits");
+    assert.strictEqual(label.tabIndex, -1, "the text is outside the tab order");
+
+    link.focus({ focusVisible: true });
+    title.value = "Updated conversation title";
+    await rerender();
+    const staticReveal = window.matchMedia(
+      "(prefers-reduced-motion: reduce), (forced-colors: active)"
+    ).matches;
+    await waitUntil(
+      () =>
+        staticReveal
+          ? label.scrollWidth <= label.clientWidth
+          : label.hasAttribute("data-d-scroll-at-end"),
+      { timeout: 5000 }
+    );
+    assert.strictEqual(
+      label.scrollLeft === 0,
+      staticReveal,
+      "only the animated reveal scrolls"
+    );
+    assert.dom(link).isFocused("the link stays focused during the reveal");
+    assert
+      .dom(".sidebar-section-link-content-badge")
+      .hasText("2", "the badge stays outside the scrolling label");
+
+    link.blur();
+    assert.strictEqual(label.scrollLeft, 0, "leaving restores the start");
   });
 
   test("target attribute for link", async function (assert) {

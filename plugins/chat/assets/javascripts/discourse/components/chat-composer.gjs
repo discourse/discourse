@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { destroy } from "@ember/destroyable";
 import { concat, fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
@@ -97,6 +98,8 @@ export default class ChatComposer extends Component {
   formattingToolbar = this.#buildToolbar();
   richEditorExtensions;
 
+  #autocompletes = [];
+  #registeredScroller = null;
   #textareaInteractor;
   #addUploads;
   #richEditorLoading;
@@ -246,21 +249,24 @@ export default class ChatComposer extends Component {
 
   @action
   setupAutocomplete(textarea) {
+    this.#destroyAutocompletes();
     const autocompleteHandler = new TextareaAutocompleteHandler(textarea);
     const apply = (options) =>
-      dAutocomplete.setupAutocomplete(
-        getOwner(this),
-        textarea,
-        autocompleteHandler,
-        {
-          ...options,
-          treatAsTextarea: true,
-          afterComplete: (text, event) => {
-            event.preventDefault();
-            this.editor.syncValue(text);
-            options.afterComplete?.();
-          },
-        }
+      this.#autocompletes.push(
+        dAutocomplete.setupAutocomplete(
+          getOwner(this),
+          textarea,
+          autocompleteHandler,
+          {
+            ...options,
+            treatAsTextarea: true,
+            afterComplete: (text, event) => {
+              event.preventDefault();
+              this.editor.syncValue(text);
+              options.afterComplete?.();
+            },
+          }
+        )
       );
 
     this.#applyAutocompletes(apply);
@@ -275,6 +281,7 @@ export default class ChatComposer extends Component {
 
   @action
   teardownTextareaInteractor() {
+    this.#destroyAutocompletes();
     this.composer.unregisterEditor(this.#textareaInteractor);
     this.#textareaInteractor.destroy();
     this.#textareaInteractor = null;
@@ -423,7 +430,8 @@ export default class ChatComposer extends Component {
 
   @action
   setup() {
-    this.composer.scroller = this.args.scroller;
+    this.#registeredScroller = this.args.scroller;
+    this.composer.scroller = this.#registeredScroller;
     this.appEvents.on("chat:modify-selection", this, "modifySelection");
     this.appEvents.on(
       "chat:open-insert-link-modal",
@@ -435,6 +443,13 @@ export default class ChatComposer extends Component {
   @action
   teardown() {
     this.composer.stopAwaitingEditor(this);
+    this.#destroyAutocompletes();
+
+    if (this.composer.scroller === this.#registeredScroller) {
+      this.composer.scroller = null;
+    }
+    this.#registeredScroller = null;
+
     this.appEvents.off("chat:modify-selection", this, "modifySelection");
     this.appEvents.off(
       "chat:open-insert-link-modal",
@@ -829,6 +844,13 @@ export default class ChatComposer extends Component {
     this.draft.mentionedUsers.set(user.id, user);
   }
 
+  #destroyAutocompletes() {
+    for (const autocomplete of this.#autocompletes) {
+      destroy(autocomplete);
+    }
+    this.#autocompletes = [];
+  }
+
   #applyAutocompletes(apply) {
     if (this.siteSettings.enable_mentions) {
       apply(this.#userAutocompleteOptions());
@@ -1131,6 +1153,7 @@ export default class ChatComposer extends Component {
                     @extensions={{this.richEditorExtensions}}
                     @focusIn={{this.onTextareaFocusIn}}
                     @focusOut={{this.onTextareaFocusOut}}
+                    @id={{this.composerId}}
                     @keymap={{this.richEditorKeymap}}
                     @markdownOptions={{this.markdownOptions}}
                     @onSetup={{this.setupRichEditor}}

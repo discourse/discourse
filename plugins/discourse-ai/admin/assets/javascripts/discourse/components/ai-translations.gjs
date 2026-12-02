@@ -35,6 +35,7 @@ import AiTranslationModelProgressOverviewSkeleton from "./ai-translation-model-p
 export default class AiTranslations extends Component {
   @service aiCredits;
   @service router;
+  @service siteSettingChangeTracker;
   @service siteSettings;
   @service toasts;
 
@@ -223,6 +224,16 @@ export default class AiTranslations extends Component {
   @action
   async save(data) {
     const settings = this.args.model.settings;
+    const allowed = findSetting(settings, "allowed_user_locales");
+    if (
+      allowed.value !== data.allowed_user_locales &&
+      !(await this.siteSettingChangeTracker.confirmChanges(
+        allowed,
+        data.allowed_user_locales
+      ))
+    ) {
+      return;
+    }
     const success = await saveSettings(
       settings,
       data,

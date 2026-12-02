@@ -191,6 +191,12 @@ nb_NO:
           deleted_stage: "Slettet"
           save: "Lagre"
       ai_agent:
+        external:
+          replies: "Svar:"
+          read: "Les:"
+          reply: "Svar:"
+          access: "Tilgang"
+          status: "Status"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -370,7 +376,7 @@ nb_NO:
             total_count: "Totalt"
       summarization:
         chat:
-          summarize: "Oppsummer"
+          panel_title: "Sammendrag"
       ai_search:
         related_replies:
           one: "%{count} svar"

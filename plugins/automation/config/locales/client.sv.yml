@@ -27,6 +27,9 @@ sv:
       fields:
         key_value:
           label_without_count: "Konfigurera"
+          label_with_count:
+            one: "Redigera konfiguration (%{count})"
+            other: "Redigera konfiguration (%{count})"
         user:
           label: Användare
         pm:
@@ -106,6 +109,8 @@ sv:
             P6M: "Sex månader"
             P1Y: "Ett år"
           fields:
+            restricted_category:
+              label: Begränsad till kategori
             stalled_after:
               label: Utlösningsfördröjning
               description: Definierar fördröjning mellan senaste wiki-redigering och automatisk utlösare
@@ -142,6 +147,9 @@ sv:
               label: Ämnes-ID
         post_created_edited:
           fields:
+            action_type:
+              label: Händelsetyp
+              description: "Valfritt: utlös bara automatiseringen när någon skapar eller redigerar ett inlägg"
             valid_trust_levels:
               label: Giltiga förtroendenivåer
               description: Kommer att utlösas endast om inlägg skapas av användare inom dessa förtroendenivåer, standard är samtliga förtroendenivåer
@@ -149,11 +157,35 @@ sv:
               label: Taggar
             restricted_categories:
               label: Kategorier
+            ignore_automated:
+              label: Ignorera automatiska inlägg
+              description: Hoppa över utlösaren om avsändaren använder en e-postadress som inte tar emot svar eller kommer från en automatisk källa. Gäller bara inlägg som kommer via e-post
+            first_post_only:
+              label: Endast användarens första inlägg
+              description: Utlös bara automatiseringen om inlägget är användarens första på webbplatsen
+            first_topic_only:
+              label: Endast användarens första ämne
+              description: Utlös bara automatiseringen när användaren skapar sitt första ämne på webbplatsen
           created: Skapade
+          edited: Redigerade
           with_images: Bilder
           with_links: Länkar
           with_code: Kod
           with_uploads: Uppladdningar
+        user_updated:
+          fields:
+            user_profile:
+              label: Användarprofilfält
+              description: Utlös bara automatiseringen när användaren har fyllt i alla dessa fält
+            custom_fields:
+              label: Anpassade användarfält
+              description: Utlös bara automatiseringen när användaren har fyllt i alla dessa fält
+            once_per_user:
+              label: En gång per användare
+              description: Utlös bara automatiseringen en gång per användare
+            new_users_only:
+              label: Endast nya användare
+              description: Automatiseringen körs bara för användare som registrerar sig efter att den har aktiverats
         category_created_edited:
           fields:
             restricted_category:
@@ -163,11 +195,19 @@ sv:
           fields:
             restricted_user:
               label: Användare
+              description: Utlös bara automatiseringen för personliga meddelanden som skickas till den här användaren
             restricted_group:
               label: Grupp
+              description: Utlös bara automatiseringen för personliga meddelanden som skickas till den här gruppen
             ignore_staff:
               label: Ignorera personal
               description: Hoppa över utlösaren om avsändaren är en medarbetare
+            ignore_group_members:
+              label: Ignorera gruppmedlemmar
+              description: Hoppa över utlösaren om avsändaren är medlem i gruppen ovan
+            ignore_automated:
+              label: Ignorera automatiska meddelanden
+              description: Hoppa över utlösaren om avsändaren använder en e-postadress som inte tar emot svar eller kommer från en automatisk källa. Gäller bara personliga meddelanden som kommer via e-post
             valid_trust_levels:
               label: Giltiga förtroendenivåer
               description: Kommer att utlösas endast om inlägg skapas av användare inom dessa förtroendenivåer, standard är samtliga förtroendenivåer
@@ -178,8 +218,10 @@ sv:
               description: Kommer att utlösas endast om inlägg skapas av användare inom dessa förtroendenivåer, standard är samtliga förtroendenivåer
             restricted_category:
               label: Kategori
+              description: 'Valfritt: utlös bara automatiseringen om ämnet tillhör den här kategorin'
             restricted_tags:
               label: Taggar
+              description: 'Valfritt: utlös bara automatiseringen om inlägget har någon av de här taggarna'
       scriptables:
         not_found: Kunde inte hitta skript `%{script}` för automatisering `%{automation}`, se till att den tillhörande pluginen är installerad
         zapier_webhook:
@@ -189,8 +231,12 @@ sv:
               description: "Förväntar sig en giltig Zapier-webhook-URL, t.ex. https://hooks.zapier.com/hooks/catch/xxx/yyy/"
         auto_responder:
           fields:
+            once:
+              label: Bara en gång
+              description: Svarar högst en gång per ämne
             word_answer_list:
               label: Lista över ord/svarspar
+              description: "Definierar en lista med nyckel/värde-par där `key` är söktermen och `value` är svarstexten. `key` kan lämnas tomt för att svara på alla utlösare, oavsett innehåll. Observera att `value` godtar `{{key}}` som en platshållare som ersätts med värdet för `key` i svaret. `key` utvärderas som ett reguljärt uttryck. Specialtecken som `.` måste föregås av ett omvänt snedstreck om du menar en punkt, till exempel: `\\.`"
             answering_user:
               label: Svarande användare
               description: Standard är systemanvändaren
@@ -198,14 +244,39 @@ sv:
           fields:
             tags:
               label: Taggar
+              description: Lista över taggar som ska läggas till i ämnet.
         post:
           fields:
+            creator:
+              label: Skapare
+              post_creator_context: Inläggets skapare
+              updated_user_context: Användaren som utlöste automatiseringen
             topic:
               label: Ämnes-ID
+            post:
+              label: Inläggsinnehåll
+        topic:
+          fields:
+            creator:
+              label: Skapare
+              updated_user_context: Den uppdaterade användaren
+            body:
+              label: Ämnestext
+            title:
+              label: Ämnets rubrik
+            category:
+              label: Ämneskategori
+            tags:
+              label: Ämnestaggar
         group_category_notification_default:
           fields:
             group:
               label: Grupp
+            notification_level:
+              label: Aviseringsnivå
+            update_existing_members:
+              label: Uppdatera befintliga medlemmar
+              description: Uppdaterar aviseringsnivån för befintliga gruppmedlemmar
         user_global_notice:
           fields:
             level:
@@ -220,10 +291,20 @@ sv:
             error: Fel
         user_group_membership_through_badge:
           fields:
+            badge_name:
+              label: Utmärkelsens namn
             group:
               label: Grupp
+              description: Målgrupp. Användare med den angivna utmärkelsen läggs till i den här gruppen
+            update_user_title_and_flair:
+              label: Uppdatera användartitel och stil
+              description: 'Valfritt: uppdatera användartitel och stil'
+            remove_members_without_badge:
+              label: Ta bort befintliga medlemmar utan utmärkelse
+              description: 'Valfritt: ta bort befintliga gruppmedlemmar utan den angivna utmärkelsen'
             badge:
               label: Utmärkelse
+              description: Välj utmärkelse
         suspend_user_by_email:
           fields:
             suspend_until:

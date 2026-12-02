@@ -337,7 +337,6 @@ ru:
             emotion: "Эмоция"
         summarization:
           name: "Cводки"
-          description: "Добавляет кнопку сводки по теме, которая позволяет посетителям получать краткое содержание темы"
           topic_summaries: "Сводки по темам"
           gists: "Краткие сводки по списку тем"
           setting_groups:
@@ -368,10 +367,8 @@ ru:
           setting_groups:
             settings: "Основные настройки"
             discord_configuration: "Настройки Discord"
-        inference:
+        concepts:
           description: "Классифицирует темы и сообщения по областям интереса/меткам."
-          match_concepts: "Соответствие концепций"
-          deduplicate_concepts: "Дедупликация понятий"
           setting_groups:
             settings: "Основные настройки"
             topic_criteria: "Критерии темы"
@@ -618,6 +615,14 @@ ru:
           deleted_stage: "Удалённые"
           save: "Сохранить"
       ai_agent:
+        external:
+          replies: "Ответы:"
+          bot: "Бот"
+          read: "Прочитанные:"
+          reply: "Ответ:"
+          access: "Доступ"
+          title_model: "Модель"
+          status: "Статус"
         ai_tools: "Инструменты"
         mcp_servers: "Серверы MCP"
         mcp_server_tools_help: "На некоторых серверах MCP по умолчанию доступны все инструменты. Настройте их доступность для каждого агента отдельно, чтобы уменьшить расход токенов и обеспечить более целенаправленный выбор инструментов."
@@ -822,6 +827,8 @@ ru:
           primary: "Основная"
           relevance: "По соответствию"
         primary_badge: "Основная"
+        promote_to_tag:
+          tag_name: "Имя тега"
       decision_models:
         no_preset: "Нет"
         display_name: "Название"
@@ -1219,9 +1226,8 @@ ru:
             total_count: "Всего"
       summarization:
         chat:
-          title: "Делать сводку сообщений"
-          description: "Выберите ниже вариант сводки разговора, отправленного в указанный период."
-          summarize: "Сводка"
+          title: "Сделать сводку с помощью AI"
+          panel_title: "Сводка"
           since:
             one: "Последний %{count} час"
             few: "Последние %{count} часа"

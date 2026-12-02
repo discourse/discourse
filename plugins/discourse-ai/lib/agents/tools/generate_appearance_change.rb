@@ -83,12 +83,26 @@ module DiscourseAi
 
         def self.custom_system_message
           <<~TEXT
-            When an administrator asks to change the site's colors or fonts, or to match the look of their website, call generate_appearance_change. Pass website_url when they share a website. If it returns needs_brand_color, show the candidate colors and ask which one is their brand color, then call it again with brand_color and the same website_url. When it succeeds, say briefly what will change, including any colors adjusted so text stays readable, then call save_appearance_change with the exact draft token. When the result has a note, the site can't have new palettes, so it uses the closest palettes the site already has: pass the note on and name the palettes. If it returns no_change, tell the administrator nothing needs to change. Saving needs approval and doesn't change the site. Once it's saved, share the preview link and ask whether to make it live. Only call activate_appearance_change when the administrator asks to make it live; that needs approval too. To undo a change, find it with list_appearance_changes and call revert_appearance_change. Never say a change is live before activate_appearance_change succeeds. For other cosmetic changes, such as corners, shadows, borders, sizes, spacing or hiding minor elements, describe them in the styles parameter. On Horizon they're added to Horizon as a component, so its layout stays, but they can't change colors yet; change colors with brand colors instead. On other themes they need a new theme. Pass the brand colors too when the administrator also wants new colors; otherwise the current colors are kept. Report the style_changes it returns, and anything under not_supported, which these tools can't do. Never write CSS yourself. A new theme starts from Foundation, core's default design, so warn a site using another theme that its layout will change. Pass new_theme only when the administrator asks for a separate theme.
+            Offer and use only the appearance options listed as available for this reply. When an administrator asks to change the site's colors or fonts, or to match the look of their website, call generate_appearance_change. Pass website_url when they share a website. If it returns needs_brand_color, show the candidate colors and ask which one is their brand color, then call it again with brand_color and the same website_url. When it succeeds, say briefly what will change, including any colors adjusted so text stays readable, then call save_appearance_change with the exact draft token. When the result has a note, the site can't have new palettes, so it uses the closest palettes the site already has: pass the note on and name the palettes. If it returns no_change, tell the administrator nothing needs to change. Saving needs approval and doesn't change the site. Once it's saved, share the preview link and ask whether to make it live. Only call activate_appearance_change when the administrator asks to make it live; that needs approval too. To undo a change, find it with list_appearance_changes and call revert_appearance_change. Never say a change is live before activate_appearance_change succeeds. For other cosmetic changes, such as corners, shadows, borders, sizes, spacing or hiding minor elements, describe them in the styles parameter. On Horizon they're added to Horizon as a component, so its layout stays, but they can't change colors yet; change colors with brand colors instead. On other themes they need a new theme. Pass the brand colors too when the administrator also wants new colors; otherwise the current colors are kept. Report the style_changes it returns, and anything under not_supported, which these tools can't do. Never write CSS yourself. A new theme starts from Foundation, core's default design, so warn a site using another theme that its layout will change. Pass new_theme only when the administrator asks for a separate theme.
           TEXT
         end
 
         def self.available_for_context?(context)
           AppearanceAuthoring.visible?(context&.user)
+        end
+
+        # What the administrator can do is checked again for every reply, so
+        # a plan that changed mid-conversation shows up straight away.
+        def self.inject_prompt(prompt:, context:, agent:)
+          user = context&.user
+          return if !user&.admin?
+
+          system_message = prompt.messages.first
+          return if system_message&.dig(:type) != :system
+
+          system_message[
+            :content
+          ] = "#{system_message[:content]}\n\n#{AppearanceAuthoring.access_summary(user)}"
         end
 
         def invoke

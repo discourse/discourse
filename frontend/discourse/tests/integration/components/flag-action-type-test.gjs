@@ -2,7 +2,6 @@ import { tracked } from "@glimmer/tracking";
 import { click, fillIn, render, rerender } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import FlagActionType from "discourse/components/flag-action-type";
-import FlagSelection from "discourse/components/flag-selection";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
@@ -57,14 +56,14 @@ module("Integration | Component | FlagActionType", function (hooks) {
 
     await render(
       <template>
-        <FlagSelection @flags={{flags}} as |flag|>
+        {{#each flags as |flag|}}
           <FlagActionType
             @changePostActionType={{select}}
             @flag={{flag}}
             @selectedFlag={{selected.value}}
             @username="eviltrout"
           />
-        </FlagSelection>
+        {{/each}}
       </template>
     );
 
