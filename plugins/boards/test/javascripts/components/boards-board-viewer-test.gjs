@@ -111,6 +111,24 @@ module("Integration | Component | BoardsBoardViewer", function (hooks) {
     };
   });
 
+  test("renders the cooked board description", async function (assert) {
+    await this.renderBoard([], {
+      description_cooked:
+        '<p>See <a href="https://example.com">the guide</a></p>',
+    });
+
+    assert
+      .dom(".discourse-boards-board-viewer__description a")
+      .hasAttribute("href", "https://example.com")
+      .hasText("the guide");
+  });
+
+  test("omits the description when the board has none", async function (assert) {
+    await this.renderBoard([]);
+
+    assert.dom(".discourse-boards-board-viewer__description").doesNotExist();
+  });
+
   test("does not open board settings without manage permission", async function (assert) {
     const modal = getOwner(this).lookup("service:modal");
     const show = sinon.stub(modal, "show");
