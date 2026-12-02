@@ -46,4 +46,34 @@ module("Unit | Lib | category-tag-search", function (hooks) {
       "unscoped cache is unchanged"
     );
   });
+
+  for (const selectCategoryIds of [[102], []]) {
+    test(`cache distinguishes literal terms from scope ${JSON.stringify(selectCategoryIds)}`, function (assert) {
+      const literalTerm = `board|${selectCategoryIds.join(",")}`;
+      const categories = [
+        { id: 101, name: literalTerm, slug: "literal" },
+        { id: 102, name: "Board", slug: "board" },
+      ].map((category) => Site.current().updateCategory(category));
+      sinon.stub(Category, "listByActivity").returns(categories);
+      const settings = { tagging_enabled: false };
+
+      assert.deepEqual(
+        search(literalTerm, settings).map((result) => result.model.id),
+        [101],
+        "literal term has its own results"
+      );
+      assert.deepEqual(
+        search("board", settings, { selectCategoryIds }).map(
+          (result) => result.model.id
+        ),
+        selectCategoryIds,
+        "scoped lookup does not reuse the literal term's cache entry"
+      );
+      assert.deepEqual(
+        search(literalTerm, settings).map((result) => result.model.id),
+        [101],
+        "literal cache remains unchanged"
+      );
+    });
+  }
 });

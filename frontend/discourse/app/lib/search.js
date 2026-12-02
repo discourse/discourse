@@ -249,7 +249,18 @@ export function searchTermScopesToPMs(searchTerm) {
 }
 
 function searchTokens(term) {
-  return term.match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [];
+  return (term.match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [])
+    .filter(Boolean)
+    .map((token) => {
+      const block = token.replace(/["']/g, "");
+      return {
+        token,
+        hashtag: block.match(/^#([\p{L}\p{M}0-9\-:=]+)$/iu),
+        named: block.match(/^categor(?:y|ies):(.+)$/i),
+        isFilter:
+          /^(?:#\S+|@\S+|-?[a-z_]+:\S)/i.test(block) || /^[lrtfF]$/.test(block),
+      };
+    });
 }
 
 // For name lookups on the Categories & Tags tab, approximate advanced-filter
@@ -258,10 +269,8 @@ function searchTokens(term) {
 // can yield no results.
 export function stripSearchFilters(term) {
   return searchTokens(term)
-    .filter(
-      (block) => block && !/^(?:#\S+|@\S+|[a-z_]+:\S|[lrtf]$)/i.test(block)
-    )
-    .map((block) => block.replace(/^"([^"]+)"$/, "$1"))
+    .filter(({ isFilter }) => !isFilter)
+    .map(({ token }) => token.replace(/^"([^"]+)"$/, "$1"))
     .join(" ")
     .trim();
 }
@@ -270,31 +279,26 @@ function normalizeCategoryValue(value) {
   return removeAccents(value.toLowerCase());
 }
 
-function normalizedCategorySlug(category) {
-  let slug = category.slug;
-  if (Category.slugEncoded()) {
-    try {
-      slug = decodeURIComponent(slug);
-    } catch {
-      // Keep the raw slug if it is not valid percent encoding.
-    }
-  }
-  return normalizeCategoryValue(slug);
-}
-
 /** @returns {number[] | null} */
 export function categoryIdsFromSearchFilters(term) {
   /** @type {Set<number> | null} */
   let scope = null;
-  for (const token of searchTokens(term)) {
-    const block = token.replace(/["']/g, "");
-    const hashtag = block.match(/^#([\p{L}\p{M}0-9\-:=]+)$/iu);
-    const named = block.match(/^categor(?:y|ies):(.+)$/i);
+  let categories;
+  const normalized = new Map();
+  for (const { hashtag, named } of searchTokens(term)) {
     if (!hashtag && !named) {
       continue;
     }
 
-    const categories = Category.list();
+    if (!categories) {
+      categories = Category.list();
+      for (const category of categories) {
+        normalized.set(category.id, {
+          slug: normalizeCategoryValue(category.slug),
+          name: normalizeCategoryValue(category.name),
+        });
+      }
+    }
     const ids = new Set();
     const addMatch = (category, exact) => {
       for (const id of exact
@@ -305,7 +309,7 @@ export function categoryIdsFromSearchFilters(term) {
     };
 
     if (hashtag) {
-      const [a, b] = hashtag[1].split(":");
+      const [a = "", b] = hashtag[1].replace(/:+$/, "").split(":");
       const exact = a.startsWith("=");
       const slug = normalizeCategoryValue(exact ? a.slice(1) : a);
       let match;
@@ -314,13 +318,12 @@ export function categoryIdsFromSearchFilters(term) {
         match = categories.find(
           (c) =>
             b !== "" &&
-            normalizedCategorySlug(c) === childSlug &&
-            c.parentCategory &&
-            normalizedCategorySlug(c.parentCategory) === slug
+            normalized.get(c.id).slug === childSlug &&
+            normalized.get(c.parent_category_id)?.slug === slug
         );
       } else {
         const matches = categories.filter(
-          (c) => normalizedCategorySlug(c) === slug
+          (c) => normalized.get(c.id).slug === slug
         );
         match = matches.find((c) => !c.parent_category_id) || matches[0];
       }
@@ -334,8 +337,8 @@ export function categoryIdsFromSearchFilters(term) {
         const value = normalizeCategoryValue(exact ? member.slice(1) : member);
         for (const category of categories) {
           if (
-            normalizedCategorySlug(category) === value ||
-            normalizeCategoryValue(category.name) === value ||
+            normalized.get(category.id).slug === value ||
+            normalized.get(category.id).name === value ||
             (/^\d{1,10}$/.test(value) && category.id === Number(value))
           ) {
             addMatch(category, exact);

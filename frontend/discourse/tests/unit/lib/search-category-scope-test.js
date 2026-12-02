@@ -26,8 +26,10 @@ module("Unit | Lib | search-category-scope", function (hooks) {
       { id: 104, slug: "other", name: "Other" },
       { id: 105, slug: "board", name: "Other Board", parent_category_id: 104 },
       { id: 106, slug: "elite", name: "Elite" },
+      { id: 107, slug: "%C3%A9quipe", name: "Team" },
     ].map((category) => Site.current().updateCategory(category));
     sinon.stub(Category, "list").returns(categories);
+    sinon.stub(Category, "slugEncoded").returns(true);
   });
 
   for (const [term, expected] of [
@@ -36,6 +38,10 @@ module("Unit | Lib | search-category-scope", function (hooks) {
     ["@user foo", null],
     ["tags:x foo", null],
     ["#franchise", [101, 102, 103]],
+    ["#franchise:", [101, 102, 103]],
+    ["#franchise::", [101, 102, 103]],
+    ["#=franchise:", [101]],
+    ['"#franchise"', [101, 102, 103]],
     ["#=franchise", [101]],
     ["#franchise-hub:board", [103]],
     ["#other:board", [105]],
@@ -44,6 +50,8 @@ module("Unit | Lib | search-category-scope", function (hooks) {
     ["#franchise::tag", []],
     ["#board", [103]],
     ["#ÉLITE", [106]],
+    ["category:%c3%a9quipe", [107]],
+    ["category:équipe", []],
     ['category:"Franchise Board Discussion"', [103]],
     ["category:101", [101, 102, 103]],
     ["categories:101,104", [101, 102, 103, 104, 105]],

@@ -77,10 +77,7 @@ function searchTags(term, categories, limit, cacheKey) {
 /** @param {{ selectCategoryIds?: number[] }} opts */
 export function search(term, siteSettings, opts = {}) {
   const { selectCategoryIds } = opts;
-  const cacheKey =
-    selectCategoryIds === undefined
-      ? term
-      : `${term}|${selectCategoryIds.join(",")}`;
+  const cacheKey = JSON.stringify([term, selectCategoryIds ?? null]);
   if (oldSearch) {
     oldSearch.abort();
     oldSearch = null;

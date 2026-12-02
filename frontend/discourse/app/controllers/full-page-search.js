@@ -702,7 +702,9 @@ export default class FullPageSearchController extends Controller {
     switch (this.search_type) {
       case SEARCH_TYPE_CATS_TAGS:
         const lookupTerm = stripSearchFilters(searchTerm);
-        const selectCategoryIds = categoryIdsFromSearchFilters(searchTerm);
+        const selectCategoryIds = lookupTerm
+          ? categoryIdsFromSearchFilters(searchTerm)
+          : null;
         const categoryTagSearch = lookupTerm
           ? searchCategoryTag(
               lookupTerm,
