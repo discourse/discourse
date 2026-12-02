@@ -10,13 +10,22 @@ sv:
       sort_options:
         votes: "Röster"
     topic_voting:
+      notification_label:
+        vote_released: "Rösten återlämnad"
+        voting_closed: "Röstningen avslutad"
+      hot_nav_help: "de senaste ämnena, även de som nyligen har fått röster"
       voted: "Du röstade i detta ämne"
       vote_title: "Rösta"
       vote_title_plural: "Röster"
+      voting_closed_description: "Röstningen för det här ämnet är avslutad"
+      see_votes: "Du har %{count}/%{max} röster kvar"
+      locked_description: "Höj din förtroendenivå för att rösta"
       votes:
         one: "%{count} röst"
         other: "%{count} röster"
       remove_vote: "Ta bort röst"
+      watch_topic: "Meddela mig om nya inlägg"
+      no_votes_yet: "Ingen har röstat om det här ämnet än"
       and_more_voters: "och %{count} till..."
       show_voters: "Visa vem som röstat"
       vote_count_thousands: "%{count}k"
@@ -25,11 +34,26 @@ sv:
     filters:
       votes:
         title: "Röster"
+        help: "ämnena med flest röster genom tiderna"
       my_votes:
         title: "Mina röster"
         help: "ämnen du röstade i"
     search:
       most_votes: "Flest röster"
+    admin:
+      web_hooks:
+        voting_event:
+          group_name: "Händelser för ämnesröstning"
+          topic_upvote: "När en användare röstar på ett ämne"
+          topic_unvote: "När en användare tar tillbaka sin röst på ett ämne"
     discourse_workflows:
+      node_unavailable:
+        requires_topic_voting: "Kräver att ämnesröstning är aktiverad"
+      nodes:
+        "trigger:topic_received_vote": "Ämnet fick en röst"
+      node_descriptions:
+        "trigger:topic_received_vote": "Utlöses när en användare röstar på ett ämne"
       topic_received_vote:
+        category_ids_description: "Utlöses endast för ämnen i dessa kategorier. Lämna tomt om alla kategorier ska matchas."
         tag_names: "Taggar"
+        tag_names_description: "Utlöses endast för ämnen som har minst en av dessa taggar"

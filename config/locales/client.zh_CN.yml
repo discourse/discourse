@@ -2135,7 +2135,6 @@ zh_CN:
         never_used: "从未使用"
         not_allowed_error: "通行密钥注册过程超时、被取消或不被允许。"
         already_added_error: "您已注册此通行密钥，无需再次注册。"
-        confirm_button: "或使用通行密钥"
       change_about:
         title: "更改自我介绍"
         error: "更改此值时出错。"
@@ -2869,7 +2868,6 @@ zh_CN:
       use_password_instead: "改用密码登录"
       email_me_code: "通过电子邮件向我发送一次性登录代码"
       signup_title: "创建您的帐户"
-      signup_instructions: "输入您的电子邮件地址即可加入此社区。我们将向您发送验证码，验证通过后您就可以加入了！"
       user_fields_title: "即将完成"
       user_fields_instructions: "只需再填写一些详细信息，即可完成帐户创建。"
       signup_details_title: "选择您的用户名和头像"

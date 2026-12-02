@@ -14,10 +14,12 @@ sv:
       revoke_policy: "Återkalla policy"
       edit_reason: "Policyinställningarna har ändrats"
       no_possible_users: "Denna policy har inga möjliga användare"
+      accept_policy_template: "Jag godkänner den här policyn"
       builder:
         title: Policy
         attach: Skapa policy
         save: Spara ändringar
+        edit: Redigera policyinställningar
         insert: Infoga
         errors:
           group: Grupp krävs
@@ -37,6 +39,7 @@ sv:
         reminder:
           label: Påminnelse
           description: Hur ofta en påminnelse om att godkänna policyn ska skickas
+          no_reminder: (Ingen påminnelse)
         accept:
           label: Godkänn
           description: Text som används på godkännandeknappen
@@ -48,8 +51,17 @@ sv:
           description: Håll policystatus privat för administratörer
         send-email:
           label: Skicka e-post?
+          description: Skicka e-post till användarna om den nya policyn
+        add-users-to-group:
+          label: Lägg till användare i grupp
+          description: Lägg till användare i den här gruppen när de godkänner policyn
       preferences:
+        title: Policyer
         policy_emails:
+          always_description: Vi skickar bara e-post om du också har valt att få e-postaviseringar om ny aktivitet.
+          away_description: Vi skickar e-post när policyns status ändras, men bara om du inte har varit aktiv på webbplatsen under de senaste 10 minuterna. Du måste också ha valt att få e-postaviseringar om ny aktivitet.
+          label: Skicka e-post till mig när jag behöver godkänna en policy
           email_frequency_options:
             never: Aldrig
+            when_away: Endast när jag är inaktiv
             always: Alltid

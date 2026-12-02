@@ -2007,7 +2007,6 @@ pt_BR:
         never_used: "Nunca usou"
         not_allowed_error: "O processo de registro do passkey teve o tempo expirado ou foi cancelado, ou não obteve permissão."
         already_added_error: "Você já registrou este passkey. Não precisa registrar novamente."
-        confirm_button: "ou usar um passkey"
       change_about:
         title: "Alterar Sobre mim"
         error: "Houve um erro ao alterar este valor."

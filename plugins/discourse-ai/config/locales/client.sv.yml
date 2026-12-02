@@ -578,8 +578,9 @@ sv:
             background_processing: "Bakgrundsbearbetning"
         summarization:
           name: "Sammanfattningar"
-          description: "Visar en knapp som låter användare sammanfatta ämnen"
+          description: "Visar en sammanfattningsknapp som besökare kan använda för att sammanfatta ämnen och chattkanaler"
           topic_summaries: "Sammanfattningar av ämnen"
+          chat_summaries: "Chattsammanfattningar"
           gists: "Korta sammanfattningar i ämneslistan"
           setting_groups:
             settings: "Grundinställningar"
@@ -621,18 +622,18 @@ sv:
           setting_groups:
             settings: "Grundinställningar"
             discord_configuration: "Discord-konfiguration"
-        inference:
-          name: "Härledda begrepp"
+        concepts:
+          name: "Begrepp"
           description: "Klassificerar ämnen och inlägg efter intresseområde eller etikett."
-          generate_concepts: "Skapa begrepp"
-          match_concepts: "Matcha begrepp"
-          deduplicate_concepts: "Ta bort dubbletter av begrepp"
+          generate_concepts: "Upptäckt av begrepp"
+          match_concepts: "Matchning av begrepp"
+          deduplicate_concepts: "Borttagning av dubblerade begrepp"
           setting_groups:
             settings: "Grundinställningar"
             seeding_and_backfill: "Skapa begrepp och märk äldre ämnen"
             topic_criteria: "Kriterier för ämnen"
             post_criteria: "Kriterier för inlägg"
-            agents: "Agenter"
+            agents: "AI-agenter"
         ai_helper:
           edit: "Redigera inställningar för AI-assistenten"
           name: "AI-assistent"
@@ -1096,6 +1097,14 @@ sv:
             summary_forever: "Nyttolaster sparas i %{detailed} dagar, sammanfattningar sparas för alltid"
             finite: "Nyttolaster sparas i %{detailed} dagar, sammanfattningar i %{summary} dagar och tas sedan bort"
       ai_agent:
+        external:
+          replies: "Svar:"
+          bot: "Bot"
+          read: "Läs:"
+          reply: "Svar:"
+          access: "Tillgång"
+          title_model: "Modell"
+          status: "Status"
         automatic_image_tools: "Använder automatiskt alla aktiverade bildgenereringsverktyg"
         no_image_tools: "Inga aktiverade bildgenereringsverktyg."
         new_bot_option:
@@ -1464,6 +1473,7 @@ sv:
           other: "%{count} ämnen"
         tagged_topics: "Kopplade ämnen"
         tagged_topics_count: "Märkta ämnen (%{count})"
+        view_in_filter: "Visa i filtret"
         showing_top_topics: "Visar de %{shown} mest relevanta av %{total} synliga ämnen."
         no_tagged_topics: "Inga offentliga ämnen som du kan se har kopplats till det här begreppet ännu."
         topic_columns:
@@ -1480,6 +1490,8 @@ sv:
           target_placeholder: "Välj ett begrepp..."
           submit: "Slå ihop begrepp"
           success: "Slogs ihop med ”%{target}”."
+        promote_to_tag:
+          tag_name: "Namn på tagg"
       decision_models:
         seeded_description: "Förkonfigurerad modell"
         manage: "Hantera beslutsmodeller"
@@ -2159,12 +2171,18 @@ sv:
             total_count: "Totalt"
       summarization:
         chat:
-          title: "Sammanfatta meddelanden"
-          description: "Välj ett alternativ nedan för att sammanfatta meddelanden från den valda tidsperioden."
-          summarize: "Sammanfatta"
+          title: "Sammanfatta med AI"
+          modal_title: "Kanalsammanfattning"
+          panel_title: "Sammanfattning"
+          timeframe_label: "Tidsintervall"
+          since_last_visit: "Sedan senaste besöket"
+          error: "Det gick inte att skapa sammanfattningen. Försök igen."
           since:
             one: "Senaste timmen"
             other: "Senaste %{count} timmarna"
+          since_days:
+            one: "Senaste dagen"
+            other: "Senaste %{count} dagarna"
         topic:
           title: "Sammanfattning av ämnet"
           close: "Stäng sammanfattningspanelen"

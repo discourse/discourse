@@ -1813,7 +1813,6 @@ ja:
         never_used: "未使用"
         not_allowed_error: "パスキーの登録プロセスはタイムアウトしたか、キャンセルされたか、許可されていません。"
         already_added_error: "このパスキーはすでに登録されています。再度登録する必要はありません。"
-        confirm_button: "またはパスキーを使用する"
       change_about:
         title: "自己紹介を変更"
         error: "この値を変更中にエラーが発生しました。"

@@ -1595,7 +1595,6 @@ sq:
         never_used: "Nuk është përdorur kurrë"
         not_allowed_error: "Procesi i regjistrimit të fjalëkalimit ose ka mbaruar, është anuluar ose nuk lejohet."
         already_added_error: "Ju e keni regjistruar tashmë këtë çelëskalim. Nuk duhet ta regjistroni përsëri."
-        confirm_button: "ose përdorni një çelëskalim"
       change_about:
         title: "Ndrysho Rreth meje"
         error: "Pati një gabim gjatë ndryshimit të kësaj të dhëne."

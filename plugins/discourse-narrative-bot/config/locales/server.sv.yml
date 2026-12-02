@@ -46,7 +46,7 @@ sv:
       invalid: |-
         Förlåt, men det är inte matematiskt möjligt att kombinera tärningarna så. :confounded:
       not_enough_dice:
-        one: "Jag har bara %{count} tärningar. Skamligt, jag vet!"
+        one: "Jag har bara %{count} tärning. Skamligt, jag vet!"
         other: "Jag har bara %{count} tärningar. Skamligt, jag vet!"
       out_of_range: |-
         Visste du att [maximalt antal sidor](https://www.wired.com/2016/05/mathematical-challenge-of-designing-the-worlds-most-complex-120-sided-dice) på en matematiskt rättvis tärning är 120?
@@ -169,8 +169,22 @@ sv:
 
           - Vi tror på ett [civiliserat beteende i forumet](%{base_uri}/guidelines) i alla hänseenden.
       onebox:
+        instructions: |-
+          Kan du sedan dela en av de här länkarna med mig? Svara med **en länk på en egen rad**, så visas automatiskt en fiffig sammanfattning.
+
+          Håll fingret nedtryckt på mobilen eller högerklicka för att kopiera valfri länk:
+
+          [https://en.wikipedia.org/wiki/Inherently_funny_word](https://en.wikipedia.org/wiki/Inherently_funny_word)
+          [https://en.wikipedia.org/wiki/Death_by_coconut](https://en.wikipedia.org/wiki/Death_by_coconut)
+          [https://en.wikipedia.org/wiki/Calculator_spelling](https://en.wikipedia.org/wiki/Calculator_spelling)
         reply: |-
           Coolt! Detta fungerar för de flesta <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-link.png" width="16" height="16">-länkar. Kom ihåg att den måste vara på en egen rad, _för sig själv_, utan något annat före eller efter den.
+        not_found: |-
+          Förlåt, jag hittade inte länken i ditt svar! :cry:
+
+          Kan du lägga till följande länk på en egen rad i ditt nästa svar?
+
+          [https://en.wikipedia.org/wiki/Exotic_Shorthair](https://en.wikipedia.org/wiki/Exotic_Shorthair)
       images:
         instructions: |-
           Här är en bild på en enhörning:
@@ -236,6 +250,8 @@ sv:
       bookmark:
         instructions: |-
           Om du vill lära dig mer, välj <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-ellipsis.png" width="16" height="16"> nedanför och <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-bookmark.png" width="16" height="16"> **bokmärk detta personliga meddelande**. Gör du det så väntar kanske en :gift: i framtiden!
+        reply: |-
+          Utmärkt! Nu kan du när som helst enkelt hitta tillbaka till vårt samtal via [fliken Bokmärken i din profil](%{bookmark_url}). Välj bara din profilbild längst upp till höger &#8599;
         not_found: |-
           Ooops, jag ser inget bokmärke i detta ämne. Hittade du bokmärket under varje inlägg? Använd Visa mer <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-ellipsis.png" width="16" height="16"> för att göra fler funktioner synliga vid behov.
       emoji:
@@ -269,6 +285,14 @@ sv:
 
           (Och ja, mitt användarnamn stavas _disco_, precis som i 70-talets dansera. Jag [älskar nattlivet!](https://www.youtube.com/watch?v=B_wGI3_sGf8) :dancer:)
       flag:
+        instructions: |-
+          Vi vill ha en trevlig ton i våra diskussioner, och vi behöver din hjälp med att [hålla samtalet civiliserat](%{guidelines_url}). Om du ser ett problem kan du flagga inlägget så att författaren eller [vår hjälpsamma personal](%{about_url}) får veta det. Det finns många skäl att flagga ett inlägg, från ett harmlöst förslag om att dela upp ett ämne till en tydlig överträdelse av gemenskapens regler. Om du väljer **Övrigt** startar du en privat meddelandetråd med moderatorerna där du kan ställa fler frågor.
+
+          > :imp: Jag skrev något elakt här
+
+          Flagga gärna **det här inlägget** med ikonen <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-flag.png" width="16" height="16"> och välj **Det är olämpligt** som orsak!
+        reply: |-
+          [Vår personal](%{group_url}) får ett privat meddelande om din flaggning. Om tillräckligt många i gemenskapen flaggar ett inlägg döljs det också automatiskt för säkerhets skull. (Eftersom jag faktiskt inte skrev något elakt inlägg :angel:, har jag tagit bort flaggningen igen.)
         not_found: |-
           Åh nej, mitt elaka inlägg har inte flaggats än. :worried: Kan du flagga det som olämpligt genom funktionen **flagga** <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-flag.png" width="16" height="16">? Glöm inte att använda Visa mera knappen <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-ellipsis.png" width="16" height="16"> för att visa fler funktioner för varje inlägg.
       search:
@@ -363,6 +387,12 @@ sv:
         reply: |-
           Utmärkt! Kom ihåg att detta fungerar både för kategorier _och_ taggar, om taggar har aktiverats.
       change_topic_notification_level:
+        instructions: |-
+          Alla ämnen har en aviseringsnivå. Den är från början inställd på nivån "Normal", vilket innebär att du vanligtvis bara får aviseringar när någon riktar sig direkt till dig.
+
+          Som standard är aviseringsnivån för privata meddelanden inställd på den högsta nivån "Bevakar", vilket innebär att du får aviseringar om varje nytt svar. Du kan ändra aviseringsnivån för _vilket ämne som helst_ till "Bevakar", "Följer" eller "Tystat".
+
+          Nu ska vi prova att ändra aviseringsnivån för det här ämnet. Längst ned i ämnet finns en knapp som visar att du **bevakar** ämnet. Kan du ändra nivån till **Följer**?
         not_found: |-
           Det verkar som du fortfarande bevakar :eyes: detta ämne! Om du har problem med att hitta den, så finns knappen för aviseringsnivån i ämnets underkant.
         reply: |-
@@ -370,6 +400,19 @@ sv:
 
           Notera att när du besvarar ett ämne, eller läser ett ämne i mer än ett par minuter, ställs aviseringsnivån automatiskt in till 'följer'. Du kan ändra detta i [dina användarinställningar](%{base_uri}/my/preferences).
       poll:
+        instructions: |-
+          Visste du att du kan lägga till en omröstning i ett inlägg? Använd ikonen <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-plus.png" width="16" height="16"> i redigeraren för att **skapa en omröstning**.
+        not_found: |-
+          Hoppsan! Det fanns ingen omröstning i ditt svar.
+
+          Använd ikonen <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-plus.png" width="16" height="16"> i redigeraren, eller kopiera och klistra in den här omröstningen i ditt nästa svar:
+
+          ```text
+          [poll]
+          * :cat:
+          * :dog:
+          [/poll]
+          ```
         reply: |-
           Bra, fin omröstning! Hur lyckades jag med att lära dig detta?
 
@@ -378,6 +421,20 @@ sv:
           * :-1:
           [/poll]
       details:
+        instructions: |-
+          Ibland vill du kanske **dölja detaljer** i dina svar:
+
+          - När du diskuterar handlingen i en film eller tv-serie och vill undvika spoilers.
+
+          - När inlägget innehåller många valfria detaljer som kan bli överväldigande att läsa på en gång.
+
+          [details=Välj det här för att se hur det fungerar!]
+          1. Välj ikonen <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-plus.png" width="16" height="16"> i redigeraren.
+          2. Välj "Dölj detaljer".
+          3. Redigera sammanfattningen och lägg till innehållet.
+          [/details]
+
+          Kan du använda ikonen <img src="%{base_uri}/plugins/discourse-narrative-bot/images/font-awesome-plus.png" width="16" height="16"> i redigeraren för att lägga till ett detaljavsnitt i ditt nästa svar?
         not_found: |-
           Har du problem med att skapa en widget för detaljer? Försök med att inkludera följande i ditt nästa svar:
 
