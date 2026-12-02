@@ -104,9 +104,9 @@ export default class ChatChannelListSidebarMenu extends Component {
   }
 
   @action
-  openCreateChannel() {
+  async openCreateChannel() {
+    await this.args.close?.();
     this.modal.show(ChatModalCreateChannel);
-    this.args.close?.();
   }
 
   @action

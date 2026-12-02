@@ -343,9 +343,7 @@ module(
 
       await click('[data-menu-option-id="createChannel"]');
 
-      assert
-        .dom(".chat-modal-create-channel")
-        .exists("the create channel modal opens");
+      assert.dom('.chat-modal-create-channel input[name="name"]').isFocused();
       assert
         .dom('.fk-d-menu[data-identifier="chat-channel-list-options-menu"]')
         .doesNotExist("the menu closes");
