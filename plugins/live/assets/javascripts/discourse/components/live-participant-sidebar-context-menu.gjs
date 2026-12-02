@@ -255,8 +255,8 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   }
 
   @action
-  sendFile() {
-    this.args.close();
+  async sendFile() {
+    await this.args.close();
     this.modal.show(LiveSendFileModal, {
       model: { room: this.room, participant: this.participant },
     });
@@ -300,8 +300,8 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   }
 
   @action
-  flag() {
-    this.args.close();
+  async flag() {
+    await this.args.close();
     this.modal.show(FlagModal, {
       model: {
         flagTarget: new LiveFlag(this.room),

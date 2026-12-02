@@ -332,14 +332,14 @@ export default class LiveCallControls extends Component {
   }
 
   @action
-  openVoiceSettings(closeMenu) {
-    closeMenu?.();
+  async openVoiceSettings(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveVoiceSettingsModal);
   }
 
   @action
-  openVideoSettings(closeMenu) {
-    closeMenu?.();
+  async openVideoSettings(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveVideoSettingsModal);
   }
 
