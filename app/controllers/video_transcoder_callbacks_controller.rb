@@ -110,6 +110,8 @@ class VideoTranscoderCallbacksController < ApplicationController
   # Finalizes completed (or failed) transcode job
   def complete
     if params[:state].to_s == "failed"
+      return render json: { ok: true, state: "ready" } if @asset.state_ready?
+
       @asset.update!(
         state: :failed,
         error_code: params[:error_code].to_s.presence || "transcode_failed",

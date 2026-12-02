@@ -84,10 +84,7 @@ module VideoPlatform
       def submit(asset)
         source_url =
           if Discourse.store.external?
-            Discourse.store.signed_url_for_path(
-              Discourse.store.get_path_for_upload(asset.upload),
-              expires_in: 2.hours.to_i,
-            )
+            signed_upload_url(asset.upload, expires_in: 2.hours.to_i)
           else
             UrlHelper.absolute(asset.upload.url)
           end
@@ -133,13 +130,7 @@ module VideoPlatform
         uid = payload["uid"]
         token = payload.dig("meta", "discourse_video_token")
 
-        asset =
-          (VideoAsset.find_by(token: token) if token.present?) ||
-            (
-              if uid.present?
-                VideoAsset.find_by(external_asset_id: uid, video_provider_id: provider.id)
-              end
-            )
+        asset = find_webhook_asset(token: token, external_asset_id: uid)
         return { handled: false, reason: "asset_not_found" } if asset.nil?
 
         apply_cf_video_payload!(asset, payload)
@@ -343,8 +334,7 @@ module VideoPlatform
       end
 
       def verify_webhook_signature!(request)
-        secret = credential_value("webhook_secret")
-        return if secret.blank?
+        secret = require_webhook_secret!
 
         header = request.headers["Webhook-Signature"].to_s
         parts =
@@ -429,9 +419,7 @@ module VideoPlatform
           )
           asset.publish_status_update!
         else
-          pct = status_obj["pctComplete"].to_i.clamp(0, 99)
-          asset.update!(state: :processing, progress_percent: pct)
-          asset.publish_status_update!
+          record_progress!(asset, progress_percent: status_obj["pctComplete"])
         end
       end
     end

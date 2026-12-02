@@ -55,10 +55,18 @@ RSpec.describe VideoPlatform::Adapters do
         VideoPlatform::HmacSigner.verify_request?(
           secret: "fleet_secret_123",
           timestamp: ts,
-          payload: captured_body.to_json,
+          payload: "POST\n/v1/jobs\n#{captured_body.to_json}",
           signature: sig,
         ),
       ).to eq(true)
+      expect(
+        VideoPlatform::HmacSigner.verify_request?(
+          secret: "fleet_secret_123",
+          timestamp: ts,
+          payload: "DELETE\n/v1/jobs/#{asset.token}\n#{captured_body.to_json}",
+          signature: sig,
+        ),
+      ).to eq(false)
 
       cb_token = captured_body.dig("callbacks", "token")
       expect(
@@ -67,6 +75,65 @@ RSpec.describe VideoPlatform::Adapters do
       expect(
         provider.adapter_instance.verify_callback_token(cb_token, asset_token: "wrong"),
       ).to be_nil
+    end
+
+    it "refuses to submit without a shared secret" do
+      provider.update!(credentials: {})
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :queued)
+
+      expect { provider.adapter_instance.submit(asset) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+
+    it "hands the worker a presigned source URL when uploads are on S3" do
+      setup_s3
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      upload.update_columns(
+        url: "#{Discourse.store.absolute_base_url}/original/1X/#{upload.sha1}.mp4",
+      )
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :queued)
+
+      input_url = nil
+      stub_request(:post, "https://transcoder.example.com/v1/jobs").to_return do |req|
+        input_url = JSON.parse(req.body).dig("input", "url")
+        { status: 202, body: { job_id: "job_s3" }.to_json }
+      end
+
+      expect(provider.adapter_instance.submit(asset)).to eq(true)
+      expect(input_url).to include("/original/1X/#{upload.sha1}.mp4").and include(
+              "X-Amz-Signature=",
+            )
+    end
+
+    it "does not report ready until the completion callback has recorded the outputs" do
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: provider,
+          state: :processing,
+          external_job_id: "job_remote_1",
+        )
+      stub_request(:get, "https://transcoder.example.com/v1/jobs/job_remote_1").to_return(
+        status: 200,
+        body: { state: "ready" }.to_json,
+      )
+
+      expect(provider.adapter_instance.poll_status(asset)[:state]).to eq(:processing)
+
+      asset.update!(manifest_path: "hls/master.m3u8")
+      expect(provider.adapter_instance.poll_status(asset)[:state]).to eq(:ready)
+    end
+
+    it "only accepts media files as worker outputs" do
+      adapter = provider.adapter_instance
+
+      expect(adapter.sanitize_relative_output_path("hls/v0/seg_1.m4s")).to eq("hls/v0/seg_1.m4s")
+      expect(adapter.sanitize_relative_output_path("hls/index.html")).to be_nil
+      expect(adapter.sanitize_relative_output_path("poster.svg")).to be_nil
+      expect(adapter.sanitize_relative_output_path("../master.m3u8")).to be_nil
     end
 
     it "checks worker health and returns capabilities" do

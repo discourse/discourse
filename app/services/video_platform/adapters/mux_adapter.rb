@@ -78,10 +78,7 @@ module VideoPlatform
       def submit(asset)
         source_url =
           if Discourse.store.external?
-            Discourse.store.signed_url_for_path(
-              Discourse.store.get_path_for_upload(asset.upload),
-              expires_in: 2.hours.to_i,
-            )
+            signed_upload_url(asset.upload, expires_in: 2.hours.to_i)
           else
             UrlHelper.absolute(asset.upload.url)
           end
@@ -121,26 +118,20 @@ module VideoPlatform
         token = data["passthrough"]
 
         asset =
-          (VideoAsset.find_by(token: token) if token.present?) ||
-            (
-              if data["upload_id"].present?
-                VideoAsset.find_by(
-                  external_upload_id: data["upload_id"],
-                  video_provider_id: provider.id,
-                )
-              end
-            ) ||
-            (
-              if data["id"].present?
-                VideoAsset.find_by(external_asset_id: data["id"], video_provider_id: provider.id)
-              end
-            )
+          find_webhook_asset(
+            token: token,
+            external_upload_id: data["upload_id"],
+            external_asset_id: data["id"],
+          )
+        # Upload events identify themselves by the upload id rather than an asset id.
+        asset ||= find_webhook_asset(external_upload_id: data["id"]) if event_type.start_with?(
+          "video.upload.",
+        )
         return { handled: false, reason: "asset_not_found" } if asset.nil?
 
         case event_type
         when "video.upload.asset_created"
-          asset.update!(external_asset_id: data["asset_id"], state: :processing)
-          asset.publish_status_update!
+          record_progress!(asset, external_asset_id: data["asset_id"])
         when "video.asset.ready"
           apply_mux_ready!(asset, data)
         when "video.asset.errored", "video.upload.errored"
@@ -316,8 +307,7 @@ module VideoPlatform
       end
 
       def verify_mux_signature!(request)
-        secret = credential_value("webhook_secret")
-        return if secret.blank?
+        secret = require_webhook_secret!
 
         header = request.headers["Mux-Signature"].to_s
         parts =

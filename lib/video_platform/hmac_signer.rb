@@ -96,19 +96,22 @@ module VideoPlatform
     end
 
     def self.callback_secret
-      key_len = 32
-      ActiveSupport::KeyGenerator
-        .new(VideoPlatform::CredentialEncryptor.secret_base)
-        .generate_key("discourse-video-callbacks-v1", key_len)
-        .unpack1("H*")
+      derived_secret("discourse-video-callbacks-v1")
     end
 
     def self.playback_session_secret
-      key_len = 32
-      ActiveSupport::KeyGenerator
-        .new(VideoPlatform::CredentialEncryptor.secret_base)
-        .generate_key("discourse-video-playback-v1", key_len)
+      derived_secret("discourse-video-playback-v1")
+    end
+
+    # Key derivation is deliberately slow and these are read on every media request.
+    def self.derived_secret(salt)
+      secret_base = VideoPlatform::CredentialEncryptor.secret_base
+      @derived_secrets ||= {}
+      @derived_secrets[[secret_base, salt]] ||= ActiveSupport::KeyGenerator
+        .new(secret_base)
+        .generate_key(salt, 32)
         .unpack1("H*")
     end
+    private_class_method :derived_secret
   end
 end

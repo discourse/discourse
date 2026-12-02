@@ -660,6 +660,18 @@ func uploadOutputsViaPresign(ctx context.Context, presignURL, token, outDir stri
 		return err
 	}
 
+	// Only files this job produced may be sent; the response must not be able to
+	// name any other path on disk.
+	produced := make(map[string]bool, len(files))
+	for _, f := range files {
+		produced[f.Path] = true
+	}
+	for _, target := range presigned.Uploads {
+		if !produced[target.Path] {
+			return fmt.Errorf("presign-outputs returned an unexpected path: %q", target.Path)
+		}
+	}
+
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 6)
 	errCh := make(chan error, len(presigned.Uploads))

@@ -2,15 +2,26 @@
 
 module VideoPlatform
   module Adapters
-    # Open HTTP Remote Transcoder Protocol (v1) adapter.
-    # Dispatches transcoding to a remote FFmpeg worker (official Discourse fleet or
-    # self-hosted `discourse/video-transcoder` container) using zero-credential
-    # presigned output handoff.
+    # Hands transcoding to a remote worker over HTTP. The worker never holds storage
+    # credentials: it asks for presigned upload URLs for the files it produces.
     class RemoteTranscoderAdapter < BaseAdapter
       ADAPTER_NAME = "remote_transcoder"
       PROTOCOL_VERSION = "v1"
       CALLBACK_TOKEN_TTL = 4.hours.to_i
       PRESIGN_PUT_TTL = 1.hour.to_i
+      # Outputs land on the uploads origin, so a worker must not be able to place markup there.
+      OUTPUT_CONTENT_TYPES = {
+        ".m3u8" => "application/vnd.apple.mpegurl",
+        ".mpd" => "application/dash+xml",
+        ".m4s" => "video/iso.segment",
+        ".mp4" => "video/mp4",
+        ".m4a" => "audio/mp4",
+        ".vtt" => "text/vtt; charset=utf-8",
+        ".jpg" => "image/jpeg",
+        ".jpeg" => "image/jpeg",
+        ".webp" => "image/webp",
+        ".png" => "image/png",
+      }.freeze
 
       def self.storage_mode
         :discourse_store
@@ -40,7 +51,6 @@ module VideoPlatform
           { key: "video_codecs", type: "array", default: ["h264"] },
           { key: "fallback_mp4_enabled", type: "boolean", default: true },
           { key: "storyboard_enabled", type: "boolean", default: true },
-          { key: "allow_private_network", type: "boolean", default: false },
         ]
       end
 
@@ -52,6 +62,9 @@ module VideoPlatform
         worker_url = normalized_worker_url
         if worker_url.blank?
           raise Discourse::InvalidParameters.new("Remote transcoder worker_url is required")
+        end
+        if shared_secret.blank?
+          raise Discourse::InvalidParameters.new("Remote transcoder shared_secret is required")
         end
 
         prefix = asset.storage_prefix.presence || storage_prefix_for(asset)
@@ -92,7 +105,8 @@ module VideoPlatform
         data = JSON.parse(resp.body)
         case data["state"]
         when "ready", "complete"
-          { state: :ready, progress_percent: 100, metadata: data }
+          # Only the completion callback knows where the outputs are; without it there is nothing to play.
+          asset.manifest_path.present? ? { state: :ready } : { state: :processing }
         when "failed", "error"
           {
             state: :failed,
@@ -129,6 +143,7 @@ module VideoPlatform
       def test_connection
         worker_url = normalized_worker_url
         return { ok: false, message: "worker_url is required" } if worker_url.blank?
+        return { ok: false, message: "shared_secret is required" } if shared_secret.blank?
 
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         resp = signed_worker_request(method: :get, path: "/v1/health", timeout: 10)
@@ -171,9 +186,7 @@ module VideoPlatform
           rel_path = sanitize_relative_output_path(file_spec["path"] || file_spec[:path])
           raise Discourse::InvalidParameters.new("Invalid output path") if rel_path.blank?
 
-          content_type =
-            (file_spec["content_type"] || file_spec[:content_type]).presence ||
-              default_content_type_for(rel_path)
+          content_type = OUTPUT_CONTENT_TYPES.fetch(File.extname(rel_path).downcase)
           full_key = File.join(asset.storage_prefix, rel_path)
           cache_control = cache_control_for(rel_path)
 
@@ -237,6 +250,7 @@ module VideoPlatform
 
         parts = str.split("/")
         return nil if parts.empty? || parts.any? { |p| p.empty? || p == "." || p == ".." }
+        return nil if !OUTPUT_CONTENT_TYPES.key?(File.extname(parts.last).downcase)
         parts.join("/")
       end
 
@@ -248,10 +262,6 @@ module VideoPlatform
 
       def callback_base_url
         config_value("callback_base_url").presence&.to_s&.chomp("/") || Discourse.base_url
-      end
-
-      def allow_private_network?
-        ActiveModel::Type::Boolean.new.cast(config_value("allow_private_network", false))
       end
 
       def shared_secret
@@ -271,21 +281,24 @@ module VideoPlatform
           "X-Discourse-Video-Protocol" => PROTOCOL_VERSION,
         }
 
-        if shared_secret.present?
-          headers["X-Discourse-Video-Signature"] = VideoPlatform::HmacSigner.sign_request(
-            secret: shared_secret,
-            timestamp: timestamp,
-            payload: body.to_s,
-          )
-        end
+        url = "#{normalized_worker_url}#{path}"
+        # Method and path are signed with the body so one captured request cannot authorize another.
+        headers["X-Discourse-Video-Signature"] = VideoPlatform::HmacSigner.sign_request(
+          secret: shared_secret,
+          timestamp: timestamp,
+          payload: "#{method.to_s.upcase}\n#{URI.parse(url).path}\n#{body}",
+        )
 
+        # A self-hosted worker usually listens on a port that URL validation rejects. The
+        # connection is still IP-filtered, so an internal worker has to be listed in
+        # `allowed_internal_hosts`.
         http_request(
           method: method,
-          url: "#{normalized_worker_url}#{path}",
+          url: url,
           headers: headers,
           body: body,
           timeout: timeout,
-          allow_private: allow_private_network?,
+          validate_uri: false,
         )
       end
 
@@ -352,35 +365,9 @@ module VideoPlatform
       def build_input_download_url(asset, callback_token:)
         upload = asset.upload
         if Discourse.store.external?
-          Discourse.store.signed_url_for_path(
-            Discourse.store.get_path_for_upload(upload),
-            expires_in: 2.hours.to_i,
-          )
+          signed_upload_url(upload, expires_in: 2.hours.to_i)
         else
           "#{callback_base_url}/videos/transcoder/jobs/#{asset.token}/source?token=#{CGI.escape(callback_token)}"
-        end
-      end
-
-      def default_content_type_for(rel_path)
-        case File.extname(rel_path).downcase
-        when ".m3u8"
-          "application/vnd.apple.mpegurl"
-        when ".mpd"
-          "application/dash+xml"
-        when ".m4s"
-          "video/iso.segment"
-        when ".mp4"
-          "video/mp4"
-        when ".vtt"
-          "text/vtt; charset=utf-8"
-        when ".jpg", ".jpeg"
-          "image/jpeg"
-        when ".webp"
-          "image/webp"
-        when ".png"
-          "image/png"
-        else
-          "application/octet-stream"
         end
       end
 

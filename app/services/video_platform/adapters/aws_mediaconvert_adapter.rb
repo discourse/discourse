@@ -157,13 +157,7 @@ module VideoPlatform
         token = user_metadata["discourse_video_token"]
         job_id = detail["jobId"] || detail["job_id"]
 
-        asset =
-          (VideoAsset.find_by(token: token) if token.present?) ||
-            (
-              if job_id.present?
-                VideoAsset.find_by(external_job_id: job_id, video_provider_id: provider.id)
-              end
-            )
+        asset = find_webhook_asset(token: token, external_job_id: job_id)
         return { handled: false, reason: "asset_not_found" } if asset.nil?
 
         status = (detail["status"] || "").upcase
@@ -172,11 +166,11 @@ module VideoPlatform
           finalize_completed_asset!(asset, job_details: extract_webhook_details(detail))
           { handled: true, asset_token: asset.token, state: "ready" }
         when "PROGRESSING", "STATUS_UPDATE"
-          pct = detail.dig("jobProgress", "jobPercentComplete").to_i.clamp(0, 99)
-          asset.update!(state: :processing, progress_percent: pct)
-          asset.publish_status_update!
-          { handled: true, asset_token: asset.token, state: "processing" }
+          record_progress!(asset, progress_percent: detail.dig("jobProgress", "jobPercentComplete"))
+          { handled: true, asset_token: asset.token, state: asset.state }
         when "ERROR", "CANCELED"
+          return { handled: false, reason: "already_ready" } if asset.state_ready?
+
           asset.update!(
             state: :failed,
             error_code: detail["errorCode"].to_s.presence || "mediaconvert_error",
@@ -416,6 +410,9 @@ module VideoPlatform
       private
 
       def finalize_completed_asset!(asset, job_details:)
+        # Polling and the webhook both report completion.
+        return if asset.state_ready?
+
         manifest_rel = "hls/master.m3u8"
         dash_rel =
           (
@@ -508,8 +505,7 @@ module VideoPlatform
       end
 
       def verify_eventbridge_secret!(request)
-        secret = credential_value("webhook_secret")
-        return if secret.blank?
+        secret = require_webhook_secret!
 
         provided = request.headers["X-Discourse-Video-Webhook-Secret"].to_s
         unless ActiveSupport::SecurityUtils.secure_compare(secret, provided)
@@ -538,8 +534,7 @@ module VideoPlatform
 
       def build_input_s3_uri(upload)
         s3_store = Discourse.store
-        path = s3_store.get_path_for_upload(upload)
-        key = s3_store.s3_helper.object(path).key
+        key = s3_store.s3_helper.object(s3_store.get_upload_key(upload)).key
         "s3://#{s3_bucket_name}/#{key}"
       end
 

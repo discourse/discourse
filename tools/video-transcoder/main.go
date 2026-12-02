@@ -74,20 +74,23 @@ func (s *Server) withAuth(next func(http.ResponseWriter, *http.Request, []byte))
 			return
 		}
 
-		if s.sharedSecret != "" {
-			tsRaw := r.Header.Get("X-Discourse-Video-Timestamp")
-			sig := r.Header.Get("X-Discourse-Video-Signature")
-			if !verifyHMAC(s.sharedSecret, tsRaw, body, sig, time.Now().Unix()) {
-				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid signature"})
-				return
-			}
+		tsRaw := r.Header.Get("X-Discourse-Video-Timestamp")
+		sig := r.Header.Get("X-Discourse-Video-Signature")
+		if !verifyHMAC(s.sharedSecret, tsRaw, r.Method, r.URL.Path, body, sig, time.Now().Unix()) {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid signature"})
+			return
 		}
 
 		next(w, r, body)
 	}
 }
 
-func verifyHMAC(secret, tsRaw string, body []byte, signature string, nowUnix int64) bool {
+// The signature covers the method and path along with the body, so a captured
+// request cannot be replayed against another endpoint.
+func verifyHMAC(secret, tsRaw, method, path string, body []byte, signature string, nowUnix int64) bool {
+	if secret == "" || signature == "" {
+		return false
+	}
 	ts, err := strconv.ParseInt(tsRaw, 10, 64)
 	if err != nil || ts <= 0 {
 		return false
@@ -96,8 +99,7 @@ func verifyHMAC(secret, tsRaw string, body []byte, signature string, nowUnix int
 		return false
 	}
 	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(tsRaw))
-	mac.Write([]byte("."))
+	mac.Write([]byte(tsRaw + "." + method + "\n" + path + "\n"))
 	mac.Write(body)
 	expected := hex.EncodeToString(mac.Sum(nil))
 	return hmac.Equal([]byte(expected), []byte(signature))
@@ -262,6 +264,9 @@ func main() {
 		addr = ":8090"
 	}
 	secret := os.Getenv("TRANSCODER_SHARED_SECRET")
+	if secret == "" {
+		log.Fatal("TRANSCODER_SHARED_SECRET is required")
+	}
 	workDir := os.Getenv("TRANSCODER_WORK_DIR")
 	if workDir == "" {
 		workDir = os.TempDir()

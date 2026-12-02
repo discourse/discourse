@@ -8,6 +8,9 @@ module VideoPlatform
       ADAPTER_NAME = "bunny_stream"
       API_BASE = "https://video.bunnycdn.com"
       TUS_ENDPOINT = "https://video.bunnycdn.com/tusupload"
+      # Status codes of the video resource, which differ from the codes webhooks carry.
+      VIDEO_STATUS_FINISHED = 4
+      VIDEO_STATUS_FAILURES = [5, 6].freeze
 
       def self.storage_mode
         :provider_managed
@@ -80,10 +83,7 @@ module VideoPlatform
       def submit(asset)
         source_url =
           if Discourse.store.external?
-            Discourse.store.signed_url_for_path(
-              Discourse.store.get_path_for_upload(asset.upload),
-              expires_in: 2.hours.to_i,
-            )
+            signed_upload_url(asset.upload, expires_in: 2.hours.to_i)
           else
             UrlHelper.absolute(asset.upload.url)
           end
@@ -116,22 +116,18 @@ module VideoPlatform
         guid = payload["VideoGuid"]
         return { handled: false, reason: "missing_guid" } if guid.blank?
 
-        asset = VideoAsset.find_by(external_asset_id: guid, video_provider_id: provider.id)
+        asset = find_webhook_asset(external_asset_id: guid)
         return { handled: false, reason: "asset_not_found" } if asset.nil?
+        return { handled: false, reason: "already_ready" } if asset.state_ready?
 
-        # Bunny Stream webhook status codes: 3 = finished, 4 = resolution finished, 5 = failed
-        case payload["Status"].to_i
-        when 3, 4
-          poll_status(asset)
-        when 5
+        # The payload is unsigned, so it only prompts a fetch of the real status from the API.
+        result = poll_status(asset)
+        if result[:state] == :failed
           asset.update!(
             state: :failed,
-            error_code: "bunny_encode_failed",
-            error_message: "Bunny Stream encoding failed",
+            error_code: result[:error_code],
+            error_message: result[:error_message],
           )
-          asset.publish_status_update!
-        else
-          asset.update!(state: :processing)
           asset.publish_status_update!
         end
 
@@ -146,7 +142,7 @@ module VideoPlatform
         data = parse_bunny_response!(resp)
         status = data["status"].to_i
 
-        if status == 3 || status == 4
+        if status == VIDEO_STATUS_FINISHED
           was_ready = asset.state_ready?
           asset.update!(
             state: :ready,
@@ -171,7 +167,7 @@ module VideoPlatform
           end
           asset.publish_status_update!
           { state: :ready, progress_percent: 100 }
-        elsif status == 5
+        elsif VIDEO_STATUS_FAILURES.include?(status)
           {
             state: :failed,
             error_code: "bunny_encode_failed",
@@ -179,8 +175,7 @@ module VideoPlatform
           }
         else
           pct = data["encodeProgress"].to_i.clamp(0, 99)
-          asset.update!(state: :processing, progress_percent: pct)
-          asset.publish_status_update!
+          record_progress!(asset, progress_percent: pct)
           { state: :processing, progress_percent: pct }
         end
       end

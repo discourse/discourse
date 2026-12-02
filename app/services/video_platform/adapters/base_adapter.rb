@@ -303,14 +303,10 @@ module VideoPlatform
         return true if !Discourse.store.external?
 
         s3_store = Discourse.store
-        path = s3_store.get_path_for_upload(upload)
-        key = s3_store.s3_helper.object(path).key
-        s3_store.s3_helper.tag_file(
-          key,
-          [
-            { key: "discourse-video-role", value: "original" },
-            { key: "discourse-video-archive", value: "true" },
-          ],
+        s3_store.s3_helper.upsert_tag(
+          s3_store.get_upload_key(upload),
+          tag_key: "discourse-video-archive",
+          tag_value: "true",
         )
         true
       rescue => e
@@ -395,13 +391,54 @@ module VideoPlatform
         return nil if full_path.blank?
 
         if Discourse.store.external?
-          Discourse.store.signed_url_for_path(full_path, expires_in: expires_in)
+          Discourse.store.signed_url_for_path(
+            full_path,
+            expires_in: expires_in,
+            include_content_disposition: false,
+          )
         else
           "#{Discourse.base_url}/videos/#{asset.token}/local-media/#{relative_path}?pt=#{CGI.escape(playback_token)}"
         end
       end
 
       protected
+
+      # Signs from the stored URL, which carries the multisite prefix that a computed path lacks.
+      def signed_upload_url(upload, expires_in:)
+        Discourse.store.signed_url_for_path(
+          upload.url,
+          expires_in: expires_in,
+          include_content_disposition: false,
+        )
+      end
+
+      # Anyone can reach the webhook endpoint, so an event only counts for assets of this provider.
+      def find_webhook_asset(token: nil, **external_ids)
+        scope = VideoAsset.where(video_provider_id: provider.id)
+        asset = scope.find_by(token: token) if token.present?
+        external_ids.each do |column, value|
+          break if asset
+          asset = scope.find_by(column => value) if value.present?
+        end
+        asset
+      end
+
+      def require_webhook_secret!
+        secret = credential_value("webhook_secret")
+        if secret.blank?
+          raise Discourse::InvalidAccess.new("Webhook secret is not configured for this provider")
+        end
+        secret
+      end
+
+      # Providers redeliver and reorder events; a late progress event must not reopen a finished asset.
+      def record_progress!(asset, progress_percent: nil, **attrs)
+        return if asset.state_ready? || asset.state_deleted?
+
+        attrs[:progress_percent] = progress_percent.to_i.clamp(0, 99) if progress_percent
+        asset.update!(state: :processing, **attrs)
+        asset.publish_status_update!
+      end
 
       def config_value(key, default = nil)
         val = provider.config[key.to_s]
@@ -426,10 +463,7 @@ module VideoPlatform
       def signed_poster_url(asset, expires_in:)
         return nil if asset.poster_upload.blank?
         if Discourse.store.external?
-          Discourse.store.signed_url_for_path(
-            Discourse.store.get_path_for_upload(asset.poster_upload),
-            expires_in: expires_in,
-          )
+          signed_upload_url(asset.poster_upload, expires_in: expires_in)
         else
           UrlHelper.cook_url(asset.poster_upload.url, secure: asset.secure?)
         end
@@ -463,18 +497,21 @@ module VideoPlatform
         headers: {},
         body: nil,
         timeout: DEFAULT_HTTP_TIMEOUT,
-        allow_private: false
+        validate_uri: true
       )
         uri = URI.parse(url)
-        if %w[http https].exclude?(uri.scheme)
-          raise Discourse::InvalidParameters.new("Invalid HTTP scheme for video provider URL")
+        if %w[http https].exclude?(uri.scheme) || uri.host.blank?
+          raise Discourse::InvalidParameters.new("Invalid video provider URL")
+        end
+        if validate_uri && !FinalDestination.new(url).validate_uri
+          raise Discourse::InvalidParameters.new("Disallowed video provider URL")
         end
 
-        http_class = allow_private ? Net::HTTP : FinalDestination::HTTP
-        http = http_class.new(uri.host, uri.port)
+        http = FinalDestination::HTTP.new(uri.host, uri.port)
         http.use_ssl = uri.scheme == "https"
         http.open_timeout = [timeout, 15].min
         http.read_timeout = timeout
+        # The HTTP stubbing library swaps in a client without this attribute.
         http.total_timeout = timeout if http.respond_to?(:total_timeout=)
 
         req_class =

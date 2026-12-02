@@ -37,6 +37,57 @@ func TestComputeCappedLadderNeverUpscales(t *testing.T) {
 	}
 }
 
+func signedRequest(t *testing.T, secret, method, url, path string, body []byte) *http.Request {
+	t.Helper()
+	ts := strconv.FormatInt(time.Now().Unix(), 10)
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(ts + "." + method + "\n" + path + "\n"))
+	mac.Write(body)
+
+	req, err := http.NewRequest(method, url+path, bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Discourse-Video-Timestamp", ts)
+	req.Header.Set("X-Discourse-Video-Signature", hex.EncodeToString(mac.Sum(nil)))
+	return req
+}
+
+func TestRejectsUnsignedRequestsWithoutSecret(t *testing.T) {
+	srv := NewServer("", t.TempDir(), 1)
+	ts := httptest.NewServer(srv.Routes())
+	defer ts.Close()
+
+	resp, err := http.DefaultClient.Do(signedRequest(t, "", http.MethodGet, ts.URL, "/v1/health", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 when no secret is configured, got %d", resp.StatusCode)
+	}
+}
+
+func TestSignatureIsBoundToMethodAndPath(t *testing.T) {
+	srv := NewServer("super_secret", t.TempDir(), 1)
+	ts := httptest.NewServer(srv.Routes())
+	defer ts.Close()
+
+	health := signedRequest(t, "super_secret", http.MethodGet, ts.URL, "/v1/health", nil)
+	replay, _ := http.NewRequest(http.MethodDelete, ts.URL+"/v1/jobs/some_job", nil)
+	replay.Header = health.Header.Clone()
+
+	resp, err := http.DefaultClient.Do(replay)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected a replayed signature to be rejected, got %d", resp.StatusCode)
+	}
+}
+
 func TestVerifyHMACAndHealthEndpoint(t *testing.T) {
 	srv := NewServer("super_secret", t.TempDir(), 2)
 	ts := httptest.NewServer(srv.Routes())
@@ -52,14 +103,7 @@ func TestVerifyHMACAndHealthEndpoint(t *testing.T) {
 	}
 
 	// Properly signed request accepted
-	nowStr := strconv.FormatInt(time.Now().Unix(), 10)
-	mac := hmac.New(sha256.New, []byte("super_secret"))
-	mac.Write([]byte(nowStr + "."))
-	sig := hex.EncodeToString(mac.Sum(nil))
-
-	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/v1/health", nil)
-	req.Header.Set("X-Discourse-Video-Timestamp", nowStr)
-	req.Header.Set("X-Discourse-Video-Signature", sig)
+	req := signedRequest(t, "super_secret", http.MethodGet, ts.URL, "/v1/health", nil)
 	resp2, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -141,7 +185,7 @@ func TestEndToEndFFmpegCMAFHLSTranscode(t *testing.T) {
 	}))
 	defer discourseServer.Close()
 
-	srv := NewServer("", t.TempDir(), 1)
+	srv := NewServer("e2e_secret", t.TempDir(), 1)
 	workerServer := httptest.NewServer(srv.Routes())
 	defer workerServer.Close()
 
@@ -172,7 +216,9 @@ func TestEndToEndFFmpegCMAFHLSTranscode(t *testing.T) {
 		},
 	})
 
-	resp, err := http.Post(workerServer.URL+"/v1/jobs", "application/json", bytes.NewReader(jobPayload))
+	resp, err := http.DefaultClient.Do(
+		signedRequest(t, "e2e_secret", http.MethodPost, workerServer.URL, "/v1/jobs", jobPayload),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

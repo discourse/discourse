@@ -21,7 +21,9 @@ Reference companion service implementing Discourse's open `remote_transcoder` HT
 All requests from Discourse carry:
 - `X-Discourse-Video-Protocol: v1`
 - `X-Discourse-Video-Timestamp: <unix-seconds>`
-- `X-Discourse-Video-Signature: hex(HMAC-SHA256(shared_secret, "<timestamp>.<body>"))`
+- `X-Discourse-Video-Signature: hex(HMAC-SHA256(shared_secret, "<timestamp>.<METHOD>\n<path>\n<body>"))`
+
+`TRANSCODER_SHARED_SECRET` is required; the service refuses to start without it and rejects unsigned requests.
 
 | Method | Path | Purpose |
 |---|---|---|
