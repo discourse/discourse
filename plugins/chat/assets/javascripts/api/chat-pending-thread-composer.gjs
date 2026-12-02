@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import curryComponent from "ember-curry-component";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 
 let loaded;
@@ -13,19 +14,12 @@ export default class LazyChatPendingThreadComposer extends Component {
     <DAsyncContent @asyncData={{this.module}}>
       <:loading></:loading>
       <:content as |module|>
-        <module.default
-          @autofocus={{@autofocus}}
-          @channel={{@channel}}
-          @disabled={{@disabled}}
-          @draft={{@draft}}
-          @onDraftChanged={{@onDraftChanged}}
-          @onResetDraft={{@onResetDraft}}
-          @onSendMessage={{@onSendMessage}}
-          @onUploadActivity={{@onUploadActivity}}
-          @pane={{@pane}}
-          @placeholder={{@placeholder}}
-          @uploadDropZone={{@uploadDropZone}}
-        />
+        {{#let
+          (curryComponent module.default this.args)
+          as |ChatPendingThreadComposer|
+        }}
+          <ChatPendingThreadComposer />
+        {{/let}}
       </:content>
     </DAsyncContent>
   </template>
