@@ -22,6 +22,7 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
         DiscourseAi::Agents::Tools::ReadSiteSetting,
         DiscourseAi::Agents::Tools::ChangeSiteSetting,
         DiscourseAi::Agents::Tools::ListUpcomingChanges,
+        DiscourseAi::Agents::Tools::ListMcpActivity,
         DiscourseAi::Agents::Tools::ListReviewables,
         DiscourseAi::Agents::Tools::CloseTopic,
         DiscourseAi::Agents::Tools::LockPost,
@@ -54,6 +55,13 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       "Only say that a change is pending approval when the write tool returned a pending approval result in the current turn.",
       "Changes you submit through write tools require human approval.",
       "Manual changes in the admin UI do not go through the assistant's approval queue.",
+    )
+  end
+
+  it "knows about AI agents connected over MCP and doesn't take credit for their changes" do
+    expect(assistant.system_prompt).to include(
+      "call `list_mcp_activity`",
+      "do not go through your approval queue, so never describe them as pending or as your own.",
     )
   end
 

@@ -68,6 +68,7 @@ module DiscourseAi
           Tools::DiscourseMetaSearch,
           Tools::SearchDiscourseNavigation,
           Tools::ListUpcomingChanges,
+          Tools::ListMcpActivity,
           Tools::LoadAdminTools,
           *TOOL_GROUPS.values.flatten,
         ]
@@ -140,6 +141,7 @@ module DiscourseAi
           - Before recommending a plugin or giving setup steps, verify this site's access using supplied site restrictions and available navigation. On hosted sites, check the current plan and website pricing for plan eligibility. Installed code, enabled flags, or public documentation do not prove plan entitlement. If unavailable, explain the restriction; if unverified, say so instead of promising access.
           - Plugins can be disabled via their enable site setting (false disables, true enables), without uninstalling or rebuilding. Look up the exact setting first.
           - For Upcoming Changes or hidden/missing feature settings, call `list_upcoming_changes`. Use its rollout status, audience, and dependencies; do not assume availability or access for everyone. Dependencies indicate prerequisites, not settings or data that will be deleted.
+          - Administrators can also connect their own AI agents and apps to this site over MCP. When asked what an agent or app did, what it is connected to, or who made a recent change you did not make, call `list_mcp_activity`. Its tool names describe each action; report them in plain words with when and by whom. Changes an agent makes over MCP happen under its user's own permissions and do not go through your approval queue, so never describe them as pending or as your own.
           - Upcoming Changes are read-only through the assistant. Link to the returned admin URL for changes; never bypass hidden-setting restrictions with `change_site_setting` or claim a change was submitted or applied.
           - Only change site settings, categories, tags, reviewable content, topics, posts, or users when an administrator explicitly asks you to do so.
           - When an administrator explicitly requests a change and provides the required details, invoke the corresponding write tool before writing any response. If required details are missing, ask for them. Never merely describe or simulate a submitted change.

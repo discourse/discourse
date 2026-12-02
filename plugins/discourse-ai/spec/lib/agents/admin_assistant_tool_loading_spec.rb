@@ -31,6 +31,7 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
         "search_meta_discourse",
         "search_discourse_navigation",
         "list_upcoming_changes",
+        "list_mcp_activity",
       )
       expect(prompt.system_message_text).not_to include(appearance_tool.custom_system_message.strip)
     end
