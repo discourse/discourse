@@ -7,6 +7,30 @@ import emoji from "discourse/static/prosemirror/extensions/emoji";
 import table from "discourse/static/prosemirror/extensions/table";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
+// a wrapper whose first child can't be split in two
+const captioned = {
+  nodeSpec: {
+    captioned: {
+      content: "caption block+",
+      group: "block",
+      toDOM: () => ["figure", 0],
+    },
+    caption: {
+      content: "inline*",
+      toDOM: () => ["figcaption", 0],
+    },
+  },
+  serializeNode: {
+    captioned(state, node) {
+      state.renderContent(node);
+    },
+    caption(state, node) {
+      state.renderInline(node);
+      state.closeBlock(node);
+    },
+  },
+};
+
 module(
   "Integration | Component | prosemirror-editor - block input rules",
   function (hooks) {
@@ -99,7 +123,7 @@ module(
       await render(
         <template>
           <ProsemirrorEditor
-            @extensions={{array table}}
+            @extensions={{array table captioned}}
             @onSetup={{handleSetup}}
           />
         </template>
@@ -219,5 +243,26 @@ module(
         );
       });
     }
+
+    test("markup after a line break stays text where the block can't split", async function (assert) {
+      const { schema } = this;
+      this.setDoc(
+        schema.node("doc", null, [
+          schema.nodes.captioned.create(null, [
+            schema.nodes.caption.create(null, [
+              schema.text("intro"),
+              schema.nodes.hard_break.create(),
+            ]),
+            schema.nodes.paragraph.create(),
+          ]),
+        ]),
+        () => 8
+      );
+
+      this.type("- ");
+
+      assert.dom(".ProseMirror ul").doesNotExist("no list");
+      assert.dom(".ProseMirror figcaption").includesText("-");
+    });
   }
 );

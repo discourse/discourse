@@ -1,6 +1,6 @@
 import { InputRule, inputRules } from "prosemirror-inputrules";
 import { TextSelection } from "prosemirror-state";
-import { canJoin, findWrapping } from "prosemirror-transform";
+import { canJoin, canSplit, findWrapping } from "prosemirror-transform";
 import { markInputRule } from "discourse/static/prosemirror/lib/plugin-utils";
 
 export function buildInputRules(extensions, params, includeDefault = true) {
@@ -160,7 +160,12 @@ function blockRule(markup, apply) {
 
       const tr = state.tr.delete(afterBreak ? start + 1 : start, end);
       if (afterBreak) {
-        tr.delete(start, start + 1).split(start);
+        tr.delete(start, start + 1);
+        // some blocks can't be split in two, like the only title of a wrapper
+        if (!canSplit(tr.doc, start)) {
+          return null;
+        }
+        tr.split(start);
       }
 
       const $block = tr.doc.resolve(afterBreak ? start + 2 : start);
