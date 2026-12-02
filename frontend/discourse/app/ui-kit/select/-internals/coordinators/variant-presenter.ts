@@ -443,6 +443,11 @@ export default class VariantPresenter
     return super.ariaLabelledBy ?? (this.caption ? this.captionId : undefined);
   }
 
+  /** Whether the drawn caption is what names the control, rather than `@ariaLabelledBy`. */
+  get captionIsName(): boolean {
+    return this.ariaLabelledBy === this.captionId;
+  }
+
   get selectionLabel(): string | undefined {
     if (this.#getArgs().multiple && this.maxVisibleChips !== undefined) {
       const value = this.#engine.value;

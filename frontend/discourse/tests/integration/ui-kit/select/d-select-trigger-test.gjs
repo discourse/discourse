@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { getDebugFunction, setDebugFunction } from "@ember/debug";
 import { array, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
@@ -66,6 +67,24 @@ class FrameHost extends Component {
       </:option>
     </DSelect>
   </template>
+}
+
+/**
+ * The text a screen reader reads from an element's contents, which for a static combobox is its
+ * value: hidden subtrees are skipped.
+ */
+function readableTextOf(element) {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      node.parentElement.closest("[aria-hidden='true']")
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
+  });
+  const parts = [];
+  while (walker.nextNode()) {
+    parts.push(walker.currentNode.textContent);
+  }
+  return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -2996,9 +3015,43 @@ for (const drawn of [false, true]) {
         );
 
         assert.strictEqual(this.nameOf(find(".d-select")), "Fruit");
-        assert.dom(".d-select .d-select__value").hasText("Apple");
+        assert.strictEqual(
+          readableTextOf(find(".d-select")),
+          "Apple",
+          "the value is read without the caption"
+        );
         assert.dom(".d-select").doesNotHaveAttribute("aria-label");
       });
+
+      if (drawn) {
+        test("a caption that doesn't name the trigger is still read", async function (assert) {
+          // Debug builds refuse the combination; production builds still draw the caption.
+          const originalAssert = getDebugFunction("assert");
+          setDebugFunction("assert", () => {});
+          try {
+            await render(
+              <template>
+                <span id="basket-caption">Basket</span>
+                <DSelect
+                  @ariaLabelledBy="basket-caption"
+                  @options={{ITEMS}}
+                  @texts={{hash caption="Fruit"}}
+                  @value={{1}}
+                  @variant="static"
+                />
+              </template>
+            );
+
+            assert.strictEqual(this.nameOf(find(".d-select")), "Basket");
+            assert.strictEqual(
+              readableTextOf(find(".d-select")),
+              "Fruit Apple"
+            );
+          } finally {
+            setDebugFunction("assert", originalAssert);
+          }
+        });
+      }
 
       test("a disabled static trigger is named by the caption, then the value", async function (assert) {
         await render(

@@ -280,6 +280,8 @@ whatever is held: `Sort  Latest`, `Attributes  [Placeholder] [Required]`, or wit
 - With nothing held, a trigger without an input shows the caption alone, in place of the
   placeholder. A desktop typeahead draws it before the chips and the input, keeps the input's
   placeholder, and focuses the input when the caption is clicked.
+- A static trigger's contents are read as its value, so the caption is hidden from that reading
+  and is heard once, as the name.
 - It can't be combined with `@ariaLabelledBy`, which would give the control a second name, or with
   `@iconOnly`, which leaves no room for it. Development builds assert on both.
 

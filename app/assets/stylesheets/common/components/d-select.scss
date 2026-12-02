@@ -148,6 +148,7 @@
 
 .d-select__caption {
   flex-shrink: 0;
+  margin-inline-end: var(--d-select-trigger-gap);
   white-space: nowrap;
 
   // Alone before the caret, it grows so the caret stays pinned right.

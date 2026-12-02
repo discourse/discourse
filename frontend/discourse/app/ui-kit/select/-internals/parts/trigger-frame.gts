@@ -11,6 +11,8 @@ interface TriggerFrameSignature {
     /** The caption drawn before the variant's middle, which names the control. */
     caption?: string;
     captionId: string;
+    /** Whether the caption names the control, so it is left out of the trigger's value. */
+    captionIsName?: boolean;
     /** The already-resolved caret icon (open/closed is decided by the parent). */
     caret: string;
     /** Whether to render the caret (the parent defaults this to `true`). */
@@ -75,7 +77,14 @@ const TriggerFrame: TemplateOnlyComponent<TriggerFrameSignature> = <template>
     {{dIcon @icon class="d-select__leading-icon"}}
   {{/if}}
   {{#if @caption}}
-    <span class="d-select__caption" id={{@captionId}}>{{@caption}}</span>
+    {{! A static trigger's contents are read as its value, after its name. The caption that
+      names it is hidden from that reading and still names it, since a name is read from
+      the elements it refers to even when they are hidden. }}
+    <span
+      aria-hidden={{if @captionIsName "true"}}
+      class="d-select__caption"
+      id={{@captionId}}
+    >{{@caption}}</span>
   {{/if}}
   {{yield}}
   {{#if @showClear}}

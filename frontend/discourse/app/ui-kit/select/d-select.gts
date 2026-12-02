@@ -856,6 +856,7 @@ export default class DSelect extends Component<DSelectSignature> {
         <TriggerFrame
           @caption={{this.presenter.caption}}
           @captionId={{this.presenter.captionId}}
+          @captionIsName={{this.presenter.captionIsName}}
           @caret={{this.presenter.caretIcon}}
           @clearLabel={{this.presenter.clearLabel}}
           @icon={{this.presenter.icon}}
