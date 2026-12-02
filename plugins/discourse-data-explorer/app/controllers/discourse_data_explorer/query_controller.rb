@@ -245,8 +245,12 @@ module DiscourseDataExplorer
     end
 
     def destroy
-      QueryDestroyer.destroy(query: Query.find(params[:id]))
-      render json: { success: true, errors: [] }
+      DestroyQuery.call(service_params) do
+        on_success { render json: { success: true, errors: [] } }
+        on_failed_policy(:can_destroy_query) { raise Discourse::InvalidAccess }
+        on_model_not_found(:query) { raise Discourse::NotFound }
+        on_failure { render(json: failed_json, status: :unprocessable_entity) }
+      end
     end
 
     def schema
