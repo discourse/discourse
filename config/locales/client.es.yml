@@ -971,6 +971,8 @@ es:
         approve_post: "¿Aprobar esta publicación?"
         approve_topic: "¿Aprobar este tema?"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicación denunciada"
           flagged_by: "Denunciada por"
@@ -1936,9 +1938,6 @@ es:
         show_key_description: "Introducir manualmente"
         short_description: |
           Protege tu cuenta con códigos de seguridad de un solo uso o claves de seguridad físicas.
-        extended_description: |
-          La autenticación de dos factores añade una capa extra de seguridad a tu cuenta al pedirte un código de un solo uso además de tu contraseña. Los códigos se pueden generar en dispositivos <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> e <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>.
-        oauth_enabled_warning: "Ten en cuenta que los inicios de sesión con redes sociales y páginas de terceros se desactivarán para tu cuenta una vez que actives la autenticación de dos factores."
         use: "Usar la aplicación de autenticación"
         enforced_with_oauth_notice: "Debes activar la autenticación de dos factores. Solo se te pedirá que la utilices cuando inicies sesión con una contraseña, no con métodos de autenticación externa o de inicio de sesión con red social."
         enforced_notice: "Es obligatorio que actives la autenticación de dos factores antes de acceder al sitio web."
@@ -1991,7 +1990,6 @@ es:
         never_used: "Nunca usada"
         not_allowed_error: "El proceso de registro de la clave de acceso ha caducado, se ha cancelado o no está permitido."
         already_added_error: "Ya has registrado esta clave de acceso. No tienes que registrarla de nuevo."
-        confirm_button: "o utiliza una contraseña"
       change_about:
         title: "Cambiar «Acerca de mí»"
         error: "Ha ocurrido un error al cambiar este valor."
@@ -2365,6 +2363,7 @@ es:
         cannot_send_password_reset_email: "No se ha podido enviar el correo electrónico de restablecimiento de contraseña."
         instructions: "Confirma tu identidad para completar esta acción."
         fine_print: "Te pedimos que confirmes tu identidad porque se trata de una acción potencialmente sensible. Una vez autentificado, solo se te pedirá que vuelvas a autentificarte tras unas horas de inactividad."
+        confirm_code: "Confirmar"
       password:
         title: "Contraseña"
         too_short:
@@ -2759,7 +2758,6 @@ es:
       not_allowed_from_ip_address: "No puedes iniciar sesión desde esa dirección IP."
       admin_not_allowed_from_ip_address: "No puedes iniciar sesión como administrador desde esta dirección IP."
       resend_activation_email: "Haz clic aquí para enviar el correo electrónico de activación de nuevo."
-      omniauth_disallow_totp: "Tu cuenta tiene la autenticación de dos factores activada. Inicia sesión con tu contraseña."
       works_with: "Funciona con"
       activate_account: "Activar cuenta"
       resend_title: "Volver a enviar el correo electrónico de activación"
@@ -4785,6 +4783,8 @@ es:
         left:
           one: "%{count} restante"
           other: "%{count} restantes"
+    flagging_profile:
+      action: "Denunciar"
     flagging_topic:
       title: "¡Gracias por ayudar a mantener una comunidad civilizada!"
       action: "Denunciar tema"

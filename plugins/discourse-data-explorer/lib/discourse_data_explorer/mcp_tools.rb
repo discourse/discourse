@@ -95,12 +95,15 @@ module DiscourseDataExplorer
         Support.validate_groups!(arguments["group_ids"])
         query = nil
         Query.transaction do
-          query =
-            QueryCreator.create(
-              query_params: arguments.slice("name", "sql", "description").symbolize_keys,
-              group_ids: arguments["group_ids"],
-              user: request_context.user,
+          result =
+            ::DiscourseDataExplorer::CreateQuery.call(
+              guardian: request_context.guardian,
+              params: arguments.slice("name", "sql", "description", "group_ids"),
             )
+          if result.failure?
+            raise DiscourseMcp::ToolError, I18n.t("discourse_data_explorer.mcp.invalid_fields")
+          end
+          query = result.query
           Support.log_change(request_context, "created", query, arguments:)
         end
         DiscourseMcp::ToolHelpers.text_and_structured(Support.saved_query_json(query))
@@ -156,28 +159,27 @@ module DiscourseDataExplorer
     class GetQuery
       REQUIRED_SCOPES = [READ_SCOPE].freeze
       PARAMETER_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          identifier: DiscourseMcp::OutputSchema::STRING,
-          type: DiscourseMcp::OutputSchema::STRING,
-          default: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-          nullable: DiscourseMcp::OutputSchema::BOOLEAN,
+        DiscourseMcp::SchemaDefinition.object(
+          identifier: DiscourseMcp::SchemaDefinition.string,
+          type: DiscourseMcp::SchemaDefinition.string,
+          default: DiscourseMcp::SchemaDefinition.string(nullable: true),
+          nullable: DiscourseMcp::SchemaDefinition::BOOLEAN,
+        )
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          id: DiscourseMcp::SchemaDefinition.integer(minimum: 1),
         )
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          id: DiscourseMcp::OutputSchema::INTEGER,
-          name: DiscourseMcp::OutputSchema::STRING,
-          description: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-          username: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-          group_ids: {
-            type: "array",
-            items: DiscourseMcp::OutputSchema::INTEGER,
-          },
-          last_run_at: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-          sql: DiscourseMcp::OutputSchema::STRING,
-          param_info: {
-            type: "array",
-            items: PARAMETER_SCHEMA,
-          },
+        DiscourseMcp::SchemaDefinition.object(
+          id: DiscourseMcp::SchemaDefinition.integer,
+          name: DiscourseMcp::SchemaDefinition.string,
+          description: DiscourseMcp::SchemaDefinition.string(nullable: true),
+          username: DiscourseMcp::SchemaDefinition.string(nullable: true),
+          group_ids:
+            DiscourseMcp::SchemaDefinition.array(items: DiscourseMcp::SchemaDefinition.integer),
+          last_run_at: DiscourseMcp::SchemaDefinition.string(nullable: true),
+          sql: DiscourseMcp::SchemaDefinition.string,
+          param_info: DiscourseMcp::SchemaDefinition.array(items: PARAMETER_SCHEMA),
         )
 
       def self.call(arguments:, request_context:)
@@ -200,23 +202,41 @@ module DiscourseDataExplorer
 
     class RunQuery
       REQUIRED_SCOPES = [READ_SCOPE].freeze
-      OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          optional: %w[explain relations],
-          columns: DiscourseMcp::OutputSchema::STRING_ARRAY,
-          rows: {
-            type: "array",
-            items: {
-              type: "array",
-              items: DiscourseMcp::OutputSchema::ANY,
-            },
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          required: ["id"],
+          id: DiscourseMcp::SchemaDefinition.integer,
+          params: DiscourseMcp::SchemaDefinition::OBJECT,
+          limit: {
+            anyOf: [
+              DiscourseMcp::SchemaDefinition.integer(
+                minimum: 1,
+                maximum: DiscourseDataExplorer::QUERY_RESULT_MAX_LIMIT,
+              ),
+              { const: "ALL" },
+            ],
           },
-          result_count: DiscourseMcp::OutputSchema::INTEGER,
+          explain: {
+            type: "boolean",
+            default: false,
+          },
+        )
+      OUTPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          optional: %w[explain relations],
+          columns:
+            DiscourseMcp::SchemaDefinition.array(items: DiscourseMcp::SchemaDefinition.string),
+          rows:
+            DiscourseMcp::SchemaDefinition.array(
+              items:
+                DiscourseMcp::SchemaDefinition.array(items: DiscourseMcp::SchemaDefinition::ANY),
+            ),
+          result_count: DiscourseMcp::SchemaDefinition.integer,
           duration_ms: {
             type: "number",
           },
-          explain: DiscourseMcp::OutputSchema::STRING,
-          relations: DiscourseMcp::OutputSchema::OBJECT,
+          explain: DiscourseMcp::SchemaDefinition.string,
+          relations: DiscourseMcp::SchemaDefinition::OBJECT,
         )
 
       def self.call(arguments:, request_context:)

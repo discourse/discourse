@@ -123,53 +123,63 @@ RSpec.describe Migrations::Converters::MarkdownRenderer do
     end
 
     # `[code]` and `[pre]` are code blocks by definition to markbridge, whatever
-    # they hold, so the normalizer lifts them out of a link label — a single line
-    # and a language attribute make no difference. The link is left with an empty
-    # (deferrable) label and the fence lands as a sibling block in the raw. Only
+    # they hold, so the normalizer splits a link label around them — a single
+    # line and a language attribute make no difference. Code shows no link
+    # formatting, so a label that held only the code leaves no link at all. Only
     # code that is inline to begin with (`[tt]`, or a Code node with no `block`
     # flag) can stay in a label; the unit test further down covers that.
     context "when a code block appears inside a link label" do
-      shared_examples "hoisting block code out of a link label" do |bbcode:, expected_fence:|
-        it "records an empty link label and preserves the code fence" do
+      shared_examples "splitting block code out of a link label" do |bbcode:, expected_fence:|
+        it "keeps the code fence and records no link" do
           raw = link_renderer.to_markdown(bbcode)
 
-          expect(buffer.links).to contain_exactly(
-            hash_including(url: "https://example.com", text: nil),
-          )
-          expect(raw).to include(buffer.links.first[:placeholder])
-          expect(raw).to include(expected_fence)
+          expect(raw).to eq(expected_fence)
+          expect(buffer.links).to be_empty
         end
       end
 
       context "with a single line and a language" do
-        include_examples "hoisting block code out of a link label",
+        include_examples "splitting block code out of a link label",
                          bbcode: "[url=https://example.com][code=ruby]x = 1[/code][/url]",
                          expected_fence: "```ruby\nx = 1\n```"
       end
 
       context "with a single line and no language" do
-        include_examples "hoisting block code out of a link label",
+        include_examples "splitting block code out of a link label",
                          bbcode: "[url=https://example.com][code]x = 1[/code][/url]",
                          expected_fence: "```\nx = 1\n```"
       end
 
       context "with multiple lines" do
-        include_examples "hoisting block code out of a link label",
+        include_examples "splitting block code out of a link label",
                          bbcode: "[url=https://example.com][code=ruby]a\nb[/code][/url]",
                          expected_fence: "```ruby\na\nb\n```"
       end
+
+      it "defers the label text on each side of the code as a link of its own" do
+        raw =
+          link_renderer.to_markdown("[url=https://example.com]see [code]x = 1[/code] more[/url]")
+
+        expect(buffer.links).to contain_exactly(
+          hash_including(url: "https://example.com", text: "see"),
+          hash_including(url: "https://example.com", text: "more"),
+        )
+        expect(raw).to eq(
+          "#{buffer.links.first[:placeholder]}\n\n```\nx = 1\n```\n\n#{buffer.links.last[:placeholder]}",
+        )
+      end
     end
 
-    it "defers a link whose quote label the normalizer hoisted out" do
-      # Markbridge's normalizer pulls the quote out of the link before we
-      # render, so the link arrives with an empty (hence deferrable) label
-      # and the quote defers separately, as a sibling in the raw.
+    it "defers a link that the normalizer moved into the quote's text" do
+      # Markbridge's normalizer splits the link around the quote and gives the
+      # quote's text the link formatting, so the quote and the link inside it
+      # are deferred separately.
       raw =
         described_class.new(format: :bbcode, embeds: buffer, defer: %i[quote link]).to_markdown(
           '[url=https://example.com][quote="A, post:1, topic:2"]q[/quote][/url]',
         )
 
-      expect(buffer.links).to contain_exactly(hash_including(url: "https://example.com", text: nil))
+      expect(buffer.links).to contain_exactly(hash_including(url: "https://example.com", text: "q"))
       expect(buffer.quotes.size).to eq(1)
       expect(raw).to include(buffer.links.first[:placeholder])
       expect(raw).to include(buffer.quotes.first[:placeholder])

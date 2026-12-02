@@ -51,15 +51,18 @@ module DiscourseChatIntegration
           formatted_body:
             I18n.t(
               "chat_integration.provider.matrix.formatted_message",
-              user: display_name,
+              user: CGI.escapeHTML(display_name),
               post_url: post.full_url,
-              title: post.topic.title,
+              title: CGI.escapeHTML(post.topic.title),
               excerpt:
-                post.excerpt(
-                  SiteSetting.chat_integration_matrix_excerpt_length,
-                  text_entities: true,
-                  strip_links: true,
-                  remap_emoji: true,
+                CGI.escapeHTML(
+                  post.excerpt(
+                    SiteSetting.chat_integration_matrix_excerpt_length,
+                    text_entities: true,
+                    strip_links: true,
+                    remap_emoji: true,
+                    plain_hashtags: true,
+                  ),
                 ),
             ),
         }

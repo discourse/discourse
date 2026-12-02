@@ -82,7 +82,7 @@ module Migrations
       end
 
       # Markbridge's default rules cover CommonMark legality only: they unwrap a
-      # link nested in a link and hoist block or multi-line-code content out of
+      # link nested in a link and split block or multi-line-code content out of
       # an inline container. A linked image is legal CommonMark and Discourse
       # cooks it fine (the anchor simply wraps the image), so an image stays
       # inside its link — the defaults leave it alone and we add nothing for it.

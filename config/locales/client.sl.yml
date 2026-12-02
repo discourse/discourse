@@ -625,6 +625,8 @@ sl:
       context_question:
         delimiter: "ali"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Prijavljen prispevek"
           flagged_by: "Prijavljen od"
@@ -1330,7 +1332,6 @@ sl:
         show_key_description: "Vnesite ročno"
         short_description: |
           Zaščitite svoj račun z varnostnimi kodami za enkratno uporabo ali fizičnimi varnostnimi ključi.
-        oauth_enabled_warning: "Preverjanje v dveh korakih bo onemogočilo prijavo z družabnimi omrežji."
         use: "Uporabite aplikacijo Authenticator"
         enforced_notice: "Obvezno morate vklopiti preverjanje v dveh korakih za dostop to tega spletnega mesta."
         disable: "Onemogoči"
@@ -1638,6 +1639,7 @@ sl:
         incorrect_password: "Vneseno geslo ni pravilno."
         logged_in_as: "Prijavljeni ste kot: "
         instructions: "Za dokončanje tega dejanja potrdite svojo identiteto."
+        confirm_code: "Potrdi"
       password:
         title: "Geslo"
         common: "To geslo je preveč običajno."
@@ -1932,7 +1934,6 @@ sl:
       not_allowed_from_ip_address: "Ne morete se prijaviti s tega IP naslova."
       admin_not_allowed_from_ip_address: "Ne morete se prijaviti kot administrator iz tega IP naslova."
       resend_activation_email: "Kliknite tukaj za ponovno pošiljanje aktivacijskega e-sporočila."
-      omniauth_disallow_totp: "Vaš račun ima vklopljeno preverjanje v dveh korakih. Prijavite se z vašim geslom."
       activate_account: "Aktiviraj račun"
       resend_title: "Ponovno pošlji aktivacijsko e-sporočilo"
       change_email: "Spremeni e-naslov"
@@ -3223,6 +3224,8 @@ sl:
           two: "%{count} preostala"
           few: "%{count} preostali"
           other: "%{count} preostalih"
+    flagging_profile:
+      action: "Prijavi"
     flagging_topic:
       action: "Prijavi temo"
       notify_action: "Opozorilo"

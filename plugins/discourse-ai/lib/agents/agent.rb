@@ -326,6 +326,7 @@ module DiscourseAi
             AskAiQueryRewriter => -40,
             AskAiSynthesis => -41,
             AskAiReporter => -42,
+            ChatSummarizer => -43,
           }.freeze
         end
       end
@@ -353,6 +354,11 @@ module DiscourseAi
 
       def stop_chain_on_pending_approval?
         false
+      end
+
+      # The most changes one request can queue for approval, or nil for no limit.
+      def max_pending_approvals_per_request
+        nil
       end
 
       def temperature

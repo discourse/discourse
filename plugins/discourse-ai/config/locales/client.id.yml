@@ -229,6 +229,13 @@ id:
           deleted_stage: "Dihapus"
           save: "Simpan"
       ai_agent:
+        external:
+          replies: "balasan:"
+          read: "Dibaca:"
+          reply: "Balas:"
+          access: "Mengakses"
+          title_model: "Model"
+          status: "Status"
         name: "Nama"
         edit: "Ubah"
         export: "Ekspor"
@@ -424,9 +431,8 @@ id:
             total_count: "Jumlah"
       summarization:
         chat:
-          title: "Meringkas pesan"
-          description: "Pilih opsi di bawah untuk meringkas percakapan yang dikirim selama jangka waktu yang diinginkan."
-          summarize: "Meringkas"
+          title: "Meringkas dengan AI"
+          panel_title: "Ringkasan"
           since:
             other: "%{count} jam terakhir"
         topic:

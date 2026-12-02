@@ -95,6 +95,81 @@ RSpec.describe PublishedPagesController do
         end
       end
 
+      context "when the first post is hidden" do
+        let(:hidden_body) { "the flagged post body must not be served" }
+
+        fab!(:hidden_topic) { Fabricate(:topic, user: user) }
+        fab!(:hidden_first_post) do
+          Fabricate(
+            :post,
+            topic: hidden_topic,
+            user: user,
+            post_number: 1,
+            raw: "the flagged post body must not be served",
+            cooked: "<p>the flagged post body must not be served</p>",
+          )
+        end
+        fab!(:hidden_published_page) { Fabricate(:published_page, topic: hidden_topic) }
+
+        it "serves the first post body while it is not hidden" do
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).to include(hidden_body)
+        end
+
+        it "does not serve the hidden first post body to anonymous visitors" do
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+          expect(hidden_topic.reload.visible).to eq(false)
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).not_to include(hidden_body)
+          expect(response.body).to include(I18n.t("flagging.user_must_edit"))
+        end
+
+        it "does not serve the hidden first post body for a public page" do
+          hidden_published_page.update!(public: true)
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).not_to include(hidden_body)
+        end
+
+        it "still serves the hidden first post body to staff" do
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+          sign_in(admin)
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).to include(hidden_body)
+        end
+
+        it "still serves the hidden first post body to its author" do
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+          sign_in(user)
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).to include(hidden_body)
+        end
+
+        it "does not serve the hidden first post body to another logged in user" do
+          hidden_first_post.hide!(PostActionType.types[:off_topic])
+          sign_in(user2)
+
+          get hidden_published_page.path
+
+          expect(response.status).to eq(200)
+          expect(response.body).not_to include(hidden_body)
+        end
+      end
+
       context "when the article is valid" do
         before do
           SiteSetting.tagging_enabled = true

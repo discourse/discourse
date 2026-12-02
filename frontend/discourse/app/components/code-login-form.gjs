@@ -20,6 +20,7 @@ import { ajax, updateCsrfToken } from "discourse/lib/ajax";
 import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
 import cookie, { removeCookie } from "discourse/lib/cookie";
 import discourseDebounce from "discourse/lib/debounce";
+import { isRailsTesting } from "discourse/lib/environment";
 import escape from "discourse/lib/escape";
 import discourseLater from "discourse/lib/later";
 import PasswordValidationHelper from "discourse/lib/password-validation-helper";
@@ -662,7 +663,7 @@ export default class CodeLoginForm extends Component {
     this.#usernameDebounce = discourseDebounce(
       this,
       this.checkUsernameAvailability,
-      350
+      isRailsTesting() ? 10 : 350
     );
   }
 
@@ -1168,7 +1169,7 @@ export default class CodeLoginForm extends Component {
         {{else}}
           {{#if this.isSignup}}
             <p class="code-login-form__instructions">
-              {{i18n "code_login.signup_instructions"}}
+              {{i18n "code_login.signup_email_instructions"}}
             </p>
           {{/if}}
 
@@ -1188,7 +1189,11 @@ export default class CodeLoginForm extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control autocomplete="username" autofocus="autofocus" />
+              <field.Control
+                autocomplete="username"
+                autofocus="autofocus"
+                class={{if field.value "value-entered"}}
+              />
             </form.Field>
 
             {{! Lets a signup flow add its own fields to this form — an agreement

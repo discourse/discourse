@@ -77,13 +77,16 @@ module DiscourseAi
       private
 
       def build_instructions(concept)
-        parts = ["Does this forum discussion substantially cover the concept \"#{concept.name}\"?"]
-        description = concept.description.to_s.strip.first(300)
-        parts << "Definition: #{description}." if description.present?
+        parts = [
+          "Is the topic tag/concept \"#{concept.name}\" a good fit for this forum discussion?",
+        ]
+        description = concept.description.to_s.strip.first(300).chomp(".")
+        parts << "Concept scope: #{description}." if description.present?
 
         aliases = Array(concept.aliases).compact_blank.first(5)
         parts << "Also known as: #{aliases.join(", ")}." if aliases.present?
 
+        parts << "Answer yes if the discussion is about this area or a part of it, not just a passing mention."
         parts.join(" ")
       end
     end

@@ -8,6 +8,7 @@ sv:
   site_settings:
     chat_separate_sidebar_mode: "Visa separata sidofältslägen för forum och chatt."
     chat_enabled: "Aktivera chatt."
+    chat_pinned_messages: "Aktivera möjligheten att fästa meddelanden i chattkanaler."
     enable_public_channels: "Aktivera offentliga kanaler baserat på kategorier."
     chat_dm_retention_days: "Chattmeddelanden i personliga chattkanaler kommer att behållas i så här många dagar. Sätt till '0' för att behålla meddelanden för alltid."
     chat_auto_silence_duration: "Antal minuter som användare kommer att tystas när de överskrider antalsgränsen för skapande av chattmeddelanden. Ställ in på '0' för att inaktivera automatisk tystning."
@@ -20,12 +21,15 @@ sv:
     chat_allow_uploads: "Tillåt uppladdningar i offentliga chattkanaler och direktmeddelandekanaler."
     chat_archive_destination_topic_status: "Den status som målämnet ska ha när ett kanalarkiv är slutfört. Detta gäller endast när målämnet är ett nytt ämne, inte ett befintligt."
     direct_message_enabled_groups: "Tillåt användare inom dessa grupper att skapa personliga chattar från användare till användare. Obs: personal kan alltid skapa personliga chattar och användare kommer att kunna svara på personliga chattar som initieras av användare som har tillstånd att skapa dem."
+    chat_message_flag_allowed_groups: "Användare i de här grupperna får flagga chattmeddelanden. Administratörer och moderatorer kan alltid flagga chattmeddelanden."
+    chat_pinning_messages_allowed_groups: "Användare i de här grupperna får fästa meddelanden i kanaler som de har tillgång till. Administratörer och moderatorer kan alltid fästa chattmeddelanden. Alla medlemmar i en gruppchatt eller ett direktmeddelande kan fästa meddelanden där."
     max_mentions_per_chat_message: "Maximalt antal @namnomnämnanden en användare kan göra i ett chattmeddelande."
     chat_max_direct_message_users: "Användare kan inte lägga till fler än detta antal andra användare när de skapar ett nytt direktmeddelande. Ställ in till 0 för att endast tillåta meddelanden till sig själv. Personalen är undantagen från denna inställning."
     chat_allow_archiving_channels: "Tillåt att personalen arkiverar meddelanden till ett ämne när en kanal stängs."
     chat_editing_grace_period: "Under (n) sekunder efter att ha skickat en chatt kommer redigering inte att visa den (redigerade) taggen vid chattmeddelandet."
     chat_editing_grace_period_max_diff_low_trust: "Maximalt antal teckenändringar som tillåts i nådefristen för chattredigering. Om fler ändras visas den (redigerade) taggen vid chattmeddelandet (förtroendenivå 0 och 1)."
     chat_editing_grace_period_max_diff_high_trust: "Maximalt antal teckenändringar som tillåts i nådefristen för chattredigering. Om fler ändras visas den (redigerade) taggen vid chattmeddelandet (minst förtroendenivå 2)."
+    chat_preferred_index: "Förvald flik när /chat öppnas."
     errors:
       chat_default_channel: "Standardchattkanalen måste vara en offentlig kanal."
       direct_message_enabled_groups_invalid: "Du måste ange minst en grupp för den här inställningen. Om du inte vill att någon förutom personal ska skicka direktmeddelanden, välj personalgrupp."
@@ -72,6 +76,7 @@ sv:
         closed: "Kanalen är stängd, inga meddelanden kan redigeras eller raderas"
         read_only: "Kanalen är lässkyddad, inga meddelanden kan redigeras eller raderas"
       user_cannot_send_message: "Du kan inte skicka meddelanden just nu."
+      user_not_in_channel: "Du måste vara medlem i den här kanalen."
       rate_limit_exceeded: "Överskred gränsen för chattmeddelanden som kan skickas inom 30 sekunder"
       auto_silence_from_flags: "Chattmeddelande flaggat med tillräckligt hög poäng för att tysta användaren."
       channel_cannot_be_archived: "Kanalen kan inte arkiveras just nu, den måste vara antingen stängd eller öppen för arkivering."
@@ -99,11 +104,24 @@ sv:
       original_message_not_found: "Det första meddelandet i meddelandekedjan som du svarar på kan inte hittas eller har raderats."
       thread_invalid_for_channel: "Tråden är inte en del av angiven kanal."
       thread_does_not_match_parent: "Tråden matchar inte överordnat meddelande."
+      invalid_direct_message: "Du har inte behörighet att skapa det här direktmeddelandet."
+      pin_limit_reached: "Kanalen har nått gränsen för hur många meddelanden som får fästas (%{limit})."
+      message_already_pinned: "Meddelandet är redan fäst."
+      message_not_pinned: "Meddelandet är inte fäst."
     reviewables:
       message_already_handled: "Tack, men vi har redan granskat det här meddelandet och beslutat att det inte behöver flaggas igen."
       actions:
+        message_actions:
+          bundle_title: "Vad vill du göra med meddelandet?"
         no_action_message:
           title: "Ingen åtgärd"
+          description: "Lämna meddelandet som det är."
+        delete_message:
+          title: "Ta bort meddelandet"
+          description: "Ta bort meddelandet permanent."
+        restore_message:
+          title: "Återställ meddelandet"
+          description: "Återställ meddelandet så att användarna kan se det."
         agree:
           title: "Godkänn..."
         agree_and_keep_message:
@@ -125,12 +143,17 @@ sv:
           title: "Radera meddelande"
           description: "Ta bort meddelandet så att användarna inte kan se det."
         delete_and_agree:
+          title: "Ignorera flaggan och ta bort meddelandet"
           description: "Ignorera flaggan genom att ta bort den från kön och radera meddelandet."
         disagree_and_restore:
           title: "Håll inte med och återställ meddelande"
           description: "Återställ meddelandet så att alla användare kan se det."
+        disagree:
+          title: "Behåll meddelandet"
+          description: "Avvisa flaggan och lämna meddelandet oförändrat."
         ignore:
           title: "Ignorera flagga"
+          description: "Ta bort flaggan från kön utan att vidta någon åtgärd."
       direct_messages:
         transcript_title: "Avskrift av tidigare meddelanden i %{channel_name}"
         transcript_body: "För att ge dig mer sammanhang inkluderade vi en avskrift av de tidigare meddelandena i det här samtalet (upp till tio):\n\n%{transcript}"
@@ -176,6 +199,9 @@ sv:
       errors:
         slug_contains_non_ascii_chars: "innehåller icke-ascii-tecken"
         is_already_in_use: "används redan"
+    bookmarkable:
+      notification_title_channel: "meddelande i %{channel_name}"
+      notification_title_direct_message: "meddelande med %{channel_name}"
     personal_chat: "personlig chatt"
     onebox:
       inline_to_message: "Meddelande #%{message_id} av %{username} – #%{chat_channel}"
@@ -231,6 +257,47 @@ sv:
         one: "Du har ett nytt chattmeddelande"
         other: "Du har nya chattmeddelanden"
       from: "%{site_name}"
+      subject:
+        private_email:
+          one: "[%{site_name}] Nytt meddelande"
+          other: "[%{site_name}] Nya meddelanden"
+        private_email_improved:
+          one: "Nytt meddelande"
+          other: "Nya meddelanden"
+        watched_thread:
+          one: "[%{site_name}] Nytt trådmeddelande i %{channel}"
+          other: "[%{site_name}] Nya trådmeddelanden i %{channel}"
+        watched_thread_improved:
+          one: "Nytt trådmeddelande i %{channel}"
+          other: "Nya trådmeddelanden i %{channel}"
+        watched_threads:
+          one: "[%{site_name}] Nya trådmeddelanden i %{channel} och %{count} annan kanal"
+          other: "[%{site_name}] Nya trådmeddelanden i %{channel} och %{count} andra kanaler"
+        watched_threads_improved:
+          one: "Nya trådmeddelanden i %{channel} och %{count} annan kanal"
+          other: "Nya trådmeddelanden i %{channel} och %{count} andra kanaler"
+        chat_dm_1:
+          one: "[%{site_name}] Nytt meddelande från %{name}"
+          other: "[%{site_name}] Nya meddelanden från %{name}"
+        chat_dm_1_improved:
+          one: "Nytt meddelande från %{name}"
+          other: "Nya meddelanden från %{name}"
+        chat_dm_2: "[%{site_name}] Nya meddelanden från %{name_1} och %{name_2}"
+        chat_dm_2_improved: "Nya meddelanden från %{name_1} och %{name_2}"
+        chat_dm_3_or_more: "[%{site_name}] Nya meddelanden från %{name} och %{count} andra privata konversationer"
+        chat_dm_3_or_more_improved: "Nya meddelanden från %{name} och %{count} andra privata konversationer"
+        chat_channel_1:
+          one: "[%{site_name}] Nytt meddelande i %{channel}"
+          other: "[%{site_name}] Nya meddelanden i %{channel}"
+        chat_channel_1_improved:
+          one: "Nytt meddelande i %{channel}"
+          other: "Nya meddelanden i %{channel}"
+        chat_channel_2: "[%{site_name}] Nya meddelanden i %{channel_1} och %{channel_2}"
+        chat_channel_2_improved: "Nya meddelanden i %{channel_1} och %{channel_2}"
+        chat_channel_3_or_more: "[%{site_name}] Nya meddelanden i %{channel} och %{count} andra kanaler"
+        chat_channel_3_or_more_improved: "Nya meddelanden i %{channel} och %{count} andra kanaler"
+        chat_channel_and_dm: "[%{site_name}] Nya meddelanden i %{channel} och från %{name}"
+        chat_channel_and_dm_improved: "Nya meddelanden i %{channel} och från %{name}"
       unsubscribe: "Den här chattsammanfattningen skickas från %{site_link} när du är borta. Ändra din %{email_preferences_link} eller %{unsubscribe_link} för att avsluta prenumerationen."
       unsubscribe_no_link: "Den här chattsammanfattningen skickas från %{site_link} när du är borta. Ändra din %{email_preferences_link}."
       view_messages:
@@ -239,10 +306,17 @@ sv:
       view_more:
         one: "Visa %{count} mer meddelande"
         other: "Visa %{count} fler meddelanden"
+      your_chat_settings: "inställningar för chattmejl"
   unsubscribe:
     chat_summary:
+      select_title: "Skicka e-postsammanfattningar om chatten:"
       never: Aldrig
       when_away: Endast när du är borta
   category:
     cannot_delete:
       has_chat_channels: "Du kan inte ta bort den här kategorin eftersom den har chattkanaler."
+  mcp:
+    oauth:
+      scopes:
+        chat_read: "Läsa chattmeddelanden i kanaler du kan se"
+        chat_write: "Skicka chattmeddelanden"

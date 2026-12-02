@@ -11,7 +11,10 @@ import Draft from "discourse/models/draft";
 import { i18n } from "discourse-i18n";
 import liveLog from "discourse/plugins/live/discourse/lib/live/logger";
 import { confirmMeshPrivacy } from "../../components/modal/live-mesh-privacy-warning.gjs";
-import { reportMicAcquisitionFailure } from "../../components/modal/live-mic-permission.gjs";
+import {
+  reportJoinedWithoutMic,
+  reportMicAcquisitionFailure,
+} from "../../components/modal/live-mic-permission.gjs";
 import AudioMonitor from "../../lib/live/audio-monitor.js";
 import { RING_SECONDS } from "../../lib/live/call-constants.js";
 import {
@@ -58,6 +61,7 @@ import RemoteStreamRegistry from "../../lib/live/remote-stream-registry.js";
 import { activeRingingEntries } from "../../lib/live/ringing.js";
 import RoomMessageQueue from "../../lib/live/room-message-queue.js";
 import RosterHandler from "../../lib/live/roster-handler.js";
+import { iceUfrag } from "../../lib/live/sdp-utils.js";
 import SignalingManager from "../../lib/live/signaling.js";
 import {
   playConnectedSound,
@@ -69,6 +73,7 @@ import {
   schedulePlaybackResume,
   startWaitingSound,
   stopCallSounds,
+  unlockAudio,
 } from "../../lib/live/sound-effects.js";
 import {
   participantCanSpeak,
@@ -90,6 +95,105 @@ function offerSenderIds(signalPayloads) {
       )
       .map((payload) => Number(payload.sender_id))
   );
+}
+
+// Multiple offers from the same sender queued while mic acquisition blocked join
+// mean the earlier offer(s) are dead (e.g. initial offer + ICE restart); only
+// the final offer and candidates belonging to its ufrag should be replayed.
+function coalesceQueuedSignals(signalPayloads) {
+  if (!signalPayloads.length) {
+    return signalPayloads;
+  }
+
+  const entriesBySender = new Map();
+
+  signalPayloads.forEach((payload, payloadIndex) => {
+    const senderId = Number(payload.sender_id);
+    if (!Number.isFinite(senderId) || senderId <= 0) {
+      return;
+    }
+
+    const events = Array.isArray(payload.events)
+      ? payload.events
+      : payload.data
+        ? [payload.data]
+        : [];
+    let list = entriesBySender.get(senderId);
+    if (!list) {
+      list = [];
+      entriesBySender.set(senderId, list);
+    }
+
+    events.forEach((event, eventIndex) => {
+      list.push({ payloadIndex, eventIndex, event });
+    });
+  });
+
+  const droppedByPayload = new Map();
+
+  for (const entries of entriesBySender.values()) {
+    const offerIndices = [];
+    for (let i = 0; i < entries.length; i++) {
+      if (entries[i].event?.type === "offer") {
+        offerIndices.push(i);
+      }
+    }
+
+    if (offerIndices.length <= 1) {
+      continue;
+    }
+
+    const lastOfferIdx = offerIndices.at(-1);
+    const lastUfrag = iceUfrag(entries[lastOfferIdx].event.sdp);
+
+    for (let i = 0; i < lastOfferIdx; i++) {
+      const { payloadIndex, eventIndex, event } = entries[i];
+      const keep =
+        event?.type !== "offer" &&
+        (event?.type !== "candidate" ||
+          Boolean(
+            lastUfrag && event.candidate?.usernameFragment === lastUfrag
+          ));
+
+      if (!keep) {
+        let dropped = droppedByPayload.get(payloadIndex);
+        if (!dropped) {
+          dropped = new Set();
+          droppedByPayload.set(payloadIndex, dropped);
+        }
+        dropped.add(eventIndex);
+      }
+    }
+  }
+
+  if (droppedByPayload.size === 0) {
+    return signalPayloads;
+  }
+
+  const result = [];
+  signalPayloads.forEach((payload, payloadIndex) => {
+    const dropped = droppedByPayload.get(payloadIndex);
+    if (!dropped) {
+      result.push(payload);
+      return;
+    }
+
+    const events = Array.isArray(payload.events)
+      ? payload.events
+      : payload.data
+        ? [payload.data]
+        : [];
+    const remaining = events.filter((_, idx) => !dropped.has(idx));
+    if (remaining.length === 0) {
+      return;
+    }
+
+    const copy = { ...payload, events: remaining };
+    delete copy.data;
+    result.push(copy);
+  });
+
+  return result;
 }
 
 export default class LiveWebrtcService extends Service {
@@ -145,8 +249,10 @@ export default class LiveWebrtcService extends Service {
   #iceConfig = null;
   #acquiringDeferredMicrophone = false;
   #roomHandlerCallbacks = new Map();
-  #deferredTeardownTimers = new Set();
+  #deferredTeardownTimers = new Map();
   #pendingPlaybackElements = new WeakSet();
+  #boundAudioTrackIds = new WeakMap();
+  #boundVideoTrackIds = new WeakMap();
   #cameraRestorePromise = null;
   #queuedCameraRestoreRoomId = null;
 
@@ -225,8 +331,8 @@ export default class LiveWebrtcService extends Service {
       flushQueuedSignals: (roomId, uid) =>
         this.#signaling.flushQueued(roomId, uid),
       canPublishMedia: (roomId) => this.#canPublishMediaIn(roomId),
-      onTrack: (roomId, uid, track, streams) =>
-        this.#registerRemoteTrack(roomId, uid, track, streams),
+      onTrack: (roomId, uid, track, streams, receiver) =>
+        this.#registerRemoteTrack(roomId, uid, track, streams, receiver),
       clearSignalQueue: (roomId, uid) =>
         this.#signaling.clearForPeer(roomId, uid),
       onPeerDestroyed: (roomId, uid) => {
@@ -282,8 +388,8 @@ export default class LiveWebrtcService extends Service {
         this.remoteStreamsRevision++;
         this.#localRecording.sync();
       },
-      onMicTrack: (roomId, userId, stream) => {
-        this.#audioMonitor.ensure(roomId, userId, stream, false);
+      onMicTrack: (roomId, userId, stream, receiver) => {
+        this.#audioMonitor.ensure(roomId, userId, stream, false, { receiver });
         this.#transcription.attachRemote(roomId, userId, stream);
       },
     });
@@ -424,12 +530,18 @@ export default class LiveWebrtcService extends Service {
         camera: this.effectiveCameraQuality(roomId),
         screen: this.effectiveScreenQuality(roomId),
       }),
-      onTrack: (roomId, userId, track, streams) => {
+      onTrack: (roomId, userId, track, streams, receiver) => {
         const room = this.liveRooms.roomById(roomId);
         if (userId < 0 && (!room || !participantCanSpeak(room, userId))) {
           return;
         }
-        this.#remoteStreamRegistry.register(roomId, userId, track, streams);
+        this.#remoteStreamRegistry.register(
+          roomId,
+          userId,
+          track,
+          streams,
+          receiver
+        );
       },
       removeRemoteStream: (roomId, userId) =>
         this.#removeRemoteStream(roomId, userId),
@@ -542,7 +654,7 @@ export default class LiveWebrtcService extends Service {
     });
     this.#roomHandlerCallbacks.clear();
     this.#heartbeat.stopAll();
-    this.#deferredTeardownTimers.forEach((timer) => clearTimeout(timer));
+    this.#deferredTeardownTimers.forEach((_, timer) => clearTimeout(timer));
     this.#deferredTeardownTimers.clear();
     this.#connectingRoomIds.clear();
     this.#connectingParticipantSnapshots.clear();
@@ -651,6 +763,29 @@ export default class LiveWebrtcService extends Service {
     return this.#remoteStreamRegistry.allScreenAudioStreams();
   }
 
+  get activeRemoteScreenAudioStreams() {
+    manuallyTrack(this.remoteStreamsRevision);
+    const rooms = this.liveRooms?.rooms;
+    return this.#remoteStreamRegistry
+      .allScreenAudioStreams()
+      .filter((stream) => {
+        const participant = this.#remoteStreamRegistry.participantFor(stream);
+        if (!participant || !this.#isMeshRoom(participant.roomId)) {
+          return true;
+        }
+        const room = rooms?.find?.((entry) => entry.id === participant.roomId);
+        const participants =
+          room?.active_participants ??
+          this.liveRooms?.roomById(participant.roomId)?.active_participants ??
+          [];
+        return (
+          participants.find(
+            (entry) => Number(entry?.id) === Number(participant.userId)
+          )?.is_screen_sharing === true
+        );
+      });
+  }
+
   get hasActiveRoom() {
     return !!this.activeRoomId;
   }
@@ -721,13 +856,22 @@ export default class LiveWebrtcService extends Service {
     return this.#fileTransfers.transfers;
   }
 
-  // A room type change can leave the user allowed to speak without a captured
-  // microphone (see RosterHandler#handleRoomTypeChange).
+  // Joining without a microphone, a failed stage promotion capture, or a room
+  // type change can leave the user allowed to speak without a captured
+  // microphone.
   get #microphoneDeferred() {
     return (
       !!this.activeRoomId &&
       !this.localStream &&
       this.#canPublishMediaIn(this.activeRoomId)
+    );
+  }
+
+  // A rejected publish leaves a captured microphone the SFU never received.
+  get #microphoneUnpublished() {
+    return (
+      !!this.localStream &&
+      this.#livekit.sessionFor(this.activeRoomId)?.microphonePublished === false
     );
   }
 
@@ -930,6 +1074,8 @@ export default class LiveWebrtcService extends Service {
       return;
     }
 
+    unlockAudio();
+
     // Confirmed before any join state is touched, so cancelling leaves
     // nothing to unwind.
     const meshPrivacyConfirmed = await confirmMeshPrivacy(room, {
@@ -944,6 +1090,13 @@ export default class LiveWebrtcService extends Service {
     // Whatever call loop was sounding (ringtone on an answered call, waiting
     // tone when hopping rooms) is over once a join starts.
     stopCallSounds();
+
+    // Left pending, a recent leave's teardown would wipe this join's session
+    for (const [timer, teardown] of this.#deferredTeardownTimers) {
+      clearTimeout(timer);
+      teardown();
+    }
+    this.#deferredTeardownTimers.clear();
 
     // Bump the join revision so any in-flight join for a different room
     // will detect it has been superseded and abort.
@@ -1033,15 +1186,11 @@ export default class LiveWebrtcService extends Service {
     const isStageListener =
       joinedRoom?.room_type === "stage" && !this.#canSpeakInRoom(joinedRoom);
 
+    let joinedWithoutMic = false;
     if (!isStageListener && !this.localStream) {
-      const acquired = await this.#acquireMicrophoneWithFeedback();
+      const acquired = await this.#localAudio.acquireMicrophone();
       if (!acquired) {
-        ajax(`/live/rooms/${room.id}/leave`, {
-          type: "DELETE",
-          data: { participant_session_id: this.#roomSessions.get(room.id) },
-        });
-        this.#handleJoinFailure(room.id);
-        return;
+        joinedWithoutMic = true;
       }
     }
 
@@ -1054,13 +1203,13 @@ export default class LiveWebrtcService extends Service {
     }
 
     this.#roomTypes.set(room.id, joinedRoom?.room_type || "open");
-    if (isStageListener) {
+    if (isStageListener || !this.localStream) {
       this.#setMicEnabled(false);
-    } else if (this.localStream) {
+    } else {
       this.#setMicEnabled(!this.pttEnabled);
     }
 
-    // Only mark the room as active after the microphone is ready.
+    // Only mark the room as active after microphone acquisition settles.
     // This prevents incoming MessageBus signals from creating peer
     // connections before localStream is available (race condition that
     // caused audio to fail on first join).
@@ -1079,6 +1228,9 @@ export default class LiveWebrtcService extends Service {
     }
 
     this.#addLocalParticipant(room.id);
+    if (!isStageListener && !this.localStream) {
+      this.#broadcastMuteState();
+    }
 
     if (this.localStream) {
       this.#audioMonitor.ensure(
@@ -1092,32 +1244,56 @@ export default class LiveWebrtcService extends Service {
     this.#heartbeat.start(room.id);
     this.#idleTracker.start();
 
-    const latestParticipants =
-      this.#connectingParticipantSnapshots.get(room.id) ??
-      response?.room?.active_participants;
-    this.#connectingParticipantSnapshots.delete(room.id);
+    let latestParticipants = null;
 
-    const queuedSignals = this.#connectingSignalQueue.get(room.id) || [];
-    this.#connectingSignalQueue.delete(room.id);
-
-    if (latestParticipants) {
-      await this.#roster.handleParticipants(
-        room.id,
-        { participants: latestParticipants },
-        { offeringPeerIds: offerSenderIds(queuedSignals) }
-      );
-    }
-
-    if (this.#isMeshRoom(room.id)) {
-      for (const payload of queuedSignals) {
-        await this.#meshSignals.handle(room.id, payload);
+    // Serialize initial snapshot/signal replay with #roomMessageQueue so live
+    // MessageBus events cannot interleave while join finishes activating.
+    await this.#roomMessageQueue.enqueue(room.id, async () => {
+      if (
+        !this.#activeRoomIds.has(room.id) ||
+        this.#joinRevision !== revision
+      ) {
+        return;
       }
+
+      latestParticipants =
+        this.#connectingParticipantSnapshots.get(room.id) ??
+        response?.room?.active_participants;
+      this.#connectingParticipantSnapshots.delete(room.id);
+
+      const rawQueuedSignals = this.#connectingSignalQueue.get(room.id) || [];
+      this.#connectingSignalQueue.delete(room.id);
+      const queuedSignals = coalesceQueuedSignals(rawQueuedSignals);
+
+      if (latestParticipants) {
+        await this.#roster.handleParticipants(
+          room.id,
+          { participants: latestParticipants },
+          { offeringPeerIds: offerSenderIds(queuedSignals) }
+        );
+      }
+
+      if (this.#isMeshRoom(room.id)) {
+        for (const payload of queuedSignals) {
+          await this.#meshSignals.handle(room.id, payload);
+        }
+      }
+
+      this.#connectingRoomIds.delete(room.id);
+      this.#bumpConnectionRevision();
+    });
+
+    if (!this.#activeRoomIds.has(room.id) || this.#joinRevision !== revision) {
+      return;
     }
 
-    this.#connectingRoomIds.delete(room.id);
-    this.#bumpConnectionRevision();
+    if (joinedWithoutMic && this.#activeRoomIds.has(room.id)) {
+      reportJoinedWithoutMic(this.#localAudio.lastAcquisitionError, {
+        toasts: this.toasts,
+      });
+    }
 
-    if (this.pttEnabled && this.localStream) {
+    if (this.pttEnabled && !isStageListener) {
       this.#pttManager.startListening();
     }
 
@@ -1211,7 +1387,7 @@ export default class LiveWebrtcService extends Service {
         this.#deferredTeardownTimers.delete(timer);
         teardown();
       }, 500);
-      this.#deferredTeardownTimers.add(timer);
+      this.#deferredTeardownTimers.set(timer, teardown);
     } else {
       teardown();
     }
@@ -1223,10 +1399,20 @@ export default class LiveWebrtcService extends Service {
       return;
     }
 
+    const audioTrackId = stream.getAudioTracks?.()?.[0]?.id ?? null;
+
     if (element.srcObject === stream) {
-      return;
+      if (
+        !this.#boundAudioTrackIds.has(element) ||
+        this.#boundAudioTrackIds.get(element) === audioTrackId
+      ) {
+        this.#boundAudioTrackIds.set(element, audioTrackId);
+        return;
+      }
+      element.srcObject = null;
     }
 
+    this.#boundAudioTrackIds.set(element, audioTrackId);
     element.srcObject = stream;
     element.autoplay = true;
     element.playsInline = true;
@@ -1270,6 +1456,29 @@ export default class LiveWebrtcService extends Service {
     }
   }
 
+  @action
+  detachStream(stream, element) {
+    if (!element || !stream) {
+      return;
+    }
+
+    this.#boundAudioTrackIds.delete(element);
+
+    if (element.srcObject === stream) {
+      element.srcObject = null;
+    }
+
+    const participant = this.#remoteStreamRegistry.participantFor(stream);
+    if (participant) {
+      const { roomId, userId, screenAudio } = participant;
+      this.#participantAudio.untrackElement(
+        roomId,
+        userId,
+        screenAudio ? "screen" : "live"
+      );
+    }
+  }
+
   setParticipantVolume(roomId, userId, volume) {
     this.#participantAudio.setVolume(roomId, userId, volume);
   }
@@ -1296,7 +1505,10 @@ export default class LiveWebrtcService extends Service {
       return;
     }
 
-    if (this.#microphoneDeferred) {
+    if (
+      this.#microphoneDeferred ||
+      (!this.audioEnabled && this.#microphoneUnpublished)
+    ) {
       if (!(await this.#acquireDeferredMicrophone())) {
         return;
       }
@@ -1314,6 +1526,7 @@ export default class LiveWebrtcService extends Service {
 
     if (this.audioEnabled && this.deafened) {
       this.deafened = false;
+      this.#participantAudio.applyAll();
     }
 
     this.#broadcastMuteState();
@@ -1643,9 +1856,19 @@ export default class LiveWebrtcService extends Service {
       return;
     }
 
+    const videoTrackId = stream.getVideoTracks?.()?.[0]?.id ?? null;
+
     if (element.srcObject !== stream) {
       element.srcObject = stream;
+    } else if (
+      this.#boundVideoTrackIds.has(element) &&
+      this.#boundVideoTrackIds.get(element) !== videoTrackId
+    ) {
+      element.srcObject = null;
+      element.srcObject = stream;
     }
+
+    this.#boundVideoTrackIds.set(element, videoTrackId);
 
     // Remote audio plays through the voice canvas sinks; video elements stay
     // muted so the same stream never produces doubled audio.
@@ -1946,7 +2169,13 @@ export default class LiveWebrtcService extends Service {
 
     this.#acquiringDeferredMicrophone = true;
     try {
-      return await this.#roster.acquireDeferredMicrophone(this.activeRoomId);
+      const acquired = await this.#roster.acquireDeferredMicrophone(
+        this.activeRoomId
+      );
+      if (acquired) {
+        await this.#applyVoiceQualityToPeers();
+      }
+      return acquired;
     } finally {
       this.#acquiringDeferredMicrophone = false;
     }
@@ -2073,7 +2302,7 @@ export default class LiveWebrtcService extends Service {
           deafened: this.deafened,
           participant_session_id: this.#roomSessions.get(roomId),
         },
-      });
+      }).catch(() => {});
     }
   }
 
@@ -2140,7 +2369,10 @@ export default class LiveWebrtcService extends Service {
       `[live] 📨 MessageBus message: room=${roomId}, active=${this.#activeRoomIds.has(roomId)}`
     );
 
-    if (!this.#activeRoomIds.has(roomId)) {
+    if (
+      !this.#activeRoomIds.has(roomId) ||
+      this.#connectingRoomIds.has(roomId)
+    ) {
       if (
         payload.type === "participants" &&
         this.#connectingRoomIds.has(roomId)
@@ -2298,7 +2530,7 @@ export default class LiveWebrtcService extends Service {
   // remote track the sender's server-attested role, entitlements and the
   // room's media policy allow. On LiveKit the SFU enforces publish
   // permissions instead.
-  #registerRemoteTrack(roomId, userId, track, streams) {
+  #registerRemoteTrack(roomId, userId, track, streams, receiver = null) {
     const room = this.liveRooms?.roomById(roomId);
     const mesh = this.#isMeshRoom(roomId);
     if (!remoteTrackAllowed(room, userId, track, streams, { mesh })) {
@@ -2318,7 +2550,13 @@ export default class LiveWebrtcService extends Service {
       return;
     }
 
-    this.#remoteStreamRegistry.register(roomId, userId, track, streams);
+    this.#remoteStreamRegistry.register(
+      roomId,
+      userId,
+      track,
+      streams,
+      receiver
+    );
   }
 
   // Whether the local user may attach media to peers in this room. Honest
@@ -2504,7 +2742,7 @@ export default class LiveWebrtcService extends Service {
     if (this.activeRoomId && !this.#canPublishMediaIn(this.activeRoomId)) {
       return;
     }
-    if (this.#microphoneDeferred) {
+    if (this.#microphoneDeferred || this.#microphoneUnpublished) {
       // The first press only captures; the key was likely released by the
       // time the microphone is ready.
       this.#acquireDeferredMicrophone();

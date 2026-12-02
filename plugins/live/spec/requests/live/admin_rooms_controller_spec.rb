@@ -271,6 +271,27 @@ RSpec.describe Live::AdminRoomsController do
       expect(Live::ParticipantTracker.user_ids(room.id)).to be_empty
     end
 
+    it "refreshes active participants' live statuses when renaming or making a room private" do
+      SiteSetting.enable_user_status = true
+      SiteSetting.live_auto_status_enabled = true
+      room.room_memberships.create!(user: user)
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::UserStatusManager.set_live_status(user, room)
+      sign_in(admin)
+
+      put "/admin/plugins/live/rooms/#{room.id}.json", params: { room: { name: "New Name" } }
+
+      expect(response.status).to eq(200)
+      expect(user.reload.user_status.description).to eq("In New Name")
+
+      put "/admin/plugins/live/rooms/#{room.id}.json", params: { room: { public: false } }
+
+      expect(response.status).to eq(200)
+      expect(user.reload.user_status.emoji).to eq("studio_microphone")
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include("New Name")
+    end
+
     it "returns 404 for non-existent room" do
       sign_in(admin)
       put "/admin/plugins/live/rooms/99999.json", params: { room: { name: "Updated" } }

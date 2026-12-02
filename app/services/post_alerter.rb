@@ -46,7 +46,7 @@ class PostAlerter
 
       DiscourseEvent.trigger(:pre_notification_alert, user, payload)
 
-      if user.allow_live_notifications?
+      if user.interactive_bot? || user.allow_live_notifications?
         send_notification =
           DiscoursePluginRegistry.push_notification_filters.all? do |filter|
             filter.call(user, payload)

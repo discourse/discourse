@@ -78,8 +78,9 @@ const PmUserSelector = <template>
     <ComposerUserSelector
       class={{dConcatClass "users-input" (if @showWarning "can-warn")}}
       @focusTarget={{@focusTarget}}
-      @hasGroups={{@model.hasTargetGroups}}
       @recipients={{@model.targetRecipients}}
+      @setHasGroups={{fn (mut @model.hasTargetGroups)}}
+      @setRecipients={{fn (mut @model.targetRecipients)}}
       @topicId={{@topicId}}
     />
     {{#if @showWarning}}
@@ -319,7 +320,7 @@ export default class ComposerContainer extends Component {
           <ComposerMessages
             @addLinkLookup={{this.composer.addLinkLookup}}
             @composer={{this.composer.model}}
-            @messageCount={{this.composer.messageCount}}
+            @setMessageCount={{fn (mut this.composer.messageCount)}}
           />
         {{/unless}}
 

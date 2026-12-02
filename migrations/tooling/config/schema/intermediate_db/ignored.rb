@@ -29,8 +29,10 @@ Migrations::Tooling::Schema.ignored do
   # Core tables excluded from the intermediate database
 
   tables :allowed_pm_users,
+         :anonymous_mode_sessions,
          :anonymous_users,
          :ignored_users,
+         :retired_user_auth_tokens,
          :single_sign_on_records,
          :user_actions,
          :user_api_key_client_scopes,

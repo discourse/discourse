@@ -27,3 +27,6 @@ sw:
           edit: "Hariri"
           tabs:
             settings: "Mipangilio"
+        dfp_settings:
+          category: "Kikundi"
+          save: "Hifadhi"

@@ -44,17 +44,7 @@ after_initialize do
     description:
       "Returns the definition of a saved Data Explorer query. Requires an admin account.",
     implementation: DiscourseDataExplorer::McpTools::GetQuery,
-    input_schema: {
-      type: "object",
-      properties: {
-        id: {
-          type: "integer",
-          minimum: 1,
-        },
-      },
-      required: ["id"],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseDataExplorer::McpTools::GetQuery::INPUT_SCHEMA,
     output_schema: DiscourseDataExplorer::McpTools::GetQuery::OUTPUT_SCHEMA,
     required_scopes: DiscourseDataExplorer::McpTools::GetQuery::REQUIRED_SCOPES,
     annotations: {
@@ -72,29 +62,7 @@ after_initialize do
     title: "Run Data Explorer query",
     description: "Runs a saved Data Explorer query that the authenticated user can access.",
     implementation: DiscourseDataExplorer::McpTools::RunQuery,
-    input_schema: {
-      type: "object",
-      properties: {
-        id: {
-          type: "integer",
-        },
-        params: {
-          type: "object",
-        },
-        limit: {
-          anyOf: [
-            { type: "integer", minimum: 1, maximum: DiscourseDataExplorer::QUERY_RESULT_MAX_LIMIT },
-            { const: "ALL" },
-          ],
-        },
-        explain: {
-          type: "boolean",
-          default: false,
-        },
-      },
-      required: ["id"],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseDataExplorer::McpTools::RunQuery::INPUT_SCHEMA,
     output_schema: DiscourseDataExplorer::McpTools::RunQuery::OUTPUT_SCHEMA,
     required_scopes: DiscourseDataExplorer::McpTools::RunQuery::REQUIRED_SCOPES,
     annotations: {

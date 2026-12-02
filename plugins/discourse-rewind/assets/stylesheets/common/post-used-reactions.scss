@@ -77,34 +77,41 @@
   }
 
   .rewind-reactions-bar {
+    position: relative;
+    overflow: hidden;
     background: var(--rewind-white);
     height: 25px;
-    background-size: 50px 50px;
     border-radius: 3px;
-    background-image: linear-gradient(
-      -45deg,
-      var(--rewind-black) 12.5%,
-      var(--rewind-white) 12.5%,
-      var(--rewind-white) 50%,
-      var(--rewind-black) 50%,
-      var(--rewind-black) 62.5%,
-      var(--rewind-white) 62.5%
-    );
     border: 4px solid var(--rewind-black);
     box-shadow: 0 0 0 4px var(--rewind-white);
 
-    @media (prefers-reduced-motion: no-preference) {
-      animation: anim 5s linear infinite;
+    // Stripes slide on an oversized layer: moving it by one pattern period with
+    // a transform loops seamlessly without repainting the bar every frame.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -25px 0 0 -25px;
+      background-size: 50px 50px;
+      background-image: linear-gradient(
+        -45deg,
+        var(--rewind-black) 12.5%,
+        var(--rewind-white) 12.5%,
+        var(--rewind-white) 50%,
+        var(--rewind-black) 50%,
+        var(--rewind-black) 62.5%,
+        var(--rewind-white) 62.5%
+      );
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: rewind-reactions-bar-stripes 5s linear infinite;
+        animation-delay: inherit;
+      }
     }
   }
 
-  @keyframes anim {
-    0% {
-      background-position: 0 0;
-    }
-
-    100% {
-      background-position: 25px 25px;
+  @keyframes rewind-reactions-bar-stripes {
+    to {
+      transform: translate(25px, 25px);
     }
   }
 

@@ -185,6 +185,12 @@ bg:
           deleted_stage: "Изтрита"
           save: "Запази"
       ai_agent:
+        external:
+          replies: "Отговори:"
+          read: "Прочети:"
+          reply: "Отговорете:"
+          access: "Достъп"
+          status: "Статус"
         name: "Име"
         edit: "Редактирай"
         export: "Експорт "
@@ -351,7 +357,7 @@ bg:
             total_count: "Общо"
       summarization:
         chat:
-          summarize: "Обобщаване"
+          panel_title: "Сумарно"
       ai_search:
         related_replies:
           one: "%{count} отговор"

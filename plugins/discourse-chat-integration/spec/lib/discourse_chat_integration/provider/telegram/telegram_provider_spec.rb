@@ -79,6 +79,12 @@ RSpec.describe DiscourseChatIntegration::Provider::TelegramProvider do
 
       expect(described_class.message_text(post)).to include("AT&amp;T says 1 &lt; 2")
     end
+
+    it "escapes HTML in the display name" do
+      post.user.update!(name: "Tom <Ops> & co")
+
+      expect(described_class.message_text(post)).to include("Tom &lt;Ops&gt; &amp; co")
+    end
   end
 
   describe ".parse_base_url" do

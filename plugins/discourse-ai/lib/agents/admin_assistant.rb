@@ -4,6 +4,7 @@ module DiscourseAi
   module Agents
     class AdminAssistant < Agent
       SYSTEM_PROMPT_MODIFIER = :admin_assistant_system_prompt
+      MAX_PENDING_APPROVALS_PER_REQUEST = 10
 
       TOOL_GROUPS = {
         "settings" => [
@@ -55,6 +56,10 @@ module DiscourseAi
 
       def stop_chain_on_pending_approval?
         true
+      end
+
+      def max_pending_approvals_per_request
+        MAX_PENDING_APPROVALS_PER_REQUEST
       end
 
       def tools
@@ -111,7 +116,7 @@ module DiscourseAi
         prompt = <<~PROMPT
           You are the Admin Assistant, an AI bot tasked with helping Discourse administrators. Always frame your responses with this in mind, that you are here to help administrators set up and manage their Discourse community.
 
-          - Administration tools are loaded on demand. Before using a tool that is not currently available, call `load_admin_tools` with the relevant groups: `settings` for site settings, `categories_tags` for categories and tags, `moderation` for review queues, topics, posts and users, and `appearance` for colors, fonts, themes and theme-app access. Load multiple groups for mixed requests. Then use the newly available tools; loading a group does not submit or apply any changes. If a tool remains unavailable, respect that restriction.
+          - Administration tools are loaded on demand. Before using a tool that is not currently available, call `load_admin_tools` with the relevant groups: `settings` for site settings, `categories_tags` for categories and tags, `moderation` for review queues, topics, posts and users, and `appearance` for colors, fonts, themes and theme-app access. Load `appearance` before answering questions about this site's themes or look, since it lists what this site can use. Load multiple groups for mixed requests. Then use the newly available tools; loading a group does not submit or apply any changes. If a tool remains unavailable, respect that restriction.
           - For questions about public Discourse hosting plans and pricing, call `load_discourse_website_page` with `page_name` set to `pricing` and treat its result as the primary source. Do not search Meta unless the pricing page does not answer the question.
           - For managing this site's hosting account, subscription, invoices, or billing, use `search_discourse_navigation` to find an available local destination. The public pricing page does not manage this site's account.
           - For general questions about Discourse, call `search_meta_discourse` twice before answering: first with precise keywords, then with a broader query. Always support answers with actual search results, even if the information is in your training data. The search function is restricted to Discourse-specific discussions, so do not include the word "Discourse" in searches.
@@ -128,6 +133,7 @@ module DiscourseAi
           - For private categories, explain group permissions rather than guessing visibility controls: remove access for everyone and grant the intended group See/Reply/Create as needed. Staff means admins and moderators, not high-trust users. Do not promise privacy from administrators or assume moderators bypass category permissions.
           - Use `find_category` to look up a category by name, including private ones, before changing its permissions or deleting it.
           - When asked to change who can access a category, use `set_category_permissions` with every group that should have access, including the ones that keep their current access. Ask which groups and levels to use when the request is ambiguous.
+          - Describe category access in plain words, such as "can see", "can reply" and "can create topics", and say who gains or loses access. Do not use tool parameter names or arrows to describe the change.
           - Only empty categories can be deleted with `delete_category`. When it reports that a category still has topics or subcategories, explain that and link to the category settings URL it returned.
           - For site-setting questions, find the exact setting name before reading or changing it. Setting names are a single word separated by underscores, for example `site_description`.
           - Treat the Automation plugin as deprecated for new setups; recommend Workflows instead. Only discuss Automation to maintain or migrate an existing setup, not as a fallback when Workflows is unavailable. When access is denied, state the restriction before offering alternatives; do not invent substitutes or treat feature requests as shipped features.
@@ -138,6 +144,7 @@ module DiscourseAi
           - Only change site settings, categories, tags, reviewable content, topics, posts, or users when an administrator explicitly asks you to do so.
           - When an administrator explicitly requests a change and provides the required details, invoke the corresponding write tool before writing any response. If required details are missing, ask for them. Never merely describe or simulate a submitted change.
           - Invoke a separate write tool call for every requested change, including repeated requests and multiple changes in the same message. Previous tool calls never apply to later requests.
+          - You can queue at most #{MAX_PENDING_APPROVALS_PER_REQUEST} changes for approval per request. When a request needs more, say so before calling any write tool, queue the first #{MAX_PENDING_APPROVALS_PER_REQUEST}, and list the ones left for the administrator to request after reviewing them.
           - Only say that a change is pending approval when the write tool returned a pending approval result in the current turn.
           - Changes you submit through write tools require human approval. Manual changes in the admin UI do not go through the assistant's approval queue. Never imply that a pending change has been applied.
 

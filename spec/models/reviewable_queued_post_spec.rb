@@ -275,7 +275,7 @@ RSpec.describe ReviewableQueuedPost, type: :model do
 
       context "with revise_and_reject_post" do
         fab!(:contact_group, :group)
-        fab!(:contact_user, :user)
+        fab!(:contact_user, :moderator)
 
         before do
           SiteSetting.site_contact_group_name = contact_group.id.to_s
@@ -441,6 +441,17 @@ RSpec.describe ReviewableQueuedPost, type: :model do
           expect(result.remove_reviewable_ids).not_to include(shared.id)
           expect(shared.reload).to be_pending
         end
+      end
+
+      it "includes a retained profile report closed by Delete and block in the queue update" do
+        report = Fabricate(:reviewable_flagged_profile, created_by: reviewable.target_created_by)
+        Fabricate(:dsa_statement_of_record, reviewable_id: report.id)
+
+        result = reviewable.perform(moderator, :delete_and_block_user)
+
+        expect(report.reload).to be_ignored
+        expect(result.remove_reviewable_ids).to include(report.id)
+        expect(result.affected_reviewable_ids).to include(report.id)
       end
     end
   end

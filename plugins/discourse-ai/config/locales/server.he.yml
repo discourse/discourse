@@ -217,8 +217,6 @@ he:
         replace_dates: "תאריכים חכמים"
     share_ai:
       read_more: "הצגת התמליל המלא"
-      onebox_title: "דיון בינה מלאכותית עם %{llm_name}"
-      formatted_excerpt: "דיון בינה מלאכותית עם %{llm_name}:\n %{excerpt}"
       title: "%{title} - דיון בינה מלאכותית - %{site_name}"
       errors:
         not_allowed: "אין לך הרשאה לשתף את הנושא הזה"
@@ -283,8 +281,6 @@ he:
           text_color: "צבע הטקסט"
         approve_label: "כן"
         reject_label: "לא"
-        category_access_levels:
-          readonly: "לראות"
         empty_value: "ריק"
       agents:
         cannot_have_duplicate_tools: "לא יכולים להיות כלים כפולים"

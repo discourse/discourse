@@ -20,7 +20,12 @@ sv:
     patreon_verbose_log: 'aktivera utförlig loggning av Patreon-nyttolast'
     patreon_donation_prompt_enabled: "Aktivera donationsuppmaning?"
     patreon_donation_prompt_show_after_topics: "Visa donationsuppmaning efter n ämnen"
+    patreon_api_version: "Patreons API-version. Version 1 är föråldrad – skapa en ny OAuth-klient hos Patreon och byt till version 2."
     patreon_donation_prompt_campaign_url: "Donationsuppmaningskampanj-URL"
+  dashboard:
+    problem:
+      access_token_invalid: "Värdena för Patreon-kreatörens åtkomsttoken och uppdateringstoken är felaktiga. Kopiera nya token från <a href='https://www.patreon.com/platform/documentation/clients'>Patreons webbplats</a> till <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon'>platsinställningarna</a>."
+      patreon_api_v1_deprecated: "Du använder Patreon API v1, som är föråldrat. <a href='https://www.patreon.com/portal/registration/register-clients'>Skapa en ny OAuth-klient för v2 hos Patreon</a>, uppdatera dina autentiseringsuppgifter och byt till API v2 under <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon_api_version'>platsinställningarna</a>."
   patreon:
     error:
       invalid_response: "Ogiltigt svar från Patreon-API"

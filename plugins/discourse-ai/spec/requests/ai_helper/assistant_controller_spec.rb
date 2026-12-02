@@ -49,6 +49,17 @@ RSpec.describe DiscourseAi::AiHelper::AssistantController do
     end
   end
 
+  it "returns 404 from every helper endpoint when the helper is disabled" do
+    SiteSetting.ai_helper_enabled = false
+    SiteSetting.composer_ai_helper_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+    sign_in(user)
+
+    %w[suggest suggest_title suggest_category suggest_tags stream_suggestion].each do |action|
+      post "/discourse-ai/ai-helper/#{action}.json", params: { location: "composer" }
+      expect(response.status).to eq(404), "Expected #{action} to return 404, got #{response.status}"
+    end
+  end
+
   describe "#stream_suggestion" do
     before do
       Jobs.run_immediately!

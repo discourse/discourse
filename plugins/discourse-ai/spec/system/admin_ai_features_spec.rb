@@ -2,25 +2,23 @@
 
 RSpec.describe "Admin AI features configuration" do
   fab!(:admin)
-  fab!(:llm_model)
-  fab!(:summarization_agent, :ai_agent)
+  fab!(:default_llm, :fake_model)
   fab!(:group_1, :group)
   fab!(:group_2, :group)
+  fab!(:summarization_agent) { Fabricate(:ai_agent, allowed_group_ids: [group_1.id, group_2.id]) }
   let(:page_header) { PageObjects::Components::DPageHeader.new }
   let(:form) { PageObjects::Components::FormKit.new("form") }
   let(:ai_features_page) { PageObjects::Pages::AdminAiFeatures.new }
 
   before do
     enable_current_plugin
-    summarization_agent.allowed_group_ids = [group_1.id, group_2.id]
-    summarization_agent.save!
-    assign_fake_provider_to(:ai_default_llm_model)
+    SiteSetting.ai_default_llm_model = default_llm.id
     SiteSetting.ai_summarization_enabled = true
     SiteSetting.ai_summarization_agent = summarization_agent.id
     sign_in(admin)
   end
 
-  it "lists all persona backed AI features separated by enabled/not enabled" do
+  it "lets admins filter modules, see who can use topic summaries, and open summarization settings" do
     all_modules = DiscourseAi::Configuration::Module.all.select(&:visible?)
     configured_count = all_modules.count(&:enabled?)
     ai_features_page.visit
@@ -28,29 +26,23 @@ RSpec.describe "Admin AI features configuration" do
 
     expect(ai_features_page).to have_listed_modules(configured_count)
 
+    ai_features_page.expand_module("summarization")
+    expect(ai_features_page).to have_feature_agent("topic_summaries", summarization_agent.name)
+    expect(ai_features_page).to have_feature_groups("topic_summaries", [group_1.name, group_2.name])
+    ai_features_page.expand_module("summarization")
+
     ai_features_page.toggle_not_enabled
 
     expect(ai_features_page).to have_listed_modules(all_modules.size - configured_count)
 
     screenshot_marker(label: "ai-admin-features")
-  end
 
-  it "lists the agent used for the corresponding AI feature" do
-    ai_features_page.visit
-
-    ai_features_page.toggle_enabled
-    ai_features_page.expand_module("summarization")
-
-    expect(ai_features_page).to have_feature_agent("topic_summaries", summarization_agent.name)
-  end
-
-  it "lists the groups allowed to use the AI feature" do
-    ai_features_page.visit
-
-    ai_features_page.toggle_enabled
-    ai_features_page.expand_module("summarization")
-
-    expect(ai_features_page).to have_feature_groups("topic_summaries", [group_1.name, group_2.name])
+    ai_features_page.show_all_modules
+    ai_features_page.click_edit_module("summarization")
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/1/edit")
+    expect(page).to have_css(".ai-feature-editor")
+    expect(page).to have_css(".form-kit__section")
+    expect(page).to have_css(".form-kit__field")
   end
 
   it "lists Discover and Ask AI as separate search features" do
@@ -81,16 +73,16 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_feature_agent("ask_ai", follow_up_agent.name)
   end
 
-  it "hides Discover when it is disabled" do
-    SiteSetting.ai_discover_enabled = false
+  it "shows Search as enabled with Ask AI on and Discover hidden" do
     SiteSetting.ai_ask_ai_enabled = true
 
     ai_features_page.visit
+    expect(ai_features_page).to have_module_status("search", enabled: true)
+
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("search")
-
-    expect(ai_features_page).to have_no_feature("discoveries")
     expect(ai_features_page).to have_feature("ask_ai", "Ask AI")
+    expect(ai_features_page).to have_no_feature("discoveries")
   end
 
   it "only allows existing enabled sites to configure Discover" do
@@ -135,24 +127,16 @@ RSpec.describe "Admin AI features configuration" do
     ).to be_disabled
   end
 
-  it "links to setup when a module cannot be enabled yet" do
+  it "takes admins to Spam, Translation, and Post Illustrator setup" do
     ai_features_page.visit
     ai_features_page.click_set_up_module("spam")
-
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-spam")
-  end
 
-  it "sends admins to the translations page to set up translation" do
-    SiteSetting.content_localization_supported_locales = ""
-
-    ai_features_page.visit
+    click_link href: "/admin/plugins/discourse-ai/ai-features"
     ai_features_page.click_set_up_module("translation")
-
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-translations")
-  end
 
-  it "links the post illustrator setup to the image generation tool presets" do
-    ai_features_page.visit
+    click_link href: "/admin/plugins/discourse-ai/ai-features"
     ai_features_page.expand_module("ai_helper")
 
     find(
@@ -181,26 +165,6 @@ RSpec.describe "Admin AI features configuration" do
     )
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-translations")
-  end
-
-  it "shows a read-only status for modules without a single enabling setting" do
-    SiteSetting.ai_ask_ai_enabled = true
-
-    ai_features_page.visit
-
-    expect(ai_features_page).to have_module_status("search", enabled: true)
-  end
-
-  it "shows edit page with grouped settings" do
-    ai_features_page.visit
-
-    ai_features_page.click_edit_module("summarization")
-
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/1/edit")
-
-    expect(page).to have_css(".ai-feature-editor")
-    expect(page).to have_css(".form-kit__section")
-    expect(page).to have_css(".form-kit__field")
   end
 
   it "renders group_list settings as group selectors" do
@@ -273,6 +237,42 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_feature_agent("emotion", summarization_agent.name)
     expect(ai_features_page).to have_no_feature_groups("sentiment")
     expect(ai_features_page).to have_no_feature_groups("emotion")
+  end
+
+  it "surfaces inferred concepts, hides groups, and opens its settings" do
+    embedding = Fabricate(:embedding_definition)
+    decision_model = Fabricate(:decision_model)
+    SiteSetting.ai_embeddings_selected_model = embedding.id
+    SiteSetting.ai_embeddings_enabled = true
+    SiteSetting.inferred_concepts_enabled = true
+    SiteSetting.inferred_concepts_match_decision_model = decision_model.id
+
+    ai_features_page.visit
+    ai_features_page.toggle_enabled
+    ai_features_page.expand_module("concepts")
+
+    expect(ai_features_page).to have_feature(
+      "generate_concepts",
+      I18n.t("js.discourse_ai.features.concepts.generate_concepts"),
+    )
+    expect(ai_features_page).to have_feature(
+      "match_concepts",
+      I18n.t("js.discourse_ai.features.concepts.match_concepts"),
+    )
+    expect(ai_features_page).to have_feature(
+      "deduplicate_concepts",
+      I18n.t("js.discourse_ai.features.concepts.deduplicate_concepts"),
+    )
+    expect(ai_features_page).to have_feature_decision_model("match_concepts", decision_model)
+    expect(ai_features_page).to have_no_feature_groups("generate_concepts")
+    expect(ai_features_page).to have_no_feature_groups("match_concepts")
+    expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")
+
+    ai_features_page.click_edit_module("concepts")
+    expect(page).to have_current_path(
+      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::CONCEPTS_ID}/edit",
+    )
+    expect(page).to have_css(".ai-feature-editor")
   end
 
   it "lets admins switch sentiment backends before saving and retain their selections" do
@@ -367,16 +367,11 @@ RSpec.describe "Admin AI features configuration" do
       end
     end
 
-    it "shows external modules from the registry" do
+    it "shows registered external modules and links to where their features can be tried" do
       ai_features_page.visit
       ai_features_page.expand_module("test_external")
       expect(page).to have_content("test_external")
       expect(page).to have_content("test_feature")
-    end
-
-    it "links to where the feature can be tried" do
-      ai_features_page.visit
-      ai_features_page.expand_module("test_external")
 
       expect(page).to have_link(
         I18n.t("js.discourse_ai.features.chatbot.new_agent"),

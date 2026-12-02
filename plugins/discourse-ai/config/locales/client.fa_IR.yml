@@ -236,6 +236,13 @@ fa_IR:
           deleted_stage: "حذف شده"
           save: "ذخیره"
       ai_agent:
+        external:
+          replies: "پاسخ‌ها:"
+          read: "خواندن:"
+          reply: "پاسخ:"
+          access: "دسترسی"
+          title_model: "مدل"
+          status: "وضعیت"
         name: "نام"
         edit: "ویرایش"
         export: "خروجی گرفتن"
@@ -312,6 +319,8 @@ fa_IR:
           primary: "اصلی"
           relevance: "ارتباطات"
         primary_badge: "اصلی"
+        promote_to_tag:
+          tag_name: "نام برچسب"
       decision_models:
         no_preset: "هیچ‌کدام"
         display_name: "نام"
@@ -462,7 +471,7 @@ fa_IR:
             total_count: "مجموع"
       summarization:
         chat:
-          summarize: "خلاصه کن"
+          panel_title: "خلاصه"
       ai_search:
         related_replies:
           one: "%{count} پاسخ"

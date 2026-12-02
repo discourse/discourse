@@ -1066,6 +1066,19 @@ RSpec.describe User do
       )
     end
 
+    it "releases snapshot uploads when deleting the user's profile reports in a batch" do
+      profile = Fabricate(:user).user_profile
+      header = Fabricate(:upload)
+      profile.update!(profile_background_upload: header)
+      report = Fabricate(:reviewable_flagged_profile, created_by: user, target: profile)
+      reference = report.upload_references.find_by!(upload: header)
+
+      user.delete_posts_in_batches(guardian, 1)
+
+      expect(Reviewable.exists?(report.id)).to be(false)
+      expect(UploadReference.exists?(reference.id)).to be(false)
+    end
+
     it "does not allow non moderators to delete all posts" do
       invalid_guardian = Guardian.new(Fabricate(:user))
 
@@ -3842,6 +3855,57 @@ RSpec.describe User do
     end
   end
 
+  describe ".username_site_setting_names" do
+    fab!(:helpdesk) { Fabricate(:user, username: "Helpdesk") }
+
+    it "returns the username settings that hold the username, ignoring case" do
+      SiteSetting.site_contact_username = helpdesk.username
+      SiteSetting.embed_by_username = helpdesk.username
+      SiteSetting.title = helpdesk.username
+
+      expect(User.username_site_setting_names("helpdesk")).to contain_exactly(
+        :site_contact_username,
+        :embed_by_username,
+      )
+    end
+
+    it "skips shadowed settings" do
+      SiteSetting.site_contact_username = helpdesk.username
+      SiteSetting.shadowed_settings << :site_contact_username
+
+      expect(User.username_site_setting_names(helpdesk.username)).to be_empty
+    ensure
+      SiteSetting.shadowed_settings.delete(:site_contact_username)
+    end
+  end
+
+  describe "username site settings" do
+    fab!(:contact_user, :moderator)
+
+    before do
+      SiteSetting.site_contact_username = contact_user.username
+      SiteSetting.embed_by_username = contact_user.username
+    end
+
+    it "follows a rename so a new account cannot claim the old username's settings" do
+      old_username = contact_user.username
+
+      UsernameChanger.change(contact_user, "support_team")
+      Fabricate(:user, username: old_username)
+
+      expect([SiteSetting.site_contact_username, SiteSetting.embed_by_username]).to eq(
+        %w[support_team support_team],
+      )
+      expect(Discourse.site_contact_user).to eq(contact_user)
+    end
+
+    it "clears the settings when the user is deleted" do
+      UserDestroyer.new(Discourse.system_user).destroy(contact_user)
+
+      expect([SiteSetting.site_contact_username, SiteSetting.embed_by_username]).to eq(["", ""])
+    end
+  end
+
   describe "check_site_contact_username" do
     before { SiteSetting.site_contact_username = contact_user.username }
 
@@ -4888,7 +4952,7 @@ RSpec.describe User do
   end
 
   describe "#effective_locale" do
-    before { SiteSetting.allow_user_locale = true }
+    before { SiteSetting.allowed_user_locales = "all" }
 
     it "returns the user's locale when it is valid" do
       user.update!(locale: "fr")
@@ -4905,9 +4969,25 @@ RSpec.describe User do
       expect(user.effective_locale).to eq(SiteSetting.default_locale)
     end
 
-    it "returns the default locale when allow_user_locale is disabled" do
-      SiteSetting.allow_user_locale = false
+    it "uses the default for an excluded saved language and restores it when allowed again" do
       user.update!(locale: "fr")
+      SiteSetting.allowed_user_locales = ""
+      expect(user.effective_locale).to eq(SiteSetting.default_locale)
+
+      SiteSetting.allowed_user_locales = "ja"
+      expect(user.effective_locale).to eq(SiteSetting.default_locale)
+
+      SiteSetting.default_locale = "de"
+      expect(user.effective_locale).to eq("de")
+
+      SiteSetting.allowed_user_locales = "fr|ja"
+      expect(user.effective_locale).to eq("fr")
+      expect(user.reload.locale).to eq("fr")
+    end
+
+    it "returns the default locale when language selection is disabled" do
+      user.update!(locale: "fr")
+      SiteSetting.allowed_user_locales = ""
       expect(user.effective_locale).to eq(SiteSetting.default_locale)
     end
   end

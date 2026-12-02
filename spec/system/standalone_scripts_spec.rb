@@ -133,7 +133,8 @@ describe "Standalone scripts" do
 
       visit("/safe-mode")
 
-      page.driver.with_playwright_page { |pw_page| pw_page.wait_for_timeout(100) }
+      page.driver.with_playwright_page { |pw_page| pw_page.wait_for_load_state(state: "load") }
+      expect(page).to have_css("script[data-discourse-entrypoint='js/pageview']", visible: :all)
       expect(tracking_requests).to eq([])
     ensure
       ENV["TRACK_REQUESTS"] = original_track_requests if original_track_requests

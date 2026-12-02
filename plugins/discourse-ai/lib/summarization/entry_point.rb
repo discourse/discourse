@@ -46,6 +46,10 @@ module DiscourseAi
           scope.user.in_any_groups?(ai_agent.allowed_group_ids.to_a)
         end
 
+        plugin.add_to_serializer(:current_user, :can_summarize_chat) do
+          scope.can_request_chat_summary?
+        end
+
         plugin.add_to_serializer(:topic_view, :summarizable) do
           scope.can_see_summary?(object.topic, cached_summary: ai_summary_record)
         end

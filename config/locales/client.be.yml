@@ -719,6 +719,8 @@ be:
       context_question:
         delimiter: "або"
       types:
+        reviewable_flagged_profile:
+          noun: "профіль"
         reviewable_flagged_post:
           noun: "пост"
         reviewable_queued_topic:
@@ -1790,6 +1792,8 @@ be:
       delete_spammer: "Выдаліць спамера"
       yes_delete_spammer: "Так, выдаліць спамера"
       notify_moderators_textarea_label: "Паведамленне для мадэратараў"
+    flagging_profile:
+      action: "Паскардзіцца"
     flagging_topic:
       notify_action: "Паведамленне"
     topic_map:

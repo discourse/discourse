@@ -718,6 +718,7 @@ export default class PollUiBuilderModal extends Component {
                 <DRadioButton
                   @id="poll-chart-type-bar"
                   @name="poll-chart-type"
+                  @onChange={{fn (mut this.chartType)}}
                   @selection={{this.chartType}}
                   @value="bar"
                 />
@@ -729,6 +730,7 @@ export default class PollUiBuilderModal extends Component {
                 <DRadioButton
                   @id="poll-chart-type-pie"
                   @name="poll-chart-type"
+                  @onChange={{fn (mut this.chartType)}}
                   @selection={{this.chartType}}
                   @value="pie"
                 />

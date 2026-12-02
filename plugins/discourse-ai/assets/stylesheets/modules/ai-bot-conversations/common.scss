@@ -69,8 +69,11 @@ body.has-ai-conversations-sidebar {
   .more-topics__container,
   .private-message-glyph-wrapper,
   .topic-header-participants,
-  .topic-above-footer-buttons-outlet,
   #topic-footer-buttons .topic-footer-main-buttons details {
+    display: none;
+  }
+
+  &:not(.has-external-bot-pm) .topic-above-footer-buttons-outlet {
     display: none;
   }
 

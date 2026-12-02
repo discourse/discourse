@@ -25,9 +25,13 @@ es:
       topic_not_found: "Tema no encontrado"
       user_not_found: "Usuario no encontrado"
     oauth:
+      authorize_title_html: 'Autorizar a «%{client_name}»'
+      logged_in_as: "Sesión iniciada como"
+      permissions_header_html: 'Esto permitirá a «%{client_name}» hacer lo siguiente:'
       resource: "Servidor MCP"
-      deny: "Denegar"
+      scope_ids: "Ámbitos"
       approve: "Autorizar"
+      cancel: "Cancelar"
   llms_txt:
     sections:
       optional: "Opcional"
@@ -373,9 +377,7 @@ es:
       s3_bucket_reused: "No puedes usar el mismo bucket para «s3_upload_bucket» y «s3_backup_bucket». Selecciona otro bucket o usa una ruta diferente para cada bucket."
       secure_uploads_requirements: "Las subidas en S3 deben estar activadas antes de activar las subidas seguras."
       share_quote_facebook_requirements: "Debes establecer la app id de Facebook para activar compartir citas en Facebook."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "No puedes obligar a usar la autenticación de dos factores si los inicios de sesión locales están desactivados."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "No puedes obligar el uso de 2FA si DiscourseConnect está activado."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "No puede desactivar el inicio de sesión local si se aplica 2FA. Desactive 2FA antes de desactivar los inicios de sesión locales."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "No puedes activar las cargas S3 porque las cargas S3 ya están activadas globalmente, y activar este nivel de sitio podría causar problemas críticos con las cargas."
       cors_origins_should_not_have_trailing_slash: "No deberías añadir una barra al final (/) a los CORS origins."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "Los agentes de usuario deben tener al menos 3 caracteres para evitar limitar accidentalmente la velocidad de los usuarios legítimos."
@@ -1041,6 +1043,7 @@ es:
       title: "Confirmar cuenta de administrador"
       description: "¿Seguro que quieres convertir a <b>%{target_username} (%{target_email})</b> en administrador?"
       grant: "Conceder acceso de administrador"
+      cancel: "Cancelar"
       complete: "<b>%{target_username}</b> ahora es un administrador."
       back_to: "Volver a %{title}"
   reviewable_score_types:
@@ -1213,7 +1216,6 @@ es:
     otp_confirmation:
       confirm_title: Continuar a %{site_name}
       logging_in_as: Iniciando sesión como %{username}
-      confirm_button: Finalizar inicio de sesión
     no_trust_level: "Lo sentimos, no tienes el nivel de confianza requerido para acceder a la API de usuario"
     generic_error: "Lo sentimos, no pudimos emitir claves API de usuario, esta funcionalidad podría haber sido desactivada por el administrador del sitio"
     scopes:
@@ -1730,7 +1732,6 @@ es:
     censored_words: "Las palabras serán reemplazadas con &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Eliminar automaticamente cualquier publicación que se mantenga oculta por mas de 30 días."
     default_locale: "El idioma por defecto de esta instancia de Discourse. Puedes reemplazar el texto de las categorías y temas generados por el sistema en <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Personalizar / Texto</a>."
-    allow_user_locale: "Permitir que los usuarios escojan su propio idioma para la interfaz"
     set_locale_from_accept_language_header: "Establecer el idioma de la interfaz para usuarios anónimos desde los encabezados de idioma del navegador web"
     set_locale_from_cookie: "Permite configurar la configuración regional de un usuario anónimo a través de la cookie de navegador «locale»."
     set_locale_from_param: "Permite configurar la configuración regional de un usuario anónimo a través del parámetro de URL «lang», por ejemplo, ?tl=es"
@@ -2524,7 +2525,6 @@ es:
       pop3_polling_authentication_failed: "La autenticación POP3 falló. Comprueba tus credenciales pop3."
       reply_by_email_address_is_empty: "Debes establecer el campo «dirección para responder por correo electrónico» antes de activar respuesta por correo electrónico."
       email_polling_disabled: "Debes activar el sondeo manual, POP3 o tener activado un sondeador de correo personalizado antes de activar la respuesta por correo electrónico."
-      user_locale_not_enabled: "Debes activar primero «permitir usuario local» antes de activar esta opción."
       at_least_one_group_required: "Debes especificar al menos un grupo para esta configuración."
       invalid_regex: "La expresión regular no es válida o no está permitida."
       invalid_regex_with_message: "La expresión regular «%{regex}» contiene un error: %{message}"
@@ -4701,7 +4701,6 @@ es:
     acknowledgement: "Si existe una cuenta de administrador con la dirección de correo electrónico %{email}, recibirás un correo con un enlace para iniciar sesión."
     email_input: "Correo electrónico de administrador"
     submit_button: "Enviar correo electrónico"
-    safe_mode: "Modo seguro: desactivar todos los temas y plugins al iniciar sesión"
   performance_report:
     initial_post_raw: Este tema contiene informes diarios sobre el rendimiento de tu sito.
     initial_topic_title: Informe sobre el rendimiento del sitio

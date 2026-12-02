@@ -20,8 +20,12 @@ he:
       draft_too_long: "הטיוטה ארוכה מדי"
       topic_not_found: "הנושא לא נמצא"
     oauth:
-      deny: "דחייה"
+      authorize_title_html: 'אישור של „%{client_name}”'
+      logged_in_as: "נכנסת בתור"
+      permissions_header_html: 'ההרשאה הזאת תאפשר ל־„%{client_name}” לבצע:'
+      scope_ids: "תחומים"
       approve: "אישור"
+      cancel: "ביטול"
   llms_txt:
     sections:
       optional: "רשות"
@@ -389,9 +393,7 @@ he:
       s3_bucket_reused: "אין לך אפשרות להשתמש באותו הדלי עבור ‚s3_upload_bucket’ וגם ‚s3_backup_bucket’. נא לבחור בדלי שונה או להשתמש בנתיב שונה לכל דלי."
       secure_uploads_requirements: "יש להפעיל העלאה ל־S3 בטרם הפעלת העלאות מאובטחות."
       share_quote_facebook_requirements: "עליך להגדיר מזהה יישומון פייסבוק כדי להפעיל שיתוף ציטוטים עבור פייסבוק"
-      second_factor_cannot_be_enforced_with_disabled_local_login: "אי אפשר לאכוף אימות דו־שלבי אם כניסה מקומית מושבתת."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "אי אפשר לאכוף אימות דו־שלבי אם מופעל DiscourseConnect."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "אי אפשר להשבית כניסה מקומית אם נאכף אימות דו־שלבי. יש להשבית את אכיפת האימות הדו־שלבי בטרם השבתת כניסה מקומית."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "לא ניתן להפעיל העלאות ל־S3 כיוון שהעלאות ל־S3 כבר פעילות באופן גלובלי והפעלת האפשרות הזאת ברמת האתר עשויה להוביל לתקלות חמורות בהעלאה."
       cors_origins_should_not_have_trailing_slash: "אין להוסיף לוכסן (/) לסוף מקורות ה־CORS."
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "סוכני משתמש חייבים להיות באורך של 3 תווים לפחות כדי למנוע הגבלה בשוגג של כמות פניות ממשתמשים תקפים."
@@ -1095,6 +1097,7 @@ he:
       title: "אישור חשבון ניהול"
       description: "להעניק למשתמש <b>%{target_username} (%{target_email})</b> הרשאות ניהול?"
       grant: "הענקת גישת ניהול"
+      cancel: "ביטול"
       complete: "למשתמש <b>%{target_username}</b> יש כעת תפקיד ניהולי."
       back_to: "חזרה אל %{title}"
   reviewable_score_types:
@@ -1261,7 +1264,6 @@ he:
     otp_confirmation:
       confirm_title: להמשיך אל %{site_name}
       logging_in_as: כניסה למערכת בתור %{username}
-      confirm_button: סיום הכניסה
     no_trust_level: "אין לך את דרגת האמון הנדרשת כדי לגשת ל־API של המשתמשים, סליחה"
     generic_error: "לא הצלחנו לייצר את מפתחות ה־API של המשתמש, ייתכן שיכולת זו הושבתה על ידי הנהלת האתר, עמך הסליחה"
     scopes:
@@ -1780,7 +1782,6 @@ he:
     censored_words: "מלים שיוחלפו אוטומטית ב־&#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "מחיקה אוטומטית של פוסטים מוסתרים כלשהם שנשארו מוסתרים למעלה מ־30 ימים."
     default_locale: "שפת בררת המחדל של עותק ה־Discourse הזה. ניתן להחליף את השם של קטגוריות ונושאים שנוצרו על ידי המערכת דרך <a href='%{base_path}/admin/customize/site_texts' target='_blank'>התאמה / טקסט</a>."
-    allow_user_locale: "לאפשר למשתמשים לבחור את העדפת שפת המנשק לעצמם באופן עצמאי"
     set_locale_from_accept_language_header: "הגדרת שפת המנשק למשתמשים אלמוניים לפי כותרי השפה בדפדפן שלהם"
     set_locale_from_cookie: "לאפשר להגדיר את השפה של המשתמשים האלמוניים דרך עוגיית הדפדפן ‚locale’"
     set_locale_from_param: "לאפשר להגדיר את השפה של המשתמשים האלמוניים דרך המשתנה ‚tl’ בכתובת, למשל: ‎?tl=he"
@@ -2549,7 +2550,6 @@ he:
       pop3_polling_authentication_failed: "אימות POP3 נכשל. נא לאמת את פרטי הגישה שלך ל־pop3."
       reply_by_email_address_is_empty: "חובה להגדיר ‚מענה לפי כתובת דוא״ל’ בטרם הפעלת תגובה בדוא״ל."
       email_polling_disabled: "צריך להפעיל תשאול ידני או POP3 או שיש לך דוגם דוא״ל פעיל משלך בטרם הפעלת תשובה בדוא״ל."
-      user_locale_not_enabled: "לפני שתוכלו להפעיל אפשרות זאת, יש לאפשר \"הגדרות מקומיות מותאמות משתמש/ת\""
       at_least_one_group_required: "צריך לציין לפחות קבוצה אחת להגדרה הזאת."
       invalid_regex: "ביטוי רגולרי לא תקין או לא מותר."
       invalid_regex_with_message: "בביטוי הרגולרי ‚%{regex}’ יש שגיאה: %{message}"
@@ -4693,7 +4693,6 @@ he:
     acknowledgement: "אם קיים חשבון ניהול עם כתובת הדוא״ל %{email}, תתקבל אצל הודעה עם קישור לכניסה."
     email_input: "דוא״ל של המנהל"
     submit_button: "שליחת דוא״ל"
-    safe_mode: "מצב בטוח: השבתת כל ערכות העיצוב/תוספים בעת כניסה"
   performance_report:
     initial_post_raw: נושא זה כולל דוחות פעילות יומיים עבור האתר שלך.
     initial_topic_title: דוחות פעילות לאתר

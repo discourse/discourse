@@ -4,6 +4,7 @@ describe "Discourse Livestream - Topic Livestream with events - Authenticated" d
   fab!(:group)
   fab!(:current_user) { Fabricate(:user, trust_level: 1, groups: [group]) }
   fab!(:category)
+  fab!(:event_author, :user)
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:composer) { PageObjects::Components::Composer.new }
   let(:topic_livestream) { PageObjects::Pages::TopicLivestream.new }
@@ -29,8 +30,8 @@ describe "Discourse Livestream - Topic Livestream with events - Authenticated" d
     end
 
     it "keeps the going styles when entering the topic below the first post" do
-      topic = Fabricate(:topic, category:)
-      first_post = Fabricate(:post, topic:)
+      topic = Fabricate(:topic, category:, user: event_author)
+      first_post = Fabricate(:post, topic:, user: event_author)
       event =
         DiscourseEvents::Events::Event.create!(
           id: first_post.id,
@@ -40,11 +41,13 @@ describe "Discourse Livestream - Topic Livestream with events - Authenticated" d
           location: PageObjects::Pages::TopicLivestream::LIVESTREAM_URL,
         )
       DiscourseEvents::Events::Invitee.create_attendance!(current_user.id, event.id, :going)
-      25.times { Fabricate(:post, topic:) }
+      # Enter beyond the first page so the post containing the event is not rendered.
+      TopicView.chunk_size.times { Fabricate(:post, topic:, user: event_author) }
+      last_post_number = TopicView.chunk_size + 1
 
-      visit "/t/#{topic.slug}/#{topic.id}/26"
+      visit "/t/#{topic.slug}/#{topic.id}/#{last_post_number}"
 
-      expect(topic_page).to have_css("#post_26")
+      expect(topic_page).to have_css("#post_#{last_post_number}")
       expect(topic_page).to have_no_css("#post_1")
       expect(topic_page).to have_css("body.confirmed-event-assistance", wait: 25)
     end

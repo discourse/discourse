@@ -92,7 +92,7 @@ class ThemeSettingsMigrationsRunner
     @loader_js_lib_content ||= File.read(Rails.root.join("frontend/discourse/app/loader.js").to_s)
   end
 
-  def initialize(theme, limit: 100, timeout: 100, memory: 2.megabytes)
+  def initialize(theme, limit: 100, timeout: 500, memory: 2.megabytes)
     @theme = theme
     @limit = limit
     @timeout = timeout

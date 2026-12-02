@@ -177,6 +177,9 @@ el:
           highlights: "Σημαντικά σημεία"
           setting_groups:
             settings: "Βασικές ρυθμίσεις"
+        concepts:
+          setting_groups:
+            settings: "Βασικές ρυθμίσεις"
         ai_helper:
           setting_groups:
             access_permissions: "Πρόσβαση & Δικαιώματα"
@@ -303,6 +306,13 @@ el:
           deleted_stage: "Διαγράφηκε"
           save: "Αποθήκευση"
       ai_agent:
+        external:
+          replies: "Απαντήσεις:"
+          read: "Ανέγνωσε:"
+          reply: "Απάντηση:"
+          access: "Πρόσβαση"
+          title_model: "Μοντέλο"
+          status: "Κατάσταση"
         mcp_server_enabled_tools:
           one: "%{count} από %{total} εργαλείο ενεργοποιημένο"
           other: "%{count} από %{total} εργαλεία ενεργοποιημένα"
@@ -397,6 +407,8 @@ el:
         topic_columns:
           topic: "Νήμα"
           relevance: "Συνάφεια"
+        promote_to_tag:
+          tag_name: "Όνομα ετικέτας"
       decision_models:
         no_preset: "Κανένα"
         display_name: "Όνομα"
@@ -569,7 +581,7 @@ el:
             total_count: "Σύνολο"
       summarization:
         chat:
-          summarize: "Συνοψίστε"
+          panel_title: "Περίληψη"
       ai_search:
         related_replies:
           one: "%{count} απάντηση"

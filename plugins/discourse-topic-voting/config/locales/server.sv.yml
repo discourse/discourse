@@ -5,8 +5,15 @@
 # https://translate.discourse.org/
 
 sv:
+  category_types:
+    ideas:
+      name: "Idéer"
+      title: "idéer"
+      description: "Här kan medlemmar lämna in idéer och rösta på de idéer de helst vill se."
   site_settings:
+    enable_ideas_category_type_setup: "Aktiverar kategoritypen Idéer i guiden för att skapa en kategori."
     topic_voting_enabled: 'Vill du tillåta användaromröstning på ämnen?'
+    topic_voting_enable_vote_limits: 'Begränsa antalet röster per användare efter förtroendenivå'
     topic_voting_tl0_vote_limit: 'Hur många röster är tillgängliga för FN0-användare?'
     topic_voting_tl1_vote_limit: 'Hur många röster är tillgängliga för FN1-användare?'
     topic_voting_tl2_vote_limit: 'Hur många röster är tillgängliga för FN2-användare?'
@@ -19,9 +26,52 @@ sv:
     category_type:
       show_who_voted:
         label: "Visa vem som röstat"
+      show_votes_on_profile:
+        label: "Visa röster på profilen"
+      enable_vote_limits:
+        label: "Begränsa antalet röster per medlem"
+      tl0_vote_limit:
+        label: "TL0-röstgräns"
+      tl1_vote_limit:
+        label: "TL1-röstgräns"
+      tl2_vote_limit:
+        label: "TL2-röstgräns"
+      tl3_vote_limit:
+        label: "TL3-röstgräns"
+      tl4_vote_limit:
+        label: "TL4-röstgräns"
+      alert_votes_left:
+        label: "Avisera när så här många röster återstår"
     votes_moved:
       one: "En röst har flyttats."
       other: "%{count} röster har flyttats."
     duplicated_votes:
       one: "En röst kunde inte flyttas eftersom användaren redan röstade i det andra ämnet."
       other: "%{count} röster kunde inte flyttas eftersom deras användare redan röstade i det andra ämnet."
+    filter:
+      description:
+        topic_votes_min: "Minsta antal röster på ämnet"
+        topic_votes_max: "Högsta antal röster på ämnet"
+        order_topic_votes: "Sortera ämnen efter flest röster"
+        order_topic_votes_asc: "Sortera ämnen efter lägsta antal röster"
+  badges:
+    daydreamer:
+      name: "Dagdrömmare"
+      description: "Få en röst på ditt ämne"
+      long_description: "Du får utmärkelsen när någon röstar på ett av dina ämnen. :white_check_mark: Bra idé. :+1:"
+    brainstormer:
+      name: "Idéspruta"
+      description: "Få 5 röster på ditt ämne"
+      long_description: "Du får utmärkelsen när ett av dina ämnen får 5 röster. :white_check_mark: Ditt ämne får allt större stöd."
+    innovator:
+      name: "Nytänkare"
+      description: "Få 15 röster på ditt ämne"
+      long_description: "Du får utmärkelsen när ett av dina ämnen får 15 röster. :white_check_mark: Så bra att det inte går att ignorera."
+    visionary:
+      name: "Visionär"
+      description: "Få 25 röster på ditt ämne"
+      long_description: "Du får utmärkelsen när ett av dina ämnen får 25 röster. :white_check_mark: Ge folk det de vill ha! :clap:"
+  mcp:
+    oauth:
+      scopes:
+        discourse_topic_voting_write: "Rösta på ämnen"

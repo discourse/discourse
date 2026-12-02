@@ -37,6 +37,35 @@ module DiscourseMcp
         json
       ].freeze
 
+      FIELD_INPUT_SCHEMA = {
+        type: "object",
+        properties: {
+          name: SchemaDefinition.string(min_length: 1, max_length: 255),
+          target: SchemaDefinition.string(enum: TARGETS),
+          value:
+            SchemaDefinition.string(
+              max_length: 1_000_000,
+              description:
+                "Inline source code or text for this field. Put CSS, SCSS, JavaScript, HTML, and YAML source here. An empty string removes an existing inline field.",
+            ),
+          type: SchemaDefinition.string(enum: FIELD_TYPES),
+          type_id:
+            SchemaDefinition.integer(
+              minimum: 0,
+              description:
+                "Advanced numeric field type. Prefer type or allow inference from name and target.",
+            ),
+          upload_id:
+            SchemaDefinition.integer(
+              minimum: 1,
+              description:
+                "An existing upload ID returned by an upload tool. Only valid with type theme_upload_var or theme_screenshot_upload_var. Omit value when supplying upload_id. For inline source code, use value and omit upload_id.",
+            ),
+        },
+        required: %w[name target],
+        additionalProperties: false,
+      }.freeze
+
       module_function
 
       def ensure_admin!(guardian)
@@ -109,14 +138,7 @@ module DiscourseMcp
           component: theme.component,
           enabled: theme.enabled,
           activation: {
-            applies_to_default_theme:
-              (
-                if theme.component?
-                  theme.enabled? && theme.parent_theme_ids.include?(SiteSetting.default_theme_id)
-                else
-                  theme.default?
-                end
-              ),
+            applies_to_default_theme: applies_to_default_theme?(theme),
             note:
               "Enabled does not mean applied. Components must be attached to a theme; standalone themes must be default or selected by a user. Browser appearance is not verified.",
           },
@@ -140,6 +162,22 @@ module DiscourseMcp
               { key: translation.key, value: translation.value, default: translation.default }
             end,
         }
+      end
+
+      def applies_to_default_theme?(theme)
+        if theme.component?
+          theme.enabled? && theme.parent_theme_ids.include?(SiteSetting.default_theme_id)
+        else
+          theme.default?
+        end
+      end
+
+      # Ticks the admin's "Customize your site" onboarding step, but only for a
+      # change visitors see.
+      def record_site_customization(theme, user)
+        return if !applies_to_default_theme?(theme)
+
+        AdminOnboarding.complete_step("select_theme", user)
       end
 
       def theme_field_json(field)
@@ -189,8 +227,19 @@ module DiscourseMcp
 
     class SetThemeCode
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[theme_id expected_code_revision],
+          theme_id: SchemaDefinition.integer,
+          expected_code_revision: SchemaDefinition.string(pattern: "^[0-9a-f]{64}$"),
+          css: SchemaDefinition.string(max_length: 65_536),
+          javascript: SchemaDefinition.string(max_length: 65_536),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(theme: OutputSchema::OBJECT, verification: OutputSchema::OBJECT)
+        SchemaDefinition.object(
+          theme: SchemaDefinition::OBJECT,
+          verification: SchemaDefinition::OBJECT,
+        )
       JAVASCRIPT_NAME = "discourse/api-initializers/mcp-theme-code.js"
 
       def self.call(arguments:, request_context:)
@@ -263,7 +312,8 @@ module DiscourseMcp
 
     class GetTheme
       REQUIRED_SCOPES = [Scopes::THEMES_READ].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
+      INPUT_SCHEMA = SchemaDefinition.object(theme_id: SchemaDefinition.integer)
+      OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         ThemeSupport.ensure_admin!(request_context.guardian)
@@ -276,7 +326,27 @@ module DiscourseMcp
 
     class CreateTheme
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[name],
+          name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          user_selectable: {
+            type: "boolean",
+            default: false,
+          },
+          color_scheme_id: SchemaDefinition.integer(minimum: 1),
+          component: {
+            type: "boolean",
+            default: false,
+          },
+          default: {
+            type: "boolean",
+            default: false,
+          },
+          theme_fields:
+            SchemaDefinition.array(items: ThemeSupport::FIELD_INPUT_SCHEMA, max_items: 100),
+        )
+      OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -298,13 +368,36 @@ module DiscourseMcp
 
         ThemeSupport.raise_create_failure!(result) if result.failure?
 
+        ThemeSupport.record_site_customization(result.theme, guardian.user)
         ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(result.theme))
       end
     end
 
     class UpdateTheme
       REQUIRED_SCOPES = [Scopes::THEMES_WRITE].freeze
-      OUTPUT_SCHEMA = OutputSchema.object(theme: OutputSchema::OBJECT)
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[theme_id],
+          theme_id: SchemaDefinition.integer,
+          name: SchemaDefinition.string(min_length: 1, max_length: 100),
+          color_scheme_id: SchemaDefinition.integer(minimum: 1),
+          dark_color_scheme_id: SchemaDefinition.integer(minimum: 1),
+          user_selectable: SchemaDefinition::BOOLEAN,
+          component: {
+            type: "boolean",
+            description:
+              "Convert in place between theme and component. The default theme cannot be converted.",
+          },
+          enabled: SchemaDefinition::BOOLEAN,
+          auto_update: SchemaDefinition::BOOLEAN,
+          default: SchemaDefinition::BOOLEAN,
+          theme_fields:
+            SchemaDefinition.array(items: ThemeSupport::FIELD_INPUT_SCHEMA, max_items: 100),
+          child_theme_ids:
+            SchemaDefinition.array(items: SchemaDefinition.integer(minimum: 1), max_items: 50),
+          parent_theme_ids: SchemaDefinition.array(items: SchemaDefinition.integer, max_items: 50),
+        )
+      OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
         guardian = request_context.guardian
@@ -370,6 +463,7 @@ module DiscourseMcp
               logger.log_theme_component_disabled(theme)
             end
           end
+          ThemeSupport.record_site_customization(theme, guardian.user)
         end
 
         ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(theme))

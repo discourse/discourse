@@ -20,3 +20,6 @@ be:
           edit: "Рэдагаваць"
           tabs:
             settings: "Налады"
+        dfp_settings:
+          category: "Катэгорыя"
+          save: "Захаваць"

@@ -77,3 +77,7 @@ de:
           nested_roots_between:
             title: "Zwischen verschachtelten Stammantworten"
             description: "Anzeigen sollen in der Ansicht mit verschachtelten Antworten zwischen den Stammantworten eingeblendet werden, nach jeweils N Stammantworten."
+        dfp_settings:
+          category: "Kategorie"
+          not_set: "Nicht festgelegt"
+          save: "Speichern"

@@ -8,6 +8,7 @@ sv:
   site_settings:
     policy_enabled: "Tillåter du policyer?"
     policy_restrict_to_staff_posts: "Policyer får endast visas på personalens inlägg"
+    create_policy_allowed_groups: "Gruppmedlemskap krävs för att lägga till policyer i inlägg"
     policy_easy_revoke: "Visa knapparna acceptera och återkalla samtidigt"
   discourse_policy:
     errors:
@@ -15,15 +16,28 @@ sv:
       group_not_found: "Gruppen hittades inte för policyn"
       no_policy: "Det finns ingen policy för inlägg"
       staff_only: "Policyer får endast gälla för personalens inlägg"
+      policy_group_inaccessible: "Den här policyn kan inte godkännas just nu. Kontakta webbplatsens administratör."
+      policy_cannot_be_wiki: "Inlägg med policyer kan inte vara wiki-inlägg."
+      no_policy_permission: "Du har inte behörighet att ändra policyer i det här inlägget."
+    error:
+      no_permission: "Inte behörig"
   reports:
     unaccepted-policies:
+      title: Ej godkända policyer
       labels:
         topic_id: Ämnes-ID
         user_id: Användar-ID
   user_notifications:
     policy_email:
       from: "%{site_name}"
+      subject: "En policy behöver ditt godkännande: %{topic_title}"
+      visit_topic: "Besök ämnet"
+      visit_link_to_respond: "%{visit_topic_link} för att svara."
+      unsubscribe: "Ändra %{email_preferences_link} eller %{unsubscribe_link} för att avsluta prenumerationen."
+      your_policy_email_settings: "hur ofta du vill få e-post om policyer"
   unsubscribe:
     policy_emails:
+      select_title: "Ange hur ofta du vill få e-post om policyer:"
       never: Aldrig
+      when_away: Endast när du är inaktiv
       always: Alltid

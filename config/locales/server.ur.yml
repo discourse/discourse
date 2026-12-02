@@ -19,8 +19,12 @@ ur:
       category_not_found: "زُمرہ نہیں ملا"
       topic_not_found: "موضوع نہیں ملا"
     oauth:
-      deny: "انکار"
+      authorize_title_html: '"%{client_name} " کو مجاز بنائیں'
+      logged_in_as: "کے بطور لاگ ان"
+      permissions_header_html: 'یہ "%{client_name}" کو اجازت دے گا:'
+      scope_ids: "اسکوپس"
       approve: "مجاز بنائیں"
+      cancel: "منسوخ کریں"
   llms_txt:
     sections:
       optional: "اختیاری"
@@ -251,9 +255,7 @@ ur:
       s3_backup_requires_s3_settings: "آپ S3 کو بیک اپ کے طور پر استعمال نہیں کرسکتے جب تک کہ آپ نے '%{setting_name}' فراہم نہیں کیا ہو۔"
       s3_bucket_reused: "آپ 's3_upload_bucket' اور 's3_backup_bucket' کیلئے ایک ہی بَکِّٹ کا استعمال نہیں کرسکتے۔ ایک مختلف بَکِّٹ کا انتخاب کریں یا ہر بَکِّٹ کیلئے ایک مختلف راستہ استعمال کریں۔"
       share_quote_facebook_requirements: "فیس بک کے لیے اِقْتِباس شیئرنگ کو فعال کرنے کے لیے آپ کو فیس بک ایپ آئی ڈی سیٹ کرنی ہوگی۔"
-      second_factor_cannot_be_enforced_with_disabled_local_login: "اگر مقامی لاگ ان غیر فعال ہیں تو آپ 2FA نافذ نہیں کر سکتے۔"
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "اگر DiscourseConnect فعال ہو تو آپ 2FA نافذ نہیں کر سکتے۔"
-      local_login_cannot_be_disabled_if_second_factor_enforced: "اگر 2FA نافذ ہے تو آپ مقامی لاگ ان کو غیر فعال نہیں کر سکتے۔ مقامی لاگ ان کو غیر فعال کرنے سے پہلے نافذ شدہ 2FA کو غیر فعال کریں۔"
       cannot_enable_s3_uploads_when_s3_enabled_globally: "آپ S3 اپ لوڈز کو فعال نہیں کر سکتے کیونکہ S3 اپ لوڈز پہلے سے ہی عالمی سطح پر فعال ہیں، اور اس سائٹ کی سطح کو فعال کرنے سے اپ لوڈز میں اہم مسائل پیدا ہو سکتے ہیں۔"
       cors_origins_should_not_have_trailing_slash: "آپ کو ذَیل سلیش (/) کو CORS کےآغاز میں شامل نہیں کرنا چاہیے۔"
       slow_down_crawler_user_agent_must_be_at_least_3_characters: "رکن کے ایجنٹوں کو کم از کم 3 حروف کا ہونا ضروری ہے تاکہ غلطی سے جائز اراکین کی شرح کو محدود کرنے سے بچا جا سکے۔"
@@ -825,6 +827,7 @@ ur:
       title: "منتظم اکاؤنٹ کی تصدیق کریں"
       description: "کیا آپ واقعی <b>%{target_username} (%{target_email})</b> کو منتظم بنانا چاہتے ہیں؟"
       grant: "منتظم رسائی فراہم کریں"
+      cancel: "منسوخ کریں"
       complete: "<b>%{target_username}</b> اب ایک ایڈمِنِسٹریٹر ہے۔"
       back_to: "%{title} پر واپس جائیں"
   reviewable_score_types:
@@ -974,7 +977,6 @@ ur:
     otp_confirmation:
       confirm_title: '%{site_name} پر جاری رکھیں'
       logging_in_as: '%{username} کے طور پر لاگ اِن کیا جائے'
-      confirm_button: لاگ اِن مکمل کریں
     no_trust_level: "معذرت، آپ کے پاس رکن API تک رسائی کے لیے مطلوبہ فعالیت کا درجہ نہیں ہے۔"
     generic_error: "معذرت، ہم رکن API کیز جاری کرنے سے قاصر ہیں، یہ ترتیب فورم کے منتظم کی طرف سے غیر فعال ہوسکتی ہے"
     scopes:
@@ -1451,7 +1453,6 @@ ur:
     censored_words: "الفاظ جو خود بخود &#9632;&#9632;&#9632;&#9632; سے تبدیل ہوجائیں گے"
     delete_old_hidden_posts: "30 دنوں سے زیادہ پوشیدہ رہنے والے کسی بھی پوشیدہ دھاگے کو خودکار طور پر حذف کریں۔"
     default_locale: "اِس ڈِسکورس سَیٹ اپ کی پہلے سے طہ شدہ زبان۔ آپ سسٹم کی طرف سے بنائے گئے زُمرہ جات اور ٹاپکس کے متن کو <a href='%{base_path}/admin/customize/site_texts' target='_blank'>مرضی کے مطابق / ٹَیکسٹ</a> پر تبدیل کر سکتے ہیں۔"
-    allow_user_locale: "صارفین کو اپنی زبان انٹرفیس ترجیح کو منتخب کرنے کی اجازت دیں"
     set_locale_from_cookie: "'لوکل' براؤزر کوکی کے ذریعے گمنام رکن کا مقام ترتیب دینے کی اجازت دیتا ہے۔"
     min_post_length: "حروف میں پوسٹ کی کم از کم طوالت کی اجازت ہے (ذاتی پیغامات کو چھوڑ کر)"
     min_first_post_length: "کم از کم اجازت شدہ پہلی پوسٹ (موضوع کا حصہ) لمبائی (ذاتی پیغامات کو چھوڑ کر)"
@@ -1947,7 +1948,6 @@ ur:
       pop3_polling_password_is_empty: "POP3 پولِنگ فعال کرنے سے پہلے آپ کو 'pop3 پولِنگ پاسورڈ' مقرر کرنا ہوگا۔"
       pop3_polling_authentication_failed: "POP3 کی توثیق ناکام ہوگئی۔ براہ مہربانی اپنے pop3 اسناد کی تصدیق کریں۔"
       reply_by_email_address_is_empty: "بذریعہ ای میل جواب فعال کرنے سے پہلے آپ کی طرف سے ایک 'جواب بذریعہ ای میل ایڈریس' سَیٹ کرنا ضروری ہے۔"
-      user_locale_not_enabled: "اِس ترتیب کو فعال کرنے سے پہلے آپ کا 'صارف مقامیت کی اجازت' فعال کرنا ضروری ہے۔"
       invalid_regex: "رَیج اَیکس غلط یا اجازت یافتہ نہیں ہے۔"
       email_editable_enabled: "اِس ترتیب کو فعال کرنے سے پہلے آپ کا 'قابل ترمیم بذریعہ ای میل' غیر فعال کرنا ضروری ہے۔"
       staged_users_disabled: "اس ترتیب کو فعال کرنے سے پہلے آپ کا 'عارضی اراکین' فعال کرنا ضروری ہے۔"

@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+ru:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Название"
+            channels:
+              label: "Каналы"
+              schema:
+                properties:
+                  type:
+                    label: "Тип"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "Создать канал"
+    title: "Создать канал"
+    types:
+      text:
+        title: "Текст"
+      forum:
+        title: "Форум"
+    name: "Название канала"
+    container_name: "Каналы чата"
+    submit: "Создать канал"
+  channel_menu:
+    name: "Название"
+    move_up: "Вверх"
+    move_down: "Вниз"
+    delete: "Удалить"
+    notifications: "Уведомления"
+    default: "Домашнюю страницу"
+    mute: "Отключить"
+    copy_link: "Копировать ссылку"
+    link_copied: "Ссылка скопирована"
+    privacy: "Конфиденциальность"
+  channel_header:
+    back: "Назад (%{name})"
+    more: "Ещё"
+    threads: "Цепочки сообщений"
+    pins: "Закрепленные сообщения"
+    settings: "Настройки канала"
+  member_list:
+    title: "Участники"
+    online: "Онлайн"
+    offline: "Офлайн"

@@ -205,6 +205,12 @@ hr:
           deleted_stage: "Izbrisao"
           save: "Spremi"
       ai_agent:
+        external:
+          replies: "Odgovori:"
+          read: "Pročitajte:"
+          reply: "Odgovor:"
+          access: "Pristup"
+          status: "Statust"
         name: "Ime"
         edit: "Uredi"
         export: "Izvoz"
@@ -279,6 +285,8 @@ hr:
           primary: "Primarna"
           relevance: "Relevantnost"
         primary_badge: "Primarna"
+        promote_to_tag:
+          tag_name: "Naziv oznake"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime"
@@ -398,9 +406,8 @@ hr:
             total_count: "Ukupno"
       summarization:
         chat:
-          title: "Sažmi poruke"
-          description: "Odaberite opciju u nastavku da biste saželi razgovor poslan tijekom željenog vremenskog okvira."
-          summarize: "Rezimirati"
+          title: "Sažmite pomoću umjetne inteligencije"
+          panel_title: "Sažetak"
           since:
             one: "Posljednji sat"
             few: "Posljednja %{count} sata"

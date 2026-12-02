@@ -100,6 +100,40 @@ module("Integration | Component | AiAgentLlmSelector", function (hooks) {
     assert.strictEqual(this.llmId, 1, "keeps the selected model");
   });
 
+  test("an external agent hides the model and clears the selection", async function (assert) {
+    this.currentUser.ai_enabled_agents.push({
+      id: 10,
+      name: "External support",
+      username: "external_support",
+      allow_personal_messages: true,
+      external_bot: true,
+    });
+
+    await render(
+      <template>
+        <AiAgentLlmSelector
+          @setAgentId={{this.setAgentId}}
+          @setLlmId={{this.setLlmId}}
+          @setTargetRecipient={{this.setTargetRecipient}}
+        />
+      </template>
+    );
+
+    const agentSelector = selectKit(".agent-llm-selector__agent-dropdown");
+    await agentSelector.expand();
+    await agentSelector.selectRowByValue(10);
+
+    assert
+      .dom(".agent-llm-selector__llm-dropdown")
+      .doesNotExist("hides the model picker");
+    assert.strictEqual(
+      this.targetRecipient,
+      "external_support",
+      "targets the external bot"
+    );
+    assert.strictEqual(this.llmId, null, "does not submit a model ID");
+  });
+
   test("switching models preserves the agent recipient", async function (assert) {
     await render(
       <template>

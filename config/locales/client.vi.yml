@@ -847,6 +847,8 @@ vi:
         approve_post: "Phê duyệt tút này?"
         approve_topic: "Phê duyệt chủ đề này?"
       types:
+        reviewable_flagged_profile:
+          noun: "tiểu sử"
         reviewable_flagged_post:
           title: "Tút bị báo cáo"
           flagged_by: "Gắn cờ bởi"
@@ -1754,9 +1756,6 @@ vi:
         show_key_description: "Nhập thủ công"
         short_description: |
           Dùng mã bảo mật dùng một lần hoặc khóa bảo mật vật lý.
-        extended_description: |
-          Xác thực hai yếu tố bổ sung thêm bảo mật cho tài khoản của bạn bằng cách yêu cầu mã thông báo một lần ngoài mật khẩu của bạn. Có thể tạo mã thông báo trên <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>thiết bị Android</a> và <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>.
-        oauth_enabled_warning: "Xin lưu ý rằng thông tin đăng nhập xã hội sẽ bị vô hiệu hóa sau khi xác thực hai yếu tố được bật trên tài khoản của bạn."
         use: "Sử dụng ứng dụng Authenticator"
         enforced_with_oauth_notice: "Bạn bắt buộc phải bật xác thực 2 bước. Bạn chỉ được yêu cầu sử dụng phương thức này khi đăng nhập bằng mật khẩu, chứ không phải với các phương thức xác thực bên ngoài hoặc đăng nhập bằng tài khoản mạng xã hội."
         enforced_notice: "Bạn được yêu cầu bật xác thực hai yếu tố trước khi truy cập trang web này."
@@ -1809,7 +1808,6 @@ vi:
         never_used: "Chưa từng sử dụng"
         not_allowed_error: "Quá trình đăng ký passkey đã hết thời gian, bị hủy hoặc không được phép thực hiện."
         already_added_error: "Bạn đã đăng ký passkeynày. Bạn không cần phải đăng ký lại."
-        confirm_button: "hoặc sử dụng passkey"
       change_about:
         title: "Thay đổi thông tin về tôi"
         error: "Có lỗi xảy ra khi thay đổi giá trị này."
@@ -2196,6 +2194,7 @@ vi:
         cannot_send_password_reset_email: "Không thể gửi email đặt lại mật khẩu."
         instructions: "Vui lòng xác nhận danh tính của bạn để hoàn tất thao tác này."
         fine_print: "Sau khi đã xác nhận, bạn sẽ chỉ cần xác nhận lại sau vài giờ không hoạt động."
+        confirm_code: "Xác nhận"
       password:
         title: "Mật khẩu"
         too_short:
@@ -2565,7 +2564,6 @@ vi:
       not_allowed_from_ip_address: "Bạn không thể đăng nhập từ địa chỉ IP này."
       admin_not_allowed_from_ip_address: "Bạn không thể đăng nhập với quyền quản trị từ địa chỉ IP đó."
       resend_activation_email: "Bấm đây để gửi lại email kích hoạt"
-      omniauth_disallow_totp: "Tài khoản của bạn đã bật xác thực hai yếu tố. Vui lòng đăng nhập bằng mật khẩu của bạn."
       works_with: "Có hỗ trợ"
       activate_account: "Kích hoạt tài khoản"
       resend_title: "Gửi lại email kích hoạt"
@@ -4389,6 +4387,8 @@ vi:
           other: "còn %{count} nữa…"
         left:
           other: "%{count} còn lại"
+    flagging_profile:
+      action: "Báo cáo"
     flagging_topic:
       title: "Phát triển cộng đồng văn minh!"
       action: "Báo cáo chủ đề"

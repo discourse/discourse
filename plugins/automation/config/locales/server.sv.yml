@@ -7,17 +7,46 @@
 sv:
   site_settings:
     discourse_automation_enabled: "Aktivera discourse-automation plugin"
+    discourse_automation_max_recursion_depth: "Maximalt rekursionsdjup för automatiseringar"
   discourse_automation:
+    staff_action_logs:
+      empty_value: "(tomt)"
+    models:
+      automations:
+        validations:
+          script_blank: "Skriptet får inte vara tomt"
+          trigger_blank: "Utlösaren får inte vara tom"
+          script_missing_required_fields: "Skriptet saknar obligatoriska fält: %{fields}"
+          trigger_missing_required_fields: "Utlösaren saknar obligatoriska fält: %{fields}"
+      fields:
+        required_field: Fältet `%{name}` måste fyllas i för `%{target}:%{target_name}`.
+        invalid_field: Fältkomponenten `%{component}` kan inte användas för `%{target}:%{target_name}`.
+        invalid_metadata: Uppgifterna för `%{field}` är ogiltiga eller så är komponenten `%{component}` okänd.
     triggerables:
+      post_flag_created:
+        title: Inlägg flaggat
+        description: Utlöser en automatisering när ett inlägg flaggas
+      errors:
+        custom_fields_or_user_profile_required: "Minst ett av fälten 'custom_fields' eller 'user_profile' måste anges."
       user_badge_granted:
         title: Användarmärke beviljat
         doc: Utlöser en automatisering när en användare tilldelas ett märke.
+      user_first_logged_in:
+        title: Användarens första inloggning
+        doc: Utlöser en automatisering när en användare loggar in för första gången.
+      stalled_topic:
+        title: Avstannat ämne
+        doc: Utlöser en automatisering när ämnets ägare inte har svarat i ämnet under en viss tidsperiod. Vi rekommenderar att du avgränsar utlösaren med en tagg eller kategori, eftersom den annars kan påverka väldigt många ämnen. Av säkerhetsskäl kan högst 250 ämnen påverkas per körning.
       api_call:
         title: API-anrop
         description: Gör en POST-förfrågan för att utlösa en automatisering
         doc: POST-förfrågan ska göras till `/automations/:id/trigger.json` med en global API-nyckel.
+      category_created_edited:
+        title: Kategori skapad/redigerad
+        description: När någon skapar eller redigerar en kategori startar automatiseringen
       recurring:
         title: Återkommande
+        invalid_interval: Intervallet måste vara ett positivt tal.
       point_in_time:
         title: Tidpunkt
         description: När datumet har nåtts kommer automatiseringen att utlösas
@@ -32,47 +61,135 @@ sv:
         description: När en användare befordras från en förtroendenivå till en annan
         transition_placeholder: "från %{from_level_name} till %{to_level_name}"
       stalled_wiki:
+        title: Inaktivt wikiinlägg
         description: När en wiki inte har redigerats under en längre period än den som definierats, aktiveras automatiseringen.
       post_created_edited:
         title: Inlägg skapat/redigerat
         description: När ett giltigt inlägg redigeras eller skapas kommer automatiseringen att utlösas
       pm_created:
         title: Personligt meddelande skapat
+        description: När någon skapar ett giltigt personligt meddelande startar automatiseringen
+      topic_tags_changed:
+        title: Ämnets taggar ändrades
+        description: Automatiseringen utlöses när ämnets taggar ändras
       topic:
         title: Ämne
+        description: Det tillhörande skriptet används bara för det angivna ämnet, vilket är användbart för exempelvis valideringsskript
+      topic_closed:
+        title: Ämnet stängdes
+        description: Utlöser ett skript när ett ämne stängs.
+      after_post_cook:
+        title: Efter rendering av ett inlägg
+        description: När systemet har renderat ett inlägg startar automatiseringen
+      user_updated:
+        title: Efter användaruppdatering
+        description: När en användare uppdaterar sina uppgifter startar automatiseringen
     scriptables:
+      email_on_flagged_post:
+        title: E-post när ett inlägg flaggas
+        description: Skicka ett anpassat e-postmeddelande när ett inlägg flaggas
+        subject: "Flaggat inlägg: %{topic_title} (%{flagger_username})"
+        default_template: |-
+          Ett inlägg har flaggats.
+
+          Ämne: {{topic_title}} ({{topic_url}})
+          Inlägg: {{post_url}} (#{{post_number}})
+          Typ av flagga: {{flag_type}}
+          Flaggad användare: {{flagged_username}}
+          Flaggat av: {{flagger_username}}
+          Kategori: {{category}}
+          Taggar: {{tags}}
+
+          --------
+          Utdrag ur inlägget:
+          {{post_excerpt}}
+      post:
+        title: Skapa ett inlägg
+        description: Skapa ett inlägg i ett angivet ämne
       topic:
         title: Skapa ett ämne
+        description: Skapa ett ämne i en viss användares namn
+      flag_post_on_words:
+        title: Flagga inlägg som innehåller angivna ord
+        description: Flaggar ett inlägg om det innehåller angivna ord
+        flag_message: "Inlägget innehåller otillåtna ord: %{words}"
+        doc: Om ett inlägg innehåller alla angivna ord samtidigt flaggar systemet inlägget och döljer det. Flera ord som skrivs med kommatecken bildar en grupp (alla orden måste finnas i inlägget).
+      zapier_webhook:
+        title: Zapier-webbkrok
+        description: Anropar ett Zap med utlösarens data i begärans brödtext
       auto_responder:
         title: Automatiskt svar
         description: Skickar ett svar på ett inlägg inklusive specificerade nyckelord
+      auto_tag_topic:
+        title: Lägg automatiskt till taggar i ämnen
+        description: Lägg automatiskt till taggar i ett ämne
       pin_topic:
         title: Fäst ämne
         description: Fäster ett angivet ämne vid ett visst datum
       banner_topic:
         title: Omvandla en banner till ett ämne
         description: Omvandla ett ämne till en banner
+      gift_exchange:
+        title: Presentutbyte
+        description: Parar anonymt ihop användare i en grupp så att de kan ge varandra en present.
+        doc: Presentutbyte kräver en befintlig grupp med minst 3 användare. På det valda datumet får varje användare i gruppen en person att ge en present till och en person att få en present av.
+      remove_upload_markup_from_deleted_posts:
+        title: Ta bort Markdown-markeringar för uppladdningar i borttagna inlägg
+        description: Körs som systemanvändaren och lägger till en version i borttagna inlägg där Markdown-markeringar för uppladdningar har tagits bort. Tillsammans med jobbet för att rensa uppladdningar innebär detta att uppladdningar i borttagna inlägg raderas permanent. Använd med försiktighet!
+        edit_reason: Automatiseringen tog bort Markdown-markeringar för uppladdningar i borttaget inlägg
       send_pms:
         title: Skicka PM
         description: Tillåter att skicka PMs (eventuellt fördröjt).
         doc: Gör det möjligt att skicka flera PM till en användare. Varje PM accepterar en fördröjning.
       suspend_user_by_email:
         title: Stäng av användare via e-post
+        description: Stäng automatiskt av ett konto baserat på e-postadress
+      user_global_notice:
+        title: Globalt meddelande till användare
+        description: Visar ett globalt meddelande för en användare
+      user_group_membership_through_badge:
+        title: Gruppmedlemskap via utmärkelse
+        description: Ändra en användares grupptillhörighet utifrån en utmärkelse
+      suspend_user_by_email_with_api_call:
+        doc: När `suspend_user_by_email` anropas via ett API-anrop kräver API-slutpunkten en giltig e-postadress i parametern `email`. Du kan också använda `reasons` och `suspend_until (ISO 8601 format)` för att åsidosätta standardvärden för fälten.
+      user_global_notice_with_stalled_topic:
+        doc: När automatiseringen utlöses av ett avstannat ämne får ämnesägaren ett globalt meddelande.
+      user_global_notice_with_first_accepted_solution:
+        doc: När den första lösningen godkänns får lösningens författare ett globalt meddelande.
+      send_pms_with_api_call:
+        doc: När skriptet `send pms` körs med utlösaren `api call` används parametern `usernames` i anropet för att fylla mottagarlistan.
       topic_required_words:
         title: Obligatoriska ord för ämnet
+        description: Gör det möjligt att ange en lista med ord som måste förekomma i ämnet, där minst ett ord ska finnas i varje inlägg.
+        doc: Skriptet kräver att du använder utlösaren Ämne. När ett inlägg skapas eller redigeras kontrolleras det mot ordlistan, och minst ett av orden måste finnas med.
+        errors:
+          must_include_word: "Inlägget måste innehålla minst ett av följande ord: %{words}"
       close_topic:
         title: Stäng ämne
         description: Stänger ett ämne med ett valfritt avslutningsmeddelande
       append_last_edited_by:
         title: Lägg till senast redigerad av
+        description: Lägger till information om vem som senast redigerade inlägget längst ned i det renderade innehållet.
         text: "Senast redigerad av @%{username} %{date_time}"
       append_last_checked_by:
         title: Lägg till senast kontrollerad av
+        description: Lägger till information om vem som senast kontrollerade inlägget längst ned i det renderade innehållet.
         text: "Senast kontrollerad av @%{username} %{date_time}"
         summary: Kontrollera dokument
         details: "Utför kontroll av dokument: "
         button_text: Klar
       add_user_to_group_through_custom_field:
         title: "Lägg till användare till grupp genom användaranpassat fält"
+        description: "Lägg automatiskt till användare i grupper när de loggar in eller vid en återkommande kontroll"
+      group_category_notification_default:
+        title: "Gruppens standardnivå för kategoriaviseringar"
+        description: "Anger standardnivån för kategoriaviseringar för medlemmar i en grupp"
+      send_chat_message:
+        title: "Skicka chattmeddelande"
+        description: "Skicka ett anpassat chattmeddelande till en kanal"
+      random_assign:
+        title: "Slumpmässig tilldelning"
+        description: "Tilldela ämnen till slumpmässigt valda gruppmedlemmar"
       set_topic_timer:
         title: "Ställ in ämnestimer"
+        description: "Ställ in en timer för ett ämne"
