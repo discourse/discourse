@@ -5,7 +5,7 @@ let loaded;
 
 export default class LazyChatNavbar extends Component {
   get module() {
-    return (loaded ??= import("../chat/navbar/index.gjs"));
+    return (loaded ??= import("../discourse/components/chat/navbar/index.gjs"));
   }
 
   <template>

@@ -8,11 +8,16 @@
   "frontend": {
     "staticModules": true,
     "exports": {
-      "discourse/components/channel-title": "discourse/components/channel-title",
-      "discourse/components/chat-channel": "discourse/components/api/lazy-chat-channel",
-      "discourse/components/chat-skeleton": "discourse/components/chat-skeleton",
-      "discourse/components/chat-thread": "discourse/components/api/lazy-chat-thread",
-      "discourse/components/chat/navbar": "discourse/components/api/lazy-chat-navbar",
+      "api/channel-title": "api/channel-title",
+      "api/chat-channel": "api/chat-channel",
+      "api/chat-navbar": "api/chat-navbar",
+      "api/chat-skeleton": "api/chat-skeleton",
+      "api/chat-thread": "api/chat-thread",
+      "discourse/components/channel-title": "api/channel-title",
+      "discourse/components/chat-channel": "api/chat-channel",
+      "discourse/components/chat-skeleton": "api/chat-skeleton",
+      "discourse/components/chat-thread": "api/chat-thread",
+      "discourse/components/chat/navbar": "api/chat-navbar",
       "discourse/models/chat-channel": "discourse/models/chat-channel"
     }
   }

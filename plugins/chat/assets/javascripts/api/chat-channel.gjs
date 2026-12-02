@@ -1,12 +1,12 @@
 import Component from "@glimmer/component";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
-import ChatSkeleton from "../chat-skeleton.gjs";
+import ChatSkeleton from "../discourse/components/chat-skeleton.gjs";
 
 let loaded;
 
 export default class LazyChatChannel extends Component {
   get module() {
-    return (loaded ??= import("../chat-channel.gjs"));
+    return (loaded ??= import("../discourse/components/chat-channel.gjs"));
   }
 
   <template>
