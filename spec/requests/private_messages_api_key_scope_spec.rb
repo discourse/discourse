@@ -126,6 +126,47 @@ RSpec.describe "private_messages:list API key scope" do
     end
   end
 
+  describe "creating keys for all users from the admin API" do
+    before { sign_in(admin) }
+
+    # Matches the admin UI, which does not ask for JSON explicitly.
+    def create_key(scope)
+      post "/admin/api/keys",
+           params: {
+             key: {
+               description: "Release notifications",
+               scope_mode: "granular",
+               scopes: [scope],
+             },
+           },
+           headers: {
+             "Accept" => "*/*",
+             "X-Requested-With" => "XMLHttpRequest",
+           }
+    end
+
+    it "requires a username restriction" do
+      expect { create_key({ scope_id: "private_messages:list" }) }.not_to change { ApiKey.count }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t(
+          "activerecord.errors.models.api_key.base.all_users_scope_requires_parameters",
+          scope_name: "private_messages:list",
+          parameters: "username",
+        ),
+      )
+    end
+
+    it "allows a key restricted to usernames" do
+      expect {
+        create_key({ scope_id: "private_messages:list", username: "#{user.username},system" })
+      }.to change { ApiKey.count }.by(1)
+
+      expect(response.status).to eq(200)
+    end
+  end
+
   it "can be created from the admin API with a username restriction" do
     sign_in(admin)
 
