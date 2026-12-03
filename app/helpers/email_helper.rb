@@ -3,6 +3,9 @@
 require "erb"
 
 module EmailHelper
+  EMAIL_TEMPLATE_PLACEHOLDERS =
+    /%\{(?:email_content|theme_email_header|theme_email_footer|email_preview|html_lang|dark_mode_meta_tags|dark_mode_styles)\}/
+
   def mailing_list_topic(topic, post_count)
     render(
       partial: partial_for("mailing_list_post"),
@@ -27,17 +30,38 @@ module EmailHelper
     raw "<a href='#{Discourse.base_url_no_prefix}#{url}' style='color: ##{@anchor_color}'>#{title}</a>"
   end
 
-  def email_html_template(preview: nil)
+  def email_html_template(preview: nil, theme_email_header: "", theme_email_footer: "")
     email_preview = preview.present? ? PrettyText.cook(preview) : ""
+    template = EmailStyle.new.html
+    email_content = capture { yield }
 
-    EmailStyle
-      .new
-      .html
-      .sub("%{email_content}") { capture { yield } }
-      .gsub("%{email_preview}") { email_preview }
-      .gsub("%{html_lang}", html_lang)
-      .gsub("%{dark_mode_meta_tags}", dark_mode_meta_tags)
-      .gsub("%{dark_mode_styles}", dark_mode_styles)
+    if template.exclude?("%{theme_email_header}") && template.exclude?("%{theme_email_footer}")
+      email_content = "#{theme_email_header}#{email_content}#{theme_email_footer}".html_safe
+    end
+
+    email_content_replaced = false
+    template
+      .gsub(EMAIL_TEMPLATE_PLACEHOLDERS) do |placeholder|
+        case placeholder
+        when "%{email_content}"
+          next placeholder if email_content_replaced
+
+          email_content_replaced = true
+          email_content
+        when "%{theme_email_header}"
+          theme_email_header
+        when "%{theme_email_footer}"
+          theme_email_footer
+        when "%{email_preview}"
+          email_preview
+        when "%{html_lang}"
+          html_lang
+        when "%{dark_mode_meta_tags}"
+          dark_mode_meta_tags
+        when "%{dark_mode_styles}"
+          dark_mode_styles
+        end
+      end
       .html_safe
   end
 

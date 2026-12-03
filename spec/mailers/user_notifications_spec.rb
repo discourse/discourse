@@ -1379,6 +1379,31 @@ RSpec.describe UserNotifications do
     end
 
     describe "optional placeholders in email body" do
+      it "delivers the literal topic title in both parts of a custom reply template" do
+        title = "Tom & Jerry <notes> (literal &amp;)"
+        topic.update!(title: title)
+        TranslationOverride.upsert!(
+          I18n.locale,
+          "user_notifications.user_replied.text_body_template",
+          "Topic: %{topic_title}",
+        )
+        mail =
+          UserNotifications.user_replied(
+            user,
+            post: response,
+            notification_type: notification.notification_type,
+            notification_data_hash: notification.data_hash.merge(topic_title: title),
+          )
+
+        Email::Sender.new(mail, :user_replied, user).send
+
+        delivered = Mail.read_from_string(ActionMailer::Base.deliveries.last.encoded)
+        expect(delivered.text_part.decoded).to include("Topic: #{title}")
+        html = Nokogiri::HTML5.fragment(delivered.html_part.decoded)
+        expect(html.text).to include("Topic: #{title}")
+        expect(html.css("notes")).to be_empty
+      end
+
       it "renders no body hashtags when the email tag limit is zero" do
         SiteSetting.enable_max_tags_per_email_subject = true
         SiteSetting.max_tags_per_email_subject = 0
@@ -2285,7 +2310,7 @@ RSpec.describe UserNotifications do
 
         expect(html.css("[onerror], img[src='x']")).to be_empty
         expect(html.text).to include(post.topic.title)
-        expect(renderer.text).to include(post.topic.title)
+        expect(renderer.text).to eq(mail.text_part.body.decoded)
         expect(html.css("a").map { |link| link["href"] }).to include(post.topic.url)
       end
     end

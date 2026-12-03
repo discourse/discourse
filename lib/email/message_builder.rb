@@ -4,7 +4,7 @@
 # for the body and subject
 module Email
   class MessageBuilder
-    attr_reader :template_args, :reply_by_email_key
+    attr_reader :template_args, :reply_by_email_key, :html_body_source
 
     ALLOW_REPLY_BY_EMAIL_HEADER = "X-Discourse-Allow-Reply-By-Email"
     INSTRUCTIONS_SEPARATOR = "---\n"
@@ -162,7 +162,7 @@ module Email
       DiscoursePluginRegistry.apply_modifier(:message_builder_subject, subject, @opts, @to)
     end
 
-    def html_part
+    def html_part(theme_renderer: nil)
       return unless html_override = @opts[:html_override]
 
       # these can hold user content, such as participant names or customized
@@ -185,6 +185,14 @@ module Email
           format: :html,
           locals: {
             html_body: html_override.html_safe,
+            email_theme_renderer:
+              theme_renderer ||
+                Email::ThemeRenderer.new(
+                  unsubscribe_url: @template_args[:unsubscribe_url],
+                  locale: @template_args[:locale] || I18n.locale,
+                  theme_id: @template_args[:theme_id],
+                  preview_theme: @template_args[:preview_theme],
+                ),
           },
         )
       html = DiscoursePluginRegistry.apply_modifier(:message_builder_html_part, html, @opts, @to)
@@ -196,40 +204,43 @@ module Email
     end
 
     def body
+      @html_body_source = nil
       body = nil
 
       if @opts[:template]
-        %i[topic_title inviter_name].each do |key|
-          @template_args[key] = escaped_template_arg(key) if @template_args.key?(key)
-        end
-
-        if @opts.key?(:body_topic_title)
-          @template_args[:topic_title] = ERB::Util.html_escape(@opts[:body_topic_title])
-        end
+        args = @template_args.dup
+        args[:inviter_name] = escaped_template_arg(:inviter_name) if args.key?(:inviter_name)
 
         augmented_template_args =
-          @template_args.merge(
+          args.merge(
             optional_re: "",
             optional_pm: "",
             optional_cat: format_category,
             optional_tags: ->(_) { format_tag_hashtags },
           )
 
-        body = I18n.t("#{@opts[:template]}.text_body_template", augmented_template_args).dup
+        key = "#{@opts[:template]}.text_body_template"
+        body = I18n.t(key, augmented_template_args).dup
+        if augmented_template_args.key?(:topic_title) && !@opts[:html_override]
+          html_title =
+            if @opts.key?(:body_topic_title)
+              ERB::Util.html_escape(@opts[:body_topic_title])
+            else
+              escaped_template_arg(:topic_title)
+            end
+          html_args = augmented_template_args.merge(topic_title: html_title)
+          html_args[:message] = @opts[:html_message] if @opts[:html_message]
+          if html_args != augmented_template_args
+            source = I18n.t(key, html_args).dup
+            @html_body_source = source if source != body
+          end
+        end
       else
         body = @opts[:body].dup
       end
 
-      if key = @template_args[:body_suffix_key]
-        paragraph = I18n.t(key, @template_args)
-        body = "#{body.rstrip}\n\n#{paragraph}"
-      end
-
-      if @template_args[:unsubscribe_instructions].present?
-        body << "\n"
-        body << @template_args[:unsubscribe_instructions]
-      end
-      DiscoursePluginRegistry.apply_modifier(:message_builder_body, body, @opts, @to)
+      @html_body_source = finish_body(@html_body_source) if @html_body_source
+      finish_body(body)
     end
 
     def build_args
@@ -387,6 +398,19 @@ module Email
     end
 
     private
+
+    def finish_body(body)
+      if key = @template_args[:body_suffix_key]
+        paragraph = I18n.t(key, @template_args)
+        body = "#{body.rstrip}\n\n#{paragraph}"
+      end
+
+      if @template_args[:unsubscribe_instructions].present?
+        body << "\n"
+        body << @template_args[:unsubscribe_instructions]
+      end
+      DiscoursePluginRegistry.apply_modifier(:message_builder_body, body, @opts, @to)
+    end
 
     def escaped_template_arg(key)
       value = template_args[key].dup
