@@ -11,6 +11,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DModal from "discourse/ui-kit/d-modal";
 import DTextarea from "discourse/ui-kit/d-textarea";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const OTHER_REASON = "other_reason";
@@ -90,16 +91,30 @@ export default class ReviseAndRejectPostReviewable extends Component {
             </div>
 
             <div class="control-group">
-              <label class="control-label" for="reason">{{i18n
-                  "review.revise_and_reject_post.reason"
-                }}</label>
-              <ComboBox
-                class="revise-and-reject-reviewable__reason"
-                @content={{this.configuredReasons}}
-                @name="reason"
-                @onChange={{fn (mut this.reason)}}
-                @value={{this.reason}}
-              />
+              <label
+                class="control-label"
+                for="reason"
+                id="revise-and-reject-reviewable-reason-label"
+              >{{i18n "review.revise_and_reject_post.reason"}}</label>
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="revise-and-reject-reviewable__reason"
+                  @ariaLabelledBy="revise-and-reject-reviewable-reason-label"
+                  @clearMode="never"
+                  @onChange={{fn (mut this.reason)}}
+                  @options={{this.configuredReasons}}
+                  @value={{this.reason}}
+                />
+              {{else}}
+                <ComboBox
+                  class="revise-and-reject-reviewable__reason"
+                  @content={{this.configuredReasons}}
+                  @name="reason"
+                  @onChange={{fn (mut this.reason)}}
+                  @value={{this.reason}}
+                />
+              {{/if}}
             </div>
 
             {{#if this.showCustomReason}}

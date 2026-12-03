@@ -7,6 +7,7 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
@@ -17,26 +18,52 @@ export default <template>
       {{if @controller.filtersExpanded '--expanded' '--collapsed'}}"
   >
     <div class="reviewable-filter">
-      <label class="filter-label">
+      <label class="filter-label" id="review-filter-status-label">
         {{i18n "review.filters.status"}}
       </label>
-      <ComboBox
-        @content={{@controller.statuses}}
-        @onChange={{fn (mut @controller.filterStatus)}}
-        @value={{@controller.filterStatus}}
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if @controller.siteSettings.enable_new_select_controls}}
+        <DSelect
+          class="review-filter-status"
+          @ariaLabelledBy="review-filter-status-label"
+          @clearMode="never"
+          @onChange={{fn (mut @controller.filterStatus)}}
+          @options={{@controller.statuses}}
+          @value={{@controller.filterStatus}}
+          @variant="static"
+        />
+      {{else}}
+        <ComboBox
+          @content={{@controller.statuses}}
+          @onChange={{fn (mut @controller.filterStatus)}}
+          @value={{@controller.filterStatus}}
+        />
+      {{/if}}
     </div>
 
     <div class="reviewable-filter">
-      <label class="filter-label">
+      <label class="filter-label" id="review-filter-type-label">
         {{i18n "review.filters.type.title"}}
       </label>
-      <ComboBox
-        @content={{@controller.allTypes}}
-        @onChange={{fn (mut @controller.filterType)}}
-        @options={{hash none="review.filters.type.all"}}
-        @value={{@controller.filterType}}
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if @controller.siteSettings.enable_new_select_controls}}
+        <DSelect
+          class="review-filter-type"
+          @ariaLabelledBy="review-filter-type-label"
+          @noneOption={{true}}
+          @onChange={{fn (mut @controller.filterType)}}
+          @options={{@controller.allTypes}}
+          @texts={{hash noneLabel=(i18n "review.filters.type.all")}}
+          @value={{@controller.filterType}}
+        />
+      {{else}}
+        <ComboBox
+          @content={{@controller.allTypes}}
+          @onChange={{fn (mut @controller.filterType)}}
+          @options={{hash none="review.filters.type.all"}}
+          @value={{@controller.filterType}}
+        />
+      {{/if}}
     </div>
 
     {{#if @controller.filtersExpanded}}
@@ -81,26 +108,52 @@ export default <template>
       {{/unless}}
 
       <div class="reviewable-filter">
-        <label class="filter-label">
+        <label class="filter-label" id="review-filter-score-type-label">
           {{i18n "review.filters.score_type.title"}}
         </label>
-        <ComboBox
-          @content={{@controller.allScoreTypes}}
-          @onChange={{fn (mut @controller.filterScoreType)}}
-          @options={{hash none="review.filters.score_type.all"}}
-          @value={{@controller.filterScoreType}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="review-filter-score-type"
+            @ariaLabelledBy="review-filter-score-type-label"
+            @noneOption={{true}}
+            @onChange={{fn (mut @controller.filterScoreType)}}
+            @options={{@controller.allScoreTypes}}
+            @texts={{hash noneLabel=(i18n "review.filters.score_type.all")}}
+            @value={{@controller.filterScoreType}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.allScoreTypes}}
+            @onChange={{fn (mut @controller.filterScoreType)}}
+            @options={{hash none="review.filters.score_type.all"}}
+            @value={{@controller.filterScoreType}}
+          />
+        {{/if}}
       </div>
 
       <div class="reviewable-filter">
-        <label class="filter-label">
+        <label class="filter-label" id="review-filter-priority-label">
           {{i18n "review.filters.priority.title"}}
         </label>
-        <ComboBox
-          @content={{@controller.priorities}}
-          @onChange={{fn (mut @controller.filterPriority)}}
-          @value={{@controller.filterPriority}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="review-filter-priority"
+            @ariaLabelledBy="review-filter-priority-label"
+            @clearMode="never"
+            @onChange={{fn (mut @controller.filterPriority)}}
+            @options={{@controller.priorities}}
+            @value={{@controller.filterPriority}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.priorities}}
+            @onChange={{fn (mut @controller.filterPriority)}}
+            @value={{@controller.filterPriority}}
+          />
+        {{/if}}
       </div>
 
       <div class="reviewable-filter">
@@ -226,14 +279,27 @@ export default <template>
       {{/if}}
 
       <div class="reviewable-filter sort-order">
-        <label class="filter-label">
+        <label class="filter-label" id="review-filter-sort-order-label">
           {{i18n "review.order_by"}}
         </label>
-        <ComboBox
-          @content={{@controller.sortOrders}}
-          @onChange={{fn (mut @controller.filterSortOrder)}}
-          @value={{@controller.filterSortOrder}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="review-filter-sort-order"
+            @ariaLabelledBy="review-filter-sort-order-label"
+            @clearMode="never"
+            @onChange={{fn (mut @controller.filterSortOrder)}}
+            @options={{@controller.sortOrders}}
+            @value={{@controller.filterSortOrder}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.sortOrders}}
+            @onChange={{fn (mut @controller.filterSortOrder)}}
+            @value={{@controller.filterSortOrder}}
+          />
+        {{/if}}
       </div>
 
       <div class="reviewable-filter date-range">
