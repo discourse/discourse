@@ -129,6 +129,13 @@ module(
       );
     });
 
+    test("renders a picker when the field has no attributes", async function (assert) {
+      await render(
+        <template><FormUpload @id="report" @onChange={{noop}} /></template>
+      );
+      assert.dom("input[type=file]").exists();
+    });
+
     test("sets required attribute when validation is required", async function (assert) {
       const attributes = {};
       const validations = { required: true };

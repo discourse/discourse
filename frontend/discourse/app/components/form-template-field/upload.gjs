@@ -60,7 +60,7 @@ export default class FormTemplateFieldUpload extends Component {
   }
 
   get fieldTypes() {
-    const configured = this.args.attributes.file_types;
+    const configured = this.args.attributes?.file_types;
     if (!configured) {
       return null;
     }
@@ -162,7 +162,7 @@ export default class FormTemplateFieldUpload extends Component {
   @bind
   uploadDone(upload) {
     // If re-uploading, clear the existing file if multiple aren't allowed
-    if (!this.args.attributes.allow_multiple && this.uploadValue) {
+    if (!this.args.attributes?.allow_multiple && this.uploadValue) {
       this.uploadedFiles = [];
       this.uploadValue = "";
     }
