@@ -330,6 +330,18 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     `DSelect` README's FormKit section, the migration guide notes and ROLLOUT's wave 4.
   - Next: deprecate `DNativeSelect` and its two shim paths, separately. Removing the markup
     branch waits for the end of the deprecation period.
+  - In progress (2026-12-03): the `DNativeSelect` invocations move to `DSelect` behind the flag
+    before the deprecation. Done: the topic timer type (static, named "Timer type", no none row),
+    the AI report period, the bundle analyzer scope (always `DSelect`, a development tool), the
+    blog's five, the sidebar section form's two (on `DSelectLocale`, which now takes `@locales`
+    wrapped with `selectOption`) and the two `DFilterControls` dropdowns. Those are static by
+    default; a consumer passes `@dropdownVariant="typeahead"`, or one per key, for a list built
+    from the site's data (report groups, emoji groups, AI agent features, AI log models, blogs).
+    The variant never follows the option count, so a select keeps its role and keys as data grows.
+  - Deferred (2026-12-03): a static `DSelect` sizes to its current label, where a native select
+    keeps its longest option's width, so a filter row shifts when a longer option is picked. The
+    filter dropdowns get a minimum width for now. Whether the engine should size the trigger, or
+    the list, to its options is open.
   - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
     - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
       fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it

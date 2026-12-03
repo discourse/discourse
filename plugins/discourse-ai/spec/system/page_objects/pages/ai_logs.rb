@@ -46,7 +46,10 @@ module PageObjects
       end
 
       def filter_value(key)
-        find(".d-filter-controls__dropdown--#{key}").value
+        dropdown = find(".d-filter-controls__dropdown--#{key}")
+        return dropdown["data-value"] if dropdown.matches_css?(".d-select", wait: 0)
+
+        dropdown.value
       end
 
       def has_tinted_filter_toggle?
@@ -114,7 +117,12 @@ module PageObjects
       end
 
       def select_filter(key, label)
-        find(".d-filter-controls__dropdown--#{key}").select(label)
+        selector = ".d-filter-controls__dropdown--#{key}"
+        if find(selector).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(selector).select_name(label)
+        else
+          find(selector).select(label)
+        end
         self
       end
     end

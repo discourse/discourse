@@ -343,6 +343,32 @@ module("Integration | Component | AiLogs", function (hooks) {
       .dom('.d-filter-controls__dropdown--outcome option[value="truncated"]')
       .hasText("Truncated", "truncated completions can be filtered");
   });
+
+  test("picks the model from a typeahead with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const model = {
+      logs: [],
+      meta: { has_more: false },
+      models: [
+        { id: 1, name: "First model" },
+        { id: 2, name: "Second model" },
+      ],
+      features: [],
+    };
+    const queryParams = {};
+    await render(
+      <template>
+        <AiLogs @model={{model}} @queryParams={{queryParams}} />
+      </template>
+    );
+
+    assert
+      .dom(".d-filter-controls__dropdown--model")
+      .hasClass("--typeahead", "the model list grows with the site");
+    assert
+      .dom(".d-filter-controls__dropdown--outcome")
+      .doesNotHaveClass("--typeahead", "outcomes are a fixed list");
+  });
 });
 
 module("Integration | Component | ai-logs filter URL", function (hooks) {

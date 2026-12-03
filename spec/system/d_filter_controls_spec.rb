@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "DFilterControls" do
+  with_select_controls(false)
+
   fab!(:admin)
 
   let(:filter_controls) { PageObjects::Components::DFilterControls.new(".d-filter-controls") }
@@ -63,5 +65,22 @@ describe "DFilterControls" do
 
     filter_controls.select_dropdown_option("All")
     expect(page).to have_css(".admin-plugins-list__row", count: 2)
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    it "lets admins filter plugins by status" do
+      page.visit("/admin/plugins")
+
+      filter_controls.select_dropdown_option("Enabled")
+      expect(page).to have_css(".admin-plugins-list__row", count: 2)
+
+      filter_controls.select_dropdown_option("Disabled")
+      expect(page).to have_css(".admin-plugins-list__row", count: 0)
+
+      filter_controls.select_dropdown_option("All")
+      expect(page).to have_css(".admin-plugins-list__row", count: 2)
+    end
   end
 end

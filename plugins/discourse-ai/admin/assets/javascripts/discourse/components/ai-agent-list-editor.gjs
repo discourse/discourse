@@ -368,6 +368,7 @@ export default class AiAgentListEditor extends Component {
           <DFilterControls
             @array={{@agents.content}}
             @dropdownOptions={{this.dropdownOptions}}
+            @dropdownVariant="typeahead"
             @inputPlaceholder={{i18n "discourse_ai.ai_agent.filters.text"}}
             @noResultsMessage={{i18n
               "discourse_ai.ai_agent.filters.no_results"

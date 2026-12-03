@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn } from "@ember/helper";
+import { concat, fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -399,6 +399,7 @@ export default class BlogDashboard extends Component {
         @dropdownFilterQueryParams={{this.dropdownQueryParams}}
         @dropdownOptions={{this.dropdownOptions}}
         @dropdownValue={{this.dropdownValue}}
+        @dropdownVariant={{hash blog="typeahead"}}
         @initialTextFilter={{this.query}}
         @inputPlaceholder={{i18n "blog.editor_search_hint"}}
         @loading={{this.loading}}

@@ -49,6 +49,11 @@
     &.--active {
       border-color: var(--tertiary);
     }
+
+    // A static select sizes to its label, so a short one would shift the row on change.
+    &.d-select {
+      min-width: 8rem;
+    }
   }
 
   &__sort-trigger {

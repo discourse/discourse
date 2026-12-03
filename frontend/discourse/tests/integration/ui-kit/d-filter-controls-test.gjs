@@ -1589,9 +1589,10 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
           </template>
         );
         await dSelect(SORT).select("name");
-        await select(".d-filter-controls__dropdown", "feature");
+        await dSelect(".d-filter-controls__dropdown").select("feature");
         await click(".d-filter-controls__reset");
 
+        assert.dSelect(".d-filter-controls__dropdown").hasValue("all");
         assert.dSelect(SORT).hasValue("name");
         assert.deepEqual(itemOrder(), [1, 2, 3]);
       });
@@ -1650,6 +1651,137 @@ module("Integration | ui-kit | DFilterControls", function (hooks) {
             "the name carries the sort the trigger no longer shows"
           );
       });
+    });
+  });
+
+  module("dropdowns with new select controls", function (flagHooks) {
+    flagHooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+      this.data = SAMPLE_DATA;
+    });
+
+    const DROPDOWN = ".d-filter-controls__dropdown";
+    const shownIds = () =>
+      [...document.querySelectorAll(".results .item")].map((item) =>
+        Number(item.dataset.id)
+      );
+
+    test("a single dropdown is a static select named by its default option", async function (assert) {
+      this.dropdownOptions = SAMPLE_DROPDOWN_OPTIONS;
+
+      await render(
+        <template>
+          <DFilterControls
+            @array={{this.data}}
+            @dropdownOptions={{this.dropdownOptions}}
+          >
+            <:content as |filteredData|>
+              <div class="results">
+                {{#each filteredData as |item|}}
+                  <div class="item" data-id={{item.id}}>{{item.name}}</div>
+                {{/each}}
+              </div>
+            </:content>
+          </DFilterControls>
+        </template>
+      );
+
+      assert
+        .dom(DROPDOWN)
+        .hasClass("d-select")
+        .doesNotHaveClass("--typeahead")
+        .hasAttribute("role", "combobox")
+        .hasAria("label", "All")
+        .doesNotHaveClass("--active");
+      assert.dSelect(DROPDOWN).hasValue("all");
+
+      await dSelect(DROPDOWN).open();
+      assert.dSelect(DROPDOWN).hasOptions(["all", "feature", "other"]);
+      await dSelect(DROPDOWN).select("feature");
+
+      assert.deepEqual(shownIds(), [1, 3]);
+      assert.dom(DROPDOWN).hasClass("--active");
+    });
+
+    test("a single dropdown takes the variant its consumer picks", async function (assert) {
+      this.dropdownOptions = SAMPLE_DROPDOWN_OPTIONS;
+
+      await render(
+        <template>
+          <DFilterControls
+            @array={{this.data}}
+            @dropdownOptions={{this.dropdownOptions}}
+            @dropdownVariant="typeahead"
+          />
+        </template>
+      );
+
+      assert.dom(DROPDOWN).hasClass("--typeahead");
+      assert.dom(`${DROPDOWN} input[role='combobox']`).hasAria("label", "All");
+    });
+
+    test("keyed dropdowns default to static and take a variant per key", async function (assert) {
+      this.dropdownOptions = {
+        category: SAMPLE_DROPDOWN_OPTIONS,
+        enabled: [
+          { label: "Any state", value: "all", filterFn: () => true },
+          {
+            label: "Enabled",
+            value: "enabled",
+            filterFn: (item) => item.enabled,
+          },
+          {
+            label: "Disabled",
+            value: "disabled",
+            filterFn: (item) => !item.enabled,
+          },
+        ],
+      };
+      this.variants = { enabled: "typeahead" };
+      const changes = [];
+      this.onDropdownChange = (key, value) => changes.push([key, value]);
+
+      await render(
+        <template>
+          <DFilterControls
+            @array={{this.data}}
+            @dropdownOptions={{this.dropdownOptions}}
+            @dropdownVariant={{this.variants}}
+            @onDropdownChange={{this.onDropdownChange}}
+            @showDropdownFilterToggle={{false}}
+          >
+            <:content as |filteredData|>
+              <div class="results">
+                {{#each filteredData as |item|}}
+                  <div class="item" data-id={{item.id}}>{{item.name}}</div>
+                {{/each}}
+              </div>
+            </:content>
+          </DFilterControls>
+        </template>
+      );
+
+      const category = `${DROPDOWN}--category`;
+      const enabled = `${DROPDOWN}--enabled`;
+      assert
+        .dom(category)
+        .doesNotHaveClass("--typeahead")
+        .hasAttribute("role", "combobox")
+        .hasAria("label", "All");
+      assert
+        .dom(enabled)
+        .hasClass("--typeahead")
+        .hasAttribute("data-dropdown-key", "enabled");
+
+      await dSelect(category).select("feature");
+      await dSelect(enabled).select("disabled");
+
+      assert.deepEqual(changes, [
+        ["category", "feature"],
+        ["enabled", "disabled"],
+      ]);
+      assert.deepEqual(shownIds(), []);
+      assert.dom(category).hasClass("--active");
     });
   });
 });

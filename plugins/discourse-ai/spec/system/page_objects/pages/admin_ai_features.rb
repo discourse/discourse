@@ -126,10 +126,12 @@ module PageObjects
       private
 
       def filter_by_status(status)
-        page
-          .find("#{FEATURES_PAGE} .d-filter-controls__dropdown")
-          .find("option[value='#{status}']")
-          .select_option
+        selector = "#{FEATURES_PAGE} .d-filter-controls__dropdown"
+        if page.find(selector).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(selector).select_value(status)
+        else
+          page.find(selector).find("option[value='#{status}']").select_option
+        end
       end
 
       def module_toggle(module_name)

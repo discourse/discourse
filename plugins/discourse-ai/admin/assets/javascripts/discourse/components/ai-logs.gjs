@@ -742,6 +742,7 @@ export default class AiLogs extends Component {
           @defaultDropdownValue={{this.defaultDropdownValues}}
           @dropdownOptions={{this.dropdownOptions}}
           @dropdownValue={{this.dropdownValues}}
+          @dropdownVariant={{hash model="typeahead"}}
           @filterDropdownsExpanded={{this.rememberedDrawerExpanded}}
           @initialTextFilter={{this.searchText}}
           @inputPlaceholder={{i18n "discourse_ai.logs.search_placeholder"}}

@@ -9,6 +9,7 @@ import {
 } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
@@ -625,6 +626,20 @@ acceptance("Blog editor with several blogs", function (needs) {
       currentURL().includes("blog=1"),
       "the chosen blog is kept in the URL"
     );
+  });
+
+  test("picks the blog from a typeahead with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/blog-editor?blog=2");
+
+    assert.dom(".d-filter-controls__dropdown--blog").hasClass("--typeahead");
+    assert
+      .dom(".d-filter-controls__dropdown--status")
+      .doesNotHaveClass("--typeahead");
+
+    await dSelect(".d-filter-controls__dropdown--blog").select(1);
+
+    assert.strictEqual(requests.at(-1).blog, "1");
   });
 
   test("ignores a blog the site does not have", async function (assert) {

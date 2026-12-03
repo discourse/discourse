@@ -120,8 +120,9 @@ describe "Admin Color Palettes Config Area Page" do
     it "can filter by type" do
       config_area.visit
 
-      select_kit = PageObjects::Components::DNativeSelect.new(".d-native-select")
-      select_kit.select("user_selectable")
+      PageObjects::Components::DFilterControls.new(".d-filter-controls").select_dropdown_value(
+        "user_selectable",
+      )
 
       expect(page).to have_css("[data-palette-id='#{user_selectable_palette.id}']")
       expect(page).to have_no_css("[data-palette-id='#{regular_palette.id}']")

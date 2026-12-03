@@ -1,6 +1,7 @@
 import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import reportsBulkFixtures from "discourse/tests/fixtures/reports-bulk";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 
@@ -188,6 +189,22 @@ acceptance("Reports | Filter query params", function (needs) {
       "selecting all groups removes the param"
     );
     assert.dom(".admin-reports-group").exists({ count: 3 });
+  });
+
+  test("picks a group from a typeahead with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/admin/reports");
+
+    assert.dom(".d-filter-controls__dropdown").hasClass("--typeahead");
+
+    await dSelect(".d-filter-controls__dropdown").select(
+      "moderation_and_security"
+    );
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/reports?group=moderation_and_security"
+    );
   });
 
   test("pre-selects the group from the URL", async function (assert) {

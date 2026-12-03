@@ -183,3 +183,33 @@ module(
     });
   }
 );
+
+module(
+  "Integration | Component | AiAgentListEditor | feature filter",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("picks a feature from a typeahead with the new select controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const agents = {
+        content: [
+          AiAgent.create({
+            id: 1,
+            name: "Helper",
+            description: "Answers questions",
+            enabled: true,
+            features: [{ module_name: "bot" }],
+          }),
+        ],
+      };
+
+      await render(
+        <template><AiAgentListEditor @agents={{agents}} /></template>
+      );
+
+      assert
+        .dom(".d-filter-controls__dropdown")
+        .hasClass("--typeahead", "the feature list grows with the site");
+    });
+  }
+);
