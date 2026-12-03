@@ -110,6 +110,22 @@ RSpec.describe "Email theme header and footer" do
       expect(mail_renderer.text).to include("%{typo_key}")
     end
 
+    it "does not expand global template placeholders that appear in theme translations" do
+      theme.set_field(target: :translations, name: :en, value: <<~YAML)
+          en:
+            header_branding: "ACME %{email_preview}"
+            footer_text: "Footer %{html_lang}"
+            unsubscribe_link: "Unsubscribe"
+        YAML
+      theme.save!
+
+      mail = UserNotifications.signup(user)
+      document = Nokogiri::HTML5.parse(Email::Renderer.new(mail).html)
+
+      expect(document.at_css(".email-header").text).to eq("ACME %{email_preview}")
+      expect(document.at_css(".email-footer").text).to include("Footer %{html_lang}")
+    end
+
     it "does not render the header or footer without a default theme" do
       SiteSetting.default_theme_id = -1
       expect(mail_renderer.html).not_to include("ACME Corp", "All rights reserved")

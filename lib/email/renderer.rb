@@ -10,6 +10,8 @@ module Email
       # HTML built outside the email layout has no theme branding, so the text part gets none either.
       @html_uses_layout = @message.html_part.nil? || @theme_renderer.present?
       @opts = opts || {}
+      @locale =
+        @opts[:locale].presence || built_message.instance_variable_get(:@discourse_email_locale)
     end
 
     def text
@@ -20,9 +22,10 @@ module Email
 
     def html
       email_preview = @message.header["X-Discourse-Email-Preview"]&.value
+      style_opts = @locale.present? ? @opts.merge(locale: @locale) : @opts
       style =
         if @message.html_part
-          Email::Styles.new(@message.html_part.body.to_s, @opts)
+          Email::Styles.new(@message.html_part.body.to_s, style_opts)
         else
           unstyled =
             UserNotificationRenderer.render(
@@ -38,7 +41,7 @@ module Email
                 email_theme_renderer: theme_renderer,
               },
             )
-          Email::Styles.new(unstyled, @opts)
+          Email::Styles.new(unstyled, style_opts)
         end
 
       style.format_basic

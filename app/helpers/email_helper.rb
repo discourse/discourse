@@ -3,6 +3,9 @@
 require "erb"
 
 module EmailHelper
+  EMAIL_TEMPLATE_PLACEHOLDERS =
+    /%\{(?:email_content|theme_email_header|theme_email_footer|email_preview|html_lang|dark_mode_meta_tags|dark_mode_styles)\}/
+
   def mailing_list_topic(topic, post_count)
     render(
       partial: partial_for("mailing_list_post"),
@@ -38,7 +41,7 @@ module EmailHelper
 
     email_content_replaced = false
     template
-      .gsub(/%\{(?:email_content|theme_email_header|theme_email_footer)\}/) do |placeholder|
+      .gsub(EMAIL_TEMPLATE_PLACEHOLDERS) do |placeholder|
         case placeholder
         when "%{email_content}"
           next placeholder if email_content_replaced
@@ -49,12 +52,16 @@ module EmailHelper
           theme_email_header
         when "%{theme_email_footer}"
           theme_email_footer
+        when "%{email_preview}"
+          email_preview
+        when "%{html_lang}"
+          html_lang
+        when "%{dark_mode_meta_tags}"
+          dark_mode_meta_tags
+        when "%{dark_mode_styles}"
+          dark_mode_styles
         end
       end
-      .gsub("%{email_preview}") { email_preview }
-      .gsub("%{html_lang}", html_lang)
-      .gsub("%{dark_mode_meta_tags}", dark_mode_meta_tags)
-      .gsub("%{dark_mode_styles}", dark_mode_styles)
       .html_safe
   end
 
