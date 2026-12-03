@@ -1591,7 +1591,7 @@ en:
       already_default: "%{name} is already the default theme."
       theme_already_default: "That theme is already the default theme."
       theme_repo_not_allowed: "This site can't install that theme."
-      not_revisable: "That preview can't be adjusted: it isn't this administrator's, it's live or waiting for approval to go live, or someone changed it by hand. Make a separate change instead."
+      not_revisable: "That preview can't be adjusted: it isn't this administrator's, it's live or waiting for approval to go live, someone changed it by hand, it's for a theme the site doesn't use now, or it only picks palettes the site already has. Make a separate change instead."
       revision_styles_invalid: "The styles from %{name} don't pass the checks with these colors, so they can't carry over. Describe the styles again to keep them."
       saved: "Saved without changing the site. Share the preview link, then ask whether to make it live. Fonts change when it goes live."
       live: "%{name} is live. Tell the administrator to refresh the page to see it, since pages already open keep the old look until they reload."
