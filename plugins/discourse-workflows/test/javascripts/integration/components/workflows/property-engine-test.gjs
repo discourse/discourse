@@ -16,6 +16,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import emojiPicker from "discourse/tests/helpers/emoji-picker-helper";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import I18n, { i18n } from "discourse-i18n";
@@ -754,6 +755,43 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
     assert.dom(".workflows-property-engine__collection-row").exists();
     assert.strictEqual(formApi.get("entries.values").length, 1);
+  });
+
+  test("picks an options field from a select with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.configuration = { mode: "and" };
+    this.nodeType = "action:topic";
+    this.schema = {
+      mode: {
+        type: "options",
+        required: false,
+        options: ["and", "or"],
+        no_data_expression: true,
+        control_options: { none: "cancel" },
+      },
+    };
+
+    const formApi = await renderEngine(this, { withFormApi: true });
+
+    assert.dom('[data-name="mode"] .d-select').exists("it renders the select");
+    assert.deepEqual(
+      await formKit().field("mode").options(),
+      [NO_VALUE_OPTION, "and", "or"],
+      "the schema's none option leads the options"
+    );
+
+    const picker = dSelect('[data-name="mode"] .d-select');
+    await picker.open();
+    assert
+      .dom("[role='option'].--none")
+      .hasText(i18n("cancel"), "the none option uses the schema's text");
+    await picker.close();
+
+    await formKit().field("mode").select("or");
+    assert.strictEqual(formApi.get("mode"), "or", "the pick is stored");
+
+    await formKit().field("mode").selectNone();
+    assert.strictEqual(formApi.get("mode"), null, "none clears the value");
   });
 
   test("edits optional fixed collection styles and icons without expressions", async function (assert) {

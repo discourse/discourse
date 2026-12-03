@@ -300,8 +300,11 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
   - ✅ Every recipe a field can hold forwards the field's arguments (`FORM_FIELD_ARGS`), checked
     per recipe and argument by `recipe-args-test.gjs` (2026-12-03). `DSelectPeriod` and
     `DSelectPermission` can't hold none, so they take no `@noneOption` or `@clearMode`.
-  - Next: the shared renderers (enum setting, workflows, data explorer), then the call sites,
-    styles, deprecation and docs.
+  - ✅ The shared renderers pass their options as data (2026-12-03): the enum setting field's
+    flag-off branch (a stored value that is no longer a choice still shows after a disabled none
+    row), the workflows schema select (typeahead for every schema list, storing each option's own
+    value), and the data explorer's nullable boolean (static).
+  - Next: the call sites, styles, deprecation and docs.
   - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
     - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
       fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it

@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import SelectEnum from "discourse/components/setting-field/-internals/select-enum";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 export default class SettingFieldEnum extends Component {
@@ -37,17 +38,28 @@ export default class SettingFieldEnum extends Component {
       );
   }
 
-  get fallbackChoice() {
+  /**
+   * The options the old controls offer. A stored value that is no longer a choice keeps its own
+   * option, after a disabled none row, so the browser doesn't select the first choice instead.
+   */
+  get options() {
     const selected = this.selectedValue;
 
     if (
       selected === "" ||
       this.choices.some(({ value }) => value === selected)
     ) {
-      return null;
+      return this.choices;
     }
 
-    return { value: selected, name: selected };
+    return [
+      selectOption(
+        { value: selected, name: i18n("admin.settings.none") },
+        { disabled: true }
+      ),
+      ...this.choices,
+      { value: selected, name: selected },
+    ];
   }
 
   /**
@@ -71,13 +83,6 @@ export default class SettingFieldEnum extends Component {
     return String(this.args.field.value ?? "");
   }
 
-  get hasInvalidSelection() {
-    return (
-      this.selectedValue !== "" &&
-      !this.choices.some((choice) => choice.value === this.selectedValue)
-    );
-  }
-
   <template>
     {{! TODO (select-kit-replacement-cleanup): Remove the native select branch after rollout. }}
     {{#if this.siteSettings.enable_new_select_controls}}
@@ -95,25 +100,11 @@ export default class SettingFieldEnum extends Component {
     {{else}}
       <@field.Control
         @includeNone={{this.includeNone}}
+        @labelField="name"
         @nonePlaceholder={{if this.includeNone (i18n "admin.settings.none")}}
-        as |select|
-      >
-        {{#if this.hasInvalidSelection}}
-          <option disabled selected value={{this.selectedValue}}>
-            {{i18n "admin.settings.none"}}
-          </option>
-        {{/if}}
-        {{#each this.choices as |choice|}}
-          <select.Option @value={{choice.value}}>
-            {{choice.name}}
-          </select.Option>
-        {{/each}}
-        {{#if this.fallbackChoice}}
-          <select.Option @value={{this.fallbackChoice.value}}>
-            {{this.fallbackChoice.name}}
-          </select.Option>
-        {{/if}}
-      </@field.Control>
+        @options={{this.options}}
+        @valueField="value"
+      />
     {{/if}}
   </template>
 }

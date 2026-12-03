@@ -6,6 +6,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import ParamInputForm, {
   ERRORS,
 } from "discourse/plugins/discourse-data-explorer/discourse/components/param-input-form";
@@ -420,6 +421,51 @@ module("Component | ParamInput", function (hooks) {
     });
   });
 
+  for (const newControls of [false, true]) {
+    const mode = newControls ? "new controls" : "old controls";
+
+    test(`a nullable boolean param picks yes, no or null, ${mode}`, async function (assert) {
+      this.siteSettings.enable_new_select_controls = newControls;
+      this.param_info = [
+        {
+          identifier: "flag",
+          type: "boolean",
+          default: null,
+          nullable: true,
+        },
+      ];
+      this.initialValues = {};
+      this.onRegisterApi = ({ submit }) => {
+        this.submit = submit;
+      };
+
+      await render(
+        <template>
+          <ParamInputForm
+            @initialValues={{this.initialValues}}
+            @onRegisterApi={{this.onRegisterApi}}
+            @paramInfo={{this.param_info}}
+          />
+        </template>
+      );
+
+      if (newControls) {
+        assert
+          .dom("[data-name='flag'] .d-select")
+          .hasAttribute("role", "combobox", "a static select is drawn");
+        assert.dom("[data-name='flag'] .d-select__input").doesNotExist();
+      }
+      const offered = (await formKit().field("flag").options()).filter(
+        (value) => value !== NO_VALUE_OPTION
+      );
+      assert.deepEqual(offered, ["Y", "N", "#null"], "yes, no and null");
+
+      await formKit().field("flag").select("N");
+      const data = await this.submit();
+      assert.strictEqual(data.flag, "N", "the pick is submitted");
+    });
+  }
+
   test("with the new select controls, group and user params submit the picked names", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     pretender.get("/u/search/users", () =>
@@ -430,15 +476,13 @@ module("Component | ParamInput", function (hooks) {
         ],
       })
     );
-    this.setProperties({
-      param_info: ["group_id", "group_list", "user_id", "user_list"].map(
-        (type) => ({ identifier: type, type, default: null, nullable: false })
-      ),
-      initialValues: {},
-      onRegisterApi: ({ submit }) => {
-        this.submit = submit;
-      },
-    });
+    this.param_info = ["group_id", "group_list", "user_id", "user_list"].map(
+      (type) => ({ identifier: type, type, default: null, nullable: false })
+    );
+    this.initialValues = {};
+    this.onRegisterApi = ({ submit }) => {
+      this.submit = submit;
+    };
 
     await render(
       <template>

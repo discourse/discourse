@@ -986,6 +986,44 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       );
   });
 
+  test("enum selects a stored value that is no longer a choice by its own option, after a disabled none row", async function (assert) {
+    await render(
+      <template>
+        <Form @data={{hash my_enum="retired"}} as |form|>
+          <SettingDefinitionField
+            @definition={{hash
+              key="my_enum"
+              type="enum"
+              label="My enum"
+              valid_values=(array
+                (hash value="a" name="Apple") (hash value="b" name="Banana")
+              )
+            }}
+            @form={{form}}
+          />
+        </Form>
+      </template>
+    );
+
+    const select = document.querySelector("[data-name='my_enum'] select");
+    assert.deepEqual(
+      [...select.options].map((option) => [
+        option.value,
+        option.textContent.trim(),
+        option.disabled,
+        option.selected,
+      ]),
+      [
+        ["__NONE__", i18n("none_placeholder"), false, false],
+        ["retired", i18n("admin.settings.none"), true, false],
+        ["a", "Apple", false, false],
+        ["b", "Banana", false, false],
+        ["retired", "retired", false, true],
+      ],
+      "the none option, the disabled none row, the choices, then the stored value, selected"
+    );
+  });
+
   test("enum does not invent an option for a blank value", async function (assert) {
     await render(
       <template>
