@@ -16,7 +16,7 @@ import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-peri
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <div class="admin-title">
+  <div class="admin-title search-logs-title">
     {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
     {{#if @controller.siteSettings.enable_new_select_controls}}
       <DSelectPeriod

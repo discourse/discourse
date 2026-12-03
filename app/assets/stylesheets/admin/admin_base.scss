@@ -839,6 +839,20 @@ $mobile-breakpoint: 700px;
     width: 500px;
   }
 
+  // Like the select-kit dropdown boxes above, the period select sizes to its label.
+  .d-select__trigger.d-select-period {
+    width: auto;
+  }
+
+  .search-logs-title {
+    row-gap: var(--space-2);
+
+    // The period select is shorter than the search type beside it.
+    .d-select-period {
+      align-self: center;
+    }
+  }
+
   .search-logs-filter {
     margin-left: auto;
 
