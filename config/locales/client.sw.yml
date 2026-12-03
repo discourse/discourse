@@ -323,8 +323,6 @@ sw:
     dsa_statements:
       category: "Kikundi"
     review:
-      explain:
-        total: "Jumla"
       revise_and_reject_post:
         reason: "Sababu"
         optional: "sio muhimu"
@@ -377,6 +375,8 @@ sw:
       context_question:
         delimiter: "au"
       types:
+        reviewable_flagged_profile:
+          noun: "maelezo mafupi"
         reviewable_flagged_post:
           noun: "ujumbe"
         reviewable_queued_topic:
@@ -1571,7 +1571,6 @@ sw:
         toggle: "Badili kwa wingi chaguo la topiki"
         actions: "Vitendo za Jumla"
         move_messages_to_inbox: "Hamishia kwenye kisanduku-pokezi"
-        choose_new_category: "Chagua kategoria mpya kwa ajili ya mada:"
         error_topic_count:
           one: "%{count} topiki"
           other: "%{count} Topiki"
@@ -2097,6 +2096,8 @@ sw:
         off_topic: "Ni Mada Isiyohusika"
         inappropriate: "Ni isiyofaa"
         spam: "Ni barua taka"
+    flagging_profile:
+      action: "Bendera"
     flagging_topic:
       action: "Ripoti Mada"
       notify_action: "Ujumbe"
@@ -3062,7 +3063,6 @@ sw:
           custom_sections: "Vifungu binafsi:"
           theme_components: "Vipengele vya Mandhari"
           cancel: "Ghairi"
-          collapse: Kunja
           uploads: "Upakiaji"
           no_uploads: "Unaweza kupakia vitu vinavyoendana na mandhari yako kama picha na fonti"
           add_upload: "Ongeza Upakiaji"
@@ -3589,6 +3589,21 @@ sw:
       site_settings:
         nav_title: "Mipangilio"
         no_results: "Hakuna Majibu Yaliyopatikana"
+        sections:
+          ungrouped: "Nyingine"
+        units:
+          days:
+            one: "siku"
+            other: "siku"
+          posts:
+            one: "ujumbe"
+            other: "machapisho"
+          topics:
+            one: "mada"
+            other: "mada"
+          users:
+            one: "Mtumiaji"
+            other: "Watumiaji"
         clear_filter: "Futa"
         add_url: "ongeza anwani ya mtandao"
         add_host: "ongeza mwenyeji"

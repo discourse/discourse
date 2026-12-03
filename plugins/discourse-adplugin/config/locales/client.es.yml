@@ -74,3 +74,7 @@ es:
           topic_list_between:
             title: "Entre temas"
             description: "Anuncios que se mostrarán entre temas, después de cada N temas."
+        dfp_settings:
+          category: "Categoría"
+          not_set: "No establecido"
+          save: "Guardar"

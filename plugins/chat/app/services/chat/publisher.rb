@@ -572,7 +572,7 @@ module Chat
           channel.allowed_group_ids.map do |group_id|
             Chat.restricted_category_message_bus_audience_id(group_id)
           end
-        return { group_ids: }
+        return { group_ids:, user_ids: channel.allowed_user_ids.presence }.compact
       end
 
       group_ids = channel.allowed_group_ids.presence

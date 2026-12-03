@@ -10,6 +10,16 @@ hr:
       site_settings:
         categories:
           chat: Čavrljanje
+        sections:
+          chat_general: "Općenito"
+        units:
+          messages:
+            one: "poruka"
+            few: "poruke"
+            other: "poruke"
+        chat_archive_destination_topic_status:
+          open: "Otvori"
+          closed: "🔐"
   js:
     admin:
       site_settings:

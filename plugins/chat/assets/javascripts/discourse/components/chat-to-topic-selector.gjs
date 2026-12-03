@@ -94,6 +94,7 @@ export default class ChatToTopicSelector extends Component {
           <DRadioButton
             @id="move-to-new-topic"
             @name="move-to-entity"
+            @onChange={{fn (mut this.selection)}}
             @selection={{this.selection}}
             @value={{this.newTopicSelection}}
           />
@@ -104,6 +105,7 @@ export default class ChatToTopicSelector extends Component {
           <DRadioButton
             @id="move-to-existing-topic"
             @name="move-to-entity"
+            @onChange={{fn (mut this.selection)}}
             @selection={{this.selection}}
             @value={{this.existingTopicSelection}}
           />
@@ -115,6 +117,7 @@ export default class ChatToTopicSelector extends Component {
             <DRadioButton
               @id="move-to-new-message"
               @name="move-to-entity"
+              @onChange={{fn (mut this.selection)}}
               @selection={{this.selection}}
               @value={{this.newMessageSelection}}
             />

@@ -794,6 +794,12 @@ export default class ReviewableItem extends Component {
       {
         postId: reviewable.post_id,
         postEdit: reviewable.raw ?? reviewable.payload?.raw,
+        canRemoveProfileContent: reviewable.bundled_actions?.some((bundle) =>
+          bundle.actions.some(
+            (bundledAction) =>
+              bundledAction.server_action === "remove_profile_content"
+          )
+        ),
         reviewableId: reviewable.id,
         dsaClassification,
         perform: performAction,

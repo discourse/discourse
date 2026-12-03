@@ -55,6 +55,10 @@ RSpec.describe DiscourseVips do
       expect(dominant_color("dominant-color-low-alpha-16bit.png")).to eq("FF0000")
     end
 
+    it "refuses to decode an AVIF" do
+      expect { dominant_color("static.avif") }.to raise_error(DiscourseVips::InvalidImage)
+    end
+
     it "normalizes floating-point grayscale JXL color values" do
       expect(dominant_color("dominant-color-float.jxl")).to eq("808080")
     end
@@ -106,12 +110,6 @@ RSpec.describe DiscourseVips do
       expect(described_class.animated?(input_path:, timeout: 5)).to eq(true)
     end
 
-    it "detects animation in an AVIF" do
-      input_path = file_from_fixtures("multipage.avif").path
-
-      expect(described_class.animated?(input_path:, timeout: 5)).to eq(true)
-    end
-
     it "identifies a static GIF" do
       input_path = file_from_fixtures("static.gif").path
 
@@ -124,10 +122,12 @@ RSpec.describe DiscourseVips do
       expect(described_class.animated?(input_path:, timeout: 5)).to eq(false)
     end
 
-    it "identifies a static AVIF" do
+    it "refuses to decode an AVIF" do
       input_path = file_from_fixtures("static.avif").path
 
-      expect(described_class.animated?(input_path:, timeout: 5)).to eq(false)
+      expect { described_class.animated?(input_path:, timeout: 5) }.to raise_error(
+        DiscourseVips::InvalidImage,
+      )
     end
 
     it "rejects an unreadable image" do
@@ -138,153 +138,6 @@ RSpec.describe DiscourseVips do
         expect { described_class.animated?(input_path: file.path, timeout: 5) }.to raise_error(
           DiscourseVips::InvalidImage,
         )
-      end
-    end
-  end
-
-  describe ".heif_to_jpeg" do
-    include_examples "JPEG operation instrumentation",
-                     :heif_to_jpeg,
-                     "should_be_jpeg.heic",
-                     "upload_heif_to_jpeg"
-
-    shared_examples "HEIF conversion" do |filename|
-      it "converts #{filename} to JPEG without changing the source" do
-        input_path = file_from_fixtures(filename).path
-        original_content = File.binread(input_path)
-
-        Dir.mktmpdir do |directory|
-          output_path = File.join(directory, "converted.jpg")
-
-          described_class.heif_to_jpeg(
-            input_path:,
-            output_path:,
-            quality: SiteSetting.image_quality,
-            timeout: 20,
-          )
-
-          expect(FastImage.type(output_path)).to eq(:jpeg)
-          expect(FastImage.size(output_path)).to eq([60, 40])
-          expect(File.binread(input_path)).to eq(original_content)
-        end
-      end
-    end
-
-    context "with an opaque 12-bit HEIF" do
-      include_examples "HEIF conversion", "heif-color-grid-12bit.heic"
-    end
-
-    it "flattens transparent 12-bit HEIF pixels onto white" do
-      input_path = file_from_fixtures("transparent-alpha-12bit.heic").path
-
-      Dir.mktmpdir do |directory|
-        output_path = File.join(directory, "converted.jpg")
-
-        described_class.heif_to_jpeg(input_path:, output_path:, quality: 95, timeout: 20)
-
-        expect(described_class.dominant_color(input_path: output_path, timeout: 5)).to eq("FFFFFF")
-      end
-    end
-
-    it "preserves image dimensions without changing the source" do
-      input_path = file_from_fixtures("should_be_jpeg.heic").path
-      original_content = File.binread(input_path)
-
-      Dir.mktmpdir do |directory|
-        output_path = File.join(directory, "converted.jpg")
-
-        described_class.heif_to_jpeg(
-          input_path:,
-          output_path:,
-          quality: SiteSetting.image_quality,
-          timeout: 20,
-        )
-
-        expect(FastImage.type(output_path)).to eq(:jpeg)
-        expect(FastImage.size(output_path)).to eq([846, 1129])
-        expect(File.binread(input_path)).to eq(original_content)
-      end
-    end
-
-    it "encodes HEIF inputs at the requested quality" do
-      input_path = file_from_fixtures("should_be_jpeg.heic").path
-
-      Dir.mktmpdir do |directory|
-        lower_quality_path = File.join(directory, "lower-quality.jpg")
-        higher_quality_path = File.join(directory, "higher-quality.jpg")
-
-        described_class.heif_to_jpeg(
-          input_path:,
-          output_path: lower_quality_path,
-          quality: 40,
-          timeout: 20,
-        )
-        described_class.heif_to_jpeg(
-          input_path:,
-          output_path: higher_quality_path,
-          quality: 95,
-          timeout: 20,
-        )
-
-        expect(File.size(lower_quality_path)).to be < File.size(higher_quality_path)
-      end
-    end
-
-    it "rejects a different image format without changing the source" do
-      input_path = file_from_fixtures("logo.png").path
-      original_content = File.binread(input_path)
-
-      Dir.mktmpdir do |directory|
-        output_path = File.join(directory, "converted.jpg")
-
-        expect {
-          described_class.heif_to_jpeg(
-            input_path:,
-            output_path:,
-            quality: SiteSetting.image_quality,
-            timeout: 20,
-          )
-        }.to raise_error(DiscourseVips::InvalidImage)
-
-        expect(File.binread(input_path)).to eq(original_content)
-        expect(File.exist?(output_path)).to eq(false)
-      end
-    end
-
-    it "converts the source image to JPEG in place" do
-      Dir.mktmpdir do |directory|
-        input_path = File.join(directory, "source.heic")
-        FileUtils.cp(file_from_fixtures("should_be_jpeg.heic").path, input_path)
-
-        described_class.heif_to_jpeg(
-          input_path:,
-          output_path: input_path,
-          quality: SiteSetting.image_quality,
-          timeout: 20,
-        )
-
-        expect(FastImage.type(input_path)).to eq(:jpeg)
-      end
-    end
-
-    it "stops when reading the source exceeds the timeout" do
-      Dir.mktmpdir do |directory|
-        input_path = File.join(directory, "blocked.heic")
-        output_path = File.join(directory, "converted.jpg")
-        File.mkfifo(input_path)
-
-        File.open(input_path, File::RDWR) do
-          expect {
-            described_class.heif_to_jpeg(
-              input_path:,
-              output_path:,
-              quality: SiteSetting.image_quality,
-              timeout: 0.05,
-            )
-          }.to raise_error(DiscourseVips::OperationTimeout)
-        end
-
-        expect(File.exist?(output_path)).to eq(false)
       end
     end
   end

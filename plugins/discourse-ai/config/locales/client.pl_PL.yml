@@ -13,6 +13,7 @@ pl_PL:
             ai:
               search: "Umożliwia wyszukiwanie AI"
               stream_completion: "Umożliwia strumieniowe uzupełnianie agentów AI"
+              check_access: "Umożliwia zewnętrznemu botowi sprawdzenie, czy użytkownik może korzystać z jego agenta"
               update_agents: "Umożliwia aktualizację agentów AI"
               manage_artifacts: "Umożliwia zarządzanie artefaktami AI (listowanie, przeglądanie, tworzenie, aktualizowanie, usuwanie)"
       site_settings:
@@ -596,8 +597,9 @@ pl_PL:
             background_processing: "Przetwarzanie w tle"
         summarization:
           name: "Podsumowania"
-          description: "Udostępnia przycisk podsumowania, który umożliwia odwiedzającym podsumowanie tematów"
+          description: "Udostępnia przycisk podsumowania, który umożliwia odwiedzającym podsumowanie tematów i kanałów czatu"
           topic_summaries: "Podsumowania tematów"
+          chat_summaries: "Podsumowania czatów"
           gists: "Krótkie podsumowania listy tematów"
           setting_groups:
             settings: "Ustawienia podstawowe"
@@ -639,12 +641,12 @@ pl_PL:
           setting_groups:
             settings: "Ustawienia podstawowe"
             discord_configuration: "Konfiguracja Discorda"
-        inference:
-          name: "Koncepcje wnioskowane"
+        concepts:
+          name: "Koncepcje"
           description: "Klasyfikuje tematy i posty według obszarów zainteresowań/etykiet."
-          generate_concepts: "Wnioskowanie konceptualne"
-          match_concepts: "Dopasowywanie pojęć"
-          deduplicate_concepts: "Koncepcje deduplikacji"
+          generate_concepts: "Odkrywanie koncepcji"
+          match_concepts: "Dopasowywanie koncepcji"
+          deduplicate_concepts: "Deduplikacja koncepcji"
           setting_groups:
             settings: "Ustawienia podstawowe"
             seeding_and_backfill: "Wysiew i zasypywanie"
@@ -731,7 +733,7 @@ pl_PL:
         settings:
           content_localization_supported_locales:
             label: "Przetłumacz na"
-            description: "Treść jest tłumaczona na te języki. Domyślny język Twojej witryny jest zawsze uwzględniony."
+            description: "Treść jest tłumaczona na te języki. Domyślny język witryny jest zawsze uwzględniany. Języki tłumaczenia treści muszą być również dozwolonymi językami interfejsu. Domyślny język witryny jest zawsze uwzględniany."
           ai_translation_category_scope:
             label: "Kategorie"
             description: "Które kategorie tłumaczyć. Wiadomości osobiste są ustawiane osobno."
@@ -764,9 +766,9 @@ pl_PL:
               none: "Nikt"
               anonymous: "Anonimowi goście"
               all: "Wszyscy"
-          allow_user_locale:
-            label: "Pozwól użytkownikom wybrać swój język"
-            description: "Zalogowani użytkownicy mogą ustawić swój preferowany język. Jest to wymagane do korzystania z przełącznika języka i linków językowych."
+          allowed_user_locales:
+            label: "Dozwolone języki interfejsu"
+            description: "Użytkownicy mogą wybrać języki interfejsu. Wszystkie języki obejmują przyszłe dodatki. Pozostaw puste, aby użyć domyślnego języka witryny dla wszystkich. Zapisane wybory językowe zostaną zachowane i użyte ponownie, jeśli dany język będzie później dozwolony."
           set_locale_from_param:
             label: "Linki językowe"
             description: "Każdy może otworzyć stronę w danym języku, dodając go do adresu, np. ?tl=es."
@@ -1158,6 +1160,39 @@ pl_PL:
             summary_forever: "Ładunki przechowywane %{detailed} dni, podsumowania przechowywane na zawsze"
             finite: "Ładunki były przechowywane przez %{detailed} dni, podsumowania trwały %{summary} dni, a następnie usuwane"
       ai_agent:
+        external:
+          connect: "Połącz bota"
+          connect_description: "Odpowiadaj na pytania AI za pomocą uruchomionego przez siebie bota."
+          label: "Bot zewnętrzny"
+          replies: "Odpowiedzi:"
+          bot: "Bot"
+          bot_description: "Twoja usługa odpowiada jako ten bot."
+          existing_bot: "Użyj istniejącego bota"
+          new_bot: "Utwórz nowego bota"
+          bot_user: "Użytkownik bota"
+          bot_unavailable: "Powiązany bot nie istnieje, jest nieaktywny lub nie jest już interaktywny."
+          choose_bot: "Wybierz bota…"
+          picker_hint: "Na liście znajdują się wyłącznie boty interaktywne."
+          manage_bots: "Zarządzaj botami"
+          has_api_key: "Ma klucz API"
+          no_api_key: "Brak klucza API"
+          api_key_unused: "Klucz API nie został jeszcze użyty"
+          used_by: "Używany przez %{name}"
+          api_key_last_used: "Ostatnio używany klucz API %{time}"
+          description_help: "Wyświetlane w selektorze agentów."
+          listen: "Słuchaj:"
+          read: "Odczyt:"
+          check_access: "Sprawdź dostęp:"
+          typing: "Pisanie:"
+          reply: "Odpowiedź:"
+          access: "Dostęp"
+          access_description: "Określa, kto widzi tego agenta. Nadal można wysyłać wiadomości bezpośrednio do twojego bota, więc sprawdź tam uprawnienia, jeśli ma to znaczenie."
+          titles: "Tytuły"
+          generate_titles: "Generuj tytuły konwersacji"
+          title_model: "Model"
+          status: "Status"
+          disconnect: "Odłącz bota"
+          disconnect_confirm: "Odłączyć tego bota? Jego konto użytkownika i klucze API zostaną zachowane."
         automatic_image_tools: "Automatycznie używa wszystkich włączonych narzędzi do generowania obrazów"
         no_image_tools: "Brak włączonych narzędzi do generowania obrazów."
         new_bot_option:
@@ -1549,6 +1584,7 @@ pl_PL:
           other: "%{count} tematów"
         tagged_topics: "Oznaczone tematy"
         tagged_topics_count: "Oznaczone tematy (%{count})"
+        view_in_filter: "Wyświetl w filtrze"
         showing_top_topics: "Wyświetlono %{shown} najpopularniejszych z %{total} widocznych tematów."
         no_tagged_topics: "Żadne widoczne tematy publiczne nie są jeszcze oznaczone tą koncepcją."
         topic_columns:
@@ -1565,6 +1601,113 @@ pl_PL:
           target_placeholder: "Wybierz koncepcję..."
           submit: "Scal koncepcję"
           success: "Scalono w „%{target}”."
+        promote_to_tag:
+          action: "Awansuj do tagu"
+          title: "Awansuj „%{name}” do tagu"
+          affected_topics:
+            one: "Spowoduje to utworzenie nowego tagu i zastosowanie go do maksymalnie %{count} tematu w tle."
+            few: "Spowoduje to utworzenie nowego tagu i zastosowanie go do maksymalnie %{count} tematów w tle."
+            many: "Spowoduje to utworzenie nowego tagu i zastosowanie go do maksymalnie %{count} tematów w tle."
+            other: "Spowoduje to utworzenie nowego tagu i zastosowanie go do maksymalnie %{count} tematów w tle."
+          affected_topics_none: "Spowoduje to utworzenie nowego tagu. Obecnie żaden temat nie jest oznaczony tym tagiem."
+          tag_name: "Nazwa tagu"
+          tag_description: "Opis tagu"
+          submit: "Awansuj do tagu"
+          success:
+            one: "Utworzono „%{tag}” tag i umieszczono w kolejce tagowania dla maksymalnie %{count} tematów."
+            few: "Utworzono „%{tag}” tagi i umieszczono w kolejce tagowania dla maksymalnie %{count} tematów."
+            many: "Utworzono „%{tag}” tagów i umieszczono w kolejce tagowania dla maksymalnie %{count} tematów."
+            other: "Utworzono „%{tag}” tagów i umieszczono w kolejce tagowania dla maksymalnie %{count} tematów."
+          success_none: "Utworzono tag „%{tag}”."
+        views:
+          label: "Widoki koncepcyjne"
+          list: "Lista"
+          tree: "Drzewo"
+          depth_map: "Mapa głębi"
+        hierarchy:
+          heading: "Hierarchia"
+          lineage_label: "Koncepcje nadrzędne"
+          all_concepts: "Wszystkie koncepcje"
+          filter_placeholder: "Filtruj według nazwy lub aliasu…"
+          level: "Poziom %{level}"
+          level_short: "P%{level}"
+          percent: "%{value}%"
+          topics_count:
+            one: "%{count} temat"
+            few: "%{count} tematy"
+            many: "%{count} tematy"
+            other: "%{count} tematów"
+          inversion: "Inwersja użycia"
+          inversion_description: "Użyto %{ratio}× więcej niż jego element nadrzędny „%{parent}”. Szersza koncepcja jest prawdopodobnie zagnieżdżona pod węższą."
+          single_child: "Tylko łańcuch potomny"
+          single_child_description: "Koncepcja ta ma jeden podkoncept, który zawiera resztę gałęzi, więc ten poziom może być zbędny."
+          deep_description: "Ta koncepcja jest zagnieżdżona głębiej, niż pozwala na to automatyczna selekcja. Głębokie łańcuchy są trudniejsze w selekcji i przeglądaniu; rozważ przeniesienie ich wyżej."
+          move_up: "Przejdź o jeden poziom wyżej"
+          moved_up: "Przeniesiono „%{name}” pod „%{parent}”."
+          detach: "Odłącz do najwyższego poziomu"
+          detached: "„%{name}” jest teraz koncepcją najwyższego poziomu."
+          view_in_depth_map: "Zobacz szczegółową mapę"
+          columns:
+            level: "Poziom"
+            subtree_topics: "Tematy w oddziale"
+            sub_concepts: "Podkoncepcje"
+          summary:
+            concepts: "Koncepcje"
+            concepts_tooltip: "%{active} aktywnych i %{candidate} kandydackich koncepcji. Wycofane koncepcje nie są wyświetlane."
+            trees: "Drzewa"
+            trees_tooltip: "Koncepcje najwyższego poziomu posiadające podkoncepcje. Inne %{standalone} koncepcje najwyższego poziomu nie posiadają żadnych podkoncepcji."
+            deepest_level: "Najgłębszy poziom"
+            deepest_level_tooltip: "Średni poziom koncepcji mieści się na poziomie %{average}."
+            too_deep: "Zagnieżdżone zbyt głęboko"
+            too_deep_tooltip: "Koncepcje zagnieżdżone głębiej, niż pozwala na to automatyczna selekcja."
+            inversions: "Inwersje użycia"
+            inversions_tooltip: "Koncepcje są używane częściej niż ich nadrzędne elementy, co sugeruje, że hierarchia jest odwrócona."
+            levels_label: "Koncepcje według poziomu"
+            level_title:
+              one: "Poziom %{level}: %{count} koncepcja. Wybierz, aby filtrować."
+              few: "Poziom %{level}: %{count} koncepcje. Wybierz, aby filtrować."
+              many: "Poziom %{level}: %{count} koncepcji. Wybierz, aby filtrować."
+              other: "Poziom %{level}: %{count} koncepcji. Wybierz, aby filtrować."
+          tree:
+            preset_label: "Pokaż"
+            presets:
+              all: "Wszystkie koncepcje (%{count})"
+              deep: "Zagnieżdżone zbyt głęboko (%{count})"
+              inversion: "Inwersje użycia (%{count})"
+              single_child: "Tylko łańcuchy podrzędne (%{count})"
+              standalone: "Samodzielny (%{count})"
+              candidate: "Kandydaci (%{count})"
+            expand_all: "Rozwiń wszystko"
+            collapse_all: "Zwiń wszystko"
+            toggle: "Pokaż lub ukryj podpojęcia"
+            focus: "Pokaż tylko tę gałąź"
+          depth_map:
+            scope_label: "Pokazane drzewa"
+            scopes:
+              deep: "Drzewa zagnieżdżone zbyt głęboko"
+              top: "Największe drzewa"
+              all: "Wszystkie drzewa"
+            metric_label: "Rozmiar według"
+            metrics:
+              concepts: "Rozmiar według pojęć"
+              topics: "Rozmiar według tematów"
+            empty: "Żaden z konceptów nie ma jeszcze podkonceptów."
+            hidden_trees:
+              one: "%{count} inne drzewo nie jest wyświetlane."
+              few: "%{count} inne drzewa nie są wyświetlane."
+              many: "%{count} innych drzew nie jest wyświetlanych."
+              other: "%{count} innych drzew nie jest wyświetlanych."
+            standalone:
+              one: "%{count} koncepcja bez podkoncepcji jest wyświetlana tylko w drzewie."
+              few: "%{count} koncepcje bez podkoncepcji są wyświetlane tylko w drzewie."
+              many: "%{count} koncepcji bez podkoncepcji jest wyświetlana tylko w drzewie."
+              other: "%{count} koncepcji bez podkoncepcji jest wyświetlana tylko w drzewie."
+            show_tree: "Otwórz widok drzewa"
+          inspector:
+            empty: "Wybierz koncepcję, aby ją obejrzeć."
+            children: "Podkoncepcje"
+            neighbors: "Podobne koncepcje w innych drzewach"
+            zoom: "Powiększ"
       decision_models:
         seeded_description: "Model wstępnie skonfigurowany"
         manage: "Zarządzaj modelami decyzyjnymi"
@@ -2256,14 +2399,23 @@ pl_PL:
             total_count: "Łącznie"
       summarization:
         chat:
-          title: "Podsumuj wiadomości"
-          description: "Wybierz opcję poniżej, aby podsumować rozmowę wysłaną w żądanym przedziale czasowym."
-          summarize: "Podsumuj"
+          title: "Podsumuj z AI"
+          modal_title: "Podsumowanie kanału"
+          panel_title: "Podsumowanie"
+          close: "Zamknij podsumowanie"
+          timeframe_label: "Ramy czasowe"
+          since_last_visit: "Od ostatniej wizyty"
+          error: "Wystąpił błąd podczas generowania podsumowania. Spróbuj ponownie."
           since:
             one: "Ostatnia godzina"
             few: "Ostatnie %{count} godziny"
             many: "Ostatnie %{count} godzin"
             other: "Ostatnie %{count} godzin"
+          since_days:
+            one: "Ostatni dzień"
+            few: "Ostatnie %{count} dni"
+            many: "Ostatnich %{count} dni"
+            other: "Ostatnich %{count} dni"
         topic:
           title: "Podsumowanie tematu"
           close: "Zamknij panel podsumowania"

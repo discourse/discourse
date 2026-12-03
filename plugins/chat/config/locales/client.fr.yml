@@ -10,6 +10,19 @@ fr:
       site_settings:
         categories:
           chat: Discussion
+        sections:
+          chat_general: "Général"
+        units:
+          messages:
+            one: "message"
+            other: "messages directs"
+        chat_preferred_index:
+          channels: "Canaux"
+          my_threads: "Mes fils"
+        chat_archive_destination_topic_status:
+          archived: "Archivé"
+          open: "Ouvert"
+          closed: "Fermé"
   js:
     admin:
       site_settings:

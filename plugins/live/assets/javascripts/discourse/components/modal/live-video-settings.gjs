@@ -11,6 +11,7 @@ import DModal from "discourse/ui-kit/d-modal";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
+import liveLog from "discourse/plugins/live/discourse/lib/live/logger";
 import BackgroundBlurManager from "../../lib/live/background-blur.js";
 import {
   cameraConstraints,
@@ -238,7 +239,8 @@ export default class LiveVideoSettingsModal extends Component {
         this.#previewBlur = manager;
         this.previewStream = processed;
         return;
-      } catch {
+      } catch (error) {
+        liveLog.warn("[live] failed to start background blur preview", error);
         manager.teardown();
       }
 

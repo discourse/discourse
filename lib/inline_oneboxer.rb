@@ -15,6 +15,7 @@ class InlineOneboxer
 
   def self.invalidate(url)
     Discourse.cache.delete(cache_key(url))
+    Discourse.cache.delete(cache_key(url, external_only: true))
   end
 
   def self.cache_lookup(url)
@@ -32,9 +33,11 @@ class InlineOneboxer
   def self.lookup(url, opts = nil)
     opts ||= {}
     opts = opts.with_indifferent_access
+    external_only = opts[:external_only]
+    return if external_only && !Oneboxer.external_url?(url)
 
     unless opts[:skip_cache] || opts[:invalidate]
-      cached = cache_lookup(url)
+      cached = Discourse.cache.read(cache_key(url, external_only:))
       return cached if cached.present?
     end
 
@@ -80,7 +83,7 @@ class InlineOneboxer
     return nil unless always_allow || allowed_domains.include?(hostname)
     return nil if Onebox::DomainChecker.is_blocked?(uri.hostname)
 
-    if data = Oneboxer.inline_data_for(url)
+    if !external_only && (data = Oneboxer.inline_data_for(url))
       return onebox_for(url, data[:title], opts, css_class: data[:css_class])
     end
 
@@ -91,13 +94,16 @@ class InlineOneboxer
       headers["User-Agent"] = SiteSetting.inline_onebox_user_agent
     end
 
+    policy = Oneboxer.method(:external_url?) if external_only
     title =
-      RetrieveTitle.crawl(
-        url,
-        max_redirects: max_redirects,
-        initial_https_redirect_ignore_limit: SiteSetting.block_onebox_on_redirect,
-        headers: headers,
-      )
+      FinalDestination.with_url_policy(policy) do
+        RetrieveTitle.crawl(
+          url,
+          max_redirects: max_redirects,
+          initial_https_redirect_ignore_limit: SiteSetting.block_onebox_on_redirect,
+          headers: headers,
+        )
+      end
     title = nil if title && title.length < MIN_TITLE_LENGTH
 
     onebox_for(url, title, opts)
@@ -144,13 +150,18 @@ class InlineOneboxer
 
     if !opts[:skip_cache]
       ttl = onebox[:title].blank? ? 1.minute : 1.day
-      Discourse.cache.write(cache_key(url), onebox, expires_in: ttl)
+      Discourse.cache.write(
+        cache_key(url, external_only: opts[:external_only]),
+        onebox,
+        expires_in: ttl,
+      )
     end
     onebox
   end
 
-  def self.cache_key(url)
-    "inline_onebox:#{Oneboxer.onebox_locale}:#{url}"
+  def self.cache_key(url, external_only: false)
+    scope = "external:" if external_only
+    "inline_onebox:#{scope}#{Oneboxer.onebox_locale}:#{url}"
   end
 
   def self.post_author_for_title(topic, post_number)

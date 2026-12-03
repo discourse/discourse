@@ -164,6 +164,7 @@ module DiscourseAi
             Tools::SettingContext,
             Tools::ReadSiteSetting,
             Tools::ListUpcomingChanges,
+            Tools::ListMcpActivity,
             Tools::LoadAdminTools,
             Tools::ChangeSiteSetting,
             Tools::GenerateAppearanceChange,
@@ -326,6 +327,7 @@ module DiscourseAi
             AskAiQueryRewriter => -40,
             AskAiSynthesis => -41,
             AskAiReporter => -42,
+            ChatSummarizer => -43,
           }.freeze
         end
       end
@@ -353,6 +355,11 @@ module DiscourseAi
 
       def stop_chain_on_pending_approval?
         false
+      end
+
+      # The most changes one request can queue for approval, or nil for no limit.
+      def max_pending_approvals_per_request
+        nil
       end
 
       def temperature
@@ -461,6 +468,11 @@ module DiscourseAi
       def prepare_next_completion(prompt:, context:, llm:)
       end
 
+      # Explanations for features this agent can't offer in the context.
+      def unavailable_feature_messages(_context)
+        []
+      end
+
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
         context.runtime_tools = available_tools
@@ -471,6 +483,7 @@ module DiscourseAi
         prompt_insts = <<~TEXT.strip
           #{system_insts}
           #{available_tools.map(&:custom_system_message).compact_blank.join("\n")}
+          #{unavailable_feature_messages(context).join("\n")}
           TEXT
 
         if context.custom_instructions.present?

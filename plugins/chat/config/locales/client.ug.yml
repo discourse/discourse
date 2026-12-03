@@ -10,6 +10,18 @@ ug:
       site_settings:
         categories:
           chat: سۆھبەت
+        sections:
+          chat_general: "ئادەتتىكى"
+        units:
+          messages:
+            one: "ئۇچۇر"
+            other: "ئۇچۇر"
+        chat_preferred_index:
+          channels: "قانال"
+        chat_archive_destination_topic_status:
+          archived: "ئارخىپلاشتۇرۇلغان"
+          open: "ئاچ"
+          closed: "تاقالدى"
   js:
     admin:
       site_settings:

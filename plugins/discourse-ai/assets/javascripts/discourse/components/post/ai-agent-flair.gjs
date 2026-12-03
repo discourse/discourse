@@ -1,12 +1,14 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import DUserLink from "discourse/ui-kit/d-user-link";
-import { isGPTBot } from "../../lib/ai-bot-helper.js";
+import { agentForUser } from "../../lib/ai-bot-helper.js";
 
 export default class AiAgentFlair extends Component {
   static shouldRender(args) {
     return (
-      args.post.llm_name || args.post.ai_agent_id || isGPTBot(args.post.user)
+      args.post.llm_name ||
+      args.post.ai_agent_id ||
+      agentForUser(args.post.user)
     );
   }
 

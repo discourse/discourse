@@ -188,6 +188,12 @@ ca:
           deleted_stage: "Suprimit"
           save: "Desa"
       ai_agent:
+        external:
+          replies: "Respostes:"
+          read: "Llegit:"
+          reply: "Respon:"
+          access: "Accés"
+          status: "Estat"
         name: "Nom"
         edit: "Edita"
         export: "Exporta"
@@ -255,6 +261,14 @@ ca:
         topic_columns:
           topic: "Tema"
           relevance: "Importància"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temes"
+          columns:
+            level: "Nivell"
+          tree:
+            preset_label: "Mostra"
       decision_models:
         no_preset: "Cap"
         display_name: "Nom"
@@ -358,6 +372,9 @@ ca:
             category: "Categoria"
           table:
             total_count: "Total"
+      summarization:
+        chat:
+          panel_title: "Resum"
       ai_search:
         related_replies:
           one: "%{count} resposta"

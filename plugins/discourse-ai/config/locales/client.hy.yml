@@ -175,6 +175,12 @@ hy:
           deleted_stage: "Ջնջված է"
           save: "Պահպանել"
       ai_agent:
+        external:
+          replies: "Պատասխաններ:"
+          read: "Կարդացել է:"
+          reply: "Պատասխանել:"
+          access: "Հասանելիություն"
+          status: "Ստատուս"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"
@@ -244,6 +250,14 @@ hy:
           primary: "Հիմնական"
           relevance: "Համապատասխանության"
         primary_badge: "Հիմնական"
+        hierarchy:
+          topics_count:
+            one: "%{count} թեմա"
+            other: "%{count} թեմա"
+          columns:
+            level: "Մակարդակ"
+          tree:
+            preset_label: "Ցուցադրել"
       decision_models:
         no_preset: "Ոչ մի"
         display_name: "Անուն"
@@ -348,6 +362,9 @@ hy:
             category: "Կատեգորիա"
           table:
             total_count: "Ամբողջ"
+      summarization:
+        chat:
+          panel_title: "Ամփոփումը"
       ai_search:
         related_replies:
           one: "%{count} պատասխան"

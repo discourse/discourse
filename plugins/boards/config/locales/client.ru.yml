@@ -73,6 +73,7 @@ ru:
         board: "доска"
         title: "Доски"
         name: "Название"
+        board_description: "Описание"
         slug: "Slug (текстовый идентификатор)"
         constraint_categories: "Категории"
         constraint_tags: "Теги"

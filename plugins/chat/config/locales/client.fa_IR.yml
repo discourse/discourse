@@ -10,6 +10,15 @@ fa_IR:
       site_settings:
         categories:
           chat: گفتگو
+        sections:
+          chat_general: "عمومی"
+        units:
+          messages:
+            one: "پیام"
+            other: "پیام‌ها"
+        chat_archive_destination_topic_status:
+          open: "باز"
+          closed: "بسته شده"
   js:
     admin:
       site_settings:

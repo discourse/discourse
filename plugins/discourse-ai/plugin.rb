@@ -89,6 +89,9 @@ require_relative "lib/mcp/oauth_flow"
 # Other plugins can register features through this register.
 DiscoursePluginRegistry.define_filtered_register(:external_ai_features)
 DiscoursePluginRegistry.define_filtered_register(:external_ai_tools)
+# Not filtered: these explain why a feature is unavailable, including when the
+# plugin that provides it is disabled.
+DiscoursePluginRegistry.define_register(:admin_assistant_unavailable_explanations, Array)
 
 DiscourseAi::Configuration::Module::NAMES.each do |module_name|
   register_site_setting_area("ai-features/#{module_name}")
@@ -191,6 +194,8 @@ after_initialize do
     DiscourseAi::Discover::EntryPoint.new,
     DiscourseAi::Discoveries::EntryPoint.new,
   ].each { |a_module| a_module.inject_into(self) }
+
+  DiscourseAi::InferredConcepts::TopicsFilter.register(self)
 
   register_problem_check ProblemCheck::AiLlmStatus
   register_problem_check ProblemCheck::AiSpamScanErrors
@@ -360,6 +365,20 @@ after_initialize do
     },
   )
 
+  add_api_key_scope(
+    :ai,
+    {
+      author_artifacts: {
+        actions: %w[
+          discourse_ai/artifacts#create
+          discourse_ai/artifacts#show
+          discourse_ai/artifacts#create_version
+        ],
+        path_params: %i[id],
+      },
+    },
+  )
+
   plugin_icons = %w[
     chart-column
     scale-balanced
@@ -377,6 +396,8 @@ after_initialize do
     circle-info
     discourse-ai
     code-merge
+    link-slash
+    plug
   ]
   plugin_icons.each { |icon| register_svg_icon(icon) }
 
@@ -385,8 +406,18 @@ after_initialize do
   end
 
   add_model_callback(AiAgent, :after_commit, on: %i[create update]) do
-    if saved_change_to_user_id?
+    if saved_change_to_user_id? && !external_bot?
       DiscourseAi::AiBot::UserFlair.sync_user_ids!(saved_change_to_user_id)
+    end
+  end
+
+  add_model_callback(User, :after_commit, on: %i[update destroy]) do
+    if bot? &&
+         (
+           destroyed? || saved_change_to_interactive_bot? || saved_change_to_active? ||
+             saved_change_to_username_lower?
+         ) && AiAgent.exists?(external_bot: true, user_id: id)
+      AiAgent.agent_cache.flush!
     end
   end
 

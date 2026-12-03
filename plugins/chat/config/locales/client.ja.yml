@@ -10,6 +10,18 @@ ja:
       site_settings:
         categories:
           chat: チャット
+        sections:
+          chat_general: "一般"
+        units:
+          messages:
+            other: "メッセージ"
+        chat_preferred_index:
+          channels: "チャンネル"
+          my_threads: "自分のスレッド"
+        chat_archive_destination_topic_status:
+          archived: "アーカイブ済み"
+          open: "オープン"
+          closed: "終了"
   js:
     admin:
       site_settings:

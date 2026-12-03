@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
+import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
@@ -550,6 +551,7 @@ export default class BulkTopicActions extends Component {
                     >
                       <DRadioButton
                         @name="notification_level"
+                        @onChange={{fn (mut this.notificationLevelId)}}
                         @selection={{this.notificationLevelId}}
                         @value={{level.id}}
                       />

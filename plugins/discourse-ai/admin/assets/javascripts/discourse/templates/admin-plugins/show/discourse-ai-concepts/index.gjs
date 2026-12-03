@@ -5,6 +5,8 @@ export default <template>
     @filter={{@controller.model.queryParams.filter}}
     @model={{@controller.model}}
     @order={{@controller.model.queryParams.order}}
+    @select={{@controller.model.queryParams.select}}
     @status={{@controller.model.queryParams.status}}
+    @view={{@controller.model.queryParams.view}}
   />
 </template>

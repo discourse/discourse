@@ -184,6 +184,12 @@ lv:
           deleted_stage: "Dzēsts"
           save: "Saglabāt"
       ai_agent:
+        external:
+          replies: "Atbildes:"
+          read: "Lasīts:"
+          reply: "Atbilde:"
+          access: "Piekļuve"
+          status: "Statuss"
         name: "Vārds"
         edit: "Labot"
         export: "Eksportēt"
@@ -249,6 +255,13 @@ lv:
           primary: "Primārais"
           relevance: "Nozīmīgums"
         primary_badge: "Primārais"
+        hierarchy:
+          topics_count:
+            zero: "%{count} tēmas"
+            one: "%{count} tēma"
+            other: "%{count} tēmas"
+          tree:
+            preset_label: "Parādīt"
       decision_models:
         no_preset: "Nav"
         display_name: "Vārds"
@@ -341,6 +354,9 @@ lv:
             category: "Sadaļa"
           table:
             total_count: "Kopā"
+      summarization:
+        chat:
+          panel_title: "Kopsavilkums"
       ai_search:
         related_replies:
           zero: "%{count} atbildes"

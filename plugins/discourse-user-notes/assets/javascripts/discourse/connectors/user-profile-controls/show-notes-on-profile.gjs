@@ -31,7 +31,9 @@ export default class ShowNotesOnProfile extends Component {
     <li class="user-profile-controls-outlet show-notes-on-profile">
       <ShowUserNotes
         @count={{this.userNotesCount}}
+        @iconOnly={{true}}
         @show={{this.showUserNotes}}
+        @username={{@model.username}}
       />
     </li>
   </template>

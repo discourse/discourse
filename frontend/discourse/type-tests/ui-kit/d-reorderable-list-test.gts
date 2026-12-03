@@ -1,6 +1,3 @@
-// Keep this file free of @glint-expect-error directives so broken positive
-// invocations cannot be masked by a negative assertion. Rejections live in
-// d-reorderable-list-errors-test.gts.
 import DReorderableList, {
   type ReorderableGroupApi,
   type ReorderableGroupMember,

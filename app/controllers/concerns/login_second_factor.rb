@@ -5,7 +5,7 @@
 module LoginSecondFactor
   private
 
-  def start_login_second_factor!(flow:, target_user:, callback_path:)
+  def start_login_second_factor!(flow:, target_user:, callback_path:, description: nil)
     return unless target_user.requires_second_factor_for_login?
 
     action =
@@ -16,6 +16,7 @@ module LoginSecondFactor
         opts: {
           flow:,
           callback_path:,
+          description:,
           payload: yield,
         },
       )

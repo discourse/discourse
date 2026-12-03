@@ -70,6 +70,11 @@
   }
 
   &__handle.btn {
+    /* Keeps the screen-reader description positioned inside the handle.
+       Positioned against an ancestor beyond a scrolled list, it stays put
+       while the row scrolls, and Chrome stretches the row's drag image to
+       cover it. */
+    position: relative;
     border: 0;
     background: none;
     color: var(--primary-low-mid);

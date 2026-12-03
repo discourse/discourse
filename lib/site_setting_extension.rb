@@ -7,7 +7,7 @@ module SiteSettingExtension
   SiteSettingChangeResult = Struct.new(:previous_value, :new_value)
   InvalidSettingAccess = Class.new(StandardError)
 
-  delegate :description, :keywords, :placeholder, :humanized_name, to: SiteSettings::LabelFormatter
+  delegate :description, :keywords, :placeholder, to: SiteSettings::LabelFormatter
 
   # support default_locale being set via global settings
   # this also adds support for testing the extension and global settings
@@ -104,7 +104,10 @@ module SiteSettingExtension
     @theme_site_settings[provider.current_site] ||= {}
   end
 
-  #
+  def humanized_name(name)
+    SiteSettings::LabelFormatter.humanized_name(name, unit: units[name.to_sym])
+  end
+
   def humanized_names(name)
     @humanized_names ||= {}
     @humanized_names[name] ||= humanized_name(name)
@@ -141,6 +144,18 @@ module SiteSettingExtension
 
   def areas
     @areas ||= {}
+  end
+
+  def sections
+    @sections ||= {}
+  end
+
+  def units
+    @units ||= {}
+  end
+
+  def field_formats
+    @field_formats ||= {}
   end
 
   def mandatory_values
@@ -550,6 +565,11 @@ module SiteSettingExtension
             opts_data[:depends_on_humanized_names] = depends_on.map { |dep| humanized_names(dep) }
             opts_data[:depends_behavior] = type_supervisor.dependencies.behaviors[s]
             opts_data[:depends_on_values] = dependency_values[s] if dependency_values[s]
+            change_values =
+              depends_on
+                .select { |dependency| UpcomingChanges.exists?(dependency) }
+                .to_h { |dependency| [dependency, UpcomingChanges.enabled?(dependency)] }
+            opts_data[:depends_on_upcoming_change_values] = change_values if change_values.present?
             if display = dependent_setting_display[s]
               opts_data[:dependent_setting_display] = display
             end
@@ -565,6 +585,9 @@ module SiteSettingExtension
         end
 
         opts[:plugin] = plugins[s] if plugins[s]
+        opts[:section] = sections[s] if sections[s]
+        opts[:unit] = units[s] if units[s]
+        opts[:field_format] = field_formats[s] if field_formats[s]
         opts[:upload] = upload_metadata if upload_metadata
 
         DiscoursePluginRegistry.apply_modifier(:site_setting_result, opts)
@@ -653,8 +676,8 @@ module SiteSettingExtension
 
         changes, deletions = diff_hash(new_current_hash, current)
 
-        changes.each { |name, val| current[name] = val }
-        deletions.each { |name, _| current[name] = defaults_view[name] }
+        changes.each { |name, val| set_current(name, val) }
+        deletions.each { |name, _| set_current(name, defaults_view[name]) }
 
         modified.clear
         modified.merge!(new_modified)
@@ -667,7 +690,7 @@ module SiteSettingExtension
           if UpcomingChanges.enabled?(override[:upcoming_change])
             defaults.activate_upcoming_change_override(override[:upcoming_change])
             if !setting_modified_from_default?(setting_name)
-              current[setting_name] = override[:new_default]
+              set_current(setting_name, override[:new_default])
             end
           else
             defaults.deactivate_upcoming_change_override(override[:upcoming_change])
@@ -774,7 +797,7 @@ module SiteSettingExtension
 
     old_val = current[name]
     provider.destroy(name)
-    current[name] = defaults.get(name, default_locale)
+    set_current(name, defaults.get(name, default_locale))
     modified.delete(name)
 
     if UpcomingChanges.exists?(name)
@@ -841,7 +864,7 @@ module SiteSettingExtension
     end
 
     provider.save(name, sanitized_val, type)
-    current[name] = type_supervisor.to_rb_value(name, sanitized_val)
+    set_current(name, type_supervisor.to_rb_value(name, sanitized_val))
     modified[name] = current[name]
 
     if UpcomingChanges.exists?(name)
@@ -1261,7 +1284,7 @@ module SiteSettingExtension
           raw = public_send(clean_name)
           entry = parsed_settings_cache[map_cache_key]
           if !entry || entry[0] != raw
-            entry = parsed_settings_cache[map_cache_key] = [raw, raw.to_s.split("|")]
+            entry = parsed_settings_cache[map_cache_key] = [raw, raw.to_s.split("|").each(&:freeze)]
           end
           entry[1].dup
         end
@@ -1298,6 +1321,11 @@ module SiteSettingExtension
   end
 
   private
+
+  # Getters hand out these values directly, and defaults are shared across sites.
+  def set_current(name, value)
+    current[name] = value.is_a?(String) ? value.dedup : value
+  end
 
   # Gets all of the site setting values from the provider (DbProvider (most
   # common), TestProvider, LocalProcessProvider etc.) and returns a hash of
@@ -1341,9 +1369,9 @@ module SiteSettingExtension
       next if setting_modified_from_default?(setting_name)
 
       if upcoming_change_enabled
-        current[setting_name] = override[:new_default]
+        set_current(setting_name, override[:new_default])
       else
-        current[setting_name] = defaults.get(setting_name, default_locale)
+        set_current(setting_name, defaults.get(setting_name, default_locale))
       end
     end
   end
@@ -1446,6 +1474,25 @@ module SiteSettingExtension
         end
         areas[name] = split_areas
       end
+
+      if opts[:section]
+        sections[name] = opts[:section].to_s
+      else
+        sections.delete(name)
+      end
+
+      if opts[:unit]
+        units[name] = opts[:unit].to_s
+      else
+        units.delete(name)
+      end
+
+      if opts[:field_format]
+        field_formats[name] = opts[:field_format].to_s
+      else
+        field_formats.delete(name)
+      end
+
       hidden_settings_provider.add_hidden(name) if opts[:hidden]
 
       if GlobalSetting.respond_to?(name)
