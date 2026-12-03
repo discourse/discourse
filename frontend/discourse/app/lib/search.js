@@ -249,7 +249,7 @@ export function searchTermScopesToPMs(searchTerm) {
 }
 
 function searchTokens(term) {
-  return (term.match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [])
+  return ((term || "").match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [])
     .filter(Boolean)
     .map((token) => {
       const block = token.replace(/["']/g, "");
@@ -295,7 +295,7 @@ export function categoryTagLookupTerm(term) {
 }
 
 function normalizeCategoryValue(value) {
-  return removeAccents(value.toLowerCase());
+  return removeAccents((value || "").toLowerCase());
 }
 
 /** @returns {number[] | null} */
@@ -334,13 +334,14 @@ export function categoryIdsFromSearchFilters(term) {
       let match;
       if (b !== undefined) {
         const childSlug = normalizeCategoryValue(b);
-        match = categories.find(
-          (c) =>
-            b !== "" &&
-            normalized.get(c.id).slug === childSlug &&
-            normalized.get(c.parent_category_id)?.slug === slug
-        );
-      } else {
+        if (slug && childSlug) {
+          match = categories.find(
+            (c) =>
+              normalized.get(c.id).slug === childSlug &&
+              normalized.get(c.parent_category_id)?.slug === slug
+          );
+        }
+      } else if (slug) {
         const matches = categories.filter(
           (c) => normalized.get(c.id).slug === slug
         );
@@ -354,6 +355,9 @@ export function categoryIdsFromSearchFilters(term) {
       for (const member of named[1].split(",")) {
         const exact = member.startsWith("=");
         const value = normalizeCategoryValue(exact ? member.slice(1) : member);
+        if (!value) {
+          continue;
+        }
         for (const category of categories) {
           if (
             normalized.get(category.id).slug === value ||

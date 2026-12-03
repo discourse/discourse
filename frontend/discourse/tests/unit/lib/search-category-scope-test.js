@@ -27,9 +27,10 @@ module("Unit | Lib | search-category-scope", function (hooks) {
       { id: 105, slug: "board", name: "Other Board", parent_category_id: 104 },
       { id: 106, slug: "elite", name: "Elite" },
       { id: 107, slug: "%C3%A9quipe", name: "Team" },
+      { id: 108, slug: "", name: "Empty Slug" },
+      { id: 109, slug: null, name: "Null Slug" },
     ].map((category) => Site.current().updateCategory(category));
     sinon.stub(Category, "list").returns(categories);
-    sinon.stub(Category, "slugEncoded").returns(true);
   });
 
   for (const [term, expected] of [
@@ -62,6 +63,11 @@ module("Unit | Lib | search-category-scope", function (hooks) {
     ["#franchise category:102", [102, 103]],
     ["#nope foo", []],
     ["categories:board", [103, 105]],
+    ["categories:101,", [101, 102, 103]],
+    ["#:", []],
+    ["#=", []],
+    ["categories:,", []],
+    [undefined, null],
   ]) {
     test(`category scope for ${term}`, function (assert) {
       assert.deepEqual(

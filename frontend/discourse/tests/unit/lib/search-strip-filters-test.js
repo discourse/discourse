@@ -24,6 +24,7 @@ module("Unit | Utility | search | stripSearchFilters", function () {
     ["F x", "x"],
     ["10:30 x", "10:30 x"],
     ["@searcher", ""],
+    [undefined, ""],
     ["  keyboard   pc  ", "keyboard pc"],
     ["keyboard", "keyboard"],
   ];

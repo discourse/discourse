@@ -13,6 +13,7 @@ module("Unit | Utility | search | categoryTagLookupTerm", function () {
     ["in:title", "in:title"],
     ["keyboard", "keyboard"],
     ['"re:invent"   in:title', "re:invent in:title"],
+    [undefined, ""],
   ];
 
   for (const [term, expected] of cases) {
