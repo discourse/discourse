@@ -281,6 +281,27 @@ module("Unit | Utility | pretty-text/upload-short-url", function (hooks) {
     );
   });
 
+  test("lookupUncachedUploadUrls caches how a video the server found plays", async function (assert) {
+    const videoAsset = { token: "tok_1", state: "ready" };
+    pretender.post("/uploads/lookup-urls", () =>
+      response([
+        {
+          short_url: "upload://hosted.mp4",
+          url: "/uploads/short-url/hosted.mp4",
+          short_path: "/uploads/short-url/hosted.mp4",
+          video_asset: videoAsset,
+        },
+      ])
+    );
+
+    await lookupUncachedUploadUrls(["upload://hosted.mp4"], ajax);
+
+    assert.deepEqual(
+      lookupCachedUploadUrl("upload://hosted.mp4").video_asset,
+      videoAsset
+    );
+  });
+
   test("lookupUncachedUploadUrls sends each short url once in batches the server accepts", async function (assert) {
     const batchSizes = [];
     pretender.post("/uploads/lookup-urls", (request) => {

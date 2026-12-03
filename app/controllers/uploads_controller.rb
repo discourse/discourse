@@ -117,6 +117,7 @@ class UploadsController < ApplicationController
           sha1:
             upload_urls.values.map { |paths| Upload.sha1_from_base62_encoded(paths[:base62_sha1]) },
         ).index_by(&:sha1)
+      video_assets = video_assets_by_upload_id(uploads_by_sha1.values)
 
       upload_urls.each do |short_url, paths|
         upload = uploads_by_sha1[Upload.sha1_from_base62_encoded(paths[:base62_sha1])]
@@ -125,7 +126,15 @@ class UploadsController < ApplicationController
           next
         end
 
-        uploads << { short_url: short_url, url: paths[:url], short_path: paths[:short_path] }
+        lookup = { short_url: short_url, url: paths[:url], short_path: paths[:short_path] }
+        if video_asset = video_assets[upload.id]
+          lookup[:video_asset] = VideoAssetSerializer.new(
+            video_asset,
+            scope: guardian,
+            root: false,
+          ).as_json
+        end
+        uploads << lookup
       end
     end
 
@@ -272,6 +281,18 @@ class UploadsController < ApplicationController
   end
 
   protected
+
+  def video_assets_by_upload_id(uploads)
+    upload_ids =
+      uploads.filter_map { it.id if FileHelper.is_supported_video?(it.original_filename) }
+    return {} if upload_ids.empty?
+
+    VideoAsset
+      .active
+      .where(upload_id: upload_ids)
+      .includes(:upload, :poster_upload, :video_provider, :video_tracks)
+      .index_by(&:upload_id)
+  end
 
   # A video hosted by its provider has no file to send, so its address leads to a post
   # that plays it.

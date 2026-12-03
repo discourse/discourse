@@ -445,6 +445,14 @@ RSpec.describe Oneboxer do
       HTML
     end
 
+    it "links to a video hosted by its provider, which has no file to play" do
+      SiteSetting.authorized_extensions = "mp4"
+      upload = Fabricate(:direct_video_asset).upload
+      url = "#{Discourse.base_url}#{upload.short_path}"
+
+      expect(described_class.onebox_raw(url)[:onebox]).to eq("<a href='#{url}'>#{url}</a>")
+    end
+
     it "escapes URLs of generic local links" do
       result = described_class.onebox_raw("#{Discourse.base_url}/g/somegroup#'onerror='")
       expect(result[:onebox]).to eq(

@@ -595,6 +595,13 @@
   position: relative;
   width: 100%;
 
+  // The site's video player brings its own frame and sizes itself to its video.
+  &.--player {
+    aspect-ratio: auto;
+    background-color: transparent;
+    display: block;
+  }
+
   &__error {
     background-color: var(--danger-low);
     color: var(--primary);
