@@ -877,13 +877,6 @@ pt_BR:
     cannot_permanently_delete:
       wait_or_different_admin: "Você deve aguardar %{time_left} antes de excluir permanentemente esta postagem ou um membro diferente da administração precisa fazer isso."
   rate_limiter:
-    page:
-      title: "Muitas solicitações"
-      wait:
-        one: "Aguarde %{count} segundo e recarregue esta página."
-        other: "Aguarde %{count} segundos e recarregue esta página."
-      try_later: "Tente novamente mais tarde."
-      error_code: "Código de erro: %{code}."
     slow_down: "Você executou esta ação muitas vezes. Tente novamente mais tarde."
     too_many_requests: "Você já executou esta ação muitas vezes. Espere%{time_left} antes de tentar novamente."
     by_type:
