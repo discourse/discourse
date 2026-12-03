@@ -48,6 +48,12 @@ interface DSelectTagGroupSignature {
     id?: string;
     /** Ids of visible captions that name the control, replacing the default name. */
     ariaLabelledBy?: string;
+    /** Says the field is required, on the element that takes focus. */
+    ariaRequired?: DSelectSignature["Args"]["ariaRequired"];
+    /** How the value can be emptied; see DSelect's `@clearMode`. */
+    clearMode?: DSelectSignature["Args"]["clearMode"];
+    /** Single-select only: adds a "none" option that clears the value to `null`. */
+    noneOption?: DSelectSignature["Args"]["noneOption"];
   };
   Element: HTMLElement;
   Blocks: Pick<DSelectSignature["Blocks"], "option" | "selection" | "footer">;
@@ -119,6 +125,8 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
     <DSelect
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
+      @ariaRequired={{@ariaRequired}}
+      @clearMode={{@clearMode}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @icon={{@icon}}
@@ -136,6 +144,7 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
       @multiple={{@multiple}}
+      @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}

@@ -20,7 +20,13 @@ import { i18n } from "discourse-i18n";
 interface DSelectPeriodSignature {
   Args: Pick<
     DSelectSignature["Args"],
-    "ariaLabelledBy" | "describedBy" | "disabled" | "id" | "texts"
+    | "ariaLabelledBy"
+    | "ariaRequired"
+    | "describedBy"
+    | "disabled"
+    | "id"
+    | "invalid"
+    | "texts"
   > &
     SelectRecipeArgs & {
       /** The held period's key, one of the site's periods such as `monthly`. */
@@ -95,6 +101,7 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
       class="d-select-period"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
+      @ariaRequired={{@ariaRequired}}
       @clearMode="never"
       @describedBy={{@describedBy}}
       @descriptionField="dates"
@@ -103,6 +110,7 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
       @id={{@id}}
       @identifier={{@identifier}}
       @instanceContext={{@instanceContext}}
+      @invalid={{@invalid}}
       @kind="select-period"
       @kindContext={{hash fullDay=@fullDay}}
       @kindTexts={{this.kindTexts}}

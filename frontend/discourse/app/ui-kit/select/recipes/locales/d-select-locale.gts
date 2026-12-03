@@ -58,6 +58,7 @@ interface DSelectLocaleSignature {
   Args: Pick<
     DSelectSignature["Args"],
     | "ariaLabelledBy"
+    | "ariaRequired"
     | "clearMode"
     | "describedBy"
     | "disabled"
@@ -119,6 +120,7 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
     <DSelect
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
+      @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}

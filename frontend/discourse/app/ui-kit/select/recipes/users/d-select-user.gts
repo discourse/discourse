@@ -102,6 +102,7 @@ interface DSelectUserSignature {
   Args: Pick<
     DSelectSignature["Args"],
     | "ariaLabelledBy"
+    | "ariaRequired"
     | "clearMode"
     | "describedBy"
     | "disabled"
@@ -110,6 +111,7 @@ interface DSelectUserSignature {
     | "invalid"
     | "maximum"
     | "maxVisibleChips"
+    | "noneOption"
     | "onClose"
     | "extraOptions"
     | "variant"
@@ -443,6 +445,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
     <DSelect
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
+      @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
       @createUnresolvedRecord={{this.createUnresolvedRecord}}
       @describedBy={{@describedBy}}
@@ -468,6 +471,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
       @multiple={{@multiple}}
+      @noneOption={{@noneOption}}
       @normalizeKey={{caseInsensitiveKey}}
       @onChange={{this.onChange}}
       @onClose={{@onClose}}

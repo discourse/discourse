@@ -32,6 +32,7 @@ interface DSelectFontSignature {
     | "disabled"
     | "id"
     | "invalid"
+    | "noneOption"
     | "texts"
     | "valueField"
     | "variant"
@@ -107,6 +108,7 @@ export default class DSelectFont extends Component<DSelectFontSignature> {
       @kind="select-font"
       @kindTexts={{this.kindTexts}}
       @legacyKind={{this.legacyKind}}
+      @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @options={{this.options}}
       @texts={{@texts}}

@@ -38,6 +38,7 @@ interface DSelectTopicSignature {
   Args: Pick<
     DSelectSignature["Args"],
     | "ariaLabelledBy"
+    | "ariaRequired"
     | "clearMode"
     | "describedBy"
     | "disabled"
@@ -45,6 +46,7 @@ interface DSelectTopicSignature {
     | "invalid"
     | "maximum"
     | "maxVisibleChips"
+    | "noneOption"
     | "onClose"
     | "variant"
     | MultiSelectRecipeArg
@@ -142,6 +144,7 @@ export default class DSelectTopic extends Component<DSelectTopicSignature> {
     <DSelect
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
+      @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
       @createUnresolvedRecord={{unresolvedTopic}}
       @describedBy={{@describedBy}}
@@ -166,6 +169,7 @@ export default class DSelectTopic extends Component<DSelectTopicSignature> {
       @maximum={{@maximum}}
       @maxVisibleChips={{@maxVisibleChips}}
       @multiple={{@multiple}}
+      @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @onClose={{@onClose}}
       @resolveValues={{findHeldTopics}}

@@ -31,7 +31,12 @@ export interface PermissionRecord {
 interface DSelectPermissionSignature {
   Args: Pick<
     DSelectSignature["Args"],
-    "ariaLabelledBy" | "describedBy" | "disabled" | "id"
+    | "ariaLabelledBy"
+    | "ariaRequired"
+    | "describedBy"
+    | "disabled"
+    | "id"
+    | "invalid"
   > &
     SelectRecipeArgs & {
       /** The permissions offered, as records or options. */
@@ -115,12 +120,14 @@ export default class DSelectPermission extends Component<DSelectPermissionSignat
     <DSelect
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
+      @ariaRequired={{@ariaRequired}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @extraOptions={{this.extraOptions}}
       @id={{@id}}
       @identifier={{@identifier}}
       @instanceContext={{@instanceContext}}
+      @invalid={{@invalid}}
       @kind="select-permission"
       @kindTexts={{this.kindTexts}}
       @legacyKind={{@legacyKind}}

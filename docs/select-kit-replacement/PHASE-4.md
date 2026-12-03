@@ -296,8 +296,12 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     anything else renders `DSelect`, or its recipe, whatever the flag says.
   - The deprecation (`discourse.form-kit.select-option-yield`) is written but switched off until
     core and the bundled plugins have no markup left.
-  - Next: the test helpers, the recipe contract probe, the shared renderers (enum setting,
-    workflows, data explorer), then the call sites, styles, deprecation and docs.
+  - ✅ The FormKit test helpers drive a select field whatever renders it (2026-12-03).
+  - ✅ Every recipe a field can hold forwards the field's arguments (`FORM_FIELD_ARGS`), checked
+    per recipe and argument by `recipe-args-test.gjs` (2026-12-03). `DSelectPeriod` and
+    `DSelectPermission` can't hold none, so they take no `@noneOption` or `@clearMode`.
+  - Next: the shared renderers (enum setting, workflows, data explorer), then the call sites,
+    styles, deprecation and docs.
   - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
     - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
       fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it

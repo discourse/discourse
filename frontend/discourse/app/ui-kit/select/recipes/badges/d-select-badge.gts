@@ -16,10 +16,12 @@ interface DSelectBadgeSignature {
   Args: Pick<
     DSelectSignature["Args"],
     | "ariaLabelledBy"
+    | "ariaRequired"
     | "clearMode"
     | "describedBy"
     | "disabled"
     | "id"
+    | "invalid"
     | "noneOption"
     | "texts"
     | "variant"
@@ -108,12 +110,14 @@ const DSelectBadge: TemplateOnlyComponent<DSelectBadgeSignature> = <template>
   <DSelect
     ...attributes
     @ariaLabelledBy={{@ariaLabelledBy}}
+    @ariaRequired={{@ariaRequired}}
     @clearMode={{@clearMode}}
     @describedBy={{@describedBy}}
     @disabled={{@disabled}}
     @id={{@id}}
     @identifier={{@identifier}}
     @instanceContext={{@instanceContext}}
+    @invalid={{@invalid}}
     @kind="select-badge"
     @legacyKind={{@legacyKind}}
     @noneOption={{@noneOption}}

@@ -35,6 +35,7 @@ interface DSelectGroupSignature {
   Args: Pick<
     DSelectSignature["Args"],
     | "ariaLabelledBy"
+    | "ariaRequired"
     | "caretIcon"
     | "clearMode"
     | "describedBy"
@@ -156,6 +157,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
     <DSelect
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
+      @ariaRequired={{@ariaRequired}}
       @caretIcon={{@caretIcon}}
       @clearMode={{@clearMode}}
       @describedBy={{@describedBy}}

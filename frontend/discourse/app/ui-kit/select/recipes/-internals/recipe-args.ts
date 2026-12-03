@@ -10,6 +10,23 @@ export const RECIPE_ARGS = [
 /** The select arguments every recipe that can hold several values also forwards. */
 export const MULTI_RECIPE_ARGS = [...RECIPE_ARGS, "lockedValues"] as const;
 
+/**
+ * The select arguments a FormKit select field passes to its recipe, so the field names,
+ * describes and validates it. A recipe that can't hold none forwards all but `noneOption` and
+ * `clearMode`; a recipe that holds one value ignores `multiple`.
+ */
+export const FORM_FIELD_ARGS = [
+  "ariaLabelledBy",
+  "ariaRequired",
+  "clearMode",
+  "describedBy",
+  "disabled",
+  "id",
+  "invalid",
+  "multiple",
+  "noneOption",
+] as const;
+
 /** The arguments of {@link RECIPE_ARGS}, for a recipe signature to extend. */
 export type SelectRecipeArgs = Pick<
   DSelectSignature["Args"],

@@ -27,6 +27,7 @@ interface DSelectFormTemplateSignature {
     | "disabled"
     | "id"
     | "invalid"
+    | "noneOption"
     | "texts"
     | "variant"
   > &
@@ -119,6 +120,7 @@ export default class DSelectFormTemplate extends Component<DSelectFormTemplateSi
       @kindTexts={{this.kindTexts}}
       @legacyKind={{this.legacyKind}}
       @multiple={{@multiple}}
+      @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @options={{this.options}}
       @texts={{@texts}}

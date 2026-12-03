@@ -41,6 +41,7 @@ import { i18n } from "discourse-i18n";
 interface DSelectCategorySignature {
   Args: Pick<
     DSelectSignature["Args"],
+    | "ariaRequired"
     | "maximum"
     | "maxVisibleChips"
     | "clearMode"
@@ -412,6 +413,7 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
     <DSelect
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
+      @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}

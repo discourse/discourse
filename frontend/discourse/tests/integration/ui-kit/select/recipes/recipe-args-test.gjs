@@ -5,19 +5,26 @@ import { resetTagSourceCache } from "discourse/lib/tag-source";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
+  FORM_FIELD_ARGS,
   MULTI_RECIPE_ARGS,
   RECIPE_ARGS,
 } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
 import DSelectBadge from "discourse/ui-kit/select/recipes/badges/d-select-badge";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
+import DSelectColorPalette from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette";
+import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";
+import DSelectFormTemplate from "discourse/ui-kit/select/recipes/form-templates/d-select-form-template";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
+import DSelectPermission from "discourse/ui-kit/select/recipes/permissions/d-select-permission";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectTagFilter from "discourse/ui-kit/select/recipes/tags/d-select-tag-filter";
 import DSelectTagGroup from "discourse/ui-kit/select/recipes/tags/d-select-tag-group";
+import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import DSelectTopic from "discourse/ui-kit/select/recipes/topics/d-select-topic";
 import DSelectTopicList from "discourse/ui-kit/select/recipes/topics/d-select-topic-list";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
@@ -96,6 +103,222 @@ const RECIPES = [
   { name: "DSelectPeriod", component: DSelectPeriod, single: true },
 ];
 
+/**
+ * Each recipe a FormKit select field can take, with one value it accepts and the data it needs.
+ * `holdsNone: false` marks a recipe that can't hold none, so it takes no none arguments.
+ */
+const FIELD_RECIPES = [
+  {
+    name: "DSelectBadge",
+    component: DSelectBadge,
+    single: true,
+    data: {
+      options: [
+        { id: 1, name: "Spark" },
+        { id: 2, name: "Glow" },
+      ],
+    },
+    value: () => 1,
+  },
+  {
+    name: "DSelectCategory",
+    component: DSelectCategory,
+    emit: "ids",
+    value: () => Site.current().categories[0].id,
+  },
+  {
+    name: "DSelectColorPalette",
+    component: DSelectColorPalette,
+    single: true,
+    data: {
+      palettes: [
+        {
+          id: 2,
+          name: "Dracula",
+          is_dark: true,
+          colors: [
+            { name: "primary", hex: "dddddd" },
+            { name: "secondary", hex: "222222" },
+            { name: "tertiary", hex: "bd93f9" },
+          ],
+        },
+      ],
+    },
+    value: () => 2,
+  },
+  {
+    name: "DSelectFont",
+    component: DSelectFont,
+    single: true,
+    data: {
+      fonts: [
+        { value: "times_new_roman", name: "Times New Roman" },
+        { value: "arial", name: "Arial" },
+      ],
+    },
+    value: () => "arial",
+  },
+  {
+    name: "DSelectFormTemplate",
+    component: DSelectFormTemplate,
+    value: () => 1,
+  },
+  {
+    name: "DSelectGroup",
+    component: DSelectGroup,
+    emit: "names",
+    value: () => "staff",
+  },
+  { name: "DSelectLocale", component: DSelectLocale, value: () => "en" },
+  {
+    name: "DSelectPeriod",
+    component: DSelectPeriod,
+    single: true,
+    holdsNone: false,
+    value: () => "monthly",
+  },
+  {
+    name: "DSelectPermission",
+    component: DSelectPermission,
+    single: true,
+    holdsNone: false,
+    data: {
+      options: [
+        { id: "view", name: "Viewer" },
+        { id: "edit", name: "Editor" },
+      ],
+    },
+    value: () => "edit",
+  },
+  {
+    name: "DSelectTag",
+    component: DSelectTag,
+    value: () => ({ id: 5, name: "JavaScript" }),
+  },
+  {
+    name: "DSelectTagGroup",
+    component: DSelectTagGroup,
+    value: () => "Languages",
+  },
+  {
+    name: "DSelectTimezone",
+    component: DSelectTimezone,
+    single: true,
+    value: () => "Europe/Lisbon",
+  },
+  { name: "DSelectTopic", component: DSelectTopic, value: () => 11 },
+  { name: "DSelectUser", component: DSelectUser, value: () => "sam" },
+];
+
+/** The element a select's ARIA state is read from: its typeahead input, else its root. */
+function comboboxOf(root) {
+  return root.matches("[role='combobox']")
+    ? root
+    : root.querySelector("[role='combobox']");
+}
+
+/**
+ * How each form field argument shows that a recipe passed it on: the arguments to render with
+ * (beside the recipe's data), and the check.
+ */
+const FIELD_PROBES = {
+  ariaLabelledBy: {
+    args: () => ({ ariaLabelledBy: "probe-label" }),
+    async check(assert, root) {
+      assert.true(
+        comboboxOf(root)
+          .getAttribute("aria-labelledby")
+          ?.split(/\s+/)
+          .includes("probe-label"),
+        "the field's label names it"
+      );
+    },
+  },
+  ariaRequired: {
+    args: () => ({ ariaRequired: true }),
+    async check(assert, root) {
+      assert
+        .dom(comboboxOf(root))
+        .hasAttribute("aria-required", "true", "it is marked required");
+    },
+  },
+  clearMode: {
+    args: (recipe) => ({ clearMode: "button", value: recipe.value() }),
+    async check(assert, root) {
+      assert
+        .dom(".d-select__clear", root)
+        .exists("the field's clear mode shows a clear button");
+    },
+  },
+  describedBy: {
+    args: () => ({ describedBy: "probe-description" }),
+    async check(assert, root) {
+      assert.true(
+        comboboxOf(root)
+          .getAttribute("aria-describedby")
+          ?.split(/\s+/)
+          .includes("probe-description"),
+        "the field's description describes it"
+      );
+    },
+  },
+  disabled: {
+    args: () => ({ disabled: true }),
+    async check(assert, root) {
+      const combobox = comboboxOf(root);
+      assert.true(
+        combobox.disabled || combobox.getAttribute("aria-disabled") === "true",
+        "it is disabled"
+      );
+    },
+  },
+  id: {
+    args: () => ({ id: "probe-field" }),
+    async check(assert, root) {
+      const element = document.getElementById("probe-field");
+      assert.true(
+        !!element && (element === root || root.contains(element)),
+        "the field's id lands on the select"
+      );
+    },
+  },
+  invalid: {
+    args: () => ({ invalid: true }),
+    async check(assert, root) {
+      assert
+        .dom(comboboxOf(root))
+        .hasAttribute("aria-invalid", "true", "it is marked invalid");
+    },
+  },
+  multiple: {
+    args: (recipe) => ({ multiple: true, value: [recipe.value()] }),
+    async check(assert, root) {
+      assert.dom(root).hasClass("--multiple", "it holds several values");
+    },
+  },
+  noneOption: {
+    args: () => ({ noneOption: true, value: null }),
+    async check(assert, root) {
+      await dSelect(root).open();
+      assert
+        .dom("[role='option'].--none")
+        .exists("the field's none rule offers a none option");
+    },
+  },
+};
+
+/** The form field arguments a recipe owes: none arguments only if it can hold none. */
+function fieldArgsOf(recipe) {
+  return FORM_FIELD_ARGS.filter(
+    (key) =>
+      !(recipe.single && key === "multiple") &&
+      !(
+        recipe.holdsNone === false &&
+        (key === "noneOption" || key === "clearMode")
+      )
+  );
+}
+
 /** A chip's remove button, locked or not. */
 function removeButton(locked) {
   return document.querySelector(
@@ -171,7 +394,56 @@ module(
       );
       pretender.get("/search/query", () => response({ topics: [] }));
       pretender.get("/topics/lookup.json", () => response({ topics: [] }));
+      pretender.get("/form-templates.json", () =>
+        response({ form_templates: [{ id: 1, name: "Bug report" }] })
+      );
     });
+
+    test("every form field argument has a probe", function (assert) {
+      assert.deepEqual(
+        Object.keys(FIELD_PROBES).sort(),
+        [...FORM_FIELD_ARGS].sort(),
+        "a new form field argument needs a probe here"
+      );
+    });
+
+    for (const recipe of FIELD_RECIPES) {
+      for (const key of fieldArgsOf(recipe)) {
+        test(`${recipe.name} forwards the field's @${key}`, async function (assert) {
+          const Recipe = recipe.component;
+          const data = recipe.data ?? {};
+          const probeArgs = FIELD_PROBES[key].args(recipe);
+
+          await render(
+            <template>
+              <span id="probe-label">Probe</span>
+              <span id="probe-description">About the probe</span>
+              <Recipe
+                @ariaLabelledBy={{probeArgs.ariaLabelledBy}}
+                @ariaRequired={{probeArgs.ariaRequired}}
+                @clearMode={{probeArgs.clearMode}}
+                @describedBy={{probeArgs.describedBy}}
+                @disabled={{probeArgs.disabled}}
+                @emit={{recipe.emit}}
+                @fonts={{data.fonts}}
+                @id={{probeArgs.id}}
+                @invalid={{probeArgs.invalid}}
+                @multiple={{probeArgs.multiple}}
+                @noneOption={{probeArgs.noneOption}}
+                @options={{data.options}}
+                @palettes={{data.palettes}}
+                @value={{probeArgs.value}}
+              />
+            </template>
+          );
+
+          await FIELD_PROBES[key].check(
+            assert,
+            document.querySelector(".d-select")
+          );
+        });
+      }
+    }
 
     test("every shared argument has a probe", function (assert) {
       assert.deepEqual(
