@@ -224,6 +224,15 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     Outside repositories (`rg -uu`, checked 2026-12-01): 60 files in 50 repositories style those
     classes, and two themes import `PeriodChooser` directly (the official user card directory and
     one customer theme), which keep the old control until they switch.
+    Later on the search logs list and term pages, and on the admin dashboard period selector
+    (`DashboardPeriodSelector`, used by the Live plugin's Reports tab and one customer plugin).
+    `@periods` limits the list. `@onCustomRange` adds a "Custom…" row after a divider; choosing
+    it opens the recipe's own dates dialog (a FormKit form with labelled From and To dates side by
+    side, which refuses an end before the start), which hands back the range, so the gear button that
+    opened the admin dialog is gone with the flag on. A held custom range (`@startDate`,
+    `@endDate`) is checked, drops the ellipsis and shows its dates on the row and the trigger. The dialog's title and
+    button are `@texts` keys (`customRangeTitle`, `customRangeApply`), because the admin strings
+    are only loaded for staff.
   - ☑ Notifications filter (`templates/user/notifications-index.gjs`): a plain static `DSelect` at
     its only call site, with no recipe. It holds All, Read or Unread and can't be emptied. Its
     boxed trigger shows the `caption` text "Filter by" before the value, and that caption names

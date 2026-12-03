@@ -638,6 +638,12 @@ en:
       other: "max of %{count}"
     period_chooser:
       aria_label: "Filter by period"
+      custom_range: "Custom…"
+      custom_range_title: "Custom date range"
+      custom_range_apply: "Apply"
+      custom_range_start: "From"
+      custom_range_end: "To"
+      custom_range_order: "The end date can’t be before the start date."
 
     related_messages:
       title: "Related Messages"

@@ -117,6 +117,7 @@ class Field {
     switch (this.controlType) {
       case "input":
       case "input-text":
+      case "input-date":
       case "input-email":
       case "input-number":
       case "password":
@@ -157,6 +158,7 @@ class Field {
       // String-based controls fall through to return raw value
       case "input":
       case "input-text":
+      case "input-date":
       case "input-email":
       case "password":
       case "textarea":

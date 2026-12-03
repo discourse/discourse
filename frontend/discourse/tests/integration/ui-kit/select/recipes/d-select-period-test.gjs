@@ -1,10 +1,25 @@
 import { tracked } from "@glimmer/tracking";
-import { find, focus, render, triggerKeyEvent } from "@ember/test-helpers";
+import { hash } from "@ember/helper";
+import {
+  click,
+  find,
+  focus,
+  render,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
+import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { DSelect } from "discourse/tests/helpers/d-select-helper";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
+
+/** Fills the custom range dialog's dates. */
+async function fillRange(start, end) {
+  await formKit().field("start").fillIn(start);
+  await formKit().field("end").fillIn(end);
+}
 
 /** An element's text with its runs of whitespace collapsed, as it is read out. */
 function textOf(element) {
@@ -124,6 +139,133 @@ module(
       assert
         .dom(".d-select__option-selected-icon.d-icon-check", row("yearly"))
         .exists("the held period is checked");
+    });
+
+    test("period: lists only the periods it is given", async function (assert) {
+      const periods = ["yearly", "quarterly", "monthly", "weekly"];
+
+      await render(
+        <template>
+          <DSelectPeriod @periods={{periods}} @value="weekly" />
+        </template>
+      );
+      await new DSelect().open();
+
+      assert.dSelect().hasOptions(periods);
+    });
+
+    test("period: a custom range is picked in a dialog opened from a row after the periods", async function (assert) {
+      const periods = ["monthly", "weekly"];
+      const changes = [];
+      const onChange = (period) => changes.push(period);
+      const ranges = [];
+      const onCustomRange = (start, end) =>
+        ranges.push([start.format("YYYY-MM-DD"), end.format("YYYY-MM-DD")]);
+
+      await render(
+        <template>
+          <ModalContainer />
+          <DSelectPeriod
+            @onChange={{onChange}}
+            @onCustomRange={{onCustomRange}}
+            @periods={{periods}}
+            @value="weekly"
+          />
+        </template>
+      );
+      const select = new DSelect();
+      await select.open();
+
+      assert.dSelect().hasOptions(["monthly", "weekly", "custom"]);
+      assert.deepEqual(
+        readOut("custom"),
+        { name: "Custom…", description: null },
+        "without a held range the row has no dates"
+      );
+
+      await click(row("custom"));
+
+      assert.dom("[role='listbox']").doesNotExist("the list closes");
+      assert.dom(".d-modal__title-text").hasText("Custom date range");
+      assert.form().field("start").hasTitle("From");
+      assert.form().field("end").hasTitle("To");
+      assert
+        .form()
+        .field("start")
+        .hasValue("2026-11-25", "the dialog starts from the held period");
+      assert.form().field("end").hasValue("2026-12-01");
+
+      await fillRange("2026-11-01", "2026-11-15");
+      await click(".d-modal__footer .btn-primary");
+
+      assert.deepEqual(ranges, [["2026-11-01", "2026-11-15"]]);
+      assert.deepEqual(changes, [], "the period is the caller's to set");
+      assert.dom(".d-modal").doesNotExist("applying closes the dialog");
+    });
+
+    test("period: a held custom range shows its dates on the trigger, on its row and in its dialog", async function (assert) {
+      const periods = ["monthly", "weekly"];
+      const onCustomRange = () => {};
+
+      await render(
+        <template>
+          <ModalContainer />
+          <DSelectPeriod
+            @endDate="2026-11-15"
+            @onCustomRange={{onCustomRange}}
+            @periods={{periods}}
+            @startDate="2026-11-01"
+            @texts={{hash customRangeTitle="Dates (UTC)"}}
+            @value="custom"
+          />
+        </template>
+      );
+      const select = new DSelect();
+
+      assert.strictEqual(
+        textOf(select.element().querySelector(".d-select__value")),
+        "Custom Nov 1, 2026 – Nov 15, 2026"
+      );
+
+      await select.open();
+      assert.deepEqual(readOut("custom"), {
+        name: "Custom",
+        description: "Nov 1, 2026 – Nov 15, 2026",
+      });
+      assert
+        .dom(".d-select__option-selected-icon.d-icon-check", row("custom"))
+        .exists("the held range is checked like a held period");
+
+      await click(row("custom"));
+      assert.dom(".d-modal__title-text").hasText("Dates (UTC)");
+      assert.dom(".d-modal__footer .btn-primary").hasText("Apply");
+      assert.form().field("start").hasValue("2026-11-01");
+      assert.form().field("end").hasValue("2026-11-15");
+    });
+
+    test("period: a custom range can't end before it starts", async function (assert) {
+      const ranges = [];
+      const onCustomRange = (start, end) => ranges.push([start, end]);
+
+      await render(
+        <template>
+          <ModalContainer />
+          <DSelectPeriod @onCustomRange={{onCustomRange}} @value="weekly" />
+        </template>
+      );
+      const select = new DSelect();
+      await select.open();
+      await click(row("custom"));
+
+      await fillRange("2026-11-20", "2026-11-10");
+      await click(".d-modal__footer .btn-primary");
+
+      assert
+        .form()
+        .field("end")
+        .hasError("The end date can’t be before the start date.");
+      assert.deepEqual(ranges, [], "nothing is applied");
+      assert.dom(".d-modal").exists("the dialog stays open");
     });
 
     test("period: always holds a period", async function (assert) {
