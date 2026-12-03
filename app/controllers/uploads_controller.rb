@@ -23,6 +23,7 @@ class UploadsController < ApplicationController
 
   SECURE_REDIRECT_GRACE_SECONDS = 5
   MAX_LOOKUP_SHORT_URLS = 100
+  MAX_POSTS_CHECKED_FOR_UPLOAD = 20
 
   def create
     # capture current user for block later on
@@ -178,6 +179,7 @@ class UploadsController < ApplicationController
     sha1 = Upload.sha1_from_base62_encoded(params[:base62])
 
     if upload = Upload.find_by(sha1: sha1)
+      return redirect_to_post_showing(upload) if !upload.stored?
       return handle_secure_upload_request(upload) if upload.secure? && SiteSetting.secure_uploads?
 
       if Discourse.store.internal?
@@ -270,6 +272,20 @@ class UploadsController < ApplicationController
   end
 
   protected
+
+  # A video hosted by its provider has no file to send, so its address leads to a post
+  # that plays it.
+  def redirect_to_post_showing(upload)
+    post =
+      Post
+        .where(id: upload.upload_references.where(target_type: "Post").select(:target_id))
+        .includes(:topic)
+        .order(:id)
+        .limit(MAX_POSTS_CHECKED_FOR_UPLOAD)
+        .find { |candidate| guardian.can_see?(candidate) }
+
+    post ? redirect_to(path("/p/#{post.id}")) : render_404
+  end
 
   def validate_before_create_multipart(file_name:, file_size:, upload_type:)
     validate_file_size(file_name: file_name, file_size: file_size)
