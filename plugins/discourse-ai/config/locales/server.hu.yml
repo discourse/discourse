@@ -61,8 +61,6 @@ hu:
           text_color: "szöveg színe"
         approve_label: "Igen"
         reject_label: "Nem"
-        category_access_levels:
-          readonly: "Megtekintés"
         empty_value: "Üres"
       tool_summary:
         suspend_user: "Felhasználó felfüggesztése"

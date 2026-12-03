@@ -92,6 +92,7 @@ class Post < ActiveRecord::Base
   NOTICE = "notice"
 
   SHORT_POST_CHARS = 1200
+  WORD_PATTERN = /[[:word:]]+/
 
   register_custom_field_type(MISSING_UPLOADS, :json)
   register_custom_field_type(MISSING_UPLOADS_IGNORED, :boolean)
@@ -225,6 +226,10 @@ class Post < ActiveRecord::Base
       like: PostActionType::LIKE_POST_ACTION_ID,
       staff_like_weight: SiteSetting.staff_like_weight,
     )
+  end
+
+  def self.count_words(raw)
+    raw.scan(WORD_PATTERN).size
   end
 
   def self.find_by_detail(key, value)
@@ -749,6 +754,8 @@ class Post < ActiveRecord::Base
       # We need to do this because TopicStatusUpdater also does the decrement
       # and we don't want to double count for the OP.
       UserStatCountUpdater.decrement!(self) if should_update_user_stat
+
+      DiscourseEvent.trigger(:post_hidden, self)
     end
 
     # inform user

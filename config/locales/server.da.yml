@@ -1344,7 +1344,6 @@ da:
     censored_words: "Ord der automatisk vil blive erstattet med &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Slet automatisk skjulte indlæg der forbliver skjulte i mere end 30 dage."
     default_locale: "Standardsproget for denne Discourse instans. Du kan erstatte teksten for systemgenererede kategorier og emner på <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Tilpas / Tekst</a>."
-    allow_user_locale: "Tillad brugere at vælge egne sprog præferencer på site"
     support_mixed_text_direction: "Understøt blandede tekstretninger fra venstre til højre og højre mod venstre"
     max_post_length: "Maksimal længde af indlæg i tegn"
     show_topic_featured_link_in_digest: "Vis link med det fremhævede emne i e-mail-sammendraget."

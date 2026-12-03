@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { cancel, next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
+import helperFn from "discourse/helpers/helper-fn";
 import DSkeleton from "discourse/ui-kit/d-skeleton";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
@@ -30,15 +31,15 @@ export default class AiDiscobotDiscoveries extends Component {
   // search picked from the menu, so the session is given the menu's own way to
   // show topics. A reopened menu starts without them, so a search still active
   // for its term switches it back.
-  connectMenu = modifier(() => {
+  connectMenu = helperFn((_, on) => {
     const showTopics = (options) =>
       this.args.outletArgs.updateTypeFilter(null, options);
     this.aiSearchSession.showTopicsInMenu = showTopics;
     const timer = this.searched ? next(() => showTopics()) : null;
-    return () => {
+    on.cleanup(() => {
       cancel(timer);
       this.aiSearchSession.showTopicsInMenu = null;
-    };
+    });
   });
 
   // These are deferred because what they set off updates state this render
@@ -124,9 +125,9 @@ export default class AiDiscobotDiscoveries extends Component {
 
   <template>
     {{#if this.combinedSearch}}
+      {{this.connectMenu}}
       <span
         hidden
-        {{this.connectMenu}}
         {{this.followScope this.currentScope}}
         {{this.guardResults this.search.results}}
         {{this.trackResultClicks}}

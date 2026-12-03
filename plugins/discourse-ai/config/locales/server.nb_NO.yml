@@ -50,8 +50,6 @@ nb_NO:
           color: "farge"
         approve_label: "Ja"
         reject_label: "Nei"
-        category_access_levels:
-          readonly: "Se"
       tool_summary:
         search: "Søk"
         time: "Tid"

@@ -1365,13 +1365,13 @@ class Search
       posts =
         if secure_category_ids.present?
           posts.where(
-            "(categories.id IS NULL) OR (NOT categories.read_restricted) OR (categories.id IN (?))",
+            "(topics.category_id IS NULL) OR (NOT categories.read_restricted) OR (categories.id IN (?))",
             secure_category_ids,
           ).references(:categories)
         else
-          posts.where("(categories.id IS NULL) OR (NOT categories.read_restricted)").references(
-            :categories,
-          )
+          posts.where(
+            "(topics.category_id IS NULL) OR (NOT categories.read_restricted)",
+          ).references(:categories)
         end
     end
 

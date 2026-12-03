@@ -175,6 +175,12 @@ hy:
           deleted_stage: "Ջնջված է"
           save: "Պահպանել"
       ai_agent:
+        external:
+          replies: "Պատասխաններ:"
+          read: "Կարդացել է:"
+          reply: "Պատասխանել:"
+          access: "Հասանելիություն"
+          status: "Ստատուս"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"
@@ -348,6 +354,9 @@ hy:
             category: "Կատեգորիա"
           table:
             total_count: "Ամբողջ"
+      summarization:
+        chat:
+          panel_title: "Ամփոփումը"
       ai_search:
         related_replies:
           one: "%{count} պատասխան"

@@ -5,6 +5,13 @@
 # https://translate.discourse.org/
 
 sv:
+  discourse_data_explorer:
+    errors:
+      tags_contain_comma: "får inte innehålla kommatecken"
+      tags_exceed_count: "får vara högst %{max} per fråga, exklusive automatiska taggar"
+      tags_exceed_length: "får vara högst %{max} tecken vardera"
+      tags_include_custom_tag: "får inte innehålla taggen ”custom”, som är reserverad för användarskapade frågor"
+      tags_include_default_tag: "får inte innehålla taggen ”default”, som är reserverad för systemfrågor"
   data_explorer:
     admin_dashboard_label: "Datautforskaren"
   mcp:

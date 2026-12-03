@@ -68,12 +68,16 @@ module Chat
         end
 
       category_channel_sql =
-        category_scope
-          .joins(
-            "INNER JOIN chat_channels ON chat_channels.chatable_id = categories.id AND chat_channels.chatable_type = 'Category'",
-          )
-          .select("chat_channels.id")
-          .to_sql
+        category_scope.joins(
+          "INNER JOIN chat_channels ON chat_channels.chatable_id = categories.id AND chat_channels.chatable_type = 'Category'",
+        ).select("chat_channels.id")
+
+      category_channel_sql =
+        DiscoursePluginRegistry.apply_modifier(
+          :chat_channel_fetcher_category_channels_query,
+          category_channel_sql,
+          guardian,
+        ).to_sql
 
       dm_channel_sql = ""
 

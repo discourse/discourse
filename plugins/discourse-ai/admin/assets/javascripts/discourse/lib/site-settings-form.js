@@ -39,7 +39,9 @@ export function isSettingVisible(settings, setting, data) {
     const allowedValues = setting.depends_on_values?.[name];
     return allowedValues
       ? allowedValues.map(String).includes(String(value))
-      : isSettingValueTrue(value);
+      : parent.type === "list"
+        ? !!value
+        : isSettingValueTrue(value);
   });
 }
 
@@ -108,6 +110,11 @@ function isSameSettingValue(savedValue, formValue) {
 
 // The field already names the setting, so drop the "setting_name: " prefix the server adds.
 function settingErrorMessage(name, error) {
-  const message = error.jqXHR?.responseJSON?.errors?.[0];
+  const response = error.jqXHR?.responseJSON;
+  let message = response?.errors?.[0];
+  if (message && response.html_message) {
+    message = new DOMParser().parseFromString(message, "text/html").body
+      .textContent;
+  }
   return message ? message.replace(`${name}: `, "") : extractError(error);
 }

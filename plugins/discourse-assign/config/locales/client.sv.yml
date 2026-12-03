@@ -5,6 +5,13 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            assign:
+              assign: "Tilldela eller ta bort tilldelningen av ämnen eller inlägg."
   js:
     filters:
       unassigned:
@@ -26,13 +33,20 @@ sv:
       status_change: "Ändrad tilldelningsstatus för %{who} %{when}"
     discourse_assign:
       add_unassigned_filter: "Lägg till 'otilldelat' som en filterkategori"
+      additional_assign_allowed_groups: "Ytterligare grupper med tilldelningsbehörighet"
+      additional_assign_allowed_groups_description: "Medlemmar i dessa grupper kan tilldela ämnen i kategorin. Grupper som redan har global behörighet visas och kan inte tas bort här. Inställningar för överordnade kategorier gäller inte underkategorier."
       cant_act: "Du kan inte agera på flaggor som har tilldelats andra användare"
       cant_act_unclaimed: "Du måste ta kontroll över detta ämne innan du kan agera på flaggor."
       topic_search_placeholder: "Sök ämnen efter titel eller inläggsinnehåll"
       sidebar_name_filter_placeholder: "Namn/användarnamn"
       assigned: "Tilldelat"
+      group_no_assignments_title: "Inga tilldelningar"
+      group_no_assignments_body: "Gruppen har inga aktiva tilldelningar just nu."
       group_everyone: "Alla"
       assigned_to: "Tilldelat till"
+      assigned_topic_to: "Ämnet tilldelades <a href='%{path}'>%{username}</a>"
+      assign_post_to: "Tilldelade inlägg #%{post_number} till %{username}"
+      assign_post_to_multiple: "#%{post_number} till %{username}"
       unassign:
         title: "Otilldela"
         title_w_ellipsis: "Ta bort tilldelning..."
@@ -54,14 +68,24 @@ sv:
       reassign_modal:
         title: "Tilldela om ämne"
       topic_level_menu:
+        edit_assignments: "Redigera tilldelningar..."
+        reassign_topic_to_me: "Tilldela ämnet till mig igen"
         unassign_with_ellipsis: "Ta bort tilldelning..."
+        unassign_from_post: "Ta bort @%{assignee} från #%{post_number}"
+        unassign_from_post_help: "Ta bort @%{assignee} från inlägg #%{post_number}"
+        unassign_from_topic: "Ta bort @%{username} från ämnet"
       assign_modal:
         title: "Tilldela ämne"
         reassign_title: "Tilldela om ämne"
         assign: "Tilldela"
+        assignee_label: Ansvarig
+        assignment_label: Tilldelning
+        choose_assignee: Välj en användare att tilldela.
+        edit_assignments_title: "Redigera tilldelningar"
         note_label: Anteckning
         optional_label: "(valfri)"
         status_label: Status
+        suggestions: förslag
       assign_post_modal:
         title: "Tilldela inlägg"
       claim:
@@ -87,6 +111,9 @@ sv:
                 title: "Vem som kan tilldela denna grupp"
     user:
       notification_level_when_assigned:
+        label: "Vid tilldelning"
+        watch_topic: "Bevaka ämnet"
+        track_topic: "Följ ämnet"
         do_nothing: "Gör ingenting"
       messages:
         assigned_title: "Tilldelade (%{count})"
@@ -95,8 +122,21 @@ sv:
       no_assignments_body: >
         Dina tilldelade ämnen och meddelanden visas här i en lista. Du kommer också att få en periodisk påminnelse om dina tilldelningar, som du kan justera i dina <a href='%{preferencesUrl}'>användarinställningar</a>. <br><br> Om du vill tilldela ett ämne eller ett meddelande till dig själv eller till någon annan letar du efter tilldelningsknappen %{icon} längst ned.
       dismiss_assigned_tooltip: "Markera alla olästa tilldelningsmeddelanden som lästa"
+      assigned_to_group:
+        post: "inlägg tilldelat %{group_name}"
+        topic: "ämne tilldelat %{group_name}"
+      assigned_to_you:
+        post: "inlägg tilldelat dig"
+        topic: "ämne tilldelat dig"
       assignment_description:
+        post: "%{topic_title} (#%{post_number})"
         topic: "%{topic_title}"
+    admin:
+      web_hooks:
+        assign_event:
+          group_name: "Tilldelningshändelser"
+          assigned: "När en användare tilldelar ett ämne"
+          unassigned: "När en användare tar bort tilldelningen av ett ämne"
     search:
       advanced:
         in:
@@ -104,6 +144,18 @@ sv:
           unassigned: "är otilldelade"
         assigned:
           label: "Tilldelat till"
+    topics:
+      bulk:
+        unassign: "Ta bort tilldelning från ämnen"
+        assign: "Tilldela ämnen"
+        assign_description: "Tilldela de valda ämnena till följande användare:"
+        unassign_description: "Vill du ta bort tilldelningen från de valda ämnena?"
+        confirm_assign_topics:
+          one: "Tilldela %{count} ämne"
+          other: "Tilldela %{count} ämnen"
+        confirm_unassign_topics:
+          one: "Ta bort tilldelningen av %{count} ämne"
+          other: "Ta bort tilldelningen av %{count} ämnen"
     discourse_automation:
       scriptables:
         random_assign:
@@ -118,6 +170,9 @@ sv:
             min_recently_assigned_days:
               label: Lägsta antal dagar som nyligen tilldelat
               description: Standardvärdet är 14 dagar.
+            skip_new_users_for_days:
+              label: Hoppa över nya användare i så här många dagar
+              description: Standardvärdet är 0 dagar (användare kan tilldelas direkt efter registrering).
             max_recently_assigned_days:
               label: Högsta antal dagar som nyligen tilldelat
               description: Första försöket att hoppa över användare som tilldelats under de senaste `n` dagarna. Om ingen användare finns kvar återgår det till 'min_recently_assigned_days'. Standardvärden är 180 dagar.
@@ -140,26 +195,52 @@ sv:
             other: "Är du säker? Du har %{count} olästa tilldelningsmeddelande."
     user_menu:
       view_all_assigned: "visa alla tilldelade"
+      tabs:
+        assign_list: "Mina tilldelningar"
+        assign_list_with_unread:
+          one: "Mina tilldelningar - %{count} oläst tilldelning"
+          other: "Mina tilldelningar - %{count} olästa tilldelningar"
     edit_assignments_modal:
+      title: "Redigera tilldelningar"
       topic: "Ämne"
       post: "Inlägg"
     discourse_workflows:
+      node_unavailable:
+        requires_assign: "Kräver att insticksmodulen Assign är aktiverad"
       nodes:
+        "action:assign_topic": "Tilldela ämne eller inlägg"
+        "action:check_assignment": "Kontrollera tilldelning"
         "trigger:assigned": "Tilldelat"
         "trigger:unassigned": "Otilldelat"
+      node_descriptions:
+        "action:assign_topic": "Tilldela eller ta bort tilldelningen av ett ämne eller inlägg"
+        "action:check_assignment": "Kontrollera om en användare eller grupp har tilldelats ett ämne eller inlägg"
+        "trigger:assigned": "Utlöses när ett ämne eller inlägg tilldelas"
+        "trigger:unassigned": "Utlöses när tilldelningen av ett ämne eller inlägg tas bort"
       assign_topic:
         resource: "Resurs"
         resources:
           topic: "Ämne"
           post: "Inlägg"
+        operation: "Åtgärd"
         operations:
           assign: "Tilldela"
           unassign: "Otilldela"
         topic_id: "Ämnes-ID"
         post_id: "Inläggs-ID"
+        assignee: "Ansvarig"
+        replace_existing: "Ersätt befintlig tilldelning"
       check_assignment:
+        target_type: "Måltyp"
         target_types:
           topic: "Ämne"
           post: "Inlägg"
         topic_id: "Ämnes-ID"
         post_id: "Inläggs-ID"
+        assignee: "Ansvarig"
+      assigned:
+        topic_assignments_only: "Utlös bara när hela ämnet tilldelas, inte ett enskilt inlägg"
+        topic_assignments_only_description: "Endast tilldelningar av hela ämnen"
+      unassigned:
+        topic_assignments_only: "Utlös bara när hela ämnet tilldelas, inte ett enskilt inlägg"
+        topic_assignments_only_description: "Endast tilldelningar av hela ämnen"

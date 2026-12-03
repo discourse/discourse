@@ -336,12 +336,12 @@ RSpec.describe SiteSettingExtension do
 
   describe "string setting" do
     before do
-      settings.setting(:test_str, "str")
+      settings.setting(:test_str, +"str")
       settings.refresh!
     end
 
     it "returns the string default" do
-      expect(settings.test_str).to eq("str")
+      expect(settings.test_str).to eq("str").and be_frozen
     end
 
     context "when overridden" do
@@ -1894,6 +1894,7 @@ RSpec.describe SiteSettingExtension do
     it "returns independent mutable copies from cached _map getters and updates when changed" do
       SiteSetting.emoji_deny_list = "smile|frown"
       first = SiteSetting.emoji_deny_list_map
+      expect(first).to all(be_frozen)
       first << "mutated"
       expect(SiteSetting.emoji_deny_list_map).to eq(%w[smile frown])
 

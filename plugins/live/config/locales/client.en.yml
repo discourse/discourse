@@ -621,3 +621,7 @@ en:
       types:
         reviewable_live_user:
           title: "Flagged live room participant"
+    keyboard_shortcuts_help:
+      live:
+        title: "Live"
+        toggle_mute: "Mute or unmute microphone"

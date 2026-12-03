@@ -671,8 +671,8 @@ module SiteSettingExtension
 
         changes, deletions = diff_hash(new_current_hash, current)
 
-        changes.each { |name, val| current[name] = val }
-        deletions.each { |name, _| current[name] = defaults_view[name] }
+        changes.each { |name, val| set_current(name, val) }
+        deletions.each { |name, _| set_current(name, defaults_view[name]) }
 
         modified.clear
         modified.merge!(new_modified)
@@ -685,7 +685,7 @@ module SiteSettingExtension
           if UpcomingChanges.enabled?(override[:upcoming_change])
             defaults.activate_upcoming_change_override(override[:upcoming_change])
             if !setting_modified_from_default?(setting_name)
-              current[setting_name] = override[:new_default]
+              set_current(setting_name, override[:new_default])
             end
           else
             defaults.deactivate_upcoming_change_override(override[:upcoming_change])
@@ -792,7 +792,7 @@ module SiteSettingExtension
 
     old_val = current[name]
     provider.destroy(name)
-    current[name] = defaults.get(name, default_locale)
+    set_current(name, defaults.get(name, default_locale))
     modified.delete(name)
 
     if UpcomingChanges.exists?(name)
@@ -859,7 +859,7 @@ module SiteSettingExtension
     end
 
     provider.save(name, sanitized_val, type)
-    current[name] = type_supervisor.to_rb_value(name, sanitized_val)
+    set_current(name, type_supervisor.to_rb_value(name, sanitized_val))
     modified[name] = current[name]
 
     if UpcomingChanges.exists?(name)
@@ -1279,7 +1279,7 @@ module SiteSettingExtension
           raw = public_send(clean_name)
           entry = parsed_settings_cache[map_cache_key]
           if !entry || entry[0] != raw
-            entry = parsed_settings_cache[map_cache_key] = [raw, raw.to_s.split("|")]
+            entry = parsed_settings_cache[map_cache_key] = [raw, raw.to_s.split("|").each(&:freeze)]
           end
           entry[1].dup
         end
@@ -1316,6 +1316,11 @@ module SiteSettingExtension
   end
 
   private
+
+  # Getters hand out these values directly, and defaults are shared across sites.
+  def set_current(name, value)
+    current[name] = value.is_a?(String) ? value.dedup : value
+  end
 
   # Gets all of the site setting values from the provider (DbProvider (most
   # common), TestProvider, LocalProcessProvider etc.) and returns a hash of
@@ -1359,9 +1364,9 @@ module SiteSettingExtension
       next if setting_modified_from_default?(setting_name)
 
       if upcoming_change_enabled
-        current[setting_name] = override[:new_default]
+        set_current(setting_name, override[:new_default])
       else
-        current[setting_name] = defaults.get(setting_name, default_locale)
+        set_current(setting_name, defaults.get(setting_name, default_locale))
       end
     end
   end

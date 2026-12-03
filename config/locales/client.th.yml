@@ -522,6 +522,8 @@ th:
       context_question:
         delimiter: "หรือ"
       types:
+        reviewable_flagged_profile:
+          noun: "โปรไฟล์"
         reviewable_flagged_post:
           title: "โพสต์ที่ถูกปักธง"
           flagged_by: "ถูกปักธงโดย"
@@ -2307,6 +2309,8 @@ th:
           other: "กรอกอย่างน้อย %{count} ตัวอักษร"
         left:
           other: "เหลืออีก %{count}"
+    flagging_profile:
+      action: "ธง"
     flagging_topic:
       action: "ปักธงกระทู้"
       notify_action: "ข้อความส่วนตัว"

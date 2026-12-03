@@ -344,7 +344,6 @@ nl:
             emotion: "Emotie"
         summarization:
           name: "Samenvattingen"
-          description: "Maakt een samenvattingsknop beschikbaar waarmee bezoekers topics kunnen samenvatten"
           topic_summaries: "Topicsamenvattingen"
           gists: "Korte samenvattingen voor topiclijst"
           setting_groups:
@@ -375,12 +374,8 @@ nl:
           setting_groups:
             settings: "Basisinstellingen"
             discord_configuration: "Discord-configuratie"
-        inference:
-          name: "Afgeleide concepten"
+        concepts:
           description: "Classificeert topics en berichten in interessegebieden / labels."
-          generate_concepts: "Conceptenafleiding"
-          match_concepts: "Conceptenmatching"
-          deduplicate_concepts: "Conceptendeduplicatie"
           setting_groups:
             settings: "Basisinstellingen"
             topic_criteria: "Topiccriteria"
@@ -642,6 +637,14 @@ nl:
           deleted_stage: "Verwijderd"
           save: "Opslaan"
       ai_agent:
+        external:
+          replies: "Antwoorden:"
+          bot: "Bot"
+          read: "Gelezen:"
+          reply: "Antwoord:"
+          access: "Toegang"
+          title_model: "Model"
+          status: "Status"
         ai_tools: "Tools"
         mcp_servers: "MCP-servers"
         mcp_server_tools_help: "Bepaalde MCP-servers geven standaard al hun tools vrij. Beperk ze per agent om het gebruik van tokens te verminderen en de keuze van tools gericht te houden."
@@ -906,6 +909,8 @@ nl:
           primary: "Primair"
           relevance: "Relevantie"
         primary_badge: "Primair"
+        promote_to_tag:
+          tag_name: "Tagnaam"
       decision_models:
         no_preset: "Geen"
         display_name: "Naam"
@@ -1383,9 +1388,8 @@ nl:
             total_count: "Totaal"
       summarization:
         chat:
-          title: "Berichten samenvatten"
-          description: "Selecteer hieronder een optie om het gesprek samen te vatten dat tijdens de gewenste periode is gevoerd."
-          summarize: "Samenvatten"
+          title: "Samenvatten met AI"
+          panel_title: "Samenvatting"
           since:
             one: "Afgelopen uur"
             other: "Afgelopen %{count} uur"
