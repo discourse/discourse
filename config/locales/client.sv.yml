@@ -6785,6 +6785,11 @@ sv:
             preset_description: "Börja med inställningar för ett vanligt program för MCP eller konfigurera klienten för OAuth manuellt."
             use_preset: "Konfigurera"
             presets:
+              codex: "Codex"
+              chatgpt: "ChatGPT"
+              claude_code: "Claude Code"
+              mcp_inspector: "MCP Inspector"
+              visual_studio_code: "Visual Studio Code"
               custom: "Anpassad"
             preset_descriptions:
               codex: "Använd standardadressen för lokal omdirigering."

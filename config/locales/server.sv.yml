@@ -5,6 +5,55 @@
 # https://translate.discourse.org/
 
 sv:
+  dsa_notice:
+    subject: "[%{reference}] Rapport om potentiellt olagligt innehåll"
+    summary: "**Rapportreferens: %{reference}**\n\n**E-postadress:** %{reporter_email}\n\n**Fullständigt namn eller organisation:** %{reporter_name}\n\n**Exakt webbadress till innehållet:** %{content_url}\n\n**Varför anser du att innehållet är olagligt?**\n\n%{explanation}"
+    verification_invalid: "Verifieringskoden är felaktig eller har gått ut. Kontrollera koden eller begär en ny."
+    invalid_parameters: "Rapporten innehåller ogiltiga värden."
+    invalid_url: "måste vara en giltig HTTP- eller HTTPS-URL utan inloggningsuppgifter"
+    invalid_email: "måste vara en giltig e-postadress"
+  dsa_notice_verification:
+    subject_template: "[%{email_prefix}] Verifieringskod för din rapport"
+    text_body_template: |
+      Använd den här koden för att verifiera din e-postadress när du rapporterar olagligt innehåll på %{site_title}:
+
+      ## %{verification_code}
+
+      Koden går ut om %{expires_in_minutes} minuter. Om du inte har begärt den kan du ignorera det här meddelandet.
+  dsa_notice_mailer:
+    subject_template: "[%{email_prefix}] Din rapport om potentiellt olagligt innehåll %{reference}"
+    text_body_template: |
+      %{site_title} har tagit emot din rapport.
+
+      Granskningsteamet skickar resultatet till dig via e-post. Den här bekräftelsen innebär inte att något beslut har fattats eller att innehållet har tagits bort.
+
+      %{summary}
+
+      **Försäkran:**
+
+      Jag intygar att jag på goda grunder anser att uppgifterna och anklagelserna i denna anmälan är riktiga och fullständiga.
+  dsa_statements:
+    classification_note: "Klassificerade detta modereringsbeslut för DSA-rapportering.\nRegel för gemenskapen: %{ground}\nKategori: %{category}"
+    errors:
+      statements_changed: "Uppgifterna för den här granskningen har ändrats. Ladda om sidan för att se den aktuella klassificeringen."
+      failed: "Klassificeringen kunde inte sparas. Försök igen."
+    categories:
+      STATEMENT_CATEGORY_ANIMAL_WELFARE: "Djurskydd"
+      STATEMENT_CATEGORY_CONSUMER_INFORMATION: "Överträdelse avseende konsumentinformation"
+      STATEMENT_CATEGORY_CYBER_VIOLENCE: "Cybervåld"
+      STATEMENT_CATEGORY_CYBER_VIOLENCE_AGAINST_WOMEN: "Cybervåld mot kvinnor"
+      STATEMENT_CATEGORY_DATA_PROTECTION_AND_PRIVACY_VIOLATIONS: "Överträdelse av dataskydd och rätten till privatliv"
+      STATEMENT_CATEGORY_ILLEGAL_OR_HARMFUL_SPEECH: "Olagliga eller skadliga yttranden"
+      STATEMENT_CATEGORY_INTELLECTUAL_PROPERTY_INFRINGEMENTS: "Immaterialrättsintrång"
+      STATEMENT_CATEGORY_NEGATIVE_EFFECTS_ON_CIVIC_DISCOURSE_OR_ELECTIONS: "Negativa effekter på det offentliga samtalet eller på val"
+      STATEMENT_CATEGORY_NOT_SPECIFIED_NOTICE: "Typ av påstått olagligt innehåll som inte specificerats av anmälaren"
+      STATEMENT_CATEGORY_OTHER_VIOLATION_TC: "Andra överträdelser av leverantörens allmänna villkor"
+      STATEMENT_CATEGORY_PROTECTION_OF_MINORS: "Skydd av minderåriga"
+      STATEMENT_CATEGORY_RISK_FOR_PUBLIC_SECURITY: "Risk för allmän säkerhet"
+      STATEMENT_CATEGORY_SCAMS_AND_FRAUD: "Bedrägeri"
+      STATEMENT_CATEGORY_SELF_HARM: "Självskadebeteenden"
+      STATEMENT_CATEGORY_UNSAFE_AND_PROHIBITED_PRODUCTS: "Produkter som inte är säkra, som inte överensstämmer med kraven eller som är förbjudna"
+      STATEMENT_CATEGORY_VIOLENCE: "Våld"
   markdown_endpoints:
     latest: "Senaste"
     categories: "Kategorier"
@@ -14,10 +63,16 @@ sv:
     next_page: "Nästa sida"
     empty: "Inga poster att visa."
     replies: "Svar"
+    post_author: "**Författare:** %{author}"
+    post_date: "**Inläggsdatum:** %{timestamp}"
     last_updated: "Senast uppdaterat"
     event:
+      name: "Evenemang"
+      start: "Startar"
+      end: "Slutar"
       location: "Plats"
       link: "Länk"
+      date_with_timezone: "%{date} (%{timezone})"
   mcp:
     errors:
       author_must_match: "Den här anslutningen agerar som %{username} och kan inte skapa innehåll som en annan användare. Utelämna author_username eller använd %{username}."
@@ -163,6 +218,15 @@ sv:
       client_id: "Klient-ID"
       redirect_uri: "Omdirigerings-URI"
       resource: "MCP-server"
+      requested_permission_count:
+        one: "%{client_name} begärde %{count} behörighet."
+        other: "%{client_name} begärde %{count} behörigheter."
+      eligible_permission_count:
+        one: "Ditt konto kan få %{count} av dessa behörigheter."
+        other: "Ditt konto kan få %{count} av dessa behörigheter."
+      granted_permissions:
+        one: "Följande behörighet beviljas"
+        other: "Följande behörigheter beviljas"
       guardian_notice: "Klienten använder ditt konto och omfattas av dina vanliga Discourse-behörigheter."
       deny: "Neka"
       approve: "Godkänn"
@@ -327,6 +391,7 @@ sv:
         no_returned_value: "Migreringen '%{name}' returnerade inte något värde (eller returnerade null eller odefinierat). Den måste returnera ett kartobjekt"
         wrong_return_type: "Migreringen '%{name}' returnerade en okänd datatyp. Den måste returnera ett kartobjekt"
         runtime_error: "Migreringen '%{name}' påträffade följande körtidsfel: %{error}"
+        invalid_translation_key: "Migreringen '%{name}' kan inte flytta en inställning till översättningsnyckeln '%{key}' eftersom den inte är deklarerad som text i temats engelska språkfil"
         unknown_setting_returned_by_migration: "Migreringarna '%{name}' returnerade en inställning '%{setting_name}' som inte deklareras i temats settings.yml-fil"
     errors:
       component_no_user_selectable: "Temakomponenter kan inte väljas av användaren"
@@ -471,6 +536,7 @@ sv:
         auto_generated_email_error: "Händer när 'precedence'-rubriken är satt till: lista, skräp, mass eller auto-svar (list, junk, bulk eller auto_reply), eller när någon annan rubrik innehåller: auto-skickad, auto-svarad eller auto-genererad (auto-submitted, auto-replied eller auto-generated)."
         no_body_detected_error: "Händer när vi inte kunde extrahera någon huvuddel och det inte fanns några bilagor."
         no_sender_detected_error: "Det händer när vi inte kunde hitta en giltig e-postadress i Från-rubriken."
+        authentication_failed_error: "Det här inträffar när inkommande e-postautentisering kräver granskning, men åtgärden får verkan direkt och inte kan läggas i kö."
         from_reply_by_address_error: "Det händer när Från-rubriken matchar Svara via e-post-adressen."
         inactive_user_error: "Händer när sändaren inte är aktiv."
         suspended_user_error: "Det händer när avsändaren har stängts av."
@@ -486,9 +552,11 @@ sv:
         unsubscribe_not_allowed: "Det händer när avprenumeration via e-post inte tillåts för den här användaren."
         email_not_allowed: "Händer när e-postadressen inte står på vitlistan eller om den står på svartlistan."
         email_alias_not_allowed: "Detta inträffar när avsändarens adress är ett alias till en adress som redan är registrerad för ett konto och normaliserade e-postadresser måste vara unika."
+        site_archived_error: "Inträffar när webbplatsen är i arkivläge."
       unrecognized_error: "Okänt fel"
     secure_uploads_placeholder: "Redigerad: Denna webbplats har säkerhet för uppladdningar aktiverad, gå till ämnet eller klicka på \"Visa media\" för att se bifogade uppladdningar."
     view_redacted_media: "Visa media"
+    view_diagram: "Visa diagram"
   errors: &errors
     format: ! "%{attribute} %{message}"
     format_with_full_message: "<b>%{attribute}</b>: %{message}"
@@ -670,6 +738,9 @@ sv:
   authenticator_not_found: "Autentiseringsmetod finns inte eller har inaktiverats."
   authenticator_no_connect: "Denna autentiseringsleverantör tillåter inte anslutning till ett befintligt forumkonto."
   invalid_api_credentials: "Du har inte behörighet att se den begärda resursen. API-användarnamnet eller -nyckeln är ogiltig(t)."
+  remove_password_too_soon:
+    one: "Du måste vänta %{count} minut efter att du har angett lösenordet innan du kan ta bort det."
+    other: "Du måste vänta %{count} minuter efter att du har angett lösenordet innan du kan ta bort det."
   scoped_api_key_html_not_allowed: "API-nycklar med begränsade behörigheter kan inte användas för att begära HTML-sidor. Begär JSON-formatet i stället."
   provider_not_enabled: "Du har inte behörighet att se den begärda resursen. Autentiseringsleverantören är inte aktiverad."
   provider_not_found: "Du har inte behörighet att se den begärda resursen. Autentiseringsleverantören finns inte."
@@ -733,6 +804,11 @@ sv:
   too_many_mentions_newuser:
     one: "Tyvärr kan besökare bara nämna en annan användare i ett inlägg."
     other: "Tyvärr kan besökare bara nämna %{count} användare i ett inlägg."
+  no_embedded_media_allowed_group: "Tyvärr får du inte bädda in bilder, videor eller ljud i inlägg. Du kan i stället länka till dem i en mening."
+  no_embedded_media_allowed: "Tyvärr får nya användare inte bädda in bilder, videor eller ljud i inlägg. Du kan i stället länka till dem i en mening."
+  too_many_embedded_media:
+    one: "Tyvärr får nya användare bara bädda in en bild, en video eller en ljudfil i ett inlägg."
+    other: "Tyvärr får nya användare bara bädda in %{count} bilder, videor eller ljudfiler i ett inlägg."
   no_attachments_allowed: "Tyvärr kan nya användare inte bifoga filer till inlägg."
   too_many_attachments:
     one: "Tyvärr kan nya användare bara bifoga en fil till ett inlägg."
@@ -742,6 +818,9 @@ sv:
   too_many_links:
     one: "Tyvärr kan nya användare bara ha en länk i ett inlägg."
     other: "Tyvärr kan nya användare bara ha %{count} länkar i ett inlägg."
+  too_many_quotes:
+    one: "Tyvärr får du bara ha med ett citat i ett inlägg."
+    other: "Tyvärr får du bara ha med %{count} citat i ett inlägg."
   contains_blocked_word: "Tyvärr, du kan inte använda ordet '%{word}'; det är inte tillåtet."
   contains_blocked_words: "Tyvärr, du kan inte skriva det. Ej tillåtet: %{words}."
   spamming_host: "Tyvärr kan du inte publicera en länk till den värden."
@@ -828,6 +907,7 @@ sv:
         one: "Standardnivån för aviseringar kan inte anges för grupper med fler än %{count} användare. Felaktig grupp: %{group_name}"
         other: "Standardnivån för aviseringar kan inte anges för grupper med fler än %{count} användare. Felaktig grupp: %{group_name}"
       grant_trust_level_not_valid: "'%{trust_level}' är inte en giltig förtroendenivå."
+      flair_upload_not_owned: "Du kan bara använda en bild som du själv har laddat upp som gruppens etikett."
       can_not_modify_automatic: "Du kan inte modifiera en automatisk grupp"
       member_already_exist:
         one: "'%{username}' är redan medlem i denna grupp."
@@ -843,6 +923,8 @@ sv:
         one: "Maximalt %{count} användare kan läggas till samtidigt"
         other: "Maximalt %{count} användare kan läggas till samtidigt"
       usernames_or_emails_required: "Användarnamn eller e-postadresser måste finnas"
+      users_not_found: "Inga användarkonton matchar: %{values}"
+      conflicting_notification_defaults: "Varje kategori eller tagg kan bara ha en standardaviseringsnivå."
       cannot_add_emails: "Du kan bara lägga till medlemmar i den här gruppen med användarnamn. Använd knappen Bjud in om du vill bjuda in via e-post."
       counting_too_many_email_domains:
         one: "Högst %{count} e-postdomän kan räknas åt gången"
@@ -1062,6 +1144,7 @@ sv:
     post_template: "%{replace_paragraph}\n\nAnvänd följande paragrafer för en längre beskrivning, eller för att etablera regler eller riktlinjer för kategorin:\n\n- Varför ska medlemmar använda den här kategorin? Vad är den till för?\n\n- Exakt hur är den olik befintliga kategorier?\n\n- Vad borde ämnen i den här kategorin generellt innehålla?\n\n- Behövs den här kategorin? Kan vi sammanfoga den med en annan kategori, eller underkategori?\n"
     errors:
       not_found: "Kategorin hittades inte!"
+      self_lockout: "Du håller på att ändra kategoribehörigheterna så att du förlorar åtkomsten. Vill du fortsätta?"
       uncategorized_parent: "Okategoriserat kan inte ha en överordnad kategori"
       self_parent: "En underkategori kan inte vara överordnad sig själv."
       depth: "Du kan inte skapa underkategorier till underkategorier"
@@ -1070,6 +1153,10 @@ sv:
       email_already_used_in_category: "'%{email}' används redan av kategorin '%{category_name}'."
       groups_required_for_mode: "Du måste välja minst en grupp för %{setting}."
       description_incomplete: "Kategorins beskrivning måste innehålla minst ett stycke."
+      description_too_long:
+        one: "Beskrivningen är för lång (högst %{count} tecken)."
+        other: "Beskrivningen är för lång (högst %{count} tecken)."
+      special_category_permissions: "Det här är en fördefinierad kategori och säkerhetsinställningarna kan inte redigeras. Om du inte vill använda kategorin bör du ta bort den i stället för att använda den till något annat."
       anonymous_permissions_not_supported: "Använd gruppen alla för att ge anonyma användare åtkomst till en kategori."
       permission_conflict: "En grupp som tillåts behörighet till en underkategori måste också ha behörighet till huvudkategorin. Följande grupper har behörighet till en underkategori, men saknar behörighet till huvudkategorin: %{group_names}."
       disallowed_topic_tags: "Detta ämne har taggar som inte tillåts för kategorin: '%{tags}'"
@@ -1111,6 +1198,9 @@ sv:
       one: "%{count} gillning"
       other: "%{count} gillningar"
     cannot_permanently_delete:
+      many_posts:
+        one: "Det finns fortfarande %{count} inlägg i ämnet som måste raderas permanent innan själva ämnet kan raderas permanent."
+        other: "Det finns fortfarande %{count} inlägg i ämnet som måste raderas permanent innan själva ämnet kan raderas permanent."
       wait_or_different_admin: "Du måste vänta %{time_left} innan du tar bort detta inlägg permanent eller så måste en annan administratör göra det."
   rate_limiter:
     slow_down: "Du har utfört den här åtgärden för många gånger, försök igen senare."
@@ -1277,6 +1367,7 @@ sv:
     approval_required: "En moderator måste manuellt godkänna ditt nya konto innan du kan komma åt detta forum. Du kommer få e-post när ditt konto har godkänts!"
     missing_session: "Vi kan inte se om ditt konto har skapats, se till att du har aktiverat cookies."
     activated: "Detta konto har redan aktiverats."
+    email_change_not_allowed: "Kontot har varit aktivt tidigare och kan därför bara aktiveras igen med den e-postadress som redan är kopplad till det."
     email_change_not_allowed_after_invite: "Det här kontot har accepterat en inbjudan och kan därför bara aktiveras med sin nuvarande e-postadress."
     admin_confirm:
       title: "Bekräfta administratörskonto"
@@ -1976,6 +2067,8 @@ sv:
         total_users: "Totalt antal aktiva användarkonton"
       description: "Visa antalet kopplade konton per inloggningsleverantör. Gäller bara när sociala inloggningsmetoder är aktiverade."
   dashboard:
+    reports:
+      cap_reached: "Kontrollpanelen visar redan det högsta antalet rapporter: %{max}. Ta bort en innan du lägger till en till."
     problem:
       twitter_login: 'Twitter-inloggningen verkar inte fungera just nu. Kontrollera inloggningsuppgifterna i <a href="%{base_path}/admin/site_settings/category/login?filter=twitter">webbplatsinställningarna</a>.'
       group_email_credentials: 'Det uppstod ett problem med e-postautentiseringsuppgifterna för gruppen <a href="%{base_path}/g/%{group_name}/manage/email">%{group_full_name}</a>. Inga e-postmeddelanden skickas från gruppinkorgen förrän problemet är åtgärdat. %{error}'
@@ -1999,6 +2092,9 @@ sv:
       failing_emails: 'Det finns %{num_failed_jobs} e-postutskick som har misslyckats. Kontrollera din app.yml för att säkerställa att serverinställningarna för e-post är korrekta. <a href="%{base_path}/sidekiq/retries" target="_blank">Se alla misslyckade utskick i Sidekiq</a>.'
       subfolder_ends_in_slash: "Inställningarna för dina undermappar är inte korrekt; DISCOURSE_RELATIV_URL_ROOT slutar med ett snedstreck."
       translation_overrides: "Vissa av dina översättningsåsidosättningar är inaktuella. Kontrollera dina <a href='%{base_path}/admin/customize/site_texts?outdated=true'>textanpassningar</a>."
+      email_sending_failures:
+        one: "Ett e-postutskick misslyckades under de senaste 24 timmarna. Se <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>loggen över misslyckade e-postutskick</a> för SMTP-fel."
+        other: "%{count} e-postutskick misslyckades under de senaste 24 timmarna. Se <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>loggen över misslyckade e-postutskick</a> för SMTP-fel."
       email_polling_errored_recently:
         one: "E-postpolling har genererat ett fel de senaste 24 timmarna. Se <a href='%{base_path}/logs' target='_blank'>loggarna</a> för mer detaljer."
         other: "E-postpolling har genererat %{count} fel de senaste 24 timmarna. Se <a href='%{base_path}/logs' target='_blank'>loggarna</a> för mer detaljer."
@@ -2559,6 +2655,7 @@ sv:
     reviewable_default_visibility: "Visa inte artiklar som kan granskas om de inte uppfyller denna prioritering"
     reviewable_low_priority_threshold: "Prioritetsfiltret döljer granskningsbara objekt som inte uppfyller den här poängen om inte filtret '(valfritt)' används."
     high_trust_flaggers_auto_hide_posts: "Ny användares inlägg döljs automatiskt efter att de har flaggats som skräppost av en användare med minst FN3"
+    allow_all_users_to_flag_illegal_content: "Tillåt alla att rapportera olagligt innehåll, även användare på förtroendenivå 0 och tystade användare. Anonyma användare får information om att de måste skicka e-post till administratörerna för att rapportera olagligt innehåll. Den här inställningen gäller före {{setting:flag_post_allowed_groups}}."
     email_address_to_report_illegal_content: "Om fältet lämnas tomt används webbplatsens standardadress för administratörens e-post."
     cooldown_hours_until_reflag: "Hur lång tid användare måste avvakta tills de kan flagga ett inlägg igen"
     slow_mode_prevents_editing: "Förhindrar ”Långsamt läge” redigering efter {{setting:editing_grace_period}}?"
@@ -2873,6 +2970,8 @@ sv:
     push_notifications_icon: "Utmärkelseikonen som visas i aviseringshörnet. En svartvit 96 x 96 stor PNG med genomskinlighet rekommenderas."
     enable_desktop_push_notifications: "Aktivera pushaviseringar i datorgränssnittet. Funktionen visar aviseringar i realtid direkt på datorn och kan öka användarnas engagemang och hålla dem uppdaterade. Den är dock beroende av att webbläsaren stöder pushaviseringar."
     push_notification_time_window_mins: "Vänta (n) minuter innan du skickar en push-avisering. Bidrar till att förhindra att push-aviseringar skickas till en aktiv onlineanvändare."
+    push_notification_trusted_hosts: "Push-tjänster vars prenumerationer levereras direkt och som tål tillfälliga avbrott. Underdomäner ingår. Prenumerationer på andra värdar begränsas till två per användare, levereras en i taget för hela webbplatsen och tas bort efter två misslyckade eller långsamma leveransförsök."
+    push_notification_localization_max_wait_mins: "Längsta tid (i minuter) som en pushnotis om ett nytt inlägg kan vänta medan inlägget översätts till mottagarens språk. Ange 0 om notisen ska skickas utan väntetid."
     base_font: "Bastypsnitt att använda för de flesta texter på webbplatsen. Teman kan åsidosätta via CSS-anpassade egenskapen `--font-family`."
     heading_font: "Typsnitt som används för rubriker på webbplatsen. Teman kan åsidosätta via CSS-anpassade egenskapen `--heading-font-family`."
     enable_sitemap: "Skapa en webbplatskarta för din webbplats och inkludera den i filen robots.txt."
@@ -2911,12 +3010,16 @@ sv:
     enable_auto_grid_images: "Omsluter automatiskt bilder med [grid]-taggar när 3 eller fler bilder laddas upp i skrivfältet."
     enable_new_checkbox_style: "Aktivera den nya utformningen av kryssrutorna i FormKit."
     enable_composer_redesign: "Aktivera den omgjorda inläggsredigeraren."
+    enable_new_reordering_controls: "Använd gemensamma reglage för att ändra ordning i listinställningar, administrationslistor, kolumnerna i användarkatalogen och länkar i sidopanelen. Då får alla samma draghandtag, flyttmeny och stöd för tangentbord."
+    enable_main_outlet_grid_layout_change: "Placera inläggsredigeraren i huvudlayoutens rutnät så att teman kan placera den i en kolumn och använd en smalare sidopanel."
     review_queue_consistent_answers: "Formulera varje fråga i granskningskön så att ”Ja” alltid betyder att något är fel. Märk granskade objekt med ”Problem bekräftat” eller ”Inget problem hittades”, oavsett typ."
     enable_composer_toolbar_customization: "Låt medlemmar välja vilka knappar som visas i verktygsfältet i inläggsredigeraren via gränssnittsinställningarna."
     prioritize_recently_used_tags: "När användare lägger till taggar medan de skapar eller redigerar ett ämne visas taggar som de nyligen har använt i sina egna ämnen överst, före forumets populäraste taggar."
     experimental_impersonation_time_limit_minutes: "Ange hur länge en session där administratören agerar som en annan användare får pågå innan den avslutas automatiskt."
     page_loading_indicator: "Konfigurera laddningsindikatorn som visas under sidnavigeringar i Discourse. 'Spinnare' är en indikator som tar upp hela sidan. 'Skjutreglage' visar ett smalt fält högst upp på skärmen."
+    enable_user_menu_mentions_tab: "Lägg till en flik för omnämningar i användarmenyn. Där visas direkta @username-omnämningar separat från svar och gruppomnämningar."
     show_user_menu_avatars: "Visa användaravatarer i användarmenyn"
+    about_page_hidden_groups: "Visa inte administratörer eller moderatorer på sidan /about om de också är medlemmar i någon av de här grupperna."
     about_page_extra_groups: "Grupper som visas på sidan Om under moderatorerna."
     about_page_extra_groups_initial_members: "Antal medlemmar som visas i varje grupp på sidan Om innan Visa fler visas."
     about_page_extra_groups_show_description: "Visa gruppbeskrivningar på sidan Om."
@@ -2972,6 +3075,8 @@ sv:
     enable_invite_modal_with_roles: "Aktiverar ett omarbetat inbjudningsflöde där administratörer kan bjuda in någon direkt som administratör. Den inbjudna blir moderator när hen registrerar sig och administratör när inbjudaren har bekräftat detta via e-post."
     update_pending_users_reminder_default: "Vi ändrar standardvärdet för inställningen {{setting:pending_users_reminder_delay_minutes}} till 30 minuter så att personalen snabbt får ett meddelande när en ny medlem väntar på godkännande. Om du redan har ändrat inställningen påverkas den inte av ändringen."
     enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons: "Standardvärdena för {{setting:hide_suspension_reasons}} och {{setting:hide_silencing_reasons}} ändras så att skälen för avstängning och tystning döljs för allmänheten. Om du tidigare har ändrat någon av inställningarna påverkas den inte av ändringen."
+    update_whispers_allowed_groups_default: "Vi ändrar standardvärdet för inställningen {{setting:whispers_allowed_groups}} så att personalgruppen som standard får publicera viskningar. Om du redan har ändrat inställningen ändras inte din konfiguration, om du inte återställer inställningen."
+    sidebar_user_navigation: "Flyttar navigeringen för användarsidor – profil, aktivitet, aviseringar, meddelanden, inbjudningar och inställningar – från de vågräta flikarna till en särskild sidopanel, som i administrationsområdet. På mobiler visas panelen i hamburgermenyn."
     mobile_footer_navigation: "Ersätter menyknappen högst upp på mobilskärmen med en flikrad längst ned. Navigeringsfältet i sidfoten har en flik för varje område på webbplatsen, en knapp för huvudmenyn och en knapp för att skriva nytt innehåll. Insticksmoduler kan lägga till egna menyval och undermenyer via ett nytt API."
     enable_generated_llms_txt: "Genererar en kort /llms.txt om ingen egen fil har laddats upp. Dokumentet beskriver offentliga vägar till innehåll, det rekommenderade gränssnittet Discourse MCP och hur agenter bör få åtkomst på ett ansvarsfullt sätt. Justera automatiserad åtkomst med inställningarna {{setting:slow_down_crawler_user_agents}} och {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Visa ämnen och ämneslistor som Markdown via .md-URL:er och begäranden med rubriken Accept: text/markdown. Vanliga synlighetsregler och sekretessinställningar för profiler gäller alltid."
@@ -2991,6 +3096,9 @@ sv:
       invalid_integer_max: "Värdet får inte vara större än %{max}."
       invalid_integer: "Värdet måste vara ett heltal."
       regex_mismatch: "Värdet stämmer inte överens med begärt format."
+      emoji_picker_pinned_groups_invalid:
+        one: "Okänd emoji-grupp: %{groups}."
+        other: "Okända emoji-grupper: %{groups}."
       must_include_latest: "Toppmenyn måste omfatta 'senaste'-fliken."
       top_menu_unread_not_allowed_with_unified_new: "Menyobjektet 'unread' kan inte användas när Unified New är aktiverat."
       invalid_string: "Ogiltigt värde."
@@ -3056,6 +3164,7 @@ sv:
       discourse_connect_cannot_be_enabled_if_second_factor_enforced: "Du kan inte aktivera DiscourseConnect om 2FA är obligatoriskt."
       delete_rejected_email_after_days: "Den här inställningen kan inte vara lägre än inställningen delete_email_logs_after_days eller större än %{max}"
       invalid_uncategorized_category_setting: 'Kategorin "Okategoriserade" kan inte väljas om inte "tillåt okategoriserade ämnen" har aktiverats.'
+      uncategorized_category_missing: '''allow uncategorized topics'' kan inte aktiveras eftersom kategorin "Okategoriserade" inte längre finns.'
       invalid_search_ranking_weights: "Värdet är ogiltigt för webbplatsinställningen search_ranking_weights. Exempel: '{0.1,0.2,0.3,1.0}'. Observera att maximalt värde för varje vikt är 1,0."
       content_localization_locale_limit: "Antalet språkvarianter som stöds får inte överstiga %{max}."
       content_localization_crawler_param_requirements: "Du måste först aktivera ”Ange språk via parameter” innan du aktiverar den här inställningen."
@@ -3294,6 +3403,12 @@ sv:
     existing_message_moderator_post:
       one: "Ett inlägg har sammanfogats med ett befintligt meddelande: %{topic_link}"
       other: "%{count} inlägg har sammanfogats med ett befintligt meddelande: %{topic_link}"
+    new_topic_moderator_post_no_link:
+      one: "Ett inlägg delades upp i ett nytt ämne."
+      other: "%{count} inlägg delades upp i ett nytt ämne."
+    existing_topic_moderator_post_no_link:
+      one: "Ett inlägg slogs ihop med ett befintligt ämne."
+      other: "%{count} inlägg slogs ihop med ett befintligt ämne."
   change_owner:
     post_revision_text: "Ägarskap överfört"
   publish_page:
@@ -3396,6 +3511,7 @@ sv:
     wrong_invite_code: "Inbjudningskoden som du har angett var felaktig."
     reserved_username: "Användarnamnet är inte tillåtet."
     missing_user_field: "Du har inte fyllt i alla obligatoriska användarfält"
+    missing_user_field_details: "Fyll i det obligatoriska användarfältet ”%{name}” (ID: %{id})."
     missing_username: "Ange ett användarnamn"
     missing_full_name: "Ange ditt fullständiga namn"
     auth_complete: "Autentisering är färdig."
@@ -3464,6 +3580,9 @@ sv:
       must_end_with_alphanumeric: "måste avslutas med en bokstav eller en siffra"
       must_not_contain_two_special_chars_in_seq: "får inte innehålla en sekvens av 2 eller fler specialtecken (.-_)"
       must_not_end_with_confusing_suffix: "får inte avslutas med ett förvirrande suffix som .json eller .png etc."
+      contains_blocked_words:
+        one: "innehåller det blockerade ordet '%{words}'"
+        other: "innehåller blockerade ord: %{words}"
     email:
       blank: "kan inte vara tomt."
       invalid: "är ogiltig."
@@ -3688,6 +3807,7 @@ sv:
         other: "%{mentions} Artiklar skickades in över %{count} timmar sedan. [Vi ber dig granska dem] (%{base_url}/review)."
     private_topic_title: "Ämne #%{id}"
     contents_hidden: "Gå till inlägget för att se dess innehåll."
+    moderation_appeal_instructions: "Om du vill överklaga beslutet kontaktar du %{email}"
     moderation_reason: "Mer specifikt bröt ditt inlägg mot följande regel för gemenskapen: **%{ground}**. %{explanation}"
     moderation_reason_for_responders: "Mer specifikt bröt inlägget som du svarade på mot följande regel för gemenskapen: **%{ground}**. %{explanation}"
     post_hidden:
@@ -4214,6 +4334,14 @@ sv:
         Du försökte maila mer än %{max_recipients_count} personer och vårt system har automatiskt taggat din e-post som skräppost.
 
         Om du anser att detta är ett fel, [kontakta en medarbetare](%{base_url}/about).
+    email_reject_site_archived:
+      title: "Avvisad e-post – arkiverad webbplats"
+      subject_template: "[%{email_prefix}] E-postproblem -- Webbplatsen är arkiverad"
+      subject_template_improved: "%{email_prefix}: E-postproblem -- webbplatsen är arkiverad"
+      text_body_template: |
+        Tyvärr har ditt e-postmeddelande till %{destination} (med ämnet %{former_title}) inte kunnat skickas.
+
+        Webbplatsen är arkiverad och tar inte emot nya inlägg.
     email_error_notification:
       title: "E-postfelsavisering"
       subject_template: "[%{email_prefix}] E-postfel -- POP-autentiseringsfel"
@@ -4345,6 +4473,9 @@ sv:
     user_posts_deleted:
       title: "Användarens inlägg har tagits bort"
       subject_template: "Alla inlägg från %{user} har tagits bort"
+      text_body_template:
+        one: "%{count} inlägg från @%{user} har tagits bort av @%{staff_user}."
+        other: "%{count} inlägg från @%{user} har tagits bort av @%{staff_user}."
   unsubscribe_link: |
     [Klicka här](%{unsubscribe_url}) för att avprenumerera från de här e-postmeddelandena.
   unsubscribe_link_and_mail: |
@@ -4591,6 +4722,7 @@ sv:
 
         %{respond_instructions}
     account_suspended:
+      date_with_timezone: "%{date} (UTC%{offset})"
       title: "Konto avstängt"
       subject_template: "[%{email_prefix}] Ditt konto har stängts av"
       subject_template_improved: "Ditt konto har stängts av"
@@ -4648,6 +4780,16 @@ sv:
         Om du inte själv har valt att inaktivera tvåfaktorsautentisering (2FA) kan någon ha kommit åt ditt konto.
 
         Om du har frågor kan du [kontakta vår hjälpsamma personal](%{base_url}/about).
+    account_associated:
+      title: "Nytt kopplat konto"
+      subject_template: "[%{email_prefix}] Nytt länkat konto"
+      subject_template_improved: "Nytt länkat konto"
+      text_body_template: |
+        Ett %{provider_name}-konto har just kopplats till ditt konto på %{site_name}. Du kan nu använda det för att logga in.
+
+        Om det var du behöver du inte göra något mer.
+
+        Om det inte var du kan någon annan ha fått åtkomst till kontot. [Granska dina kopplade konton](%{base_url}/my/preferences/account), [granska dina befintliga sessioner](%{base_url}/my/preferences/security) och överväg att byta lösenord.
     digest:
       why: "En kort sammanfattning av %{site_link} sedan %{since}"
       since_last_visit: "Sedan ditt senaste besök"
@@ -4856,6 +4998,7 @@ sv:
     empty: "Tyvärr är filen du angav tom."
     failed: "Tyvärr misslyckades din uppladdning. Försök igen."
     ico_as_avatar: "Tyvärr går det inte att använda ICO-bilder som profilbilder."
+    unsupported_avatar_format: "Tyvärr kan det här filformatet inte användas som profilbild."
     png_to_jpg_conversion_failure_message: "Ett fel uppstod vid konvertering från PNG till JPG."
     optimize_failure_message: "Det uppstod ett fel vid optimering av den uppladdade bilden."
     download_failure: "Det gick inte att hämta filen från den externa leverantören."
@@ -5310,6 +5453,10 @@ sv:
   performance_report:
     initial_post_raw: Det här ämnet innehåller dagliga prestandarapporter för din webbplats.
     initial_topic_title: Prestandarapporter för webbplatsen
+  watched_words:
+    upload_too_many_csv_entries:
+      one: "För många rader i CSV-filen. Använd en CSV-fil med högst %{count} rad."
+      other: "För många rader i CSV-filen. Använd en CSV-fil med högst %{count} rader."
   tags:
     title: "Taggar"
     groups:
@@ -5320,17 +5467,38 @@ sv:
     minimum_required_tags:
       one: "Du måste välja åtminstone %{count} tagg."
       other: "Du måste välja åtminstone %{count} taggar."
+    too_many_tags_for_topic:
+      one: "Du kan använda högst %{count} tagg i ett ämne."
+      other: "Du kan använda högst %{count} taggar i ett ämne."
     upload_row_too_long: "CSV-filen ska ha en tagg per rad. Valfritt kan taggen följas av ett komma, och därefter tagg-gruppens namn."
+    upload_too_many_rows:
+      one: "För många rader i CSV-filen. Ladda upp högst %{count} rad åt gången."
+      other: "För många rader i CSV-filen. Ladda upp högst %{count} rader åt gången."
     bulk_create:
       invalid_params: "Ogiltiga parametrar. Ange en JSON-array med namn på taggar."
       invalid_name: "Ogiltigt namn på taggen."
+      tag_too_long:
+        one: "Taggen är för lång (högst %{count} tecken)."
+        other: "Taggen är för lång (högst %{count} tecken)."
+      too_many_tags:
+        one: "För många taggar. Du kan skapa högst %{count} tagg åt gången. För större mängder kan du importera taggarna från en CSV-fil."
+        other: "För många taggar. Du kan skapa högst %{count} taggar åt gången. För större mängder kan du importera taggarna från en CSV-fil."
     forbidden:
       invalid:
         one: "Den valda taggen kan inte användas"
         other: "Ingen av taggarna som du har valt kan användas"
+      tag_not_allowed_in_category:
+        one: 'Taggen ”%{tags}” är inte tillåten i kategorin ”%{category}”.'
+        other: 'Följande taggar är inte tillåtna i kategorin ”%{category}”: %{tags}.'
       in_this_category: "Kan inte användas i den här kategorin"
       not_allowed: "Kan inte användas"
+      restricted_to:
+        one: 'Kan bara användas i kategorin ”%{category_names}”'
+        other: "Kan bara användas i: %{category_names}"
       restricted_to_truncated: "Endast tillgänglig i: %{category_names} och %{more_count} ytterligare kategorier"
+      required_tag_group:
+        one: 'Välj %{count} tagg till i gruppen med taggarna ”%{tag_group_name}” innan du använder den här taggen'
+        other: 'Välj %{count} taggar till i gruppen med taggarna ”%{tag_group_name}” innan du använder den här taggen'
       synonym: 'Använd ”%{tag_name}” i stället'
       has_synonyms: '"%{tag_name}" kan inte användas eftersom den har synonymer.'
       one_tag_per_topic_group: 'Oförenlig med ”%{tag_names}” (bara en tagg är tillåten per ämne)'
@@ -5500,7 +5668,22 @@ sv:
       show_original: "visa original"
     github:
       header:
+        repository: "Kodförråd"
+        folder: "Mapp"
+        file: "Fil"
+        binary_file: "Binär fil"
+        gist: "Gist"
+        open_issue: "Öppet ärende"
+        closed_issue: "Stängt ärende"
+        commit: "Incheckning"
+        comment: "Kommentar"
+        review: "Granskningskommentar"
+        pull_request: "Pull request"
         success: "Lyckades"
+        failure: "Misslyckades"
+        pending: "Pågår"
+        unknown: "Okänd eller köad"
+        check_run: "Kontrollkörning"
       binary_file: "Den här filen är binär."
       truncated_file: "Den här filen har trunkerats."
       show_original: "visa original"
@@ -5518,6 +5701,8 @@ sv:
         draft: "Utkast"
         open: "Öppen"
         approved: "Godkända"
+        changes_requested: "Ändringar begärda"
+        merged: "Sammanslagen"
         closed: "Stängda"
   discourse_push_notifications:
     popup:
@@ -5539,6 +5724,7 @@ sv:
     unknown: "okänd"
     site_setting:
       update_existing_users: "uppdatera befintliga användare? %{value}"
+      missing_category_reset: "Återställdes till standardvärdet eftersom den angivna kategorin (id %{category_id}) inte längre finns."
     user_merged: "%{username} sammanfogades till detta konto"
     user_delete_self: "Raderas av mig själv från %{url}"
     webhook_deactivation_reason: "Din webhook har automatiskt inaktiverats. Vi mottog flera felsvar för '%{status}' HTTP-status."

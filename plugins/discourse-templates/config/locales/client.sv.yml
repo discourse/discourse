@@ -8,6 +8,10 @@ sv:
   admin_js:
     discourse_templates:
       title: "Mallar"
+    admin:
+      site_settings:
+        categories:
+          discourse_templates: "Discourse-mallar"
   js:
     keyboard_shortcuts_help:
       templates:
