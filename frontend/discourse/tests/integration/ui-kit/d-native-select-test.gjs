@@ -1,7 +1,13 @@
 import { tracked } from "@glimmer/tracking";
 import { render, select, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
+import {
+  disableRaiseOnDeprecation,
+  enableRaiseOnDeprecation,
+} from "discourse/tests/helpers/raise-on-deprecation";
 import DNativeSelect, {
   NO_VALUE_OPTION,
 } from "discourse/ui-kit/d-native-select";
@@ -189,5 +195,48 @@ module("Integration | ui-kit | DNativeSelect", function (hooks) {
     );
 
     assert.dom(".d-native-select__option.test").exists();
+  });
+});
+
+module("Integration | ui-kit | DNativeSelect | deprecation", function (hooks) {
+  setupRenderingTest(hooks);
+
+  const ID = "discourse.legacy-select.native-select";
+
+  hooks.beforeEach(function () {
+    disableRaiseOnDeprecation();
+    sinon.stub(console, "warn");
+    this.counterStub = sinon.stub(
+      DeprecationCounter.prototype,
+      "incrementCount"
+    );
+  });
+
+  hooks.afterEach(function () {
+    enableRaiseOnDeprecation();
+  });
+
+  const reports = (stub) =>
+    stub.getCalls().filter((call) => call.args[0] === ID).length;
+
+  test("a render with the new select controls is reported once per caller", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await render(
+      <template>
+        <DNativeSelect @onChange={{noop}} />
+        <DNativeSelect @onChange={{noop}} />
+      </template>
+    );
+
+    assert.strictEqual(reports(this.counterStub), 1);
+  });
+
+  test("nothing is reported with the flag off", async function (assert) {
+    this.siteSettings.enable_new_select_controls = false;
+
+    await render(<template><DNativeSelect @onChange={{noop}} /></template>);
+
+    assert.strictEqual(reports(this.counterStub), 0);
   });
 });

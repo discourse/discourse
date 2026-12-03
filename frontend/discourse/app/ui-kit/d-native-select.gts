@@ -2,9 +2,14 @@ import Component from "@glimmer/component";
 import { hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import type Owner from "@ember/owner";
+import { schedule } from "@ember/runloop";
+import { service } from "@ember/service";
 import { isNone } from "@ember/utils";
 import type { WithBoundArgs } from "@glint/template";
 import { modifier } from "ember-modifier";
+import deprecated from "discourse/lib/deprecated";
+import identifySource from "discourse/lib/source-identifier";
 import { i18n } from "discourse-i18n";
 
 export const NO_VALUE_OPTION = "__NONE__";
@@ -14,6 +19,18 @@ export const NO_VALUE_OPTION = "__NONE__";
  * select compares and reports values as strings.
  */
 export type DNativeSelectValue = string | number | boolean | null | undefined;
+
+/** The site settings this component reads. */
+type SiteSettings = {
+  enable_new_select_controls: boolean;
+};
+
+let reportedSources = new Set<string>();
+
+/** Clears the render notice's deduplication between tests. */
+export function resetNativeSelectNotices(): void {
+  reportedSources = new Set();
+}
 
 function optionValue(value: DNativeSelectValue) {
   return isNone(value) ? NO_VALUE_OPTION : String(value);
@@ -101,6 +118,13 @@ export class DNativeSelectOption extends Component<DNativeSelectOptionSignature>
 }
 
 export default class DNativeSelect extends Component<DNativeSelectSignature> {
+  @service declare siteSettings: SiteSettings;
+
+  constructor(owner: Owner, args: DNativeSelectSignature["Args"]) {
+    super(owner, args);
+    this.#deprecateRender();
+  }
+
   get htmlSelectValue() {
     const value = this.args.value;
     if (value === NO_VALUE_OPTION) {
@@ -129,6 +153,37 @@ export default class DNativeSelect extends Component<DNativeSelectSignature> {
         ? null
         : (event.target as HTMLSelectElement).value
     );
+  }
+
+  /**
+   * Core renders the new select controls while the flag is on, so a render then comes from
+   * third-party code. Reported once per caller, after rendering.
+   */
+  #deprecateRender() {
+    if (!this.siteSettings.enable_new_select_controls) {
+      return;
+    }
+
+    // Captured now, before deferral loses the caller's stack.
+    const source = identifySource(new Error());
+    const key = source
+      ? JSON.stringify([source.type, "id" in source ? source.id : source.name])
+      : "core/unknown";
+    if (reportedSources.has(key)) {
+      return;
+    }
+    reportedSources.add(key);
+
+    schedule("afterRender", () => {
+      deprecated(
+        "`DNativeSelect` (imported from `discourse/ui-kit/d-native-select`, or the older `discourse/ui-kit/d-select` and `discourse/components/d-select` paths) is deprecated while `enable_new_select_controls` is on. Use `DSelect` from `discourse/ui-kit/select/d-select` instead.",
+        {
+          id: "discourse.legacy-select.native-select",
+          since: "2026.12.0",
+          source,
+        }
+      );
+    });
   }
 
   <template>

@@ -328,8 +328,12 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     field yield. No official or third-party plugin or theme does.
   - ✅ Docs (2026-12-03): the FormKit guide's Select section and its select helpers, the
     `DSelect` README's FormKit section, the migration guide notes and ROLLOUT's wave 4.
-  - Next: deprecate `DNativeSelect` and its two shim paths, separately. Removing the markup
-    branch waits for the end of the deprecation period.
+  - Removing the markup branch waits for the end of the deprecation period.
+  - Done (2026-12-03): `DNativeSelect` renders fire `discourse.legacy-select.native-select` while
+    the flag is on, once per caller; admins are notified in production. Core renders none with
+    the flag on. The two shim paths get no notice of their own: a render through them fires the
+    same one, and the existing `discourse/ui-kit-imports` lint rule rewrites them. A lint rule
+    against `discourse/ui-kit/d-native-select` itself waits until core stops importing it.
   - In progress (2026-12-03): the `DNativeSelect` invocations move to `DSelect` behind the flag
     before the deprecation. Done: the topic timer type (static, named "Timer type", no none row),
     the AI report period, the bundle analyzer scope (always `DSelect`, a development tool), the

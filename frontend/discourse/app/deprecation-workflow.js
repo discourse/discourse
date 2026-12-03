@@ -341,6 +341,17 @@ const workflows = [
     matchId: "discourse.legacy-select.select-kit-render",
     env: "development",
   },
+  // Core renders DSelect while the flag is on, so these renders are third-party uses.
+  {
+    handler: "notify-admin",
+    matchId: "discourse.legacy-select.native-select",
+    env: "production",
+  },
+  {
+    handler: "log",
+    matchId: "discourse.legacy-select.native-select",
+    env: "development",
+  },
   // The component is deprecated but still under test until it is removed.
   {
     handler: "silence",

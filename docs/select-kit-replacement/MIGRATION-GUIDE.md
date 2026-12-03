@@ -166,3 +166,63 @@ label built from a translation key get the translated label in the record. Sever
   none option.
 - **With the flag on** the field is a `DSelect`: a typeahead unless `@variant` says otherwise,
   38px tall like every other `DSelect` field.
+
+## `DNativeSelect` is deprecated behind the flag
+
+Shipped on this branch.
+
+- **Deprecation:** id `discourse.legacy-select.native-select`, since `2026.12.0`, reported once per
+  plugin or theme after a `DNativeSelect` renders while `enable_new_select_controls` is on. It
+  notifies admins in production and logs in development. Core renders `DSelect` instead while the
+  flag is on, so the notice only reaches third-party code. It keeps working; no removal date is
+  set.
+- **Imports:** the `discourse/ui-kit-imports` lint rule already rewrites the older
+  `discourse/ui-kit/d-select` and `discourse/components/d-select` paths to
+  `discourse/ui-kit/d-native-select`. A rule against that path itself waits until core stops
+  importing it.
+
+### Who is affected
+
+- Code that renders `<DNativeSelect>`, through any of the three paths. The older paths are
+  easy to mistake for `DSelect`, which lives at `discourse/ui-kit/select/d-select`.
+- Classes that extend `DNativeSelect`.
+- Styles that target `.d-native-select` on core pages: with the flag on, those selects are
+  `.d-select` roots.
+- Tests that drive core's selects through their `<select>` (`select`, `fillIn`, the
+  `PageObjects::Components::DNativeSelect` page object). Use `dSelect(selector)` in QUnit and
+  `PageObjects::Components::UiKit::DSelect.at(selector)` in system specs.
+
+### Migrating
+
+Move each option into a record and pass the list as `@options`. `@valueField` and `@labelField`
+default to `"id"` and `"name"`. Name the select with `@texts.ariaLabel` or `@ariaLabelledBy`.
+
+```hbs
+{{! Before }}
+<DNativeSelect @onChange={{this.setPeriod}} @value={{this.period}} as |select|>
+  {{#each this.periods as |period|}}
+    <select.Option @value={{period.id}}>{{period.name}}</select.Option>
+  {{/each}}
+</DNativeSelect>
+
+{{! After }}
+<DSelect
+  @clearMode="never"
+  @onChange={{this.setPeriod}}
+  @options={{this.periods}}
+  @texts={{hash ariaLabel=(i18n "my_plugin.period")}}
+  @value={{this.period}}
+  @variant="static"
+/>
+```
+
+### What behaves differently
+
+- **Value types.** `DNativeSelect` reports a string. `DSelect` reports the option's own value, so
+  a numeric id stays a number.
+- **None.** `DNativeSelect` lists a none row unless `@includeNone={{false}}`. `DSelect` lists one
+  only with `@noneOption={{true}}`; pass `@clearMode="never"` when the value can't be cleared.
+- **Variant.** `DSelect` is a typeahead by default. Pass `@variant="static"` for a fixed list of
+  fewer than 10; keep the typeahead for longer lists and lists built from the site's data.
+- **Width.** A static `DSelect` sizes to the picked label, where a native select keeps its
+  longest option's width. Give it a width or a minimum width where a row must not shift.

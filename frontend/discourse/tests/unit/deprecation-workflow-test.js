@@ -527,6 +527,30 @@ module("Unit | deprecation-workflow", function (hooks) {
     });
   });
 
+  module("DNativeSelect render notice", function (nestedHooks) {
+    const ID = "discourse.legacy-select.native-select";
+
+    nestedHooks.afterEach(function () {
+      DeprecationWorkflow.setEnvironment(environment);
+    });
+
+    test("logs in development without throwing", function (assert) {
+      DeprecationWorkflow.setEnvironment(makeEnv());
+
+      assert.true(DeprecationWorkflow.shouldLog(ID));
+      assert.false(DeprecationWorkflow.shouldThrow(ID));
+      assert.false(DeprecationWorkflow.shouldSilence(ID));
+    });
+
+    test("notifies admins in production", function (assert) {
+      DeprecationWorkflow.setEnvironment(makeEnv({ production: true }));
+
+      assert.true(DeprecationWorkflow.shouldNotifyAdmin(ID));
+      assert.false(DeprecationWorkflow.shouldThrow(ID));
+      assert.false(DeprecationWorkflow.shouldSilence(ID));
+    });
+  });
+
   module("modifySelectKit bridge deprecations", function (nestedHooks) {
     const IDS = [
       "discourse.legacy-select.modify-select-kit-content",
