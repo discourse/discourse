@@ -15,6 +15,8 @@ import formKit from "discourse/tests/helpers/form-kit-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 
+const noop = () => {};
+
 /** Fills the custom range dialog's dates. */
 async function fillRange(start, end) {
   await formKit().field("start").fillIn(start);
@@ -139,6 +141,32 @@ module(
       assert
         .dom(".d-select__option-selected-icon.d-icon-check", row("yearly"))
         .exists("the held period is checked");
+    });
+
+    test("period: a divider sets all time apart from the periods with dates", async function (assert) {
+      await render(
+        <template>
+          <DSelectPeriod @onCustomRange={{noop}} @value="monthly" />
+        </template>
+      );
+      await new DSelect().open();
+
+      assert.deepEqual(
+        [
+          ...document.querySelectorAll("[role='option'], .d-select__divider"),
+        ].map((element) => element.dataset.value ?? "divider"),
+        [
+          "all",
+          "divider",
+          "yearly",
+          "quarterly",
+          "monthly",
+          "weekly",
+          "daily",
+          "divider",
+          "custom",
+        ]
+      );
     });
 
     test("period: lists only the periods it is given", async function (assert) {

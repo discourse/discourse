@@ -77,6 +77,7 @@ interface DSelectPeriodSignature {
   Element: HTMLElement;
 }
 
+const ALL_TIME = "all";
 const CUSTOM = "custom";
 
 /** A period as the list shows it. */
@@ -124,11 +125,16 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
     const fullDay = this.args.fullDay;
     const options: SelectOptionLike<PeriodRecord>[] = (
       this.args.periods ?? this.site.periods
-    ).map((period) => ({
-      id: period,
-      name: periodName(period),
-      dates: periodDateRange(period, { fullDay }),
-    }));
+    ).map((period) =>
+      selectOption(
+        {
+          id: period,
+          name: periodName(period),
+          dates: periodDateRange(period, { fullDay }),
+        },
+        { divider: period === ALL_TIME ? "after" : undefined }
+      )
+    );
 
     if (this.args.onCustomRange) {
       const { startDate, endDate } = this.args;
