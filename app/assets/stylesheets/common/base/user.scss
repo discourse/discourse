@@ -456,15 +456,15 @@
   }
 
   .warnings-received {
-    background-color: var(--danger-medium);
+    background-color: var(--danger);
   }
 
   .deleted-posts {
-    background-color: var(--danger-medium);
+    background-color: var(--danger);
   }
 
   .silencings {
-    background-color: var(--danger-medium);
+    background-color: var(--danger);
   }
 
   .suspensions {
@@ -644,12 +644,6 @@
 
 .user-badges {
   margin-bottom: 2em;
-}
-
-.stats-title {
-  text-transform: uppercase;
-  margin-bottom: 10px;
-  width: 100%;
 }
 
 .stats-section {

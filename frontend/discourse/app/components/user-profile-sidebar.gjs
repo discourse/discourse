@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { array, concat, fn } from "@ember/helper";
+import { array, concat, fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -8,16 +8,19 @@ import UserProfileAvatar from "discourse/components/user-profile-avatar";
 import formatUsername from "discourse/helpers/format-username";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
-import { duration } from "discourse/lib/formatter";
 import { prioritizeNameInUx } from "discourse/lib/settings";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
+import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import DHtmlWithLinks from "discourse/ui-kit/d-html-with-links";
-import DUserStat from "discourse/ui-kit/d-user-stat";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
-import { i18n } from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
+
+const MAX_GROUPS = 3;
+const WEEKS_PER_MONTH = 52 / 12;
+const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000;
 
 export default class UserProfileSidebar extends Component {
   @service currentUser;
@@ -38,7 +41,7 @@ export default class UserProfileSidebar extends Component {
   get primaryName() {
     return this.showName && prioritizeNameInUx(this.user.name)
       ? this.user.name
-      : formatUsername(this.user.username);
+      : `@${formatUsername(this.user.username)}`;
   }
 
   get secondaryName() {
@@ -46,8 +49,12 @@ export default class UserProfileSidebar extends Component {
       return;
     }
     return prioritizeNameInUx(this.user.name)
-      ? this.user.username
+      ? `@${formatUsername(this.user.username)}`
       : this.user.name;
+  }
+
+  get hasProfileBackground() {
+    return !!this.user.profileBackgroundUrl?.toString();
   }
 
   get showBio() {
@@ -149,82 +156,97 @@ export default class UserProfileSidebar extends Component {
     );
   }
 
+  get shownGroups() {
+    return this.user.filteredGroups.slice(0, MAX_GROUPS);
+  }
+
+  get moreGroupsCount() {
+    return this.user.filteredGroups.length - this.shownGroups.length;
+  }
+
   get stats() {
     const stats = this.args.summary;
     if (!stats?.can_see_summary_stats) {
       return [];
     }
 
-    const linked = (route) => (stats.can_see_user_actions ? route : null);
-    const recentTimeRead = stats.recent_time_read;
+    const format = (value, precision = 0) => {
+      const rounded = Number(value.toFixed(precision));
+      return I18n.toNumber(rounded, {
+        precision: Number.isInteger(rounded) ? 0 : precision,
+      });
+    };
+    const posts = stats.topic_count + stats.post_count;
+    const weeksSinceJoined = Math.max(
+      (Date.now() - new Date(this.user.created_at)) / WEEK_IN_MS,
+      1
+    );
+    const visitsPerWeek = Math.min(stats.days_visited / weeksSinceJoined, 7);
 
     return [
-      {
-        key: "days-visited",
-        label: "user.summary.days_visited",
-        value: stats.days_visited,
-      },
-      {
-        key: "time-read",
-        label: "user.summary.time_read",
-        type: "duration",
-        value: stats.time_read,
-        rawTitle: i18n("user.summary.time_read_title", {
-          duration: duration(stats.time_read, { format: "medium" }),
+      stats.days_visited > 0 && {
+        key: "visits",
+        label: i18n("user.profile_sidebar.visits"),
+        value: this.#visitsValue(visitsPerWeek, format),
+        qualifier: i18n("user.profile_sidebar.average"),
+        help: i18n("user.profile_sidebar.days_in_total", {
+          count: stats.days_visited,
+          formatted_number: format(stats.days_visited),
         }),
       },
-      recentTimeRead > 0 &&
-        recentTimeRead !== stats.time_read && {
-          key: "recent-read",
-          label: "user.summary.recent_time_read",
-          type: "duration",
-          value: recentTimeRead,
-          rawTitle: i18n("user.summary.recent_time_read_title", {
-            duration: duration(recentTimeRead, { format: "medium" }),
-          }),
-        },
       {
-        key: "topics-entered",
-        label: "user.summary.topics_entered",
-        value: stats.topics_entered,
+        key: "topics-started",
+        label: i18n("user.profile_sidebar.topics_started"),
+        value: format(stats.topic_count),
       },
       {
-        key: "posts-read",
-        label: "user.summary.posts_read",
-        value: stats.posts_read_count,
+        key: "replies",
+        label: i18n("user.profile_sidebar.replies"),
+        value: format(stats.post_count),
+        help: this.#repliesPerVisit(stats, format),
       },
-      {
-        key: "likes-given",
-        label: "user.summary.likes_given",
-        icon: "heart",
-        value: stats.likes_given,
-        route: linked("userActivity.likesGiven"),
-      },
-      {
-        key: "likes-received",
-        label: "user.summary.likes_received",
-        icon: "heart",
-        value: stats.likes_received,
-      },
-      stats.bookmark_count && {
-        key: "bookmark-count",
-        label: "user.summary.bookmark_count",
-        value: stats.bookmark_count,
-        route: linked("userActivity.bookmarks"),
-      },
-      {
-        key: "topic-count",
-        label: "user.summary.topic_count",
-        value: stats.topic_count,
-        route: linked("userActivity.topics"),
-      },
-      {
-        key: "post-count",
-        label: "user.summary.post_count",
-        value: stats.post_count,
-        route: linked("userActivity.replies"),
+      posts > 0 && {
+        key: "likes-per-post",
+        label: i18n("user.profile_sidebar.likes_per_post"),
+        value: format(stats.likes_received / posts, 1),
       },
     ].filter(Boolean);
+  }
+
+  #visitsValue(perWeek, format) {
+    if (perWeek >= 1) {
+      return i18n("user.profile_sidebar.visits_per_week", {
+        count: perWeek,
+        formatted_number: format(perWeek, 1),
+      });
+    }
+
+    const perMonth = perWeek * WEEKS_PER_MONTH;
+    if (perMonth >= 1) {
+      return i18n("user.profile_sidebar.visits_per_month", {
+        count: perMonth,
+        formatted_number: format(perMonth, 1),
+      });
+    }
+
+    return i18n("user.profile_sidebar.visits_less_than_monthly");
+  }
+
+  #repliesPerVisit(stats, format) {
+    if (!stats.post_count || !stats.days_visited) {
+      return;
+    }
+
+    const perVisit = stats.post_count / stats.days_visited;
+    if (perVisit >= 1) {
+      return i18n("user.profile_sidebar.replies_per_visit", {
+        formatted_number: format(perVisit),
+      });
+    }
+
+    return i18n("user.profile_sidebar.visits_per_reply", {
+      formatted_number: format(1 / perVisit),
+    });
   }
 
   <template>
@@ -233,16 +255,49 @@ export default class UserProfileSidebar extends Component {
       class="user-profile-sidebar"
       ...attributes
     >
-      <div class="user-profile-sidebar__header">
-        <UserProfileAvatar @user={{this.user}} />
-        <div class="user-profile-sidebar__name">{{this.primaryName}}</div>
-        {{#if this.secondaryName}}
+      <div
+        class="user-profile-sidebar__header
+          {{if this.hasProfileBackground '--has-background'}}"
+      >
+        {{#if this.hasProfileBackground}}
           <div
-            class="user-profile-sidebar__secondary-name"
-          >{{this.secondaryName}}</div>
+            class="user-profile-sidebar__background"
+            style={{this.user.profileBackgroundUrl}}
+          ></div>
         {{/if}}
-        {{#if this.user.title}}
-          <div class="user-profile-sidebar__title">{{this.user.title}}</div>
+        <UserProfileAvatar @user={{this.user}} />
+        {{#if @showAdminButton}}
+          <DButton
+            class="btn-default user-admin user-profile-sidebar__admin"
+            @href={{this.user.adminPath}}
+            @icon="wrench"
+            @translatedAriaLabel={{i18n
+              "admin.user.show_admin_profile_for_user"
+              username=this.user.username
+            }}
+            @translatedTitle={{i18n
+              "admin.user.show_admin_profile_for_user"
+              username=this.user.username
+            }}
+          />
+        {{/if}}
+        <div class="user-profile-sidebar__name">{{this.primaryName}}</div>
+        {{#if (or this.secondaryName this.user.title)}}
+          <div class="user-profile-sidebar__meta">
+            {{#if this.secondaryName}}
+              <span
+                class="user-profile-sidebar__secondary-name"
+              >{{this.secondaryName}}</span>
+            {{/if}}
+            {{#if this.user.title}}
+              {{#if this.secondaryName}}
+                <span class="dot-separator"></span>
+              {{/if}}
+              <span
+                class="user-profile-sidebar__title"
+              >{{this.user.title}}</span>
+            {{/if}}
+          </div>
         {{/if}}
       </div>
 
@@ -252,39 +307,60 @@ export default class UserProfileSidebar extends Component {
         </DHtmlWithLinks>
       {{/if}}
 
-      <div class="user-profile-sidebar__actions">
+      <ul class="user-profile-sidebar__actions">
         {{#if this.canMessage}}
-          <DButton
-            class="btn-primary"
-            @action={{fn (routeAction "composePrivateMessage") this.user}}
-            @icon="envelope"
-            @label="user.private_message"
-          />
+          <li>
+            <DButton
+              class="btn-default compose-pm"
+              @action={{fn (routeAction "composePrivateMessage") this.user}}
+              @icon="envelope"
+              @translatedAriaLabel={{i18n
+                "user.private_message_user"
+                username=this.user.username
+              }}
+              @translatedTitle={{i18n
+                "user.private_message_user"
+                username=this.user.username
+              }}
+            />
+          </li>
         {{/if}}
+
+        <PluginOutlet
+          @connectorTagName="li"
+          @name="user-profile-controls"
+          @outletArgs={{lazyHash model=this.user}}
+        />
+
         {{#if this.canFlag}}
-          <DButton
-            class="btn-default"
-            @action={{@onFlag}}
-            @icon="flag"
-            @label="flagging_profile.action"
-          />
+          <li>
+            <DButton
+              class="btn-default flag-profile"
+              @action={{@onFlag}}
+              @icon="flag"
+              @translatedAriaLabel={{i18n
+                "flagging_profile.flag_user"
+                username=this.user.username
+              }}
+              @translatedTitle={{if
+                this.currentUser
+                (i18n "flagging_profile.flag_user" username=this.user.username)
+                (i18n "anonymous_flagging.title")
+              }}
+            />
+          </li>
         {{/if}}
+
         {{#if this.canMuteOrIgnore}}
-          <UserNotificationsDropdown
-            @updateNotificationLevel={{@onUpdateNotificationLevel}}
-            @user={{this.user}}
-            @value={{@notificationLevel}}
-          />
+          <li>
+            <UserNotificationsDropdown
+              @updateNotificationLevel={{@onUpdateNotificationLevel}}
+              @user={{this.user}}
+              @value={{@notificationLevel}}
+            />
+          </li>
         {{/if}}
-        {{#if @showAdminButton}}
-          <a class="btn btn-default" href={{this.user.adminPath}}>
-            {{dIcon "wrench"}}
-            <span class="d-button-label">{{i18n
-                "admin.user.show_admin_profile"
-              }}</span>
-          </a>
-        {{/if}}
-      </div>
+      </ul>
 
       {{#if this.staffCounters.length}}
         <ul class="user-profile-sidebar__staff-counters">
@@ -308,36 +384,42 @@ export default class UserProfileSidebar extends Component {
         </ul>
       {{/if}}
 
-      <ul class="user-profile-sidebar__details">
-        {{#if this.user.location}}
-          <li>{{dIcon "location-dot"}} {{this.user.location}}</li>
-        {{/if}}
-        {{#if this.user.last_seen_at}}
-          <li>
-            {{dIcon "clock"}}
-            {{i18n "user.last_seen"}}
-            {{dAgeWithTooltip this.user.last_seen_at format="medium"}}
-          </li>
-        {{/if}}
-        {{#if this.user.website_name}}
-          <li>
-            {{dIcon "globe"}}
-            {{#if this.user.isBasic}}
-              <span
-                title={{this.user.website}}
-              >{{this.user.website_name}}</span>
-            {{else}}
-              {{! eslint-disable ember/template-link-rel-noopener }}
-              <a
-                href={{this.user.website}}
-                rel="noopener {{unless @removeNoFollow 'nofollow ugc'}}"
-                target="_blank"
-              >{{this.user.website_name}}</a>
-              {{! eslint-enable ember/template-link-rel-noopener }}
-            {{/if}}
-          </li>
-        {{/if}}
-      </ul>
+      {{#if
+        (or this.user.location this.user.last_seen_at this.user.website_name)
+      }}
+        <ul class="user-profile-sidebar__details">
+          {{#if this.user.location}}
+            <li>{{dIcon "location-dot"}} {{this.user.location}}</li>
+          {{/if}}
+          {{#if this.user.last_seen_at}}
+            <li>
+              {{dIcon "clock"}}
+              <span>
+                {{i18n "user.last_seen"}}
+                {{dAgeWithTooltip this.user.last_seen_at format="medium"}}
+              </span>
+            </li>
+          {{/if}}
+          {{#if this.user.website_name}}
+            <li>
+              {{dIcon "globe"}}
+              {{#if this.user.isBasic}}
+                <span
+                  title={{this.user.website}}
+                >{{this.user.website_name}}</span>
+              {{else}}
+                {{! eslint-disable ember/template-link-rel-noopener }}
+                <a
+                  href={{this.user.website}}
+                  rel="noopener {{unless @removeNoFollow 'nofollow ugc'}}"
+                  target="_blank"
+                >{{this.user.website_name}}</a>
+                {{! eslint-enable ember/template-link-rel-noopener }}
+              {{/if}}
+            </li>
+          {{/if}}
+        </ul>
+      {{/if}}
 
       {{#if this.showFeaturedTopic}}
         <section class="user-profile-sidebar__featured-topic">
@@ -359,25 +441,22 @@ export default class UserProfileSidebar extends Component {
           <h3>{{i18n "user.summary.stats"}}</h3>
           <ul>
             {{#each this.stats as |stat|}}
-              <li class="stats-{{stat.key}}">
-                {{#if stat.route}}
-                  <LinkTo @route={{stat.route}}>
-                    <DUserStat
-                      @icon={{stat.icon}}
-                      @label={{stat.label}}
-                      @rawTitle={{stat.rawTitle}}
-                      @type={{stat.type}}
-                      @value={{stat.value}}
-                    />
-                  </LinkTo>
-                {{else}}
-                  <DUserStat
-                    @icon={{stat.icon}}
-                    @label={{stat.label}}
-                    @rawTitle={{stat.rawTitle}}
-                    @type={{stat.type}}
-                    @value={{stat.value}}
-                  />
+              <li class="user-profile-sidebar__stat stats-{{stat.key}}">
+                <span class="user-profile-sidebar__stat-label">
+                  {{stat.label}}
+                </span>
+                <span class="user-profile-sidebar__stat-value">
+                  {{stat.value}}
+                  {{#if stat.qualifier}}
+                    <span
+                      class="user-profile-sidebar__stat-qualifier"
+                    >{{stat.qualifier}}</span>
+                  {{/if}}
+                </span>
+                {{#if stat.help}}
+                  <span
+                    class="user-profile-sidebar__stat-help"
+                  >{{stat.help}}</span>
                 {{/if}}
               </li>
             {{/each}}
@@ -390,18 +469,42 @@ export default class UserProfileSidebar extends Component {
         </section>
       {{/if}}
 
-      {{#if this.user.displayGroups.length}}
-        <section class="user-profile-sidebar__sgroups">
-          <h3>{{i18n "groups.title" count=this.user.displayGroups.length}}</h3>
+      {{#if this.user.filteredGroups.length}}
+        <section class="user-profile-sidebar__groups">
+          <h3>{{i18n "groups.title" count=this.user.filteredGroups.length}}</h3>
           <ul>
-            {{#each this.user.displayGroups as |group|}}
+            {{#each this.shownGroups as |group|}}
               <li>
                 <LinkTo
+                  class="user-profile-sidebar__group"
                   @model={{group.name}}
                   @route="group"
-                >{{group.name}}</LinkTo>
+                >
+                  {{#if group.flair_url}}
+                    <DAvatarFlair
+                      @flairBgColor={{group.flair_bg_color}}
+                      @flairColor={{group.flair_color}}
+                      @flairName={{group.name}}
+                      @flairUrl={{group.flair_url}}
+                    />
+                  {{else}}
+                    {{dIcon "users"}}
+                  {{/if}}
+                  {{group.name}}
+                </LinkTo>
               </li>
             {{/each}}
+            {{#if this.moreGroupsCount}}
+              <li>
+                <LinkTo
+                  @query={{hash username=this.user.username}}
+                  @route="groups"
+                >{{i18n
+                    "user.profile_sidebar.more_groups"
+                    count=this.moreGroupsCount
+                  }}</LinkTo>
+              </li>
+            {{/if}}
           </ul>
         </section>
       {{/if}}
