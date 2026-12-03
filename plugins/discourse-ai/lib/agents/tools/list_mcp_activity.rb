@@ -21,7 +21,7 @@ module DiscourseAi
           {
             name: name,
             description:
-              "List the AI agents and apps you, the requesting administrator, connected to this site's MCP server and the tools they called recently, newest first. Read-only. Other users' agents are not included; for those, link to `url`. `app_id` identifies an app; its name is only a label and may be shared. `rate_limit_events` counts each app and user at most once a minute, not every rejected request. Older activity than `history_retained_days` has been deleted.",
+              "List the AI agents and apps you, the requesting administrator, connected to this site's MCP server and the tools they called recently, newest first. Read-only. Other users' agents are not included; for those, link to `url`. `app_id` identifies an app; its name is only a label and may be shared. `rate_limit_events` counts each app and user at most once a minute, not every rejected request. Older activity than `history_retained_days` has been deleted. `grant_status` describes the app's approval as a whole; an app holding a token with fewer scopes may still connect when it reads `access_removed`, so check its recent tool calls before saying it can't connect.",
             parameters: [
               {
                 name: "days",
@@ -157,7 +157,8 @@ module DiscourseAi
         end
 
         # Grants stay in the database after access is removed, so report what the
-        # admin authorizations page reports: whether the app can still connect.
+        # admin authorizations page reports for the grant. A token refreshed with
+        # fewer scopes can still work when the grant reads `access_removed`.
         def connections
           grants =
             McpOauthAuthorization
@@ -183,7 +184,7 @@ module DiscourseAi
                   # approving an app doesn't mean it ever collected a token
                   authorized_at: authorization.consented_at,
                   has_credentials: with_credentials.include?(authorization.id),
-                  status: statuses.fetch(authorization.id),
+                  grant_status: statuses.fetch(authorization.id),
                 }
               end,
             total_connections: total,

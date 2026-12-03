@@ -82,7 +82,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
       has_more_activity: false,
     )
     expect(result[:connections]).to contain_exactly(
-      include(app: "Claude", username: admin.username, status: "active"),
+      include(app: "Claude", username: admin.username, grant_status: "active"),
     )
     expect(result[:activity].map { it.slice(:app, :username, :tool, :outcome) }).to eq(
       [
@@ -208,7 +208,9 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     connect(admin)
     client.update!(trust_state: "blocked")
 
-    expect(tool_for.invoke[:connections]).to contain_exactly(include(status: "client_blocked"))
+    expect(tool_for.invoke[:connections]).to contain_exactly(
+      include(grant_status: "client_blocked"),
+    )
   end
 
   it "reports tool names this site doesn't offer under a neutral label" do
@@ -266,7 +268,7 @@ RSpec.describe DiscourseAi::Agents::Tools::ListMcpActivity do
     result = tool_for.invoke
 
     expect(result).to include(mcp_server_enabled: false)
-    expect(result[:connections]).to contain_exactly(include(status: "server_disabled"))
+    expect(result[:connections]).to contain_exactly(include(grant_status: "server_disabled"))
   end
 
   it "lists the calls of one app, however busy other apps are" do
