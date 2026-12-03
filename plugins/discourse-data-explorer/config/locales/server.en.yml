@@ -33,6 +33,7 @@ en:
       draft_used: "This query draft has already been used or is being saved. Please generate a new draft."
       generation_failed: "The query could not be generated. Please try again or refine your request."
       creation_failed: "The query could not be saved. No query was created."
+      unavailable_prompt: "Data Explorer query creation is not available in this conversation. Reason: %{reason} When an administrator asks you to create a Data Explorer query, tell them this reason. Do not only say that you lack a tool or send them to Data Explorer without explaining why."
       availability:
         available: "Data Explorer query creation is available. Saving requires explicit approval."
         restricted: "Data Explorer query creation is unavailable on this site."
