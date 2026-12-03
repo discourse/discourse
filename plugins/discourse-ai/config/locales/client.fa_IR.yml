@@ -321,6 +321,16 @@ fa_IR:
         primary_badge: "اصلی"
         promote_to_tag:
           tag_name: "نام برچسب"
+        views:
+          list: "فهرست"
+        hierarchy:
+          topics_count:
+            one: "%{count} موضوع"
+            other: "%{count} موضوع"
+          columns:
+            level: "سطح"
+          tree:
+            preset_label: "نشان دادن"
       decision_models:
         no_preset: "هیچ‌کدام"
         display_name: "نام"

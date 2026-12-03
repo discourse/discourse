@@ -10,6 +10,19 @@ he:
       site_settings:
         categories:
           chat: צ׳אט
+        sections:
+          chat_general: "כללי"
+        units:
+          messages:
+            one: "הודעה"
+            two: "הודעות"
+            other: "הודעות"
+        chat_preferred_index:
+          channels: "ערוצים"
+          my_threads: "השרשורים שלי"
+        chat_archive_destination_topic_status:
+          open: "פתוח"
+          closed: "סגור"
   js:
     admin:
       site_settings:

@@ -47,9 +47,6 @@ hy:
         save: "Պահպանել Ալիքը"
         cancel: "Չեղարկել"
         provider: "Մատակարար"
-        channel_validation:
-          ok: "Վավեր"
-          fail: "Անվավեր ֆորմատ"
       edit_rule_modal:
         cancel: Չեղարկել
         provider: Մատակարար

@@ -10,6 +10,19 @@ fi:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Yleistä"
+        units:
+          messages:
+            one: "viesti"
+            other: "viestit"
+        chat_preferred_index:
+          channels: "Kanavat"
+          my_threads: "Omat ketjut"
+        chat_archive_destination_topic_status:
+          archived: "Arkistoitu"
+          open: "Avoinna"
+          closed: "Suljettu"
   js:
     admin:
       site_settings:

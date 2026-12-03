@@ -422,23 +422,6 @@ bs_BA:
     review:
       order_by: "Pordeak po"
       in_reply_to: "odgovori na"
-      explain:
-        why: "objasnite zašto je ovaj objekat završio na listi za čekanje"
-        formula: "Formula"
-        subtotal: "Podsuma"
-        total: "Suma"
-        min_score_visibility: "Minimalni skor za Vidljivost"
-        score_to_hide: "Skor za skrivanje objave"
-        take_action_bonus:
-          name: "preduzeo akciju"
-          title: "Kada član uprave odluči da poduzme akciju, zastavici je dodijeljen bonus."
-        user_accuracy_bonus:
-          name: "korisnička preciznost"
-          title: "Korisnicima čije su zastave prethodno bivale usaglašene dobivaju bonus."
-        trust_level_bonus:
-          name: "nivo povjerenja"
-        type_bonus:
-          name: "bonus tip"
       revise_and_reject_post:
         reason: "Reason"
         optional: "opciono"
@@ -480,19 +463,6 @@ bs_BA:
         scrub_record:
           reason_placeholder: "Razlog..."
           cancel_button: "Odustani"
-      user_percentage:
-        agreed:
-          one: "%{count}% slaže"
-          few: "%{count}% slaže"
-          other: "%{count}% se slaže"
-        disagreed:
-          one: "%{count}% se ne slažu"
-          few: "%{count}% se ne slažu"
-          other: "%{count}% se ne slažu"
-        ignored:
-          one: "%{count}% ignore"
-          few: "%{count}% ignore"
-          other: "%{count}% ignorišu"
       topics:
         topic: "Topic"
         reviewable_count: "Broji"
@@ -2043,7 +2013,6 @@ bs_BA:
         toggle: "preklopi masovno označavanje tema"
         actions: "Masovno odrađene akcije"
         move_messages_to_inbox: "Idi u inbox"
-        choose_new_category: "Izaberi novu kategoriju za temu:"
         error_topic_count:
           one: "%{count} tema"
           few: "%{count} teme"
@@ -3745,7 +3714,6 @@ bs_BA:
           delete: "Delete"
         themes_and_components:
           breadcrumb_title: "Customize"
-          install: "Instaliraj"
           themes:
             title: "Teme"
             install: "Instaliraj"
@@ -3890,9 +3858,6 @@ bs_BA:
           theme_name: "Ime teme"
           component_name: "Naziv komponenta"
           themes_intro: "Izaberite postojeću temu ili instalirajte novu da biste započeli"
-          beginners_guide_title: "Vodič za početnike za korištenje tema diskursa"
-          developers_guide_title: "Vodič za programera za teme diskursa"
-          browse_themes: "Pregledajte teme zajednice"
           customize_desc: "Prilagodi:"
           title: "Teme"
           create: "napravi"
@@ -3920,15 +3885,7 @@ bs_BA:
           inactive_themes: "Neaktivne teme:"
           inactive_components: "Neiskorištene komponente:"
           cancel: "Odustani"
-          broken_theme_tooltip: "Ova tema ima greške u CSS-u, HTML-u ili YAML-u"
-          disabled_component_tooltip: "Ova komponenta je onemogućena"
-          default_theme_tooltip: "Ova tema je podrazumevana tema sajta"
           updates_available_tooltip: "Ažuriranja su dostupna za ovu temu"
-          and_x_more:
-            one: "i %{count} više."
-            few: "i %{count} više."
-            other: "i %{count} više."
-          collapse: Spusti
           uploads: "Uploads"
           no_uploads: "Možete prenijeti sredstva povezana s vašom temom, kao što su fontovi i slike"
           variable_name: "SCSS var ime:"
@@ -4541,6 +4498,25 @@ bs_BA:
       site_settings:
         nav_title: "Postavke"
         no_results: "No results found."
+        sections:
+          ungrouped: "Other"
+        units:
+          days:
+            one: "day"
+            few: "days"
+            other: "days"
+          posts:
+            one: "objava"
+            few: "objave"
+            other: "objave"
+          topics:
+            one: "topic"
+            few: "topics"
+            other: "topics"
+          users:
+            one: "user"
+            few: "korisnika"
+            other: "korisnika"
         clear_filter: "Clear"
         add_url: "add URL"
         add_host: "add host"

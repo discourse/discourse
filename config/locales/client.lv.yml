@@ -390,23 +390,6 @@ lv:
     review:
       order_by: "Kārtot pēc"
       in_reply_to: "atbildot uz"
-      explain:
-        why: "paskaidrojiet, kāpēc šis vienums netika apstrādāts"
-        formula: "Formula"
-        subtotal: "Starpsumma"
-        total: "Kopā"
-        min_score_visibility: "Minimālais redzamības rādītājs"
-        score_to_hide: "Rezultāts, lai paslēptu ziņu"
-        take_action_bonus:
-          name: "rīkojās"
-          title: "Kad darbinieks izvēlas rīkoties, karogam tiek piešķirta prēmija."
-        user_accuracy_bonus:
-          name: "lietotāja precizitāte"
-          title: "Lietotājiem, kuru karogi vēsturiski ir saskaņoti, tiek piešķirti bonusi."
-        trust_level_bonus:
-          name: "uzticības līmenis"
-        type_bonus:
-          name: "tipa bonuss"
       revise_and_reject_post:
         reason: "Iemesls"
         optional: "pēc izvēles"
@@ -563,6 +546,8 @@ lv:
       this_weekend: "Šajā nedēļas nogalē"
       start_of_next_business_week: "Pirmdiena"
       start_of_next_business_week_alt: "Nākošo pirmdien"
+      start_of_next_business_week_saturday: "Sestdiena"
+      start_of_next_business_week_sunday: "Svētdiena"
       next_week: "Nākamā nedēļā"
       two_weeks: "Divas nedēļas"
       next_month: "Nākamā mēnesī"
@@ -1972,7 +1957,6 @@ lv:
         toggle: "darbības ar vairākām tēmām"
         actions: "Darbības ar vairumu"
         move_messages_to_inbox: "Pārvietot uz iesūtni"
-        choose_new_category: "Izvēlēties jaunu sadaļu šīm tēmām:"
         error_topic_count:
           zero: "%{count} tēmas"
           one: "%{count} tēma"
@@ -3514,7 +3498,6 @@ lv:
           custom_sections: "Specifiskas sadaļas:"
           theme_components: "Dizaina komponenti"
           cancel: "Atcelt"
-          collapse: Sakļaut
           uploads: "Augšupielādes"
           no_uploads: "Jūs varat augšupielādēt resursus, kas ir saistīti ar jūsu dizainu, piemēram, fontus un attēlus"
           add_upload: "Pievienot augšupielādējamu resursu"
@@ -3970,6 +3953,25 @@ lv:
       site_settings:
         nav_title: "Iestatījumi"
         no_results: "Nekas nav atrasts."
+        sections:
+          ungrouped: "Citi"
+        units:
+          days:
+            zero: "dienas"
+            one: "diena"
+            other: "dienas"
+          posts:
+            zero: "raksti"
+            one: "ieraksts"
+            other: "raksti"
+          topics:
+            zero: "tēmas"
+            one: "tēmas"
+            other: "tēmas"
+          users:
+            zero: "lietotāji"
+            one: "lietotājs"
+            other: "lietotāji"
         clear_filter: "Noņemt"
         add_url: "Pievienot URL"
         add_host: "Pievienot \"Hostu\""

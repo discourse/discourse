@@ -10,6 +10,15 @@ da:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Overordnet"
+        units:
+          messages:
+            one: "meddelelse"
+            other: "beskeder"
+        chat_archive_destination_topic_status:
+          open: "Åbn"
+          closed: "Lukket"
   js:
     admin:
       site_settings:

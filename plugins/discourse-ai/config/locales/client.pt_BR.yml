@@ -800,6 +800,16 @@ pt_BR:
         primary_badge: "Primário"
         promote_to_tag:
           tag_name: "Nome da tag"
+        views:
+          list: "Lista"
+        hierarchy:
+          topics_count:
+            one: "%{count} tópico"
+            other: "%{count} tópicos"
+          columns:
+            level: "Nível"
+          tree:
+            preset_label: "Exibir"
       decision_models:
         no_preset: "Nenhum"
         display_name: "Nome"

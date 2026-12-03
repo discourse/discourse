@@ -3197,7 +3197,7 @@ pl_PL:
     allow_changing_staged_user_tracking: "Zezwalaj na zmianę preferencji powiadomień o kategoriach i tagach użytkownika etapowego przez administratora."
     use_email_for_username_and_name_suggestions: "Użyj pierwszej części adresów e-mail do sugestii nazw użytkowników i nazw. Ostrzeżenie: Może to ułatwić złośliwym użytkownikom odkrycie adresów e-mail twoich członków (ponieważ wiele osób korzysta z popularnych dostawców poczty, takich jak `gmail.com`)."
     use_name_for_username_suggestions: "Podczas sugerowania nazw użytkowników podczas rejestracji SSO i OAuth należy używać imienia i nazwiska użytkownika."
-    suggest_weekends_in_date_pickers: "Uwzględnij weekendy (sobota i niedziela) w sugestiach selektora dat (wyłącz tę opcję, jeśli używasz Discourse tylko w dni powszednie, od poniedziałku do piątku)."
+    suggest_weekends_in_date_pickers: "Uwzględnij weekendy w propozycjach dat (wyłącz tę opcję, jeśli używasz Discourse tylko w dni powszednie)."
     show_bottom_topic_map: "Wyświetla mapę tematu u dołu tematu, gdy ma on 10 lub więcej odpowiedzi."
     show_topic_map_in_topics_without_replies: "Wyświetla mapę tematu, nawet jeśli temat nie ma odpowiedzi."
     enable_site_owner_onboarding: "Pokazuje nowym administratorom panel na stronie głównej, który ułatwia im rozpoczęcie pracy. Włącz to ustawienie ponownie, aby ponownie zobaczyć kroki wdrażania."
@@ -3238,7 +3238,7 @@ pl_PL:
     default_composition_mode: "Ustaw domyślny tryb dla kompozytora w swojej społeczności. Tryb RTF zapewnia bardziej nowoczesne i znajome środowisko pisania dla większości użytkowników, natomiast tryb Markdown może być odpowiedni dla odbiorców o bardziej technicznym zacięciu. Członkowie mogą przełączać się między trybami za pomocą przełącznika na pasku narzędzi kompozytora."
     reviewable_ui_refresh: "Grupy, które mogą korzystać z nowego eksperymentalnego interfejsu użytkownika w kolejce recenzji."
     content_localization_enabled: "Wyświetla zlokalizowaną treść dla użytkowników na podstawie ich przeglądarki lub preferencji językowych. Taka treść może obejmować kategorie, tagi, posty i tematy. Obsługiwane ustawienia regionalne są ustawione w {{setting:content_localization_supported_locales}}."
-    content_localization_supported_locales: "Lista obsługiwanych ustawień regionalnych, na które można tłumaczyć treści użytkownika. Domyślne ustawienia regionalne witryny są zawsze uwzględniane. Wymaga {{setting:content_localization_enabled}}."
+    content_localization_supported_locales: "Lista obsługiwanych ustawień regionalnych, na które można tłumaczyć treści użytkownika. Domyślne ustawienia regionalne witryny są zawsze uwzględniane. Wymaga {{setting:content_localization_enabled}}. Języki tłumaczenia treści muszą być również dozwolonymi językami interfejsu. Domyślne ustawienia regionalne witryny są zawsze uwzględniane."
     content_localization_allowed_groups: "Grupy mogą aktualizować zlokalizowaną treść. Wymaga {{setting:content_localization_enabled}}."
     content_localization_language_switcher: "Pokaż przełącznik języka w nagłówku, umożliwiający odwiedzającym przełączanie się między przetłumaczonymi wersjami Discourse a treściami dodanymi przez użytkowników. Używa języków zdefiniowanych w {{setting:content_localization_supported_locales}}"
     content_localization_crawler_param: "Wyświetlaj lokalną zawartość robotom indeksującym sieć, gdy włączone są opcje {{setting:content_localization_enabled}} i {{setting:set_locale_from_param}} . Lista obsługiwanych ustawień regionalnych jest zdefiniowana w {{setting:content_localization_supported_locales}}."
@@ -3383,6 +3383,8 @@ pl_PL:
       invalid_uncategorized_category_setting: 'Kategorii „Bez kategorii” nie można wybrać, jeśli opcja ''allow uncategorized topics'' nie jest włączona.'
       uncategorized_category_missing: 'Nie można włączyć opcji „zezwól na tematy nieskategoryzowane”, ponieważ kategoria „Nieskategoryzowane” już nie istnieje.'
       invalid_search_ranking_weights: "Wartość jest nieprawidłowa dla ustawienia witryny search_ranking_weights. Przykład: '{0.1,0.2,0.3,1.0}'. Należy pamiętać, że maksymalna wartość dla każdej wagi wynosi 1.0."
+      content_localization_disallowed_locales: "Dodaj %{languages} do {{setting:allowed_user_locales}} przed dodaniem ich jako języków tłumaczenia treści."
+      allowed_user_locales_translation_conflict: "Usuń %{languages} z {{setting:content_localization_supported_locales}} przed usunięciem ich z {{setting:allowed_user_locales}}."
       content_localization_locale_limit: "Liczba obsługiwanych ustawień regionalnych nie może przekroczyć %{max}."
       content_localization_language_switcher_requirements: "Przełącznik języka wymaga co najmniej jednego języka w {{setting:allowed_user_locales}} i {{setting:content_localization_supported_locales}}. {{settings:content_localization_language_switcher,allowed_user_locales,content_localization_supported_locales|All required settings}}"
       content_localization_crawler_param_requirements: "Przed włączeniem tego ustawienia należy najpierw włączyć opcję „ustaw ustawienia regionalne z parametrów”."

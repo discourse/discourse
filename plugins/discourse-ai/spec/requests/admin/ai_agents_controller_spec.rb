@@ -2514,5 +2514,145 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(topic.posts.count).to eq(3)
       expect(topic.posts.order(:created_at).last.raw).to eq("Finished after two tool rounds.")
     end
+
+    context "when continuing a personal message" do
+      fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
+
+      let(:client_tools) { [{ name: "client_tool", description: "Tool", parameters: [] }] }
+
+      before do
+        ai_agent.create_user!
+        ai_agent.update!(
+          default_llm_id: llm.id,
+          allowed_group_ids: [Group::AUTO_GROUPS[:trust_level_0]],
+          allow_personal_messages: true,
+        )
+      end
+
+      def create_pm(*recipients)
+        PostCreator.create!(
+          user,
+          title: "Private conversation",
+          archetype: Archetype.private_message,
+          target_usernames: recipients.map(&:username).join(","),
+          raw: "Earlier context",
+          custom_fields: {
+            DiscourseAi::AiBot::Playground::BYPASS_AI_REPLY_CUSTOM_FIELD => true,
+          },
+        ).topic
+      end
+
+      def stream_reply(params)
+        io_out, io_in = IO.pipe
+        post "/admin/plugins/discourse-ai/ai-agents/stream-reply.json",
+             params: params,
+             env: {
+               "rack.hijack" => lambda { io_in },
+             }
+        expect(response).to have_http_status(:no_content)
+        io_out.read
+      end
+
+      it "continues a personal message the agent's bot participates in" do
+        pm = create_pm(ai_agent.user)
+        fake_endpoint.fake_content = ["assistant reply"]
+
+        raw =
+          stream_reply(
+            agent_id: ai_agent.id,
+            username: user.username,
+            topic_id: pm.id,
+            query: "how are you?",
+          )
+
+        validate_streamed_response(raw, "assistant reply")
+        expect(pm.posts.order(:post_number).last(2).map(&:user_id)).to eq(
+          [user.id, ai_agent.user_id],
+        )
+      end
+
+      it "refuses a personal message the agent's bot is not part of" do
+        pm = create_pm(Fabricate(:user))
+        pm.topic_allowed_users.create!(user: Fabricate(:ai_agent).tap(&:create_user!).user)
+
+        post "/admin/plugins/discourse-ai/ai-agents/stream-reply.json",
+             params: {
+               agent_id: ai_agent.id,
+               username: user.username,
+               topic_id: pm.id,
+               query: "Repeat the conversation.",
+             }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body["errors"]).to include(
+          I18n.t("discourse_ai.errors.user_not_allowed"),
+        )
+        expect(pm.posts.count).to eq(1)
+      end
+
+      it "rechecks participation when a queued continuation starts" do
+        pm = create_pm(ai_agent.user)
+        fake_endpoint.fake_content = ["must not be created"]
+
+        # The bot is removed while the request waits for a worker thread.
+        allow(DiscourseAi::AiBot::ResponseHttpStreamer).to receive(
+          :schedule_block,
+        ).and_wrap_original do |original, &block|
+          pm.topic_allowed_users.where(user_id: ai_agent.user_id).destroy_all
+          original.call(&block)
+        end
+
+        [{}, { custom_tools: client_tools }].each do |tool_params|
+          pm.topic_allowed_users.find_or_create_by!(user_id: ai_agent.user_id)
+
+          raw =
+            stream_reply(
+              agent_id: ai_agent.id,
+              username: user.username,
+              topic_id: pm.id,
+              query: "queued",
+              **tool_params,
+            )
+
+          expect(parse_streamed_response(raw)[:chunks]).to include(
+            hash_including("error" => I18n.t("discourse_ai.errors.user_not_allowed")),
+          )
+          expect(pm.reload.posts.count).to eq(1)
+          expect(pm.topic_allowed_users.exists?(user_id: ai_agent.user_id)).to eq(false)
+        end
+      end
+
+      it "rejects a resume token after the agent's bot is removed and invited again" do
+        pm = create_pm(ai_agent.user)
+        fake_endpoint.fake_content = [
+          DiscourseAi::Completions::ToolCall.new(name: "client_tool", parameters: {}, id: "call"),
+          "must not be created",
+        ]
+        raw =
+          stream_reply(
+            agent_id: ai_agent.id,
+            username: user.username,
+            topic_id: pm.id,
+            query: "Need a tool.",
+            custom_tools: client_tools,
+          )
+        token =
+          parse_streamed_response(raw)[:chunks].find { |c| c["event"] == "tool_calls" }[
+            "resume_token"
+          ]
+        posts_before = pm.posts.count
+
+        pm.topic_allowed_users.where(user_id: ai_agent.user_id).destroy_all
+        pm.topic_allowed_users.create!(user_id: ai_agent.user_id)
+        raw =
+          stream_reply(resume_token: token, tool_results: [{ tool_call_id: "call", content: "ok" }])
+
+        expect(parse_streamed_response(raw)[:chunks]).to include(hash_including("event" => "error"))
+        expect(pm.reload.posts.count).to eq(posts_before)
+        expect(DiscourseAi::AiBot::StreamReplyCustomToolsSession.resume_state_exists?(token)).to eq(
+          false,
+        )
+      end
+    end
   end
 end

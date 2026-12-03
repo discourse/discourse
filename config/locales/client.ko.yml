@@ -521,23 +521,6 @@ ko:
       unknown:
         ignore_all: "모두 무시"
         enable_plugins: "플러그인 사용"
-      explain:
-        why: "이 항목이 대기열에 있는 이유 설명"
-        formula: "공식"
-        subtotal: "소계"
-        total: "합계"
-        min_score_visibility: "가시성에 대한 최소 점수"
-        score_to_hide: "게시물 숨기기 점수"
-        take_action_bonus:
-          name: "조치를 취했습니다"
-          title: "운영진이 신고를 처리하면 보너스가 주어집니다."
-        user_accuracy_bonus:
-          name: "사용자 정확도"
-          title: "신고가 수락된 경우 신고자에게 보너스가 주어집니다."
-        trust_level_bonus:
-          name: "회원 레벨"
-        type_bonus:
-          name: "유형 보너스"
       revise_and_reject_post:
         title: "수정"
         reason: "이유"
@@ -583,15 +566,6 @@ ko:
         scrub_record:
           reason_placeholder: "이유..."
           cancel_button: "취소"
-      user_percentage:
-        summary:
-          other: "%{agreed}, %{disagreed}, %{ignored} (최근 %{count}개의 신고 중)"
-        agreed:
-          other: "동의 %{count}%"
-        disagreed:
-          other: "동의 안 함 %{count}%"
-        ignored:
-          other: "무시 %{count}%"
       topics:
         topic: "글"
         reviewable_count: "수"
@@ -728,6 +702,8 @@ ko:
       this_weekend: "이번 주말"
       start_of_next_business_week: "월요일"
       start_of_next_business_week_alt: "다음 월요일"
+      start_of_next_business_week_saturday: "토요일"
+      start_of_next_business_week_sunday: "일요일"
       next_week: "다음 주"
       two_weeks: "2주"
       next_month: "다음 달"
@@ -2517,8 +2493,6 @@ ko:
         toggle: "글 일괄 선택 전환"
         actions: "일괄 작업"
         move_messages_to_inbox: "받은 편지함으로 이동"
-        change_notification_level: "알림 수준 변경"
-        choose_new_category: "글에 대한 새 카테고리 선택:"
         progress:
           other: "진행률: <strong>%{count}</strong>개의 글"
         error_topic_count:
@@ -4503,14 +4477,11 @@ ko:
           delete: "삭제하기"
         themes_and_components:
           breadcrumb_title: "사용자 지정"
-          install: "설치"
           themes:
             title: "테마"
-            themes_intro: "새 테마를 설치하여 시작하거나 다음 리소스를 사용하여 처음부터 나만의 테마를 만드세요."
             install: "설치"
           components:
             title: "구성 요소"
-            components_intro: "새 컴포넌트를 설치하여 시작하거나 다음 리소스를 사용하여 처음부터 직접 만들 수 있습니다."
             install: "설치"
             name: "그룹명"
             enabled: "활성화?"
@@ -4652,9 +4623,6 @@ ko:
           theme_name: "테마명"
           component_name: "구성 요소 이름"
           themes_intro: "기존 테마를 선택하거나 새 테마를 설치하여 시작하세요."
-          beginners_guide_title: "Discourse 테마 사용에 대한 초보자 가이드"
-          developers_guide_title: "Discourse 테마에 대한 개발자 가이드"
-          browse_themes: "커뮤니티 테마 탐색"
           customize_desc: "사용자 지정:"
           title: "테마"
           create: "생성"
@@ -4692,13 +4660,7 @@ ko:
           inactive_themes: "비활성 테마:"
           inactive_components: "사용하지 않은 구성 요소:"
           cancel: "취소"
-          broken_theme_tooltip: "이 테마는 CSS, HTML 또는 YAML에 오류가 있습니다"
-          disabled_component_tooltip: "이 구성 요소가 비활성화되었습니다"
-          default_theme_tooltip: "이 테마는 사이트의 디폴트 테마입니다"
           updates_available_tooltip: "이 테마에 대한 업데이트가 있습니다"
-          and_x_more:
-            other: "그리고 %{count} 더."
-          collapse: 접기
           uploads: "업로드"
           no_uploads: "폰트나 이미지 같은 테마와 관련된 파일만 업로드할 수 있습니다"
           add_upload: "업로드 추가"
@@ -5474,6 +5436,31 @@ ko:
             label: "이모티콘 추가"
         nav_title: "설정"
         no_results: "검색 결과가 없습니다."
+        sections:
+          ungrouped: "기타"
+        units:
+          days:
+            other: "일"
+          hours:
+            other: "시간"
+          mentions:
+            other: "언급"
+          minutes:
+            other: "분"
+          months:
+            other: "월"
+          percent:
+            other: "퍼센트"
+          posts:
+            other: "포스트"
+          seconds:
+            other: "초"
+          tags:
+            other: "태그"
+          topics:
+            other: "글"
+          users:
+            other: "사용자들"
         clear_filter: "Clear"
         add_url: "URL 추가"
         add_host: "Host 추가"

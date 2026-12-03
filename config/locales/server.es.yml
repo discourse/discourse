@@ -2455,7 +2455,6 @@ es:
     allow_changing_staged_user_tracking: "Permitir que los usuarios con permisos de administración cambien las preferencias de notificación de categorías y etiquetas de los usuarios temporales."
     use_email_for_username_and_name_suggestions: "Usa la primera parte de las direcciones de correo electrónico para sugerencias de nombre de usuario y nombre. Advertencia: Esto puede facilitar que los delincuentes descubran la dirección de correo electrónico completa de tus miembros (porque muchas personas usan servicios de correo electrónico comunes como «gmail.com»)."
     use_name_for_username_suggestions: "Utiliza el nombre completo del usuario al sugerir nombres de usuario durante los flujos de registro SSO y OAuth."
-    suggest_weekends_in_date_pickers: "Incluir fines de semana (sábados y domingos) en las sugerencias de los selectores de fecha (desactiva esto si solo usas Discourse de lunes a viernes)"
     show_bottom_topic_map: "Muestra el mapa del tema en la parte inferior del mismo cuando tiene 10 respuestas o más."
     show_topic_map_in_topics_without_replies: "Muestra el mapa del tema incluso aunque el tema no tenga respuestas."
     enable_site_owner_onboarding: "Muestra un panel en la página de inicio para ayudar a los nuevos administradores a comenzar. Vuelve a activar esta opción para ver de nuevo los pasos de incorporación."

@@ -1829,7 +1829,12 @@ en:
         rate_limit_error: "Account archives can be downloaded once per day, please try again tomorrow."
       new_private_message: "New Message"
       private_message: "Message"
+      private_message_user: "Message %{username}"
       private_messages: "Messages"
+      filter_posts_in_topic:
+        one: "Show %{count} post by %{username} in this topic"
+        other: "Show %{count} posts by %{username} in this topic"
+      delete_user: "Delete %{username}"
       upcoming_changes:
         title: "Upcoming changes"
         for_user:
@@ -1863,6 +1868,7 @@ en:
         mute_option: "Muted"
         mute_option_title: "You will not receive any notifications, personal messages, or chat direct messages from this user."
         normal_option: "Normal"
+        notification_level_for_user: "Notifications from %{username}: %{level}"
         normal_option_title: "You will be notified if this user replies to you, quotes you, or mentions you."
       notification_schedule:
         title: "Notification schedule"
@@ -4680,9 +4686,6 @@ en:
       add_to_reply: "Add to a reply"
       added_to_reply: "Saved. The content will be added the next time you open a reply."
     topic:
-      filter_to:
-        one: "%{count} post in topic"
-        other: "%{count} posts in topic"
       create: "New Topic"
       create_shared_draft: "New Shared Draft"
       create_long: "Create a new topic"
@@ -5901,6 +5904,7 @@ en:
 
     flagging_profile:
       action: "Flag"
+      flag_user: "Flag %{username}"
       anonymous_description: 'To report illegal content on this profile, email <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
       by_you:
         spam: "You flagged this profile as spam, moderators have been notified."
@@ -10204,7 +10208,7 @@ en:
         admin: "Admin?"
         suspended: "Suspended?"
         staged: "Staged?"
-        show_admin_profile: "Admin"
+        show_admin_profile_for_user: "Admin page for %{username}"
         manage_user: "Manage user"
         show_public_profile: "Show Public Profile"
         action_logs: "Action Logs"
@@ -10582,6 +10586,51 @@ en:
             label: "Add Emoji"
         nav_title: "Settings"
         no_results: "No results found."
+        sections:
+          ungrouped: "Other"
+        units:
+          characters:
+            one: "character"
+            other: "characters"
+          days:
+            one: "day"
+            other: "days"
+          hours:
+            one: "hour"
+            other: "hours"
+          megapixels:
+            one: "megapixel"
+            other: "megapixels"
+          mentions:
+            one: "mention"
+            other: "mentions"
+          milliseconds:
+            one: "millisecond"
+            other: "milliseconds"
+          minutes:
+            one: "minute"
+            other: "minutes"
+          months:
+            one: "month"
+            other: "months"
+          percent:
+            one: "percent"
+            other: "percent"
+          posts:
+            one: "post"
+            other: "posts"
+          seconds:
+            one: "second"
+            other: "seconds"
+          tags:
+            one: "tag"
+            other: "tags"
+          topics:
+            one: "topic"
+            other: "topics"
+          users:
+            one: "user"
+            other: "users"
         more_site_setting_results:
           one: "There is more than %{count} result. Please refine your search or select a category."
           other: "There are more than %{count} results. Please refine your search or select a category."

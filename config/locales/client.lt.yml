@@ -1030,26 +1030,6 @@ lt:
         enable_plugins: "Įjungti papildinius"
         delete_confirm: "Ar tikrai norite ištrinti visus peržiūros eilėje esančius elementus, kuriuos sukūrė išjungti įskiepiai?"
         ignore_success: "Visi peržiūros eilėje esantys elementai, kuriuos sukūrė išjungti įskiepiai, buvo ištrinti."
-      explain:
-        why: "paaiškinkite, kodėl šis elementas atsidūrė eilėje"
-        title: "Peržiūros eilės elementų vertinimas"
-        formula: "Formulė"
-        subtotal: "Tarpinė suma"
-        total: "Viso"
-        min_score_visibility: "Minimalus matomumo balas"
-        score_to_hide: "Balas paslėpti įrašą"
-        take_action_bonus:
-          name: "ėmėsi veiksmų"
-          title: "Kai darbuotojas nusprendžia imtis veiksmų, vėliavai suteikiama premija."
-        user_accuracy_bonus:
-          name: "vartotojo tikslumas"
-          title: "Naudotojams, kurių vėliavoms istoriškai pritarta, suteikiama premija."
-        trust_level_bonus:
-          name: "patikimumo lygis"
-          title: "Vartotojų, kuriems suteiktas aukštesnis pasitikėjimo lygis, pažymėti pranešimai gauna aukštesnį įvertinimą."
-        type_bonus:
-          name: "tipo premija"
-          title: "Tam tikrų tipų pranešimams galima priskirti papildomą balą, kad jiems būtų suteiktas didesnis prioritetas."
       revise_and_reject_post:
         title: "Pataisyti"
         reason: "Priežastis"
@@ -1119,27 +1099,6 @@ lt:
           reason_placeholder: "Priežastis..."
           confirm_button: "Patvirtinti pašalinimą"
           cancel_button: "Atšaukti"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (paskutinio pažymėjimo)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (iš paskutinių %{count} pažymėjimų)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (iš paskutinių %{count} pažymėjimų)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (iš paskutinių %{count} pažymėjimų)"
-        agreed:
-          one: "%{count}% sutinka"
-          few: "%{count}% sutinka"
-          many: "%{count}% sutinka"
-          other: "%{count}% sutinka"
-        disagreed:
-          one: "%{count}% nesutinka"
-          few: "%{count}% nesutinka"
-          many: "%{count}% nesutinka"
-          other: "%{count}% nesutinka"
-        ignored:
-          one: "%{count}% ignoruoja"
-          few: "%{count}% ignoruoja"
-          many: "%{count}% ignoruoja"
-          other: "%{count}% ignoruoja"
       topics:
         topic: "Tema"
         reviewable_count: "Skaičiuoti"
@@ -1414,6 +1373,8 @@ lt:
       this_weekend: "Šį savaitgalį"
       start_of_next_business_week: "Pirmadienis"
       start_of_next_business_week_alt: "Kitą pirmadienį"
+      start_of_next_business_week_saturday: "Šeštadienis"
+      start_of_next_business_week_sunday: "Sekmadienis"
       next_week: "Kitą savaitę"
       two_weeks: "Dvi savaitės"
       next_month: "Kitą mėnesį"
@@ -1938,7 +1899,6 @@ lt:
         perm_default: "Įjungti pranešimus"
         perm_denied_btn: "Leidimas nesuteiktas"
         perm_denied_expl: "Jūs nesuteikėte leidimo gauti pranešimus. Įjunkite pranešimus naršyklės nustatymuose."
-        disable: "Išjungti pranešimus"
         enable: "Įjungti pranešimus"
         enable_failed: "Nepavyko įjungti pranešimų. Jūsų naršyklė užblokavo užklausą arba jos iššokančių pranešimų paslauga nepasiekiama."
         each_browser_note: "Pastaba: šį nustatymą turite pakeisti kiekvienoje naudojamoje naršyklėje. Visi pranešimai bus išjungti, kai yra „netrukdyti“ režimas, neatsižvelgiant į šį nustatymą."
@@ -4498,8 +4458,6 @@ lt:
         convert_to_public_topic: "Padaryti temas viešas"
         convert_to_private_message: "Rašykite asmenines žinutes"
         notification_level: "Atnaujinkite pranešimus"
-        change_notification_level: "Keisti pranešimo lygį"
-        choose_new_category: "Pasirinkti naują kategoriją temoms:"
         selected_count:
           one: "%{count} pasirinktas"
           few: "%{count} pasirinkti"
@@ -8787,7 +8745,6 @@ lt:
           delete: "Pašalinti"
         themes_and_components:
           breadcrumb_title: "Pakeisti"
-          install: "diegti"
           themes:
             title: "Temos"
             install: "diegti"
@@ -8932,8 +8889,6 @@ lt:
           theme_name: "Temos pavadinimas"
           component_name: "Komponento pavadinimas"
           themes_intro: "Norėdami pradėti, pasirinkite esamą temą arba įdiekite naują"
-          beginners_guide_title: "Pradedančiųjų vadovas, kaip naudoti Discourse temas"
-          browse_themes: "Naršyti bendruomenės temas"
           customize_desc: "Pakeisti:"
           title: "Temos"
           create: "Sukurti"
@@ -8969,16 +8924,7 @@ lt:
           inactive_themes: "Neaktyvios temos:"
           inactive_components: "Nepanaudoti komponentai:"
           cancel: "Atšaukti"
-          broken_theme_tooltip: "Ši tema turi klaidų savo CSS, HTML arba YAML"
-          disabled_component_tooltip: "Šis komponentas buvo išjungtas"
-          default_theme_tooltip: "Ši tema yra numatytoji svetainės tema"
           updates_available_tooltip: "Galimi šios temos atnaujinimai"
-          and_x_more:
-            one: "ir %{count} daugiau."
-            few: "ir %{count} daugiau."
-            many: "ir %{count} daugiau."
-            other: "ir %{count} daugiau."
-          collapse: Suskleisti
           uploads: "Įkėlimai"
           no_uploads: "Galite įkelti su tema susietus išteklius, pvz., šriftus ir vaizdus"
           add_upload: "Pridėti įkėlimą"
@@ -9704,6 +9650,54 @@ lt:
             label: "Pridėti jaustukus"
         nav_title: "Nustatymai"
         no_results: "Nerasta jokių rezultatų."
+        sections:
+          ungrouped: "Kiti"
+        units:
+          days:
+            one: "diena"
+            few: "dienų"
+            many: "dienų"
+            other: "dienų"
+          hours:
+            one: "valanda"
+            few: "valandų"
+            many: "valandų"
+            other: "valandų"
+          minutes:
+            one: "minutė"
+            few: "minučių"
+            many: "minučių"
+            other: "minučių"
+          months:
+            one: "mėnesį"
+            few: "mėnesius"
+            many: "mėnesius"
+            other: "mėnesius"
+          percent:
+            one: "procentas"
+            few: "procentas"
+            many: "procentas"
+            other: "procentas"
+          posts:
+            one: "įrašai"
+            few: "žinutės"
+            many: "žinutės"
+            other: "žinutės"
+          tags:
+            one: "žymėti"
+            few: "žymos"
+            many: "žymos"
+            other: "žymos"
+          topics:
+            one: "tema"
+            few: "temos"
+            many: "temos"
+            other: "temos"
+          users:
+            one: "narys"
+            few: "vartotojų"
+            many: "vartotojų"
+            other: "vartotojų"
         clear_filter: "Išvalyti"
         add_url: "pridėti URL"
         add_host: "pridėti šeimininką"

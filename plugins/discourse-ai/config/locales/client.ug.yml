@@ -320,6 +320,16 @@ ug:
         primary_badge: "ئاساسىي"
         promote_to_tag:
           tag_name: "بەلگە ئىسمى"
+        views:
+          list: "تىزىم"
+        hierarchy:
+          topics_count:
+            one: "%{count} تېما"
+            other: "%{count} تېما"
+          columns:
+            level: "دەرىجە"
+          tree:
+            preset_label: "كۆرسەت"
       decision_models:
         no_preset: "يوق"
         display_name: "ئىسمى"

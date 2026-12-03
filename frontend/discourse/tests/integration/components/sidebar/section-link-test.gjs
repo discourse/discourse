@@ -79,24 +79,30 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
       .doesNotHaveAttribute("data-d-scroll-overflow", "short text fits");
     assert.strictEqual(label.tabIndex, -1, "the text is outside the tab order");
 
+    const rowHeight = link.offsetHeight;
     link.focus({ focusVisible: true });
     title.value = "Updated conversation title";
     await rerender();
-    const staticReveal = window.matchMedia(
-      "(prefers-reduced-motion: reduce), (forced-colors: active)"
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
     ).matches;
-    await waitUntil(
-      () =>
-        staticReveal
-          ? label.scrollWidth <= label.clientWidth
-          : label.hasAttribute("data-d-scroll-at-end"),
-      { timeout: 5000 }
+    const forcedColors = window.matchMedia("(forced-colors: active)").matches;
+    const scrolls = !forcedColors && !reducedMotion;
+    if (scrolls) {
+      await waitUntil(() => label.hasAttribute("data-d-scroll-at-end"), {
+        timeout: 5000,
+      });
+    }
+    assert.true(
+      label.scrollWidth > label.clientWidth,
+      "the long name is clipped"
     );
+    assert.strictEqual(link.offsetHeight, rowHeight, "the row stays one line");
     assert.strictEqual(
-      label.scrollLeft === 0,
-      staticReveal,
-      "only the animated reveal scrolls"
+      getComputedStyle(label).textOverflow,
+      forcedColors ? "ellipsis" : "clip"
     );
+    assert.strictEqual(label.scrollLeft !== 0, scrolls);
     assert.dom(link).isFocused("the link stays focused during the reveal");
     assert
       .dom(".sidebar-section-link-content-badge")

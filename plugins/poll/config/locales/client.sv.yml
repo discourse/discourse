@@ -7,6 +7,9 @@
 sv:
   admin_js:
     admin:
+      site_settings:
+        categories:
+          poll: "Discourse Poll"
       logs:
         staff_actions:
           actions:

@@ -4,25 +4,14 @@
   }
 }
 
-.user-summary-page .details .controls ul,
-.user-main .details .controls ul {
-  flex-direction: column;
-
-  li:first-child {
+.user-profile-controls {
+  > li:first-child {
     order: -2;
   }
 
-  li.chat-button {
+  > li.chat-button {
     order: -1;
-
-    &:empty {
-      display: none;
-    }
   }
-}
-
-.user-main .collapsed-info .details .controls ul {
-  flex-direction: row;
 }
 
 .sidebar-section-link-suffix.icon.starred {

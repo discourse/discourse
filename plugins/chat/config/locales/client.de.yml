@@ -10,6 +10,19 @@ de:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Allgemein"
+        units:
+          messages:
+            one: "Senden"
+            other: "Nachrichten"
+        chat_preferred_index:
+          channels: "Kanäle"
+          my_threads: "Meine Threads"
+        chat_archive_destination_topic_status:
+          archived: "Archiviert"
+          open: "Offen"
+          closed: "Geschlossen"
   js:
     admin:
       site_settings:

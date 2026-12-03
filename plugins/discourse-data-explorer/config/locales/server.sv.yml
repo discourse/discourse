@@ -5,16 +5,105 @@
 # https://translate.discourse.org/
 
 sv:
+  site_settings:
+    data_explorer_enabled: "Aktivera Data Explorer"
+    data_explorer_ai_queries_enabled: "Aktivera AI-generering av frågor i Data Explorer"
+  discourse_ai:
+    ai_bot:
+      agents:
+        ai_query_generator:
+          name: "Frågegenerator för Data Explorer"
+          description: "Genererar SQL-frågor för Data Explorer utifrån vanlig text"
+      tool_help:
+        find_queries: "Hittar befintliga Data Explorer-frågor som kan vara användbara som exempel"
+        run_sql: "Kör en SQL-fråga och returnerar resultaten"
+        submit_query: "Skickar den färdiga genererade frågan"
+      tool_summary:
+        find_queries: "Söker efter exempelfrågor"
+        run_sql: "Kör en SQL-fråga"
+        submit_query: "Skickar den genererade frågan"
+      tool_description:
+        find_queries: "Hittade exempelfrågor för %{search}"
+        run_sql: "Körde en SQL-fråga"
+        submit_query: "Skickade den genererade frågan %{name}"
   discourse_data_explorer:
+    admin_assistant:
+      generating: "Skapar och testar ett frågeutkast"
+      create_summary: "Spara den här frågan i Data Explorer?"
+      not_allowed: "Endast administratörer får skapa frågor i Data Explorer."
+      invalid_request: "Frågebeskrivningen är tom eller för lång. Skriv en kortare beskrivning."
+      invalid_draft: "Utkastets referens är ogiltig, otillgänglig eller har gått ut. Skapa ett nytt utkast."
+      incomplete_draft: "Det genererade frågeutkastet saknar namn eller SQL. Skapa ett nytt utkast."
+      requester_not_admin: "Administratören som begärde frågan har inte längre administratörsbehörighet. Be en administratör skapa ett nytt utkast."
+      approval_required: "En människa måste godkänna att frågan sparas."
+      draft_used: "Frågeutkastet har redan använts eller håller på att sparas. Skapa ett nytt utkast."
+      generation_failed: "Frågan kunde inte genereras. Försök igen eller omformulera din begäran."
+      creation_failed: "Frågan kunde inte sparas. Ingen fråga skapades."
+      availability:
+        available: "Det går att skapa frågor i Data Explorer. De måste godkännas innan de sparas."
+        restricted: "Det går inte att skapa frågor i Data Explorer på den här webbplatsen."
+        disabled: "Data Explorer eller Discourse AI är inaktiverat. En administratör måste aktivera de insticksmoduler som krävs innan frågor kan skapas."
+        generation_disabled: "AI-generering av frågor är inaktiverad. En administratör måste aktivera den innan frågor kan skapas i chatten."
+        unconfigured: "AI-modellen för frågegenerering i Data Explorer är inte konfigurerad eller kan inte användas."
+    mcp:
+      query_failed: "Frågan kunde inte köras: %{message}"
+      query_not_found: "Frågan hittades inte"
+      groups_not_found: "En eller flera grupper finns inte."
+      no_changes: "Ange minst ett frågefält att uppdatera."
+      invalid_fields: "Frågefälten får inte innehålla NUL-tecken. Namn och SQL får inte vara tomma."
+    ai:
+      error_agent_not_configured: "AI-agenten är inte konfigurerad. Kontrollera inställningarna för AI-funktioner."
+      error_no_sql_returned: "AI returnerade ingen giltig SQL-fråga. Försök igen eller skriv frågan manuellt."
     errors:
       tags_contain_comma: "får inte innehålla kommatecken"
       tags_exceed_count: "får vara högst %{max} per fråga, exklusive automatiska taggar"
       tags_exceed_length: "får vara högst %{max} tecken vardera"
       tags_include_custom_tag: "får inte innehålla taggen ”custom”, som är reserverad för användarskapade frågor"
       tags_include_default_tag: "får inte innehålla taggen ”default”, som är reserverad för systemfrågor"
+      tool_not_allowed: "Du får inte använda det här verktyget"
+    discourse_workflows:
+      sql_action:
+        no_query_selected: "Ingen fråga har valts."
+        no_sql_provided: "Ingen SQL-fråga har angetts."
+  discourse_automation:
+    scriptables:
+      recurring_data_explorer_result_pm:
+        title: Schemalägg ett privat meddelande med resultat från Data Explorer
+        description: Få schemalagda rapporter i dina meddelanden
+        no_csv_allowed: "När fältet `attach_csv` används måste `csv` läggas till i listan över tillåtna filändelser i webbplatsinställningarna."
+      recurring_data_explorer_result_topic:
+        title: Schemalägg ett inlägg i ett ämne med resultat från Data Explorer
+        description: Få schemalagda rapporter publicerade i ett visst ämne
   data_explorer:
     admin_dashboard_label: "Datautforskaren"
+    report_generator:
+      private_message:
+        title: "Schemalagd rapport för %{query_name}"
+        body: |
+          Hej %{recipient_name}, din Data Explorer-rapport är klar.
+
+          Frågenamn:
+          %{query_name}
+
+          Här är resultaten:
+          %{table}
+
+          <a href='%{base_url}/admin/plugins/discourse-data-explorer/queries/%{query_id}'>Visa frågan i Data Explorer</a>
+
+          Rapporten skapades %{created_at} (%{timezone})
+      post:
+        body: |
+          ### Schemalagd rapport för %{query_name}
+
+          Här är resultaten:
+          %{table}
+
+          <a href='%{base_url}/admin/plugins/discourse-data-explorer/queries/%{query_id}'>Visa frågan i Data Explorer</a>
+
+          Rapporten skapades %{created_at} (%{timezone})
+      upload_appendix: "Bilaga: [%{filename}|attachment](%{short_url})"
   mcp:
     oauth:
       scopes:
         mcp_data_explorer_read: "Visa och köra frågor i Data Explorer"
+        mcp_data_explorer_write: "Skapa, redigera och ta bort frågor i Data Explorer"

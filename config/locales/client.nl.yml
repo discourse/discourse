@@ -789,26 +789,6 @@ nl:
         enable_plugins: "Plug-ins inschakelen"
         delete_confirm: "Weet je zeker dat je alle items in de beoordelingswachtrij gemaakt door uitgeschakelde plug-ins wilt verwijderen?"
         ignore_success: "Alle items in de beoordelingswachtrij gemaakt door uitgeschakelde plug-ins zijn verwijderd."
-      explain:
-        why: "leg uit waarom dit item in de wachtrij is beland"
-        title: "Scores item beoordelingswachtrij"
-        formula: "Formule"
-        subtotal: "Subtotaal"
-        total: "Totaal"
-        min_score_visibility: "Minimale score voor zichtbaarheid"
-        score_to_hide: "Score voor verbergen van bericht"
-        take_action_bonus:
-          name: "heeft actie ondernomen"
-          title: "Wanneer een medewerker ervoor kiest actie te ondernemen, ontvangt de markering een bonus."
-        user_accuracy_bonus:
-          name: "gebruikersnauwkeurigheid"
-          title: "Gebruikers waarvan markeringen in het verleden zijn geaccordeerd ontvangen een bonus."
-        trust_level_bonus:
-          name: "vertrouwensniveau"
-          title: "Markeringen gemaakt door gebruikers met een hoger vertrouwensniveau, hebben een hogere score."
-        type_bonus:
-          name: "typebonus"
-          title: "Aan bepaalde markeringstypen kan door medewerkers een bonus worden toegekend om ze hogere prioriteit te geven."
       revise_and_reject_post:
         title: "Herzien"
         reason: "Reden"
@@ -871,19 +851,6 @@ nl:
           reason_placeholder: "Reden..."
           confirm_button: "Verwijdering bevestigen"
           cancel_button: "Annuleren"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (van laatste markering)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (van laatste %{count} markeringen)"
-        agreed:
-          one: "%{count}% akkoord"
-          other: "%{count}% akkoord"
-        disagreed:
-          one: "%{count}% niet akkoord"
-          other: "%{count}% niet akkoord"
-        ignored:
-          one: "%{count}% genegeerd"
-          other: "%{count}% genegeerd"
       topics:
         topic: "Topic"
         reviewable_count: "Aantal"
@@ -1120,6 +1087,8 @@ nl:
       this_weekend: "Dit weekend"
       start_of_next_business_week: "Maandag"
       start_of_next_business_week_alt: "Volgende maandag"
+      start_of_next_business_week_saturday: "Zaterdag"
+      start_of_next_business_week_sunday: "Zondag"
       next_week: "Volgende week"
       two_weeks: "Twee weken"
       next_month: "Volgende maand"
@@ -3641,8 +3610,6 @@ nl:
         convert_to_public_topic: "Topics openbaar maken"
         convert_to_private_message: "Persoonlijke berichten maken"
         notification_level: "Meldingen bijwerken"
-        change_notification_level: "Meldingsniveau wijzigen"
-        choose_new_category: "Kies de nieuwe categorie voor de topics:"
         selected_count:
           one: "%{count} geselecteerd"
           other: "%{count} geselecteerd"
@@ -7024,22 +6991,17 @@ nl:
             title: "Meer opties"
         themes_and_components:
           breadcrumb_title: "Aanpassen"
-          install: "Installeren"
           theme_site_settings:
             title: "Site-instellingen thema"
             description: "Instellingen waarmee thema's meer controle krijgen over de volledige site-ervaring door een kleine subset van de kerninstellingen van de site te negeren."
           themes:
             title: "Thema's"
             description: "Sitebrede thema's die het algemene uiterlijk van je site wijzigen voor alle gebruikers."
-            themes_intro: "Installeer een nieuw thema om te beginnen of maak je eigen thema met behulp van deze bronnen."
-            new_theme: "Nieuw thema"
             back: "Terug naar thema's"
             install: "Installeren"
           components:
             title: "Onderdelen"
             description: "Aanpassingen die oppervlakte-elementen van je forumontwerp veranderen of extra front-endfuncties toevoegen"
-            components_intro: "Installeer een nieuw onderdeel om te beginnen of maak je eigen onderdeel met behulp van deze bronnen."
-            new_component: "Nieuw onderdeel"
             back: "Terug naar onderdelen"
             install: "Installeren"
             name: "Naam"
@@ -7231,9 +7193,6 @@ nl:
         install: "Installeren"
         delete: "Verwijderen"
         delete_confirm: 'Weet je zeker dat je ''%{theme_name}'' wilt verwijderen?'
-        bulk_delete: "Weet je het zeker?"
-        bulk_themes_delete_confirm: "Hierdoor worden de volgende thema's verwijderd en kunnen ze niet meer door gebruikers op je site worden gebruikt:"
-        bulk_components_delete_confirm: "Hierdoor worden de volgende onderdelen verwijderd en kunnen ze niet meer door gebruikers op je site worden gebruikt:"
         color: "Kleur"
         opacity: "Ondoorzichtigheid"
         copy: "Dupliceren"
@@ -7275,9 +7234,6 @@ nl:
           themes_intro_new: "Installeer een nieuw thema om te beginnen of maak je eigen thema met behulp van deze bronnen."
           components_intro_new: "Installeer een nieuw onderdeel om te beginnen of maak je eigen onderdeel met behulp van deze bronnen."
           themes_intro_img_alt: "Plaatsaanduiding voor nieuw thema"
-          beginners_guide_title: "Beginnersgids voor het gebruik van Discourse-thema's"
-          developers_guide_title: "Ontwikkelaarsgids voor Discourse-thema's"
-          browse_themes: "Communitythema's bekijken"
           customize_desc: "Aanpassen:"
           title: "Thema's"
           description: "Thema's zijn uitgebreide aanpassingen die meerdere elementen van de stijl van je forumontwerp wijzigen en vaak ook extra functies aan de voorkant bevatten."
@@ -7340,16 +7296,9 @@ nl:
             one: "%{count} geselecteerd"
             other: "%{count} geselecteerd"
           cancel: "Annuleren"
-          broken_theme_tooltip: "Dit thema bevat fouten in de CSS, HTML of YAML ervan"
           broken_theme: "Defect thema uitschakelen"
-          disabled_component_tooltip: "Dit onderdeel is uitgeschakeld"
-          default_theme_tooltip: "Dit thema is het standaardthema van de website"
           updates_available_tooltip: "Er zijn updates voor dit thema beschikbaar"
           update_available: "Moet worden bijgewerkt"
-          and_x_more:
-            one: "en nog %{count}."
-            other: "en nog %{count}."
-          collapse: Samenvouwen
           uploads: "Uploads"
           no_uploads: "Je kunt assets behorende bij je thema uploaden, zoals lettertypen en afbeeldingen"
           add_upload: "Upload toevoegen"
@@ -8531,6 +8480,36 @@ nl:
             label: "Emoji toevoegen"
         nav_title: "Instellingen"
         no_results: "Geen resultaten gevonden."
+        sections:
+          ungrouped: "Overig"
+        units:
+          days:
+            one: "dag"
+            other: "dagen"
+          hours:
+            one: "uur"
+            other: "uur"
+          minutes:
+            one: "minuut"
+            other: "minuten"
+          months:
+            one: "maand"
+            other: "maanden"
+          percent:
+            one: "percentage"
+            other: "percentage"
+          posts:
+            one: "bericht"
+            other: "berichten"
+          tags:
+            one: "taggen"
+            other: "tags"
+          topics:
+            one: "topic"
+            other: "topics"
+          users:
+            one: "gebruiker"
+            other: "gebruikers"
         more_site_setting_results:
           one: "Er is meer dan %{count} resultaat. Verfijn je zoekopdracht of selecteer een categorie."
           other: "Er zijn meer dan %{count} resultaten. Verfijn je zoekopdracht of selecteer een categorie."

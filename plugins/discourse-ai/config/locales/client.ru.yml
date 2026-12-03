@@ -829,6 +829,18 @@ ru:
         primary_badge: "Основная"
         promote_to_tag:
           tag_name: "Имя тега"
+        views:
+          list: "Список"
+        hierarchy:
+          topics_count:
+            one: "%{count} тема"
+            few: "%{count} тем"
+            many: "%{count} темы"
+            other: "%{count} темы"
+          columns:
+            level: "Уровень"
+          tree:
+            preset_label: "Показать"
       decision_models:
         no_preset: "Нет"
         display_name: "Название"

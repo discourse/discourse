@@ -1083,6 +1083,13 @@ zh_TW:
         primary_badge: "主要"
         promote_to_tag:
           tag_name: "標記名稱"
+        hierarchy:
+          topics_count:
+            other: "%{count} 個話題"
+          columns:
+            level: "級別"
+          tree:
+            preset_label: "顯示"
       decision_models:
         no_preset: "無"
         display_name: "名稱"

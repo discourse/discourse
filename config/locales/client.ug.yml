@@ -826,23 +826,6 @@ ug:
         reviewable_known_source: "%{reviewableType} («%{pluginName}» قىستۇرمىدىن)"
         ignore_all: "ھەممىگە پەرۋا قىلما"
         enable_plugins: "قىستۇرما قوزغات"
-      explain:
-        why: "بۇ تۈرنىڭ نېمە ئۈچۈن ئاخىرىدا ئۆچرەتكە كىرگەنلىكىنى چۈشەندۈرۈڭ"
-        formula: "فورمۇلا"
-        subtotal: "تارماق جەمئىي"
-        total: "جەمئىي"
-        min_score_visibility: "كۆرۈشنىڭ ئەڭ تۆۋەن نومۇرى"
-        score_to_hide: "يازمىنى يوشۇرۇش نومۇرى"
-        take_action_bonus:
-          name: "تەدبىر قوللان"
-          title: "باشقۇرغۇچى ئەزالار تەدبىر قوللانغاندا پاش قىلىش تارتۇقلىنىدۇ."
-        user_accuracy_bonus:
-          name: "ئىشلەتكۈچىنىڭ توغرىلىقى"
-          title: "پاش قىلىشى ئىلگىرى ماقۇللانغان ئىشلەتكۈچى تارتۇقلىنىدۇ."
-        trust_level_bonus:
-          name: "ئىشەنچ دەرىجىسى"
-        type_bonus:
-          name: "تۈر مۇكاپاتى"
       revise_and_reject_post:
         title: "تۈزىتىش"
         reason: "سەۋەبى"
@@ -908,19 +891,6 @@ ug:
           reason_placeholder: "سەۋەبى..."
           confirm_button: "چىقىرىۋېتىشنى جەزملە"
           cancel_button: "ۋاز كەچ"
-      user_percentage:
-        summary:
-          one: "%{agreed}، %{disagreed}، %{ignored} (پاش قىلىش)"
-          other: "%{agreed}، %{disagreed}، %{ignored} (%{count} پاش قىلىش)"
-        agreed:
-          one: "%{count} قوشۇلغان"
-          other: "%{count} قوشۇلغان"
-        disagreed:
-          one: "%{count} قوشۇلمىغان"
-          other: "%{count} قوشۇلمىغان"
-        ignored:
-          one: "%{count} پەرۋا قىلمىغان"
-          other: "%{count} پەرۋا قىلمىغان"
       topics:
         topic: "تېما"
         reviewable_count: "ساناق"
@@ -1159,6 +1129,8 @@ ug:
       this_weekend: "بۇ ھەپتە ئاخىرى"
       start_of_next_business_week: "دۈشەنبە"
       start_of_next_business_week_alt: "كېلەر دۈشەنبە"
+      start_of_next_business_week_saturday: "شەنبە"
+      start_of_next_business_week_sunday: "يەكشەنبە"
       next_week: "كېلەر ھەپتە"
       two_weeks: "ئىككى ھەپتە"
       next_month: "كېلەر ئاي"
@@ -3627,8 +3599,6 @@ ug:
         actions: "توپ مەشغۇلات"
         move_messages_to_inbox: "قوبۇللاش ساندۇقىغا يۆتكە"
         archive_messages: "ئارخىپقا يۆتكە"
-        change_notification_level: "ئۇقتۇرۇش دەرىجىسىنى ئۆزگەرت"
-        choose_new_category: "تېمىغا يېڭى سەھىپە تاللىنىدۇ:"
         selected_count:
           one: "%{count} تاللاندى"
           other: "%{count} تاللاندى"
@@ -6748,21 +6718,16 @@ ug:
             title: "تېخىمۇ كۆپ تاللانما"
         themes_and_components:
           breadcrumb_title: "ئىختىيارى"
-          install: "ئورنات"
           theme_site_settings:
             title: "ئۆرنەك بېكەت تەڭشىكى"
           themes:
             title: "ئۆرنەك"
             description: "بېكەت دائىرىسى ئۆرنەك تور بېكىتىڭىزدىكى بارلىق ئىشلەتكۈچىنىڭ ئومۇمىي كۆرۈنۈشى ۋە تەسىراتىنى ئۆزگەرتىدۇ."
-            themes_intro: "باشلاش ئۈچۈن يېڭى ئۆرنەك ئورنىتىڭ ياكى بۇ مەنبەلەرنى ئىشلىتىپ باشتىن باشلاپ ئۆزىڭىز قۇرۇڭ."
-            new_theme: "يېڭى ئۆرنەك"
             back: "ئۆرنەككە قايت"
             install: "ئورنات"
           components:
             title: "بۆلەك"
             description: "مۇنبەر لايىھەسىنىڭ كۆرۈنۈش ئېلېمېنتىنى ئۆزگەرتىش ياكى قوشۇمچە ئالدى ئۇچ ئىقتىدارى قوشۇشنى خاسلاشتۇرىدۇ"
-            components_intro: "باشلاش ئۈچۈن يېڭى بۆلەك ئورنىتىڭ ياكى بۇ مەنبەلەرنى ئىشلىتىپ باشتىن باشلاپ ئۆزىڭىز قۇرۇڭ."
-            new_component: "يېڭى بۆلەك"
             back: "بۆلەككە قايت"
             install: "ئورنات"
             name: "ئىسمى"
@@ -6950,7 +6915,6 @@ ug:
         install: "ئورنات"
         delete: "ئۆچۈر"
         delete_confirm: '«%{theme_name}» نى راستتىنلا ئۆچۈرەمسىز؟'
-        bulk_delete: "راستىنلا شۇنداق قىلامسىز؟"
         color: "رەڭ"
         opacity: "سۈزۈكلۈكى"
         copy: "كۆپەيت"
@@ -6992,9 +6956,6 @@ ug:
           themes_intro_new: "باشلاش ئۈچۈن يېڭى ئۆرنەك ئورنىتىڭ ياكى بۇ مەنبەلەرنى ئىشلىتىپ باشتىن باشلاپ ئۆزىڭىز قۇرۇڭ."
           components_intro_new: "باشلاش ئۈچۈن يېڭى بۆلەك ئورنىتىڭ ياكى بۇ مەنبەلەرنى ئىشلىتىپ باشتىن باشلاپ ئۆزىڭىز قۇرۇڭ."
           themes_intro_img_alt: "يېڭى ئۆرنەك ئورۇن بەلگىسى"
-          beginners_guide_title: "يېڭىياچىلارنىڭ Discourse ئۆرنەك ئىشلىتىش يېتەكچىسى"
-          developers_guide_title: "ئىجادكارلارنىڭ Discourse ئۆرنەك ئىشلىتىش يېتەكچىسى"
-          browse_themes: "جامائەت ئۆرنەككە كۆز يۈگۈرت"
           customize_desc: "ئىختىيارى:"
           title: "ئۆرنەك"
           description: "ئۆرنەك كېڭەيتىلگەن خاسلاشتۇرۇش بولۇپ، مۇنبەر لايىھەيىڭىزدىكى كۆپلىگەن ئېلېمېنتلارنى ئۆزگەرتەلەيسىز، ئادەتتە قوشۇمچە ئالدى ئۇچ ئىقتىدارلىرىنى ئۆز ئىچىگە ئالىدۇ."
@@ -7056,16 +7017,9 @@ ug:
             one: "%{count} تاللاندى"
             other: "%{count} تاللاندى"
           cancel: "ۋاز كەچ"
-          broken_theme_tooltip: "بۇ ئۆرنەكنىڭ CSS، HTML ياكى YAML دا خاتالىق بار"
           broken_theme: "بۇزۇلغان ئۆرنەكنى چەكلە"
-          disabled_component_tooltip: "بۇ بۆلەك چەكلەنگەن"
-          default_theme_tooltip: "بۇ ئۆرنەك تور بېكەتنىڭ كۆڭۈلدىكى ئۆرنىكى"
           updates_available_tooltip: "بۇ ئۆرنەكنىڭ يېڭىلانمىسى بار"
           update_available: "يېڭىلاشقا موھتاج"
-          and_x_more:
-            one: "ۋە باشقا %{count}."
-            other: "ۋە باشقا %{count}."
-          collapse: يىغ
           uploads: "يۈكلەنمە"
           no_uploads: "ئۆرنىكىڭىزگە مۇناسىۋەتلىك خەت نۇسخا ۋە سۈرەتكە ئوخشاش مەنبە ھۆججەتنى يۈكلىيەلەيسىز"
           add_upload: "يۈكلەش قوش"
@@ -8201,6 +8155,36 @@ ug:
             label: "چىراي ئىپادە قوش"
         nav_title: "تەڭشەكلەر"
         no_results: "ھېچقانداق نەتىجە تېپىلمىدى."
+        sections:
+          ungrouped: "باشقا"
+        units:
+          days:
+            one: "كۈن"
+            other: "كۈن"
+          hours:
+            one: "سائەت"
+            other: "سائەت"
+          minutes:
+            one: "مىنۇت"
+            other: "مىنۇت"
+          months:
+            one: "ئاي"
+            other: "ئاي"
+          percent:
+            one: "پىرسەنت"
+            other: "پىرسەنت"
+          posts:
+            one: "يازما"
+            other: "يازما"
+          tags:
+            one: "بەلگە"
+            other: "بەلگە"
+          topics:
+            one: "تېما"
+            other: "تېما"
+          users:
+            one: "ئىشلەتكۈچى"
+            other: "ئىشلەتكۈچى"
         more_site_setting_results:
           one: "%{count} دىن كۆپ نەتىجە بار. ئىزدەشنى ياخشىلاڭ ياكى بىر سەھىپە تاللاڭ."
           other: "%{count} دىن كۆپ نەتىجە بار. ئىزدەشنى ياخشىلاڭ ياكى بىر سەھىپە تاللاڭ."

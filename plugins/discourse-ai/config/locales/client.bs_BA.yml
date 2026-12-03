@@ -252,6 +252,13 @@ bs_BA:
         topic_columns:
           topic: "Topic"
           relevance: "Bitnost"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} teme"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Show"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime"

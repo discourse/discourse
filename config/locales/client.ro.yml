@@ -717,23 +717,6 @@ ro:
         reviewable_known_source: "%{reviewableType} (din modulul „%{pluginName}”)"
         ignore_all: "Ignoră tot"
         enable_plugins: "Activează module"
-      explain:
-        why: "explică de ce acest element a ajuns în coada de așteptare"
-        formula: "Formulă"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Scor minim pentru vizibilitate"
-        score_to_hide: "Scor pentru a ascunde postarea"
-        take_action_bonus:
-          name: "a luat măsuri"
-          title: "Când un membru al echipei alege să utilizeze semnalarea va primi un bonus."
-        user_accuracy_bonus:
-          name: "precizie utilizator"
-          title: "Utilizatorilor ale căror semnalări au fost agreate de-a lungul istoriei li se acordă un bonus."
-        trust_level_bonus:
-          name: "nivel de încredere"
-        type_bonus:
-          name: "introdu bonus"
       revise_and_reject_post:
         reason: "Motiv"
         optional: "opțional"
@@ -785,23 +768,6 @@ ro:
           reason_placeholder: "Motiv..."
           confirm_button: "Confirmă eliminarea"
           cancel_button: "Anulează"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (a ultimei semnalări)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (a ultimelor %{count} semnalări)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (a ultimelor %{count} de semnalări)"
-        agreed:
-          one: "%{count}% de acord"
-          few: "%{count}% de acord"
-          other: "%{count}% de acord"
-        disagreed:
-          one: "%{count}% nu sunt de acord"
-          few: "%{count}% nu sunt de acord"
-          other: "%{count}% nu sunt de acord"
-        ignored:
-          one: "%{count}% ignoră"
-          few: "%{count}% ignoră"
-          other: "%{count}% ignoră"
       topics:
         topic: "Subiect"
         reviewable_count: "Număr"
@@ -1021,6 +987,8 @@ ro:
       this_weekend: "Acest sfârșit de săptămână"
       start_of_next_business_week: "Luni"
       start_of_next_business_week_alt: "Lunea viitoare"
+      start_of_next_business_week_saturday: "Sâmbătă"
+      start_of_next_business_week_sunday: "Duminică"
       next_week: "Săptămâna viitoare"
       two_weeks: "Două săptămâni"
       next_month: "Luna viitoare"
@@ -2662,7 +2630,6 @@ ro:
         toggle: "activează selecția multiplă a subiectelor"
         actions: "Acțiuni multiple"
         move_messages_to_inbox: "Mută în „Primite”"
-        choose_new_category: "Alege o nouă categorie pentru acest subiect"
         notify: "Notifică utilizatorii despre această modificare"
         performing: "Se efectuează operațiuni în masă, te rugăm să aștepți…"
         completed: "Operațiunile în masă s-au finalizat cu succes!"
@@ -4747,8 +4714,6 @@ ro:
           breadcrumb_title: "Personalizare"
           themes:
             title: "Teme"
-            themes_intro: "Instalează o temă nouă pentru a începe sau creează una proprie de la zero folosind aceste resurse."
-            new_theme: "Temă nouă"
             install: "Instalează"
           components:
             title: "Componente"
@@ -4970,7 +4935,6 @@ ro:
           cancel: "Anulează"
           broken_theme: "Dezactivează temă stricată"
           update_available: "Necesită actualizare"
-          collapse: Colaps
           uploads: "Urcări"
           variable_name: "Numele variabilei SCSS:"
           upload: "Urcă"
@@ -5665,6 +5629,41 @@ ro:
           other: "Ai <b>%{count}</b> de modificări nesalvate"
         nav_title: "Setări"
         no_results: "Nu s-au găsit rezultate."
+        sections:
+          ungrouped: "Altele"
+        units:
+          days:
+            one: "zi"
+            few: "de zile"
+            other: "de zile"
+          hours:
+            one: "oră"
+            few: "de ore"
+            other: "de ore"
+          minutes:
+            one: "minut"
+            few: "de minute"
+            other: "de minute"
+          months:
+            one: "lună"
+            few: "de luni"
+            other: "de luni"
+          posts:
+            one: "articol"
+            few: "Postări"
+            other: "Postări"
+          tags:
+            one: "etichetă"
+            few: "etichete"
+            other: "etichete"
+          topics:
+            one: "subiect"
+            few: "discuții"
+            other: "discuții"
+          users:
+            one: "utilizator"
+            few: "de utilizatori"
+            other: "de utilizatori"
         clear_filter: "Șterge"
         add_url: "adaugă URL"
         add_host: "adaugă gazdă"

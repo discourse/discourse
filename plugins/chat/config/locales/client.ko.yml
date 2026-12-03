@@ -10,6 +10,17 @@ ko:
       site_settings:
         categories:
           chat: 채팅
+        sections:
+          chat_general: "일반"
+        units:
+          messages:
+            other: "메시지"
+        chat_preferred_index:
+          channels: "채널"
+        chat_archive_destination_topic_status:
+          archived: "저장됨"
+          open: "열기"
+          closed: "닫힘"
   js:
     admin:
       site_settings:

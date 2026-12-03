@@ -255,6 +255,13 @@ lv:
           primary: "Primārais"
           relevance: "Nozīmīgums"
         primary_badge: "Primārais"
+        hierarchy:
+          topics_count:
+            zero: "%{count} tēmas"
+            one: "%{count} tēma"
+            other: "%{count} tēmas"
+          tree:
+            preset_label: "Parādīt"
       decision_models:
         no_preset: "Nav"
         display_name: "Vārds"

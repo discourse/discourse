@@ -648,23 +648,6 @@ sr:
         instruction: "Ne mogu se pravilno prikazati dok se ne uključi relevantni dodatak. Molimo da uključite dodatak i osvežite stranu. Alternativno, možete ih ignorisati. <a href='%{url}' target='_blank'>Saznajte više...</a>"
         ignore_all: "Ignoriši sve"
         enable_plugins: "Uključi dodatke"
-      explain:
-        why: "objasnite žašto je ova stavka završila u redu čekanja"
-        formula: "Formula"
-        subtotal: "Međuzbir"
-        total: "Ukupno"
-        min_score_visibility: "Minimalna ocena za vidljivost"
-        score_to_hide: "Ocena za skrivanje poruke"
-        take_action_bonus:
-          name: "preuzeo/la akciju"
-          title: "Kada se član osoblja odluči da preduzme akciju, zastavi će biti dodeljen bonus."
-        user_accuracy_bonus:
-          name: "tačnost člana"
-          title: "Korisnici čiji markeri su bili prihvatani ranije dobijaju bonus."
-        trust_level_bonus:
-          name: "nivo poverenja"
-        type_bonus:
-          name: "Bonus za tip"
       revise_and_reject_post:
         title: "Promeniti"
         reason: "Razlog"
@@ -711,23 +694,6 @@ sr:
         scrubbed_reason: "Razlog"
         scrub_record:
           cancel_button: "Odustani"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (od zadnjeg markiranja)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (of zadnjih %{count} markiranja)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (of zadnjih %{count} markiranja)"
-        agreed:
-          one: "%{count}% prihvata"
-          few: "%{count}% prihvata"
-          other: "%{count}% prihvata"
-        disagreed:
-          one: "%{count}% ne prihvata"
-          few: "%{count}% ne prihvata"
-          other: "%{count}% ne prihvata"
-        ignored:
-          one: "%{count}% ignoriše"
-          few: "%{count}% ignorišu"
-          other: "%{count}% ignoriše"
       topics:
         topic: "Tema"
         reviewable_count: "Broj"
@@ -1243,7 +1209,6 @@ sr:
         perm_default: "Uključi obaveštenja"
         perm_denied_btn: "Dozvola odbijena"
         perm_denied_expl: "Niste dozvolili notifikacije. Dopustitke notifikacije preko podešavanja pregledača."
-        disable: "Isključi obaveštenja"
         enable: "Omogući obaveštenja"
         each_browser_note: "Napomena: Morate da promenite ovo podešavanje na svakom pregledaču koji koristite. Sve notifikacije će biti isključene ukoliko pauzirate notifikacije iz korsničkog menija, bez obzira na ovo podešavanje."
         consent_prompt: "Da li želite notifikacije uživo kada ljudi odgovore na vaše postove?"
@@ -2010,7 +1975,6 @@ sr:
         dismiss_new: "Odbaci Novo"
         toggle: "uključi/isključi grupni odabir tema"
         actions: "Grupne aktivnosti"
-        choose_new_category: "Izaberite novu kategoriju za vašu temu."
         manage_tags: "Upravljaj oznakama"
         confirm_enable_nested_replies:
           one: "Omogući ugnežđene odgovore na %{count} temi"
@@ -3445,7 +3409,6 @@ sr:
           save: "Sačuvaj"
           edit: "Izmeni"
           cancel: "Odustani"
-          collapse: Spusti
           upload: "Učitaj"
           discard: "Odbaci"
           remote_branch: "Naziv grane (opciono)"
@@ -3837,6 +3800,29 @@ sr:
       site_settings:
         nav_title: "Podešavanja"
         no_results: "Nema pronađenih rezultata."
+        sections:
+          ungrouped: "Ostalo"
+        units:
+          days:
+            one: "dan"
+            few: "dana"
+            other: "dana"
+          months:
+            one: "mesec"
+            few: "meseca"
+            other: "meseci"
+          posts:
+            one: "post"
+            few: "poruke"
+            other: "poruke"
+          topics:
+            one: "tema"
+            few: "teme"
+            other: "teme"
+          users:
+            one: "korisnik"
+            few: "korisnici"
+            other: "korisnici"
         clear_filter: "Čisto"
         uploaded_image_list:
           upload:

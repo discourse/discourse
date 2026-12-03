@@ -766,23 +766,6 @@ hr:
         ignore_all: "Zanemari sve"
         enable_plugins: "Omogući pluginove"
         ignore_success: "Svi sadržaji za moderaciju koje su stvorili onemogućeni plugini su obrisani."
-      explain:
-        why: "objasnite zašto je ta stavka završila u redu čekanja"
-        formula: "Formula"
-        subtotal: "Suma stavke"
-        total: "Ukupno"
-        min_score_visibility: "Minimalna ocjena za vidljivost"
-        score_to_hide: "Ocjena za skrivanje objave"
-        take_action_bonus:
-          name: "poduzeo akciju"
-          title: "Kada član osoblja odabere nešto, zastava mu se daje kao bonus."
-        user_accuracy_bonus:
-          name: "točnost korisnika"
-          title: "Korisnici s čijim se zastavama povijesno dogovara dobivaju bonus."
-        trust_level_bonus:
-          name: "razina povjerenja"
-        type_bonus:
-          name: "upišite bonus"
       revise_and_reject_post:
         title: "Revidiraj"
         reason: "Razlog"
@@ -839,23 +822,6 @@ hr:
           reason_placeholder: "Razlog..."
           confirm_button: "Potvrdi uklanjanje"
           cancel_button: "Odustani"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (zadnjih zastava-flagova)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (od zadnjih %{count} zastava)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (od zadnjih %{count} zastava)"
-        agreed:
-          one: "%{count}% se slaže"
-          few: "%{count}% se slaže"
-          other: "%{count}% se slaže"
-        disagreed:
-          one: "%{count}% se ne slaže"
-          few: "%{count}% se ne slaže"
-          other: "%{count}% se ne slaže"
-        ignored:
-          one: "%{count}% ignorira"
-          few: "%{count}% ignorira"
-          other: "%{count}% ignorira"
       topics:
         topic: "Teme"
         reviewable_count: "Količina"
@@ -1063,6 +1029,8 @@ hr:
       this_weekend: "Ovaj vikend"
       start_of_next_business_week: "Ponedjeljak"
       start_of_next_business_week_alt: "Sljedećeg ponedjeljka"
+      start_of_next_business_week_saturday: "subota"
+      start_of_next_business_week_sunday: "nedjelja"
       next_week: "Idući tjedan"
       two_weeks: "Dva tjedna"
       next_month: "Sljedeći mjesec"
@@ -3520,8 +3488,6 @@ hr:
         actions: "Grupne aktivnosti"
         move_messages_to_inbox: "Premjesti u Inbox"
         archive_messages: "Premjestiti u arhivu"
-        change_notification_level: "Promijenite razinu obavijesti"
-        choose_new_category: "Odaberite novu kategoriju za teme:"
         selected_count:
           one: "%{count} odabrano"
           few: "%{count} odabrano"
@@ -6357,10 +6323,8 @@ hr:
             title: "Više opcija"
         themes_and_components:
           breadcrumb_title: "Prilagodba"
-          install: "Instalirajte"
           themes:
             title: "Teme"
-            new_theme: "Nova tema"
             back: "Natrag na teme"
             install: "Instalirajte"
           components:
@@ -6550,9 +6514,6 @@ hr:
           theme_name: "Naziv teme"
           component_name: "Naziv komponente"
           themes_intro: "Odaberite postojeću temu ili instalirajte novu da biste započeli"
-          beginners_guide_title: "Vodič za početnike za korištenje tema diskursa"
-          developers_guide_title: "Vodič za programere za teme diskursa"
-          browse_themes: "Pregledaj teme zajednice"
           customize_desc: "Prilagodba:"
           title: "Teme"
           create: "Kreiraj"
@@ -6595,15 +6556,7 @@ hr:
             few: "%{count} odabrano"
             other: "%{count} odabrano"
           cancel: "Odustani"
-          broken_theme_tooltip: "Ova tema ima pogreške u svom CSS -u, HTML -u ili YAML -u"
-          disabled_component_tooltip: "Ova komponenta je onemogućena"
-          default_theme_tooltip: "Ova je tema zadana tema web stranice"
           updates_available_tooltip: "Dostupna su ažuriranja za ovu temu"
-          and_x_more:
-            one: "i %{count} više."
-            few: "i %{count} više."
-            other: "i %{count} više."
-          collapse: Sakrij
           uploads: "Prijenosi"
           no_uploads: "Možete prenijeti materijale povezane s vašom temom, poput fontova i slika"
           add_upload: "Dodaj prijenos"
@@ -7474,6 +7427,45 @@ hr:
             label: "Dodaj emotikone"
         nav_title: "Postavke"
         no_results: "Nema pronađenih rezultata"
+        sections:
+          ungrouped: "Ostalo"
+        units:
+          days:
+            one: "dan"
+            few: "dana"
+            other: "dana"
+          hours:
+            one: "sat"
+            few: "sata"
+            other: "sati"
+          minutes:
+            one: "minuta"
+            few: "minute"
+            other: "minute"
+          months:
+            one: "mjesec"
+            few: "mjeseca"
+            other: "mjeseci"
+          percent:
+            one: "postotak"
+            few: "postotak"
+            other: "postotak"
+          posts:
+            one: "Objava"
+            few: "objave"
+            other: "objave"
+          tags:
+            one: "označiti"
+            few: "oznake"
+            other: "oznake"
+          topics:
+            one: "Tema"
+            few: "tema"
+            other: "tema"
+          users:
+            one: "Korisnik"
+            few: "korisnika"
+            other: "korisnika"
         clear_filter: "Izbriši"
         add_url: "dodaj URL"
         add_host: "dodaj host"

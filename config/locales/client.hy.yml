@@ -558,23 +558,6 @@ hy:
       order_by: "Դասավորել ըստ"
       date_filter: "Տեղադրվել է միջև"
       in_reply_to: "ի պատասխան"
-      explain:
-        why: "Բացատրել, թե ինչու՞ է այդ էլեմենտը հայտնվել հերթի մեջ: "
-        formula: "Բանաձև"
-        subtotal: "Միջանկյալ հանրագումար "
-        total: "Ամբողջը"
-        min_score_visibility: "Տեսանելիության համար մինիմալ գնահատական "
-        score_to_hide: "Գնահատում, որպեսզի Թաքցնել Հաղորդագրությունը"
-        take_action_bonus:
-          name: "Գործողություն է ձեռնարկվել"
-          title: "Երբ աշխատակիցը գործողություն է ձեռնարկում, գրավոր բողոքին բոնուս է տրվում:"
-        user_accuracy_bonus:
-          name: "օգտատիրոջ ճշգրտությունը"
-          title: "Օգտատերերը, ում գրավոր բողոքները համաձայնեցված են՝ կստանան բոնուս: "
-        trust_level_bonus:
-          name: "վստահության մակարդակ"
-        type_bonus:
-          name: "բոնուսի տեսակը"
       revise_and_reject_post:
         title: "Վերանայել"
         reason: "Պատճառ"
@@ -620,19 +603,6 @@ hy:
         scrubbed_reason: "Պատճառ"
         scrub_record:
           cancel_button: "Չեղարկել"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (վերջին բողոքի)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (վերջին %{count} բողոքի)"
-        agreed:
-          one: "%{count}% հոգի համաձայն է"
-          other: "%{count}% հոգի համաձայն են"
-        disagreed:
-          one: "%{count}% հոգի համաձայն չէ"
-          other: "%{count}% հոգի համաձայն չեն"
-        ignored:
-          one: "%{count}% հոգի անտեսել է"
-          other: "%{count}% հոգի անտեսել են"
       topics:
         topic: "Թեմա"
         reviewable_count: "Քանակ"
@@ -793,6 +763,8 @@ hy:
       this_weekend: "Այս շաբաթ-կիրակի"
       start_of_next_business_week: "Երկուշաբթի"
       start_of_next_business_week_alt: "Հաջորդ Երկուշաբթի: "
+      start_of_next_business_week_saturday: "Շաբաթ"
+      start_of_next_business_week_sunday: "Կիրակի"
       next_week: "Հաջորդ շաբաթ"
       two_weeks: "Երկու շաբաթից"
       next_month: "Հաջորդ ամիս"
@@ -2636,7 +2608,6 @@ hy:
         toggle: "փոխանջատել թեմաների զանգվածային ընտրությունը"
         actions: "Զանգվածային Գործողությունները"
         move_messages_to_inbox: "Տեղափոխել Մուտքային"
-        choose_new_category: "Ընտրել նոր կատեգորիա թեմաների համար՝"
         selected_count:
           one: "%{count} ընտրված"
           other: "%{count} ընտրված"
@@ -4429,7 +4400,6 @@ hy:
             title: "Ավելի շատ տարբերակներ"
         themes_and_components:
           breadcrumb_title: "Անհատականացնել"
-          install: "Տեղադրել"
           themes:
             title: "Թեմաներ"
             install: "Տեղադրել"
@@ -4573,9 +4543,6 @@ hy:
           theme_name: "Թեմայի անվանում"
           component_name: "Բաղադրիչի անուն"
           themes_intro: "Ընտրել գոյություն ունեցող թեմա կամ տեղադրել նորը՝ մեկնարկի համար"
-          beginners_guide_title: "Discourse Թեմաների օգտագործման Սկսնակի ուղեցույց"
-          developers_guide_title: " Discourse Թեմաների՝ Ծրագրավորողի ուղեցույց"
-          browse_themes: "Դիտել համայնքի թեմաները"
           customize_desc: "Անհատականացնել՝ "
           title: "Թեմաներ"
           create: "Ստեղծել"
@@ -4612,14 +4579,7 @@ hy:
             one: "%{count} ընտրված"
             other: "%{count} ընտրված"
           cancel: "Չեղարկել"
-          broken_theme_tooltip: "Այս թեման սխալներ ունի իր CSS-ում, HTML-ում կամ YAML-ում:"
-          disabled_component_tooltip: "Այս բաղադրիչը անջատված է"
-          default_theme_tooltip: "Այս թեման կայքի լռելյայն թեման է"
           updates_available_tooltip: "Այս թեմայի համար հասանելի են թարմացումներ"
-          and_x_more:
-            one: "և ևս %{count} հատ:"
-            other: "և ևս %{count} հատ:"
-          collapse: Կրճատել
           uploads: "Վերբեռնումներ"
           no_uploads: "Դուք կարող եք վերբեռնել Ձեր թեմայի հետ կապված ակտիվներ, օրինակ՝ տառատեսակներ կամ նկարներ:"
           add_upload: "Ավելացնել Վերբեռնում"
@@ -5287,6 +5247,33 @@ hy:
       site_settings:
         nav_title: "Կարգավորումներ"
         no_results: "Արդյունքներ չեն գտնվել:"
+        sections:
+          ungrouped: "Այլ"
+        units:
+          days:
+            one: "օր"
+            other: "օր"
+          hours:
+            one: "ժամ"
+            other: "ժամ"
+          minutes:
+            one: "րոպե"
+            other: "րոպե"
+          months:
+            one: "ամիս"
+            other: "ամիս"
+          percent:
+            one: "տոկոս"
+            other: "տոկոս"
+          posts:
+            one: "գրառում"
+            other: "գրառումներ"
+          topics:
+            one: "թեմա"
+            other: "թեմաներ"
+          users:
+            one: "օգտատեր"
+            other: "օգտատերեր"
         clear_filter: "Ջնջել"
         add_url: "ավելացնել URL"
         add_host: "ավելացնել հոսթ"

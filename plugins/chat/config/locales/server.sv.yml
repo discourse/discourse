@@ -7,9 +7,10 @@
 sv:
   site_settings:
     chat_separate_sidebar_mode: "Visa separata sidofältslägen för forum och chatt."
-    chat_enabled: "Aktivera chatt."
+    chat_thread_improvements: "Aktivera direkta svar på enskilda meddelanden i trådar i chatten och tillåt att trådsvar även visas i kanalen."
     chat_pinned_messages: "Aktivera möjligheten att fästa meddelanden i chattkanaler."
-    enable_public_channels: "Aktivera offentliga kanaler baserat på kategorier."
+    chat_allowed_groups: "Användare i de här grupperna kan chatta. Anonyma besökare kan bara visa chatten om de läggs till i den här inställningen. Om anonyma besökare läggs till kan sökmotorer även indexera offentliga kanaler. Administratörer och moderatorer har alltid åtkomst till chatten."
+    chat_channel_retention_days: "Meddelanden i vanliga kanaler behålls så här många dagar. Ange 0 om meddelandena ska behållas för alltid. När anonyma besökare kan visa chatten försvinner borttagna meddelanden även efter hand ur sökresultaten, så en kort lagringstid begränsar hur mycket chatthistorik som går att hitta via sökning."
     chat_dm_retention_days: "Chattmeddelanden i personliga chattkanaler kommer att behållas i så här många dagar. Sätt till '0' för att behålla meddelanden för alltid."
     chat_auto_silence_duration: "Antal minuter som användare kommer att tystas när de överskrider antalsgränsen för skapande av chattmeddelanden. Ställ in på '0' för att inaktivera automatisk tystning."
     chat_allowed_messages_for_trust_level_0: "Antal meddelanden som användare på förtroendenivå 0 får skicka inom 30 sekunder. Ange '0' för att inaktivera gränsen."
@@ -17,14 +18,14 @@ sv:
     chat_silence_user_sensitivity: "Sannolikheten för att en användare som flaggas i chatten automatiskt tystas."
     chat_auto_silence_from_flags_duration: "Antal minuter som användarna tystas i när de automatiskt tystas på grund av markerade chattmeddelanden."
     chat_duplicate_message_sensitivity: "Sannolikheten att ett duplicerat meddelande från samma avsändare blockeras inom en kort tidsperiod. Decimaltal mellan 0 och 1,0, där 1,0 är den högsta inställningen (blockerar meddelanden oftare på kortare tid). Ställ in `0` för att tillåta dubbletter av meddelanden."
-    chat_minimum_message_length: "Minsta antal tecken för ett chattmeddelande."
-    chat_allow_uploads: "Tillåt uppladdningar i offentliga chattkanaler och direktmeddelandekanaler."
+    chat_show_copy_button_on_codeblocks: "Visa en kopieringsknapp för kodblock i chattmeddelanden."
     chat_archive_destination_topic_status: "Den status som målämnet ska ha när ett kanalarkiv är slutfört. Detta gäller endast när målämnet är ett nytt ämne, inte ett befintligt."
     direct_message_enabled_groups: "Tillåt användare inom dessa grupper att skapa personliga chattar från användare till användare. Obs: personal kan alltid skapa personliga chattar och användare kommer att kunna svara på personliga chattar som initieras av användare som har tillstånd att skapa dem."
     chat_message_flag_allowed_groups: "Användare i de här grupperna får flagga chattmeddelanden. Administratörer och moderatorer kan alltid flagga chattmeddelanden."
     chat_pinning_messages_allowed_groups: "Användare i de här grupperna får fästa meddelanden i kanaler som de har tillgång till. Administratörer och moderatorer kan alltid fästa chattmeddelanden. Alla medlemmar i en gruppchatt eller ett direktmeddelande kan fästa meddelanden där."
     max_mentions_per_chat_message: "Maximalt antal @namnomnämnanden en användare kan göra i ett chattmeddelande."
     chat_max_direct_message_users: "Användare kan inte lägga till fler än detta antal andra användare när de skapar ett nytt direktmeddelande. Ställ in till 0 för att endast tillåta meddelanden till sig själv. Personalen är undantagen från denna inställning."
+    chat_homepage_channel: "Kanalen som visas när {{setting:default_homepage}} är inställd på en chattkanal. Den som inte har åtkomst till kanalen ser i stället det första alternativet i {{setting:top_menu}}. Det gäller även anonyma besökare, om inte {{setting:chat_allowed_groups}} innehåller gruppen för anonyma besökare."
     chat_allow_archiving_channels: "Tillåt att personalen arkiverar meddelanden till ett ämne när en kanal stängs."
     chat_editing_grace_period: "Under (n) sekunder efter att ha skickat en chatt kommer redigering inte att visa den (redigerade) taggen vid chattmeddelandet."
     chat_editing_grace_period_max_diff_low_trust: "Maximalt antal teckenändringar som tillåts i nådefristen för chattredigering. Om fler ändras visas den (redigerade) taggen vid chattmeddelandet (förtroendenivå 0 och 1)."
@@ -34,6 +35,7 @@ sv:
       chat_default_channel: "Standardchattkanalen måste vara en offentlig kanal."
       direct_message_enabled_groups_invalid: "Du måste ange minst en grupp för den här inställningen. Om du inte vill att någon förutom personal ska skicka direktmeddelanden, välj personalgrupp."
       chat_upload_not_allowed_secure_uploads: "Uppladdningar via chatt tillåts inte när inställningen för säkra uppladdningar är aktiverad."
+      allow_chat_in_anonymous_mode_invalid: "Inställningen \"anonymt läge\" måste vara aktiverad först."
   system_messages:
     private_channel_title: "Kanal %{id}"
     chat_channel_archive_complete:
@@ -57,16 +59,31 @@ sv:
         Besök kanalen på %{channel_url} för att försöka igen.
   chat:
     design_wizard_homepage_name: "Chatt"
+    design_wizard_homepage_description: "Öppna kanalen %{channel} när medlemmar besöker startsidan."
     deleted_chat_username: raderat
     crawler:
       directory_title: "Chattkanaler"
       nav_title: "Chatt"
+      last_activity: "Senaste aktiviteten"
+      retention_notice:
+        one: "Meddelanden som är äldre än %{count} dag tas bort, utom fästa meddelanden."
+        other: "Meddelanden som är äldre än %{count} dagar tas bort, utom fästa meddelanden."
+      messages_count:
+        one: "%{count} meddelande"
+        other: "%{count} meddelanden"
+      members_count:
+        one: "%{count} medlem"
+        other: "%{count} medlemmar"
+      thread_title: "Tråd i %{channel}"
+      channel_day_title: "%{channel} – %{date}"
       thread_replies:
         one: "%{count} svar"
         other: "%{count} svar"
     errors:
       users_cant_be_added_to_channel: "Användare kan inte läggas till i den här kanalen."
+      user_cant_be_removed_from_channel: "Du kan inte ta bort användaren från den här kanalen"
       channel_exists_for_category: "En kanal finns redan för denna kategori och namn"
+      public_channels_disabled: "Kanalen kan inte skapas eftersom offentliga kanaler är inaktiverade. En administratör kan aktivera webbplatsinställningen \"aktivera offentliga kanaler\"."
       channel_new_message_disallowed:
         archived: "Kanalen är arkiverad, inga nya meddelanden kan skickas"
         closed: "Kanalen är stängd, inga nya meddelanden kan skickas"
@@ -96,6 +113,9 @@ sv:
       not_accepting_dms: "Tyvärr tar %{username} inte emot meddelanden för tillfället."
       actor_ignoring_target_user: "Du ignorerar %{username}, så du kan inte skicka meddelanden till dem."
       actor_muting_target_user: "Du har tystat %{username}, så du kan inte skicka meddelanden till dem."
+      actor_disallowed_dms: "Du har valt att hindra användare från att skicka personliga meddelanden och direktmeddelanden till dig. Därför kan du inte skapa nya direktmeddelanden."
+      actor_preventing_target_user_from_dm: "Du har valt att hindra %{username} från att skicka personliga meddelanden och direktmeddelanden till dig. Därför kan du inte skapa nya direktmeddelanden till personen."
+      not_reachable: "Tyvärr, %{username} använder inte chatten."
       user_cannot_send_direct_messages: "Tyvärr kan du inte skicka direktmeddelanden."
       over_chat_max_direct_message_users_allow_self: "Du kan bara skapa ett direktmeddelande med dig själv."
       over_chat_max_direct_message_users:
@@ -104,6 +124,7 @@ sv:
       original_message_not_found: "Det första meddelandet i meddelandekedjan som du svarar på kan inte hittas eller har raderats."
       thread_invalid_for_channel: "Tråden är inte en del av angiven kanal."
       thread_does_not_match_parent: "Tråden matchar inte överordnat meddelande."
+      broadcast_not_allowed: "Det går inte att visa det här meddelandet i kanalen."
       invalid_direct_message: "Du har inte behörighet att skapa det här direktmeddelandet."
       pin_limit_reached: "Kanalen har nått gränsen för hur många meddelanden som får fästas (%{limit})."
       message_already_pinned: "Meddelandet är redan fäst."
@@ -154,6 +175,10 @@ sv:
         ignore:
           title: "Ignorera flagga"
           description: "Ta bort flaggan från kön utan att vidta någon åtgärd."
+        unsilence_user:
+          title: "Ta bort tystningen av författaren"
+          description: "Ta bort tystningen av författaren. Flaggan ligger kvar i kön."
+          complete: "Författaren är inte längre tystad."
       direct_messages:
         transcript_title: "Avskrift av tidigare meddelanden i %{channel_name}"
         transcript_body: "För att ge dig mer sammanhang inkluderade vi en avskrift av de tidigare meddelandena i det här samtalet (upp till tio):\n\n%{transcript}"
@@ -175,6 +200,7 @@ sv:
     mention_warning:
       dismiss: "avfärda"
       cannot_see: "%{first_identifier} kan inte komma åt den här kanalen och har inte aviserats."
+      cannot_see_group: "Vissa medlemmar i %{group_name} kan inte komma åt den här kanalen och har inte meddelats."
       cannot_see_multiple:
         one: "%{first_identifier} och %{count} annan användare kan inte komma åt den här kanalen och har inte aviserats."
         other: "%{first_identifier} och %{count} andra användare kan inte komma åt den här kanalen och har inte aviserats."
@@ -207,6 +233,8 @@ sv:
       inline_to_message: "Meddelande #%{message_id} av %{username} – #%{chat_channel}"
       inline_to_channel: "Chatt #%{chat_channel}"
       inline_to_topic_channel: "Chatt för ämne %{topic_title}"
+      inline_to_thread: "%{thread_title} - #%{chat_channel}"
+      inline_to_thread_no_title: "Tråd i #%{chat_channel}"
       thread_title_connector: "i"
       x_members:
         one: "%{count} medlem"
@@ -230,6 +258,7 @@ sv:
     actions:
       chat_reply:
         title: Svara
+        placeholder: Svara…
   discourse_automation:
     scriptables:
       send_chat_message:
@@ -238,6 +267,51 @@ sv:
     chat_approval:
       default_approve_label: "Godkänn"
       default_deny_label: "Neka"
+    errors:
+      send_chat_message:
+        invalid_params: "Meddelandet är ogiltigt: %{errors}"
+        channel_not_found: "Kanalen hittades inte: %{channel_id}"
+        channel_blocked: "Det går inte att skriva i kanal %{channel_id}: %{reason}"
+        failed: "Chattmeddelandet kunde inte skickas (misslyckat steg: %{step})."
+        recipient_blank: "Inga mottagaranvändarnamn angavs."
+        recipient_staged: "'%{username}' är en provisorisk användare och kan inte använda chatten."
+        recipient_suspended: "'%{username}' är avstängd och kan inte ta emot direktmeddelanden."
+        recipient_inactive: "'%{username}' har inte aktiverat sitt konto än."
+        recipient_chat_disabled: "'%{username}' har inaktiverat chatten i sina inställningar."
+        recipient_cannot_chat: "'%{username}' kan inte använda chatten eftersom personen inte tillhör någon grupp som tillåts enligt inställningen 'chat allowed groups'."
+        sender_anonymous: "Chattmeddelanden kan inte skickas anonymt. Välj en användare som avsändare."
+        sender_chat_disabled: "Avsändaren '%{sender}' har inaktiverat chatten i sina inställningar."
+        sender_cannot_chat: "Avsändaren '%{sender}' kan inte använda chatten eftersom personen inte tillhör någon grupp som tillåts enligt inställningen 'chat allowed groups'."
+        sender_cannot_create_dm: "Avsändaren '%{sender}' får inte skicka direktmeddelanden (se inställningen 'direct message enabled groups')."
+        sender_dms_disabled: "Avsändaren '%{sender}' har inaktiverat personliga meddelanden i sina inställningar."
+        sender_cannot_post: "Avsändaren '%{sender}' får inte skriva i kanal %{channel_id}."
+        sender_not_member: "Avsändaren '%{sender}' är inte medlem i kanal %{channel_id}. Låt den användaren gå med i kanalen först."
+        user_blocked: "'%{sender}' kan inte skicka ett direktmeddelande till '%{username}': %{reason}"
+        group_blocked: "'%{sender}' kan inte skicka ett gruppmeddelande till %{usernames}: %{reason}"
+      chat_approval:
+        channel_not_found: "Chattmeddelandet misslyckades: kanalen %{channel_id} hittades inte."
+        invalid_params: "Chattmeddelandet misslyckades: %{errors}"
+        channel_blocked: "Chattmeddelandet misslyckades: det går inte att skriva i kanal %{channel_id}: %{reason}"
+        failed_step: "Chattmeddelandet misslyckades (misslyckat steg: %{step})."
+        timeout_must_be_positive: "Tidsgränsen måste vara större än 0 minuter."
+        invalid_timeout_action: "Ogiltig åtgärd vid tidsgräns: %{action}."
+        buttons_required: "Det krävs minst en knapp för chattgodkännande."
+        too_many_buttons: "Chattgodkännande har stöd för högst %{max} knappar."
+        button_label_required: "Knapp %{position} för chattgodkännande måste ha en etikett."
+        button_label_too_long: "Etiketten för knapp %{position} måste vara högst %{max} tecken."
+        button_value_required: "Knapp %{position} för chattgodkännande måste ha ett värde."
+        button_value_too_long: "Värdet för knapp %{position} måste vara högst %{max} tecken."
+        button_style_invalid: "Stilen för knapp %{position} för chattgodkännande måste vara ett av följande värden: %{styles}."
+        button_icon_too_long: "Ikonen för knapp %{position} måste vara högst %{max} tecken."
+    hints:
+      send_chat_message:
+        self_message: "Avsändaren och mottagaren är båda '%{username}', så meddelandet skickades till personens personliga chatt."
+        preferences_bypassed: "'%{username}' tar inte emot direktmeddelanden från '%{sender}', men meddelandet levererades eftersom avsändaren är personal."
+    logs:
+      send_chat_message:
+        sent_to_channel: "Objekt %{item_index}: '%{sender}' skickade meddelande %{message_id} till kanal %{channel_id}."
+        sent_to_user: "Objekt %{item_index}: '%{sender}' skickade meddelande %{message_id} till '%{username}'."
+        sent_to_group: "Objekt %{item_index}: '%{sender}' skickade meddelande %{message_id} till gruppens direktchatt med %{usernames}."
   reviewable_score_types:
     needs_review:
       title: "Behöver granskning"

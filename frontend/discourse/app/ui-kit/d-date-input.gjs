@@ -210,6 +210,7 @@ export default class DDateInput extends Component {
     <Input
       class="date-picker"
       id={{this.inputId}}
+      max="9999-12-31"
       placeholder={{this.placeholder}}
       ...attributes
       @type={{this.inputType}}

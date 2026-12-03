@@ -152,6 +152,7 @@ sv:
         confirm_delete: "Vill du ta bort den här tavlan? Det går inte att ångra."
         name: "Namn"
         name_placeholder: "Ange tavlans titel"
+        board_description: "Beskrivning"
         slug: "Slug"
         constrain_board_by: "Begränsa tavlan med"
         constraint_categories: "Kategorier"
