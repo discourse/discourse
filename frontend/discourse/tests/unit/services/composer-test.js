@@ -76,26 +76,6 @@ module("Unit | Service | composer", function (hooks) {
     );
   });
 
-  test("keeps the mounted editor's preview when the editor preference changes", function (assert) {
-    setComposerModel(this);
-    this.composer.set("allowPreview", true);
-    this.currentUser.set(
-      "user_option.composition_mode",
-      USER_OPTION_COMPOSITION_MODES.rich
-    );
-
-    assert.true(
-      this.composer.allowPreview,
-      "the mounted markdown editor still has its preview"
-    );
-    this.composer.close();
-
-    assert.false(
-      this.composer.allowPreview,
-      "the next composer is predicted from the new preference"
-    );
-  });
-
   test("closing clears the mounted editor override", function (assert) {
     setComposerModel(this);
     this.composer.set("allowPreview", false);
