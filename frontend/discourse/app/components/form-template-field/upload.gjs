@@ -9,13 +9,24 @@ import {
   autoTrackedArray,
   resettableTracked,
 } from "discourse/lib/tracked-tools";
-import { isAudio, isImage, isVideo } from "discourse/lib/uploads";
+import {
+  authorizedExtensions,
+  authorizesAllExtensions,
+  isAudio,
+  isAuthorizedFile,
+  isImage,
+  isVideo,
+} from "discourse/lib/uploads";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
 
 export default class FormTemplateFieldUpload extends Component {
   @service appEvents;
+  @service currentUser;
+  @service dialog;
+  @service siteSettings;
 
   @resettableTracked uploadValue = this.args.value || "";
   @autoTrackedArray uploadedFiles = [];
@@ -25,6 +36,7 @@ export default class FormTemplateFieldUpload extends Component {
     id: this.args.id,
     type: "composer",
     uploadDone: this.uploadDone,
+    isUploadedFileAllowed: this.isUploadedFileAllowed,
   });
 
   constructor() {
@@ -47,6 +59,36 @@ export default class FormTemplateFieldUpload extends Component {
     return this.uppyUpload.uploading || this.uppyUpload.processing;
   }
 
+  get fieldTypes() {
+    const configured = this.args.attributes.file_types;
+    if (!configured) {
+      return null;
+    }
+
+    const types = String(configured)
+      .toLowerCase()
+      .split(",")
+      .map((type) => type.trim())
+      .filter(Boolean);
+    if (!types.length) {
+      return null;
+    }
+
+    if (
+      !authorizesAllExtensions(this.currentUser.staff, this.siteSettings) &&
+      !authorizedExtensions(this.currentUser.staff, this.siteSettings).length
+    ) {
+      return [];
+    }
+    return types.filter(
+      (type) => !type.startsWith(".") || this.siteAllowsFile(type)
+    );
+  }
+
+  get hasNoFieldTypes() {
+    return this.fieldTypes?.length === 0;
+  }
+
   @action
   handleReplaceText(oldVal, newVal) {
     if (!this.uploadValue?.includes(oldVal)) {
@@ -66,25 +108,55 @@ export default class FormTemplateFieldUpload extends Component {
     });
   }
 
-  /**
-   * The validation from PickFilesButton._filesPicked, where acceptedFormatsOverride
-   * is validated and displays a message, happens after the upload is complete.
-   *
-   * Overriding this method allows us to validate the file before the upload
-   *
-   * @param file
-   * @returns {boolean}
-   */
-  isUploadedFileAllowed(file) {
-    // same logic from PickFilesButton._hasAcceptedExtensionOrType
-    const fileTypes = this.args.attributes.file_types;
-    const extension = file.name.split(".").pop();
-
+  siteAllowsFile(name) {
+    const staff = this.currentUser.staff;
     return (
-      !fileTypes ||
-      fileTypes.includes(`.${extension}`) ||
-      fileTypes.includes(file.type)
+      authorizesAllExtensions(staff, this.siteSettings) ||
+      isAuthorizedFile(name, staff, this.siteSettings)
     );
+  }
+
+  @bind
+  isUploadedFileAllowed(file) {
+    const types = this.fieldTypes;
+    if (!types) {
+      return true;
+    }
+
+    const name = file.name.toLowerCase();
+    const mime = file.type.toLowerCase();
+    if (
+      this.siteAllowsFile(name) &&
+      types.some((type) =>
+        type.startsWith(".")
+          ? name.endsWith(type)
+          : type === mime ||
+            (type.endsWith("/*") && mime.startsWith(type.slice(0, -1)))
+      )
+    ) {
+      return true;
+    }
+
+    const fieldTypes = types.join(", ");
+    const restrictedMimeTypes =
+      types.some((type) => type.includes("/")) &&
+      !authorizesAllExtensions(this.currentUser.staff, this.siteSettings);
+    this.dialog.alert(
+      restrictedMimeTypes
+        ? i18n("form_templates.upload_field.type_and_extension_required", {
+            types: fieldTypes,
+            extensions: authorizedExtensions(
+              this.currentUser.staff,
+              this.siteSettings
+            )
+              .map((ext) => `.${ext}`)
+              .join(", "),
+          })
+        : i18n("pick_files_button.unsupported_file_picked", {
+            types: fieldTypes,
+          })
+    );
+    return false;
   }
 
   @bind
@@ -147,19 +219,21 @@ export default class FormTemplateFieldUpload extends Component {
         </span>
       {{/if}}
 
-      <DPickFilesButton
-        @acceptedFileTypesString={{@attributes.file_types}}
-        @acceptedFormatsOverride={{@attributes.file_types}}
-        @allowMultiple={{@attributes.allow_multiple}}
-        @fileInputClass="form-template-field__upload"
-        @fileInputDisabled={{this.disabled}}
-        @fileInputId={{this.fileUploadElementId}}
-        @icon="upload"
-        @label={{this.uploadStatusLabel}}
-        @onFilesPicked={{true}}
-        @registerFileInput={{this.uppyUpload.setup}}
-        @showButton={{true}}
-      />
+      {{#if this.hasNoFieldTypes}}
+        <p>{{i18n "post.errors.no_uploads_authorized"}}</p>
+      {{else}}
+        <DPickFilesButton
+          @acceptedFormatsOverride={{this.fieldTypes}}
+          @allowMultiple={{@attributes.allow_multiple}}
+          @fileInputClass="form-template-field__upload"
+          @fileInputDisabled={{this.disabled}}
+          @fileInputId={{this.fileUploadElementId}}
+          @icon="upload"
+          @label={{this.uploadStatusLabel}}
+          @registerFileInput={{this.uppyUpload.setup}}
+          @showButton={{true}}
+        />
+      {{/if}}
 
       {{#if this.uploadedFiles}}
         <ul class="form-template-field__uploaded-files">
