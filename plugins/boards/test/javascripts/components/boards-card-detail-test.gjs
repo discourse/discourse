@@ -53,6 +53,45 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
     assert.dom(".form-kit").doesNotExist("does not render the form");
   });
 
+  test("the read-only header shows the onebox title as text", async function (assert) {
+    const url = "https://example.com/article";
+    const oneboxTitle = "Article about <code>";
+    this.model = {
+      board: Board.create({ can_write: false }),
+      card: {
+        ...this.card,
+        title: url,
+        notes: "",
+        inline_onebox_data: { url, title: oneboxTitle },
+      },
+    };
+
+    await render(
+      <template>
+        <BoardsCardDetail @inline={{true}} @model={{this.model}} />
+      </template>
+    );
+
+    assert.dom(".d-modal__title-text").hasText(oneboxTitle);
+    assert.dom(".d-modal__title-text code").doesNotExist();
+  });
+
+  test("read-only cards with blank notes show only the header", async function (assert) {
+    this.model = {
+      board: Board.create({ can_write: false }),
+      card: { ...this.card, notes: "  " },
+    };
+
+    await render(
+      <template>
+        <BoardsCardDetail @inline={{true}} @model={{this.model}} />
+      </template>
+    );
+
+    assert.dom(".d-modal__header").hasStyle({ borderBottomWidth: "0px" });
+    assert.dom(".d-modal__body").isNotVisible();
+  });
+
   test("archived boards show the rendered card", async function (assert) {
     pretender.get("/boards/api/boards/1/cards/2", () =>
       response({
@@ -105,6 +144,7 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
   });
 
   test("writers get the form", async function (assert) {
+    const url = "https://example.com/article";
     let cookedNotesRequested = false;
     pretender.get("/boards/api/boards/1/cards/2", () => {
       cookedNotesRequested = true;
@@ -112,7 +152,11 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
     });
     this.model = {
       board: Board.create({ can_write: true }),
-      card: this.card,
+      card: {
+        ...this.card,
+        title: url,
+        inline_onebox_data: { url, title: "Article title" },
+      },
     };
 
     await render(
@@ -122,6 +166,7 @@ module("Integration | Component | BoardsCardDetail", function (hooks) {
     );
 
     assert.dom(".form-kit").exists();
+    assert.dom(".discourse-boards-editable-title__text").hasText(url);
     assert
       .dom(".email-group-user-chooser")
       .doesNotHaveClass("is-disabled", "the form is editable");

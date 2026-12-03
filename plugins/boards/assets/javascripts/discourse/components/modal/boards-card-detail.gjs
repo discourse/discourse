@@ -33,8 +33,20 @@ export default class BoardsCardDetail extends Component {
     return this.args.model.card;
   }
 
+  get hasNotes() {
+    return Boolean(this.card.notes?.trim());
+  }
+
+  get isHeaderOnly() {
+    return this.isReadOnly && !this.hasNotes;
+  }
+
   get titleHtml() {
-    return trustHTML(emojiUnescape(escapeExpression(this.card.title || "")));
+    const oneboxTitle = this.isReadOnly
+      ? this.card.inline_onebox_data?.title
+      : null;
+    const title = oneboxTitle || this.card.title || "";
+    return trustHTML(emojiUnescape(escapeExpression(title)));
   }
 
   get tagsHtml() {
@@ -149,7 +161,9 @@ export default class BoardsCardDetail extends Component {
       class={{dConcatClass
         "discourse-boards-card-detail-modal"
         (if this.isReadOnly "--read-only")
+        (if this.isHeaderOnly "--header-only")
       }}
+      @bodyClass={{if this.isHeaderOnly "empty"}}
       @closeModal={{@closeModal}}
       @hidden={{@hidden}}
       @hideHeader={{not this.isReadOnly}}
@@ -167,7 +181,7 @@ export default class BoardsCardDetail extends Component {
       </:belowModalTitle>
       <:body>
         {{#if this.isReadOnly}}
-          {{#if this.card.notes}}
+          {{#if this.hasNotes}}
             <DAsyncContent @asyncData={{this.loadNotes}}>
               <:content as |card|>
                 {{#if card.cooked_notes}}
