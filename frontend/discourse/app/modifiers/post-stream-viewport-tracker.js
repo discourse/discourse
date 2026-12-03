@@ -618,6 +618,11 @@ export default class PostStreamViewportTracker {
         this.#uncloakedPostNumbers.add(postNumber);
         this.#cloakedPostsData.delete(post.id);
       }
+    } else if (!target.getClientRects().length) {
+      // A post without a box (its row or an ancestor is `display: none`) has no position or
+      // height. Recording its 0px height would leave a placeholder that can stay cloaked after
+      // it's shown again.
+      this.#uncloakedPostNumbers.delete(postNumber);
     } else {
       // entering the cloaking area
       this.#uncloakedPostNumbers.delete(postNumber);
