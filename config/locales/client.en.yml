@@ -7156,9 +7156,20 @@ en:
             failed: "Failed"
           columns:
             provider: "Provider"
-            adapter: "Adapter"
-            retention: "Source retention"
+            adapter: "Service"
+            retention: "Original files"
             assets: "Videos"
+          storage_modes:
+            discourse_store: "Stored with this site's uploads"
+            provider_managed: "Stored by the service"
+          retention:
+            keep_forever: "Kept"
+            archive_after_days:
+              one: "Archived after %{count} day"
+              other: "Archived after %{count} days"
+            delete_after_days:
+              one: "Deleted after %{count} day"
+              other: "Deleted after %{count} days"
           badges:
             default: "Default"
             seeded: "Managed hosting"

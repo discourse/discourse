@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import AdminConfigAreasVideoProviders from "discourse/admin/components/admin-config-areas/video-providers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 module(
   "Integration | Component | AdminConfigAreas | VideoProviders",
@@ -58,8 +59,29 @@ module(
 
       assert.dom(".admin-video-providers__row").exists({ count: 2 });
       assert
-        .dom('[data-provider-id="-1"] .admin-video-providers__badge--seeded')
+        .dom(".admin-video-providers__stats .d-stat-tile__value")
+        .exists({ count: 4 }, "each count has a tile");
+      assert
+        .dom('[data-provider-id="-1"] .admin-video-providers__badge.--seeded')
         .exists();
+      assert
+        .dom('[data-provider-id="-1"]')
+        .includesText(
+          i18n("admin.config.video.adapters.aws_mediaconvert"),
+          "the service is named, not its identifier"
+        );
+      assert
+        .dom('[data-provider-id="-1"]')
+        .includesText(
+          i18n("admin.config.video.retention.delete_after_days", { count: 7 }),
+          "the retention policy is spelled out"
+        );
+      assert
+        .dom('[data-provider-id="2"]')
+        .includesText(
+          i18n("admin.config.video.retention.keep_forever"),
+          "a policy without a number of days reads on its own"
+        );
       assert
         .dom('[data-provider-id="-1"] .admin-video-providers__delete-btn')
         .doesNotExist("seeded provider cannot be deleted");

@@ -7,8 +7,28 @@ import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { number } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
+import DStatTiles from "discourse/ui-kit/d-stat-tiles";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+
+// Adapters can come from plugins, which have no name translated here.
+function adapterLabel(name) {
+  return i18n(`admin.config.video.adapters.${name}`, { defaultValue: name });
+}
+
+function storageModeLabel(mode) {
+  return i18n(`admin.config.video.storage_modes.${mode}`);
+}
+
+function retentionLabel(provider) {
+  return i18n(
+    `admin.config.video.retention.${provider.source_retention_policy}`,
+    { count: provider.source_retention_days ?? 0 }
+  );
+}
 
 export default class AdminConfigAreasVideoProviders extends Component {
   @service dialog;
@@ -18,12 +38,13 @@ export default class AdminConfigAreasVideoProviders extends Component {
   @tracked testingId = null;
   @tracked testResults = {};
 
-  getTestResult = (providerId) => {
-    return this.testResults[providerId];
-  };
-
   get stats() {
     return this.args.model?.stats || {};
+  }
+
+  @action
+  testResultFor(provider) {
+    return this.testResults[provider.id];
   }
 
   @action
@@ -95,62 +116,46 @@ export default class AdminConfigAreasVideoProviders extends Component {
 
   <template>
     <div class="admin-video-providers">
-      <div class="admin-video-providers__stats">
-        <div class="admin-video-providers__stat-card">
-          <div
-            class="admin-video-providers__stat-value"
-          >{{this.stats.total_assets}}</div>
-          <div class="admin-video-providers__stat-label">{{i18n
-              "admin.config.video.stats.total"
-            }}</div>
-        </div>
-        <div class="admin-video-providers__stat-card">
-          <div
-            class="admin-video-providers__stat-value"
-          >{{this.stats.ready_assets}}</div>
-          <div class="admin-video-providers__stat-label">{{i18n
-              "admin.config.video.stats.ready"
-            }}</div>
-        </div>
-        <div class="admin-video-providers__stat-card">
-          <div
-            class="admin-video-providers__stat-value"
-          >{{this.stats.processing_assets}}</div>
-          <div class="admin-video-providers__stat-label">{{i18n
-              "admin.config.video.stats.processing"
-            }}</div>
-        </div>
-        <div class="admin-video-providers__stat-card">
-          <div
-            class="admin-video-providers__stat-value"
-          >{{this.stats.failed_assets}}</div>
-          <div class="admin-video-providers__stat-label">{{i18n
-              "admin.config.video.stats.failed"
-            }}</div>
-        </div>
-      </div>
+      <DStatTiles class="admin-video-providers__stats" as |stats|>
+        <stats.Tile
+          @label={{i18n "admin.config.video.stats.total"}}
+          @value={{this.stats.total_assets}}
+        />
+        <stats.Tile
+          @label={{i18n "admin.config.video.stats.ready"}}
+          @value={{this.stats.ready_assets}}
+        />
+        <stats.Tile
+          @label={{i18n "admin.config.video.stats.processing"}}
+          @value={{this.stats.processing_assets}}
+        />
+        <stats.Tile
+          @label={{i18n "admin.config.video.stats.failed"}}
+          @value={{this.stats.failed_assets}}
+        />
+      </DStatTiles>
 
       {{#if this.providers.length}}
         <table class="d-table admin-video-providers__table">
           <thead class="d-table__header">
             <tr class="d-table__row">
-              <th class="d-table__header-cell">{{i18n
-                  "admin.config.video.columns.provider"
-                }}</th>
-              <th class="d-table__header-cell">{{i18n
-                  "admin.config.video.columns.adapter"
-                }}</th>
-              <th class="d-table__header-cell">{{i18n
-                  "admin.config.video.columns.retention"
-                }}</th>
-              <th class="d-table__header-cell">{{i18n
-                  "admin.config.video.columns.assets"
-                }}</th>
+              <th class="d-table__header-cell">
+                {{i18n "admin.config.video.columns.provider"}}
+              </th>
+              <th class="d-table__header-cell">
+                {{i18n "admin.config.video.columns.adapter"}}
+              </th>
+              <th class="d-table__header-cell">
+                {{i18n "admin.config.video.columns.retention"}}
+              </th>
+              <th class="d-table__header-cell">
+                {{i18n "admin.config.video.columns.assets"}}
+              </th>
               <th class="d-table__header-cell"></th>
             </tr>
           </thead>
           <tbody class="d-table__body">
-            {{#each this.providers as |provider|}}
+            {{#each this.providers key="id" as |provider|}}
               <tr
                 class="d-table__row admin-video-providers__row"
                 data-provider-id={{provider.id}}
@@ -161,55 +166,66 @@ export default class AdminConfigAreasVideoProviders extends Component {
                     @model={{provider.id}}
                     @route="adminConfig.video.edit"
                   >
-                    <span
-                      class="d-table__overview-name"
-                    >{{provider.name}}</span>
+                    <span class="d-table__overview-name">
+                      {{provider.name}}
+                    </span>
                   </LinkTo>
                   <div class="admin-video-providers__badges">
                     {{#if provider.is_default}}
-                      <span
-                        class="admin-video-providers__badge admin-video-providers__badge--default"
-                      >
+                      <span class="admin-video-providers__badge --default">
                         {{i18n "admin.config.video.badges.default"}}
                       </span>
                     {{/if}}
                     {{#if provider.seeded}}
-                      <span
-                        class="admin-video-providers__badge admin-video-providers__badge--seeded"
-                      >
+                      <span class="admin-video-providers__badge --seeded">
                         {{i18n "admin.config.video.badges.seeded"}}
                       </span>
                     {{/if}}
                     <span class="admin-video-providers__badge">
-                      {{provider.storage_mode}}
+                      {{storageModeLabel provider.storage_mode}}
                     </span>
                   </div>
-                  {{#let (this.getTestResult provider.id) as |testRes|}}
-                    {{#if testRes}}
+                  {{#let (this.testResultFor provider) as |result|}}
+                    {{#if result}}
                       <div
-                        class="admin-video-providers__test-result
-                          {{if testRes.ok 'is-ok' 'is-error'}}"
+                        class={{dConcatClass
+                          "admin-video-providers__test-result"
+                          (if result.ok "is-ok" "is-error")
+                        }}
+                        role="status"
                       >
-                        {{testRes.message}}
+                        {{dIcon (if result.ok "check" "triangle-exclamation")}}
+                        <span>{{result.message}}</span>
                       </div>
                     {{/if}}
                   {{/let}}
                 </td>
-                <td class="d-table__cell">{{provider.adapter}}</td>
-                <td class="d-table__cell">
-                  {{provider.source_retention_policy}}
-                  {{#if provider.source_retention_days}}
-                    ({{provider.source_retention_days}}d)
-                  {{/if}}
+                <td class="d-table__cell --detail">
+                  <div class="d-table__mobile-label">
+                    {{i18n "admin.config.video.columns.adapter"}}
+                  </div>
+                  {{adapterLabel provider.adapter}}
                 </td>
-                <td class="d-table__cell">{{provider.assets_count}}</td>
+                <td class="d-table__cell --detail">
+                  <div class="d-table__mobile-label">
+                    {{i18n "admin.config.video.columns.retention"}}
+                  </div>
+                  {{retentionLabel provider}}
+                </td>
+                <td class="d-table__cell --detail">
+                  <div class="d-table__mobile-label">
+                    {{i18n "admin.config.video.columns.assets"}}
+                  </div>
+                  {{number provider.assets_count}}
+                </td>
                 <td class="d-table__cell --controls">
-                  <div class="admin-video-providers__actions">
+                  <div class="d-table__cell-actions">
                     <DButton
                       class="btn-default btn-small admin-video-providers__test-btn"
                       @action={{fn this.testProvider provider}}
+                      @disabled={{this.testingId}}
                       @icon="plug"
-                      @isLoading={{if this.testingId true false}}
+                      @isLoading={{eq this.testingId provider.id}}
                       @label="admin.config.video.actions.test"
                     />
                     {{#unless provider.is_default}}
@@ -220,7 +236,7 @@ export default class AdminConfigAreasVideoProviders extends Component {
                       />
                     {{/unless}}
                     <DButton
-                      class="btn-default btn-small"
+                      class="btn-default btn-small admin-video-providers__edit-btn"
                       @icon="pencil"
                       @label="admin.config.video.actions.edit"
                       @route="adminConfig.video.edit"

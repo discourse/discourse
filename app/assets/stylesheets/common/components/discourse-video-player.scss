@@ -260,28 +260,7 @@
 
 .admin-video-providers {
   &__stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 0.75rem;
     margin-bottom: 1.5rem;
-  }
-
-  &__stat-card {
-    padding: 0.85rem 1rem;
-    background-color: var(--primary-very-low);
-    border: 1px solid var(--content-border-color);
-    border-radius: var(--d-border-radius);
-  }
-
-  &__stat-value {
-    font-size: var(--font-up-3);
-    font-weight: 700;
-    color: var(--primary);
-  }
-
-  &__stat-label {
-    font-size: var(--font-down-1);
-    color: var(--primary-medium);
   }
 
   &__badges {
@@ -298,13 +277,13 @@
     background-color: var(--primary-low);
     color: var(--primary-high);
 
-    &--default {
+    &.--default {
       background-color: var(--tertiary-low);
       color: var(--tertiary);
       font-weight: 600;
     }
 
-    &--seeded {
+    &.--seeded {
       background-color: var(--success-low);
       color: var(--success);
       font-weight: 600;
@@ -312,6 +291,9 @@
   }
 
   &__test-result {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin-top: 0.75rem;
     padding: 0.6rem 0.85rem;
     border-radius: var(--d-border-radius);
@@ -326,12 +308,5 @@
       background-color: var(--danger-low);
       color: var(--danger);
     }
-  }
-
-  &__actions {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    flex-wrap: wrap;
   }
 }
