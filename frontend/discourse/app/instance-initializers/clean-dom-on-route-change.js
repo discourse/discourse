@@ -1,7 +1,5 @@
 import { next, scheduleOnce } from "@ember/runloop";
 
-// The page's own list, not the suggested topics under a topic.
-const TOPIC_LIST = "#list-area .topic-list .topic-list-item";
 const CATEGORY_LIST = "#list-area .category-list .category-title-link";
 
 let focusedBeforeTransition;
@@ -23,12 +21,21 @@ function _landFocus(owner, fromFilters) {
     return;
   }
 
-  if (document.querySelector(TOPIC_LIST)) {
-    // As pressing j does, so the row is read whole and j and k carry on.
-    owner.lookup("service:keyboard-shortcuts").selectDown();
-  } else if (document.querySelector(CATEGORY_LIST)) {
+  // The categories page's own list comes before the topics beside it.
+  if (document.querySelector(CATEGORY_LIST)) {
     document.querySelector(CATEGORY_LIST).focus();
-  } else if (fromFilters) {
+    return;
+  }
+
+  // Wherever j works, start where its first press would: the first item in
+  // view, so a list starts on its first item and a topic on the post it
+  // opened at. The item is read whole, and j and k carry on from it.
+  owner.lookup("service:keyboard-shortcuts").selectDown();
+  if (document.activeElement !== document.body) {
+    return;
+  }
+
+  if (fromFilters) {
     // An empty list: stay on the filter rather than drop focus. The filters
     // are drawn afresh, so it is the one now marked current.
     document
@@ -66,7 +73,11 @@ function _clean(transition) {
   }
   focusedBeforeTransition = null;
 
-  if (movedByKeyboard) {
+  // A page opened fresh starts on its list too, on desktop, where j and k
+  // work. Moves within the site do so only for keyboard users.
+  const openedFresh =
+    !transition.from && this.lookup("service:site").desktopView;
+  if (movedByKeyboard || openedFresh) {
     // After the page's own focus, which also waits for the next run loop.
     next(() => _landFocus(this, fromFilters));
   }

@@ -80,4 +80,15 @@ acceptance("Focus after moving to a list", function (needs) {
       "focus is not in the suggested topics"
     );
   });
+
+  test("a list page opened fresh starts on its first topic", async function (assert) {
+    await visit("/latest");
+
+    assert.strictEqual(
+      document.activeElement,
+      document.querySelector(FIRST_TOPIC),
+      "focus is on the first topic's row"
+    );
+    assert.dom(FIRST_TOPIC).hasClass("selected", "the row is selected");
+  });
 });
