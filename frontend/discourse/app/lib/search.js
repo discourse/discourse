@@ -303,31 +303,79 @@ export function applySearchAutocomplete(inputElement, siteSettings, owner) {
   return modifiers;
 }
 
+// Mirrors SearchLog.log's 5s debounce window so client-side history matches
+// what the server persists across reloads.
+const RECENT_SEARCH_MERGE_WINDOW_MS = 5000;
+
+function recentSearchEntries(currentUser) {
+  const terms = currentUser.recent_searches;
+  const detailed = currentUser.recent_searches_detailed;
+
+  if (Array.isArray(terms)) {
+    const detailedByTerm = new Map();
+    if (Array.isArray(detailed)) {
+      for (const entry of detailed) {
+        if (entry?.term && !detailedByTerm.has(entry.term)) {
+          detailedByTerm.set(entry.term, entry);
+        }
+      }
+    }
+
+    return terms.map((term) => {
+      const entry = detailedByTerm.get(term);
+      return entry ? { ...entry } : { term };
+    });
+  }
+
+  if (Array.isArray(detailed)) {
+    return detailed
+      .filter((entry) => entry?.term)
+      .map((entry) => ({ ...entry }));
+  }
+
+  return [];
+}
+
+/**
+ * Records a search the way the server logged it, so the menu can show recent
+ * searches without waiting for a round trip.
+ *
+ * @param {EmberObject} currentUser The signed in user.
+ * @param {string} term The query as it was run, magic directives included.
+ */
 export function updateRecentSearches(currentUser, term) {
-  if (!term) {
+  if (!currentUser || !term?.trim()) {
     return;
   }
 
-  let recentSearches = Object.assign(currentUser.recent_searches || []);
+  const now = Date.now();
+  const entries = recentSearchEntries(currentUser);
+  const newest = entries[0];
+  const newestAt = newest?.at ? Date.parse(newest.at) : NaN;
+  const extendsNewest =
+    newest &&
+    term !== newest.term &&
+    term.startsWith(newest.term) &&
+    Number.isFinite(newestAt) &&
+    Math.abs(now - newestAt) <= RECENT_SEARCH_MERGE_WINDOW_MS;
 
-  if (recentSearches.includes(term)) {
-    recentSearches = recentSearches.filter((item) => item !== term);
-  } else if (recentSearches.length === MAX_RECENT_SEARCHES) {
-    recentSearches.pop();
+  if (extendsNewest) {
+    entries.shift();
   }
 
-  recentSearches.unshift(term);
-  currentUser.set("recent_searches", recentSearches);
+  // Dedupe unconditionally: an extended query may already appear earlier in
+  // history, and the server groups recent searches by term.
+  const deduplicated = entries.filter((entry) => entry.term !== term);
+  deduplicated.unshift({ term, at: new Date(now).toISOString() });
 
-  // kept in step so a just-run search orders against other histories by time
-  const detailed = (currentUser.recent_searches_detailed || []).filter(
-    (entry) => entry.term !== term
-  );
-  detailed.unshift({ term, at: new Date().toISOString() });
+  const limited = deduplicated.slice(0, MAX_RECENT_SEARCHES);
+
+  // Kept in step so a just-run search orders against other histories by time.
   currentUser.set(
-    "recent_searches_detailed",
-    detailed.slice(0, MAX_RECENT_SEARCHES)
+    "recent_searches",
+    limited.map((entry) => entry.term)
   );
+  currentUser.set("recent_searches_detailed", limited);
 }
 
 export function logSearchLinkClick(params) {

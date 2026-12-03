@@ -11,6 +11,7 @@ import {
   SEARCH_TYPE_DEFAULT,
   SEARCH_TYPE_USERS,
 } from "discourse/controllers/full-page-search";
+import KeyValueStore from "discourse/lib/key-value-store";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance, selectDate } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -18,11 +19,22 @@ import selectKit from "discourse/tests/helpers/select-kit-helper";
 const IN_OPTIONS_SELECTOR =
   ".search-advanced-options .select-kit#search-in-options";
 
+// the namespace of service:search-preferences-manager, whose choice of sort
+// order would otherwise carry over from one test to the next
+const searchPreferencesStore = new KeyValueStore(
+  "discourse_search_preferences_manager_"
+);
+
 let searchResultClickTracked = false;
 
 acceptance("Search - Full Page", function (needs) {
   needs.user();
-  needs.settings({ tagging_enabled: true });
+  needs.settings({
+    tagging_enabled: true,
+    log_search_queries: true,
+    // the banner covers the header search button on the home page
+    enable_welcome_banner: false,
+  });
   needs.pretender((server, helper) => {
     server.get("/u/search/users", () => {
       return helper.response({
@@ -104,6 +116,9 @@ acceptance("Search - Full Page", function (needs) {
 
   needs.hooks.afterEach(() => {
     searchResultClickTracked = false;
+    // a chosen sort order outlives the search that set it; don't leak it into
+    // the next test, which would apply it as a default
+    searchPreferencesStore.removeKeys();
   });
 
   test("perform various searches", async function (assert) {
@@ -125,6 +140,82 @@ acceptance("Search - Full Page", function (needs) {
     await click(".search-cta");
 
     assert.dom(".fps-topic").exists({ count: 1 }, "has one post");
+  });
+
+  test("recent searches keep the sort order applied on the results page", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    await click(".search-cta");
+
+    assert.dom(".fps-topic").exists({ count: 1 }, "has results to sort");
+
+    const sortBy = selectKit("#search-sort-by");
+    await sortBy.expand();
+    await sortBy.selectRowByValue(1);
+
+    await visit("/");
+    await click("#search-button");
+
+    assert
+      .dom(".search-menu .search-menu-recent li")
+      .exists(
+        { count: 1 },
+        "the unsorted query is folded into the sorted one rather than kept beside it"
+      );
+    assert
+      .dom(".search-menu .search-menu-recent li:nth-of-type(1) .search-link")
+      .hasText(
+        "consectetur order:latest",
+        "history repeats the query as it ran"
+      );
+  });
+
+  test("searching with an active sort order and an empty query records only the directive", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "consectetur");
+    await click(".search-cta");
+
+    const sortBy = selectKit("#search-sort-by");
+    await sortBy.expand();
+    await sortBy.selectRowByValue(1);
+
+    await fillIn(".search-query", "");
+    await click(".search-cta");
+
+    assert.strictEqual(
+      currentURL(),
+      "/search?q=order%3Alatest",
+      "URL contains only the sort directive with no leading space or undefined prefix"
+    );
+
+    await visit("/");
+    await click("#search-button");
+
+    assert
+      .dom(".search-menu .search-menu-recent li:nth-of-type(1) .search-link")
+      .hasText("order:latest", "recent search matches the directive as run");
+  });
+
+  test("recent searches record a query opened directly by URL", async function (assert) {
+    await visit("/");
+    await click("#search-button");
+    assert
+      .dom(".search-menu .search-menu-recent li:nth-of-type(1) .search-link")
+      .hasText("yellow", "loads existing recent searches first");
+
+    await visit("/search?q=consectetur%20order%3Alatest");
+    await visit("/");
+    await click("#search-button");
+
+    assert
+      .dom(".search-menu .search-menu-recent li:nth-of-type(1) .search-link")
+      .hasText(
+        "consectetur order:latest",
+        "direct URL search is added to already-loaded recent searches with its directive"
+      );
+    assert
+      .dom(".search-menu .search-menu-recent li:nth-of-type(2) .search-link")
+      .hasText("yellow", "existing recent searches remain after it");
   });
 
   test("starting a new topic from no results opens a fresh draft", async function (assert) {
