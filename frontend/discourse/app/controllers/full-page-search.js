@@ -17,13 +17,13 @@ import PostBulkSelectHelper from "discourse/lib/post-bulk-select-helper";
 import { scrollTop } from "discourse/lib/scroll-top";
 import {
   categoryIdsFromSearchFilters,
+  categoryTagLookupTerm,
   getSearchKey,
   isValidSearchTerm,
   logSearchLinkClick,
   reciprocallyRankedList,
   searchContextDescription,
   searchTermScopesToPMs,
-  stripSearchFilters,
   translateResults,
   updateRecentSearches,
 } from "discourse/lib/search";
@@ -701,7 +701,7 @@ export default class FullPageSearchController extends Controller {
 
     switch (this.search_type) {
       case SEARCH_TYPE_CATS_TAGS:
-        const lookupTerm = stripSearchFilters(searchTerm);
+        const lookupTerm = categoryTagLookupTerm(searchTerm);
         const selectCategoryIds = lookupTerm
           ? categoryIdsFromSearchFilters(searchTerm)
           : null;

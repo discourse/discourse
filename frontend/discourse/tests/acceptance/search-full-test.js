@@ -665,6 +665,24 @@ acceptance("Search - Full Page", function (needs) {
     assert.dom(".search-container").doesNotIncludeText("No results found");
   });
 
+  test("search for a category with a colon in its name", async function (assert) {
+    Site.current().updateCategory({
+      id: 107,
+      name: "re:invent",
+      slug: "reinvent",
+    });
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+
+    await visit("/search?q=re%3Ainvent&search_type=categories_tags");
+
+    assert
+      .dom(".fps-category-item")
+      .includesText("re:invent", "shows the matching category");
+    assert
+      .dom(".search-container")
+      .doesNotIncludeText("No results found", "does not show the empty state");
+  });
+
   test("search for categories/tags with only a filter", async function (assert) {
     let requests = 0;
     pretender.get("/tags/filter/search", () => {

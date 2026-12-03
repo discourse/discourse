@@ -275,6 +275,25 @@ export function stripSearchFilters(term) {
     .trim();
 }
 
+export function categoryTagLookupTerm(term) {
+  const stripped = stripSearchFilters(term);
+  if (stripped) {
+    return stripped;
+  }
+
+  const tokens = searchTokens(term);
+  if (tokens.some(({ hashtag, named }) => hashtag || named)) {
+    return "";
+  }
+
+  // The generic key:value rule deliberately over-strips; fall back to the
+  // whole query when no category filter is present to find names with colons.
+  return tokens
+    .map(({ token }) => token.replace(/^"([^"]+)"$/, "$1"))
+    .join(" ")
+    .trim();
+}
+
 function normalizeCategoryValue(value) {
   return removeAccents(value.toLowerCase());
 }
