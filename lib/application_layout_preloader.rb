@@ -165,14 +165,12 @@ class ApplicationLayoutPreloader
     DiscourseFonts
       .fonts
       .each_with_object({}) do |font, font_map|
-        variants = font[:subset_variants] || font[:variants]
-        next if !variants
-        font_map[font[:key]] = variants.map do |v|
+        next if !font[:variants]
+        font_map[font[:key]] = font[:variants].map do |v|
           {
             url: "#{Discourse.base_url}/fonts/#{v[:filename]}?v=#{DiscourseFonts::VERSION}",
             weight: v[:weight],
-            unicodeRange: v[:unicode_range],
-          }.compact
+          }
         end
       end
   end

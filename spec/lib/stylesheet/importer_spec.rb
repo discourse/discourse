@@ -36,20 +36,21 @@ RSpec.describe Stylesheet::Importer do
             )
     end
 
-    it "selects subset files by Unicode range when a font provides them" do
+    it "emits subset files in order with their Unicode ranges" do
       font = {
         name: "Test",
         variants: [{ filename: "full.woff2", format: "woff2", weight: "100 900" }],
         subset_variants: [
-          { filename: "other.woff2", format: "woff2", weight: "100 900" },
+          { filename: "ext.woff2", format: "woff2", weight: "100 900", unicode_range: "U+0-24F" },
           { filename: "latin.woff2", format: "woff2", weight: "100 900", unicode_range: "U+0-FF" },
         ],
       }
 
       css = described_class.new({}).font_css(font)
-      expect(css).to match(/other\.woff2.*latin\.woff2/m)
-      expect(css.scan("unicode-range:")).to eq(["unicode-range:"])
-      expect(css).to include("unicode-range: U+0-FF;")
+      # Browsers resolve overlapping ranges to the last matching face.
+      expect(css).to match(
+        /ext\.woff2.*unicode-range: U\+0-24F;.*latin\.woff2.*unicode-range: U\+0-FF;/m,
+      )
       expect(css).not_to include("full.woff2")
       expect(css).not_to include("font-display")
     end
@@ -63,8 +64,10 @@ RSpec.describe Stylesheet::Importer do
         ],
       }
 
-      faces = described_class.new({}).font_css(font).split("@font-face").reject(&:blank?)
+      css = described_class.new({}).font_css(font)
+      faces = css.split("@font-face").reject(&:blank?)
       expect(faces.map { |face| face[/font-display: (\w+);/, 1] }).to eq(["swap", nil])
+      expect(css).not_to include("unicode-range")
     end
 
     it "includes all fonts in wizard" do
