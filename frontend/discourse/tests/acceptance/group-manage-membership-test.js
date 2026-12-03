@@ -1,4 +1,4 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, triggerKeyEvent, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import Site from "discourse/models/site";
@@ -534,6 +534,90 @@ acceptance(
         .hasText(
           i18n("admin.groups.manage.membership.email_domains.not_allowed")
         );
+    });
+
+    test("the visibility and trust levels are static selects named by their labels", async function (assert) {
+      await visit("/g/alternative-group/manage/membership");
+
+      for (const [selector, key] of [
+        [
+          ".groups-form-visibility-level",
+          "admin.groups.manage.interaction.visibility_levels.title",
+        ],
+        [
+          ".groups-form-members-visibility-level",
+          "admin.groups.manage.interaction.members_visibility_levels.title",
+        ],
+        [
+          ".groups-form-grant-trust-level",
+          "admin.groups.manage.membership.trust_levels_title",
+        ],
+      ]) {
+        assert.dom(selector).hasAttribute("role", "combobox");
+        assert.dom(selector).doesNotHaveClass("--typeahead");
+        const labelId = document
+          .querySelector(selector)
+          .getAttribute("aria-labelledby");
+        assert.dom(`#${labelId}`).hasText(i18n(key));
+      }
+    });
+
+    test("the join method constrains the group's visibility options", async function (assert) {
+      await visit("/g/alternative-group/manage/membership");
+      const visibility = dSelect(".groups-form-visibility-level");
+
+      await visibility.open();
+      assert
+        .dSelect(".groups-form-visibility-level")
+        .hasNoOption(
+          2,
+          "members-only visibility is removed while anyone can join"
+        );
+      assert
+        .dSelect(".groups-form-visibility-level")
+        .hasOption(0, "public visibility stays available");
+      await visibility.close();
+
+      await click(".group-form-invite-only");
+      await visibility.open();
+      assert
+        .dSelect(".groups-form-visibility-level")
+        .hasOption(2, "members-only visibility returns for invite-only groups");
+    });
+
+    test("choosing a join method that needs visibility reopens a restricted group", async function (assert) {
+      await visit("/g/alternative-group/manage/membership");
+      await click(".group-form-invite-only");
+      await dSelect(".groups-form-visibility-level").select(2);
+      assert.dSelect(".groups-form-visibility-level").hasValue(2);
+
+      await click(".group-form-public-admission");
+      assert
+        .dSelect(".groups-form-visibility-level")
+        .hasValue(0, "switching to join freely resets visibility to public");
+    });
+
+    test("picked visibility and trust levels are saved and can't be emptied", async function (assert) {
+      await visit("/g/alternative-group/manage/membership");
+      await click(".group-form-invite-only");
+
+      await dSelect(".groups-form-visibility-level").select(2);
+      await dSelect(".groups-form-members-visibility-level").select(3);
+      await dSelect(".groups-form-grant-trust-level").select(2);
+
+      for (const selector of [
+        ".groups-form-visibility-level",
+        ".groups-form-members-visibility-level",
+        ".groups-form-grant-trust-level",
+      ]) {
+        await triggerKeyEvent(selector, "keydown", "Backspace");
+        await triggerKeyEvent(selector, "keydown", "Delete");
+      }
+      await click(".group-manage-save");
+
+      assert.strictEqual(savedGroup.visibility_level, "2");
+      assert.strictEqual(savedGroup.members_visibility_level, "3");
+      assert.strictEqual(savedGroup.grant_trust_level, "2");
     });
 
     test("picks associated groups by their label", async function (assert) {

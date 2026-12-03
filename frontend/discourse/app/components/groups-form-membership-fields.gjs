@@ -259,19 +259,36 @@ export default class GroupsFormMembershipFields extends Component {
         </label>
 
         {{#if this.canAdminGroup}}
-          <label class="groups-form-visibility-label">
+          <label
+            class="groups-form-visibility-label"
+            id="groups-form-visibility-level-label"
+          >
             {{i18n "admin.groups.manage.interaction.visibility_levels.title"}}
           </label>
 
-          <ComboBox
-            class="groups-form-visibility-level"
-            @content={{this.groupVisibilityLevelOptions}}
-            @name="alias"
-            @onChange={{fn (mut this.model.visibility_level)}}
-            @options={{hash castInteger=true}}
-            @value={{this.model.visibility_level}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="groups-form-visibility-level"
+              @ariaLabelledBy="groups-form-visibility-level-label"
+              @clearMode="never"
+              @onChange={{fn (mut this.model.visibility_level)}}
+              @options={{this.groupVisibilityLevelOptions}}
+              @value={{this.model.visibility_level}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="groups-form-visibility-level"
+              @content={{this.groupVisibilityLevelOptions}}
+              @name="alias"
+              @onChange={{fn (mut this.model.visibility_level)}}
+              @options={{hash castInteger=true}}
+              @value={{this.model.visibility_level}}
+              @valueProperty="value"
+            />
+          {{/if}}
 
           <div class="control-instructions">
             {{i18n
@@ -279,20 +296,37 @@ export default class GroupsFormMembershipFields extends Component {
             }}
           </div>
 
-          <label class="groups-form-members-visibility-label">
+          <label
+            class="groups-form-members-visibility-label"
+            id="groups-form-members-visibility-level-label"
+          >
             {{i18n
               "admin.groups.manage.interaction.members_visibility_levels.title"
             }}
           </label>
 
-          <ComboBox
-            class="groups-form-members-visibility-level"
-            @content={{this.visibilityLevelOptions}}
-            @name="alias"
-            @onChange={{fn (mut this.model.members_visibility_level)}}
-            @value={{this.membersVisibilityLevel}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="groups-form-members-visibility-level"
+              @ariaLabelledBy="groups-form-members-visibility-level-label"
+              @clearMode="never"
+              @onChange={{fn (mut this.model.members_visibility_level)}}
+              @options={{this.visibilityLevelOptions}}
+              @value={{this.membersVisibilityLevel}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="groups-form-members-visibility-level"
+              @content={{this.visibilityLevelOptions}}
+              @name="alias"
+              @onChange={{fn (mut this.model.members_visibility_level)}}
+              @value={{this.membersVisibilityLevel}}
+              @valueProperty="value"
+            />
+          {{/if}}
 
           {{#if this.membersVisibilityPrivate}}
             <div class="control-instructions">
@@ -389,18 +423,33 @@ export default class GroupsFormMembershipFields extends Component {
           <label class="control-label">{{i18n
               "admin.groups.manage.membership.effects"
             }}</label>
-          <label for="grant_trust_level">{{i18n
-              "admin.groups.manage.membership.trust_levels_title"
-            }}</label>
+          <label
+            for="grant_trust_level"
+            id="groups-form-grant-trust-level-label"
+          >{{i18n "admin.groups.manage.membership.trust_levels_title"}}</label>
 
-          <ComboBox
-            class="groups-form-grant-trust-level"
-            @content={{this.trustLevelOptions}}
-            @name="grant_trust_level"
-            @onChange={{fn (mut this.model.grant_trust_level)}}
-            @value={{this.groupTrustLevel}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="groups-form-grant-trust-level"
+              @ariaLabelledBy="groups-form-grant-trust-level-label"
+              @clearMode="never"
+              @onChange={{fn (mut this.model.grant_trust_level)}}
+              @options={{this.trustLevelOptions}}
+              @value={{this.groupTrustLevel}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              class="groups-form-grant-trust-level"
+              @content={{this.trustLevelOptions}}
+              @name="grant_trust_level"
+              @onChange={{fn (mut this.model.grant_trust_level)}}
+              @value={{this.groupTrustLevel}}
+              @valueProperty="value"
+            />
+          {{/if}}
           <label>
             <Input
               class="groups-form-primary-group"
