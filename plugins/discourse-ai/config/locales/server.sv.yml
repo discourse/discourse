@@ -1269,6 +1269,7 @@ sv:
         errors:
           not_found: "Inlägget hittades inte."
           not_allowed: "Du får inte redigera det här inlägget."
+          title_not_allowed: "Du får inte ändra rubriken på det här ämnet."
           nothing_to_edit: "Parametern raw eller title måste anges."
           no_reason: "En motivering till redigeringen krävs."
           revision_failed: "Det gick inte att spara ändringen av inlägget."

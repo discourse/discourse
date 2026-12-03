@@ -10,14 +10,34 @@ sv:
     support:
       name: "Stöd"
       title: "stöd"
+      description: "Här kan medlemmar ställa frågor och markera svar som lösningar."
   discourse_solved:
     category_type:
       allow_accepted_answers:
         label: "Låt ämnesägare och personal markera ett svar som lösningen"
+      solved_topics_auto_close_hours:
+        label: "Stäng lösta ämnen automatiskt (timmar)"
+        description: "Stäng ämnet automatiskt så här många timmar efter att det markerats som löst. Ange 0 för att inaktivera."
+      notify_on_staff_accept_solved:
+        label: "Meddela ämnets skapare när personalen markerar ett svar som lösning"
+      empty_box_on_unsolved:
+        label: "Visa status för olösta ämnen i ämneslistan i teman som stöder funktionen"
+      solved_topics_auto_close_duration:
+        label: "Stäng lösta ämnen automatiskt"
+        description: "Stäng lösta ämnen automatiskt så här lång tid efter det senaste svaret. Ange 0 för att inaktivera."
+      enable_shared_issues:
+        label: "Aktivera delade problem"
+        description: "Lägger till en knapp för olösta ämnen i den här kategorin. Medlemmar kan använda den för att visa att de har samma problem och få aviseringar om lösningen."
+      shared_issue_label:
+        label: "Text på knappen för delade problem"
+        description: "Texten som visas på knappen för delade problem."
   site_settings:
     solved_enabled: "Aktivera tillägg för lösningar, låt användare välja lösningar för ämnen"
+    solved_allow_multiple_solutions: "Tillåt att flera lösningar godkänns i varje ämne"
     allow_solved_on_all_topics: "Tillåt användare att välja lösningar för alla ämnen (om detta avmarkeras kan lösningar aktiveras per kategori eller tagg)"
+    allow_solved_in_groups: "Tillåt de här grupperna att markera lösningar i gruppmeddelanden."
     accept_all_solutions_trust_level: "Lägsta förtroendenivå som krävs för att godkänna lösningar för endera ämne (ursprunglig skribent eller ej)"
+    accept_all_solutions_allowed_groups: "Grupper som får godkänna lösningar i alla ämnen (även när de inte har startats av dem). Administratörer och moderatorer får alltid göra det."
     empty_box_on_unsolved: "Visa en tom ruta bredvid olösta ämnen"
     solved_quote_length: "Antal tecken att citera när lösningen visas under det första inlägget"
     solved_topics_auto_close_hours: "Stäng automatiskt ämnet (n) timmar efter det senaste svaret när ämnet har markerats som löst. Ange 0 för att inaktivera automatisk stängning."
@@ -27,18 +47,43 @@ sv:
     accept_solutions_topic_author: "Låt ämnets skapare godkänna en lösning."
     solved_add_schema_markup: "Lägg till QAPage-schemakod i HTML."
     enable_solved_tags: "Taggar som gör det möjligt för användare att välja lösningar."
+    prioritize_solved_topics_in_search: "Prioritera lösta ämnen i sökresultaten."
+    enable_support_category_type_setup: "Aktiverar alternativet Stöd som kategorityp när en kategori skapas."
+    enable_solved_shared_issues: "Lägger till knappen ”Samma här” i olösta ämnen i supportkategorier. Medlemmar kan visa att de har samma problem och få aviseringar om lösningen."
+    show_who_marked_solved: "Visa vem som markerade ämnet som löst. Namnet visas i ämnets första inlägg och i ett verktygstips på svarsinlägget."
+    keywords:
+      accept_all_solutions_allowed_groups: "accept_all_solutions_trust_level"
   reports:
     accepted_solutions:
       title: "Godkända lösningar"
+      description: "Antal ämnen med en godkänd lösning per dag under ett datumintervall, med valfritt kategorifilter och en jämförelse med de föregående 30 dagarna."
       xaxis: "Dag"
       yaxis: "Totalt"
   solved:
     no_solutions:
       self: "Du har inga godkända lösningar än."
       others: "Inga godkända lösningar."
+    filter:
+      description:
+        solved: "Filtrera ämnen som har lösts"
+        unsolved: "Filtrera ämnen som inte har lösts"
   badges:
     solved_1:
       name: "Löst!"
+      description: "Få ett svar markerat som en lösning"
+      long_description: "Märket delas ut när ett av dina svar markeras som lösningen på ett ämne. :white_check_mark: Snyggt jobbat! :+1:"
+    solved_2:
+      name: "Vägvisare"
+      description: "Få 10 svar markerade som lösningar"
+      long_description: "Märket delas ut när 10 av dina svar markeras som lösningar på ämnen. :white_check_mark: Du är en riktig tillgång för gemenskapen."
+    solved_3:
+      name: "Orakel"
+      description: "Få 50 svar markerade som lösningar"
+      long_description: "Märket delas ut när 50 av dina svar markeras som lösningar på ämnen. :white_check_mark: Du kan verkligen din sak. :clap:"
+    solved_4:
+      name: "Lösningsgeni"
+      description: "Få 150 svar markerade som lösningar"
+      long_description: "Märket delas ut när 150 av dina svar markeras som lösningar på ämnen. :white_check_mark: Strålande arbete. :slightly_smiling_face: Du är officiellt ett lösningsgeni. :brain:"
   discourse_automation:
     triggerables:
       first_accepted_solution:

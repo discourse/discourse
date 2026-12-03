@@ -8,6 +8,7 @@ sv:
   js:
     login:
       apple:
+        name: "Apple"
         title: "Logga in med Apple"
         sr_title: "Logga in med Apple"
         message: "Loggar in med Apple"
