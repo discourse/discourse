@@ -212,6 +212,15 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
       )
     end
 
+    it "explains when the Data Explorer plugin itself is disabled" do
+      SiteSetting.data_explorer_enabled = false
+
+      expect(system_prompt).to include(
+        "Data Explorer query creation is not available",
+        "site settings are turned off: `data_explorer_enabled`",
+      )
+    end
+
     it "names the setting even when the site locale has an older translation" do
       SiteSetting.data_explorer_ai_queries_enabled = false
 
@@ -224,7 +233,7 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
     end
 
     it "says nothing when query creation is available" do
-      DiscourseDataExplorer::AdminAssistant::Capability.stubs(:visible?).returns(true)
+      DiscourseDataExplorer::AdminAssistant::Capability.stubs(:public_status).returns(:available)
 
       expect(system_prompt).not_to include("Data Explorer query creation is not available")
     end

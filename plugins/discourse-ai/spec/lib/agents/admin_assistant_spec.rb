@@ -169,4 +169,18 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
     expect(agent.require_approval).to eq(true)
     expect(agent.tools.map(&:first)).to eq(assistant.tools.map { it.to_s.split("::").last })
   end
+
+  describe "unavailable feature explanations" do
+    let(:context) { DiscourseAi::Agents::BotContext.new(user: admin, messages: []) }
+    let(:explanation) { ->(ctx) { "Reports are off for #{ctx.user.username}." if ctx&.user } }
+
+    before { DiscoursePluginRegistry.admin_assistant_unavailable_explanations << explanation }
+    after { DiscoursePluginRegistry.admin_assistant_unavailable_explanations.delete(explanation) }
+
+    it "adds registered explanations to the system prompt" do
+      expect(assistant.craft_prompt(context).system_message_text).to include(
+        "Reports are off for #{admin.username}.",
+      )
+    end
+  end
 end

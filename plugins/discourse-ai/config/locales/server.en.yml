@@ -582,6 +582,9 @@ en:
       decision_refused: "The decision model did not answer, so the post was not flagged."
 
     ai_bot:
+      admin_assistant_access:
+        settings_off: "These site settings are turned off: %{settings}."
+        upcoming_changes_off: "These upcoming changes are turned off: %{settings}. Turn them on from the Upcoming Changes page, not from site settings."
       sources:
         historical: "Discourse AI"
         spam_detection: "Spam detection"

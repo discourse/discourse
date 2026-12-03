@@ -467,6 +467,16 @@ RSpec.describe DiscourseWorkflows::AdminAssistant::CreateWorkflow do
       )
     end
 
+    it "explains when the Workflows plugin itself is disabled" do
+      SiteSetting.enable_discourse_workflows = false
+
+      expect(system_prompt).to include(
+        "Workflow creation is not available",
+        "upcoming changes are turned off: `enable_discourse_workflows`",
+        "Upcoming Changes page",
+      )
+    end
+
     it "says nothing to users who cannot manage workflows" do
       SiteSetting.discourse_workflows_ai_authoring_enabled = false
       prompt =
@@ -477,8 +487,21 @@ RSpec.describe DiscourseWorkflows::AdminAssistant::CreateWorkflow do
       expect(prompt.system_message_text).not_to include("Workflow creation is not available")
     end
 
+    it "asks the site policy only once" do
+      DiscourseAi::Agents::AdminAssistantAccess
+        .expects(:check)
+        .once
+        .returns(
+          DiscourseAi::Agents::AdminAssistantAccess::Result.new(allowed: false, message: "No"),
+        )
+
+      expect(
+        DiscourseWorkflows::AdminAssistant::Capability.unavailable_explanation(admin),
+      ).to include("No")
+    end
+
     it "says nothing when workflow creation is available" do
-      DiscourseWorkflows::AdminAssistant::Capability.stubs(:visible?).returns(true)
+      DiscourseWorkflows::AdminAssistant::Capability.stubs(:public_status).returns(:available)
 
       expect(system_prompt).not_to include("Workflow creation is not available")
     end

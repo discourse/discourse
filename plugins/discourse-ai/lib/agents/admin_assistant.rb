@@ -85,6 +85,14 @@ module DiscourseAi
         super.reject { deferred_tools.include?(it) }
       end
 
+      def unavailable_feature_messages(context)
+        DiscoursePluginRegistry
+          .admin_assistant_unavailable_explanations
+          .map { it.call(context) }
+          .compact_blank
+          .uniq
+      end
+
       def prepare_next_completion(prompt:, context:, llm:)
         tools = runtime_tools(llm: llm, context: context)
         return if tools == context.runtime_tools
