@@ -139,17 +139,23 @@ module("Unit | Lib | uppy/video-direct-upload", function (hooks) {
       opened.push(request.requestHeaders);
       return [201, { Location: RESUMABLE_URL, "Tus-Resumable": "1.0.0" }, ""];
     });
-    pretender.patch(RESUMABLE_URL, (request) => {
-      sent.push(request.requestHeaders);
-      return [
-        204,
-        {
-          "Tus-Resumable": "1.0.0",
-          "Upload-Offset": String(request.requestBody.size),
-        },
-        "",
-      ];
-    });
+    // Answered synchronously, as the fake server otherwise reports upload progress once
+    // more after the response, which no browser does.
+    pretender.patch(
+      RESUMABLE_URL,
+      (request) => {
+        sent.push(request.requestHeaders);
+        return [
+          204,
+          {
+            "Tus-Resumable": "1.0.0",
+            "Upload-Offset": String(request.requestBody.size),
+          },
+          "",
+        ];
+      },
+      false
+    );
 
     const { upload } = await performDirectVideoUpload(
       createFile("clip.mp4", "video/mp4")
