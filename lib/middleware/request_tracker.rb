@@ -774,16 +774,15 @@ class Middleware::RequestTracker
   private
 
   def rate_limit_page(available_in, error_code)
-    locale = SiteSetting.default_locale
-    wait_key = available_in.positive? ? "rate_limiter.page.wait" : "rate_limiter.page.try_later"
-    Mustache.render(
-      RATE_LIMIT_PAGE,
-      lang: locale.tr("_", "-"),
-      dir: Rtl::LOCALES.include?(locale) ? "rtl" : "ltr",
-      title: I18n.t("rate_limiter.page.title", locale: locale),
-      wait: I18n.t(wait_key, count: available_in, locale: locale),
-      diagnostic: I18n.t("rate_limiter.page.error_code", code: error_code, locale: locale),
-    )
+    wait =
+      if available_in.positive?
+        unit = available_in == 1 ? "second" : "seconds"
+        "Please wait #{available_in} #{unit}, then reload this page."
+      else
+        "Please try again later."
+      end
+
+    Mustache.render(RATE_LIMIT_PAGE, wait: wait, error_code: error_code)
   end
 
   def instrument_browser_page_view(env, request, data)
