@@ -290,6 +290,54 @@ module(
       );
     });
 
+    test("a shown title names the control by its label element", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      const titleId = document.querySelector(
+        ".form-kit__field[data-name='foo'] .form-kit__container-title"
+      ).id;
+
+      assert
+        .dom(".form-kit__control-category-chooser [role='combobox']")
+        .hasAttribute("aria-labelledby", new RegExp(`\\b${titleId}\\b`));
+    });
+
+    test("a hidden title still names the control", async function (assert) {
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field
+              @name="foo"
+              @showTitle={{false}}
+              @title="Foo"
+              @type="category-chooser"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dom(".form-kit__control-category-chooser [role='combobox']")
+        .doesNotHaveAttribute("aria-labelledby")
+        .hasAttribute("aria-label", "Foo");
+    });
+
     test("the placeholder key is translated", async function (assert) {
       await render(
         <template>

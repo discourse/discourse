@@ -9,7 +9,9 @@
   }
 }
 
-.form-kit__control-select.d-select {
+.form-kit__control-select.d-select,
+.form-kit .form-kit__control-select.select-kit.multi-select {
+  // Beats the admin pages' fixed multi-select width.
   width: 100%;
 }
 

@@ -51,6 +51,7 @@ export default class FKControlCategoryChooser extends FKBaseControl {
       <DSelectCategory
         class="form-kit__control-category-chooser"
         ...attributes
+        @ariaLabelledBy={{if @field.showTitle @field.labelId}}
         @clearMode="button"
         @describedBy={{@field.describedBy}}
         @disabled={{@field.disabled}}

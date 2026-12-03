@@ -174,11 +174,19 @@ module PageObjects
         when "d-select", "d-select-multi"
           d_select.select_value(value)
         when "multi-select"
-          selector = component.find(".form-kit__control-custom > .multi-select")["id"]
-          picker = PageObjects::Components::SelectKit.new("#" + selector)
-          picker.expand
-          picker.search(value)
-          picker.select_row_by_name(value)
+          if component["data-control-type"] == "select"
+            # A select field's options are data, picked by value as on its other renderers.
+            selector = component.find(".form-kit__control-select.multi-select")["id"]
+            picker = PageObjects::Components::SelectKit.new("#" + selector)
+            picker.expand
+            picker.select_row_by_value(value)
+          else
+            selector = component.find(".form-kit__control-custom > .multi-select")["id"]
+            picker = PageObjects::Components::SelectKit.new("#" + selector)
+            picker.expand
+            picker.search(value)
+            picker.select_row_by_name(value)
+          end
           picker.collapse
         when "category-chooser"
           if component.has_css?(".form-kit__control-category-chooser.d-select", wait: 0)

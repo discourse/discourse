@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
@@ -10,7 +9,6 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import PostActionType from "discourse/models/post-action-type";
-import MultiSelect from "discourse/select-kit/components/multi-select";
 import { i18n } from "discourse-i18n";
 
 export default class AdminFlagsForm extends Component {
@@ -168,21 +166,17 @@ export default class AdminFlagsForm extends Component {
                 @format="large"
                 @name="appliesTo"
                 @title={{i18n "admin.config_areas.flags.form.applies_to"}}
-                @type="custom"
+                @type="select"
                 @validate={{this.validateAppliesTo}}
                 @validation="required"
                 as |field|
               >
-                <field.Control>
-                  <MultiSelect
-                    class="admin-flag-form__applies-to"
-                    @content={{this.appliesToValues}}
-                    @id={{field.id}}
-                    @onChange={{field.set}}
-                    @options={{hash allowAny=false}}
-                    @value={{field.value}}
-                  />
-                </field.Control>
+                <field.Control
+                  class="admin-flag-form__applies-to"
+                  @multiple={{true}}
+                  @options={{this.appliesToValues}}
+                  @variant="static"
+                />
               </form.Field>
 
               <form.CheckboxGroup as |checkboxGroup|>

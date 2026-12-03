@@ -12,7 +12,7 @@ export default class FKErrorsSummary extends Component {
 
     const container = document.getElementById(href.slice(1));
     const focusable = container?.querySelector(
-      "input, select, textarea, button, [tabindex]:not([tabindex='-1'])"
+      "input:not([type='hidden'], [hidden]), select, textarea, button, [tabindex]:not([tabindex='-1'])"
     );
 
     if (focusable) {

@@ -1,8 +1,9 @@
-import { render } from "@ember/test-helpers";
+import { find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ContentLanguagePreferences from "discourse/components/modal/content-language-preferences";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 
 const ALL_LOCALES = [
   { name: "English", value: "en" },
@@ -212,6 +213,50 @@ module(
       assert
         .dom(`${field} .d-select__chip[data-value='fr']`)
         .includesText("French");
+    });
+
+    test("names the understood languages picker by its field title", async function (assert) {
+      const noop = () => {};
+
+      await render(
+        <template>
+          <ContentLanguagePreferences @closeModal={{noop}} @inline={{true}} />
+        </template>
+      );
+
+      const labelId = find(
+        ".form-kit__field[data-name='understoodLanguages'] .form-kit__container-title"
+      ).id;
+
+      assert
+        .dom(
+          ".form-kit__field[data-name='understoodLanguages'] [role='combobox']"
+        )
+        .hasAttribute("aria-labelledby", new RegExp(`\\b${labelId}\\b`));
+    });
+
+    test("picks understood languages with the old controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = false;
+      const noop = () => {};
+
+      await render(
+        <template>
+          <ContentLanguagePreferences @closeModal={{noop}} @inline={{true}} />
+        </template>
+      );
+
+      assert
+        .dom(
+          ".form-kit__field[data-name='understoodLanguages'] .select-kit.multi-select"
+        )
+        .exists("keeps select-kit's multi-select");
+      assert
+        .dom(".form-kit__field[data-name='understoodLanguages'] .d-select")
+        .doesNotExist();
+
+      await formKit().field("understoodLanguages").select("fr");
+
+      assert.form().field("understoodLanguages").hasValue("en,fr");
     });
   }
 );

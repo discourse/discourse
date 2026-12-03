@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
@@ -18,7 +17,6 @@ import {
 } from "discourse/lib/content-localization";
 import cookie from "discourse/lib/cookie";
 import getURL from "discourse/lib/get-url";
-import MultiSelect from "discourse/select-kit/components/multi-select";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
@@ -223,28 +221,14 @@ export default class ContentLanguagePreferencesModal extends Component {
               @onSet={{this.setUnderstoodLanguages}}
               @showOptional={{false}}
               @title={{i18n "user.content_languages.understood"}}
-              @type="custom"
+              @type="select"
               as |field|
             >
-              <field.Control>
-                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-                {{#if this.siteSettings.enable_new_select_controls}}
-                  <DSelectLocale
-                    @multiple={{true}}
-                    @onChange={{field.set}}
-                    @value={{field.value}}
-                  />
-                {{else}}
-                  <MultiSelect
-                    @content={{this.allLanguageOptions}}
-                    @langProperty="value"
-                    @onChange={{field.set}}
-                    @options={{hash filterable=true}}
-                    @value={{field.value}}
-                    @valueProperty="value"
-                  />
-                {{/if}}
-              </field.Control>
+              <field.Control
+                @multiple={{true}}
+                @options={{this.allLanguageOptions}}
+                @recipe={{DSelectLocale}}
+              />
             </form.Field>
           {{else}}
             <div class="content-language-preferences-modal__understood">

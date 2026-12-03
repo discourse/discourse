@@ -57,6 +57,7 @@ export default class FKControlTagChooser extends FKBaseControl {
       <DSelectTag
         class="form-kit__control-tag-chooser"
         @allowCreate={{@allowCreate}}
+        @ariaLabelledBy={{if @field.showTitle @field.labelId}}
         @categoryId={{@categoryId}}
         @describedBy={{@field.describedBy}}
         @disabled={{@field.disabled}}

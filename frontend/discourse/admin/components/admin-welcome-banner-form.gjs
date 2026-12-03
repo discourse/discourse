@@ -211,6 +211,12 @@ export default class AdminWelcomeBannerForm extends Component {
   }
 
   @action
+  async onLocaleSet(value, { set }) {
+    await set("localeSelector", value);
+    await this.updateLocale(value);
+  }
+
+  @action
   async updateLocale(localeValue) {
     this.isLoadingLocale = true;
     this.locale = localeValue;
@@ -509,26 +515,36 @@ export default class AdminWelcomeBannerForm extends Component {
         <form.Section
           @title={{i18n "admin.config.welcome_banner.form.text_section.title"}}
         >
-          <form.Field
-            @format="large"
-            @name="localeSelector"
-            @title={{i18n
-              "admin.config.welcome_banner.form.text_section.locale_label"
-            }}
-            @type="custom"
-            @validation="required"
-            as |field|
-          >
-            <field.Control>
-              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-              {{#if this.siteSettings.enable_new_select_controls}}
-                <DSelectLocale
-                  class="translation-selector"
-                  @clearMode="never"
-                  @onChange={{this.updateLocale}}
-                  @value={{this.locale}}
-                />
-              {{else}}
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <form.Field
+              @format="large"
+              @name="localeSelector"
+              @onSet={{this.onLocaleSet}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.text_section.locale_label"
+              }}
+              @type="select"
+              @validation="required"
+              as |field|
+            >
+              <field.Control
+                class="translation-selector"
+                @recipe={{DSelectLocale}}
+              />
+            </form.Field>
+          {{else}}
+            <form.Field
+              @format="large"
+              @name="localeSelector"
+              @title={{i18n
+                "admin.config.welcome_banner.form.text_section.locale_label"
+              }}
+              @type="custom"
+              @validation="required"
+              as |field|
+            >
+              <field.Control>
                 <ComboBox
                   class="translation-selector"
                   @content={{this.availableLocales}}
@@ -537,9 +553,9 @@ export default class AdminWelcomeBannerForm extends Component {
                   @value={{this.locale}}
                   @valueProperty="value"
                 />
-              {{/if}}
-            </field.Control>
-          </form.Field>
+              </field.Control>
+            </form.Field>
+          {{/if}}
 
           <form.Field
             @description={{trustHTML

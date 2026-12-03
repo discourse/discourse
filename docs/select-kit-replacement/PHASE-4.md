@@ -312,7 +312,16 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     lost their string converters. FormKit's `2em` select height applies to the native select
     only, and a DSelect in a select field fills the field's width. The system page objects drive
     a select field whatever renders it.
-  - Next: the recipe fields, deprecation and docs.
+  - ✅ The recipe fields and focus (2026-12-03). The understood languages are a select field
+    with `@multiple` and `DSelectLocale`, and their flag-off list is the locales they listed
+    before. The flags form's `appliesTo` is a static multiple select field. The welcome banner's
+    locale keeps select-kit's filterable combo box with the flag off, so its flag switch wraps
+    the whole field: off, the old custom field; on, a select field with `DSelectLocale` and an
+    `@onSet` that reloads the texts. The category and tag choosers are named by the field's
+    label while the title shows. The error summary and the workflows form skip DSelect's hidden
+    input when they pick what to focus. A select field's multi-select fills the field on admin
+    pages too.
+  - Next: the deprecation and docs.
   - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
     - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
       fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it
