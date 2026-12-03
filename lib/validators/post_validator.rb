@@ -77,7 +77,7 @@ class PostValidator < ActiveModel::Validator
   def unique_post_validator(post)
     return if SiteSetting.unique_posts_mins == 0
     return if post.skip_unique_check
-    return if post.acting_user&.staff?
+    return if post.acting_user&.staff? || post.acting_user&.interactive_bot?
     return if post.raw.blank?
 
     post.errors.add(:raw, I18n.t(:just_posted_that)) if post.matches_recent_post?
@@ -185,7 +185,7 @@ class PostValidator < ActiveModel::Validator
   def force_edit_last_validator(post)
     return if post.id
     return if private_message?(post)
-    return if post.acting_user&.staff?
+    return if post.acting_user&.staff? || post.acting_user&.interactive_bot?
     return if SiteSetting.max_consecutive_replies == 0
 
     topic = post.topic

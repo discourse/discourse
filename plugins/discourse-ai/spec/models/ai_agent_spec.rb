@@ -56,6 +56,16 @@ RSpec.describe AiAgent do
       expect(interactive_bot.reload).to be_active
     end
 
+    it "requires external agents to be connected to a bot created outside the model" do
+      agent = Fabricate.build(:ai_agent, external_bot: true)
+
+      expect do
+        expect { agent.create_user! }.to raise_error(
+          I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported"),
+        )
+      end.not_to change(User, :count)
+    end
+
     it "allows every conversation modality" do
       agent =
         Fabricate(
