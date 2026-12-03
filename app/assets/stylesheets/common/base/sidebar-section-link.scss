@@ -125,21 +125,9 @@
     }
 
     .sidebar-section-link-content-text {
-      @include ellipsis;
+      @include sidebar-section-label;
       min-width: 0;
       flex: 0 1 auto;
-
-      @media (forced-colors: none) {
-        @include horizontal-scroll-strip;
-
-        --fade-width: 22px;
-        text-overflow: clip;
-
-        .sidebar-section-link-label {
-          display: block;
-          width: max-content;
-        }
-      }
 
       .user-status-message {
         vertical-align: -0.125em;
