@@ -76,7 +76,7 @@ module Stylesheet
         CSS
 
       contents << <<~CSS if heading_font.present?
-          #{font_css(heading_font)}
+          #{font_css(heading_font) if heading_font != body_font}
           #{render_font_special_properties(heading_font, "heading")}
           :root {
             --heading-font-family: #{heading_font[:stack]};
@@ -231,7 +231,7 @@ module Stylesheet
     def font_css(font)
       contents = +""
 
-      variants = font[:subset_variants] || font[:variants]
+      variants = font[:subset_variants].presence || font[:variants]
       if variants.present?
         fonts_dir = UrlHelper.absolute("#{Discourse.base_path}/fonts")
         variants.each do |variant|

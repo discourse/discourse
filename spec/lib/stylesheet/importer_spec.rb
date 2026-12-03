@@ -36,6 +36,27 @@ RSpec.describe Stylesheet::Importer do
             )
     end
 
+    it "declares font faces once when the body and heading fonts match" do
+      inter = DiscourseFonts.fonts.find { |font| font[:key] == "inter" }
+      faces = (inter[:subset_variants].presence || inter[:variants]).size
+
+      expect(compile_css("color_definitions").scan("/fonts/InterVariable").size).to eq(faces)
+    end
+
+    it "includes all fonts in wizard" do
+      expect(compile_css("wizard").scan(/\.body-font-/).count).to eq(DiscourseFonts.fonts.count)
+
+      expect(compile_css("wizard").scan(/\.heading-font-/).count).to eq(DiscourseFonts.fonts.count)
+
+      expect(compile_css("wizard").scan(/@font-face/).count).to eq(
+        DiscourseFonts.fonts.sum do |font|
+          (font[:subset_variants].presence || font[:variants]).to_a.size
+        end,
+      )
+    end
+  end
+
+  describe "#font_css" do
     it "emits subset files in order with their Unicode ranges" do
       font = {
         name: "Test",
@@ -70,14 +91,14 @@ RSpec.describe Stylesheet::Importer do
       expect(css).not_to include("unicode-range")
     end
 
-    it "includes all fonts in wizard" do
-      expect(compile_css("wizard").scan(/\.body-font-/).count).to eq(DiscourseFonts.fonts.count)
+    it "falls back to the full font files when no subsets are listed" do
+      font = {
+        name: "Test",
+        variants: [{ filename: "full.woff2", format: "woff2", weight: "100 900" }],
+        subset_variants: [],
+      }
 
-      expect(compile_css("wizard").scan(/\.heading-font-/).count).to eq(DiscourseFonts.fonts.count)
-
-      expect(compile_css("wizard").scan(/@font-face/).count).to eq(
-        DiscourseFonts.fonts.sum { |font| (font[:subset_variants] || font[:variants]).to_a.size },
-      )
+      expect(described_class.new({}).font_css(font)).to include("full.woff2")
     end
   end
 
