@@ -15,6 +15,9 @@ module Email
       mail(builder.build_args).tap do |message|
         # Share resolved branding between HTML generation and the later plain-text pass.
         message&.instance_variable_set(:@discourse_email_theme_renderer, @email_theme_renderer)
+        if builder.html_body_source
+          message.instance_variable_set(:@discourse_html_body_source, builder.html_body_source)
+        end
         if message && h = builder.html_part(theme_renderer: @email_theme_renderer)
           message.html_part = h
         end
