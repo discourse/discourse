@@ -274,14 +274,30 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
       localizations, the sidebar section form) wait for the FormKit `select` decision below.
     - Outside repositories (`rg -uu`, checked 2026-12-02): two theme files use
       `.translation-selector-container`, the theme page's wrapper, which stays.
-- ☐ **FormKit `select` and `DNativeSelect`:** migrate every native select to `DSelect` or a recipe,
+- ◐ **FormKit `select` and `DNativeSelect`:** migrate every native select to `DSelect` or a recipe,
   and deprecate the markup forms. No in-place switch: FormKit's select takes its options as yielded
   markup (`<select.Option @value>label</select.Option>`), and a `DSelect` needs them as data, so a
-  switch would have to read labels out of rendered blocks. The API is still open (see the plan
-  below). Whatever it is, FormKit's select control passes the field's contract itself (`@id`,
-  `@ariaLabelledBy` from the field's label id, `@describedBy`, `@invalid`, `@disabled`, the value
-  and the none rule), so a call site can't leave a select unnamed, and a recipe used inside a
-  field accepts that same contract.
+  switch would have to read labels out of rendered blocks.
+  - Decided (2026-12-02): `@type="select"` stays, and only its yielded markup is deprecated.
+    Rejected: deprecating the whole control for a new data-only type (it gives up the obvious
+    name, and every call site, helper and registry would change type), and one control type per
+    recipe (each repeats the contract wiring, and FormKit would follow the recipe catalogue).
+  - ✅ The control (`fk/control/select.gjs`) has three modes, chosen in this order: a yielded block
+    (markup, native in both flag states), `@recipe` (a curried recipe), or data (DSelect's data
+    arguments passed through, `@multiple` included). It passes the field's contract itself (`@id`,
+    `@ariaLabelledBy` from the field's label id, `@describedBy`, `@invalid`, `@ariaRequired`,
+    `@disabled`, the value and the none rule), so a call site can't leave a select unnamed. A
+    hidden title still names the select. Clicking the title focuses a static select.
+  - `@multiple` belongs to the field, never to a recipe. A field stores the options' own values
+    with the flag off and on.
+  - The flag only keeps migrated fields as they are. With it off, a field using nothing beyond a
+    plain list, the field names, `@multiple` and the `disabled` setting renders the old control
+    (FormKit's own native select, or select-kit's `MultiSelect` for `@multiple`). A field using
+    anything else renders `DSelect`, or its recipe, whatever the flag says.
+  - The deprecation (`discourse.form-kit.select-option-yield`) is written but switched off until
+    core and the bundled plugins have no markup left.
+  - Next: the test helpers, the recipe contract probe, the shared renderers (enum setting,
+    workflows, data explorer), then the call sites, styles, deprecation and docs.
   - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
     - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
       fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it
