@@ -487,6 +487,22 @@ module("Unit | deprecation-workflow", function (hooks) {
     });
   });
 
+  module("FormKit select yielded options deprecation", function (nestedHooks) {
+    const ID = "discourse.form-kit.select-option-yield";
+
+    nestedHooks.afterEach(function () {
+      DeprecationWorkflow.setEnvironment(environment);
+    });
+
+    test("notifies admins in production, without throwing", function (assert) {
+      DeprecationWorkflow.setEnvironment(makeEnv({ production: true }));
+
+      assert.true(DeprecationWorkflow.shouldNotifyAdmin(ID));
+      assert.false(DeprecationWorkflow.shouldThrow(ID));
+      assert.false(DeprecationWorkflow.shouldSilence(ID));
+    });
+  });
+
   module("select-kit legacy render notice", function (nestedHooks) {
     const ID = "discourse.select-kit-rollout.legacy-render";
 

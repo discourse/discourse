@@ -294,8 +294,8 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     plain list, the field names, `@multiple` and the `disabled` setting renders the old control
     (FormKit's own native select, or select-kit's `MultiSelect` for `@multiple`). A field using
     anything else renders `DSelect`, or its recipe, whatever the flag says.
-  - The deprecation (`discourse.form-kit.select-option-yield`) is written but switched off until
-    core and the bundled plugins have no markup left.
+  - Yielded options fire `discourse.form-kit.select-option-yield` (since 2026.12), which notifies
+    admins in production. Markup keeps working until the release that removes it.
   - ✅ The FormKit test helpers drive a select field whatever renders it (2026-12-03).
   - ✅ Every recipe a field can hold forwards the field's arguments (`FORM_FIELD_ARGS`), checked
     per recipe and argument by `recipe-args-test.gjs` (2026-12-03). `DSelectPeriod` and
@@ -321,7 +321,12 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     label while the title shows. The error summary and the workflows form skip DSelect's hidden
     input when they pick what to focus. A select field's multi-select fills the field on admin
     pages too.
-  - Next: the deprecation and docs.
+  - ✅ The deprecation is on (2026-12-03). Core and the bundled plugins yield no options, and
+    QUnit raises on the deprecation, so a test that renders markup fails unless it silences it on
+    purpose. Outside core (`rg -uu` over every cloned repository, checked 2026-12-03), only
+    custom plugins still yield options: 12 controls in 6 plugins, two of them through the legacy
+    field yield. No official or third-party plugin or theme does.
+  - Next: the docs.
   - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
     - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
       fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it

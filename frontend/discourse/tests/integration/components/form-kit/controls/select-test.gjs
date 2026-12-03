@@ -1,10 +1,21 @@
 import { hash } from "@ember/helper";
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import Form from "discourse/components/form";
+import {
+  registerUniversalDeprecationHandler,
+  unregisterUniversalDeprecationHandler,
+  withSilencedDeprecationsAsync,
+} from "discourse/lib/deprecated";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
+import DeprecationCounter from "discourse/tests/helpers/deprecation-counter";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import {
+  disableRaiseOnDeprecation,
+  enableRaiseOnDeprecation,
+} from "discourse/tests/helpers/raise-on-deprecation";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { NO_VALUE_OPTION } from "discourse/ui-kit/d-native-select";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
@@ -80,6 +91,19 @@ function triggerText(name = "foo") {
   return input.value || input.getAttribute("placeholder");
 }
 
+/**
+ * Renders yielded options, which FormKit still supports but deprecates.
+ *
+ * @param {object} template
+ * @returns {Promise<void>}
+ */
+function renderMarkup(template) {
+  return withSilencedDeprecationsAsync(
+    "discourse.form-kit.select-option-yield",
+    () => render(template)
+  );
+}
+
 module(
   "Integration | Component | FormKit | Controls | Select",
   function (hooks) {
@@ -89,7 +113,7 @@ module(
       let data = { foo: "option-2" };
       const mutateData = (x) => (data = x);
 
-      await render(
+      await renderMarkup(
         <template>
           <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
             <form.Field @name="foo" @title="Foo" @type="select" as |field|>
@@ -119,7 +143,7 @@ module(
       let data = { foo: "option-2" };
       const mutateData = (x) => (data = x);
 
-      await render(
+      await renderMarkup(
         <template>
           <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
             <form.Field @name="foo" @title="Foo" @type="select" as |field|>
@@ -150,7 +174,7 @@ module(
     });
 
     test("@disabled", async function (assert) {
-      await render(
+      await renderMarkup(
         <template>
           <Form as |form|>
             <form.Field
@@ -1085,7 +1109,7 @@ module(
       let data = { foo: "option-1" };
       const mutateData = (x) => (data = x);
 
-      await render(
+      await renderMarkup(
         <template>
           <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
             <form.Field @name="foo" @title="Foo" @type="select" as |field|>
@@ -1103,6 +1127,81 @@ module(
       await formKit().submit();
 
       assert.strictEqual(data.foo, "option-2");
+    });
+  }
+);
+
+module(
+  "Integration | Component | FormKit | Controls | Select | yielded options deprecation",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    /**
+     * Runs `steps` and returns the ids of the deprecations they fired.
+     *
+     * @param {() => Promise<void>} steps
+     * @returns {Promise<string[]>}
+     */
+    async function deprecationsFiredBy(steps) {
+      const fired = [];
+      const record = (message, options) => fired.push(options?.id);
+      const warnStub = sinon.stub(console, "warn");
+      const counterStub = sinon.stub(
+        DeprecationCounter.prototype,
+        "incrementCount"
+      );
+      registerUniversalDeprecationHandler(record);
+      disableRaiseOnDeprecation();
+
+      try {
+        await steps();
+      } finally {
+        enableRaiseOnDeprecation();
+        unregisterUniversalDeprecationHandler(record);
+        counterStub.restore();
+        warnStub.restore();
+      }
+
+      return fired;
+    }
+
+    test("yielded options fire the deprecation once per control", async function (assert) {
+      const fired = await deprecationsFiredBy(async () => {
+        await render(
+          <template>
+            <Form as |form|>
+              <form.Field @name="foo" @title="Foo" @type="select" as |field|>
+                <field.Control as |select|>
+                  <select.Option @value="a">A</select.Option>
+                  <select.Option @value="b">B</select.Option>
+                </field.Control>
+              </form.Field>
+            </Form>
+          </template>
+        );
+        await fillIn(fieldOf().querySelector("select"), "b");
+      });
+
+      assert.deepEqual(
+        fired.filter((id) => id === "discourse.form-kit.select-option-yield"),
+        ["discourse.form-kit.select-option-yield"]
+      );
+    });
+
+    test("options passed as data fire no deprecation", async function (assert) {
+      const fired = await deprecationsFiredBy(() =>
+        render(
+          <template>
+            <Form as |form|>
+              <form.Field @name="foo" @title="Foo" @type="select" as |field|>
+                <field.Control @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
+        )
+      );
+
+      assert.false(fired.includes("discourse.form-kit.select-option-yield"));
     });
   }
 );

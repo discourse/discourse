@@ -361,6 +361,7 @@ const workflows = [
     "discourse.deprecated-resolver-normalization",
     "discourse.ember-computed-decorators",
     "discourse.form-kit.legacy-field-yield",
+    "discourse.form-kit.select-option-yield",
     "discourse.format-age",
     "discourse.hbs-extension",
     "discourse.es6-extension",

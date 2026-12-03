@@ -14,9 +14,6 @@ import DSelect from "discourse/ui-kit/select/d-select";
 import { recordOf, selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
-/** TODO: enable after core's yielded select options have migrated to data. */
-const DEPRECATE_YIELDED_OPTIONS = false;
-
 export default class FKControlSelect extends FKBaseControl {
   static controlType = "select";
 
@@ -140,15 +137,13 @@ export default class FKControlSelect extends FKBaseControl {
 
   @action
   markupOptions(Option) {
-    if (DEPRECATE_YIELDED_OPTIONS) {
-      deprecated(
-        "Pass @options or @recipe to FormKit select instead of yielding Option.",
-        {
-          id: "discourse.form-kit.select-option-yield",
-          since: "2026.12",
-        }
-      );
-    }
+    deprecated(
+      "Pass @options or @recipe to FormKit select instead of yielding Option.",
+      {
+        id: "discourse.form-kit.select-option-yield",
+        since: "2026.12",
+      }
+    );
     return { Option };
   }
 
