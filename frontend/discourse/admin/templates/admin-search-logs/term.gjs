@@ -11,6 +11,7 @@ import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dDiscourseTag from "discourse/ui-kit/helpers/d-discourse-tag";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -19,12 +20,25 @@ export default <template>
       @onChange={{fn (mut @controller.period)}}
       @period={{@controller.period}}
     />
-    <ComboBox
-      class="search-logs-filter"
-      @content={{@controller.searchTypeOptions}}
-      @onChange={{fn (mut @controller.searchType)}}
-      @value={{@controller.searchType}}
-    />
+    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+    {{#if @controller.siteSettings.enable_new_select_controls}}
+      <DSelect
+        class="search-logs-filter"
+        @clearMode="never"
+        @onChange={{fn (mut @controller.searchType)}}
+        @options={{@controller.searchTypeOptions}}
+        @texts={{hash ariaLabel=(i18n "admin.logs.search_logs.search_type")}}
+        @value={{@controller.searchType}}
+        @variant="static"
+      />
+    {{else}}
+      <ComboBox
+        class="search-logs-filter"
+        @content={{@controller.searchTypeOptions}}
+        @onChange={{fn (mut @controller.searchType)}}
+        @value={{@controller.searchType}}
+      />
+    {{/if}}
   </div>
 
   <h2>

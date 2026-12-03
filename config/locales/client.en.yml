@@ -9831,6 +9831,7 @@ en:
         staff_actions:
           all: "all"
           filter: "Filter:"
+          action_filter: "Filter by action"
           title: "Staff actions"
           clear_filters: "Show everything"
           staff_user: "User"
@@ -10022,6 +10023,7 @@ en:
           term: "Term"
           searches: "Searches"
           click_through_rate: "CTR"
+          search_type: "Search type"
           types:
             all_search_types: "All search types"
             header: "Header"

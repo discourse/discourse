@@ -176,7 +176,8 @@
     }
   }
 
-  #staff-action-logs-action-filter {
+  #staff-action-logs-action-filter.select-kit,
+  .d-select.staff-action-logs-action-filter {
     // unset the global width of .admin-container .select-kit, so we can shrink it by flex
     width: unset;
     flex: 1 0 120px;

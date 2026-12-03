@@ -40,9 +40,18 @@ module PageObjects
       end
 
       def filter_by_action(action)
-        filter = PageObjects::Components::SelectKit.new("#staff-action-logs-action-filter")
-        filter.search(I18n.t("admin_js.admin.logs.staff_actions.actions.#{action}"))
-        filter.select_row_by_value(action.to_s)
+        name = I18n.t("admin_js.admin.logs.staff_actions.actions.#{action}")
+        if find(
+             ".d-select.staff-action-logs-action-filter, .select-kit#staff-action-logs-action-filter",
+           ).matches_css?(".d-select", wait: 0)
+          filter = PageObjects::Components::UiKit::DSelect.at(".staff-action-logs-action-filter")
+          filter.search(name)
+          filter.select_value(action.to_s)
+        else
+          filter = PageObjects::Components::SelectKit.new("#staff-action-logs-action-filter")
+          filter.search(name)
+          filter.select_row_by_value(action.to_s)
+        end
       end
 
       def clear_filter
