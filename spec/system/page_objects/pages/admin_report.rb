@@ -64,6 +64,17 @@ module PageObjects
         end
       end
 
+      def select_categories(*categories)
+        filter = category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          categories.each { |category| filter.select_value(category.id) }
+        else
+          filter.expand
+          categories.each { |category| filter.select_row_by_value(category.id) }
+        end
+        self
+      end
+
       def has_selected_category?(category)
         if category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
           has_css?("#{CATEGORY_FILTER} .d-select__chip[data-value='#{category.id}']")
