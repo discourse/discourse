@@ -1,11 +1,14 @@
 import DiscourseVideoPlayer from "discourse/components/discourse-video-player";
+import { videoLinkUrl } from "discourse/lib/video-link";
 
 const CookedVideoPlayer = <template>
   <DiscourseVideoPlayer
     @asset={{@data.asset}}
     @fallbackUrl={{@data.fallbackUrl}}
     @onAssetUpdate={{@data.onAssetUpdate}}
+    @placeInPost={{@data.placeInPost}}
     @posterUrl={{@data.posterUrl}}
+    @timestampUrl={{@data.timestampUrl}}
   />
 </template>;
 
@@ -37,11 +40,15 @@ export default function decorateVideoPlayers(element, context) {
   }
 
   const containers = element.querySelectorAll(".video-placeholder-container");
-  containers.forEach((container) => {
+  containers.forEach((container, index) => {
     const asset = matchAssetForContainer(container, videoAssets);
     if (!asset) {
       return;
     }
+
+    // Counted among every video of the post, so that a link keeps leading to the same one
+    // whichever of them have a player.
+    const video = index + 1;
 
     container.dataset.videoPlayerHydrated = "true";
     container.classList.add("discourse-video-player-host");
@@ -53,7 +60,13 @@ export default function decorateVideoPlayers(element, context) {
       // A post is rendered again from its own data after scrolling out of view, so the
       // progress a player heard about has to be kept there.
       onAssetUpdate: (update) => Object.assign(asset, update),
+      placeInPost: {
+        topicId: post.topic_id,
+        postNumber: post.post_number,
+        video,
+      },
       posterUrl: container.dataset.thumbnailSrc || null,
+      timestampUrl: (seconds) => videoLinkUrl(post.shareUrl, seconds, video),
     });
   });
 }

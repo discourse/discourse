@@ -272,6 +272,19 @@ export default class DiscourseVideoPlayer extends Component {
     }
   }
 
+  startFromLink() {
+    if (!this.#videoEl) {
+      this.activatePlayer();
+      return;
+    }
+
+    const seconds = this.videoPlaybackCoordinator.takeLinkedStart(this);
+    if (seconds !== null) {
+      this.#videoEl.currentTime = seconds;
+      this.#attemptAutoplay();
+    }
+  }
+
   @action
   async activatePlayer() {
     if (this.isLoading || !this.isPlayable) {
@@ -294,10 +307,18 @@ export default class DiscourseVideoPlayer extends Component {
   }
 
   @action
+  registerInPost() {
+    if (this.args.placeInPost) {
+      this.videoPlaybackCoordinator.registerInPost(this, this.args.placeInPost);
+    }
+  }
+
+  @action
   setupVideoElement(videoEl) {
     this.#videoEl = videoEl;
     this.#loadSource(
-      this.videoPlaybackCoordinator.positionFor(this.token) ??
+      this.videoPlaybackCoordinator.takeLinkedStart(this) ??
+        this.videoPlaybackCoordinator.positionFor(this.token) ??
         parseTimestampHash()
     );
   }
@@ -381,10 +402,10 @@ export default class DiscourseVideoPlayer extends Component {
   @action
   async copyTimestampLink() {
     const seconds = Math.floor(this.#videoEl?.currentTime || 0);
-    const url = new URL(window.location.href);
-    url.hash = `t=${seconds}`;
     try {
-      await clipboardCopy(url.toString());
+      await clipboardCopy(
+        this.args.timestampUrl?.(seconds) ?? this.#pageUrlAt(seconds)
+      );
       this.toasts.success({
         duration: "short",
         data: {
@@ -617,6 +638,12 @@ export default class DiscourseVideoPlayer extends Component {
     }
   }
 
+  #pageUrlAt(seconds) {
+    const url = new URL(window.location.href);
+    url.hash = `t=${seconds}`;
+    return url.toString();
+  }
+
   #pointerRatio(event) {
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || !this.durationSeconds) {
@@ -687,6 +714,7 @@ export default class DiscourseVideoPlayer extends Component {
       data-video-state={{this.assetState}}
       data-video-token={{this.token}}
       ...attributes
+      {{didInsert this.registerInPost}}
     >
       <div
         class="discourse-video-player__stage"

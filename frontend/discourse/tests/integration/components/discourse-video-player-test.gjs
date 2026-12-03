@@ -268,6 +268,92 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
       );
   });
 
+  test("starts the video that a link to its post asks for", async function (assert) {
+    const asset = {
+      token: "tok_link_1",
+      state: "ready",
+      manifest_url: "https://cdn.example.com/clip.mp4",
+    };
+    const first = { topicId: 7, postNumber: 3, video: 1 };
+    const second = { topicId: 7, postNumber: 3, video: 2 };
+    this.owner
+      .lookup("service:video-playback-coordinator")
+      .followLink({ ...second, seconds: 83 });
+
+    await render(
+      <template>
+        <DiscourseVideoPlayer
+          class="first-video"
+          @asset={{asset}}
+          @placeInPost={{first}}
+        />
+        <DiscourseVideoPlayer
+          class="second-video"
+          @asset={{asset}}
+          @placeInPost={{second}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".second-video video")
+      .exists("the linked video is loaded without a click");
+    assert
+      .dom(".first-video .discourse-video-player__poster-button")
+      .exists("the post's other video waits for one");
+  });
+
+  test("starts a video that is already shown when a link to it is followed", async function (assert) {
+    const asset = {
+      token: "tok_link_2",
+      state: "ready",
+      manifest_url: "https://cdn.example.com/clip.mp4",
+    };
+    const place = { topicId: 7, postNumber: 3, video: 1 };
+
+    await render(
+      <template>
+        <DiscourseVideoPlayer @asset={{asset}} @placeInPost={{place}} />
+      </template>
+    );
+
+    assert.dom("video").doesNotExist("the video waits for a click");
+
+    this.owner
+      .lookup("service:video-playback-coordinator")
+      .followLink({ ...place, seconds: 83 });
+    await settled();
+
+    assert.dom("video").exists("the linked video is loaded");
+  });
+
+  test("gives a link to its post at the time being played", async function (assert) {
+    const asset = {
+      token: "tok_link_3",
+      state: "ready",
+      manifest_url: "https://cdn.example.com/clip.mp4",
+    };
+    let secondsAsked = null;
+    const timestampUrl = (seconds) => {
+      secondsAsked = seconds;
+      return "https://forum.example.com/t/a-topic/7/3?t=0";
+    };
+
+    await render(
+      <template>
+        <DiscourseVideoPlayer @asset={{asset}} @timestampUrl={{timestampUrl}} />
+      </template>
+    );
+    await click(".discourse-video-player__poster-button");
+    await click(".discourse-video-player__timestamp-btn");
+
+    assert.strictEqual(
+      secondsAsked,
+      0,
+      "the link is made by the post that shows the video"
+    );
+  });
+
   test("labels playback speeds with a translatable string", async function (assert) {
     const asset = {
       token: "tok_speed_1",

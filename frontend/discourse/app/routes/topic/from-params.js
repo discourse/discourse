@@ -21,6 +21,7 @@ import resolvePermalink from "discourse/lib/permalink-check";
 import PreloadStore from "discourse/lib/preload-store";
 import { registerPostInTopicPostStream } from "discourse/lib/process-node";
 import DiscourseURL from "discourse/lib/url";
+import { videoLinkFromParams } from "discourse/lib/video-link";
 import Draft from "discourse/models/draft";
 import DiscourseRoute from "discourse/routes/discourse";
 
@@ -57,6 +58,7 @@ export default class TopicFromParams extends DiscourseRoute {
   @service site;
   @service siteSettings;
   @service store;
+  @service videoPlaybackCoordinator;
 
   buildRouteInfoMetadata() {
     return {
@@ -150,7 +152,7 @@ export default class TopicFromParams extends DiscourseRoute {
     nestedController.topic = null;
   }
 
-  setupController(controller, params, { _discourse_anchor }) {
+  setupController(controller, params, transition) {
     // Don't do anything else if we couldn't load
     // TODO: Tests require this but it seems bad
     if (params._loading_error) {
@@ -199,6 +201,14 @@ export default class TopicFromParams extends DiscourseRoute {
       highestPostNumber: topic.highest_post_number,
     });
 
+    this.videoPlaybackCoordinator.followLink(
+      videoLinkFromParams(
+        topic.id,
+        Number(params.nearPost) || 1,
+        transition.to?.queryParams
+      )
+    );
+
     this.appEvents.trigger("page:topic-loaded", topic);
     this.#announceUnreadPosts(topic);
     topicController.subscribe();
@@ -215,8 +225,8 @@ export default class TopicFromParams extends DiscourseRoute {
       const opts = {};
       if (document.location.hash) {
         opts.anchor = document.location.hash.slice(1);
-      } else if (_discourse_anchor) {
-        opts.anchor = _discourse_anchor;
+      } else if (transition._discourse_anchor) {
+        opts.anchor = transition._discourse_anchor;
       }
       DiscourseURL.jumpToPost(closest, opts);
 
