@@ -6,6 +6,7 @@ module Email
       @message = message
       built_message = @message.respond_to?(:message) ? @message.message : @message
       @theme_renderer = built_message.instance_variable_get(:@discourse_email_theme_renderer)
+      @html_body_source = built_message.instance_variable_get(:@discourse_html_body_source)
       # HTML built outside the email layout has no theme branding, so the text part gets none either.
       @html_uses_layout = @message.html_part.nil? || @theme_renderer.present?
       @opts = opts || {}
@@ -30,7 +31,7 @@ module Email
               locals: {
                 html_body:
                   PrettyText.cook(
-                    CGI.unescapeHTML(original_text),
+                    CGI.unescapeHTML(@html_body_source || original_text),
                     user_id: @opts[:user_id],
                   ).html_safe,
                 email_preview: email_preview,

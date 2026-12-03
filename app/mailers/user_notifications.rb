@@ -877,7 +877,7 @@ class UserNotifications < ActionMailer::Base
       if translation_override_exists
         body_topic_title =
           topic_title_text.gsub(/[!"\#$%&'()*+,\-.\/:;<=>?@\[\]\\^_`{|}~]/) { |char| "\\#{char}" }
-        topic_title_text = ERB::Util.html_escape(body_topic_title)
+        html_message = message.gsub("%{topic_title}") { ERB::Util.html_escape(body_topic_title) }
       end
       message = message.gsub("%{topic_title}") { topic_title_text }
     else
@@ -957,6 +957,7 @@ class UserNotifications < ActionMailer::Base
     }
 
     email_opts[:body_topic_title] = body_topic_title if body_topic_title
+    email_opts[:html_message] = html_message if html_message
     email_opts[:recipient_user] = user
     email_opts[:html_override] = html unless translation_override_exists
 
