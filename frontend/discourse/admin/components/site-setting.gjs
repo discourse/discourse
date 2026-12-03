@@ -76,6 +76,7 @@ export default class SiteSettingComponent extends Component {
   @service siteSettingChangeTracker;
   @service messageBus;
   @service site;
+  @service siteSettings;
 
   /** @type {"enqueued" | "completed" | null} */
   @tracked status = null;
@@ -183,13 +184,18 @@ export default class SiteSettingComponent extends Component {
 
   get dependsOnNoticeText() {
     const path = dBasePath();
+    const upcomingChanges = this.siteSettings.currentUserUpcomingChanges ?? {};
     const links = this.setting.depends_on
       .map((name, index) => {
         const label = sanitize(
           this.setting.depends_on_humanized_names?.[index] ||
             name.replaceAll("_", " ")
         );
-        return `<a href="${path}/admin/site_settings/category/all_results?filter=${encodeURIComponent(name)}">${label}</a>`;
+        const encodedName = encodeURIComponent(name);
+        const destination = Object.hasOwn(upcomingChanges, name)
+          ? `/admin/config/upcoming-changes?changeNamesFilter=${encodedName}`
+          : `/admin/site_settings/category/all_results?filter=${encodedName}`;
+        return `<a href="${path}${destination}">${label}</a>`;
       })
       .join(", ");
     const translationKey =
