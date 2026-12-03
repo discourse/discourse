@@ -429,8 +429,9 @@
   }
 
   // Every control shares the height form-kit gives its inputs, otherwise the selects,
-  // the text inputs and the combo boxes each sit on a different baseline.
-  .form-kit__control-select,
+  // the text inputs and the combo boxes each sit on a different baseline. A DSelect
+  // keeps its own height, as it does in every other field.
+  .form-kit__control-select:where(select),
   .form-kit__control-input,
   .select-kit-header {
     height: var(--space-9);
