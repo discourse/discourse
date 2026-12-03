@@ -1063,6 +1063,22 @@ RSpec.describe Middleware::RequestTracker do
       expect(status).to eq(200)
     end
 
+    it "styles the existing rate limit message for full-page GET requests" do
+      global_setting :max_reqs_per_ip_per_10_seconds, 1
+      middleware.call(env)
+      status, headers, body = middleware.call(env("HTTP_SEC_FETCH_DEST" => "document"))
+
+      expect(status).to eq(429)
+      expect(headers["Content-Type"]).to eq("text/html; charset=utf-8")
+      page = Nokogiri.HTML5(body.join)
+      expect(page.at_css("h1").text).to eq("Too many requests")
+      expect(page.at_css("main p").text).to eq("Please wait 10 seconds, then reload this page.")
+      expect(page.at_css("main small").text).to include(
+        headers.fetch("Discourse-Rate-Limit-Error-Code"),
+      )
+      expect(page.at_css("meta[http-equiv=refresh]")).to be_nil
+    end
+
     describe "diagnostic information" do
       it "is included when the requests-per-10-seconds limit is reached" do
         global_setting :max_reqs_per_ip_per_10_seconds, 1

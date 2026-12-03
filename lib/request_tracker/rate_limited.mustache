@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+      margin: 0;
+      font: 1rem/1.5 system-ui, sans-serif;
+      text-align: center;
+    }
+    main { max-width: 30rem; padding: 1.5rem; overflow-wrap: anywhere; }
+    h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+    p { margin: 0.75rem 0; }
+    small { color: GrayText; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{title}}</h1>
+    <p>{{wait}}</p>
+    <small>{{diagnostic}}</small>
+  </main>
+</body>
+</html>

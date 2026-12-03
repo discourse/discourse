@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "mustache"
 require "method_profiler"
 require "middleware/anonymous_cache"
 require "http_user_agent_encoder"
@@ -30,6 +31,8 @@ class Middleware::RequestTracker
     ENV["DISCOURSE_MAX_REQS_PER_IP_EXCEPTIONS"]&.split&.map { |ip| IPAddr.new(ip) }
 
   TOO_MANY_REQUESTS = 429
+  RATE_LIMIT_PAGE =
+    Mustache::Template.new(File.read(Rails.root.join("lib/request_tracker/rate_limited.mustache")))
 
   MAX_URL_LENGTH = 2000
   MAX_SESSION_ID_LENGTH = 32
@@ -295,12 +298,6 @@ class Middleware::RequestTracker
     if error_details = rate_limit(request, cookie)
       available_in, error_code = error_details
 
-      message = <<~TEXT
-        Slow down, you're making too many requests.
-        Please retry again in #{available_in} seconds.
-        Error code: #{error_code}.
-      TEXT
-
       headers = {
         "Content-Type" => "text/plain",
         "Retry-After" => available_in.to_s,
@@ -309,6 +306,18 @@ class Middleware::RequestTracker
 
       if username = cookie&.[](:username)
         headers["X-Discourse-Username"] = username
+      end
+
+      if request.get? && request.get_header("HTTP_SEC_FETCH_DEST") == "document"
+        headers["Content-Type"] = "text/html; charset=utf-8"
+        headers["Cache-Control"] = "no-store"
+        message = rate_limit_page(available_in, error_code)
+      else
+        message = <<~TEXT
+          Slow down, you're making too many requests.
+          Please retry again in #{available_in} seconds.
+          Error code: #{error_code}.
+        TEXT
       end
 
       result = [TOO_MANY_REQUESTS, headers, [message]]
@@ -763,6 +772,19 @@ class Middleware::RequestTracker
   private_class_method :build_browser_pageview_event_payload
 
   private
+
+  def rate_limit_page(available_in, error_code)
+    locale = SiteSetting.default_locale
+    wait_key = available_in.positive? ? "rate_limiter.page.wait" : "rate_limiter.page.try_later"
+    Mustache.render(
+      RATE_LIMIT_PAGE,
+      lang: locale.tr("_", "-"),
+      dir: Rtl::LOCALES.include?(locale) ? "rtl" : "ltr",
+      title: I18n.t("rate_limiter.page.title", locale: locale),
+      wait: I18n.t(wait_key, count: available_in, locale: locale),
+      diagnostic: I18n.t("rate_limiter.page.error_code", code: error_code, locale: locale),
+    )
+  end
 
   def instrument_browser_page_view(env, request, data)
     return unless data[:browser_page_view]

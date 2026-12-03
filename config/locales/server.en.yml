@@ -1323,6 +1323,13 @@ en:
       wait_or_different_admin: "You must wait %{time_left} before permanently deleting this post or a different administrator must do it."
 
   rate_limiter:
+    page:
+      title: "Too many requests"
+      wait:
+        one: "Please wait %{count} second, then reload this page."
+        other: "Please wait %{count} seconds, then reload this page."
+      try_later: "Please try again later."
+      error_code: "Error code: %{code}."
     slow_down: "You’ve performed this action too many times, please try again later."
     too_many_requests: "You’ve performed this action too many times. Please wait %{time_left} before trying again."
     by_type:
