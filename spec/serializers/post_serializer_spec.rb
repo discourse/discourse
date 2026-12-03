@@ -967,7 +967,7 @@ RSpec.describe PostSerializer do
   end
 
   describe "#can_localize_post" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_post) { Fabricate(:post, user: author) }
     fab!(:admin)
     fab!(:group)
@@ -1001,7 +1001,7 @@ RSpec.describe PostSerializer do
   end
 
   describe "post_localizations_count" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_post) { Fabricate(:post, user: author) }
     fab!(:group)
 

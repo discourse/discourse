@@ -35,7 +35,7 @@ describe TopicLocalizationDestroyer do
   end
 
   context "with author localization" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_topic) { Fabricate(:topic, user: author) }
     fab!(:author_localization) { Fabricate(:topic_localization, topic: author_topic, locale: "ja") }
 
