@@ -5002,6 +5002,7 @@ en:
         min_duration: "Duration must be greater than 0"
         max_duration: "Duration must be less than 20 years"
         duration: "Duration"
+        timer_type: "Timer type"
       publish_to_category:
         title: "Schedule Publishing"
       temp_open:

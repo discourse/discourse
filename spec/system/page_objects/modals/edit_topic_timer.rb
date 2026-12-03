@@ -4,8 +4,11 @@ module PageObjects
   module Modals
     class EditTopicTimer < Base
       def select_timer_type(type)
-        timer_type_selector = PageObjects::Components::DNativeSelect.new(".timer-type")
-        timer_type_selector.select(type)
+        if find(".timer-type").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(".timer-type").select_value(type)
+        else
+          PageObjects::Components::DNativeSelect.new(".timer-type").select(type)
+        end
       end
 
       def set_relative_time_duration(duration)

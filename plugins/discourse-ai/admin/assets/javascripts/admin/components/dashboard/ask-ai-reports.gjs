@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { hash } from "@ember/helper";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { formatRange } from "discourse/admin/lib/dashboard-date-range";
 import Form from "discourse/components/form";
@@ -12,6 +14,7 @@ import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dObserveIntersection from "discourse/ui-kit/modifiers/d-observe-intersection";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import AskAiReportSubjects from "discourse/plugins/discourse-ai/admin/components/dashboard/ask-ai-report-subjects";
 
@@ -38,6 +41,8 @@ const reportSettingsURL = getURL(
 );
 
 export default class AskAiReports extends Component {
+  @service siteSettings;
+
   @tracked reports = [];
   @tracked dataExplorerQueryId;
   @tracked periodQueryId;
@@ -107,6 +112,13 @@ export default class AskAiReports extends Component {
         (item) => String(item.id) === String(this.selectedReportId)
       ) || this.reports[0];
     return report ? [report] : [];
+  }
+
+  get reportOptions() {
+    return this.reports.map((report) => ({
+      id: report.id,
+      name: period(report),
+    }));
   }
 
   get selectedPeriod() {
@@ -290,19 +302,30 @@ export default class AskAiReports extends Component {
           </h3>
           {{#if this.reports.length}}
             <div class="ask-ai-reports__period-picker">
-              <DNativeSelect
-                aria-label={{copy "report_period"}}
-                @includeNone={{false}}
-                @onChange={{this.selectReport}}
-                @value={{this.visibleReportId}}
-                as |select|
-              >
-                {{#each this.reports as |report|}}
-                  <select.Option @value={{report.id}}>{{period
-                      report
-                    }}</select.Option>
-                {{/each}}
-              </DNativeSelect>
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  @clearMode="never"
+                  @onChange={{this.selectReport}}
+                  @options={{this.reportOptions}}
+                  @texts={{hash ariaLabel=(copy "report_period")}}
+                  @value={{this.visibleReportId}}
+                />
+              {{else}}
+                <DNativeSelect
+                  aria-label={{copy "report_period"}}
+                  @includeNone={{false}}
+                  @onChange={{this.selectReport}}
+                  @value={{this.visibleReportId}}
+                  as |select|
+                >
+                  {{#each this.reports as |report|}}
+                    <select.Option @value={{report.id}}>{{period
+                        report
+                      }}</select.Option>
+                  {{/each}}
+                </DNativeSelect>
+              {{/if}}
             </div>
           {{/if}}
           <DButton

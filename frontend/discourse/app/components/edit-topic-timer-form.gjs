@@ -26,6 +26,7 @@ import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DRelativeTimePicker from "discourse/ui-kit/d-relative-time-picker";
 import DTimeShortcutPicker from "discourse/ui-kit/d-time-shortcut-picker";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 
@@ -237,16 +238,31 @@ export default class EditTopicTimerForm extends Component {
   <template>
     <form>
       <div class="control-group">
-        <DNativeSelect
-          class="timer-type"
-          @onChange={{@onChangeStatusType}}
-          @value={{this.statusType}}
-          as |select|
-        >
-          {{#each @timerTypes as |timer|}}
-            <select.Option @value={{timer.id}}>{{timer.name}}</select.Option>
-          {{/each}}
-        </DNativeSelect>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="timer-type"
+            @clearMode="never"
+            @onChange={{@onChangeStatusType}}
+            @options={{@timerTypes}}
+            @texts={{hash
+              ariaLabel=(i18n "topic.topic_status_update.timer_type")
+            }}
+            @value={{this.statusType}}
+            @variant="static"
+          />
+        {{else}}
+          <DNativeSelect
+            class="timer-type"
+            @onChange={{@onChangeStatusType}}
+            @value={{this.statusType}}
+            as |select|
+          >
+            {{#each @timerTypes as |timer|}}
+              <select.Option @value={{timer.id}}>{{timer.name}}</select.Option>
+            {{/each}}
+          </DNativeSelect>
+        {{/if}}
       </div>
 
       {{#if this.publishToCategory}}
