@@ -244,6 +244,66 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     expect(post.topic.posts.last.raw).to include("Moved it.")
   end
 
+  it "stops when moving the triggering post would show restricted context to a wider audience" do
+    ai_agent.update!(tools: [["MovePosts", nil, true]])
+    group = Fabricate(:group)
+    group.add(user)
+    topic = Fabricate(:topic, category: Fabricate(:private_category, group: group))
+    Fabricate(:post, topic: topic, user: user)
+    Fabricate(:post, topic: topic, user: user, raw: "Restricted context")
+    post = Fabricate(:post, topic: topic, user: user, raw: "This needs its own topic")
+
+    move =
+      DiscourseAi::Completions::ToolCall.new(
+        name: "move_posts",
+        id: "move_1",
+        parameters: {
+          topic_id: topic.id,
+          post_ids: [post.id],
+          new_title: "A new public topic for the moved post",
+          category_id: Fabricate(:category).id,
+          reason: "Off topic",
+        },
+      )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses([move, "Moved it."]) do
+      described_class.handle(post: post, agent_id: ai_agent.id, automation: nil)
+    rescue DiscourseAi::Completions::ContextPreparation::Error
+    end
+
+    expect(post.reload.topic_id).not_to eq(topic.id)
+    expect(Post.where("raw LIKE ?", "%Moved it.%")).to be_empty
+  end
+
+  it "stops when the agent moves a post already in its context away from the conversation" do
+    ai_agent.update!(tools: [["MovePosts", nil, true]])
+    topic = Fabricate(:topic)
+    Fabricate(:post, topic: topic)
+    context = Fabricate(:post, topic: topic, raw: "Context that should leave")
+    post = Fabricate(:post, topic: topic, raw: "Please tidy this up")
+
+    move =
+      DiscourseAi::Completions::ToolCall.new(
+        name: "move_posts",
+        id: "move_1",
+        parameters: {
+          topic_id: topic.id,
+          post_ids: [context.id],
+          new_title: "A restricted topic for the moved context",
+          category_id: Fabricate(:private_category, group: Fabricate(:group)).id,
+          reason: "Sensitive",
+        },
+      )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses([move, "Moved it."]) do
+      described_class.handle(post: post, agent_id: ai_agent.id, automation: nil)
+    rescue DiscourseAi::Completions::ContextPreparation::Error
+    end
+
+    expect(context.reload.topic_id).not_to eq(topic.id)
+    expect(Post.where("raw LIKE ?", "%Moved it.%")).to be_empty
+  end
+
   it "keeps replying after the agent edits the triggering post" do
     ai_agent.update!(tools: [["EditPost", nil, true]])
     post = Fabricate(:post, raw: "This post has a typo in it, teh end")

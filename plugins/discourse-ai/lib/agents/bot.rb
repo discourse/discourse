@@ -852,7 +852,7 @@ module DiscourseAi
         context.tool_started_callback&.call(tool)
 
         snapshot = context.history_snapshot if tool.class.changes_history?
-        snapshot&.verify!
+        snapshot&.before_own_changes!
         result =
           tool.invoke do |progress, render_raw|
             if !render_raw && progress.is_a?(String) && progress.present?

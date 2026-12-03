@@ -361,6 +361,15 @@ RSpec.describe DiscourseAi::Completions::HistorySnapshot do
     expect(entries.first[6]["source_id"]).to eq(source.id)
   end
 
+  it "does not mark a summary made before the bot's own edit as covering the edited history" do
+    snapshot = post_snapshot(source)
+    snapshot.before_own_changes!
+    source.update!(raw: "Corrected by the bot's own tool")
+    snapshot.refresh!
+
+    expect(checkpoint(snapshot).first[6]).to be_nil
+  end
+
   it "retains a cache after rebaking and incidental revisions, and rebuilds after a raw edit" do
     original_snapshot = post_snapshot(source)
     entries = checkpoint(original_snapshot)

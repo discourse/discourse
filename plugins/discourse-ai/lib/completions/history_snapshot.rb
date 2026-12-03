@@ -38,14 +38,34 @@ module DiscourseAi
         end
       end
 
-      # Accepts history changes made by the bot's own tools (e.g. moving posts)
+      # Remembers what the prompt was built from before one of the bot's own tools changes posts
+      def before_own_changes!
+        verify!
+        @loaded_post_ids = source_relation(@source.id).pluck(:id) if @kind == :post
+      end
+
+      # Accepts history changes made by the bot's own tools (e.g. moving posts), unless they
+      # would put posts already in the prompt in front of a different audience
       def refresh!
+        return verify! if @kind != :post
+        topic_id = Post.where(id: @source.id).pick(:topic_id)
+        moved = topic_id != @source.topic_id
+        if moved
+          destination = Topic.find_by(id: topic_id)
+          if !destination || !@guardian.can_see?(destination) ||
+               !no_wider_audience?(@source.topic, destination)
+            raise ContextPreparation::Error.new("history_changed")
+          end
+        end
         @source.reload
         @authorization_scope = nil
         @single_reader = nil
-        @metadata = metadata_for(@source.id)
-      rescue ActiveRecord::RecordNotFound
-        raise ContextPreparation::Error.new("history_changed")
+        if !moved && (@loaded_post_ids - source_relation(@source.id).pluck(:id)).present?
+          raise ContextPreparation::Error.new("history_changed")
+        end
+        metadata = metadata_for(@source.id)
+        @rewritten ||= metadata != @metadata
+        @metadata = metadata
       end
 
       def validate_checkpoint!(metadata)
@@ -96,7 +116,8 @@ module DiscourseAi
           end
         verify!
         raw_context.each { |entry| entry[7] = evidence_scope }
-        checkpoint[6] ||= metadata if checkpoint
+        # a summary made before the bot's own changes does not cover the changed posts
+        checkpoint[6] ||= metadata if checkpoint && !@rewritten
       end
 
       def covered_position(checkpoint_metadata)
@@ -121,6 +142,12 @@ module DiscourseAi
         else
           previous["digest"] == current["digest"]
         end
+      end
+
+      def no_wider_audience?(from, to)
+        return false if from.private_message?
+        return true if !from.category&.read_restricted?
+        !to.private_message? && to.category_id == from.category_id
       end
 
       def permitted_membership?(previous, current)
