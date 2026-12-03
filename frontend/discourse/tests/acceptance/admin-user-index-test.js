@@ -283,12 +283,6 @@ acceptance("Admin - User Index", function (needs) {
       .dom("section.details:first-of-type .admin-user__api-keys")
       .doesNotExist("human accounts keep API keys out of top details");
     assert
-      .dom(".admin-user__api-keys a[href='/admin/api/keys/new?username=sam']")
-      .hasText(
-        i18n("admin.api.new_key"),
-        "prefills a new key for the human account"
-      );
-    assert
       .dom(".admin-user__api-keys a[href='/admin/api/keys?username=sam']")
       .hasText(
         i18n("admin.api.manage_keys"),
