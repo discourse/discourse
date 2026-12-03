@@ -470,7 +470,7 @@ en:
           remove: "Remove"
           creator: "Creator"
       call:
-        button: "Call"
+        call_user: "Call %{username}"
         calling: "Calling %{username}…"
         incoming_title: "Incoming call"
         incoming_state: "is calling you…"

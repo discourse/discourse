@@ -390,6 +390,7 @@ en:
         ethereal: "Ethereal glass"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chat with %{username}"
       disabled:
         title: "You have disabled chat"
         body: "Turn it back on to view channels and messages."
