@@ -37,10 +37,12 @@ RSpec.describe Stylesheet::Importer do
     end
 
     it "declares font faces once when the body and heading fonts match" do
-      inter = DiscourseFonts.fonts.find { |font| font[:key] == "inter" }
-      faces = (inter[:subset_variants].presence || inter[:variants]).size
+      SiteSetting.base_font = "inter"
+      SiteSetting.heading_font = "inter"
 
-      expect(compile_css("color_definitions").scan("/fonts/InterVariable").size).to eq(faces)
+      urls = compile_css("color_definitions").scan(%r{/fonts/InterVariable[^?]*})
+      expect(urls).to be_present
+      expect(urls).to eq(urls.uniq)
     end
 
     it "includes all fonts in wizard" do

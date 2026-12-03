@@ -252,7 +252,7 @@ module Stylesheet
           descriptors << "font-display: #{variant[:font_display]};" if variant[:font_display]
           descriptors << "unicode-range: #{variant[:unicode_range]};" if variant[:unicode_range]
 
-          contents << "@font-face {\n#{descriptors.map { |d| "  #{d}\n" }.join}}\n"
+          contents << "@font-face {\n  #{descriptors.join("\n  ")}\n}\n"
         end
       end
 
