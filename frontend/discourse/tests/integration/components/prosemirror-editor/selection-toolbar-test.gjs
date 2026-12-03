@@ -86,6 +86,11 @@ module(
       await this.select(start, start + 2);
 
       assert.strictEqual(this.triggers.length, 2);
+      assert.strictEqual(
+        this.triggers[1].contextElement,
+        this.view.dom,
+        "positioned against the editor, so it follows its scrolling"
+      );
       assert.notStrictEqual(
         this.triggers[0],
         this.triggers[1],
