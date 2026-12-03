@@ -263,6 +263,15 @@ content.
 The variant doesn't change with the number of options. A list that crossed the threshold would
 change its role and keyboard model when an admin added an option.
 
+## In a FormKit form
+
+A FormKit field renders `DSelect` through `@type="select"`, with `@options` or a curried recipe in
+`@recipe`. The field passes the id, the label and description ids, the required, invalid and
+disabled states, `@multiple`, the none option and `@onChange`, so a call site doesn't wire them.
+The FormKit guide's Select section
+(`docs/developer-guides/docs/03-code-internals/22-form-kit.md`) lists the arguments; a recipe
+used there forwards `FORM_FIELD_ARGS` (see [Recipes](#recipes)).
+
 ## Compact triggers
 
 `@maxVisibleChips={{N}}` limits a multi-select trigger on every variant and device.

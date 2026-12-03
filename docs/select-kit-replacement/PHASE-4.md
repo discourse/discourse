@@ -326,7 +326,10 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     purpose. Outside core (`rg -uu` over every cloned repository, checked 2026-12-03), only
     custom plugins still yield options: 12 controls in 6 plugins, two of them through the legacy
     field yield. No official or third-party plugin or theme does.
-  - Next: the docs.
+  - ✅ Docs (2026-12-03): the FormKit guide's Select section and its select helpers, the
+    `DSelect` README's FormKit section, the migration guide notes and ROLLOUT's wave 4.
+  - Next: deprecate `DNativeSelect` and its two shim paths, separately. Removing the markup
+    branch waits for the end of the deprecation period.
   - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
     - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
       fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it

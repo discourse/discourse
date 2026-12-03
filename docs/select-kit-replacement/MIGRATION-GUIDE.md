@@ -110,3 +110,59 @@ Shipped on this branch, behind `enable_new_select_controls`.
 - **The list can be searched.** Typing matches a shortcut's name or its date.
 - **Each row's date** is the option's description. It sits beside the name when the row has room
   and wraps under it when it doesn't.
+
+## FormKit select: yielded options are deprecated
+
+Shipped on this branch. The deprecation fires whatever `enable_new_select_controls` says.
+
+- **Deprecation:** id `discourse.form-kit.select-option-yield`, since `2026.12`, reported when a
+  `@type="select"` control receives a block. It notifies admins in production. Yielded options
+  keep rendering a native `<select>` until a later release removes them; no date is set.
+- **What changed:** a select field takes its options as data, with `@options` (or a curried
+  recipe in `@recipe`), and stores each option's own value. With the flag on it renders
+  `DSelect`; with it off, a plain list keeps a native `<select>`, or select-kit's `MultiSelect`
+  for `@multiple`.
+
+### Who is affected
+
+- Code that yields options to a select field, as `<select.Option>` (including through the legacy
+  `field.Select` yield) or as raw `<option>` elements.
+- Code that reads a select field's value and expects a string: a numeric id or a boolean is now
+  stored as the option's own value.
+- Styles that target `.form-kit__control-select` as a `<select>`. With the flag on it is also the
+  `DSelect` root (a `div`); scope element rules with `select.form-kit__control-select` or
+  `:where(select)`.
+- Tests that drive the field through its `<select>` (`fillIn`, `select option`). Use the FormKit
+  helpers (`formKit().field(name).select(value)`, `field.select(value)` in system specs), which
+  pick by value whichever control renders the field.
+
+### Migrating
+
+Move each option into a record and pass the list as `@options`. `@valueField` and `@labelField`
+default to `"id"` and `"name"`. Pick `@variant="static"` for a fixed list of fewer than 10.
+
+```hbs
+{{! Before }}
+<field.Control as |select|>
+  {{#each this.levels as |level|}}
+    <select.Option @value={{level.id}}>{{level.name}}</select.Option>
+  {{/each}}
+</field.Control>
+
+{{! After }}
+<field.Control @options={{this.levels}} @variant="static" />
+```
+
+A list of strings needs records: map it to `{ id: value, name: label }`. Options yielded with a
+label built from a translation key get the translated label in the record. Several values use
+`@multiple={{true}}` on the control.
+
+### What behaves differently
+
+- **Value types.** A pick stores the option's own value, so `1` stays a number and `true` a
+  boolean. A converter in the field's `@onSet` that parsed the string back (for example
+  `value === "true"`) now turns `true` into `false`; remove it.
+- **Multiple fields** store an array of the options' own values, `[]` once emptied, and offer no
+  none option.
+- **With the flag on** the field is a `DSelect`: a typeahead unless `@variant` says otherwise,
+  38px tall like every other `DSelect` field.

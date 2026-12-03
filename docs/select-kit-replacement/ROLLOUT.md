@@ -291,8 +291,10 @@ customization ports are done.
   content, FormKit's `select`, `DNativeSelect` (value types, empty values, disabled state, labels and
   errors, form participation, and query parameters in
   `frontend/discourse/app/ui-kit/d-filter-controls.gjs:259,409`), the period chooser and the
-  notifications filter. FormKit controls are global types, so this wave decides between new control
-  types and a switch inside the shared control.
+  notifications filter. FormKit controls are global types; the wave kept `@type="select"` and
+  switched inside the shared control (decided 2026-12-02). Fields take `@options` or `@recipe`,
+  the flag only keeps plain lists on the old controls, and yielded options are deprecated
+  (`discourse.form-kit.select-option-yield`, PHASE-4).
 - **Wave 5, bundled plugin subclasses** (20), the remaining plugin SCSS, and the remaining
   customer ports.
 
