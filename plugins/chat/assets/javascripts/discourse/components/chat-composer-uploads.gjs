@@ -180,13 +180,23 @@ export default class ChatComposerUploads extends Component {
       return;
     }
 
-    this._pasteTarget?.removeEventListener("paste", this._pasteEventListener);
-    element?.addEventListener("paste", this._pasteEventListener);
+    // capturing, to take a pasted file before a rich editor reads the paste
+    this._pasteTarget?.removeEventListener(
+      "paste",
+      this._pasteEventListener,
+      true
+    );
+    element?.addEventListener("paste", this._pasteEventListener, true);
     this._pasteTarget = element;
   }
 
   @bind
   _pasteEventListener(event) {
+    // fields rendered inside the input, like an image's alt text, paste too
+    if (document.activeElement !== this._pasteTarget) {
+      return;
+    }
+
     const { canUpload, canPasteHtml, types } = clipboardHelpers(event, {
       siteSettings: this.siteSettings,
       canUpload: true,
@@ -200,6 +210,8 @@ export default class ChatComposerUploads extends Component {
       this.uppyUpload.addFiles([...event.clipboardData.files], {
         pasted: true,
       });
+      // or a rich editor would insert the clipboard's HTML copy as well
+      event.preventDefault();
     }
   }
 
