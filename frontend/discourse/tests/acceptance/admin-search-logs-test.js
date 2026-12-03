@@ -73,6 +73,18 @@ acceptance(
         await triggerKeyEvent(TYPE, "keydown", "Delete");
         assert.dSelect(TYPE).hasValue("header", "keys keep it");
       });
+
+      test(`on the ${page} page, the period is picked with the period select`, async function (assert) {
+        const PERIOD = ".admin-title .d-select-period";
+        await visit(url);
+
+        assert.dom(".admin-title .select-kit").doesNotExist();
+        assert.dSelect(PERIOD).hasValue("yearly");
+
+        await dSelect(PERIOD).select("monthly");
+        assert.true(currentURL().includes("period=monthly"));
+        assert.dSelect(PERIOD).hasValue("monthly");
+      });
     }
   }
 );

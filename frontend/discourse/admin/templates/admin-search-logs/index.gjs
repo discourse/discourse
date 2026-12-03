@@ -4,14 +4,23 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import { i18n } from "discourse-i18n";
 
 export default <template>
   <div class="admin-title">
-    <PeriodChooser
-      @onChange={{fn (mut @controller.period)}}
-      @period={{@controller.period}}
-    />
+    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+    {{#if @controller.siteSettings.enable_new_select_controls}}
+      <DSelectPeriod
+        @onChange={{fn (mut @controller.period)}}
+        @value={{@controller.period}}
+      />
+    {{else}}
+      <PeriodChooser
+        @onChange={{fn (mut @controller.period)}}
+        @period={{@controller.period}}
+      />
+    {{/if}}
     {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
     {{#if @controller.siteSettings.enable_new_select_controls}}
       <DSelect
