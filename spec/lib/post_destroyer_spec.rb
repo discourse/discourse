@@ -241,6 +241,16 @@ RSpec.describe PostDestroyer do
           PostDestroyer.new(@user, @reply.reload).recover
         end
 
+        it "restores media whose addition would need review" do
+          media_reply = create_post(topic: post.topic, user: @user, raw: "hello world ![](/a.png)")
+          SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:trust_level_4]
+          PostDestroyer.new(@user, media_reply).destroy
+
+          PostDestroyer.new(@user, media_reply.reload).recover
+
+          expect(media_reply.reload.raw).to eq("hello world ![](/a.png)")
+        end
+
         it "does not recover a post that was not deleted by its author" do
           PostRevisor.new(@reply).revise!(
             admin,
