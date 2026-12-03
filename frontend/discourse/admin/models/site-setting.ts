@@ -87,6 +87,10 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
     change_setting_name: string;
   };
   plugin?: string;
+  has_history?: boolean;
+  section?: string;
+  unit?: string;
+  field_format?: string;
   upload?: {
     original_filename: string;
     human_filesize: string;
@@ -327,6 +331,8 @@ export default class SiteSetting extends EmberObject {
       mandatory_values: this.mandatory_values,
       disallowed_groups: this.disallowed_groups,
       currentSavedValue: this.value,
+      unit: this.unit,
+      format: this.field_format,
     };
   }
 
@@ -370,6 +376,9 @@ export default class SiteSetting extends EmberObject {
   }
 
   commit() {
+    if (this.has_history === false && this.hasPendingChanges) {
+      set(this, "has_history", true);
+    }
     this.validationMessage = null;
     this.buffered.applyChanges();
   }
