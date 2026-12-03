@@ -44,24 +44,36 @@ class FieldHelper {
     this.context = context;
   }
 
+  get dSelectElement() {
+    return this.element.querySelector(
+      ".form-kit__control-custom .d-select, .form-kit__control-select.d-select"
+    );
+  }
+
   get resolvedControlType() {
     const type = this.element.dataset.controlType;
 
-    if (type !== "custom") {
+    if (type !== "custom" && type !== "select") {
       return type;
     }
 
-    const select = this.element.querySelector(
-      ".form-kit__control-custom .d-select"
-    );
-    if (select) {
-      return select.classList.contains("--multiple")
+    // A select field renders a DSelect, a select-kit multi-select or a native select.
+    if (this.dSelectElement) {
+      return this.dSelectElement.classList.contains("--multiple")
         ? "d-select-multiple"
         : "d-select";
     }
 
-    if (this.element.querySelector(".form-kit__control-custom .multi-select")) {
+    if (
+      this.element.querySelector(
+        ".form-kit__control-custom .multi-select, .form-kit__control-select.multi-select"
+      )
+    ) {
       return "multi-select";
+    }
+
+    if (type === "select") {
+      return type;
     }
 
     if (
@@ -81,10 +93,10 @@ class FieldHelper {
     switch (this.resolvedControlType) {
       case "d-select":
       case "d-select-multiple": {
-        const select = new DSelectDOM(
-          this.element.querySelector(".form-kit__control-custom .d-select")
-        );
-        return select.root.dataset.value;
+        return new DSelectDOM(this.dSelectElement).root.dataset.value;
+      }
+      case "multi-select": {
+        return this.element.querySelector(".select-kit-header")?.dataset?.value;
       }
       case "image": {
         return this.element
@@ -134,7 +146,8 @@ class FieldHelper {
         ).value;
       }
       case "select": {
-        return this.element.querySelector(".form-kit__control-select").value;
+        return this.element.querySelector("select.form-kit__control-select")
+          .value;
       }
       case "color": {
         return this.element.querySelector(".form-kit__control-color-input-hex")

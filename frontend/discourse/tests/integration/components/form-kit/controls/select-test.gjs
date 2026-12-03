@@ -171,106 +171,81 @@ module(
       assert.dom(".form-kit__control-select").hasAttribute("disabled");
     });
 
-    test("include none", async function (assert) {
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="select"
-              @validation="required"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
+    for (const newControls of [false, true]) {
+      const mode = newControls ? "new controls" : "old controls";
 
-      assert
-        .form()
-        .field("foo")
-        .hasValue(NO_VALUE_OPTION, "it has the none when no value is present");
+      test(`offers none by the field's none rule, ${mode}`, async function (assert) {
+        this.siteSettings.enable_new_select_controls = newControls;
+        const offersNone = async () =>
+          (await formKit().field("foo").options()).includes(NO_VALUE_OPTION);
 
-      await render(
-        <template>
-          <Form @data={{hash foo="1"}} as |form|>
-            <form.Field
-              @name="foo"
-              @title="Foo"
-              @type="select"
-              @validation="required"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert
-        .form()
-        .field("foo")
-        .hasNoValue(
-          NO_VALUE_OPTION,
-          "doesn't have the none when value is present"
+        await render(
+          <template>
+            <Form as |form|>
+              <form.Field
+                @name="foo"
+                @title="Foo"
+                @type="select"
+                @validation="required"
+                as |field|
+              >
+                <field.Control @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
         );
 
-      await render(
-        <template>
-          <Form @data={{hash foo="1"}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
+        assert.true(await offersNone(), "a blank required field offers none");
 
-      assert
-        .form()
-        .field("foo")
-        .hasValue(
-          NO_VALUE_OPTION,
-          "it has the none when value is present and field is not required"
+        await render(
+          <template>
+            <Form @data={{hash foo=1}} as |form|>
+              <form.Field
+                @name="foo"
+                @title="Foo"
+                @type="select"
+                @validation="required"
+                as |field|
+              >
+                <field.Control @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
         );
 
-      await render(
-        <template>
-          <Form as |form|>
-            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
-              <field.Control />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert
-        .form()
-        .field("foo")
-        .hasValue(
-          NO_VALUE_OPTION,
-          "it has the none when no value is present and field is not required"
+        assert.false(
+          await offersNone(),
+          "a required field holding a value doesn't offer none"
         );
 
-      await render(
-        <template>
-          <Form @data={{hash foo="1"}} as |form|>
-            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
-              <field.Control @includeNone={{false}} />
-            </form.Field>
-          </Form>
-        </template>
-      );
-
-      assert
-        .form()
-        .field("foo")
-        .hasNoValue(
-          NO_VALUE_OPTION,
-          "doesn't have the none for an optional field when value is present and includeNone is false"
+        await render(
+          <template>
+            <Form @data={{hash foo=1}} as |form|>
+              <form.Field @name="foo" @title="Foo" @type="select" as |field|>
+                <field.Control @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
         );
-    });
+
+        assert.true(await offersNone(), "an optional field offers none");
+
+        await render(
+          <template>
+            <Form @data={{hash foo=1}} as |form|>
+              <form.Field @name="foo" @title="Foo" @type="select" as |field|>
+                <field.Control @includeNone={{false}} @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
+        );
+
+        assert.false(
+          await offersNone(),
+          "@includeNone=false removes none from an optional field holding a value"
+        );
+      });
+    }
   }
 );
 
@@ -1129,5 +1104,109 @@ module(
 
       assert.strictEqual(data.foo, "option-2");
     });
+  }
+);
+
+module(
+  "Integration | Component | FormKit | Controls | Select | test helpers",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    for (const newControls of [false, true]) {
+      const mode = newControls ? "new controls" : "old controls";
+
+      test(`select() and hasValue() drive the field, ${mode}`, async function (assert) {
+        this.siteSettings.enable_new_select_controls = newControls;
+        let data = { foo: 1 };
+        const mutateData = (x) => (data = x);
+
+        await render(
+          <template>
+            <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+              <form.Field @name="foo" @title="Fruit" @type="select" as |field|>
+                <field.Control @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
+        );
+
+        assert.form().field("foo").hasValue("1");
+
+        await formKit().field("foo").select(2);
+
+        assert.form().field("foo").hasValue("2");
+        assert.strictEqual(formKit().field("foo").value(), "2");
+
+        await formKit().submit();
+        assert.strictEqual(data.foo, 2);
+      });
+
+      test(`selectNone() picks the none option, ${mode}`, async function (assert) {
+        this.siteSettings.enable_new_select_controls = newControls;
+        let data = { foo: 1 };
+        const mutateData = (x) => (data = x);
+
+        await render(
+          <template>
+            <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+              <form.Field @name="foo" @title="Fruit" @type="select" as |field|>
+                <field.Control @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
+        );
+
+        await formKit().field("foo").selectNone();
+        await formKit().submit();
+
+        assert.strictEqual(data.foo, null);
+      });
+
+      test(`options() lists the none option and the options' values, ${mode}`, async function (assert) {
+        this.siteSettings.enable_new_select_controls = newControls;
+
+        await render(
+          <template>
+            <Form @data={{hash foo=1}} as |form|>
+              <form.Field @name="foo" @title="Fruit" @type="select" as |field|>
+                <field.Control @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
+        );
+
+        assert.deepEqual(await formKit().field("foo").options(), [
+          NO_VALUE_OPTION,
+          "1",
+          "2",
+          "3",
+        ]);
+      });
+
+      test(`select() and deselectByValue() drive a multiple field, ${mode}`, async function (assert) {
+        this.siteSettings.enable_new_select_controls = newControls;
+        let data = { foo: [1] };
+        const mutateData = (x) => (data = x);
+
+        await render(
+          <template>
+            <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+              <form.Field @name="foo" @title="Fruits" @type="select" as |field|>
+                <field.Control @multiple={{true}} @options={{FRUITS}} />
+              </form.Field>
+            </Form>
+          </template>
+        );
+
+        await formKit().field("foo").select(3);
+        assert.form().field("foo").hasValue("1,3");
+
+        await formKit().field("foo").deselectByValue(1);
+        assert.form().field("foo").hasValue("3");
+
+        await formKit().submit();
+        assert.deepEqual(data.foo, [3]);
+      });
+    }
   }
 );
