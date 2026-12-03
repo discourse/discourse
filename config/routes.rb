@@ -77,6 +77,7 @@ Discourse::Application.routes.draw do
       :format => false
   get "videos/:token/manifest/*path" => "videos#manifest", :format => false
   get "videos/:token/local-media/*path" => "videos#local_media", :format => false
+  get "videos/:token/storyboard/*path" => "videos#storyboard", :format => false
   get "videos/:token/tracks/:track_id" => "videos#track", :format => false
 
   get "svg-sprite/search/:keyword" => "svg_sprite#search",

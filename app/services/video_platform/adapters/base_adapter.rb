@@ -236,13 +236,7 @@ module VideoPlatform
               playback_token: playback_token,
             ),
           poster_url: signed_poster_url(asset, expires_in: expires_in),
-          storyboard_url:
-            signed_asset_file_url(
-              asset,
-              asset.storyboard_vtt_path,
-              expires_in: expires_in,
-              playback_token: playback_token,
-            ),
+          storyboard_url: authorized_storyboard_url(asset, playback_token: playback_token),
           tracks: serialize_tracks(asset, playback_token: playback_token),
           renditions: asset.renditions,
           duration_ms: asset.duration_ms,
@@ -427,6 +421,12 @@ module VideoPlatform
         end
       ensure
         tempfile&.close!
+      end
+
+      def authorized_storyboard_url(asset, playback_token:)
+        return nil if asset.storyboard_vtt_path.blank?
+
+        "#{Discourse.base_url}/videos/#{asset.token}/storyboard/#{asset.storyboard_vtt_path}?pt=#{CGI.escape(playback_token)}"
       end
 
       def signed_asset_file_url(asset, relative_path, expires_in:, playback_token:)

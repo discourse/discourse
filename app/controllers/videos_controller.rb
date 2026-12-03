@@ -5,6 +5,8 @@ require "digest/sha1"
 class VideosController < ApplicationController
   include SecureUploadEndpointHelpers
 
+  STORYBOARD_SPRITE_EXTENSIONS = %w[.jpg .jpeg .webp .png]
+
   requires_login only: %i[
                    create_direct_upload
                    open_resumable_upload
@@ -16,8 +18,8 @@ class VideosController < ApplicationController
                      :check_xhr,
                      :redirect_to_login_if_required,
                      :redirect_to_profile_if_required,
-                     only: %i[manifest local_media track]
-  skip_before_action :verify_authenticity_token, only: %i[manifest local_media track]
+                     only: %i[manifest local_media storyboard track]
+  skip_before_action :verify_authenticity_token, only: %i[manifest local_media storyboard track]
 
   def create_direct_upload
     RateLimiter.new(
@@ -261,6 +263,36 @@ class VideosController < ApplicationController
       end
     )
     send_file(local_path, type: content_type_for_media(rel_path), disposition: "inline")
+  end
+
+  # A storyboard's index names its sprites by relative address, and a private store only
+  # answers to an address signed for one file. So the index is served from here, where its
+  # sprites are looked for next, and each of them is sent on to an address of its own.
+  def storyboard
+    asset = VideoAsset.includes(:upload, :video_provider).find_by!(token: params[:token])
+    playback_token = authorize_media_request!(asset)
+
+    rel_path = sanitize_media_path(params[:path])
+    raise Discourse::NotFound if rel_path.blank?
+
+    if rel_path == asset.storyboard_vtt_path
+      index = asset.adapter_instance.read_storage_object(asset.storage_object_path(rel_path))
+      raise Discourse::NotFound if index.blank?
+
+      response.headers["Cache-Control"] = "private, no-store"
+      render plain: index, content_type: "text/vtt; charset=utf-8"
+    elsif STORYBOARD_SPRITE_EXTENSIONS.include?(File.extname(rel_path).downcase)
+      response.headers["Cache-Control"] = "private, max-age=300"
+      redirect_to asset.adapter_instance.signed_asset_file_url(
+                    asset,
+                    rel_path,
+                    expires_in: 1.hour.to_i,
+                    playback_token: playback_token.to_s,
+                  ),
+                  allow_other_host: true
+    else
+      raise Discourse::NotFound
+    end
   end
 
   def track

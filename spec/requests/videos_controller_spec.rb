@@ -488,6 +488,123 @@ RSpec.describe VideosController do
     end
   end
 
+  describe "#storyboard" do
+    fab!(:provider) { Fabricate(:video_provider, is_default: true) }
+    fab!(:private_post) do
+      Fabricate(:post, topic: Fabricate(:private_message_topic, user: user), user: user)
+    end
+    fab!(:upload) do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(
+        :video_upload,
+        user: user,
+        skip_video_conversion: true,
+        secure: true,
+        access_control_post_id: private_post.id,
+      )
+    end
+    fab!(:asset) do
+      VideoAsset.create!(
+        upload: upload,
+        video_provider: provider,
+        state: :ready,
+        manifest_path: "master.m3u8",
+        storyboard_vtt_path: "storyboard.vtt",
+      )
+    end
+
+    let(:index) { "WEBVTT\n\n00:00:00.000 --> 00:00:04.000\nsprite_0.jpg#xywh=0,0,160,90\n" }
+    let(:adapter) { provider.adapter_instance }
+
+    before { asset.update!(storage_prefix: adapter.storage_prefix_for(asset)) }
+
+    # The address a player is given, which carries what lets it be read without a session.
+    def storyboard_path_for(reader, file: "storyboard.vtt")
+      sign_in(reader)
+      post "/videos/#{asset.token}/playback.json"
+      address = URI.parse(response.parsed_body["storyboard_url"])
+      sign_out
+
+      "#{address.path.sub("storyboard.vtt", file)}?#{address.query}"
+    end
+
+    context "when the video is kept on a private bucket" do
+      let(:bucket_address) { "https://s3-upload-bucket.s3.dualstack.us-west-1.amazonaws.com" }
+
+      before { enable_secure_uploads }
+
+      it "gives a player the storyboard at an address of the site" do
+        expect(storyboard_path_for(user)).to start_with(
+          "/videos/#{asset.token}/storyboard/storyboard.vtt?pt=",
+        )
+      end
+
+      it "serves the index from the bucket" do
+        stored = "#{bucket_address}/#{asset.storage_prefix}/storyboard.vtt"
+        stub_request(:head, stored).to_return(status: 200)
+        stub_request(:get, stored).to_return(status: 200, body: index)
+
+        get storyboard_path_for(user)
+
+        expect(response.status).to eq(200)
+        expect(response.media_type).to eq("text/vtt")
+        expect(response.body).to eq(index)
+      end
+
+      it "sends a sprite on to an address signed for that sprite" do
+        get storyboard_path_for(user, file: "sprite_0.jpg")
+
+        expect(response.status).to eq(302)
+        expect(response.location).to start_with(
+          "#{bucket_address}/#{asset.storage_prefix}/sprite_0.jpg?",
+        )
+        expect(response.location).to include("X-Amz-Signature=")
+      end
+
+      it "responds with 404 for a file that is no part of a storyboard" do
+        get storyboard_path_for(user, file: "master.m3u8")
+
+        expect(response.status).to eq(404)
+      end
+
+      it "responds with 403 for a reader who may not watch the video" do
+        sign_in(other_user)
+
+        get "/videos/#{asset.token}/storyboard/sprite_0.jpg"
+
+        expect(response.status).to eq(403)
+      end
+    end
+
+    context "when the video is kept on the site's own disk" do
+      before do
+        SiteSetting.stubs(:secure_uploads?).returns(true)
+        adapter.write_local_storage_object(
+          asset.storage_object_path("storyboard.vtt"),
+          StringIO.new(index),
+        )
+        adapter.write_local_storage_object(
+          asset.storage_object_path("sprite_0.jpg"),
+          StringIO.new("SPRITE"),
+        )
+      end
+
+      after { adapter.delete_storage_prefix(asset.storage_prefix) }
+
+      it "serves the index and leads each sprite to its file" do
+        get storyboard_path_for(user)
+        expect(response.body).to eq(index)
+
+        get storyboard_path_for(user, file: "sprite_0.jpg")
+        expect(response.status).to eq(302)
+
+        get response.location
+        expect(response.status).to eq(200)
+        expect(response.body).to eq("SPRITE")
+      end
+    end
+  end
+
   describe "WebVTT caption tracks" do
     let!(:provider) do
       VideoProvider.create!(name: "Worker", adapter: "remote_transcoder", is_default: true)
