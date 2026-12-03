@@ -565,6 +565,11 @@ module SiteSettingExtension
             opts_data[:depends_on_humanized_names] = depends_on.map { |dep| humanized_names(dep) }
             opts_data[:depends_behavior] = type_supervisor.dependencies.behaviors[s]
             opts_data[:depends_on_values] = dependency_values[s] if dependency_values[s]
+            change_values =
+              depends_on
+                .select { |dependency| UpcomingChanges.exists?(dependency) }
+                .to_h { |dependency| [dependency, UpcomingChanges.enabled?(dependency)] }
+            opts_data[:depends_on_upcoming_change_values] = change_values if change_values.present?
             if display = dependent_setting_display[s]
               opts_data[:dependent_setting_display] = display
             end

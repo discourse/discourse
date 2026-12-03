@@ -3701,6 +3701,19 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
+  mobile_footer_navigation_tabs:
+    default: "*"
+    type: list
+    list_type: mobile_footer_tabs
+    client: true
+    area: "navigation"
+    depends_on:
+      - mobile_footer_navigation
+    # Recheck visibility on every toggle, including when the experiment is turned off.
+    depends_on_values:
+      mobile_footer_navigation:
+        - true
+    depends_behavior: "hidden"
   sidebar_seeded:
     default: false
     hidden: true
