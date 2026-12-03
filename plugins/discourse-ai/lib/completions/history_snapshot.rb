@@ -38,6 +38,16 @@ module DiscourseAi
         end
       end
 
+      # Accepts history changes made by the bot's own tools (e.g. moving posts)
+      def refresh!
+        @source.reload
+        @authorization_scope = nil
+        @single_reader = nil
+        @metadata = metadata_for(@source.id)
+      rescue ActiveRecord::RecordNotFound
+        raise ContextPreparation::Error.new("history_changed")
+      end
+
       def validate_checkpoint!(metadata)
         if !metadata.is_a?(Hash) || metadata["version"] != VERSION ||
              metadata["kind"] != @kind.to_s || !metadata["source_id"].is_a?(Integer)

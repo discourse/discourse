@@ -217,6 +217,33 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     expect(post.topic.reload.posts.count).to eq(1)
   end
 
+  it "keeps replying after the agent moves the triggering post to a new topic" do
+    ai_agent.update!(tools: [["MovePosts", nil, true]])
+    topic = Fabricate(:topic)
+    Fabricate(:post, topic: topic)
+    post = Fabricate(:post, topic: topic, raw: "This needs its own topic")
+
+    move =
+      DiscourseAi::Completions::ToolCall.new(
+        name: "move_posts",
+        id: "move_1",
+        parameters: {
+          topic_id: topic.id,
+          post_ids: [post.id],
+          new_title: "A new topic for the moved post",
+          reason: "Off topic",
+        },
+      )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses([move, "Moved it."]) do
+      described_class.handle(post: post, agent_id: ai_agent.id, automation: nil)
+    end
+
+    post.reload
+    expect(post.topic_id).not_to eq(topic.id)
+    expect(post.topic.posts.last.raw).to include("Moved it.")
+  end
+
   it "passes topic metadata in context when responding to topic" do
     # Create a category and tags for the test
     category = Fabricate(:category, name: "Test Category")
