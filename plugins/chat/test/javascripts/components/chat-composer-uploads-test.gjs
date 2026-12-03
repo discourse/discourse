@@ -249,6 +249,33 @@ module("Component | ChatComposerUploads", function (hooks) {
     assert.dom(".chat-composer-upload").exists({ count: 1 });
   });
 
+  test("takes a pasted image file, leaving its HTML copy out of the editor", async function (assert) {
+    setupUploadPretender();
+    const inputEl = document.createElement("textarea");
+    document.querySelector("#ember-testing").append(inputEl);
+
+    await render(
+      <template>
+        <ChatComposerUploads
+          @composerInputEl={{inputEl}}
+          @fileUploadElementId="chat-widget-uploader"
+        />
+      </template>
+    );
+
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    paste.clipboardData = {
+      types: ["Files", "text/html"],
+      files: [createFile("avatar.png")],
+      getData: () => "",
+    };
+    inputEl.focus();
+    inputEl.dispatchEvent(paste);
+
+    await waitFor(".chat-composer-upload");
+    assert.true(paste.defaultPrevented, "the editor doesn't handle it too");
+  });
+
   test("declines added files the uploader would reject as too many", async function (assert) {
     this.siteSettings.simultaneous_uploads = 2;
     let pending;

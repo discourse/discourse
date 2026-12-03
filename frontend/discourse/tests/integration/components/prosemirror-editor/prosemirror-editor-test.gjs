@@ -44,6 +44,17 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
     assert.dom(".ProseMirror").hasAttribute("id", "my-editor");
   });
 
+  test("names the editable element for assistive technology", async function (assert) {
+    await render(
+      <template><ProsemirrorEditor @placeholder="Write here" /></template>
+    );
+    assert
+      .dom(".ProseMirror")
+      .hasAttribute("role", "textbox")
+      .hasAria("multiline", "true")
+      .hasAria("label", "Write here");
+  });
+
   test("enables autocorrect on the editable element", async function (assert) {
     await render(<template><ProsemirrorEditor /></template>);
     assert
