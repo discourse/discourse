@@ -89,4 +89,188 @@ RSpec.describe Admin::Config::VideoProvidersController do
       expect(Jobs::MigrateVideoProvider.jobs.size).to eq(1)
     end
   end
+
+  describe "#create" do
+    before { sign_in(admin) }
+
+    let(:provider_params) do
+      {
+        name: "Homelab",
+        adapter: "remote_transcoder",
+        config: {
+          worker_url: " https://worker.example.com ",
+          max_height: "720",
+          crf: "",
+          video_codecs: "h264, av1",
+          fallback_mp4_enabled: "false",
+          another_adapter_key: "left over",
+        },
+        credentials: {
+          shared_secret: "top_secret_val",
+        },
+      }
+    end
+
+    it "stores config in the types the adapter declares and drops blank and unknown keys" do
+      post "/admin/config/video/providers.json", params: { video_provider: provider_params }
+
+      expect(response.status).to eq(201)
+      expect(VideoProvider.last.config).to eq(
+        "worker_url" => "https://worker.example.com",
+        "max_height" => 720,
+        "video_codecs" => %w[h264 av1],
+        "fallback_mp4_enabled" => false,
+      )
+    end
+
+    it "rejects a provider without its required config" do
+      provider_params[:config][:worker_url] = ""
+
+      post "/admin/config/video/providers.json", params: { video_provider: provider_params }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to include("worker_url")
+      expect(VideoProvider.exists?(name: "Homelab")).to eq(false)
+    end
+
+    it "rejects a provider without its required credentials" do
+      post "/admin/config/video/providers.json",
+           params: {
+             video_provider: provider_params.except(:credentials),
+           }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to include("shared_secret")
+    end
+
+    it "leaves the encoding allowance unlimited when it is zero" do
+      provider_params[:credit_allocation] = { monthly_encoded_minutes: 0 }
+
+      post "/admin/config/video/providers.json", params: { video_provider: provider_params }
+
+      expect(response.status).to eq(201)
+      expect(response.parsed_body.dig("video_provider", "credit_allocation")).to eq(nil)
+    end
+  end
+
+  describe "#update" do
+    before { sign_in(admin) }
+
+    fab!(:provider) do
+      VideoProvider.create!(
+        name: "Homelab",
+        adapter: "remote_transcoder",
+        config: {
+          "worker_url" => "https://worker.example.com",
+          "storyboard_enabled" => false,
+        },
+        credentials: {
+          "shared_secret" => "top_secret_val",
+        },
+      )
+    end
+
+    it "keeps the stored credentials when none are submitted" do
+      put "/admin/config/video/providers/#{provider.id}.json",
+          params: {
+            video_provider: {
+              name: "Renamed",
+              config: {
+                worker_url: "https://worker.example.com",
+              },
+              credentials: {
+                shared_secret: "",
+              },
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(provider.reload).to have_attributes(
+        name: "Renamed",
+        credentials: {
+          "shared_secret" => "top_secret_val",
+        },
+      )
+    end
+
+    it "replaces the config and credentials when the adapter changes" do
+      put "/admin/config/video/providers/#{provider.id}.json",
+          params: {
+            video_provider: {
+              adapter: "bunny_stream",
+              config: {
+                library_id: "1234",
+                cdn_hostname: "vz-abc.b-cdn.net",
+                worker_url: "https://worker.example.com",
+              },
+              credentials: {
+                api_key: "bunny_key",
+              },
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(provider.reload).to have_attributes(
+        config: {
+          "library_id" => "1234",
+          "cdn_hostname" => "vz-abc.b-cdn.net",
+        },
+        credentials: {
+          "api_key" => "bunny_key",
+        },
+      )
+    end
+
+    it "requires the new adapter's credentials when the adapter changes" do
+      put "/admin/config/video/providers/#{provider.id}.json",
+          params: {
+            video_provider: {
+              adapter: "bunny_stream",
+              config: {
+                library_id: "1234",
+                cdn_hostname: "vz-abc.b-cdn.net",
+              },
+            },
+          }
+
+      expect(response.status).to eq(422)
+      expect(provider.reload.adapter).to eq("remote_transcoder")
+    end
+
+    it "keeps config the form does not manage" do
+      provider.update!(config: provider.config.merge("ladder_heights" => [360, 720]))
+
+      put "/admin/config/video/providers/#{provider.id}.json",
+          params: {
+            video_provider: {
+              config: {
+                worker_url: "https://other.example.com",
+              },
+            },
+          }
+
+      expect(provider.reload.config).to eq(
+        "worker_url" => "https://other.example.com",
+        "ladder_heights" => [360, 720],
+      )
+    end
+
+    it "lifts an encoding allowance when it is set back to zero" do
+      provider.create_video_credit_allocation!(monthly_encoded_minutes: 500)
+
+      put "/admin/config/video/providers/#{provider.id}.json",
+          params: {
+            video_provider: {
+              name: provider.name,
+              credit_allocation: {
+                monthly_encoded_minutes: 0,
+              },
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(provider.reload.within_credit_quota?).to eq(true)
+      expect(provider.video_credit_allocation.monthly_encoded_minutes).to eq(0)
+    end
+  end
 end

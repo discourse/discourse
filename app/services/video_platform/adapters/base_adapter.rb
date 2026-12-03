@@ -45,6 +45,31 @@ module VideoPlatform
         []
       end
 
+      # Admin input arrives as strings whatever the field's type, so it is cast here.
+      # Blank values are dropped so the adapter's defaults apply.
+      def self.normalize_config(raw)
+        raw = raw.to_h.stringify_keys
+        config_schema.each_with_object({}) do |field, config|
+          value = cast_config_value(raw[field[:key]], field[:type])
+          config[field[:key]] = value if !value.nil?
+        end
+      end
+
+      def self.cast_config_value(value, type)
+        case type
+        when "boolean"
+          ActiveModel::Type::Boolean.new.cast(value)
+        when "integer"
+          Integer(value.to_s.strip, exception: false)
+        when "array"
+          items = value.is_a?(Array) ? value : value.to_s.split(",")
+          items.map { |item| item.to_s.strip }.reject(&:blank?).presence
+        else
+          value.to_s.strip.presence
+        end
+      end
+      private_class_method :cast_config_value
+
       def submit(_asset)
         raise NotImplementedError, "#{self.class} must implement #submit"
       end

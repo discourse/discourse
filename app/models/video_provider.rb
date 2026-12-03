@@ -92,6 +92,13 @@ class VideoProvider < ActiveRecord::Base
     adapter_class.new(self)
   end
 
+  def missing_required_settings
+    config_keys = required_keys(adapter_class.config_schema).select { |key| config[key].blank? }
+    credential_keys =
+      required_keys(adapter_class.credential_fields).select { |key| credentials[key].blank? }
+    config_keys + credential_keys
+  end
+
   def set_as_default!
     transaction do
       self.class.where(is_default: true).where.not(id: id).update_all(is_default: false)
@@ -110,6 +117,10 @@ class VideoProvider < ActiveRecord::Base
   end
 
   private
+
+  def required_keys(fields)
+    fields.select { |field| field[:required] }.map { |field| field[:key] }
+  end
 
   def sync_storage_mode_from_adapter
     return if adapter.blank? || !VideoPlatform::AdapterRegistry.valid_adapter?(adapter)

@@ -1,14 +1,13 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { array, concat, fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { isBlank } from "@ember/utils";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import BackButton from "discourse/components/back-button";
+import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 const RETENTION_POLICIES = [
@@ -17,150 +16,148 @@ const RETENTION_POLICIES = [
   "delete_after_days",
 ];
 
+const CONTROL_TYPES = {
+  boolean: "checkbox",
+  integer: "input-number",
+};
+
+function findAdapter(adapters, name) {
+  return adapters.find((adapter) => adapter.name === name);
+}
+
+function adapterLabel(name) {
+  return i18n(`admin.config.video.adapters.${name}`, { defaultValue: name });
+}
+
+// Adapters can come from plugins, whose settings have no translation here.
+function settingTitle(scope, key) {
+  return i18n(`admin.config.video.form.${scope}.${key}.title`, {
+    defaultValue: key,
+  });
+}
+
+function settingDescription(scope, key) {
+  return i18n(`admin.config.video.form.${scope}.${key}.description`, {
+    defaultValue: "",
+  });
+}
+
+function choiceLabel(key, choice) {
+  return i18n(
+    `admin.config.video.form.config_fields.${key}.choices.${choice}`,
+    {
+      defaultValue: choice,
+    }
+  );
+}
+
+function controlType(field) {
+  if (field.choices) {
+    return "select";
+  }
+  return CONTROL_TYPES[field.type] || "input";
+}
+
+function configValidation(field) {
+  const rules = [];
+  if (field.required) {
+    rules.push("required");
+  }
+  if (field.type === "integer") {
+    rules.push("integer");
+  }
+  return rules.join("|") || undefined;
+}
+
+function isUrl(value) {
+  try {
+    return Boolean(new URL(value));
+  } catch {
+    return false;
+  }
+}
+
+// The built-in URL rule also rejects a blank value, and some URLs are optional.
+function validateConfig(field, name, value, { addError }) {
+  if (field.type === "url" && !isBlank(value) && !isUrl(value)) {
+    addError(name, {
+      title: settingTitle("config_fields", field.key),
+      message: i18n("form_kit.errors.invalid_url"),
+    });
+  }
+}
+
 export default class AdminVideoProviderForm extends Component {
   @service router;
   @service toasts;
 
-  @tracked name = this.args.provider?.name || "";
-  @tracked adapter = this.args.provider?.adapter || "remote_transcoder";
-  @tracked enabled = this.args.provider?.enabled ?? true;
-  @tracked isDefault = this.args.provider?.is_default ?? false;
-  @tracked
-  sourceRetentionPolicy =
-    this.args.provider?.source_retention_policy || "keep_forever";
-  @tracked sourceRetentionDays = this.args.provider?.source_retention_days ?? 7;
-  @tracked backupToStore = this.args.provider?.backup_to_store ?? false;
-  @tracked config = { ...(this.args.provider?.config || {}) };
-  @tracked credentials = {};
-  @tracked
-  monthlyEncodedMinutes =
-    this.args.provider?.credit_allocation?.monthly_encoded_minutes ?? 0;
-  @tracked saving = false;
-
-  getConfigValue = (key, fallback = "") => {
-    const val = this.config[key];
-    return val === undefined || val === null ? fallback : val;
-  };
-
-  isCredentialConfigured = (key) => {
-    return (this.args.provider?.configured_credential_keys || []).includes(key);
+  formData = {
+    name: this.args.provider.name,
+    adapter: this.args.provider.adapter,
+    enabled: this.args.provider.enabled,
+    is_default: this.args.provider.is_default,
+    config: this.#configFor(this.args.provider.adapter),
+    credentials: {},
+    source_retention_policy: this.args.provider.source_retention_policy,
+    source_retention_days: this.args.provider.source_retention_days ?? 7,
+    backup_to_store: this.args.provider.backup_to_store,
+    monthly_encoded_minutes:
+      this.args.provider.credit_allocation?.monthly_encoded_minutes ?? 0,
   };
 
   get isEditing() {
-    return Boolean(this.args.provider?.id);
-  }
-
-  get isSeeded() {
-    return Boolean(this.args.provider?.seeded);
+    return Boolean(this.args.provider.id);
   }
 
   get retentionPolicies() {
     return RETENTION_POLICIES;
   }
 
-  get selectedAdapterMeta() {
-    return (this.args.adapters || []).find((a) => a.name === this.adapter);
-  }
-
-  get isManagedProvider() {
-    return this.selectedAdapterMeta?.storage_mode === "provider_managed";
-  }
-
-  get showRetentionDays() {
-    return this.sourceRetentionPolicy !== "keep_forever";
+  @action
+  credentialIsStored(adapterName, key) {
+    return (
+      adapterName === this.args.provider.adapter &&
+      this.args.provider.configured_credential_keys.includes(key)
+    );
   }
 
   @action
-  updateName(event) {
-    this.name = event.target.value;
+  credentialValidation(adapterName, credential) {
+    const mustEnter =
+      credential.required &&
+      !this.credentialIsStored(adapterName, credential.key);
+    return mustEnter ? "required" : undefined;
   }
 
   @action
-  updateAdapter(event) {
-    this.adapter = event.target.value;
-  }
-
-  @action
-  updateEnabled(event) {
-    this.enabled = event.target.checked;
-  }
-
-  @action
-  updateIsDefault(event) {
-    this.isDefault = event.target.checked;
-  }
-
-  @action
-  updateRetentionPolicy(event) {
-    this.sourceRetentionPolicy = event.target.value;
-  }
-
-  @action
-  updateRetentionDays(event) {
-    this.sourceRetentionDays = event.target.value;
-  }
-
-  @action
-  updateBackupToStore(event) {
-    this.backupToStore = event.target.checked;
-  }
-
-  @action
-  updateMonthlyEncodedMinutes(event) {
-    this.monthlyEncodedMinutes = event.target.value;
-  }
-
-  @action
-  updateConfig(key, type, event) {
-    const raw = type === "boolean" ? event.target.checked : event.target.value;
-    const value = type === "integer" ? Number(raw) : raw;
-    this.config = { ...this.config, [key]: value };
-  }
-
-  @action
-  updateCredential(key, event) {
-    this.credentials = { ...this.credentials, [key]: event.target.value };
-  }
-
-  @action
-  async save(event) {
-    event.preventDefault();
-    this.saving = true;
-
+  async save(data) {
+    const keepsOriginals = data.source_retention_policy === "keep_forever";
     const payload = {
       video_provider: {
-        name: this.name,
-        adapter: this.adapter,
-        enabled: this.enabled,
-        is_default: this.isDefault,
-        source_retention_policy: this.sourceRetentionPolicy,
-        source_retention_days: this.showRetentionDays
-          ? Number(this.sourceRetentionDays)
-          : null,
-        backup_to_store: this.backupToStore,
-        config: this.config,
-        credentials: this.credentials,
+        name: data.name,
+        adapter: data.adapter,
+        enabled: data.enabled,
+        is_default: data.is_default,
+        config: data.config,
+        credentials: data.credentials,
+        source_retention_policy: data.source_retention_policy,
+        source_retention_days: keepsOriginals
+          ? null
+          : Number(data.source_retention_days),
+        backup_to_store: data.backup_to_store,
+        credit_allocation: {
+          monthly_encoded_minutes: Number(data.monthly_encoded_minutes) || 0,
+        },
       },
     };
 
-    if (Number(this.monthlyEncodedMinutes) > 0) {
-      payload.video_provider.credit_allocation = {
-        monthly_encoded_minutes: Number(this.monthlyEncodedMinutes),
-      };
-    }
-
     try {
-      if (this.isEditing) {
-        await ajax(`/admin/config/video/providers/${this.args.provider.id}`, {
-          type: "PUT",
-          data: payload,
-        });
-      } else {
-        await ajax("/admin/config/video/providers", {
-          type: "POST",
-          data: payload,
-        });
-      }
+      const id = this.args.provider.id;
+      await ajax(`/admin/config/video/providers${id ? `/${id}` : ""}`, {
+        type: id ? "PUT" : "POST",
+        contentType: "application/json",
+        data: JSON.stringify(payload),
+      });
 
       this.toasts.success({
         duration: "short",
@@ -169,9 +166,29 @@ export default class AdminVideoProviderForm extends Component {
       this.router.transitionTo("adminConfig.video.index");
     } catch (error) {
       popupAjaxError(error);
-    } finally {
-      this.saving = false;
     }
+  }
+
+  @action
+  setAdapter(adapterName, { set }) {
+    set("adapter", adapterName);
+    set("config", this.#configFor(adapterName));
+    set("credentials", {});
+  }
+
+  #configFor(adapterName) {
+    const adapter = findAdapter(this.args.adapters, adapterName);
+    const saved =
+      adapterName === this.args.provider.adapter
+        ? this.args.provider.config
+        : {};
+    const config = {};
+
+    for (const field of adapter?.config_schema || []) {
+      const value = saved[field.key] ?? field.default;
+      config[field.key] = Array.isArray(value) ? value.join(", ") : value;
+    }
+    return config;
   }
 
   <template>
@@ -180,192 +197,241 @@ export default class AdminVideoProviderForm extends Component {
       @route="adminConfig.video.index"
     />
 
-    <AdminConfigAreaCard
-      @heading={{if
-        this.isEditing
-        "admin.config.video.edit_provider"
-        "admin.config.video.add_provider"
-      }}
-    >
-      <:content>
-        <form class="admin-video-providers__form" {{on "submit" this.save}}>
-          <div class="admin-video-providers__field">
-            <label for="vp-name">{{i18n "admin.config.video.form.name"}}</label>
-            <input
-              id="vp-name"
-              required
-              type="text"
-              value={{this.name}}
-              {{on "input" this.updateName}}
-            />
-          </div>
-
-          <div class="admin-video-providers__field">
-            <label for="vp-adapter">{{i18n
-                "admin.config.video.form.adapter"
-              }}</label>
-            <select
-              disabled={{this.isSeeded}}
-              id="vp-adapter"
-              {{on "change" this.updateAdapter}}
+    <div class="admin-config-area">
+      <div class="admin-config-area__primary-content admin-video-provider-form">
+        <AdminConfigAreaCard
+          @heading={{if
+            this.isEditing
+            "admin.config.video.edit_provider"
+            "admin.config.video.add_provider"
+          }}
+        >
+          <:content>
+            <Form
+              @data={{this.formData}}
+              @onSubmit={{this.save}}
+              as |form data|
             >
-              {{#each @adapters as |adapterOption|}}
-                <option
-                  selected={{eq this.adapter adapterOption.name}}
-                  value={{adapterOption.name}}
+              <form.Field
+                @format="large"
+                @name="name"
+                @title={{i18n "admin.config.video.form.name"}}
+                @type="input"
+                @validation="required|length:1,100"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+
+              {{#let (findAdapter @adapters data.adapter) as |adapter|}}
+                <form.Field
+                  @disabled={{@provider.seeded}}
+                  @format="large"
+                  @helpText={{i18n
+                    (concat
+                      "admin.config.video.form.storage_modes."
+                      adapter.storage_mode
+                    )
+                  }}
+                  @name="adapter"
+                  @onSet={{this.setAdapter}}
+                  @title={{i18n "admin.config.video.form.adapter"}}
+                  @type="select"
+                  @validation="required"
+                  as |field|
                 >
-                  {{adapterOption.name}}
-                  ({{adapterOption.storage_mode}})
-                </option>
-              {{/each}}
-            </select>
-          </div>
+                  <field.Control @includeNone={{false}} as |select|>
+                    {{#each @adapters as |option|}}
+                      <select.Option @value={{option.name}}>
+                        {{adapterLabel option.name}}
+                      </select.Option>
+                    {{/each}}
+                  </field.Control>
+                </form.Field>
 
-          <div class="admin-video-providers__field-inline">
-            <label>
-              <input
-                checked={{this.enabled}}
-                type="checkbox"
-                {{on "change" this.updateEnabled}}
-              />
-              {{i18n "admin.config.video.form.enabled"}}
-            </label>
-            <label>
-              <input
-                checked={{this.isDefault}}
-                type="checkbox"
-                {{on "change" this.updateIsDefault}}
-              />
-              {{i18n "admin.config.video.form.is_default"}}
-            </label>
-          </div>
+                <form.CheckboxGroup as |group|>
+                  <group.Field
+                    @name="enabled"
+                    @title={{i18n "admin.config.video.form.enabled"}}
+                    @type="checkbox"
+                    as |field|
+                  >
+                    <field.Control />
+                  </group.Field>
+                  <group.Field
+                    @name="is_default"
+                    @title={{i18n "admin.config.video.form.is_default"}}
+                    @type="checkbox"
+                    as |field|
+                  >
+                    <field.Control />
+                  </group.Field>
+                </form.CheckboxGroup>
 
-          {{#if this.selectedAdapterMeta.config_schema.length}}
-            <h4>{{i18n "admin.config.video.form.provider_config"}}</h4>
-            {{#each this.selectedAdapterMeta.config_schema as |field|}}
-              <div class="admin-video-providers__field">
-                {{#if (eq field.type "boolean")}}
-                  <label>
-                    <input
-                      checked={{this.getConfigValue field.key field.default}}
-                      type="checkbox"
-                      {{on "change" (fn this.updateConfig field.key "boolean")}}
-                    />
-                    {{field.key}}
-                  </label>
-                {{else}}
-                  <label>{{field.key}}</label>
-                  <input
-                    required={{field.required}}
-                    type={{if (eq field.type "integer") "number" "text"}}
-                    value={{this.getConfigValue field.key field.default}}
-                    {{on "input" (fn this.updateConfig field.key field.type)}}
-                  />
-                {{/if}}
-              </div>
-            {{/each}}
-          {{/if}}
+                {{! Fields are rebuilt when the adapter changes, so none carries over. }}
+                {{#each (array adapter) key="name" as |current|}}
+                  {{#if current.config_schema.length}}
+                    <form.Section
+                      @title={{i18n "admin.config.video.form.provider_config"}}
+                    >
+                      <form.Object @name="config" as |object|>
+                        {{#each current.config_schema key="key" as |setting|}}
+                          <object.Field
+                            @description={{settingDescription
+                              "config_fields"
+                              setting.key
+                            }}
+                            @format="large"
+                            @name={{setting.key}}
+                            @title={{settingTitle "config_fields" setting.key}}
+                            @type={{controlType setting}}
+                            @validate={{fn validateConfig setting}}
+                            @validation={{configValidation setting}}
+                            as |field|
+                          >
+                            {{#if setting.choices}}
+                              <field.Control @includeNone={{false}} as |select|>
+                                {{#each setting.choices as |choice|}}
+                                  <select.Option @value={{choice}}>
+                                    {{choiceLabel setting.key choice}}
+                                  </select.Option>
+                                {{/each}}
+                              </field.Control>
+                            {{else}}
+                              <field.Control />
+                            {{/if}}
+                          </object.Field>
+                        {{/each}}
+                      </form.Object>
+                    </form.Section>
+                  {{/if}}
 
-          {{#unless this.isSeeded}}
-            {{#if this.selectedAdapterMeta.credential_fields.length}}
-              <h4>{{i18n "admin.config.video.form.credentials"}}</h4>
-              {{#each this.selectedAdapterMeta.credential_fields as |cred|}}
-                <div class="admin-video-providers__field">
-                  <label>
-                    {{cred.key}}
-                    {{#if (this.isCredentialConfigured cred.key)}}
-                      <span class="admin-video-providers__badge">
-                        {{i18n "admin.config.video.form.configured"}}
-                      </span>
+                  {{#unless @provider.seeded}}
+                    {{#if current.credential_fields.length}}
+                      <form.Section
+                        @title={{i18n "admin.config.video.form.credentials"}}
+                      >
+                        <form.Object @name="credentials" as |object|>
+                          {{#each
+                            current.credential_fields key="key"
+                            as |credential|
+                          }}
+                            <object.Field
+                              @description={{settingDescription
+                                "credential_fields"
+                                credential.key
+                              }}
+                              @format="large"
+                              @helpText={{if
+                                (this.credentialIsStored
+                                  current.name credential.key
+                                )
+                                (i18n
+                                  "admin.config.video.form.leave_blank_to_keep"
+                                )
+                              }}
+                              @name={{credential.key}}
+                              @title={{settingTitle
+                                "credential_fields"
+                                credential.key
+                              }}
+                              @type={{if credential.secret "password" "input"}}
+                              @validation={{this.credentialValidation
+                                current.name
+                                credential
+                              }}
+                              as |field|
+                            >
+                              <field.Control />
+                            </object.Field>
+                          {{/each}}
+                        </form.Object>
+                      </form.Section>
                     {{/if}}
-                  </label>
-                  <input
-                    autocomplete="off"
-                    placeholder={{if
-                      (this.isCredentialConfigured cred.key)
-                      (i18n "admin.config.video.form.leave_blank_to_keep")
-                      ""
-                    }}
-                    type={{if cred.secret "password" "text"}}
-                    {{on "input" (fn this.updateCredential cred.key)}}
-                  />
-                </div>
-              {{/each}}
-            {{/if}}
-          {{/unless}}
+                  {{/unless}}
+                {{/each}}
 
-          <h4>{{i18n "admin.config.video.form.lifecycle"}}</h4>
-
-          <div class="admin-video-providers__field">
-            <label for="vp-retention">
-              {{i18n "admin.config.video.form.source_retention_policy"}}
-            </label>
-            <select
-              id="vp-retention"
-              {{on "change" this.updateRetentionPolicy}}
-            >
-              {{#each this.retentionPolicies as |policy|}}
-                <option
-                  selected={{eq this.sourceRetentionPolicy policy}}
-                  value={{policy}}
+                <form.Section
+                  @title={{i18n "admin.config.video.form.lifecycle"}}
                 >
-                  {{policy}}
-                </option>
-              {{/each}}
-            </select>
-          </div>
+                  <form.Field
+                    @format="large"
+                    @name="source_retention_policy"
+                    @title={{i18n
+                      "admin.config.video.form.source_retention_policy"
+                    }}
+                    @type="select"
+                    @validation="required"
+                    as |field|
+                  >
+                    <field.Control @includeNone={{false}} as |select|>
+                      {{#each this.retentionPolicies as |policy|}}
+                        <select.Option @value={{policy}}>
+                          {{i18n
+                            (concat
+                              "admin.config.video.form.retention_policies."
+                              policy
+                            )
+                          }}
+                        </select.Option>
+                      {{/each}}
+                    </field.Control>
+                  </form.Field>
 
-          {{#if this.showRetentionDays}}
-            <div class="admin-video-providers__field">
-              <label for="vp-retention-days">
-                {{i18n "admin.config.video.form.source_retention_days"}}
-              </label>
-              <input
-                id="vp-retention-days"
-                min="0"
-                type="number"
-                value={{this.sourceRetentionDays}}
-                {{on "input" this.updateRetentionDays}}
-              />
-            </div>
-          {{/if}}
+                  {{#unless (eq data.source_retention_policy "keep_forever")}}
+                    <form.Field
+                      @format="small"
+                      @labelFormat="large"
+                      @name="source_retention_days"
+                      @title={{i18n
+                        "admin.config.video.form.source_retention_days"
+                      }}
+                      @type="input-number"
+                      @validation="required|integer"
+                      as |field|
+                    >
+                      <field.Control min="0" />
+                    </form.Field>
+                  {{/unless}}
 
-          {{#if this.isManagedProvider}}
-            <div class="admin-video-providers__field-inline">
-              <label>
-                <input
-                  checked={{this.backupToStore}}
-                  type="checkbox"
-                  {{on "change" this.updateBackupToStore}}
-                />
-                {{i18n "admin.config.video.form.backup_to_store"}}
-              </label>
-            </div>
-          {{/if}}
+                  {{#if (eq adapter.storage_mode "provider_managed")}}
+                    <form.Field
+                      @format="large"
+                      @name="backup_to_store"
+                      @title={{i18n "admin.config.video.form.backup_to_store"}}
+                      @type="checkbox"
+                      as |field|
+                    >
+                      <field.Control />
+                    </form.Field>
+                  {{/if}}
 
-          <div class="admin-video-providers__field">
-            <label for="vp-quota">
-              {{i18n "admin.config.video.form.monthly_encoded_minutes"}}
-            </label>
-            <input
-              id="vp-quota"
-              min="0"
-              type="number"
-              value={{this.monthlyEncodedMinutes}}
-              {{on "input" this.updateMonthlyEncodedMinutes}}
-            />
-          </div>
+                  <form.Field
+                    @description={{i18n
+                      "admin.config.video.form.monthly_encoded_minutes_description"
+                    }}
+                    @format="small"
+                    @labelFormat="large"
+                    @name="monthly_encoded_minutes"
+                    @title={{i18n
+                      "admin.config.video.form.monthly_encoded_minutes"
+                    }}
+                    @type="input-number"
+                    @validation="integer"
+                    as |field|
+                  >
+                    <field.Control min="0" />
+                  </form.Field>
+                </form.Section>
+              {{/let}}
 
-          <div class="admin-video-providers__actions">
-            <DButton
-              class="btn-primary admin-video-providers__save-btn"
-              type="submit"
-              @isLoading={{this.saving}}
-              @label="save"
-            />
-          </div>
-        </form>
-      </:content>
-    </AdminConfigAreaCard>
+              <form.Actions>
+                <form.Submit @label="save" />
+              </form.Actions>
+            </Form>
+          </:content>
+        </AdminConfigAreaCard>
+      </div>
+    </div>
   </template>
 }

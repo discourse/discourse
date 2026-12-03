@@ -34,51 +34,11 @@ class Admin::Config::VideoProvidersController < Admin::AdminController
   end
 
   def create
-    provider = VideoProvider.new(provider_params)
-    provider.credentials = credentials_param if credentials_param.present?
-
-    if provider.save
-      upsert_credit_allocation!(provider)
-      StaffActionLogger.new(current_user).log_custom(
-        "create_video_provider",
-        provider_id: provider.id,
-        name: provider.name,
-        adapter: provider.adapter,
-      )
-      render json: {
-               video_provider:
-                 VideoProviderSerializer.new(provider.reload, scope: guardian, root: false).as_json,
-             },
-             status: :created
-    else
-      render_json_error(provider)
-    end
+    save_provider(VideoProvider.new, log_action: "create_video_provider", status: :created)
   end
 
   def update
-    provider = VideoProvider.find(params[:id])
-    attrs = provider_params
-    attrs = attrs.except(:adapter) if provider.seeded?
-
-    provider.assign_attributes(attrs)
-    if credentials_param.present? && !provider.seeded?
-      provider.merge_credentials!(credentials_param)
-    end
-
-    if provider.save
-      upsert_credit_allocation!(provider)
-      StaffActionLogger.new(current_user).log_custom(
-        "update_video_provider",
-        provider_id: provider.id,
-        name: provider.name,
-      )
-      render json: {
-               video_provider:
-                 VideoProviderSerializer.new(provider.reload, scope: guardian, root: false).as_json,
-             }
-    else
-      render_json_error(provider)
-    end
+    save_provider(VideoProvider.find(params[:id]), log_action: "update_video_provider", status: :ok)
   end
 
   def destroy
@@ -151,29 +111,76 @@ class Admin::Config::VideoProvidersController < Admin::AdminController
 
   private
 
-  def provider_params
-    raw = params.require(:video_provider)
-    permitted =
-      raw.permit(
-        :name,
-        :adapter,
-        :enabled,
-        :is_default,
-        :source_retention_policy,
-        :source_retention_days,
-        :backup_to_store,
-      )
-    if raw[:config].present?
-      config_hash = raw[:config].respond_to?(:to_unsafe_h) ? raw[:config].to_unsafe_h : raw[:config]
-      permitted[:config] = config_hash.deep_stringify_keys if config_hash.is_a?(Hash)
+  def save_provider(provider, log_action:, status:)
+    attrs = provider_params
+    attrs = attrs.except(:adapter) if provider.seeded?
+    provider.assign_attributes(attrs)
+
+    if VideoPlatform::AdapterRegistry.valid_adapter?(provider.adapter)
+      assign_adapter_settings(provider)
+
+      missing = provider.seeded? ? [] : provider.missing_required_settings
+      if missing.present?
+        return(
+          render_json_error(
+            I18n.t("video_platform.errors.missing_provider_settings", settings: missing.join(", ")),
+            status: 422,
+          )
+        )
+      end
     end
-    permitted
+
+    return render_json_error(provider) if !provider.save
+
+    upsert_credit_allocation!(provider)
+    StaffActionLogger.new(current_user).log_custom(
+      log_action,
+      provider_id: provider.id,
+      name: provider.name,
+      adapter: provider.adapter,
+    )
+    render json: {
+             video_provider:
+               VideoProviderSerializer.new(provider.reload, scope: guardian, root: false).as_json,
+           },
+           status: status
+  end
+
+  def assign_adapter_settings(provider)
+    adapter_class = provider.adapter_class
+    switched_adapter = provider.persisted? && provider.adapter_changed?
+    provider.credentials = {} if switched_adapter
+
+    if (submitted = config_param)
+      schema_keys = adapter_class.config_schema.map { |field| field[:key] }
+      # Keys outside the schema are set by the hosting, not by this form.
+      unmanaged = switched_adapter ? {} : provider.config.except(*schema_keys)
+      provider.config = unmanaged.merge(adapter_class.normalize_config(submitted))
+    end
+
+    provider.merge_credentials!(credentials_param) if !provider.seeded?
+  end
+
+  def provider_params
+    params.require(:video_provider).permit(
+      :name,
+      :adapter,
+      :enabled,
+      :is_default,
+      :source_retention_policy,
+      :source_retention_days,
+      :backup_to_store,
+    )
+  end
+
+  def config_param
+    raw = params.dig(:video_provider, :config)
+    raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : nil
   end
 
   def credentials_param
     raw = params.dig(:video_provider, :credentials)
-    return nil if raw.blank?
-    raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw
+    raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : nil
   end
 
   def upsert_credit_allocation!(provider)
@@ -185,6 +192,9 @@ class Admin::Config::VideoProvidersController < Admin::AdminController
       alloc_params[:monthly_encoded_minutes].to_i if alloc_params.key?(:monthly_encoded_minutes)
     allocation.soft_limit_percentage =
       alloc_params[:soft_limit_percentage].to_i if alloc_params.key?(:soft_limit_percentage)
+    # No allowance means unlimited, which is also what a missing row means.
+    return if allocation.new_record? && allocation.monthly_encoded_minutes.to_i == 0
+
     allocation.save!
   end
 end

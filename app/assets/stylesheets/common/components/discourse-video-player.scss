@@ -298,30 +298,6 @@
     }
   }
 
-  &__form {
-    max-width: 720px;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  &__field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-
-    label {
-      font-weight: 600;
-      font-size: var(--font-down-1);
-    }
-  }
-
-  &__field-inline {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   &__actions {
     display: flex;
     gap: 0.5rem;

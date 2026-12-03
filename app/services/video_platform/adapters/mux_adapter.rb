@@ -29,7 +29,12 @@ module VideoPlatform
 
       def self.config_schema
         [
-          { key: "video_quality", type: "string", default: "plus" },
+          {
+            key: "video_quality",
+            type: "string",
+            default: "plus",
+            choices: %w[basic plus premium],
+          },
           { key: "signing_key_id", type: "string", required: false },
           { key: "cors_origin", type: "string", required: false },
         ]
