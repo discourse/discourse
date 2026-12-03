@@ -90,8 +90,8 @@ module(
         .dom("input[type=file]")
         .doesNotExist("there is no usable file picker");
       assert
-        .dom(".form-template-field")
-        .includesText(
+        .dom(".form-template-field__upload-unavailable")
+        .hasText(
           i18n("post.errors.no_uploads_authorized"),
           "the field explains why"
         );

@@ -220,7 +220,9 @@ export default class FormTemplateFieldUpload extends Component {
       {{/if}}
 
       {{#if this.hasNoFieldTypes}}
-        <p>{{i18n "post.errors.no_uploads_authorized"}}</p>
+        <p class="form-template-field__upload-unavailable">
+          {{i18n "post.errors.no_uploads_authorized"}}
+        </p>
       {{else}}
         <DPickFilesButton
           @acceptedFormatsOverride={{this.fieldTypes}}
