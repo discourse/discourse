@@ -71,8 +71,9 @@ remove settings, use `discourse-migration`.
 - `refresh: true`: use when clients should reload after the setting changes.
 - `section`: groups a plugin's settings into titled sections on that plugin's own settings page
   (not on area pages or the all site settings page). Sections appear in file order, so keep each
-  section's settings together in `settings.yml`; settings without a section render first,
-  untitled. Prefix keys with the plugin name (`chat_general`) and add the title under
+  section's settings together in `settings.yml`. Settings without a section appear under **Other**
+  at the bottom when the plugin has any named sections. A plugin with no named sections displays
+  a single untitled list. Prefix keys with the plugin name (`chat_general`) and add the title under
   `admin_js.admin.site_settings.sections.<key>` in the plugin's `client.en.yml`. Headings hide
   while the page is filtered.
 - `unit`: a label shown after a number input, such as `seconds` or `users`. It is translated by

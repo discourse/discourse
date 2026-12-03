@@ -87,6 +87,7 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
     change_setting_name: string;
   };
   plugin?: string;
+  has_history?: boolean;
   section?: string;
   unit?: string;
   field_format?: string;
@@ -375,6 +376,9 @@ export default class SiteSetting extends EmberObject {
   }
 
   commit() {
+    if (this.has_history === false && this.hasPendingChanges) {
+      set(this, "has_history", true);
+    }
     this.validationMessage = null;
     this.buffered.applyChanges();
   }

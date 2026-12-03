@@ -339,6 +339,12 @@ export default class SiteSettingComponent extends Component {
     return this.groupedOverridden && this.canUpdate && !this.args.inline;
   }
 
+  get horizontalHistoryFilter() {
+    if (this.setting.get("has_history") && !this.showSaveControls) {
+      return this.staffLogFilter;
+    }
+  }
+
   get bufferedValues() {
     const value = this.buffered.get("value");
     return splitString(value, "|");
@@ -747,13 +753,23 @@ export default class SiteSettingComponent extends Component {
             {{/if}}
           </SettingDefinitionField>
 
-          {{#if (or this.showSaveControls this.showResetControls)}}
+          {{#if
+            (or
+              this.showSaveControls
+              this.showResetControls
+              this.horizontalHistoryFilter
+            )
+          }}
             <form.Actions>
-              {{#if (and this.staffLogFilter (not this.showSaveControls))}}
+              {{#if this.horizontalHistoryFilter}}
                 <LinkTo
+                  aria-label={{i18n "admin.settings.history"}}
                   class="btn btn-flat btn-icon no-text staff-action-log-link"
                   title={{i18n "admin.settings.history"}}
-                  @query={{hash filters=this.staffLogFilter force_refresh=true}}
+                  @query={{hash
+                    filters=this.horizontalHistoryFilter
+                    force_refresh=true
+                  }}
                   @route="adminLogs.staffActionLogs"
                 >
                   {{dIcon "clock-rotate-left"}}

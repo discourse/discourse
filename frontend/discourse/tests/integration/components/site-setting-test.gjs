@@ -819,6 +819,50 @@ module("Integration | Component | SiteSetting", function (hooks) {
       );
   });
 
+  test("horizontal rows show history after the first successful save and after saving a reset", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_int",
+      value: "5",
+      default: "5",
+      type: "integer",
+      has_history: false,
+    });
+    let rejectSave = true;
+    pretender.put("/admin/site_settings/test_int", () =>
+      rejectSave
+        ? response(422, { errors: ["Invalid value"] })
+        : response(200, {})
+    );
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    const historyLink = ".form-kit__actions .staff-action-log-link";
+    assert.dom(historyLink).doesNotExist("a new setting has no history link");
+
+    await fillIn("input[type='number']", "10");
+    await click(".setting-controls__ok");
+    assert.dom(".validation-error").hasText("Invalid value", "the save failed");
+    await click(".setting-controls__cancel");
+    assert.dom(historyLink).doesNotExist("a failed save adds no history");
+
+    rejectSave = false;
+    await fillIn("input[type='number']", "15");
+    await click(".setting-controls__ok");
+    assert.dom(historyLink).exists("the first successful save reveals history");
+
+    await click(".setting-controls__undo");
+    await click(".setting-controls__ok");
+    assert
+      .dom("input[type='number']")
+      .hasValue("5", "the default was restored");
+    assert.dom(".setting-controls").doesNotExist("the reset has been saved");
+    assert.dom(historyLink).exists("the history link remains at the default");
+  });
+
   test("Shows update status for default_categories_* site settings", async function (assert) {
     await renderSetting({
       setting: "default_categories_test",

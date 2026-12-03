@@ -10582,6 +10582,8 @@ en:
             label: "Add Emoji"
         nav_title: "Settings"
         no_results: "No results found."
+        sections:
+          ungrouped: "Other"
         units:
           characters:
             one: "character"

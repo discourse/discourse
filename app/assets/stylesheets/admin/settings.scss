@@ -8,7 +8,7 @@
         grid-column: 1 / -1;
       }
 
-      &:not(:has(> .form-kit)) {
+      &:has(> .setting-label):has(> .setting-value) {
         @include viewport.from(sm) {
           display: grid;
           grid-template-columns:

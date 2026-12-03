@@ -73,15 +73,21 @@ export default class AdminAreaSettings extends Component {
     }
   }
 
-  #untitledGroup(siteSettings = []) {
+  #untitledGroup(siteSettings) {
     return { nameKey: "all_results", siteSettings };
   }
 
   #groupBySection(siteSettings) {
-    const groups = new Map([["", this.#untitledGroup()]]);
+    const groups = new Map();
+    const unsectionedSettings = [];
 
-    siteSettings.forEach((setting) => {
-      const section = setting.section ?? "";
+    for (const setting of siteSettings) {
+      const section = setting.section;
+
+      if (!section) {
+        unsectionedSettings.push(setting);
+        continue;
+      }
 
       if (!groups.has(section)) {
         groups.set(section, {
@@ -92,9 +98,22 @@ export default class AdminAreaSettings extends Component {
       }
 
       groups.get(section).siteSettings.push(setting);
-    });
+    }
 
-    return [...groups.values()].filter((group) => group.siteSettings.length);
+    if (unsectionedSettings.length) {
+      groups.set(
+        "",
+        groups.size
+          ? {
+              name: i18n("admin.site_settings.sections.ungrouped"),
+              nameKey: "",
+              siteSettings: unsectionedSettings,
+            }
+          : this.#untitledGroup(unsectionedSettings)
+      );
+    }
+
+    return [...groups.values()];
   }
 
   <template>
