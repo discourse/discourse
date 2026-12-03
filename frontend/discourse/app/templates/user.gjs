@@ -472,10 +472,17 @@ export default <template>
                       class="btn-default flag-profile"
                       @action={{@controller.flagProfile}}
                       @icon="flag"
-                      @label="flagging_profile.action"
-                      @title={{unless
+                      @translatedAriaLabel={{i18n
+                        "flagging_profile.flag_user"
+                        username=@controller.model.username
+                      }}
+                      @translatedTitle={{if
                         @controller.currentUser
-                        "anonymous_flagging.title"
+                        (i18n
+                          "flagging_profile.flag_user"
+                          username=@controller.model.username
+                        )
+                        (i18n "anonymous_flagging.title")
                       }}
                     />
                   </li>

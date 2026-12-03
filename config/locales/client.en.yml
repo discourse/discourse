@@ -5936,6 +5936,7 @@ en:
 
     flagging_profile:
       action: "Flag"
+      flag_user: "Flag %{username}"
       anonymous_description: 'To report illegal content on this profile, email <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
       by_you:
         spam: "You flagged this profile as spam, moderators have been notified."
