@@ -190,6 +190,11 @@ RSpec.describe "a JSON:API endpoint", type: :request do
       )
     end
 
+    it "preserves indifferent access on request parameters", :aggregate_failures do
+      expect(controller.request.parameters["id"]).to eq(middle.id.to_s)
+      expect(controller.request.parameters[:fields]).to eq("topics" => "title")
+    end
+
     context "when Discourse runs in a subfolder" do
       let(:subfolder) { "/forum" }
       let(:query) { { "fields" => { "topics" => "title,posts" }, "include" => "posts" } }
