@@ -37,6 +37,52 @@ export default class AdminWelcomeBannerForm extends Component {
     return this.siteSettings.available_locales;
   }
 
+  get locationOptions() {
+    return [
+      {
+        id: "above_topic_content",
+        name: i18n(
+          "admin.config.welcome_banner.form.location.options.above_topic_content"
+        ),
+      },
+      {
+        id: "below_site_header",
+        name: i18n(
+          "admin.config.welcome_banner.form.location.options.below_site_header"
+        ),
+      },
+    ];
+  }
+
+  get pageVisibilityOptions() {
+    return [
+      {
+        id: "top_menu_pages",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.top_menu_pages"
+        ),
+      },
+      {
+        id: "homepage",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.homepage"
+        ),
+      },
+      {
+        id: "discovery",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.discovery"
+        ),
+      },
+      {
+        id: "all_pages",
+        name: i18n(
+          "admin.config.welcome_banner.form.page_visibility.options.all_pages"
+        ),
+      },
+    ];
+  }
+
   @action
   registerApi(api) {
     this.formApi = api;
@@ -437,20 +483,11 @@ export default class AdminWelcomeBannerForm extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            <select.Option @value="top_menu_pages">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.top_menu_pages"
-              }}</select.Option>
-            <select.Option @value="homepage">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.homepage"
-              }}</select.Option>
-            <select.Option @value="discovery">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.discovery"
-              }}</select.Option>
-            <select.Option @value="all_pages">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.all_pages"
-              }}</select.Option>
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.pageVisibilityOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field
@@ -462,14 +499,11 @@ export default class AdminWelcomeBannerForm extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            <select.Option @value="above_topic_content">{{i18n
-                "admin.config.welcome_banner.form.location.options.above_topic_content"
-              }}</select.Option>
-            <select.Option @value="below_site_header">{{i18n
-                "admin.config.welcome_banner.form.location.options.below_site_header"
-              }}</select.Option>
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.locationOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Section

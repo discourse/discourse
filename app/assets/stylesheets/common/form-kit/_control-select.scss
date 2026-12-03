@@ -1,12 +1,16 @@
 @use "lib/viewport";
 
-.form-kit__control-select {
+.form-kit__control-select:where(select) {
   height: 2em;
   border: 1px solid var(--primary-low-mid);
 
   @include viewport.until(sm) {
     height: 2.25em;
   }
+}
+
+.form-kit__control-select.d-select {
+  width: 100%;
 }
 
 .form-kit {

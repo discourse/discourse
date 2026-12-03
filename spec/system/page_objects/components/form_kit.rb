@@ -121,10 +121,13 @@ module PageObjects
       def control_type
         type = component["data-control-type"]
 
-        return type if type != "custom"
+        return type if type != "custom" && type != "select"
 
+        # A select field renders a DSelect, select-kit's MultiSelect or a native select.
         if component.has_css?(".d-select", wait: 0)
           component.has_css?(".d-select.--multiple", wait: 0) ? "d-select-multi" : "d-select"
+        elsif type == "select"
+          component.has_css?(".multi-select", wait: 0) ? "multi-select" : "select"
         elsif component.has_css?(".multi-select")
           "multi-select"
         elsif component.has_css?("textarea")

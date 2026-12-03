@@ -126,6 +126,23 @@ export default class AiLlmEditorForm extends Component {
       .sort((first, second) => first.name.localeCompare(second.name));
   }
 
+  get visionModes() {
+    return [
+      {
+        id: "disabled",
+        name: i18n("discourse_ai.llms.vision_modes.disabled.title"),
+      },
+      {
+        id: "delegated",
+        name: i18n("discourse_ai.llms.vision_modes.delegated.title"),
+      },
+      {
+        id: "native",
+        name: i18n("discourse_ai.llms.vision_modes.native.title"),
+      },
+    ];
+  }
+
   get selectedProviders() {
     const t = (provName) => {
       return i18n(`discourse_ai.llms.providers.${provName}`);
@@ -574,17 +591,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            <select.Option @value="disabled">
-              {{i18n "discourse_ai.llms.vision_modes.disabled.title"}}
-            </select.Option>
-            <select.Option @value="delegated">
-              {{i18n "discourse_ai.llms.vision_modes.delegated.title"}}
-            </select.Option>
-            <select.Option @value="native">
-              {{i18n "discourse_ai.llms.vision_modes.native.title"}}
-            </select.Option>
-          </field.Control>
+          <field.Control @options={{this.visionModes}} @variant="static" />
         </form.Field>
 
         {{#if (eq data.vision_mode "delegated")}}

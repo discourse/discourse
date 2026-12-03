@@ -355,6 +355,11 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
   the widest label once per option set, in its selected weight, and size the panel from it,
   capped by the viewport.
 
+- ☐ **Webhook events as a list (not a migration).** The webhook form picks individual events
+  from a grid of checkbox groups (`WebhookEventChooser` in `webhooks-form.gjs`), one column pair
+  per event group. Long labels wrap word by word in the narrow columns. Check whether a
+  `DSelectList` with `@multiple` and `@groupBy` on the event group can replace it.
+
 - ☐ **Radio items in a menu (decide later; outside the select work).** `DDropdownMenu` is a
   plain list of buttons inside a `DMenu` whose content is a `dialog`. A menu that marks a current
   choice can only show it with a class and an icon, so screen readers don't hear it: "Going", the
