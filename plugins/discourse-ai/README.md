@@ -20,6 +20,25 @@ The agent's allowed groups and access options control who sees it in the AI conv
 
 Disconnecting the agent keeps the bot user and its API keys.
 
+#### Posting artifacts
+
+A bot can attach a runnable mockup to its own reply and revise it, without an admin key:
+
+1. Add the bot user to a trusted group and select that group in `ai_artifact_authoring_allowed_groups` (empty by default; only admins can author). Check the group's membership directly, as member lists can omit bots.
+2. Create a single-user granular API key for the bot with `ai:author_artifacts`, plus `topics:write` and `posts:edit` for its replies. The scope only selects routes: the bot must also be in the group and able to edit the post.
+3. Reply with `POST /posts.json` and keep the returned post `id`.
+4. Create the artifact with `POST /discourse-ai/artifacts.json` and `ai_artifact: { post_id, name, html, css, js }`. The response includes `id`, `version` (`0`) and a `shortcode` such as `[ai-artifact id="42"]`.
+5. Add the shortcode to the reply with `PUT /posts/:id.json`.
+6. To revise, `POST /discourse-ai/artifacts/:id/versions.json` with `ai_artifact: { base_version, html, css, js }`, where `base_version` is the last version you know. Omitted fields keep their latest value; an empty string clears one. Replace the shortcode in the reply with the returned one, e.g. `[ai-artifact id="42" version="1"]`; existing embeds keep showing the version they name.
+
+`GET /discourse-ai/artifacts/:id.json` returns the latest source and `version`. A `409` means someone else added a version first: fetch the latest, reapply your change and retry with its `version`. Only the artifact's author can read or revise it here, and only while they own, can see, and can edit the source post under normal post-edit rules. If the edit window has closed, create a new reply for the next mockup. Writes are rate limited per user. Removing the bot from the group stops direct authoring immediately but leaves existing artifacts and posts unchanged.
+
+The built-in agent update tool remains collaborative: another participant can ask a configured agent to append a version if they can see the source post in that topic. That version becomes the latest for the API too; review its source before reapplying an edit after a `409`. A revision has the audience of the artifact, not the reply that requested it: asking from a whisper does **not** make a revision to a regular post’s artifact private. To keep the work in whispers, use an artifact attached to a whisper. The tool skips artifacts on hidden posts and never brings a whisper artifact into a regular reply.
+
+Choose authors you trust: their JavaScript runs in a sandboxed iframe, can identify signed-in viewers, and can use this artifact’s storage as the viewer. On all artifacts, including existing ones, the runtime can read only public entries and the viewer’s own entries, even when the viewer is an admin. Strict mode requires a click in normal post previews; it does not review the code or prevent it from running when someone opens the artifact directly.
+
+Authoring does not grant public sharing rights. Normally, viewers must be able to see the source post. A public conversation share that publishes an artifact can also expose its base and numbered versions, including later revisions. By contrast, a standalone artifact share publishes a snapshot of one version; adding a revision does not update that snapshot. Neither kind of share grants edit access.
+
 ### Recovering invalid prompt turns
 
 `Prompt` repairs role-order problems as messages are loaded or appended. The history builder discards stored system entries before trimming or formatting, including in single-message chat and topic transcripts. Only the prompt's leading system message supplies system instructions. A missing user turn gets a neutral history marker, and consecutive assistant replies keep their own attachments and provider signatures.

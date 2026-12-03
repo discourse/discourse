@@ -37,39 +37,54 @@ module DiscourseAi
         end
 
         def self.inject_prompt(prompt:, context:, agent:)
-          return if agent.options["do_not_echo_artifact"].to_s == "true"
-          # we inject the current artifact content into the last user message
-          if topic_id = context.topic_id
-            posts = Post.where(topic_id: topic_id)
-            artifact = AiArtifact.order("id desc").where(post: posts).first
-            if artifact
-              latest_version = artifact.versions.order(version_number: :desc).first
-              current = latest_version || artifact
+          tool_options = agent.options[self].to_h.with_indifferent_access
+          return unless tool_options[:do_not_echo_artifact].to_s == "false"
+          return if context.topic_id.blank? || prompt.messages.empty?
 
-              artifact_source = <<~MSG
-                Current Artifact:
+          posts = visible_topic_posts(context)
+          post_type = posts.where(id: context.post_id).pick(:post_type) if context.post_id
+          return if context.post_id && !post_type
 
-                ### HTML
-                ```html
-                #{current.html}
-                ```
+          artifact = artifacts_for_reply(posts, post_type).order(id: :desc).first
+          return if !artifact
 
-                ### CSS
-                ```css
-                #{current.css}
-                ```
+          current = artifact.latest_version || artifact
+          artifact_source = <<~MSG
+            Current Artifact:
 
-                ### JavaScript
-                ```javascript
-                #{current.js}
-                ```
+            ### HTML
+            ```html
+            #{current.html}
+            ```
 
-              MSG
+            ### CSS
+            ```css
+            #{current.css}
+            ```
 
-              last_message = prompt.messages.last
-              last_message[:content] = "#{artifact_source}\n\n#{last_message[:content]}"
-            end
+            ### JavaScript
+            ```javascript
+            #{current.js}
+            ```
+
+          MSG
+
+          last_message = prompt.messages.last
+          last_message[:content] = "#{artifact_source}\n\n#{last_message[:content]}"
+        end
+
+        def self.visible_topic_posts(context)
+          guardian = context.guardian || Guardian.new(context.user)
+          guardian.filter_visible_posts(Post.all, topic: Topic.find_by(id: context.topic_id))
+        end
+
+        def self.artifacts_for_reply(posts, post_type)
+          # The reply can have a wider audience than the user who requested it.
+          posts = posts.where(hidden: false)
+          if post_type != Post.types[:whisper]
+            posts = posts.where.not(post_type: Post.types[:whisper])
           end
+          AiArtifact.where(post: posts)
         end
 
         def self.accepted_options
@@ -108,10 +123,15 @@ module DiscourseAi
         end
 
         def invoke
-          post = Post.find_by(id: context.post_id)
+          posts = self.class.visible_topic_posts(context)
+          post = posts.find_by(id: context.post_id)
           return error_response("No post context found") unless post
 
-          artifact = AiArtifact.find_by(id: parameters[:artifact_id])
+          artifact =
+            self
+              .class
+              .artifacts_for_reply(posts, post.post_type)
+              .find_by(id: parameters[:artifact_id])
           return error_response("Artifact not found") unless artifact
 
           artifact_version = nil
@@ -121,11 +141,7 @@ module DiscourseAi
             # but let's just fix it transparently which saves an llm call
           end
 
-          artifact_version ||= artifact.versions.order(version_number: :desc).first
-
-          if artifact.post.topic.id != post.topic.id
-            return error_response("Attempting to update an artifact you are not allowed to")
-          end
+          artifact_version ||= artifact.latest_version
 
           llm =
             (
@@ -226,8 +242,8 @@ module DiscourseAi
 
           %w[html css js].each do |type|
             source = artifact_version || artifact
-            old_content = source.public_send(type)
-            new_content = new_version.public_send(type)
+            old_content = source.public_send(type).to_s
+            new_content = new_version.public_send(type).to_s
 
             if old_content != new_content
               diff = line_based_markdown_diff(old_content, new_content)
@@ -236,10 +252,7 @@ module DiscourseAi
           end
 
           content << [nil, "[/details]"]
-          content << [
-            :preview,
-            "### Preview\n\n[ai-artifact id=\"#{artifact.id}\" version=\"#{new_version.version_number}\"]",
-          ]
+          content << [:preview, "### Preview\n\n#{artifact.shortcode(new_version.version_number)}"]
 
           self.custom_raw = content.map { |c| c[1] }.join("\n\n")
         end

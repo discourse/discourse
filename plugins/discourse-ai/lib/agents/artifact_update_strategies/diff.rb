@@ -57,12 +57,12 @@ module DiscourseAi
 
             content = source.public_send(section == :javascript ? :js : section)
             blocks.each do |block|
-              if !block[:search]
+              if !block[:search] || (content.to_s.empty? && block[:search].empty?)
                 content = block[:replace]
               else
                 content =
                   DiscourseAi::Utils::DiffUtils::SimpleDiff.apply(
-                    content,
+                    content.to_s,
                     block[:search],
                     block[:replace],
                   )

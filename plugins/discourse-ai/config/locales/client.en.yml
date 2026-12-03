@@ -10,6 +10,7 @@ en:
               check_access: "Allows an external bot to check whether a user can use its agent"
               update_agents: "Allows updating AI agents"
               manage_artifacts: "Allows managing AI artifacts (list, view, create, update, delete)"
+              author_artifacts: "Allows creating, reading and revising the user's own AI artifacts. The user must also be allowed to author artifacts."
 
       site_settings:
         categories:
