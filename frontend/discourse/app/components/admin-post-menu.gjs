@@ -216,7 +216,7 @@ export default class AdminPostMenu extends Component {
         </dropdown.item>
       {{/if}}
 
-      {{#if (or @data.post.canManage @data.post.can_wiki)}}
+      {{#if @data.post.can_wiki}}
         {{#if @data.post.wiki}}
           <dropdown.item>
             <DButton

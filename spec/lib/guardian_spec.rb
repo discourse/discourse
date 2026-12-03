@@ -3067,6 +3067,25 @@ RSpec.describe Guardian do
       expect(Guardian.new(trust_level_4).can_wiki?(post)).to be_truthy
     end
 
+    context "when edit history is not visible to the public" do
+      before { SiteSetting.edit_history_visible_to_public = false }
+
+      it "only lets trust level 4 users wiki posts whose history they can read" do
+        expect(Guardian.new(trust_level_4).can_wiki?(post)).to be_falsey
+        expect(Guardian.new(moderator).can_wiki?(post)).to be_truthy
+
+        own_post = Fabricate(:post, user: trust_level_4)
+        expect(Guardian.new(trust_level_4).can_wiki?(own_post)).to be_truthy
+
+        own_post.update!(hidden: true)
+        expect(Guardian.new(trust_level_4).can_wiki?(own_post)).to be_falsey
+        expect(Guardian.new(moderator).can_wiki?(own_post)).to be_truthy
+
+        post.update!(wiki: true)
+        expect(Guardian.new(trust_level_4).can_wiki?(post)).to be_truthy
+      end
+    end
+
     context "when post is older than post_edit_time_limit" do
       let(:old_post) { Fabricate(:post, user: trust_level_2, created_at: 6.minutes.ago) }
 
