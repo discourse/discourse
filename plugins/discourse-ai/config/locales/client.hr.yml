@@ -287,6 +287,13 @@ hr:
         primary_badge: "Primarna"
         promote_to_tag:
           tag_name: "Naziv oznake"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} teme"
+            other: "%{count} teme"
+          tree:
+            preset_label: "Pokaži"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime"

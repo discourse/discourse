@@ -253,6 +253,12 @@ sq:
           primary: "Kryesor"
           relevance: "Rëndësia"
         primary_badge: "Kryesor"
+        hierarchy:
+          topics_count:
+            one: "%{count} temë"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Shfaq"
       decision_models:
         no_preset: "Asnjë"
         display_name: "Emri"

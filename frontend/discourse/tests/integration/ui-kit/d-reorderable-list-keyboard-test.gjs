@@ -96,6 +96,11 @@ module(
           handle.contains(find(`#${describedBy}`)),
           `${key}'s description belongs to its own control, not to the list`
         );
+        assert.strictEqual(
+          find(`#${describedBy}`).offsetParent,
+          handle,
+          `${key}'s description is positioned inside its control, so a drag image of the row covers only the row`
+        );
       }
     });
 

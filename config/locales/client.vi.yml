@@ -673,23 +673,6 @@ vi:
         reviewable_known_source: "%{reviewableType} (từ plugin '%{pluginName}')"
         ignore_all: "Bỏ qua tất cả"
         enable_plugins: "Kích hoạt các plugin"
-      explain:
-        why: "giải thích lý do tại sao mặt hàng này kết thúc trong hàng đợi"
-        formula: "Công thức"
-        subtotal: "Tổng phụ"
-        total: "Tổng số"
-        min_score_visibility: "Điểm tối thiểu cho khả năng hiển thị"
-        score_to_hide: "Điểm để ẩn bài"
-        take_action_bonus:
-          name: "hanh động"
-          title: "Khi một nhân viên chọn hành động, cờ sẽ được thưởng."
-        user_accuracy_bonus:
-          name: "độ chính xác của người dùng"
-          title: "Người dùng có cờ đã được đồng ý trong lịch sử được tặng tiền thưởng."
-        trust_level_bonus:
-          name: "độ tin cậy"
-        type_bonus:
-          name: "loại tiền thưởng"
       revise_and_reject_post:
         title: "Xem lại"
         reason: "Lý do"
@@ -751,15 +734,6 @@ vi:
           reason_placeholder: "Lý do..."
           confirm_button: "Xác nhận xóa"
           cancel_button: "Hủy"
-      user_percentage:
-        summary:
-          other: "%{agreed}, %{disagreed}, %{ignored} (trong số %{count} cờ)"
-        agreed:
-          other: "%{count}đồng ý"
-        disagreed:
-          other: "%{count} không đồng ý"
-        ignored:
-          other: "%{count} bỏ qua"
       topics:
         topic: "Chủ đề"
         reviewable_count: "Đếm"
@@ -985,6 +959,8 @@ vi:
       this_weekend: "Cuối tuần này"
       start_of_next_business_week: "Thứ hai"
       start_of_next_business_week_alt: "Thứ hai tới"
+      start_of_next_business_week_saturday: "Thứ Bảy"
+      start_of_next_business_week_sunday: "Chủ Nhật"
       next_week: "Tuần tới"
       two_weeks: "Hai tuần"
       next_month: "Tháng tiếp theo"
@@ -3358,8 +3334,6 @@ vi:
         actions: "Thao tác hàng loạt"
         move_messages_to_inbox: "Chuyển sang hộp thư"
         archive_messages: "Di chuyển đến Lưu trữ"
-        change_notification_level: "Thay đổi mức thông báo"
-        choose_new_category: "Chọn chuyên mục mới cho chủ đề này:"
         selected_count:
           other: "%{count} được chọn"
         progress:
@@ -6483,22 +6457,17 @@ vi:
             title: "Nhiều tùy chọn hơn"
         themes_and_components:
           breadcrumb_title: "Tùy biến"
-          install: "Cài đặt"
           theme_site_settings:
             title: "Cài đặt theme"
             description: "Các thiết lập cho phép giao diện có quyền kiểm soát lớn hơn đối với toàn bộ trải nghiệm trang web bằng cách ghi đè lên một tập hợp nhỏ các thiết lập cốt lõi của trang web."
           themes:
             title: "Themes"
             description: "Các giao diện toàn trang web giúp thay đổi diện mạo tổng thể của trang web đối với tất cả người dùng."
-            themes_intro: "Hãy cài đặt một theme mới để bắt đầu, hoặc tạo theme của riêng bạn từ đầu bằng cách sử dụng các tài nguyên này."
-            new_theme: "Theme mới"
             back: "Quay lại theme"
             install: "Cài đặt"
           components:
             title: "Các thành phần"
             description: "Các tùy chỉnh thay đổi các yếu tố giao diện người dùng của diễn đàn hoặc thêm các tính năng bổ sung cho giao diện người dùng."
-            components_intro: "Hãy cài đặt một thành phần mới để bắt đầu, hoặc tự tạo thành phần của riêng bạn từ đầu bằng cách sử dụng các tài nguyên này."
-            new_component: "Thành phần mới"
             back: "Quay lại thành phần"
             install: "Cài đặt"
             name: "Tên"
@@ -6693,7 +6662,6 @@ vi:
         install: "Tải về"
         delete: "Xóa"
         delete_confirm: 'Bạn có chắc chắn muốn xóa "%{theme_name}" không?'
-        bulk_delete: "Bạn có chắc không?"
         color: "Màu sắc"
         opacity: "Độ mờ"
         copy: "Nhân bản"
@@ -6735,9 +6703,6 @@ vi:
           themes_intro_new: "Cài đặt một theme mới để bắt đầu, hoặc tạo theme của riêng bạn từ đầu bằng cách sử dụng các tài nguyên này."
           components_intro_new: "Cài đặt một thành phần mới để bắt đầu, hoặc tạo thành phần của riêng bạn từ đầu bằng cách sử dụng các tài nguyên này."
           themes_intro_img_alt: "Theme placeholder mới"
-          beginners_guide_title: "Hướng dẫn cho người mới bắt đầu sử dụng Themes"
-          developers_guide_title: "Hướng dẫn của nhà phát triển về Themes"
-          browse_themes: "Duyệt qua các Themes"
           customize_desc: "Tùy chỉnh:"
           title: "Themes"
           description: "Theme là các tùy chỉnh mở rộng có thể thay đổi nhiều yếu tố trong phong cách thiết kế diễn đàn của bạn, và thường cũng bao gồm các tính năng giao diện người dùng bổ sung."
@@ -6800,15 +6765,9 @@ vi:
           selected:
             other: "%{count} được chọn"
           cancel: "Hủy"
-          broken_theme_tooltip: "Chủ đề này có lỗi trong CSS, HTML hoặc YAML"
           broken_theme: "Vô hiệu hóa theme bị lỗi"
-          disabled_component_tooltip: "Thành phần này đã bị vô hiệu hóa"
-          default_theme_tooltip: "Chủ đề này là chủ đề mặc định của trang web"
           updates_available_tooltip: "Cập nhật có sẵn cho chủ đề này"
           update_available: "Cần cập nhật"
-          and_x_more:
-            other: "và %{count} nữa."
-          collapse: Thu gọn
           uploads: "Tải lên"
           no_uploads: "Bạn có thể tải lên nội dung được liên kết với chủ đề của mình, chẳng hạn như phông chữ và hình ảnh"
           add_upload: "Thêm tải lên"
@@ -7966,6 +7925,29 @@ vi:
             label: "Thêm biểu tượng cảm xúc"
         nav_title: "Cài đặt"
         no_results: "Không tìm thấy kết quả."
+        sections:
+          ungrouped: "Khác"
+        units:
+          days:
+            other: "ngày"
+          hours:
+            other: "tiếng"
+          mentions:
+            other: "các lượt nhắc đến"
+          minutes:
+            other: "phút"
+          months:
+            other: "tháng"
+          posts:
+            other: "tút"
+          seconds:
+            other: "giây"
+          tags:
+            other: "Thẻ"
+          topics:
+            other: "các chủ đề"
+          users:
+            other: "Người"
         more_site_setting_results:
           other: "Có hơn %{count} kết quả. Vui lòng điều chỉnh tìm kiếm hoặc chọn một chuyên mục."
         clear_filter: "Xóa"

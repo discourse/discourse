@@ -815,23 +815,6 @@ el:
         enable_plugins: "Ενεργοποίηση πρόσθετων"
         delete_confirm: "Σίγουρα θέλετε να διαγράψετε όλα τα στοιχεία ουράς για έλεγχο που δημιουργήθηκαν από απενεργοποιημένα πρόσθετα;"
         ignore_success: "Όλα τα στοιχεία ουράς για έλεγχο που δημιουργήθηκαν από απενεργοποιημένα πρόσθετα έχουν διαγραφεί."
-      explain:
-        why: "εξηγήστε γιατί αυτό το στοιχείο κατέληξε στην ουρά"
-        formula: "Τύπος"
-        subtotal: "Μερικό σύνολο"
-        total: "Σύνολο"
-        min_score_visibility: "Ελάχιστη βαθμολογία για προβολή"
-        score_to_hide: "Βαθμολογία για απόκρυψη ανάρτησης"
-        take_action_bonus:
-          name: "ανέλαβε δράση"
-          title: "Όταν ένα μέλος του προσωπικού επιλέγει να αναλάβει δράση, η σημαία λαμβάνει ένα μπόνους."
-        user_accuracy_bonus:
-          name: "ακρίβεια χρήστη"
-          title: "Στους χρήστες των οποίων οι σημαίες έχουν συμφωνηθεί ιστορικά, δίνεται ένα μπόνους."
-        trust_level_bonus:
-          name: "επίπεδο εμπιστοσύνης"
-        type_bonus:
-          name: "τύπος μπόνους"
       revise_and_reject_post:
         title: "Αναθεώρηση"
         reason: "Αιτία"
@@ -893,19 +876,6 @@ el:
           reason_placeholder: "Αιτία..."
           confirm_button: "Επιβεβαίωση αφαίρεσης"
           cancel_button: "Ακύρωση"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (της τελευταίας αναφοράς)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (των τελευταίων %{count} αναφορών)"
-        agreed:
-          one: "%{count}% σε συμφωνία"
-          other: "%{count}% σε συμφωνία"
-        disagreed:
-          one: "%{count}% σε διαφωνία"
-          other: "%{count}% σε διαφωνία"
-        ignored:
-          one: "%{count}% σε αγνόηση"
-          other: "%{count}% σε αγνόηση"
       topics:
         topic: "Θέμα"
         reviewable_count: "Πλήθος"
@@ -1142,6 +1112,8 @@ el:
       this_weekend: "Αυτό το Σαββατοκύριακο"
       start_of_next_business_week: "Τη Δευτέρα"
       start_of_next_business_week_alt: "Την επόμενη Δευτέρα"
+      start_of_next_business_week_saturday: "Σάββατο"
+      start_of_next_business_week_sunday: "Κυριακή"
       next_week: "Την άλλη εβδομάδα"
       two_weeks: "Δύο εβδομάδες"
       next_month: "Τον άλλο μήνα"
@@ -1628,7 +1600,6 @@ el:
         perm_default: "Ενεργοποίησε τις ειδοποιήσεις"
         perm_denied_btn: "Η άδεια απορρίφθηκε"
         perm_denied_expl: "Απορρίψατε την άδεια για ειδοποιήσεις. Επιτρέψτε τις ειδοποιήσεις μέσω των ρυθμίσεων του περιηγητή σας."
-        disable: "Απενεργοποίηση ειδοποιήσεων"
         enable: "Ενεργοποίηση ειδοποιήσεων"
         each_browser_note: "Σημείωση: Πρέπει να αλλάξετε αυτή τη ρύθμιση σε κάθε πρόγραμμα περιήγησης που χρησιμοποιείτε. Όλες οι ειδοποιήσεις θα απενεργοποιηθούν αν διακόψετε τις ειδοποιήσεις από το μενού του χρήστη, ανεξάρτητα από αυτή τη ρύθμιση."
         consent_prompt: "Θέλετε ζωντανές ειδοποιήσεις όταν οι χρήστες απαντούν στις αναρτήσεις σας;"
@@ -3648,8 +3619,6 @@ el:
         convert_to_public_topic: "Κάντα δημόσια θέματα"
         convert_to_private_message: "Κάντα προσωπικά μηνύματα"
         notification_level: "Ενημέρωση ειδοποιήσεων"
-        change_notification_level: "Αλλαγή επιπέδου ειδοποίησης"
-        choose_new_category: "Επιλέξτε τη νέα κατηγορία για τα θέματα:"
         selected_count:
           one: "%{count} επιλεγμένα"
           other: "%{count} επιλεγμένα"
@@ -6998,17 +6967,14 @@ el:
             title: "Περισσότερες επιλογές"
         themes_and_components:
           breadcrumb_title: "Προσαρμογή"
-          install: "Εγκατάσταση"
           theme_site_settings:
             title: "Ρυθμίσεις θέματος ιστότοπου"
           themes:
             title: "Θέματα"
-            new_theme: "Νέο θέμα"
             back: "Πίσω στα θέματα"
             install: "Εγκατάσταση"
           components:
             title: "Συστατικά"
-            new_component: "Νέο στοιχείο"
             back: "Πίσω στα στοιχεία"
             install: "Εγκατάσταση"
             name: "Όνομα"
@@ -7185,7 +7151,6 @@ el:
         install: "Εγκαταστήστε"
         delete: "Διαγραφή"
         delete_confirm: 'Σίγουρα θέλετε να διαγράψετε το «%{theme_name}»;'
-        bulk_delete: "Είστε σίγουροι;"
         color: "Χρώμα"
         opacity: "Αδιαφάνεια"
         copy: "Διπλότυπο"
@@ -7224,9 +7189,6 @@ el:
           theme_name: "Όνομα θέματος"
           component_name: "Όνομα συστατικού"
           themes_intro: "Επιλέξτε ένα υπάρχον θέμα ή εγκαταστήστε ένα νέο για να ξεκινήσετε"
-          beginners_guide_title: "Οδηγός αρχαρίου για τη χρήση θεμάτων του Discourse"
-          developers_guide_title: "Οδηγός προγραμματιστή για τα θέματα του Discourse"
-          browse_themes: "Περιήγηση σε κοινοτικά θέματα"
           install_more_themes: "Εγκατάσταση περισσότερων θεμάτων"
           install_more_themes_description: "Περιηγηθείτε σε δημοφιλή θέματα κοινότητας ή εγκαταστήστε ένα από αρχείο ή αποθετήριο git."
           customize_desc: "Προσαρμογή:"
@@ -7285,15 +7247,8 @@ el:
             one: "%{count} επιλεγμένο"
             other: "%{count} επιλεγμένα"
           cancel: "Ακύρωση"
-          broken_theme_tooltip: "Αυτό το θέμα έχει σφάλματα στο CSS, HTML ή YAML"
-          disabled_component_tooltip: "Αυτό το συστατικό έχει απενεργοποιηθεί"
-          default_theme_tooltip: "Αυτό το θέμα είναι το προεπιλεγμένο θέμα του ιστότοπου"
           updates_available_tooltip: "Διατίθενται ενημερώσεις για αυτό το θέμα"
           update_available: "Χρειάζεται ενημέρωση"
-          and_x_more:
-            one: "και %{count} ακόμα."
-            other: "και %{count} ακόμα."
-          collapse: Σύμπτυξη
           uploads: "Μεταφορτώσεις"
           no_uploads: "Μπορείτε να μεταφορτώσετε στοιχεία σχετικά με το θέμα σας, όπως γραμματοσειρές και εικόνες."
           add_upload: "Προσθήκη Αρχείου"
@@ -8350,6 +8305,39 @@ el:
             label: "Προσθήκη emoji"
         nav_title: "Ρυθμίσεις"
         no_results: "Δεν βρέθηκαν αποτελέσματα."
+        sections:
+          ungrouped: "Άλλα"
+        units:
+          days:
+            one: "ημέρα"
+            other: "ημέρες"
+          hours:
+            one: "ώρα"
+            other: "ώρες"
+          minutes:
+            one: "λεπτό"
+            other: "λεπτά"
+          months:
+            one: "μήνας"
+            other: "μήνες"
+          percent:
+            one: "ποσοστό"
+            other: "ποσοστό"
+          posts:
+            one: "ανάρτηση"
+            other: "αναρτήσεις"
+          seconds:
+            one: "δεύτερη"
+            other: "δευτερόλεπτα"
+          tags:
+            one: "ετικέτα"
+            other: "ετικέτες"
+          topics:
+            one: "θέμα"
+            other: "θέματα"
+          users:
+            one: "χρήστης"
+            other: "χρήστες"
         clear_filter: "Καθάρισμα φίλτρου"
         add_url: "προσθήκη URL"
         add_host: "προσθήκη host"

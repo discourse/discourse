@@ -32,6 +32,7 @@ bg:
           other: "Собственици"
       manage:
         name: "Име"
+        board_description: "Описание"
         slug: "Slug"
         constraint_categories: "Категории"
         constraint_tags: "Етикети"

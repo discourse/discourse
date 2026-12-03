@@ -315,6 +315,13 @@ ro:
         topic_columns:
           topic: "Subiect"
           relevance: "Relevanță"
+        hierarchy:
+          topics_count:
+            one: "Un subiect"
+            few: "%{count} subiecte"
+            other: "%{count} de subiecte"
+          tree:
+            preset_label: "Arată"
       decision_models:
         no_preset: "Nimic"
         display_name: "Nume"

@@ -292,6 +292,13 @@ ko:
         primary_badge: "기본"
         promote_to_tag:
           tag_name: "태그명"
+        hierarchy:
+          topics_count:
+            other: "%{count}개의 글"
+          columns:
+            level: "레벨"
+          tree:
+            preset_label: "보기"
       decision_models:
         no_preset: "없음"
         display_name: "그룹명"

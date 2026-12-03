@@ -628,23 +628,6 @@ fa_IR:
         reviewable_known_source: "%{reviewableType} (از افزونه '%{pluginName}')"
         ignore_all: "چشم‌پوشی از همه"
         enable_plugins: "فعال‌سازی افزونه"
-      explain:
-        why: "توضیح دهید که چرا این مورد در صف پایان یافت"
-        formula: "فرمول"
-        subtotal: "جمع جزء"
-        total: "مجموع"
-        min_score_visibility: "حداقل امتیاز برای دیده شدن"
-        score_to_hide: "امتیاز برای پنهان کردن پست"
-        take_action_bonus:
-          name: "اقدام كرد"
-          title: "زمانی که یکی از کارمندان انتخاب می کند که اقدام کند، پرچم یک امتیاز می دهد."
-        user_accuracy_bonus:
-          name: "دقت کاربر"
-          title: "کاربرانی که پرچم آن ها به طور گروهی پذیرفته شده است، یک امتیاز دریافت می کنند."
-        trust_level_bonus:
-          name: "سطح اعتماد"
-        type_bonus:
-          name: "امتیاز را وارد کنید"
       revise_and_reject_post:
         title: "تجدید نظر کردن"
         reason: "دلیل"
@@ -692,19 +675,6 @@ fa_IR:
         scrub_record:
           reason_placeholder: "دلیل..."
           cancel_button: "انصراف"
-      user_percentage:
-        summary:
-          one: "%{agreed}، %{disagreed}، %{ignored} (از پرچم آخر)"
-          other: "%{agreed}، %{disagreed}، %{ignored} (از %{count} پرچم آخر)"
-        agreed:
-          one: "%{count}% موافقت شده"
-          other: "%{count}% موافقت شده"
-        disagreed:
-          one: "%{count}% موافقت نشده"
-          other: "%{count}% موافقت نشده"
-        ignored:
-          one: "%{count}% صرف نظر شده"
-          other: "%{count}% صرف نظر شده"
       topics:
         topic: "موضوعات"
         reviewable_count: "تعداد"
@@ -867,6 +837,8 @@ fa_IR:
       this_weekend: "آخر هفته"
       start_of_next_business_week: "دوشنبه"
       start_of_next_business_week_alt: "دوشنبه بعدی"
+      start_of_next_business_week_saturday: "شنبه"
+      start_of_next_business_week_sunday: "یک‌شنبه"
       next_week: "هفته بعد"
       two_weeks: "دو هفته"
       next_month: "ماه بعد"
@@ -3129,8 +3101,6 @@ fa_IR:
         actions: "عملیات گروهی"
         move_messages_to_inbox: "انتقال به صندوق دریافت"
         archive_messages: "انتقال به بایگانی"
-        change_notification_level: "تغییر سطح آگاه‌سازی"
-        choose_new_category: "یک دسته‌بندی جدید برای موضوع انتخاب نمایید"
         selected_count:
           one: "%{count} تا انتخاب شده است"
           other: "%{count} تا انتخاب شده است"
@@ -5801,11 +5771,8 @@ fa_IR:
             title: "گزینه های بیشتر"
         themes_and_components:
           breadcrumb_title: "سفارشی‌سازی"
-          install: "نصب"
           themes:
             title: "قالب‌ها"
-            themes_intro: "برای شروع یک پوسته جدید نصب کنید یا با استفاده از این منابع، پوسته جدید خود را از ابتدا ایجاد کنید."
-            new_theme: "پوسته جدید"
             install: "نصب"
           components:
             title: "کامپوننت‌ها"
@@ -5965,7 +5932,6 @@ fa_IR:
         install: "نصب"
         delete: "پاک کردن"
         delete_confirm: 'آیا از حذف "%{theme_name}" مطمئن هستید؟ '
-        bulk_delete: "مطمئنید؟"
         color: "رنگ"
         opacity: "تاری"
         copy: "تکراری"
@@ -5999,9 +5965,6 @@ fa_IR:
           themes_intro: "برای شروع یک تم موجود را انتخاب کنید یا یک تم جدید نصب کنید"
           themes_intro_new: "برای شروع یک پوسته جدید نصب کنید یا با استفاده از این منابع، پوسته جدید خود را از ابتدا ایجاد کنید."
           themes_intro_img_alt: "جایگاه موقت قالب جدید"
-          beginners_guide_title: "راهنمای مبتدیان برای استفاده از پوسته‌های گفتمان"
-          developers_guide_title: "راهنمای توسعه‌دهنده برای پوسته‌های گفتمان"
-          browse_themes: "مرور تم های انجمن"
           customize_desc: "شخصی‌سازی:"
           title: "قالب‌ها"
           description: "پوسته‌ها سفارشی‌سازی‌های گسترده‌ای هستند که چندین عنصر از سبک طراحی تالار گفتمان شما را تغییر می‌دهند و اغلب شامل ویژگی‌های جدید در سمت کاربر نیز می‌شوند."
@@ -6051,15 +6014,8 @@ fa_IR:
             one: "%{count} تا انتخاب شده است"
             other: "%{count} تا انتخاب شده است"
           cancel: "انصراف"
-          broken_theme_tooltip: "این تم خطا‌هایی در CSS ،HTML یا YAML دارد."
           broken_theme: "غیرفعال کردن پوسته خراب"
-          disabled_component_tooltip: "این کامپوننت غیر فعال شده"
-          default_theme_tooltip: "این تم، تم پیش‌فرض انجمن است"
           updates_available_tooltip: "بروزرسانی برای این تم موجود است"
-          and_x_more:
-            one: "و %{count} مورد دیگر"
-            other: "و %{count} مورد دیگر"
-          collapse: جمع کردن
           uploads: "بارگذاری‌ها"
           no_uploads: "می‌توانید فایل‌های ثابت همراه با قالب خود مثل فونت و تصویر بارگذاری کنید"
           add_upload: "افزودن بارگذاری"
@@ -7034,6 +6990,36 @@ fa_IR:
             label: "افزودن شکلک"
         nav_title: "تنظیمات"
         no_results: "چیزی یافت نشد."
+        sections:
+          ungrouped: "دیگر"
+        units:
+          days:
+            one: "روز"
+            other: "روزها"
+          hours:
+            one: "ساعت"
+            other: "ساعت"
+          minutes:
+            one: "دقیقه"
+            other: "دقیقه"
+          months:
+            one: "ماه"
+            other: "ماه‌ها"
+          percent:
+            one: "درصد"
+            other: "درصد"
+          posts:
+            one: "نوشته"
+            other: "فرسته‌ها"
+          tags:
+            one: "برچسب"
+            other: "برچسب‌ها"
+          topics:
+            one: "موضوع"
+            other: "موضوعات"
+          users:
+            one: "کاربران"
+            other: "کاربران"
         more_site_setting_results:
           one: "بیش از %{count} نتیجه وجود دارد. لطفا جستجوی خود را اصلاح کنید یا یک دسته‌بندی را انتخاب کنید."
           other: "بیش از %{count} نتیجه وجود دارد. لطفا جستجوی خود را اصلاح کنید یا یک دسته‌بندی را انتخاب کنید."

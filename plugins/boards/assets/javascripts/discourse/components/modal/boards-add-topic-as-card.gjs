@@ -7,7 +7,6 @@ import { isEmpty } from "@ember/utils";
 import Form from "discourse/components/form";
 import TopicStatus from "discourse/components/topic-status";
 import discourseDebounce from "discourse/lib/debounce";
-import { isRailsTesting } from "discourse/lib/environment";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { searchForTerm } from "discourse/lib/search";
 import DiscourseURL, { TOPIC_URL_REGEXP } from "discourse/lib/url";
@@ -126,7 +125,7 @@ export default class BoardsAddTopicAsCard extends Component {
       this.#triggerSearch,
       value,
       ++this.#searchGeneration,
-      isRailsTesting() ? 25 : 400
+      400
     );
   }
 

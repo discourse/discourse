@@ -6,9 +6,6 @@
 
 fa_IR:
   site_settings:
-    chat_enabled: "گفتگو را فعال کنید."
-    enable_public_channels: "کانال های عمومی را بر اساس دسته ها فعال کنید."
-    chat_allow_uploads: "بارگذاری در کانال‌های گفتگو عمومی و کانال‌های پیام مستقیم مجاز است."
     errors:
       chat_upload_not_allowed_secure_uploads: "وقتی که در تنظیمات سایت آپلودهای ایمن فعال باشد، آپلود گفتگو مجاز نیست."
       allow_chat_in_anonymous_mode_invalid: "این تنظیم نیاز دارد که ابتدا تنظیمات «فعال‌سازی حالت ناشناس» فعال باشد."

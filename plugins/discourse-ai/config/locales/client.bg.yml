@@ -258,6 +258,12 @@ bg:
           primary: "Основен"
           relevance: "Приложимост"
         primary_badge: "Основен"
+        hierarchy:
+          topics_count:
+            one: "%{count} тема"
+            other: "%{count} теми"
+          tree:
+            preset_label: "Покажи"
       decision_models:
         no_preset: "Без"
         display_name: "Име"

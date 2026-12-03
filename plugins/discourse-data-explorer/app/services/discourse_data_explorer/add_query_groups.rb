@@ -15,7 +15,11 @@ module DiscourseDataExplorer
 
     model :groups, optional: true
     policy :requested_groups_exist
-    step :grant_group_access
+
+    transaction do
+      model :query, :lock_query
+      step :grant_group_access
+    end
 
     private
 
@@ -33,6 +37,10 @@ module DiscourseDataExplorer
 
     def requested_groups_exist(params:, groups:)
       groups.size == params.requested_group_ids.size
+    end
+
+    def lock_query(query:)
+      Query.visible.lock.find_by(id: query.id)
     end
 
     def grant_group_access(query:, groups:)

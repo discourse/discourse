@@ -718,6 +718,17 @@ he:
         primary_badge: "ראשית"
         promote_to_tag:
           tag_name: "שם תגית"
+        views:
+          list: "רשימה"
+        hierarchy:
+          topics_count:
+            one: "נושא"
+            two: "שני נושאים"
+            other: "שני נושאים"
+          columns:
+            level: "דרגה"
+          tree:
+            preset_label: "הצגה"
       decision_models:
         no_preset: "ללא"
         display_name: "שם"

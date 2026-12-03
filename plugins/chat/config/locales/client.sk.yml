@@ -10,6 +10,21 @@ sk:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Všeobecné"
+        units:
+          messages:
+            one: "správa"
+            few: "správy"
+            many: "správy"
+            other: "správy"
+        chat_preferred_index:
+          channels: "Kanály"
+          my_threads: "Moje vlákna"
+        chat_archive_destination_topic_status:
+          archived: "Archivované"
+          open: "Zahájiť"
+          closed: "Hlasovanie ukončené"
   js:
     admin:
       site_settings:

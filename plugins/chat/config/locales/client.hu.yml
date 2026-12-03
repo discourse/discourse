@@ -10,6 +10,18 @@ hu:
       site_settings:
         categories:
           chat: Csevegés
+        sections:
+          chat_general: "Általános"
+        units:
+          messages:
+            one: "üzenet"
+            other: "üzenetek"
+        chat_preferred_index:
+          channels: "Csatornák"
+        chat_archive_destination_topic_status:
+          archived: "Archivált"
+          open: "Nyitott"
+          closed: "Lezárva"
   js:
     admin:
       site_settings:

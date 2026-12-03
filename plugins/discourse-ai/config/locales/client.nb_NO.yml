@@ -265,6 +265,14 @@ nb_NO:
           primary: "Primær"
           relevance: "Relevanse"
         primary_badge: "Primær"
+        hierarchy:
+          topics_count:
+            one: "%{count} emne"
+            other: "%{count} emner"
+          columns:
+            level: "Nivå"
+          tree:
+            preset_label: "Vis"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"

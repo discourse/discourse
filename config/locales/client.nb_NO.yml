@@ -546,23 +546,6 @@ nb_NO:
       order_by: "Sorter etter"
       date_filter: "Publisert mellom"
       in_reply_to: "i svar til"
-      explain:
-        why: "forklar hvorfor dette elementet ble plassert i køen"
-        formula: "Formel"
-        subtotal: "Delsum"
-        total: "Total"
-        min_score_visibility: "Minimal score for synlighet"
-        score_to_hide: "Score for å skjule innlegg"
-        take_action_bonus:
-          name: "gjorde handling"
-          title: "Når en administrator velger å gjøre en handling, får flagget en bonus."
-        user_accuracy_bonus:
-          name: "nøyaktighet for bruker"
-          title: "Brukere som historisk gir gode flagg får bonus."
-        trust_level_bonus:
-          name: "tillitsnivå"
-        type_bonus:
-          name: "type bonus"
       revise_and_reject_post:
         title: "Revider"
         reason: "Begrunnelse"
@@ -609,19 +592,6 @@ nb_NO:
         scrub_record:
           reason_placeholder: "Begrunnelse..."
           cancel_button: "Avbryt"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (av siste flagg)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (av siste %{count} flagg)"
-        agreed:
-          one: "%{count}% er enig"
-          other: "%{count}% er enig"
-        disagreed:
-          one: "%{count}% er uenig"
-          other: "%{count}% er uenig"
-        ignored:
-          one: "%{count}% ignorer"
-          other: "%{count}% ignorer"
       topics:
         topic: "Emne"
         reviewable_count: "Antall"
@@ -768,6 +738,8 @@ nb_NO:
       this_weekend: "Denne uken"
       start_of_next_business_week: "Mandag"
       start_of_next_business_week_alt: "Neste mandag"
+      start_of_next_business_week_saturday: "Lørdag"
+      start_of_next_business_week_sunday: "Søndag"
       next_week: "Neste uke"
       two_weeks: "To uker"
       next_month: "Neste måned"
@@ -2944,8 +2916,6 @@ nb_NO:
         actions: "Massehandlinger"
         move_messages_to_inbox: "Flytt til innboks"
         archive_messages: "Flytt til arkiv"
-        change_notification_level: "Endre varslingsnivå"
-        choose_new_category: "Velg den nye kategorien for emnene:"
         selected_count:
           one: "%{count} valgt"
           other: "%{count} valgt"
@@ -4903,7 +4873,6 @@ nb_NO:
             title: "Flere valg"
         themes_and_components:
           breadcrumb_title: "Tilpasse"
-          install: "Installer"
           themes:
             title: "Drakter"
             install: "Installer"
@@ -5051,9 +5020,6 @@ nb_NO:
           theme_name: "Navn på tema"
           component_name: "Komponent navn"
           themes_intro: "Velg et eksisterende tema eller installer et nytt for å komme i gang"
-          beginners_guide_title: "Begynner guide til å bruke Discourse tema"
-          developers_guide_title: "Utviklers guide til Discourse tema"
-          browse_themes: "Bla gjennom samfunnstemaer"
           customize_desc: "Skreddersy:"
           title: "Drakter"
           create: "Opprett"
@@ -5094,11 +5060,7 @@ nb_NO:
             one: "%{count} valgt"
             other: "%{count} valgt"
           cancel: "Avbryt"
-          broken_theme_tooltip: "Dette temaet har feil i CSS, HTML eller YAML"
-          disabled_component_tooltip: "Denne komponenten har blitt deaktivert"
-          default_theme_tooltip: "Dette temaet er nettstedets standardtema"
           updates_available_tooltip: "Oppdateringer er tilgjengelig for dette temaet"
-          collapse: Fold sammen
           uploads: "Opplastinger"
           no_uploads: "Du kan laste opp effekter tilknyttet din drakt, som skrifter og bilder"
           add_upload: "Legg til opplasting"
@@ -5717,6 +5679,33 @@ nb_NO:
       site_settings:
         nav_title: "Instillinger"
         no_results: "Ingen treff funnet."
+        sections:
+          ungrouped: "Annet"
+        units:
+          days:
+            one: "dag"
+            other: "dager"
+          hours:
+            one: "time"
+            other: "timer"
+          minutes:
+            one: "minutt"
+            other: "minutter"
+          months:
+            one: "måned"
+            other: "måneder"
+          percent:
+            one: "prosent"
+            other: "prosent"
+          posts:
+            one: "innlegg"
+            other: "innlegg"
+          topics:
+            one: "emne"
+            other: "emner"
+          users:
+            one: "bruker"
+            other: "brukere"
         clear_filter: "Tøm"
         add_url: "legg til URL"
         add_host: "legg til vert"

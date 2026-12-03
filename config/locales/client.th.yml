@@ -433,10 +433,6 @@ th:
     review:
       order_by: "สั่งโดย"
       in_reply_to: "ตอบไปยัง"
-      explain:
-        total: "ทั้งหมด"
-        trust_level_bonus:
-          name: "ระดับความไว้ใจ"
       revise_and_reject_post:
         reason: "เหตุผล"
         optional: "ทางเลือก"
@@ -465,13 +461,6 @@ th:
         scrubbed_reason: "เหตุผล"
         scrub_record:
           cancel_button: "ยกเลิก"
-      user_percentage:
-        agreed:
-          other: "%{count}% เห็นด้วย"
-        disagreed:
-          other: "%{count} % ไม่เห็นด้วย"
-        ignored:
-          other: "%{count} % ไม่สนใจ"
       topics:
         topic: "หัวข้อ"
         deleted: "[กระทู้ถูกลบ]"
@@ -1775,7 +1764,6 @@ th:
         toggle: "สลับการเลือกกระทู้จำนวนมาก"
         actions: "การดำเนินการจำนวนมาก"
         move_messages_to_inbox: "ย้ายไปกล่องขาเข้า"
-        choose_new_category: "เลือกหมวดหมู่ใหม่ให้กระทู้"
         error_topic_count:
           other: "%{count}กระทู้"
       none:
@@ -3090,7 +3078,6 @@ th:
           delete: "ลบ"
         themes_and_components:
           breadcrumb_title: "การปรับแต่ง"
-          install: "ติดตั้ง"
           themes:
             title: "ธีม"
             install: "ติดตั้ง"
@@ -3187,9 +3174,6 @@ th:
           add_all_themes: "เพิ่มธีมทั้งหมด"
           inactive_themes: "ธีมที่ไม่ได้ใช้งาน:"
           cancel: "ยกเลิก"
-          and_x_more:
-            other: "และอีก%{count}"
-          collapse: ย่อ
           uploads: "อัปโหลด"
           upload: "อัปโหลด"
           leave: "ออก"
@@ -3575,6 +3559,21 @@ th:
       site_settings:
         nav_title: "การตั้งค่า"
         no_results: "ไม่มีผลการค้นหา"
+        sections:
+          ungrouped: "อื่นๆ"
+        units:
+          days:
+            other: "วัน"
+          mentions:
+            other: "กล่าวถึง"
+          posts:
+            other: "โพสต์"
+          tags:
+            other: "ป้าย"
+          topics:
+            other: "หัวข้อ"
+          users:
+            other: "ผู้ใช้"
         clear_filter: "ล้าง"
         add_url: "เพิ่ม URL"
         add_host: "เพิ่มโฮส"

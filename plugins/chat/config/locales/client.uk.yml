@@ -10,6 +10,22 @@ uk:
       site_settings:
         categories:
           chat: Чат
+        sections:
+          chat_general: "Основний"
+        units:
+          messages:
+            one: "повідомлення"
+            few: "повідомлення"
+            many: "повідомлення"
+            other: "повідомлення"
+        chat_preferred_index:
+          channels: "Канали"
+          direct_messages: "Приватні повідомлення"
+          my_threads: "Мої теми"
+        chat_archive_destination_topic_status:
+          archived: "Архівовано"
+          open: "Відкрити"
+          closed: "Закриті"
   js:
     admin:
       site_settings:

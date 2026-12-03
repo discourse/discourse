@@ -444,23 +444,6 @@ id:
       order_by: "Urutkan berdasarkan"
       date_filter: "Diposting antara"
       in_reply_to: "sebagai balasan"
-      explain:
-        why: "jelaskan mengapa butir ini berada dalam antrian"
-        formula: "Rumus"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Skor Minimum untuk Ketertunjukan"
-        score_to_hide: "Skor untuk Sembunyikan Tulisan"
-        take_action_bonus:
-          name: "ambil tindakan"
-          title: "Ketika seorang staf mengambil tindakan, bendera diberikan diberikan bonus."
-        user_accuracy_bonus:
-          name: "akurasi pengguna"
-          title: "Pengguna yang sebelumnya telah disteujui untuk mendapatkan benderanya, diberikan bonus."
-        trust_level_bonus:
-          name: "tingkat kepercayaan"
-        type_bonus:
-          name: "jenis bonus"
       revise_and_reject_post:
         title: "Merevisi"
         reason: "Alasan"
@@ -504,15 +487,6 @@ id:
         scrubbed_reason: "Alasan"
         scrub_record:
           cancel_button: "Batal"
-      user_percentage:
-        summary:
-          other: "%{agreed}, %{disagreed}, %{ignored} (dari %{count} bendera terakhir)"
-        agreed:
-          other: "%{count}% setuju"
-        disagreed:
-          other: "%{count}% tidak setuju"
-        ignored:
-          other: "%{count}% mengabaikan"
       topics:
         topic: "Topik"
         reviewable_count: "Menghitung"
@@ -662,6 +636,8 @@ id:
       this_weekend: "Akhir pekan ini"
       start_of_next_business_week: "Senin"
       start_of_next_business_week_alt: "Senin Depan"
+      start_of_next_business_week_saturday: "Sabtu"
+      start_of_next_business_week_sunday: "Minggu"
       next_week: "Minggu depan"
       two_weeks: "Dua pekan"
       next_month: "Bulan depan"
@@ -2863,7 +2839,6 @@ id:
           selected:
             other: "%{count} dipilih"
           cancel: "Batal"
-          collapse: Persempit
           upload: "Unggah"
           discard: "Batalkan"
           leave: "Keluar"
@@ -3132,6 +3107,29 @@ id:
         cancel: "batal"
       site_settings:
         nav_title: "Pengaturan"
+        sections:
+          ungrouped: "Lainnya"
+        units:
+          days:
+            other: "hari"
+          hours:
+            other: "jam"
+          mentions:
+            other: "balasan-balasan"
+          minutes:
+            other: "menit"
+          months:
+            other: "bulan"
+          percent:
+            other: "persen"
+          posts:
+            other: "post"
+          tags:
+            other: "label"
+          topics:
+            other: "topik"
+          users:
+            other: "pengguna"
         more_site_setting_results:
           other: "Ada lebih dari %{count} hasil. Silakan persempit pencarian Anda atau pilih kategori."
         clear_filter: "Bersihkan"

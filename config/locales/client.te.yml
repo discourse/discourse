@@ -491,23 +491,6 @@ te:
       order_by: "ద్వారా ఆర్డర్ చేయండి"
       date_filter: "మధ్య పోస్ట్ చేయబడింది"
       in_reply_to: "సమాధానముగా"
-      explain:
-        why: "ఈ అంశం క్యూలో ఎందుకు నిలిచిందో వివరించండి"
-        formula: "ఫార్ములా"
-        subtotal: "ఉపమొత్తం"
-        total: "మొత్తం"
-        min_score_visibility: "దృశ్యమానత కోసం కనీస స్కోరు"
-        score_to_hide: "పోస్ట్‌ను అణచివేయడానికి స్కోర్"
-        take_action_bonus:
-          name: "చర్య తీసుకున్నారు"
-          title: "ఒక సిబ్బంది చర్య తీసుకోవడానికి ఎంచుకున్నప్పుడు ఫిర్యాదుకు బోనస్ ఇవ్వబడుతుంది."
-        user_accuracy_bonus:
-          name: "సభ్యుల ఖచ్చితత్వం"
-          title: "ఫిర్యాదులు చారిత్రాత్మకంగా అంగీకరించబడిన సభ్యులకు బోనస్ ఇవ్వబడుతుంది."
-        trust_level_bonus:
-          name: "విశ్వసనీయ స్థాయి"
-        type_bonus:
-          name: "టైప్ బోనస్"
       revise_and_reject_post:
         title: "సవరించండి"
         reason: "కారణం"
@@ -553,19 +536,6 @@ te:
         scrubbed_reason: "కారణం"
         scrub_record:
           cancel_button: "రద్దుచేయండి"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (చివరి ఫిర్యాదు)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (చివరి %{count} ఫిర్యాదులలో)"
-        agreed:
-          one: "%{count}% అంగీకరిస్తున్నారు"
-          other: "%{count}% అంగీకరిస్తున్నారు"
-        disagreed:
-          one: "%{count}% విభేదిస్తున్నారు"
-          other: "%{count}% విభేదిస్తున్నారు"
-        ignored:
-          one: "%{count} విస్మరిస్తున్నారు"
-          other: "%{count} విస్మరిస్తున్నారు"
       topics:
         topic: "విషయం"
         reviewable_count: "సంఖ్య"
@@ -722,6 +692,8 @@ te:
       this_weekend: "ఈ వారాంతం"
       start_of_next_business_week: "సోమవారం"
       start_of_next_business_week_alt: "తదుపరి సోమవారం"
+      start_of_next_business_week_saturday: "శనివారం"
+      start_of_next_business_week_sunday: "ఆదివారం"
       next_week: "వచ్చే వారం"
       two_weeks: "రెండు వారాలు"
       next_month: "వచ్చే నెల"
@@ -2747,8 +2719,6 @@ te:
         toggle: "విషయాల బహుళ ఎంపికలు అటుఇటుచేయి"
         actions: "బహుళ చర్యలు"
         move_messages_to_inbox: "ఇన్‌బాక్స్‌కి తరలించండి"
-        change_notification_level: "నోటిఫికేషన్ స్థాయిని మార్చండి"
-        choose_new_category: "విషయం కొరకు కొత్త వర్గం ఎంచుకొండి:"
         selected_count:
           one: "%{count} ఎంచుకోబడింది"
           other: "%{count} ఎంచుకోబడింది"
@@ -5058,7 +5028,6 @@ te:
           delete: "తొలగించు"
         themes_and_components:
           breadcrumb_title: "కస్టమైజ్"
-          install: "ఇన్‌స్టాల్ చేయండి"
           themes:
             title: "థీమ్స్"
             install: "ఇన్‌స్టాల్ చేయండి"
@@ -5200,7 +5169,6 @@ te:
         install: "ఇన్‌స్టాల్ చేయండి"
         delete: "తొలగించండి"
         delete_confirm: 'మీరు "%{theme_name}"ని ఖచ్చితంగా తొలగించాలనుకుంటున్నారా?'
-        bulk_delete: "ఖచితమేనా?"
         color: "రంగు"
         opacity: "అపారదర్శకత"
         copy: "నకిలీ చేయండి"
@@ -5231,9 +5199,6 @@ te:
           theme_name: "థీమ్ పేరు"
           component_name: "భాగం పేరు"
           themes_intro: "ప్రారంభించడానికి ఇప్పటికే ఉన్న థీమ్‌ను ఎంచుకోండి లేదా కొత్తదాన్ని ఇన్‌స్టాల్ చేయండి"
-          beginners_guide_title: "డిస్కర్స్ థీమ్లను ఉపయోగించడానికి బిగినర్స్ గైడ్"
-          developers_guide_title: "డిస్కర్స్ థీమ్లకు డెవలపర్ గైడ్"
-          browse_themes: "కమ్యూనిటీ థీమ్‌లను బ్రౌజ్ చేయండి"
           customize_desc: "అనుకూలీకరించండి:"
           title: "థీమ్స్"
           create: "సృష్టించండి"
@@ -5274,14 +5239,7 @@ te:
             one: "%{count} ఎంచుకోబడింది"
             other: "%{count} ఎంచుకోబడింది"
           cancel: "రద్దుచేయండి"
-          broken_theme_tooltip: "ఈ థీమ్ దాని CSS, HTML లేదా YAMLలో లోపాలను కలిగి ఉంది"
-          disabled_component_tooltip: "ఈ భాగం నిలిపివేయబడింది"
-          default_theme_tooltip: "ఈ థీమ్ సైట్ యొక్క డిఫాల్ట్ థీమ్"
           updates_available_tooltip: "ఈ థీమ్ కోసం నవీకరణలు అందుబాటులో ఉన్నాయి"
-          and_x_more:
-            one: "మరియు %{count} మరిన్ని."
-            other: "మరియు %{count} మరిన్ని."
-          collapse: కుదించండి
           uploads: "అప్‌లోడ్‌లు"
           no_uploads: "మీరు ఫాంట్‌లు మరియు చిత్రాల వంటి మీ థీమ్‌తో అనుబంధించబడిన ఆస్తులను అప్‌లోడ్ చేయవచ్చు"
           add_upload: "అప్‌లోడ్‌ని జోడించండి"
@@ -6164,6 +6122,36 @@ te:
             label: "ఎమోజీని జోడించండి"
         nav_title: "అమరికలు"
         no_results: "ఏ ఫలితాలూ కనిపించలేదు."
+        sections:
+          ungrouped: "ఇతర"
+        units:
+          days:
+            one: "రోజు"
+            other: "రోజులు"
+          hours:
+            one: "గంట"
+            other: "గంటలు"
+          minutes:
+            one: "నిమిషం"
+            other: "నిమిషాలు"
+          months:
+            one: "నెల"
+            other: "నెలల"
+          percent:
+            one: "శాతం"
+            other: "శాతం"
+          posts:
+            one: "పోస్ట్"
+            other: "టపాలు"
+          tags:
+            one: "ట్యాగ్"
+            other: "ట్యాగులు"
+          topics:
+            one: "విషయం"
+            other: "విషయాలు"
+          users:
+            one: "సభ్యుడు"
+            other: "సభ్యులు"
         more_site_setting_results:
           one: "%{count} కంటే ఎక్కువ ఫలితం ఉంది. దయచేసి మీ శోధనను మెరుగుపరచండి లేదా వర్గాన్ని ఎంచుకోండి."
           other: "%{count} కంటే ఎక్కువ ఫలితాలు ఉన్నాయి. దయచేసి మీ శోధనను మెరుగుపరచండి లేదా వర్గాన్ని ఎంచుకోండి."

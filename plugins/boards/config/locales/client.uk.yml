@@ -162,6 +162,7 @@ uk:
         confirm_delete: "Ви впевнені, що хочете видалити цю дошку? Цю дію неможливо скасувати."
         name: "Імʼя"
         name_placeholder: "Введіть назву дошки"
+        board_description: "Опис"
         slug: "Мітка"
         constrain_board_by: "Обмежити дошку"
         constraint_categories: "Розділи"

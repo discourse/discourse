@@ -5,6 +5,20 @@
 # https://translate.discourse.org/
 
 sr:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Opšti"
+        units:
+          messages:
+            one: "privatna poruka"
+            few: "poruke"
+            other: "poruke"
+        chat_preferred_index:
+          channels: "Kanali"
+        chat_archive_destination_topic_status:
+          open: "Otvori"
   js:
     admin:
       site_settings:

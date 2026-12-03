@@ -802,26 +802,6 @@ tr_TR:
         enable_plugins: "Eklentileri etkinleştir"
         delete_confirm: "Devre dışı bırakılmış eklentiler tarafından oluşturulan tüm inceleme kuyruğu öğelerini silmek istediğinizden emin misiniz?"
         ignore_success: "Devre dışı bırakılmış eklentiler tarafından oluşturulan tüm inceleme kuyruğu öğeleri silinmiştir."
-      explain:
-        why: "bu ögenin neden kuyruğa girdiğini açıklayın"
-        title: "İnceleme Kuyruğu Öğesi Puanlaması"
-        formula: "Formül"
-        subtotal: "Ara toplam"
-        total: "Toplam"
-        min_score_visibility: "Görünürlük için Minimum Puan"
-        score_to_hide: "Gönderiyi Gizlemek için Puan"
-        take_action_bonus:
-          name: "harekete geçti"
-          title: "Bir personel harekete geçmeyi seçtiğinde bayrağa bonus verilir."
-        user_accuracy_bonus:
-          name: "kullanıcı doğruluğu"
-          title: "Bayrakları tarihsel olarak kabul edilen kullanıcılara bonus verilir."
-        trust_level_bonus:
-          name: "güven seviyesi"
-          title: "Daha yüksek güven düzeyine sahip kullanıcılar tarafından oluşturulan bayraklar daha yüksek puan alır."
-        type_bonus:
-          name: "tür bonusu"
-          title: "Belirli bayrak türlerine, personel tarafından daha yüksek öncelik verilmesi için bonus atanabilir."
       revise_and_reject_post:
         title: "Gözden geçir"
         reason: "Sebep"
@@ -884,19 +864,6 @@ tr_TR:
           reason_placeholder: "Sebep..."
           confirm_button: "Kaldırmayı onayla"
           cancel_button: "İptal et"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (son bayraktan)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (son %{count} bayraktan)"
-        agreed:
-          one: "%%{count} katılıyor"
-          other: "%%{count} katılıyor"
-        disagreed:
-          one: "% %{count} katılmıyor"
-          other: "% %{count} katılmıyor"
-        ignored:
-          one: "% %{count} yok sayıyor"
-          other: "% %{count} yok sayıyor"
       topics:
         topic: "Konu"
         reviewable_count: "Say"
@@ -1133,6 +1100,8 @@ tr_TR:
       this_weekend: "Bu hafta sonu"
       start_of_next_business_week: "Pazartesi"
       start_of_next_business_week_alt: "Gelecek pazartesi"
+      start_of_next_business_week_saturday: "Cumartesi"
+      start_of_next_business_week_sunday: "Pazar"
       next_week: "Gelecek hafta"
       two_weeks: "İki hafta"
       next_month: "Gelecek ay"
@@ -3655,8 +3624,6 @@ tr_TR:
         convert_to_public_topic: "Konuları herkese açık hale getir"
         convert_to_private_message: "Kişisel mesajlar oluşturun"
         notification_level: "Bildirimleri güncelle"
-        change_notification_level: "Bildirim Seviyesini Değiştir"
-        choose_new_category: "Konular için yeni kategoriyi seç:"
         selected_count:
           one: "%{count} tane seçildi"
           other: "%{count} tane seçildi"
@@ -7050,22 +7017,17 @@ tr_TR:
             title: "Daha fazla seçenek"
         themes_and_components:
           breadcrumb_title: "Kişiselleştir"
-          install: "Yükle"
           theme_site_settings:
             title: "Tema site ayarları"
             description: "Temaların, temel site ayarlarının küçük bir alt kümesini geçersiz kılarak tüm site deneyimi üzerinde daha fazla kontrol sahibi olmasını sağlayan ayarlar."
           themes:
             title: "Temalar"
             description: "Sitenizin genel görünümünü ve hissini tüm kullanıcılar için değiştiren site genelinde geçerli temalar."
-            themes_intro: "Başlamak için yeni bir tema yükleyin veya bu kaynakları kullanarak sıfırdan kendi temanızı oluşturun."
-            new_theme: "Yeni tema"
             back: "Temalara geri dön"
             install: "Yükle"
           components:
             title: "Bileşenler"
             description: "Forum tasarımınızın yüzey ögelerini değiştiren veya ekstra ön uç özellikleri ekleyen özelleştirmeler ekleyin"
-            components_intro: "Başlamak için yeni bir bileşen yükleyin veya bu kaynakları kullanarak sıfırdan kendi temanızı oluşturun."
-            new_component: "Yeni bileşen"
             back: "Bileşenlere geri dön"
             install: "Yükle"
             name: "Ad"
@@ -7257,9 +7219,6 @@ tr_TR:
         install: "Yükle"
         delete: "Sil"
         delete_confirm: '"%{theme_name}" adlı temayı silmek istediğinizden emin misiniz?'
-        bulk_delete: "Emin misiniz?"
-        bulk_themes_delete_confirm: "Bu işlem aşağıdaki temaları kaldıracak ve sitenizdeki hiçbir kullanıcı tarafından artık kullanılamayacaklardır:"
-        bulk_components_delete_confirm: "Bu işlem aşağıdaki bileşenleri kaldıracak ve artık sitenizdeki hiçbir kullanıcı tarafından kullanılamayacaktır:"
         color: "Renk"
         opacity: "Opaklık"
         copy: "Eş Kopya"
@@ -7301,9 +7260,6 @@ tr_TR:
           themes_intro_new: "Başlamak için yeni bir tema yükleyin veya bu kaynakları kullanarak sıfırdan kendi temanızı oluşturun."
           components_intro_new: "Başlamak için yeni bir bileşen yükleyin veya bu kaynakları kullanarak sıfırdan kendi temanızı oluşturun."
           themes_intro_img_alt: "Yeni tema yer tutucu"
-          beginners_guide_title: "Yeni Başlayanlar İçin Discourse Temaları kılavuzu"
-          developers_guide_title: "Discourse Temaları için geliştirici kılavuzu"
-          browse_themes: "Topluluk temalarına göz atın"
           customize_desc: "Özelleştir:"
           title: "Temalar"
           description: "Temalar, forum tasarımınızın stilinin birçok unsurunu değiştiren ve genellikle ek ön uç özellikleri de içeren geniş kapsamlı özelleştirmelerdir."
@@ -7366,16 +7322,9 @@ tr_TR:
             one: "%{count} tane seçildi"
             other: "%{count} tane seçildi"
           cancel: "İptal et"
-          broken_theme_tooltip: "Bu temanın CSS, HTML veya YAML'sinde hatalar var"
           broken_theme: "Bozuk temayı devre dışı bırak"
-          disabled_component_tooltip: "Bu bileşen devre dışı bırakıldı"
-          default_theme_tooltip: "Bu tema, sitenin varsayılan teması"
           updates_available_tooltip: "Bu tema için güncellemeler mevcut"
           update_available: "Güncelleme gerekiyor"
-          and_x_more:
-            one: "ve %{count} tane daha."
-            other: "ve %{count} tane daha."
-          collapse: Daralt
           uploads: "Yüklemeler"
           no_uploads: "Yazı tipleri ve resimler gibi temanızla ilişkili varlıkları yükleyebilirsiniz"
           add_upload: "Yükleme Ekle"
@@ -8557,6 +8506,36 @@ tr_TR:
             label: "Emoji ekle"
         nav_title: "Ayarlar"
         no_results: "Sonuç bulunamadı."
+        sections:
+          ungrouped: "Diğer"
+        units:
+          days:
+            one: "gün"
+            other: "gün"
+          hours:
+            one: "saat"
+            other: "saat"
+          minutes:
+            one: "dakika"
+            other: "dakika"
+          months:
+            one: "ay"
+            other: "ay"
+          percent:
+            one: "yüzde"
+            other: "yüzde"
+          posts:
+            one: "gönderi"
+            other: "gönderiler"
+          tags:
+            one: "etiket"
+            other: "etiketler"
+          topics:
+            one: "konu"
+            other: "konular"
+          users:
+            one: "kullanıcı"
+            other: "kullanıcı"
         more_site_setting_results:
           one: "%{count} adetten fazla sonuç var. Lütfen aramanızı daraltın veya bir kategori seçin."
           other: "%{count} adetten fazla sonuç var. Lütfen aramanızı daraltın veya bir kategori seçin."

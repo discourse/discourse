@@ -249,6 +249,14 @@ et:
         topic_columns:
           topic: "Teema"
           relevance: "Asjakohasus"
+        hierarchy:
+          topics_count:
+            one: "%{count} teema"
+            other: "%{count} teemat"
+          columns:
+            level: "Tase"
+          tree:
+            preset_label: "Näita"
       decision_models:
         no_preset: "Pole"
         display_name: "Nimi"

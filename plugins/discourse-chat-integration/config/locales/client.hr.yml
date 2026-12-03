@@ -48,9 +48,6 @@ hr:
         save: "Spremi kanal"
         cancel: "Odustani"
         provider: "Pružatelj usluga"
-        channel_validation:
-          ok: "Vrijedi"
-          fail: "Neispravan format"
       edit_rule_modal:
         cancel: Odustani
         provider: Pružatelj usluga

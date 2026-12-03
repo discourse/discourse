@@ -907,6 +907,16 @@ es:
         primary_badge: "Principal"
         promote_to_tag:
           tag_name: "Nombre de la etiqueta"
+        views:
+          list: "Lista"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temas"
+          columns:
+            level: "Nivel"
+          tree:
+            preset_label: "Mostrar"
       decision_models:
         no_preset: "Ninguna"
         display_name: "Nombre"
