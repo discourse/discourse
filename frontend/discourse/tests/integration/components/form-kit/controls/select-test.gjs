@@ -99,7 +99,7 @@ function triggerText(name = "foo") {
  */
 function renderMarkup(template) {
   return withSilencedDeprecationsAsync(
-    "discourse.form-kit.select-option-yield",
+    "discourse.legacy-select.form-kit-option-yield",
     () => render(template)
   );
 }
@@ -1183,8 +1183,10 @@ module(
       });
 
       assert.deepEqual(
-        fired.filter((id) => id === "discourse.form-kit.select-option-yield"),
-        ["discourse.form-kit.select-option-yield"]
+        fired.filter(
+          (id) => id === "discourse.legacy-select.form-kit-option-yield"
+        ),
+        ["discourse.legacy-select.form-kit-option-yield"]
       );
     });
 
@@ -1201,7 +1203,9 @@ module(
         )
       );
 
-      assert.false(fired.includes("discourse.form-kit.select-option-yield"));
+      assert.false(
+        fired.includes("discourse.legacy-select.form-kit-option-yield")
+      );
     });
   }
 );

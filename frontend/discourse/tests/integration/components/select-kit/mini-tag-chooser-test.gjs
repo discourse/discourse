@@ -479,7 +479,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    const ID = "discourse.select-kit-rollout.legacy-render";
+    const ID = "discourse.legacy-select.select-kit-render";
 
     hooks.beforeEach(function () {
       disableRaiseOnDeprecation();

@@ -14,8 +14,8 @@ import SelectEngine, {
   type SelectRow,
 } from "discourse/ui-kit/select/select-engine";
 
-const CONTENT_ID = "discourse.select-kit.modify-select-kit-content";
-const ON_CHANGE_ID = "discourse.select-kit.modify-select-kit-on-change";
+const CONTENT_ID = "discourse.legacy-select.modify-select-kit-content";
+const ON_CHANGE_ID = "discourse.legacy-select.modify-select-kit-on-change";
 
 /** A deprecation the bridge fired, with the plugin it was attributed to. */
 interface FiredDeprecation {

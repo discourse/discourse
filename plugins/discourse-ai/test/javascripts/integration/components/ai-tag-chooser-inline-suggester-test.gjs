@@ -111,7 +111,7 @@ module("Integration | Component | AI category suggester", function (hooks) {
 
     // The plugin's legacy category content callback still runs through the bridge.
     await withSilencedDeprecationsAsync(
-      "discourse.select-kit.modify-select-kit-content",
+      "discourse.legacy-select.modify-select-kit-content",
       async () => {
         await render(
           <template>
@@ -160,7 +160,7 @@ module("Integration | Component | AI category suggester", function (hooks) {
     });
     // The plugin's legacy category content callback still runs through the bridge.
     await withSilencedDeprecationsAsync(
-      "discourse.select-kit.modify-select-kit-content",
+      "discourse.legacy-select.modify-select-kit-content",
       async () => {
         await render(
           <template>

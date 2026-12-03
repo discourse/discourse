@@ -115,7 +115,7 @@ Shipped on this branch, behind `enable_new_select_controls`.
 
 Shipped on this branch. The deprecation fires whatever `enable_new_select_controls` says.
 
-- **Deprecation:** id `discourse.form-kit.select-option-yield`, since `2026.12`, reported when a
+- **Deprecation:** id `discourse.legacy-select.form-kit-option-yield`, since `2026.12`, reported when a
   `@type="select"` control receives a block. It notifies admins in production. Yielded options
   keep rendering a native `<select>` until a later release removes them; no date is set.
 - **What changed:** a select field takes its options as data, with `@options` (or a curried

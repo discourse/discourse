@@ -452,7 +452,7 @@ module("Unit | deprecation-workflow", function (hooks) {
   });
 
   module("select-kit rollout modifyClass deprecation", function (nestedHooks) {
-    const ID = "discourse.select-kit-rollout.modify-class";
+    const ID = "discourse.legacy-select.modify-class";
 
     nestedHooks.afterEach(function () {
       DeprecationWorkflow.setEnvironment(environment);
@@ -488,7 +488,7 @@ module("Unit | deprecation-workflow", function (hooks) {
   });
 
   module("FormKit select yielded options deprecation", function (nestedHooks) {
-    const ID = "discourse.form-kit.select-option-yield";
+    const ID = "discourse.legacy-select.form-kit-option-yield";
 
     nestedHooks.afterEach(function () {
       DeprecationWorkflow.setEnvironment(environment);
@@ -504,7 +504,7 @@ module("Unit | deprecation-workflow", function (hooks) {
   });
 
   module("select-kit legacy render notice", function (nestedHooks) {
-    const ID = "discourse.select-kit-rollout.legacy-render";
+    const ID = "discourse.legacy-select.select-kit-render";
 
     nestedHooks.afterEach(function () {
       DeprecationWorkflow.setEnvironment(environment);
@@ -529,8 +529,8 @@ module("Unit | deprecation-workflow", function (hooks) {
 
   module("modifySelectKit bridge deprecations", function (nestedHooks) {
     const IDS = [
-      "discourse.select-kit.modify-select-kit-content",
-      "discourse.select-kit.modify-select-kit-on-change",
+      "discourse.legacy-select.modify-select-kit-content",
+      "discourse.legacy-select.modify-select-kit-on-change",
     ];
 
     nestedHooks.afterEach(function () {

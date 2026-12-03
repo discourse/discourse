@@ -1145,7 +1145,7 @@ To act on a pick, such as loading related data, pass `@onSet` to the `<form.Fiel
 
 ### Yielded options (deprecated)
 
-Yielding options, `<field.Control as |select|><select.Option @value="1">Mango</select.Option></field.Control>`, still renders a native `<select>` whatever the setting says, and fires the `discourse.form-kit.select-option-yield` deprecation (since 2026.12). A yielded option's value is the string the native select reports. Move the options into `@options`:
+Yielding options, `<field.Control as |select|><select.Option @value="1">Mango</select.Option></field.Control>`, still renders a native `<select>` whatever the setting says, and fires the `discourse.legacy-select.form-kit-option-yield` deprecation (since 2026.12). A yielded option's value is the string the native select reports. Move the options into `@options`:
 
 ```hbs
 {{! Before }}

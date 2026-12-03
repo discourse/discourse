@@ -319,26 +319,26 @@ const workflows = [
   },
   // A patch on a select-kit class that core has stopped rendering silently does nothing, so
   // development fails loudly and production tells admins. Keep these above any broader
-  // `discourse.select-kit-rollout.*` entry: the first match wins.
+  // `discourse.legacy-select.*` entry: the first match wins.
   {
     handler: "throw",
-    matchId: "discourse.select-kit-rollout.modify-class",
+    matchId: "discourse.legacy-select.modify-class",
     env: "development",
   },
   {
     handler: "notify-admin",
-    matchId: "discourse.select-kit-rollout.modify-class",
+    matchId: "discourse.legacy-select.modify-class",
     env: "production",
   },
   // Legacy renders of migrated select-kit families tell admins so third-party callers can migrate.
   {
     handler: "notify-admin",
-    matchId: "discourse.select-kit-rollout.legacy-render",
+    matchId: "discourse.legacy-select.select-kit-render",
     env: "production",
   },
   {
     handler: "log",
-    matchId: "discourse.select-kit-rollout.legacy-render",
+    matchId: "discourse.legacy-select.select-kit-render",
     env: "development",
   },
   // The component is deprecated but still under test until it is removed.
@@ -361,7 +361,7 @@ const workflows = [
     "discourse.deprecated-resolver-normalization",
     "discourse.ember-computed-decorators",
     "discourse.form-kit.legacy-field-yield",
-    "discourse.form-kit.select-option-yield",
+    "discourse.legacy-select.form-kit-option-yield",
     "discourse.format-age",
     "discourse.hbs-extension",
     "discourse.es6-extension",

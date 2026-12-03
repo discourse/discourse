@@ -10,7 +10,7 @@ import compatModules from "discourse/select-kit/compat-modules";
 
 /** The deprecation id; the workflow throws on it in development and notifies admins in production. */
 export const SELECT_KIT_MODIFY_CLASS_DEPRECATION_ID =
-  "discourse.select-kit-rollout.modify-class";
+  "discourse.legacy-select.modify-class";
 
 /**
  * Select-kit modules, by path relative to `select-kit/components` (`"category-drop"`,
@@ -112,7 +112,7 @@ export function deprecateSelectKitLegacyRender(
     deprecated(
       "Core renders the new select controls for this family while `enable_new_select_controls` is on, so this select-kit render is a third-party use that will stop working when select-kit is removed. Move to the new select controls.",
       {
-        id: "discourse.select-kit-rollout.legacy-render",
+        id: "discourse.legacy-select.select-kit-render",
         since: "2026.10.0",
         source,
       }

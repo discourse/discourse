@@ -294,7 +294,7 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     plain list, the field names, `@multiple` and the `disabled` setting renders the old control
     (FormKit's own native select, or select-kit's `MultiSelect` for `@multiple`). A field using
     anything else renders `DSelect`, or its recipe, whatever the flag says.
-  - Yielded options fire `discourse.form-kit.select-option-yield` (since 2026.12), which notifies
+  - Yielded options fire `discourse.legacy-select.form-kit-option-yield` (since 2026.12), which notifies
     admins in production. Markup keeps working until the release that removes it.
   - ✅ The FormKit test helpers drive a select field whatever renders it (2026-12-03).
   - ✅ Every recipe a field can hold forwards the field's arguments (`FORM_FIELD_ARGS`), checked

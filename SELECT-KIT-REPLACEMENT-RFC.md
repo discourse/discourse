@@ -756,9 +756,9 @@ requirements the bridge **must** meet:
    that already have a native transformer path (else rows insert twice).
 7. **Emit a deprecation on every use** — the bridge is *not* a silent shim. Each time
    a `modifySelectKit(id)` callback fires through a new component it emits a
-   `deprecated(...)` under a dedicated id (`discourse.select-kit.modify-select-kit`)
-   naming the replacement (`api.registerValueTransformer("select-content", …)` /
-   `"select-on-change"`). This nudges the author **and** gives the deprecation
+   `deprecated(...)` under dedicated ids (`discourse.legacy-select.modify-select-kit-content`
+   and `-on-change`) naming the replacement
+   (`api.registerValueTransformer("select-content", …)` / `"select-on-change"`). This nudges the author **and** gives the deprecation
    collector a real per-use signal, so the bridge can be removed once usage hits zero.
 
 ## Library shape — taxonomy, naming & file layout

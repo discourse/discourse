@@ -385,7 +385,7 @@ module("Unit | Utility | plugin-api", function (hooks) {
   });
 
   module("select-kit modifyClass deprecation", function (nestedHooks) {
-    const ID = "discourse.select-kit-rollout.modify-class";
+    const ID = "discourse.legacy-select.modify-class";
 
     // Callback-form patches are undone by `rollbackAllPrepends` after each test; the static ones
     // use `reopenClass`, which nothing undoes, so they use these keys and are deleted.

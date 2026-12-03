@@ -1343,8 +1343,7 @@ module("Integration | Component | DAccessControl", function (hooks) {
       counter
         .getCalls()
         .filter(
-          (call) =>
-            call.args[0] === "discourse.select-kit-rollout.legacy-render"
+          (call) => call.args[0] === "discourse.legacy-select.select-kit-render"
         ).length,
       0,
       "the add box is a new select control"

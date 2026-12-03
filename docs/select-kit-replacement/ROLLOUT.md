@@ -154,7 +154,7 @@ Paths are relative to the repository root.
   ported.
 - **`modifyClass` deprecation** (`frontend/discourse/app/lib/select-kit-modify-class-deprecation.ts`).
   After `modifyClass` or `modifyClassStatic` applies a patch, it fires
-  `discourse.select-kit-rollout.modify-class` when the patched class is exactly the default export
+  `discourse.legacy-select.modify-class` when the patched class is exactly the default export
   of a module in `MIGRATED_SELECT_KIT_MODULES` and `enable_new_select_controls` is on. The set holds
   module paths (`"category-drop"`, `"select-kit/select-kit-row"`); a family adds its modules when
   its converted call sites merge, so a patch on a module core still renders is never reported. Only
@@ -171,7 +171,7 @@ Paths are relative to the repository root.
 - **Third-party notice, render-time, from wave 1.** When a legacy component of a migrated family
   renders while `enable_new_select_controls` is on, something that hasn't migrated rendered it;
   that is the signal. It is designed with wave 1's first family, attributed from the stack, under a
-  `discourse.select-kit-rollout.*` id that the existing silence rules
+  `discourse.legacy-select.*` id that the existing silence rules
   (`frontend/discourse/app/deprecation-workflow.js:311-321`) don't match. An import-time
   deprecation was dropped: plugin and theme bundles do reach core through
   `window.moduleBroker.lookup` (`frontend/asset-processor/babel-resolve-core-imports.js:32-45`), but
@@ -294,7 +294,7 @@ customization ports are done.
   notifications filter. FormKit controls are global types; the wave kept `@type="select"` and
   switched inside the shared control (decided 2026-12-02). Fields take `@options` or `@recipe`,
   the flag only keeps plain lists on the old controls, and yielded options are deprecated
-  (`discourse.form-kit.select-option-yield`, PHASE-4).
+  (`discourse.legacy-select.form-kit-option-yield`, PHASE-4).
 - **Wave 5, bundled plugin subclasses** (20), the remaining plugin SCSS, and the remaining
   customer ports.
 

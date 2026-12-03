@@ -124,8 +124,7 @@ acceptance("Category assign settings - new select controls", function (needs) {
       this.counter
         .getCalls()
         .filter(
-          (call) =>
-            call.args[0] === "discourse.select-kit-rollout.legacy-render"
+          (call) => call.args[0] === "discourse.legacy-select.select-kit-render"
         ).length,
       0,
       "the picker is a new select control"

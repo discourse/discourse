@@ -50,9 +50,10 @@ import SelectEngine, {
  * It is a migration aid, not a kept API.
  */
 
-const CONTENT_DEPRECATION_ID = "discourse.select-kit.modify-select-kit-content";
+const CONTENT_DEPRECATION_ID =
+  "discourse.legacy-select.modify-select-kit-content";
 const ON_CHANGE_DEPRECATION_ID =
-  "discourse.select-kit.modify-select-kit-on-change";
+  "discourse.legacy-select.modify-select-kit-on-change";
 const DEPRECATION_SINCE = "2026.7.0";
 
 type CallbackKind = "content" | "onChange";

@@ -140,7 +140,7 @@ export default class FKControlSelect extends FKBaseControl {
     deprecated(
       "Pass @options or @recipe to FormKit select instead of yielding Option.",
       {
-        id: "discourse.form-kit.select-option-yield",
+        id: "discourse.legacy-select.form-kit-option-yield",
         since: "2026.12",
       }
     );

@@ -196,8 +196,7 @@ acceptance("Edit assignments modal - new select controls", function (needs) {
       this.counter
         .getCalls()
         .filter(
-          (call) =>
-            call.args[0] === "discourse.select-kit-rollout.legacy-render"
+          (call) => call.args[0] === "discourse.legacy-select.select-kit-render"
         ).length,
       0,
       "the assignee picker stays on select-kit until the engine opens on render"
