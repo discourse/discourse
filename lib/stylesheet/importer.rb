@@ -244,14 +244,15 @@ module Stylesheet
               end
             )
 
-          contents << <<~CSS
-            @font-face {
-              font-family: '#{font[:name]}';
-              src: #{src};
-              font-weight: #{variant[:weight]};
-              #{"unicode-range: #{variant[:unicode_range]};" if variant[:unicode_range]}
-            }
-          CSS
+          descriptors = [
+            "font-family: '#{font[:name]}';",
+            "src: #{src};",
+            "font-weight: #{variant[:weight]};",
+          ]
+          descriptors << "font-display: #{variant[:font_display]};" if variant[:font_display]
+          descriptors << "unicode-range: #{variant[:unicode_range]};" if variant[:unicode_range]
+
+          contents << "@font-face {\n#{descriptors.map { |d| "  #{d}\n" }.join}}\n"
         end
       end
 

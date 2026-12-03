@@ -51,6 +51,20 @@ RSpec.describe Stylesheet::Importer do
       expect(css.scan("unicode-range:")).to eq(["unicode-range:"])
       expect(css).to include("unicode-range: U+0-FF;")
       expect(css).not_to include("full.woff2")
+      expect(css).not_to include("font-display")
+    end
+
+    it "sets font-display only on variants that declare it" do
+      font = {
+        name: "Test",
+        subset_variants: [
+          { filename: "ext.woff2", format: "woff2", weight: "100 900", font_display: "swap" },
+          { filename: "latin.woff2", format: "woff2", weight: "100 900" },
+        ],
+      }
+
+      faces = described_class.new({}).font_css(font).split("@font-face").reject(&:blank?)
+      expect(faces.map { |face| face[/font-display: (\w+);/, 1] }).to eq(["swap", nil])
     end
 
     it "includes all fonts in wizard" do
