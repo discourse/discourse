@@ -278,6 +278,109 @@ RSpec.describe DiscourseAi::Agents::Tools::SaveAppearanceChange do
       expect(appearance_change.theme.theme_fields).to be_empty
     end
 
+    context "when it revises the administrator's earlier preview" do
+      let!(:earlier) do
+        AppearanceChange::DraftTheme.call(
+          params: {
+            name: "Acme",
+            light_colors: palettes.light,
+            dark_colors: palettes.dark,
+            styles:,
+          },
+          guardian: admin.guardian,
+        )[
+          :appearance_change
+        ]
+      end
+
+      before { draft_attributes[:revises_change_id] = earlier.id }
+
+      it "says so on the approval card" do
+        expect(tool.approval_changes).to include(
+          {
+            label: "Earlier preview",
+            before: "Acme",
+            after: I18n.t("discourse_ai.ai_bot.chat_tool_approval.earlier_preview_removed"),
+          },
+        )
+        expect(tool.approval_details).to include(
+          I18n.t(
+            "discourse_ai.ai_bot.chat_tool_approval.save_appearance_replaces_draft",
+            name: "Acme",
+          ),
+        )
+      end
+
+      it "removes the earlier preview's theme and palettes once the new one is saved" do
+        palette_ids = earlier.palettes.map(&:id)
+
+        result = approve_as(other_admin, build_reviewable)
+
+        expect(result).to include(status: "success", replaced_draft: "Acme")
+        expect(AppearanceChange.where(id: earlier.id)).to be_empty
+        expect(Theme.where(id: earlier.theme_id)).to be_empty
+        expect(ColorScheme.where(id: palette_ids)).to be_empty
+        expect(AppearanceChange.last.theme).to have_attributes(name: "Acme", default?: false)
+      end
+
+      it "keeps the earlier one once it has gone live" do
+        AppearanceChange::Activate.call(
+          params: {
+            appearance_change_id: earlier.id,
+          },
+          guardian: admin.guardian,
+        )
+
+        result = approve_as(other_admin, build_reviewable)
+
+        expect(result).to include(status: "success")
+        expect(result).not_to have_key(:replaced_draft)
+        expect(Theme.where(id: earlier.theme_id)).to be_present
+      end
+
+      it "keeps the earlier one when someone edited it by hand" do
+        earlier.theme.set_field(target: :common, name: :scss, value: "body { color: red; }")
+        earlier.theme.save!
+
+        approve_as(other_admin, build_reviewable)
+
+        expect(AppearanceChange.where(id: earlier.id)).to be_present
+        expect(Theme.where(id: earlier.theme_id)).to be_present
+      end
+
+      it "keeps another administrator's preview" do
+        earlier.update!(user: other_admin)
+
+        expect(tool.approval_details).not_to include(
+          I18n.t(
+            "discourse_ai.ai_bot.chat_tool_approval.save_appearance_replaces_draft",
+            name: "Acme",
+          ),
+        )
+        approve_as(other_admin, build_reviewable)
+
+        expect(AppearanceChange.where(id: earlier.id)).to be_present
+      end
+
+      it "keeps the earlier one while approval to make it live is waiting" do
+        action =
+          AiToolAction.create!(
+            tool_name: DiscourseAi::Agents::Tools::ActivateAppearanceChange.name,
+            tool_parameters: {
+              appearance_change_id: earlier.id,
+            },
+            ai_agent:,
+            bot_user_id: Discourse.system_user.id,
+          )
+        ReviewableAiToolAction.needs_review!(target: action, created_by: Discourse.system_user)
+
+        result = approve_as(other_admin, build_reviewable)
+
+        expect(result).to include(status: "success")
+        expect(AppearanceChange.where(id: earlier.id)).to be_present
+      end
+    end
+
     it "doesn't save styles a plugin keeps off" do
       plugin = Plugin::Instance.new
       modifier =

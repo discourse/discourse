@@ -12,6 +12,8 @@ module DiscourseAi
         MAX_NAME_LENGTH = 60
         WEBSITE_LOOKUPS_PER_HOUR = 10
         COLOR_PARAMETERS = %i[brand_color accent_color header_color].freeze
+        # the kinds of change that create something a revision would replace
+        REVISABLE_KINDS = %w[palettes theme component].freeze
         FONT_PARAMETERS = { body_font: "base_font", heading_font: "heading_font" }.freeze
 
         # Stops generation with a message for the administrator.
@@ -72,6 +74,12 @@ module DiscourseAi
                   "Changes beyond colors and fonts, in the administrator's words, such as rounder corners, a shadow on topic rows, bigger topic titles or hiding the share button. They go in a new theme.",
               },
               {
+                name: "revises_change_id",
+                type: "integer",
+                description:
+                  "The appearance_change_id of a saved preview that isn't live yet, when the administrator asks to adjust it. The new draft starts from its styles and colors, and replaces it once saved.",
+              },
+              {
                 name: "new_theme",
                 type: "boolean",
                 description:
@@ -83,7 +91,7 @@ module DiscourseAi
 
         def self.custom_system_message
           <<~TEXT
-            Offer and use only the appearance options listed as available for this reply. When an administrator asks to change the site's colors or fonts, or to match the look of their website, call generate_appearance_change. Pass website_url when they share a website. If it returns needs_brand_color, show the candidate colors and ask which one is their brand color, then call it again with brand_color and the same website_url. When it succeeds, say briefly what will change, including any colors adjusted so text stays readable, then call save_appearance_change with the exact draft token. When the result has a note, the site can't have new palettes, so it uses the closest palettes the site already has: pass the note on and name the palettes. If it returns no_change, tell the administrator nothing needs to change. Saving needs approval and doesn't change the site. Once it's saved, share the preview link and ask whether to make it live. Only call activate_appearance_change when the administrator asks to make it live; that needs approval too. To undo a change, find it with list_appearance_changes and call revert_appearance_change. Never say a change is live before activate_appearance_change succeeds. For other cosmetic changes, such as corners, shadows, borders, sizes, spacing or hiding minor elements, describe them in the styles parameter. On Horizon they're added to Horizon as a component, so its layout stays, but they can't change colors yet; change colors with brand colors instead. On other themes they need a new theme. Pass the brand colors too when the administrator also wants new colors; otherwise the current colors are kept. Report the style_changes it returns, and anything under not_supported, which these tools can't do. Never write CSS yourself. A new theme starts from Foundation, core's default design, so warn a site using another theme that its layout will change. Pass new_theme only when the administrator asks for a separate theme.
+            Offer and use only the appearance options listed as available for this reply. When an administrator asks to change the site's colors or fonts, or to match the look of their website, call generate_appearance_change. Pass website_url when they share a website. If it returns needs_brand_color, show the candidate colors and ask which one is their brand color, then call it again with brand_color and the same website_url. When it succeeds, say briefly what will change, including any colors adjusted so text stays readable, then call save_appearance_change with the exact draft token. When the result has a note, the site can't have new palettes, so it uses the closest palettes the site already has: pass the note on and name the palettes. If it returns no_change, tell the administrator nothing needs to change. Saving needs approval and doesn't change the site. Once it's saved, share the preview link and ask whether to make it live. Only call activate_appearance_change when the administrator asks to make it live; that needs approval too. Making a saved change live never needs generate_appearance_change or save_appearance_change again: call activate_appearance_change with the appearance_change_id save_appearance_change returned, or find it with list_appearance_changes, so what goes live is exactly what they previewed. To adjust a preview that isn't live yet, call generate_appearance_change again with revises_change_id set to its appearance_change_id, any new colors or fonts, and only what should change in styles; its styles, colors and kind of change carry over, and the result's replaces_draft names the preview it replaces. Without revises_change_id it makes a separate change. To undo a change, find it with list_appearance_changes and call revert_appearance_change. Never say a change is live before activate_appearance_change succeeds. For other cosmetic changes, such as corners, shadows, borders, sizes, spacing or hiding minor elements, describe them in the styles parameter. On Horizon they're added to Horizon as a component, so its layout stays, but they can't change colors yet; change colors with brand colors instead. On other themes they need a new theme. Pass the brand colors too when the administrator also wants new colors; otherwise the current colors are kept. Report the style_changes it returns, and anything under not_supported, which these tools can't do. Never write CSS yourself. A new theme starts from Foundation, core's default design, so warn a site using another theme that its layout will change. Pass new_theme only when the administrator asks for a separate theme.
           TEXT
         end
 
@@ -128,6 +136,11 @@ module DiscourseAi
             brand = design.brand
           end
 
+          # a component can only be revised on the theme it was made for
+          if revised_draft&.kind_component? && horizon_parent.nil?
+            refuse(I18n.t("discourse_ai.appearance_authoring.not_revisable"))
+          end
+
           theme = target_theme
           accent = colors[:accent_color] || design&.accent
           header = colors[:header_color] || design&.header
@@ -153,6 +166,8 @@ module DiscourseAi
           palettes =
             if brand
               ColorSchemes::Action::BuildFromBrand.call(brand:, accent:, header:)
+            elsif revised_palettes?
+              revised_palettes
             else
               current_palettes
             end
@@ -168,7 +183,7 @@ module DiscourseAi
           edited = edited_change if authored && !only_unsupported_styles?(authored)
           styles =
             theme_styles(
-              authored,
+              authored || kept_styles(light: palettes.light, dark: palettes.dark),
               website: (website_styles(design) if theme.nil? || horizon_parent),
               palettes: {
                 light: palettes.light,
@@ -185,8 +200,8 @@ module DiscourseAi
                 parent_theme_id: horizon_parent.id,
                 replaces_theme_id: edited&.theme_id,
                 name: edited&.name || name,
-                light_colors: (palettes.light if brand),
-                dark_colors: (palettes.dark if brand),
+                light_colors: (palettes.light if brand || revised_palettes?),
+                dark_colors: (palettes.dark if brand || revised_palettes?),
                 site_settings:,
                 styles: styles&.styles || {},
               }.compact
@@ -202,6 +217,8 @@ module DiscourseAi
                 styles: styles&.styles,
               }.compact
             end
+          revised = revised_draft
+          draft[:revises_change_id] = revised.id if revised
 
           {
             status: "success",
@@ -218,6 +235,7 @@ module DiscourseAi
             fonts: site_settings.transform_values { |key| AppearanceAuthoring.font_name(key) },
             style_changes: styles&.changes&.map { |change| "#{change.label}: #{change.value}" },
             not_supported: authored&.unsupported,
+            replaces_draft: revised&.name,
             website: website_summary(design),
           }.compact_blank
         rescue Refusal => refusal
@@ -239,6 +257,7 @@ module DiscourseAi
         # theme always makes one.
         def new_theme?
           return false if horizon_parent
+          return true if revised_draft&.kind_theme?
           explicit_new_theme? || style_request.present?
         end
 
@@ -252,13 +271,16 @@ module DiscourseAi
           ActiveModel::Type::Boolean.new.cast(parameters[:new_theme]) == true
         end
 
-        # Horizon, when the site uses it and styles were asked for.
+        # Horizon, when the site uses it and styles were asked for, or a
+        # component the assistant added to it is being revised.
         def horizon_parent
           return @horizon_parent if defined?(@horizon_parent)
 
           current = Theme.find_default
+          revising_component =
+            revised_draft&.kind_component? && revised_draft.parent_theme_id == current&.id
           @horizon_parent =
-            if style_request.present? && !explicit_new_theme? &&
+            if (revising_component || (style_request.present? && !explicit_new_theme?)) &&
                  current&.id ==
                    AppearanceChange::DraftComponent::SUPPORTED_PARENT_THEME_IDS.first &&
                  context.user.guardian.can_edit_theme?(current)
@@ -291,7 +313,7 @@ module DiscourseAi
                 light:,
                 dark:,
               },
-              current_styles: edited_change&.styles,
+              current_styles: style_base&.styles,
               base_theme_id: horizon_parent&.id,
             )
           if result.is_a?(AppearanceAuthoring::StyleAuthor::Failure)
@@ -299,7 +321,7 @@ module DiscourseAi
           end
           # an edit may remove every style, but not because the rest of the
           # request couldn't be made
-          if result.styles.blank? && (edited_change.nil? || result.unsupported.any?) &&
+          if result.styles.blank? && (style_base.nil? || result.unsupported.any?) &&
                !(horizon_parent && colors_requested)
             refuse(
               I18n.t(
@@ -311,12 +333,58 @@ module DiscourseAi
           result
         end
 
+        # What new styles build on: the administrator's own preview being
+        # revised, or else the live theme the assistant made.
+        def style_base
+          revised_draft || edited_change
+        end
+
+        # The administrator's own saved preview, not live yet, that they asked
+        # to adjust. Its styles and colors carry over, and saving the new
+        # version removes it, so a few rounds of changes leave one draft
+        # rather than a theme and palettes for each.
+        def revised_draft
+          return @revised_draft if defined?(@revised_draft)
+
+          id = parameters[:revises_change_id].to_s.strip
+          return @revised_draft = nil if id.blank?
+
+          change =
+            AppearanceChange
+              .drafts
+              .where(kind: REVISABLE_KINDS, user_id: context.user.id)
+              .includes(:theme)
+              .find_by(id: id.to_i)
+          if change.nil? || !AppearanceAuthoring.revisable?(change, user: context.user)
+            refuse(I18n.t("discourse_ai.appearance_authoring.not_revisable"))
+          end
+          @revised_draft = change
+        end
+
+        # A revision that doesn't ask for new colors keeps the ones its
+        # preview had.
+        def revised_palettes?
+          revised_draft.present? && revised_draft.light_color_scheme_id.present? &&
+            revised_draft.dark_color_scheme_id.present?
+        end
+
+        def revised_palettes
+          palettes = AppearanceAuthoring.change_palettes(revised_draft)
+          ColorSchemes::Action::BuildFromBrand::Result.new(
+            light: AppearanceAuthoring.complete_palette(palettes[:light]),
+            dark: AppearanceAuthoring.complete_palette(palettes[:dark]),
+            adjustments: [],
+          )
+        end
+
         # The change that made the live theme, when the assistant still
         # manages that theme, so styles become a new version of it rather
         # than a separate theme.
         def edited_change
           return @edited_change if defined?(@edited_change)
           return @edited_change = edited_component if horizon_parent
+          # a revision replaces what its preview would have replaced
+          return @edited_change = revised_version_of if revised_draft&.kind_theme?
 
           current = Theme.find_default
           @edited_change =
@@ -324,6 +392,13 @@ module DiscourseAi
                  context.user.guardian.can_edit_theme?(current)
               AppearanceChange.kind_theme.where(theme_id: current.id).order(:id).last
             end
+        end
+
+        def revised_version_of
+          theme = revised_draft.replaces_theme
+          if AppearanceChange.replaceable?(theme) && context.user.guardian.can_edit_theme?(theme)
+            AppearanceChange.kind_theme.where(theme_id: theme.id).order(:id).last
+          end
         end
 
         # The component an earlier change added to Horizon that's turned on
@@ -362,6 +437,31 @@ module DiscourseAi
         end
 
         Styles = Data.define(:styles, :changes)
+
+        # A revision that only changes colors or fonts keeps its preview's
+        # styles, checked again against the colors they'll now be shown with.
+        def kept_styles(light:, dark:)
+          return if style_request.present? || !revised_draft&.styled?
+
+          result =
+            AppearanceStyles::Policy.call(
+              revised_draft.styles,
+              palettes: {
+                light:,
+                dark:,
+              },
+              base_theme_id: horizon_parent&.id,
+            )
+          if !result.valid?
+            refuse(
+              I18n.t(
+                "discourse_ai.appearance_authoring.revision_styles_invalid",
+                name: revised_draft.name,
+              ),
+            )
+          end
+          Styles.new(styles: revised_draft.styles, changes: result.changes)
+        end
 
         # The draft's styles: the ones written for the administrator's
         # request, plus the website's button shape unless they set it
@@ -529,7 +629,7 @@ module DiscourseAi
         def target_theme
           return if new_theme?
 
-          theme = Theme.find_default
+          theme = revised_draft&.kind_palettes? ? revised_draft.theme : Theme.find_default
           if theme.nil? || !context.user.guardian.can_edit_theme?(theme)
             refuse(I18n.t("discourse_ai.appearance_authoring.theme_not_editable"))
           end

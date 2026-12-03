@@ -2,6 +2,7 @@
 
 RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
   fab!(:admin)
+  fab!(:other_admin, :admin)
   fab!(:moderator)
 
   let(:context) { DiscourseAi::Agents::BotContext.new(user: admin, messages: []) }
@@ -67,6 +68,26 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
     )
     expect(draft(result)).to include(kind: "theme")
     expect(draft(result)).not_to have_key(:theme_id)
+  end
+
+  it "revises the administrator's own palettes that aren't live yet" do
+    earlier =
+      AppearanceChange::DraftPalettes.call(
+        params: {
+          theme_id: Theme.foundation_theme.id,
+          name: "Acme",
+          light_colors: ColorSchemes::Action::BuildFromBrand.call(brand: "2b8a3e").light,
+          dark_colors: ColorSchemes::Action::BuildFromBrand.call(brand: "2b8a3e").dark,
+        },
+        guardian: admin.guardian,
+      )[
+        :appearance_change
+      ]
+
+    result = invoke(name: "Acme", brand_color: "#40c057", revises_change_id: earlier.id)
+
+    expect(result[:replaces_draft]).to eq("Acme")
+    expect(draft(result)).to include(kind: "palettes", revises_change_id: earlier.id)
   end
 
   it "only uses fonts Discourse offers" do
@@ -582,6 +603,107 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
       end
     end
 
+    context "when the administrator has a preview that isn't live yet" do
+      let(:preview_styles) { { "variables" => { "--d-border-radius" => "8px" } } }
+      let(:preview_palettes) { ColorSchemes::Action::BuildFromBrand.call(brand: "2b8a3e") }
+      let!(:preview) do
+        AppearanceChange::DraftTheme.call(
+          params: {
+            name: "Acme",
+            light_colors: preview_palettes.light,
+            dark_colors: preview_palettes.dark,
+            styles: preview_styles,
+          },
+          guardian: admin.guardian,
+        )[
+          :appearance_change
+        ]
+      end
+
+      it "revises it from its styles and colors instead of making another theme" do
+        result = nil
+        DiscourseAi::Completions::Llm.with_prepared_responses([styles_answer]) do |_, _, prompts|
+          result =
+            described_class.new(
+              { name: "Acme", styles: "Rounder corners", revises_change_id: preview.id },
+              bot_user: Discourse.system_user,
+              llm:,
+              context:,
+            ).invoke
+          request = prompts.first.messages.find { |message| message[:type] == :user }
+          expect(request[:content]).to include('{"variables":{"--d-border-radius":"8px"}}')
+        end
+
+        expect(result).to include(status: "success", replaces_draft: "Acme")
+        expect(draft(result)).to include(kind: "theme", revises_change_id: preview.id)
+        expect(draft(result)[:light_colors]["tertiary"]).to eq(preview_palettes.light["tertiary"])
+      end
+
+      it "keeps its styles and stays a new theme when only the colors change" do
+        result = invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: preview.id)
+
+        expect(draft(result)).to include(
+          kind: "theme",
+          revises_change_id: preview.id,
+          styles: preview_styles,
+          light_colors: ColorSchemes::Action::BuildFromBrand.call(brand: "e8590c").light,
+        )
+      end
+
+      it "says when its styles don't pass the checks with the new colors" do
+        AppearanceStyles::Policy.stubs(:call).returns(
+          stub(valid?: false, errors: ["low contrast"], changes: []),
+        )
+
+        result = invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: preview.id)
+
+        expect(result[:error]).to eq(
+          I18n.t("discourse_ai.appearance_authoring.revision_styles_invalid", name: "Acme"),
+        )
+      end
+
+      it "makes a separate change unless asked to revise one" do
+        result = invoke_with_styles(name: "Holiday", styles: "Rounder corners")
+
+        expect(draft(result)).not_to have_key(:revises_change_id)
+        expect(result).not_to have_key(:replaces_draft)
+      end
+
+      it "only revises the administrator's own previews that nobody changed" do
+        not_revisable = I18n.t("discourse_ai.appearance_authoring.not_revisable")
+
+        preview.update!(user: other_admin)
+        expect(invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: preview.id)).to eq(
+          status: "error",
+          error: not_revisable,
+        )
+
+        preview.update!(user: admin)
+        preview.theme.set_field(target: :common, name: :scss, value: "body { color: red; }")
+        preview.theme.save!
+        expect(
+          invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: preview.id)[:error],
+        ).to eq(not_revisable)
+      end
+
+      it "doesn't revise a preview waiting for approval to go live" do
+        action =
+          AiToolAction.create!(
+            tool_name: DiscourseAi::Agents::Tools::ActivateAppearanceChange.name,
+            tool_parameters: {
+              appearance_change_id: preview.id,
+            },
+            ai_agent: Fabricate(:ai_agent),
+            bot_user_id: Discourse.system_user.id,
+          )
+        ReviewableAiToolAction.needs_review!(target: action, created_by: Discourse.system_user)
+
+        expect(
+          invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: preview.id)[:error],
+        ).to eq(I18n.t("discourse_ai.appearance_authoring.not_revisable"))
+      end
+    end
+
     it "lets a plugin keep styles off" do
       plugin = Plugin::Instance.new
       modifier = access_modifier(:style_authoring, "Styles aren't available here.")
@@ -648,6 +770,77 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
       expect(@prompts.first.messages.map { it[:content] }.join).to include(
         "added to the Horizon theme",
       )
+    end
+
+    it "revises the administrator's own component that isn't live yet, keeping its colors" do
+      earlier_palettes = ColorSchemes::Action::BuildFromBrand.call(brand: "2b8a3e")
+      earlier =
+        AppearanceChange::DraftComponent.call(
+          params: {
+            name: "Rounded",
+            parent_theme_id: horizon.id,
+            light_colors: earlier_palettes.light,
+            dark_colors: earlier_palettes.dark,
+            styles: {
+              variables: {
+                "--d-border-radius" => "8px",
+              },
+            },
+          },
+          guardian: admin.guardian,
+        )[
+          :appearance_change
+        ]
+
+      result =
+        invoke_with_styles(
+          name: "Rounded",
+          styles: "Rounder corners",
+          revises_change_id: earlier.id,
+        )
+
+      expect(@prompts.first.messages.map { it[:content] }.join).to include(
+        '{"variables":{"--d-border-radius":"8px"}}',
+      )
+      expect(draft(result)).to include(kind: "component", revises_change_id: earlier.id)
+      expect(draft(result)[:light_colors]["tertiary"]).to eq(earlier_palettes.light["tertiary"])
+
+      colors_only = invoke(name: "Rounded", brand_color: "#e8590c", revises_change_id: earlier.id)
+
+      expect(draft(colors_only)).to include(
+        kind: "component",
+        parent_theme_id: horizon.id,
+        revises_change_id: earlier.id,
+        styles: {
+          "variables" => {
+            "--d-border-radius" => "8px",
+          },
+        },
+        light_colors: ColorSchemes::Action::BuildFromBrand.call(brand: "e8590c").light,
+      )
+    end
+
+    it "doesn't revise a component once its theme is no longer the default" do
+      earlier =
+        AppearanceChange::DraftComponent.call(
+          params: {
+            name: "Rounded",
+            parent_theme_id: horizon.id,
+            styles: {
+              variables: {
+                "--d-border-radius" => "8px",
+              },
+            },
+          },
+          guardian: admin.guardian,
+        )[
+          :appearance_change
+        ]
+      Theme.foundation_theme.set_default!
+
+      result = invoke(name: "Rounded", brand_color: "#e8590c", revises_change_id: earlier.id)
+
+      expect(result[:error]).to eq(I18n.t("discourse_ai.appearance_authoring.not_revisable"))
     end
 
     it "drafts new palettes for Horizon with the styles when colors are asked for too" do
