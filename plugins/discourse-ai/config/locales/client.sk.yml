@@ -659,6 +659,18 @@ sk:
         primary_badge: "Primárne"
         promote_to_tag:
           tag_name: "Názov značky"
+        views:
+          list: "Zoznam"
+        hierarchy:
+          topics_count:
+            one: "%{count} téma"
+            few: "%{count} témy"
+            many: "%{count} tém"
+            other: "%{count} tém"
+          columns:
+            level: "Úroveň"
+          tree:
+            preset_label: "Zobraziť"
       decision_models:
         no_preset: "Žiadny"
         display_name: "Meno"

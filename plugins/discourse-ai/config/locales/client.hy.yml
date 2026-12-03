@@ -250,6 +250,14 @@ hy:
           primary: "Հիմնական"
           relevance: "Համապատասխանության"
         primary_badge: "Հիմնական"
+        hierarchy:
+          topics_count:
+            one: "%{count} թեմա"
+            other: "%{count} թեմա"
+          columns:
+            level: "Մակարդակ"
+          tree:
+            preset_label: "Ցուցադրել"
       decision_models:
         no_preset: "Ոչ մի"
         display_name: "Անուն"

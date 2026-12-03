@@ -261,6 +261,14 @@ ca:
         topic_columns:
           topic: "Tema"
           relevance: "Importància"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temes"
+          columns:
+            level: "Nivell"
+          tree:
+            preset_label: "Mostra"
       decision_models:
         no_preset: "Cap"
         display_name: "Nom"

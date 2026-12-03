@@ -727,7 +727,6 @@ uk:
         settings:
           content_localization_supported_locales:
             label: "Перекласти мовою"
-            description: "Контент перекладається цими мовами. Мова вашого сайту за замовчуванням завжди включатиметься."
           ai_translation_category_scope:
             label: "Розділи"
             description: "Які категорії перекладати. Особисті повідомлення налаштовуються окремо."
@@ -1572,6 +1571,25 @@ uk:
           success: "Об'єднано з \"%{target}\"."
         promote_to_tag:
           tag_name: "Назва теґу"
+        views:
+          list: "Список"
+          tree: "Дерево"
+        hierarchy:
+          percent: "%{value}%"
+          topics_count:
+            one: "%{count} тема"
+            few: "%{count} тем"
+            many: "%{count} тем"
+            other: "%{count} тем"
+          columns:
+            level: "Рівень"
+            sub_concepts: "Підконцепції"
+          summary:
+            concepts: "Концепції"
+          tree:
+            preset_label: "Показати"
+          inspector:
+            children: "Підконцепції"
       decision_models:
         seeded_description: "Попередньо налаштована модель"
         manage: "Керування моделями прийняття рішень"

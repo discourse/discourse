@@ -146,6 +146,7 @@ zh_CN:
         confirm_delete: "您确定要删除此看板吗？此操作无法撤消。"
         name: "名称"
         name_placeholder: "输入看板标题"
+        board_description: "描述"
         slug: "缩略名"
         constrain_board_by: "控制看板由"
         constraint_categories: "类别"

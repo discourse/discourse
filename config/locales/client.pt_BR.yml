@@ -801,26 +801,6 @@ pt_BR:
         enable_plugins: "Ativar plugins"
         delete_confirm: "Tem certeza de que deseja excluir todos os itens da fila de revisão criados por plugins desativados?"
         ignore_success: "Todos os itens da fila de revisão criados por plugins desativados foram excluídos."
-      explain:
-        why: "explique por que este item foi colocado na fila"
-        title: "Pontuação de itens da fila de revisão"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Pontuação mínima para visibilidade"
-        score_to_hide: "Pontuação para ocultar postagem"
-        take_action_bonus:
-          name: "tomou medidas"
-          title: "Quando qualquer membro da equipe decide agir, o sinalizador recebe um bônus."
-        user_accuracy_bonus:
-          name: "precisão do(a) usuário(a)"
-          title: "Os(as) usuários(as) com sinalizadores historicamente acordados recebem um bônus."
-        trust_level_bonus:
-          name: "nível de confiança"
-          title: "Sinalizações criadas por usuários(as) com nível de confiança mais alto têm uma pontuação maior."
-        type_bonus:
-          name: "bônus de tipo"
-          title: "Certos tipos de sinalizações podem receber um bônus da equipe para que tenham maior prioridade."
       revise_and_reject_post:
         title: "Revisar"
         reason: "Motivo"
@@ -883,19 +863,6 @@ pt_BR:
           reason_placeholder: "Motivo..."
           confirm_button: "Confirmar remoção"
           cancel_button: "Cancelar"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (do último sinalizador)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (dos últimos %{count} sinalizadores)"
-        agreed:
-          one: "%{count}% concorda"
-          other: "%{count}% concordam"
-        disagreed:
-          one: "%{count}% discorda"
-          other: "%{count}% discordam"
-        ignored:
-          one: "%{count}% ignora"
-          other: "%{count}% ignoram"
       topics:
         topic: "Tópico"
         reviewable_count: "Contagem"
@@ -1132,6 +1099,8 @@ pt_BR:
       this_weekend: "Neste fim de semana"
       start_of_next_business_week: "Segunda-feira"
       start_of_next_business_week_alt: "Próxima segunda-feira"
+      start_of_next_business_week_saturday: "Sábado"
+      start_of_next_business_week_sunday: "Domingo"
       next_week: "Próxima semana"
       two_weeks: "Duas semanas"
       next_month: "Próximo mês"
@@ -1625,7 +1594,6 @@ pt_BR:
         perm_default: "Ativar notificações"
         perm_denied_btn: "Permissão negada"
         perm_denied_expl: "Você negou permissão para notificações. Permita as notificações nas configurações do seu navegador."
-        disable: "Desativar notificações"
         enable: "Ativar notificações"
         each_browser_note: "Observação: é preciso alterar esta configuração em todos os navegadores que você usar. Todas as notificações serão desativadas se você pausar as notificações no menu do usuário, independentemente desta configuração."
         consent_prompt: "Você quer notificações em tempo real quando as pessoas responderem às suas postagens?"
@@ -3649,8 +3617,6 @@ pt_BR:
         actions: "Ações em massa"
         move_messages_to_inbox: "Mover para caixa de entrada"
         archive_messages: "Mover para o arquivo"
-        change_notification_level: "Alterar nível de notificação"
-        choose_new_category: "Escolha a nova categoria para os tópicos:"
         selected_count:
           one: "Selecionou %{count}"
           other: "Selecionou %{count}"
@@ -6926,22 +6892,17 @@ pt_BR:
             title: "Mais opções"
         themes_and_components:
           breadcrumb_title: "Personalizar"
-          install: "Instalar"
           theme_site_settings:
             title: "Configurações do site substituídas por tema"
             description: "Configurações que permitem que os temas tenham maior controle sobre a experiência geral do site, substituindo um pequeno subconjunto das configurações principais do site."
           themes:
             title: "Temas"
             description: "Temas que alteram a aparência geral do seu site para todos os usuários."
-            themes_intro: "Instale um novo tema para começar, ou crie um do zero usando estes recursos."
-            new_theme: "Novo tema"
             back: "Voltar para os temas"
             install: "Instalar"
           components:
             title: "Componentes"
             description: "Personalizações que alteram os elementos superficiais no design do seu fórum, ou adicionam recursos de front-end"
-            components_intro: "Instale um novo componente para começar, ou crie um do zero usando estes recursos."
-            new_component: "Componente novo"
             back: "Voltar para componentes"
             install: "Instalar"
             name: "Nome"
@@ -7133,9 +7094,6 @@ pt_BR:
         install: "Instalar"
         delete: "Excluir"
         delete_confirm: 'Você tem certeza de que deseja excluir "%{theme_name}"?'
-        bulk_delete: "Tem certeza?"
-        bulk_themes_delete_confirm: "Os temas a seguir serão desinstalados e não poderão mais ser usados pelos(as) usuários(as) no seu site:"
-        bulk_components_delete_confirm: "Os componentes a seguir serão desinstalados e não poderão mais ser usados pelos(as) usuários(as) no seu site:"
         color: "Cor"
         opacity: "Opacidade"
         copy: "Duplicado"
@@ -7177,9 +7135,6 @@ pt_BR:
           themes_intro_new: "Instale um novo tema para começar, ou crie um do zero usando estes recursos."
           components_intro_new: "Instale um novo componente para começar, ou crie um do zero usando estes recursos."
           themes_intro_img_alt: "Novo espaço reservado para tema"
-          beginners_guide_title: "Guia para iniciantes para usar os temas do Discourse"
-          developers_guide_title: "Guia para desenvolvedores para usar os temas do Discourse"
-          browse_themes: "Explore os temas da comunidade"
           customize_desc: "Personalizar:"
           title: "Temas"
           description: "Temas são personalizações que podem ser estendidas e alteram vários elementos do estilo do design do fórum, incluindo muitas vezes recursos adicionais de front-end."
@@ -7242,16 +7197,9 @@ pt_BR:
             one: "Selecionou %{count}"
             other: "Selecionou %{count}"
           cancel: "Cancelar"
-          broken_theme_tooltip: "Este tema possui erros em seu CSS, HTML ou YAML"
           broken_theme: "Desativar tema corrompido"
-          disabled_component_tooltip: "Este componente foi desativado"
-          default_theme_tooltip: "Este tema é o tema padrão do site"
           updates_available_tooltip: "Atualizações estão disponíveis para este tema"
           update_available: "Atualização necessária"
-          and_x_more:
-            one: "e mais %{count}."
-            other: "e mais %{count}."
-          collapse: Recolher
           uploads: "Envios"
           no_uploads: "Você pode enviar recursos associados ao seu tema, como fontes e imagens"
           add_upload: "Adicionar envio"
@@ -8427,6 +8375,36 @@ pt_BR:
             label: "Adicionar emoji"
         nav_title: "Configurações"
         no_results: "Nenhum resultado encontrado."
+        sections:
+          ungrouped: "Outras"
+        units:
+          days:
+            one: "dia"
+            other: "dias"
+          hours:
+            one: "hora"
+            other: "horas"
+          minutes:
+            one: "minuto"
+            other: "minutos"
+          months:
+            one: "mês"
+            other: "meses"
+          percent:
+            one: "porcento"
+            other: "porcento"
+          posts:
+            one: "postar"
+            other: "postagens"
+          tags:
+            one: "etiqueta"
+            other: "tags"
+          topics:
+            one: "tópico"
+            other: "tópicos"
+          users:
+            one: "usuário(a)"
+            other: "usuários(as)"
         more_site_setting_results:
           one: "Há mais de %{count} resultados. Refine sua pesquisa ou selecione uma categoria."
           other: "Há mais de %{count} resultados. Refine sua pesquisa ou selecione uma categoria."

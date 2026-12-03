@@ -554,23 +554,6 @@ sq:
       date_filter: "Postuar midis"
       in_reply_to: "në përgjigje të"
       filtered_flagged_by: "Shënuar nga"
-      explain:
-        why: "shpjegoni pse ky artikull përfundoi në radhë"
-        formula: "Formula"
-        subtotal: "Nëntotali"
-        total: "Total"
-        min_score_visibility: "Rezultati minimal për shikueshmëri"
-        score_to_hide: "Rezultati për të fshehur postimin"
-        take_action_bonus:
-          name: "mori masa"
-          title: "Kur një anëtar i stafit zgjedh të marrë masa, shënimit i jepet një bonus."
-        user_accuracy_bonus:
-          name: "saktësia e përdoruesit"
-          title: "Përdoruesve me shënimet e të cilëve janë rënë dakord historikisht u jepet një bonus."
-        trust_level_bonus:
-          name: "niveli i besimit"
-        type_bonus:
-          name: "lloji i bonusit"
       revise_and_reject_post:
         title: "Rishikoni"
         reason: "Arsye"
@@ -614,19 +597,6 @@ sq:
         scrubbed_reason: "Arsye"
         scrub_record:
           cancel_button: "Anulo"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (i flamurit të fundit)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (të %{count} flamujve të fundit)"
-        agreed:
-          one: "%{count}% pajtohem"
-          other: "%{count}% pajtohen"
-        disagreed:
-          one: "%{count}% nuk pajtohem"
-          other: "%{count}% nuk pajtohen"
-        ignored:
-          one: "%{count}% injoron"
-          other: "%{count}% injorojnë"
       topics:
         topic: "Topic"
         reviewable_count: "Numri"
@@ -787,6 +757,8 @@ sq:
       this_weekend: "Këtë fundjavë"
       start_of_next_business_week: "E hënë"
       start_of_next_business_week_alt: "Të hënën e ardhshme"
+      start_of_next_business_week_saturday: "E shtunë"
+      start_of_next_business_week_sunday: "E dielë"
       next_week: "Javën e ardhshme"
       two_weeks: "Dy javë"
       next_month: "Muajin  e ardhshëm"
@@ -3010,8 +2982,6 @@ sq:
         actions: "Veprime në masë"
         move_messages_to_inbox: "Transfero në inbox"
         archive_messages: "Kaloni te Arkivi"
-        change_notification_level: "Ndrysho nivelin e njoftimit"
-        choose_new_category: "Zgjidhni kategorinë e re për temat: "
         selected_count:
           one: "%{count} zgjedhur"
           other: "%{count} zgjedhur"
@@ -5014,6 +4984,30 @@ sq:
       site_settings:
         nav_title: "Rregullimet"
         no_results: "Nuk u gjet asnjë rezultat."
+        sections:
+          ungrouped: "Të tjerë"
+        units:
+          days:
+            one: "day"
+            other: "ditë"
+          hours:
+            one: "orë"
+            other: "orë"
+          minutes:
+            one: "minutë"
+            other: "minuta"
+          months:
+            one: "muaj"
+            other: "muaj"
+          posts:
+            one: "postim"
+            other: "postime"
+          topics:
+            one: "topic"
+            other: "topics"
+          users:
+            one: "përdorues"
+            other: "përdorues"
         clear_filter: "Pastro"
         add_url: "shto URL"
         add_host: "shto host"

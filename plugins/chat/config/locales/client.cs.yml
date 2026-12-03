@@ -10,6 +10,21 @@ cs:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Obecné"
+        units:
+          messages:
+            one: "odeslat"
+            few: "zprávy"
+            many: "zprávy"
+            other: "zprávy"
+        chat_preferred_index:
+          channels: "Kanály"
+          my_threads: "Moje vlákna"
+        chat_archive_destination_topic_status:
+          archived: "Archivované"
+          open: "Otevřeno"
+          closed: "Zavřeno"
   js:
     admin:
       site_settings:

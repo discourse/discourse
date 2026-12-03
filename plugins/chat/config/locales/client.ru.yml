@@ -10,6 +10,21 @@ ru:
       site_settings:
         categories:
           chat: Чат
+        sections:
+          chat_general: "Основное"
+        units:
+          messages:
+            one: "сообщение"
+            few: "сообщений"
+            many: "сообщений"
+            other: "сообщений"
+        chat_preferred_index:
+          channels: "Каналы"
+          my_threads: "Мои цепочки сообщений"
+        chat_archive_destination_topic_status:
+          archived: "Архивные"
+          open: "Открытые"
+          closed: "Закрытое"
   js:
     admin:
       site_settings:

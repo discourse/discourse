@@ -412,6 +412,13 @@ vi:
         primary_badge: "Chính"
         promote_to_tag:
           tag_name: "Tên thẻ"
+        views:
+          list: "Danh sách"
+        hierarchy:
+          topics_count:
+            other: "%{count} chủ đề"
+          tree:
+            preset_label: "Xem"
       decision_models:
         no_preset: "Không"
         display_name: "Tên"

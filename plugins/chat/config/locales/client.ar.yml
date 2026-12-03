@@ -10,6 +10,22 @@ ar:
       site_settings:
         categories:
           chat: الدردشة
+        sections:
+          chat_general: "عام"
+        units:
+          messages:
+            zero: "الرسائل"
+            one: "الرسالة"
+            two: "الرسائل"
+            few: "الرسائل"
+            many: "الرسائل"
+            other: "الرسائل"
+        chat_preferred_index:
+          channels: "القنوات"
+          my_threads: "سلاسل الدردشة الخاصة بي"
+        chat_archive_destination_topic_status:
+          open: "فتح"
+          closed: "مغلق"
   js:
     admin:
       site_settings:

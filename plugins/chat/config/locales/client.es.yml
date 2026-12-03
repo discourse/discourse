@@ -10,6 +10,19 @@ es:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "General"
+        units:
+          messages:
+            one: "mensaje"
+            other: "mensajes"
+        chat_preferred_index:
+          channels: "Canales"
+          my_threads: "Mis hilos"
+        chat_archive_destination_topic_status:
+          archived: "Archivado"
+          open: "Abierto"
+          closed: "Cerrado"
   js:
     admin:
       site_settings:

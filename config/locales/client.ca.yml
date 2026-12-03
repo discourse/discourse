@@ -487,23 +487,6 @@ ca:
       order_by: "Ordena per"
       date_filter: "Publicat entre"
       in_reply_to: "en resposta a"
-      explain:
-        why: "expliqueu per què aquest element ha acabat a la cua"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Puntuació mínima per a visibilitat"
-        score_to_hide: "Puntuació per a amagar la publicació"
-        take_action_bonus:
-          name: "ha actuat"
-          title: "Quan un membre de l'equip responsable decideix actuar, es dóna una bonificació a la bandera. "
-        user_accuracy_bonus:
-          name: "precisió de l’usuari"
-          title: "Es dóna una bonificació als usuaris que hagin creat banderes amb les quals històricament s'hagi estat d'acord. "
-        trust_level_bonus:
-          name: "nivell de confiança"
-        type_bonus:
-          name: "bonificació tipus"
       revise_and_reject_post:
         reason: "Motiu"
         optional: "opcional"
@@ -543,16 +526,6 @@ ca:
         scrubbed_reason: "Motiu"
         scrub_record:
           cancel_button: "Cancel·la"
-      user_percentage:
-        agreed:
-          one: "El %{count}% hi està d'acord"
-          other: "El %{count}% hi està d'acord"
-        disagreed:
-          one: "El %{count}% hi està en desacord"
-          other: "El %{count}% hi està en desacord"
-        ignored:
-          one: "El %{count}% ho ignora"
-          other: "El %{count}% ho ignora"
       topics:
         topic: "Tema"
         reviewable_count: "Recompte"
@@ -2052,7 +2025,6 @@ ca:
         toggle: "commuta la selecció massiva de temes"
         actions: "Accions massives"
         move_messages_to_inbox: "Mou a la safata d'entrada"
-        choose_new_category: "Seleccioneu la categoria nova per als temes:"
         error_topic_count:
           one: "%{count} tema"
           other: "%{count} temes"
@@ -3701,7 +3673,6 @@ ca:
           delete: "Suprimeix"
         themes_and_components:
           breadcrumb_title: "Personalitza"
-          install: "Instal·la"
           themes:
             title: "Aparences"
             install: "Instal·la"
@@ -3844,9 +3815,6 @@ ca:
           theme_name: "Nom de l'aparença"
           component_name: "Nom del component"
           themes_intro: "Seleccioneu una aparença existent o instal·leu-ne una de nova per a començar"
-          beginners_guide_title: "Guia d'ús de les aparences de Discourse per a principiants"
-          developers_guide_title: "Guia de les aparences de Discourse per a desenvolupadors"
-          browse_themes: "Navega per les aparences de la comunitat"
           customize_desc: "Personalitza:"
           title: "Aparences"
           create: "Crea"
@@ -3876,14 +3844,7 @@ ca:
           inactive_themes: "Aparences inactives:"
           inactive_components: "Components no utilitzats:"
           cancel: "Cancel·la"
-          broken_theme_tooltip: "L'aparença té errors en CSS, HTML o YAML"
-          disabled_component_tooltip: "Aquest component s'ha desactivat"
-          default_theme_tooltip: "Aquesta aparença és l'aparença predeterminada del lloc web"
           updates_available_tooltip: "Hi ha actualitzacions disponibles per a aquesta aparença"
-          and_x_more:
-            one: "i %{count} més."
-            other: "i %{count} més."
-          collapse: Redueix
           uploads: "Càrregues"
           no_uploads: "Podeu pujar elements associats a la vostra aparença com ara fonts tipogràfiques i imatges"
           add_upload: "Afegeix càrrega"
@@ -4512,6 +4473,24 @@ ca:
       site_settings:
         nav_title: "Configuració"
         no_results: "Sense resultats"
+        sections:
+          ungrouped: "Altres"
+        units:
+          days:
+            one: "dia"
+            other: "dies"
+          percent:
+            one: "percentatge"
+            other: "percentatge"
+          posts:
+            one: "publicació"
+            other: "publicacions"
+          topics:
+            one: "tema"
+            other: "temes"
+          users:
+            one: "usuari"
+            other: "usuaris"
         clear_filter: "Neteja"
         add_url: "afegeix URL"
         add_host: "afegeix amfitrió"

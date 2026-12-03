@@ -5,6 +5,17 @@
 # https://translate.discourse.org/
 
 te:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "సాధారణ"
+        units:
+          messages:
+            one: "సందేశం"
+            other: "సందేశాలు"
+        chat_archive_destination_topic_status:
+          closed: "మూసివేయబడినవి"
   js:
     admin:
       site_settings:

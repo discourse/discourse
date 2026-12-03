@@ -347,6 +347,18 @@ cs:
         primary_badge: "Primární"
         promote_to_tag:
           tag_name: "Název štítku"
+        views:
+          list: "Seznam"
+        hierarchy:
+          topics_count:
+            one: "%{count} téma"
+            few: "%{count} témata"
+            many: "%{count} témat"
+            other: "%{count} témat"
+          columns:
+            level: "Úroveň"
+          tree:
+            preset_label: "Zobrazit"
       decision_models:
         no_preset: "Žádný"
         display_name: "Jméno"

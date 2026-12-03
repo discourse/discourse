@@ -409,6 +409,14 @@ el:
           relevance: "Συνάφεια"
         promote_to_tag:
           tag_name: "Όνομα ετικέτας"
+        hierarchy:
+          topics_count:
+            one: "%{count} θέμα"
+            other: "%{count} θέματα"
+          columns:
+            level: "Επίπεδο"
+          tree:
+            preset_label: "Εμφάνιση"
       decision_models:
         no_preset: "Κανένα"
         display_name: "Όνομα"

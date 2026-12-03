@@ -657,10 +657,6 @@ be:
       in_reply_to: "у адказ на"
       unknown:
         ignore_all: "Ігнараваць усе"
-      explain:
-        formula: "Формула"
-        subtotal: "Прамежкавы вынік"
-        total: "Усяго"
       revise_and_reject_post:
         reason: "Прычына"
         other_reason: "Іншае..."
@@ -2975,6 +2971,34 @@ be:
       site_settings:
         nav_title: "Налады"
         no_results: "Няма вынікаў."
+        sections:
+          ungrouped: "Іншае"
+        units:
+          days:
+            one: "дзень"
+            few: "сут."
+            many: "сут."
+            other: "сут."
+          percent:
+            one: "адсоткаў"
+            few: "адсоткаў"
+            many: "адсоткаў"
+            other: "адсоткаў"
+          posts:
+            one: "пост"
+            few: "паведамленняў"
+            many: "паведамленняў"
+            other: "паведамленняў"
+          topics:
+            one: "тэма"
+            few: "тэмы"
+            many: "тэмы"
+            other: "тэмы"
+          users:
+            one: "карыстальнік"
+            few: "карыстальніка"
+            many: "карыстальніка"
+            other: "карыстальніка"
         clear_filter: "ачысціць"
         add_url: "дадаць URL"
         add_host: "дадаць хост"

@@ -274,6 +274,14 @@ sl:
           primary: "Primarna"
           relevance: "Pomembnosti"
         primary_badge: "Primarna"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            two: "%{count} temi"
+            few: "%{count} teme"
+            other: "%{count} tem"
+          tree:
+            preset_label: "Prikaži"
       decision_models:
         no_preset: "Brez"
         display_name: "Ime"

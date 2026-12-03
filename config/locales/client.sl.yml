@@ -503,15 +503,6 @@ sl:
       order_by: "Uredi po"
       date_filter: "Objavljeno med"
       in_reply_to: "v odgovor na"
-      explain:
-        why: "pojasnite, zakaj se je ta predmet znašel v čakalni vrsti"
-        formula: "Formula"
-        subtotal: "Delna vsota"
-        total: "Skupaj"
-        take_action_bonus:
-          name: "ukrepal"
-        trust_level_bonus:
-          name: "nivo zaupanja"
       revise_and_reject_post:
         reason: "Razlog"
         send_pm: "Pošlji ZS"
@@ -713,6 +704,8 @@ sl:
       this_weekend: "Ta vikend"
       start_of_next_business_week: "Ponedeljek"
       start_of_next_business_week_alt: "Naslednji ponedeljek"
+      start_of_next_business_week_saturday: "Sobota"
+      start_of_next_business_week_sunday: "Nedelja"
       next_week: "Naslednji teden"
       two_weeks: "Dva tedna"
       next_month: "Naslednji mesec"
@@ -2413,8 +2406,6 @@ sl:
         toggle: "preklopi množično izbiro tem"
         actions: "Množična dejanja"
         move_messages_to_inbox: "Prestavi v Prejeto"
-        change_notification_level: "Spremeni raven obveščanja"
-        choose_new_category: "Izberi novo kategorijo za temo:"
         progress:
           one: "Napredek: <strong>%{count}</strong> tema"
           two: "Napredek: <strong>%{count}</strong> temi"
@@ -4409,7 +4400,6 @@ sl:
           convert_component_alert_generic: "Ali ste prepričani, da želite pretvoriti to komponento v temo?"
           convert_theme_alert_generic: "Ali ste prepričani, da želite pretvoriti to temo v komponento?"
           cancel: "Prekliči"
-          collapse: Skrči
           uploads: "Prenosi"
           upload: "Prenesi"
           unsaved_changes_alert: "Niste shranili sprememb - ali jih želite zavreči in nadaljevati?"
@@ -4901,6 +4891,44 @@ sl:
       site_settings:
         nav_title: "Nastavitve"
         no_results: "Iskanje nima zadetkov."
+        sections:
+          ungrouped: "Drugo"
+        units:
+          days:
+            one: "dan"
+            two: "dneva"
+            few: "dnevi"
+            other: "dni"
+          hours:
+            one: "ura"
+            two: "uri"
+            few: "ure"
+            other: "ur"
+          minutes:
+            one: "minuta"
+            two: "minuti"
+            few: "minute"
+            other: "minut"
+          months:
+            one: "mesec"
+            two: "meseca"
+            few: "meseci"
+            other: "mesecev"
+          posts:
+            one: "prispevek"
+            two: "prispevkov"
+            few: "prispevkov"
+            other: "prispevkov"
+          topics:
+            one: "tema"
+            two: "tem"
+            few: "tem"
+            other: "tem"
+          users:
+            one: "uporabnik"
+            two: "uporabnika"
+            few: "uporabnikov"
+            other: "uporabnikov"
         clear_filter: "Počisti"
         add_group: "dodaj skupino"
         uploaded_image_list:

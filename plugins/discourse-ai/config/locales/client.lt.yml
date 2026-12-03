@@ -510,6 +510,16 @@ lt:
         secondary_badge: "Antrinis"
         promote_to_tag:
           tag_name: "Žymos pavadinimas"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} temų"
+            many: "%{count} temų"
+            other: "%{count} temų"
+          columns:
+            level: "Lygis"
+          tree:
+            preset_label: "Rodyti"
       decision_models:
         no_preset: "Nieko"
         display_name: "Vardas"

@@ -705,23 +705,6 @@ fi:
         reviewable_known_source: "%{reviewableType} (lisäosasta %{pluginName})"
         ignore_all: "Ohita kaikki"
         enable_plugins: "Ota lisäosat käyttöön"
-      explain:
-        why: "selitä miksi tämä päätyi jonoon"
-        formula: "Kaava"
-        subtotal: "Välisumma"
-        total: "Yhteensä"
-        min_score_visibility: "Näkymisen vähimmäispistemäärä"
-        score_to_hide: "Pistemäärä, joka piilottaa viestin"
-        take_action_bonus:
-          name: "teki toimenpiteen"
-          title: "Kun henkilökunnnan jäsen ryhtyy toimiin, lippu saa bonuspisteitä."
-        user_accuracy_bonus:
-          name: "käyttäjän tarkkuus"
-          title: "Käyttäjät joiden aiemmista lipuista on oltu samaa mieltä saavat bonuspisteitä."
-        trust_level_bonus:
-          name: "luottamustaso"
-        type_bonus:
-          name: "tyyppibonus"
       revise_and_reject_post:
         title: "Korjaa"
         reason: "Syy"
@@ -778,19 +761,6 @@ fi:
           reason_placeholder: "Syy..."
           confirm_button: "Vahvista poistaminen"
           cancel_button: "Peruuta"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (edellisestä liputuksesta)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (edellisistä %{count} liputuksesta)"
-        agreed:
-          one: "%{count}% samaa mieltä"
-          other: "%{count}% samaa mieltä"
-        disagreed:
-          one: "%{count}% eri mieltä"
-          other: "%{count}% eri mieltä"
-        ignored:
-          one: "%{count}% sivuutettu"
-          other: "%{count}% sivuutettu"
       topics:
         topic: "Ketju"
         reviewable_count: "Lukumäärä"
@@ -990,6 +960,8 @@ fi:
       this_weekend: "Viikonloppuna"
       start_of_next_business_week: "Maanantaina"
       start_of_next_business_week_alt: "Seuraavana maanantaina"
+      start_of_next_business_week_saturday: "Lauantai"
+      start_of_next_business_week_sunday: "Sunnuntai"
       next_week: "Ensi viikko"
       two_weeks: "Kaksi viikkoa"
       next_month: "Ensi kuussa"
@@ -3352,8 +3324,6 @@ fi:
         actions: "Joukkotoiminnot"
         move_messages_to_inbox: "Siirrä saapuneisiin"
         archive_messages: "Siirrä arkistoon"
-        change_notification_level: "Muuta ilmoitustasoa"
-        choose_new_category: "Valitse uusi alue ketjuille:"
         selected_count:
           one: "%{count} valittu"
           other: "%{count} valittu"
@@ -6337,21 +6307,16 @@ fi:
             title: "Lisää vaihtoehtoja"
         themes_and_components:
           breadcrumb_title: "Mukauta"
-          install: "Asenna"
           theme_site_settings:
             title: "Teeman sivustoasetukset"
           themes:
             title: "Teemat"
             description: "Sivuston laajuiset teemat, jotka muuttavat sivustosi yleistä ulkoasua ja tunnelmaa kaikille käyttäjille."
-            themes_intro: "Aloita asentamalla uusi teema tai luo oma alusta alkaen näiden resurssien avulla."
-            new_theme: "Uusi teema"
             back: "Takaisin teemoihin"
             install: "Asenna"
           components:
             title: "Komponentit"
             description: "Mukautukset, jotka muuttavat foorumisi ulkoasun elementtejä tai lisäävät käyttöliittymän ominaisuuksia"
-            components_intro: "Aloita asentamalla uusi komponentti tai luo oma alusta alkaen näiden resurssien avulla."
-            new_component: "Uusi komponentti"
             back: "Takaisin komponentteihin"
             install: "Asenna"
             name: "Nimi"
@@ -6540,7 +6505,6 @@ fi:
         install: "Asenna"
         delete: "Poista"
         delete_confirm: 'Haluatko varmasti poistaa teeman "%{theme_name}"?'
-        bulk_delete: "Oletko varma?"
         color: "Väri"
         opacity: "Läpinäkyvyys"
         copy: "Monista"
@@ -6577,9 +6541,6 @@ fi:
           themes_intro_new: "Aloita asentamalla uusi teema tai luo oma alusta alkaen näiden resurssien avulla."
           components_intro_new: "Aloita asentamalla uusi komponentti tai luo oma alusta alkaen näiden resurssien avulla."
           themes_intro_img_alt: "Uuden teeman paikkamerkki"
-          beginners_guide_title: "Aloittelijan opas Discourse-teemojen käyttämiseen"
-          developers_guide_title: "Kehittäjän opas Discourse-teemoihin"
-          browse_themes: "Selaile yhteisön kehittämiä teemoja"
           customize_desc: "Mukauta:"
           title: "Teemat"
           description: "Teemat ovat laajoja mukautuksia, jotka muuttavat useita foorumisi ulkoasun tyylin elementtejä ja sisältävät usein myös lisäkäyttöliittymäominaisuuksia."
@@ -6638,16 +6599,9 @@ fi:
             one: "%{count} valittu"
             other: "%{count} valittu"
           cancel: "Peruuta"
-          broken_theme_tooltip: "Teeman CSS:ssä, HTML:ssä tai YAML:ssä on virheitä"
           broken_theme: "Poista rikkinäinen teema käytöstä"
-          disabled_component_tooltip: "Komponentti ei ole käytössä"
-          default_theme_tooltip: "Tämä on sivuston oletusteema"
           updates_available_tooltip: "Teemalle on päivityksiä saatavilla"
           update_available: "Tarvitsee päivitystä"
-          and_x_more:
-            one: "ja %{count} muuta."
-            other: "ja %{count} muuta."
-          collapse: Kutista
           uploads: "Lataukset"
           no_uploads: "Voit ladata teemaasi liittyviä resursseja, kuten fontteja ja kuvia"
           add_upload: "Lisää tiedosto"
@@ -7768,6 +7722,36 @@ fi:
             label: "Lisää Emoji"
         nav_title: "Asetukset"
         no_results: "Ei tuloksia."
+        sections:
+          ungrouped: "Muut"
+        units:
+          days:
+            one: "päivä"
+            other: "päivää"
+          hours:
+            one: "tunti"
+            other: "tuntia"
+          minutes:
+            one: "minuutti"
+            other: "minuuttia"
+          months:
+            one: "kuukausi"
+            other: "kuukautta"
+          percent:
+            one: "prosenttia"
+            other: "prosenttia"
+          posts:
+            one: "viesti"
+            other: "viestit"
+          tags:
+            one: "tunniste"
+            other: "tunnisteet"
+          topics:
+            one: "ketju"
+            other: "aiheet"
+          users:
+            one: "käyttäjä"
+            other: "käyttäjää"
         more_site_setting_results:
           one: "Tuloksia on enemmän kuin %{count}. Rajaa hakua tai valitse kategoria."
           other: "Tuloksia on enemmän kuin %{count}. Rajaa hakua tai valitse kategoria."

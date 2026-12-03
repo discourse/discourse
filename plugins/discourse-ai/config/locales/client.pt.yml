@@ -368,6 +368,12 @@ pt:
           primary: "Principal"
           relevance: "Relevância"
         primary_badge: "Principal"
+        hierarchy:
+          topics_count:
+            one: "%{count} tópico"
+            other: "%{count} tópicos"
+          tree:
+            preset_label: "Mostrar"
       decision_models:
         no_preset: "Nenhuma"
         display_name: "Nome"

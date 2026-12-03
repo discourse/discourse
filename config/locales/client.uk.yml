@@ -1092,26 +1092,6 @@ uk:
         enable_plugins: "Увімкнути плагіни"
         delete_confirm: "Ви впевнені, що хочете видалити всі елементи черги рецензій, створені вимкненими плагінами?"
         ignore_success: "Усі елементи черги рецензування, створені вимкненими плагінами, було видалено."
-      explain:
-        why: "пояснити, чому цей елемент потрапив у чергу"
-        title: "Оцінювання елементів черги на перегляд"
-        formula: "Формула"
-        subtotal: "Проміжний підсумок"
-        total: "Всього"
-        min_score_visibility: "Мінімальний бал для видимості"
-        score_to_hide: "Бал для приховування допису"
-        take_action_bonus:
-          name: "застосована дія"
-          title: "Коли учасник команди обслуговування вирішує вжити заходів, тип повідомлення (з прапорцем) отримує бонус."
-        user_accuracy_bonus:
-          name: "точність користувача"
-          title: "Користувачі, чиї звернення були історично узгоджені, отримують бонус."
-        trust_level_bonus:
-          name: "рівень довіри"
-          title: "Прапорці, створені користувачами з вищим рівнем довіри, мають вищий бал."
-        type_bonus:
-          name: "тип бонуса"
-          title: "Певним типам прапорів співробітники можуть присвоювати бонуси, щоб зробити їх більш пріоритетними."
       revise_and_reject_post:
         title: "Переглянути"
         reason: "Причина"
@@ -1181,27 +1161,6 @@ uk:
           reason_placeholder: "Причина..."
           confirm_button: "Підтвердіть видалення"
           cancel_button: "Скасувати"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (останнього прапорця)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (останніх %{count} звернень)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (останніх %{count} звернень)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (останніх %{count} звернень)"
-        agreed:
-          one: "%{count}% згодні"
-          few: "%{count}% згодні"
-          many: "%{count}% згодних"
-          other: "%{count}% згодних"
-        disagreed:
-          one: "%{count}% не згоден"
-          few: "%{count}% не згодні"
-          many: "%{count}% не згодних"
-          other: "%{count}% не згодних"
-        ignored:
-          one: "%{count}% ігнорує"
-          few: "%{count}% ігнорують"
-          many: "%{count}% ігнорують"
-          other: "%{count}% ігнорують"
       topics:
         topic: "Тема"
         reviewable_count: "Кількість"
@@ -1489,6 +1448,8 @@ uk:
       this_weekend: "В ці вихідні"
       start_of_next_business_week: "Понеділок"
       start_of_next_business_week_alt: "Наступного понеділка"
+      start_of_next_business_week_saturday: "Субота"
+      start_of_next_business_week_sunday: "Неділя"
       next_week: "На наступному тижні"
       two_weeks: "Два тижні"
       next_month: "Наступного місяця"
@@ -2015,7 +1976,6 @@ uk:
         perm_default: "Увімкнути сповіщення"
         perm_denied_btn: "Відмовлено у доступі"
         perm_denied_expl: "Ви заборонили сповіщення. Дозвольте сповіщення у налаштуваннях свого оглядача."
-        disable: "Вимкнути сповіщення"
         enable: "Увімкнути сповіщення"
         enable_failed: "Не вдалося увімкнути сповіщення. Ваш браузер заблокував запит або його служба push недоступна."
         each_browser_note: "Примітка. Вам потрібно змінити це налаштування в кожному браузері, який ви використовуєте. Усі сповіщення буде вимкнено, якщо призупинити сповіщення в меню користувача, незалежно від цього налаштування."
@@ -4601,8 +4561,6 @@ uk:
         convert_to_public_topic: "Зробити теми загальнодоступними"
         convert_to_private_message: "Надсилайте особисті повідомлення"
         notification_level: "Сповіщення про оновлення"
-        change_notification_level: "Змінити рівень сповіщень"
-        choose_new_category: "Виберіть новий розділ для цих тем:"
         selected_count:
           one: "%{count} вибрано"
           few: "%{count} вибрано"
@@ -9184,22 +9142,17 @@ uk:
             title: "Більше опцій"
         themes_and_components:
           breadcrumb_title: "Customize"
-          install: "Install"
           theme_site_settings:
             title: "Налаштування теми сайту"
             description: "Налаштування, які дозволяють темам мати більший контроль над усіма функціями сайту, замінюючи невелику підмножину основних налаштувань сайту."
           themes:
             title: "Стилі"
             description: "Теми для всього сайту, які змінюють загальний вигляд вашого сайту для всіх користувачів."
-            themes_intro: "Встановіть нову тему, щоб розпочати роботу, або створіть власну з нуля, використовуючи ці ресурси."
-            new_theme: "Нова тема"
             back: "Назад до тем"
             install: "Install"
           components:
             title: "Компоненти"
             description: "Налаштування, які змінюють елементи дизайну вашого форуму або додають додаткові функції інтерфейсу"
-            components_intro: "Встановіть новий компонент, щоб почати роботу, або створіть свій власний з нуля за допомогою цих ресурсів."
-            new_component: "Новий компонент"
             back: "Назад до компонентів"
             install: "Install"
             name: "Імʼя"
@@ -9405,9 +9358,6 @@ uk:
         install: "Install"
         delete: "Видалити"
         delete_confirm: 'Ви впевнені, що хочете видалити "%{theme_name}"?'
-        bulk_delete: "Ви впевнені?"
-        bulk_themes_delete_confirm: "Це призведе до видалення наступних тем, і користувачі вашого сайту більше не зможуть їх використовувати:"
-        bulk_components_delete_confirm: "Це призведе до видалення наступних компонентів, вони більше не будуть доступні для користувачів вашого сайту:"
         color: "Колір"
         opacity: "Непрозорість"
         copy: "Дублювати"
@@ -9449,9 +9399,6 @@ uk:
           themes_intro_new: "Встановіть нову тему, щоб розпочати роботу, або створіть власну з нуля, використовуючи ці ресурси."
           components_intro_new: "Встановіть новий компонент, щоб почати, або створіть власний з нуля, використовуючи ці ресурси."
           themes_intro_img_alt: "Нова тема"
-          beginners_guide_title: "Керівництво для початківців по використанню Discourse Тем"
-          developers_guide_title: "Керівництво розробника по темам Discourse"
-          browse_themes: "Перегляд Тем спільноти "
           install_more_themes: "Встановіть більше тем"
           install_more_themes_description: "Перегляньте популярні теми спільноти або встановіть їх із файлу чи сховища git."
           customize_desc: "Налаштувати:"
@@ -9520,18 +9467,9 @@ uk:
             many: "%{count} вибрано"
             other: "%{count} вибрано"
           cancel: "Скасувати"
-          broken_theme_tooltip: "Ця тема має помилки в CSS, HTML або YAML"
           broken_theme: "Вимкнути непрацюючу тему"
-          disabled_component_tooltip: "Цей компонент відключений"
-          default_theme_tooltip: "Ця тема є темою за замовчуванням на сайті"
           updates_available_tooltip: "Доступні оновлення для цієї теми"
           update_available: "Потребує оновлення"
-          and_x_more:
-            one: "і більше %{count}."
-            few: "і більше %{count}."
-            many: "і більше %{count}."
-            other: "і більше %{count}."
-          collapse: Згорнути
           uploads: "Завантаження"
           no_uploads: "Ви можете завантажувати різні ресурси для вашого стилю, такі як шрифти та зображення"
           add_upload: "Вкласти"
@@ -10896,6 +10834,59 @@ uk:
             label: "Додати емодзі"
         nav_title: "Налаштування"
         no_results: "Не знайдено результатів."
+        sections:
+          ungrouped: "Інше"
+        units:
+          days:
+            one: "день"
+            few: "дні"
+            many: "днів"
+            other: "днів"
+          hours:
+            one: "година"
+            few: "години"
+            many: "годин"
+            other: "годин"
+          minutes:
+            one: "хвилина"
+            few: "хвилини"
+            many: "хвилини"
+            other: "хвилини"
+          months:
+            one: "місяць"
+            few: "місяці"
+            many: "місяців"
+            other: "місяців"
+          percent:
+            one: "відсотків"
+            few: "відсотків"
+            many: "відсотків"
+            other: "відсотків"
+          posts:
+            one: "допис"
+            few: "дописи"
+            many: "дописи"
+            other: "дописи"
+          seconds:
+            one: "другий"
+            few: "секунд"
+            many: "секунд"
+            other: "секунд"
+          tags:
+            one: "теґ"
+            few: "теґи"
+            many: "теґи"
+            other: "теґи"
+          topics:
+            one: "тема"
+            few: "теми"
+            many: "теми"
+            other: "теми"
+          users:
+            one: "користувач"
+            few: "користувача"
+            many: "користувача"
+            other: "користувача"
         more_site_setting_results:
           one: "Є більше %{count} результату. Уточніть пошук або виберіть категорію."
           few: "Є більше %{count} результатів. Уточніть пошук або виберіть категорію."

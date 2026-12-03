@@ -657,6 +657,16 @@ it:
         primary_badge: "Primario"
         promote_to_tag:
           tag_name: "Nome etichetta"
+        views:
+          list: "Elenco"
+        hierarchy:
+          topics_count:
+            one: "%{count} argomento"
+            other: "%{count} argomenti"
+          columns:
+            level: "Livello"
+          tree:
+            preset_label: "Mostra"
       decision_models:
         no_preset: "Nessuna"
         display_name: "Nome"
