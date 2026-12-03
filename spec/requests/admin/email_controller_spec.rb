@@ -538,6 +538,44 @@ RSpec.describe Admin::EmailController do
         )
       end
 
+      it "applies the preview locale to HTML language and direction on an English site" do
+        SiteSetting.default_locale = "en"
+        Fabricate(:topic, created_at: 1.day.ago)
+
+        get "/admin/email/preview.json",
+            params: {
+              last_seen_at: 1.week.ago,
+              username: admin.username,
+              email_type: "digest",
+              locale: "ar",
+            }
+
+        expect(response.status).to eq(200)
+        digest_html = response.parsed_body["html_content"]
+        digest_doc = Nokogiri::HTML5.parse(digest_html)
+        expect(digest_html).to include('xml:lang="ar"')
+        expect(digest_doc.at_css("html")["lang"]).to eq("ar")
+        expect(digest_doc.at_css("body")["dir"]).to eq("rtl")
+        expect(digest_doc.at_css("body")["style"]).to include("text-align:right")
+        expect(digest_doc.at_css(".with-dir")["dir"]).to eq("rtl")
+        expect(digest_doc.at_css(".with-dir")["style"]).to include("text-align:right")
+
+        get "/admin/email/preview.json",
+            params: {
+              username: admin.username,
+              email_type: "signup",
+              locale: "ar",
+            }
+
+        expect(response.status).to eq(200)
+        signup_html = response.parsed_body["html_content"]
+        signup_doc = Nokogiri::HTML5.parse(signup_html)
+        expect(signup_html).to include('xml:lang="ar"')
+        expect(signup_doc.at_css("html")["lang"]).to eq("ar")
+        expect(signup_doc.at_css("body")["dir"]).to eq("rtl")
+        expect(signup_doc.at_css("body")["style"]).to include("text-align:right")
+      end
+
       it "previews editable templates with unresolved substitutions" do
         get "/admin/email/preview.json",
             params: {
@@ -680,6 +718,27 @@ RSpec.describe Admin::EmailController do
         expect(rendered_contents).to all(
           include(I18n.t("user_notifications.digest.new_topics", locale: :fr)),
         )
+      end
+
+      it "applies the preview locale to HTML language and direction in sent previews" do
+        SiteSetting.default_locale = "en"
+        ActionMailer::Base.deliveries.clear
+
+        post "/admin/email/send-preview.json",
+             params: {
+               username: admin.username,
+               email: admin.email,
+               email_type: "signup",
+               locale: "ar",
+             }
+
+        expect(response.status).to eq(200)
+        delivered_html = ActionMailer::Base.deliveries.last.html_part.decoded
+        delivered_doc = Nokogiri::HTML5.parse(delivered_html)
+        expect(delivered_html).to include('xml:lang="ar"')
+        expect(delivered_doc.at_css("html")["lang"]).to eq("ar")
+        expect(delivered_doc.at_css("body")["dir"]).to eq("rtl")
+        expect(delivered_doc.at_css("body")["style"]).to include("text-align:right")
       end
 
       it "sends previews to staff addresses with surrounding whitespace in staff-only mode" do

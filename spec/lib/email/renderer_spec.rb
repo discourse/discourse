@@ -30,6 +30,31 @@ RSpec.describe Email::Renderer do
     expect(Email::Renderer.new(text_only).html).to include("<b>hi</b>")
   end
 
+  it "applies explicit or mailer locale to HTML language and direction" do
+    SiteSetting.default_locale = "en"
+    text_only = Mail.new(body: "مرحبا")
+    explicit_html = Email::Renderer.new(text_only, locale: "ar").html
+    explicit_doc = Nokogiri::HTML5.parse(explicit_html)
+
+    expect(explicit_html).to include('xml:lang="ar"')
+    expect(explicit_doc.at_css("html")["lang"]).to eq("ar")
+    expect(explicit_doc.at_css("body")["dir"]).to eq("rtl")
+    expect(explicit_doc.at_css("body")["style"]).to include("text-align:right")
+
+    mailer_message = TestMailer.send_test("user@example.com", locale: "ar")
+    mailer_doc = Nokogiri::HTML5.parse(Email::Renderer.new(mailer_message).html)
+
+    expect(mailer_doc.at_css("html")["lang"]).to eq("ar")
+    expect(mailer_doc.at_css("body")["dir"]).to eq("rtl")
+    expect(mailer_doc.at_css("body")["style"]).to include("text-align:right")
+
+    default_doc = Nokogiri::HTML5.parse(Email::Renderer.new(text_only).html)
+
+    expect(default_doc.at_css("html")["lang"]).to eq("en")
+    expect(default_doc.at_css("body")["dir"]).to eq("ltr")
+    expect(default_doc.at_css("body")["style"]).to include("text-align:left")
+  end
+
   context "with theme email branding" do
     before do
       theme = Fabricate(:theme)

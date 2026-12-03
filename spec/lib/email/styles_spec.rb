@@ -629,4 +629,43 @@ RSpec.describe Email::Styles do
       end
     end
   end
+
+  describe "format_html" do
+    let(:html) { "<html><body><div class='with-dir'>Content</div></body></html>" }
+
+    it "applies language and direction from opts[:locale]" do
+      SiteSetting.default_locale = "en"
+
+      %w[ar fa_IR].each do |locale|
+        styler = Email::Styles.new(html, locale:)
+        styler.format_basic
+        styler.format_html
+        rendered = styler.to_html
+        doc = Nokogiri::HTML5.parse(rendered)
+
+        expected_lang = locale.sub("_", "-")
+        expect(rendered).to include("xml:lang=\"#{expected_lang}\"")
+        expect(doc.at_css("html")["lang"]).to eq(expected_lang)
+        expect(doc.at_css("body")["dir"]).to eq("rtl")
+        expect(doc.at_css("body")["style"]).to include("text-align:right")
+        expect(doc.at_css(".with-dir")["dir"]).to eq("rtl")
+        expect(doc.at_css(".with-dir")["style"]).to include("text-align:right")
+      end
+    end
+
+    it "falls back to SiteSetting.default_locale when opts[:locale] is absent" do
+      SiteSetting.default_locale = "fr"
+
+      styler = Email::Styles.new(html)
+      styler.format_basic
+      styler.format_html
+      rendered = styler.to_html
+      doc = Nokogiri::HTML5.parse(rendered)
+
+      expect(rendered).to include('xml:lang="fr"')
+      expect(doc.at_css("html")["lang"]).to eq("fr")
+      expect(doc.at_css("body")["dir"]).to eq("ltr")
+      expect(doc.at_css("body")["style"]).to include("text-align:left")
+    end
+  end
 end

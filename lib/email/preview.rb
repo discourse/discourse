@@ -103,38 +103,46 @@ module Email
 
     def build_message
       options = { locale:, theme_id:, preview_theme: theme_id.present? }
-      if template_key
-        return(
-          TestMailer.send_template_preview(
-            @user.email,
-            subject: template_value("#{template_key}.subject_template"),
-            body: template_value("#{template_key}.text_body_template"),
-            **options,
-          )
-        )
-      end
+      I18n.with_locale(locale) do
+        delivery =
+          if template_key
+            TestMailer.send_template_preview(
+              @user.email,
+              subject: template_value("#{template_key}.subject_template"),
+              body: template_value("#{template_key}.text_body_template"),
+              **options,
+            )
+          else
+            case @email_type
+            when "digest"
+              UserNotifications.digest(
+                @user,
+                since: @since,
+                skip_unsubscribe_links: true,
+                **options,
+              )
+            when "password_reset"
+              UserNotifications.forgot_password(@user, email_token: PASSWORD_RESET_TOKEN, **options)
+            when "password_reset_code", "email_login_code"
+              EmailLoginCodeMailer.send_code(
+                @user.email,
+                LOGIN_CODE,
+                password_reset: @email_type == "password_reset_code",
+                **options,
+              )
+            when "test_email"
+              TestMailer.send_test(@user.email, **options)
+            else
+              UserNotifications.public_send(
+                TYPES.fetch(@email_type),
+                @user,
+                email_token: EMAIL_TOKEN,
+                **options,
+              )
+            end
+          end
 
-      case @email_type
-      when "digest"
-        UserNotifications.digest(@user, since: @since, skip_unsubscribe_links: true, **options)
-      when "password_reset"
-        UserNotifications.forgot_password(@user, email_token: PASSWORD_RESET_TOKEN, **options)
-      when "password_reset_code", "email_login_code"
-        EmailLoginCodeMailer.send_code(
-          @user.email,
-          LOGIN_CODE,
-          password_reset: @email_type == "password_reset_code",
-          **options,
-        )
-      when "test_email"
-        TestMailer.send_test(@user.email, **options)
-      else
-        UserNotifications.public_send(
-          TYPES.fetch(@email_type),
-          @user,
-          email_token: EMAIL_TOKEN,
-          **options,
-        )
+        delivery.tap(&:message)
       end
     end
 
