@@ -26,6 +26,39 @@ RSpec.describe Admin::ApiController do
                          described_class::INDEX_LIMIT
       end
 
+      it "filters keys by username across pages" do
+        Fabricate(:api_key, user: admin, hidden: true)
+        Fabricate(:api_key, user: user)
+
+        get "/admin/api/keys.json", params: { username: admin.username.upcase, limit: 1 }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["total_rows_keys"]).to eq(2)
+        expect(response.parsed_body["keys"].pluck("id")).to eq([key3.id])
+
+        get response.parsed_body.fetch("load_more_keys")
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"].pluck("id")).to eq([key2.id])
+        expect(response.parsed_body["load_more_keys"]).to be_nil
+      end
+
+      it "returns an empty list for an unknown username and ignores blank filters" do
+        get "/admin/api/keys.json", params: { username: "missing-account" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"]).to eq([])
+
+        get "/admin/api/keys.json", params: { username: "  " }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["keys"].pluck("id")).to contain_exactly(
+          key1.id,
+          key2.id,
+          key3.id,
+        )
+      end
+
       it "can paginate results" do
         get "/admin/api/keys.json?offset=0&limit=2"
 

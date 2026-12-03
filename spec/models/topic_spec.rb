@@ -3254,6 +3254,41 @@ RSpec.describe Topic do
       )
     end
 
+    it "uses the regular topic quota for interactive bots on their first day" do
+      freeze_time
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.max_topics_per_day = 2
+
+      create_post(user: bot)
+      freeze_time 30.seconds.from_now
+      expect(create_post(user: bot)).to be_persisted
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("topics-per-day")
+      end
+    end
+
+    it "keeps first-day topic and reply caps for non-interactive bots" do
+      freeze_time
+      bot = Fabricate(:bot, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.tl1_max_replies_in_first_day = 1
+      topic = create_post(user: bot).topic
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("first-day-topics-per-day")
+      end
+
+      create_post(user: bot, topic: topic)
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot, topic: topic) }.to raise_error(
+        RateLimiter::LimitExceeded,
+      ) { |error| expect(error.type).to eq("first-day-replies-per-day") }
+    end
+
     it "starts counting when the account is created" do
       start = Time.now.tomorrow.beginning_of_day
 

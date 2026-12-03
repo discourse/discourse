@@ -2232,6 +2232,13 @@ RSpec.describe User do
       ).to eq(true)
     end
 
+    it "exempts an interactive bot from first-day posting limits without changing its new-user status" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+
+      expect(bot.new_user_posting_on_first_day?).to eq(false)
+      expect(bot.new_user?).to eq(true)
+    end
+
     it "is false if account was created more than 24 hours ago" do
       u = Fabricate(:user, created_at: 25.hours.ago)
       expect(u.new_user_posting_on_first_day?).to eq(false)

@@ -1,151 +1,118 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
+import { hash } from "@ember/helper";
 import { action } from "@ember/object";
-import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import GeneratedApiKey from "discourse/admin/components/generated-api-key";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import {
-  addUniqueValueToArray,
-  removeValueFromArray,
-} from "discourse/lib/array-tools";
-import { AUTO_GROUPS } from "discourse/lib/constants";
-import { relativeAge } from "discourse/lib/formatter";
-import ComboBox from "discourse/select-kit/components/combo-box";
-import GroupChooser from "discourse/select-kit/components/group-chooser";
-import SelectKitRow from "discourse/select-kit/components/select-kit/select-kit-row";
+import { removeValueFromArray } from "discourse/lib/array-tools";
+import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import dAvatar from "discourse/ui-kit/helpers/d-avatar";
+import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
-import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-llm-selector";
-
-const ROUTE = "adminPlugins.show.discourse-ai-agents";
-const API = "/admin/plugins/discourse-ai/ai-agents";
-const CHECK_ACCESS_ENDPOINT =
-  "GET /discourse-ai/ai-bot/check-access.json?username=:username";
-
-const t = (key, opts) => i18n(`discourse_ai.ai_agent.external.${key}`, opts);
-
-class BotRow extends SelectKitRow {
-  <template>
-    {{#if this.item.avatar_template}}
-      {{dAvatar this.item imageSize="tiny"}}
-    {{/if}}
-    <span class="name">{{this.label}}</span>
-    {{#if this.item.keyStatus}}
-      <span class="ai-external-agent-editor__candidate-status">
-        {{this.item.keyStatus}}
-      </span>
-    {{/if}}
-  </template>
-}
-
-class AiExternalBotPicker extends ComboBox {
-  modifyComponentForRow() {
-    return BotRow;
-  }
-}
+import {
+  AGENTS_API,
+  AGENTS_ROUTE,
+  externalAgentText as t,
+  saveExternalAgent,
+  updateBotFeatureOnList,
+} from "../lib/external-ai-agent.js";
+import {
+  ExternalAgentIdentity,
+  ExternalAgentOptions,
+} from "./ai-external-agent-fields.gjs";
+import AiExternalAgentInstructions from "./ai-external-agent-instructions.gjs";
+import AiExternalAgentSetup from "./ai-external-agent-setup.gjs";
+import AiExternalAgentDisconnect from "./modal/ai-external-agent-disconnect.gjs";
 
 export default class AiExternalAgentEditor extends Component {
-  @service dialog;
+  @service externalAiAgentKey;
+  @service modal;
   @service router;
-  @service store;
   @service toasts;
 
-  @tracked savedName;
+  @tracked updatedAgent;
+  @tracked updatedFeature;
+  @tracked apiKey;
+  @tracked generatingKey = false;
 
-  get agent() {
-    return this.args.model.agent;
+  constructor() {
+    super(...arguments);
+    this.apiKey = this.externalAiAgentKey.take(this.agent.id);
   }
 
-  get bot() {
-    return this.agent?.user;
+  get agent() {
+    return this.updatedAgent ?? this.args.model.agent;
+  }
+
+  get feature() {
+    return this.updatedFeature ?? this.args.model.feature;
   }
 
   @cached
   get formData() {
-    const agent = this.agent;
+    const {
+      name,
+      description,
+      allowed_group_ids,
+      title_llm_model_id,
+      enabled,
+    } = this.args.model.agent;
     return {
-      name: agent?.name || "",
-      description: agent?.description || "",
-      bot_source: "existing",
-      user_id: agent?.user_id,
-      allowed_group_ids: agent?.allowed_group_ids || [
-        AUTO_GROUPS.trust_level_0.id,
-      ],
-      generate_titles: Boolean(agent?.title_llm_model_id),
-      title_llm_model_id: agent?.title_llm_model_id,
-      enabled: agent?.enabled ?? true,
+      name,
+      description,
+      allowed_group_ids,
+      title_llm_model_id,
+      generate_titles: Boolean(title_llm_model_id),
+      enabled,
     };
   }
 
-  get botCandidates() {
-    return this.args.model.bots?.map((bot) => ({
-      ...bot,
-      name: bot.username,
-      disabled: Boolean(bot.agent_name),
-      keyStatus: bot.agent_name
-        ? t("used_by", { name: bot.agent_name })
-        : t(bot.has_api_key ? "has_api_key" : "no_api_key"),
-    }));
-  }
-
-  get keyStatus() {
-    if (this.bot.last_used_at) {
-      return t("api_key_last_used", {
-        time: relativeAge(new Date(this.bot.last_used_at), {
-          format: "medium-with-ago",
-          wrapInSpan: false,
-        }),
-      });
-    }
-    return t(this.bot.has_api_key ? "api_key_unused" : "no_api_key");
+  get #listAgent() {
+    return this.args.model.agents.content.find(
+      ({ id }) => id === this.agent.id
+    );
   }
 
   @action
-  async save({ bot_source, generate_titles, user_id, ...attributes }) {
-    const isNew = !this.agent;
-    const agents = this.args.model.agents.content;
+  async refreshFeature() {
+    const { ai_agent, ai_bot_feature } = await ajax(
+      `${AGENTS_API}/${this.agent.id}/external.json`
+    );
+    this.updatedFeature = ai_bot_feature;
+    this.#updateAgent(ai_agent);
+    updateBotFeatureOnList(this.args.model.agents, ai_bot_feature.enabled);
+  }
+
+  @action
+  async generateKey() {
+    this.generatingKey = true;
+    try {
+      const { ai_agent, generated_api_key } = await ajax(
+        `${AGENTS_API}/${this.agent.id}/api-key.json`,
+        { type: "POST" }
+      );
+      this.#updateAgent(ai_agent);
+      this.apiKey = generated_api_key;
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.generatingKey = false;
+    }
+  }
+
+  @action
+  async save({ generate_titles, ...attributes }) {
     attributes.title_llm_model_id = generate_titles
       ? attributes.title_llm_model_id
       : null;
-    if (isNew) {
-      attributes.external_bot = true;
-      if (bot_source === "new") {
-        attributes.create_bot = true;
-      } else {
-        attributes.user_id = user_id;
-      }
-    }
-
     try {
-      const { ai_agent: savedAgent } = await ajax(
-        isNew ? `${API}.json` : `${API}/${this.agent.id}.json`,
-        {
-          type: isNew ? "POST" : "PUT",
-          contentType: "application/json",
-          data: JSON.stringify({ ai_agent: attributes }),
-        }
-      );
-
-      const listAgent = agents.find((agent) => agent.id === savedAgent.id);
-      if (listAgent) {
-        listAgent.setProperties(savedAgent);
-      } else {
-        addUniqueValueToArray(
-          agents,
-          this.store.createRecord("ai-agent", savedAgent)
-        );
-      }
-
-      if (isNew) {
-        await this.router.replaceWith(`${ROUTE}.external-edit`, savedAgent.id);
-      } else {
-        this.savedName = savedAgent.name;
-      }
+      const { ai_agent } = await saveExternalAgent(attributes, this.agent.id);
+      this.#updateAgent(ai_agent);
       this.toasts.success({
         data: { message: i18n("discourse_ai.ai_agent.saved") },
         duration: "short",
@@ -156,224 +123,101 @@ export default class AiExternalAgentEditor extends Component {
   }
 
   @action
-  disconnect() {
-    this.dialog.deleteConfirm({
-      message: t("disconnect_confirm"),
-      confirmButtonLabel: "discourse_ai.ai_agent.external.disconnect",
-      didConfirm: async () => {
-        try {
-          await ajax(`${API}/${this.agent.id}.json`, { type: "DELETE" });
-          const agents = this.args.model.agents.content;
-          removeValueFromArray(
-            agents,
-            agents.find(({ id }) => id === this.agent.id)
-          );
-          this.router.transitionTo(ROUTE);
-        } catch (error) {
-          popupAjaxError(error);
-        }
+  showDisconnect() {
+    this.modal.show(AiExternalAgentDisconnect, {
+      model: {
+        count: this.agent.setup.generated_keys,
+        onDisconnect: this.disconnect,
       },
     });
   }
 
+  @action
+  async disconnect(revokeKeys) {
+    const url = `${AGENTS_API}/${this.agent.id}.json`;
+    await ajax(revokeKeys ? `${url}?revoke_api_keys=true` : url, {
+      type: "DELETE",
+    });
+    removeValueFromArray(this.args.model.agents.content, this.#listAgent);
+    this.router.transitionTo(AGENTS_ROUTE);
+  }
+
+  #updateAgent(agent) {
+    const listAgent = this.#listAgent;
+    this.updatedAgent = agent;
+    listAgent?.setProperties(agent);
+  }
+
   <template>
-    <section class="admin-detail">
-      <BackButton @label="discourse_ai.ai_agent.back" @route={{ROUTE}} />
-      <div class="ai-external-agent-editor" ...attributes>
-        <DPageSubheader
-          @descriptionLabel={{unless this.agent (t "connect_description")}}
-          @titleLabel={{or this.savedName this.agent.name (t "connect")}}
+    <DBreadcrumbsItem
+      @label={{i18n "discourse_ai.ai_agent.short_title"}}
+      @path={{AGENTS_API}}
+    />
+    <section class="admin-detail ai-external-agent-editor" ...attributes>
+      <BackButton @label="discourse_ai.ai_agent.back" @route={{AGENTS_ROUTE}} />
+      <DPageSubheader @titleLabel={{this.agent.name}} />
+      <div class="ai-external-agent-editor__cards">
+        {{#if this.apiKey}}
+          <AdminConfigAreaCard
+            class="ai-external-agent-editor__api-key"
+            @heading="discourse_ai.ai_agent.external.api_key"
+            {{dScrollIntoView this.apiKey (hash block="start")}}
+          >
+            <:content>
+              <GeneratedApiKey @apiKey={{this.apiKey}} />
+            </:content>
+          </AdminConfigAreaCard>
+        {{/if}}
+        <AiExternalAgentSetup
+          @agent={{this.agent}}
+          @feature={{this.feature}}
+          @generatingKey={{this.generatingKey}}
+          @groups={{@model.groups}}
+          @onEnable={{this.refreshFeature}}
+          @onGenerateKey={{this.generateKey}}
+          @showRefreshNote={{this.updatedFeature}}
         />
-
-        <Form @data={{this.formData}} @onSubmit={{this.save}} as |form data|>
-          <form.Field
-            @format="large"
-            @name="name"
-            @title={{i18n "discourse_ai.ai_agent.name"}}
-            @type="input"
-            @validation="required|length:1,100"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
-          <form.Field
-            @format="large"
-            @name="description"
-            @title={{i18n "discourse_ai.ai_agent.description"}}
-            @tooltip={{t "description_help"}}
-            @type="textarea"
-            @validation="required|length:1,2000"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
-
-          <form.Section @subtitle={{t "bot_description"}} @title={{t "bot"}}>
-            {{#if this.agent}}
-              {{#if this.bot.available}}
-                <form.Container @format="large" @title={{t "bot_user"}}>
-                  <div class="ai-external-agent-editor__account">
-                    {{dAvatar this.bot imageSize="small"}}
-                    <div>
-                      <LinkTo
-                        @models={{array this.bot.id this.bot.username}}
-                        @route="adminUser"
-                      >
-                        <strong>{{this.bot.username}}</strong>
-                      </LinkTo>
-                      <div class="ai-external-agent-editor__key-status">
-                        {{this.keyStatus}}
-                      </div>
-                    </div>
-                  </div>
-                </form.Container>
-                <form.Alert>
-                  <ol class="ai-external-agent-editor__protocol">
-                    <li>{{t "listen"}}
-                      <code>/message-bus/:client_id/poll</code>
-                      →
-                      <code>/notification-alert/{{this.bot.id}}</code></li>
-                    <li>{{t "read"}} <code>GET /t/:topic_id.json</code></li>
-                    <li>{{t "check_access"}}
-                      <code>{{CHECK_ACCESS_ENDPOINT}}</code></li>
-                    <li>{{t "typing"}}
-                      <code>POST /presence/update</code>
-                      →
-                      <code>/discourse-presence/reply/:topic_id</code></li>
-                    <li>{{t "reply"}} <code>POST /posts.json</code></li>
-                  </ol>
-                </form.Alert>
-              {{else}}
-                <form.Alert>{{t "bot_unavailable"}}</form.Alert>
-              {{/if}}
-            {{else}}
-              <form.Field
-                @format="large"
-                @name="bot_source"
-                @showTitle={{false}}
-                @title={{t "bot_user"}}
-                @type="radio-group"
-                as |field|
-              >
-                <field.Control as |group|>
-                  <group.Radio @value="existing">{{t
-                      "existing_bot"
-                    }}</group.Radio>
-                  <group.Radio @value="new">{{t "new_bot"}}</group.Radio>
-                </field.Control>
-              </form.Field>
-              {{#if (eq data.bot_source "existing")}}
+        <AiExternalAgentInstructions @agent={{this.agent}} />
+        <AdminConfigAreaCard
+          class="ai-external-agent-settings"
+          @heading="discourse_ai.ai_agent.external.settings"
+        >
+          <:content>
+            <Form
+              @data={{this.formData}}
+              @onSubmit={{this.save}}
+              as |form data|
+            >
+              <ExternalAgentIdentity @form={{form}} />
+              <ExternalAgentOptions
+                @form={{form}}
+                @generateTitles={{data.generate_titles}}
+                @groups={{@model.groups}}
+                @llms={{@model.agents.resultSetMeta.llms}}
+              />
+              <form.Section @title={{t "status"}}>
                 <form.Field
                   @format="large"
-                  @name="user_id"
-                  @title={{t "bot_user"}}
-                  @type="custom"
-                  @validation="required"
+                  @name="enabled"
+                  @title={{i18n "discourse_ai.ai_agent.enabled"}}
+                  @type="toggle"
                   as |field|
                 >
-                  <field.Control>
-                    <AiExternalBotPicker
-                      class="ai-external-agent-editor__picker"
-                      @content={{this.botCandidates}}
-                      @onChange={{field.set}}
-                      @options={{hash
-                        filterable=true
-                        none="discourse_ai.ai_agent.external.choose_bot"
-                      }}
-                      @value={{field.value}}
-                    />
-                  </field.Control>
+                  <field.Control />
                 </form.Field>
-                <div class="ai-external-agent-editor__hint">
-                  {{t "picker_hint"}}
-                  <LinkTo @model="bots" @route="adminUsersList.show">{{t
-                      "manage_bots"
-                    }}</LinkTo>
-                </div>
-              {{/if}}
-            {{/if}}
-          </form.Section>
-
-          <form.Section
-            @subtitle={{t "access_description"}}
-            @title={{t "access"}}
-          >
-            <form.Field
-              @format="large"
-              @name="allowed_group_ids"
-              @title={{i18n "discourse_ai.ai_agent.allowed_groups"}}
-              @type="custom"
-              as |field|
-            >
-              <field.Control>
-                <GroupChooser
-                  @content={{@model.groups}}
-                  @onChange={{field.set}}
-                  @value={{field.value}}
+              </form.Section>
+              <form.Actions>
+                <form.Submit @label="discourse_ai.ai_agent.save" />
+                <form.Button
+                  class="btn-danger"
+                  @action={{this.showDisconnect}}
+                  @icon="link-slash"
+                  @label="discourse_ai.ai_agent.external.disconnect"
                 />
-              </field.Control>
-            </form.Field>
-          </form.Section>
-
-          <form.Section @title={{t "titles"}}>
-            <form.Field
-              @format="large"
-              @name="generate_titles"
-              @showTitle={{false}}
-              @title={{t "generate_titles"}}
-              @type="checkbox"
-              as |field|
-            >
-              <field.Control />
-            </form.Field>
-            {{#if data.generate_titles}}
-              <form.Field
-                @format="large"
-                @name="title_llm_model_id"
-                @title={{t "title_model"}}
-                @type="custom"
-                @validation="required"
-                as |field|
-              >
-                <field.Control>
-                  <AiLlmSelector
-                    @llms={{@model.agents.resultSetMeta.llms}}
-                    @onChange={{field.set}}
-                    @value={{field.value}}
-                  />
-                </field.Control>
-              </form.Field>
-            {{/if}}
-          </form.Section>
-
-          {{#if this.agent}}
-            <form.Section @title={{t "status"}}>
-              <form.Field
-                @format="large"
-                @name="enabled"
-                @title={{i18n "discourse_ai.ai_agent.enabled"}}
-                @type="toggle"
-                as |field|
-              >
-                <field.Control />
-              </form.Field>
-            </form.Section>
-          {{/if}}
-
-          <form.Actions>
-            {{#if this.agent}}
-              <form.Submit @label="discourse_ai.ai_agent.save" />
-              <form.Button
-                class="btn-danger"
-                @action={{this.disconnect}}
-                @icon="link-slash"
-                @label="discourse_ai.ai_agent.external.disconnect"
-              />
-            {{else}}
-              <form.Submit @label="discourse_ai.ai_agent.external.connect" />
-            {{/if}}
-          </form.Actions>
-        </Form>
+              </form.Actions>
+            </Form>
+          </:content>
+        </AdminConfigAreaCard>
       </div>
     </section>
   </template>

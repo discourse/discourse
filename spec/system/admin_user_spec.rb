@@ -10,6 +10,57 @@ describe "Admin User Page" do
 
   before { sign_in(current_user) }
 
+  it "shows a bot's active key count and a link to manage its keys" do
+    bot = Fabricate(:bot, interactive_bot: true)
+    Fabricate(:api_key, user: bot)
+    Fabricate(:api_key, user: bot, revoked_at: 1.day.ago)
+
+    admin_user_page.visit(bot)
+
+    row = find(".interactive-bot + .admin-user__api-keys")
+    expect(row).to have_css(".field", text: I18n.t("admin_js.admin.api.active_keys"))
+    expect(row).to have_css(".value", exact_text: "1")
+    expect(row).to have_css(".controls a", count: 1)
+    expect(row).to have_link(
+      I18n.t("admin_js.admin.api.manage_keys"),
+      href: "/admin/api/keys?username=#{bot.username}",
+    )
+  end
+
+  it "aligns bot account controls and help text with the other user details" do
+    bot = Fabricate(:bot, interactive_bot: true)
+
+    resize_window(width: 1000) do
+      admin_user_page.visit(bot)
+      expect(page).to have_css(".interactive-bot > .controls")
+      positions = page.evaluate_script(<<~JS)
+        [".interactive-bot", ".admin-user__api-keys", ".username", ".bounce-score"].map(
+          (row) => document.querySelector(`.admin-user__details > ${row} > .controls`).getBoundingClientRect().left
+        )
+      JS
+      expect(positions).to all(eq(positions.first))
+    end
+  end
+
+  it "updates the trust level and lock state without reloading the page" do
+    user = Fabricate(:user, trust_level: TrustLevel[2])
+    admin_user_page.visit(user)
+
+    state = ".admin-user__trust-level-state"
+    expect(page).to have_css(state, exact_text: "Automatic")
+    page.execute_script("document.body.dataset.trustLevelTest = 'same-page'")
+    click_button "Lock level"
+
+    expect(page).to have_css(state, exact_text: "Locked")
+    expect(admin_user_page).to have_change_trust_level_dropdown_enabled
+    click_button "Unlock level"
+
+    expect(page).to have_css(state, exact_text: "Automatic")
+    expect(page).to have_button("Lock level")
+    expect(page).to have_css(".change-trust-level-dropdown .select-kit-header[data-value='0']")
+    expect(page).to have_css("body[data-trust-level-test='same-page']")
+  end
+
   context "when visiting an admin's or a moderator's page" do
     fab!(:admin)
     fab!(:moderator)

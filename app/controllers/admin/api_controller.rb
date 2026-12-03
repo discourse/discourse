@@ -10,19 +10,36 @@ class Admin::ApiController < Admin::AdminController
     offset = (params[:offset] || 0).to_i
     limit = fetch_limit_from_params(default: INDEX_LIMIT, max: INDEX_LIMIT)
 
-    keys =
-      ApiKey
-        .where(hidden: false)
-        .includes(:user)
-        .includes(:created_by)
-        .order("revoked_at DESC NULLS FIRST, created_at DESC")
+    username = params[:username]
+    keys = ApiKey.where(hidden: false)
+    if params.key?(:username)
+      unless username.nil? || username.is_a?(String)
+        raise Discourse::InvalidParameters.new(:username)
+      end
+
+      username = username&.strip.presence
+      if username
+        keys = keys.where(user_id: User.where(username_lower: User.normalize_username(username)))
+      end
+    end
+
+    total = keys.count
+    page =
+      keys
+        .includes(:user, :created_by)
+        .order("revoked_at DESC NULLS FIRST, created_at DESC, id DESC")
         .offset(offset)
         .limit(limit)
 
     render_json_dump(
-      keys: serialize_data(keys, BasicApiKeySerializer),
+      keys: serialize_data(page, BasicApiKeySerializer),
       offset: offset,
       limit: limit,
+      total_rows_keys: total,
+      load_more_keys:
+        if limit.positive? && offset + limit < total
+          admin_keys_path(username: username, limit: limit, offset: offset + limit, format: :json)
+        end,
     )
   end
 

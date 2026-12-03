@@ -107,13 +107,12 @@ module DiscourseAi
           AiAgent.all_agents.filter do |agent|
             next false if !user.in_any_groups?(agent.allowed_group_ids)
 
-            if agent.system
-              instance = agent.new
-              instance.required_tools == [] || (instance.required_tools - available_tools).empty?
-            else
-              true
-            end
+            !agent.system || agent.required_tools_available?(available_tools)
           end
+        end
+
+        def required_tools_available?(available_tools)
+          (new.required_tools - available_tools).empty?
         end
 
         def find_by(id: nil, name: nil, user:)
