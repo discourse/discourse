@@ -1,0 +1,31 @@
+@use "lib/viewport";
+
+:where(.uc-user-profile-redesign) {
+  .new-user-content-wrapper {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: start;
+
+    > * {
+      grid-column: 1;
+    }
+
+    > .user-profile-sidebar {
+      grid-column: 2;
+    }
+
+    @include viewport.until(sm) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+
+      > .user-profile-sidebar {
+        grid-column: 1;
+      }
+
+      > .user-profile-sidebar {
+        order: -1;
+      }
+    }
+  }
+}
