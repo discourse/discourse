@@ -29,7 +29,6 @@ en:
       note_change: "Changed assignment note for %{who} %{when}"
       status_change: "Changed assignment status for %{who} %{when}"
     discourse_assign:
-      assigned_topic_label: "Assigned topic to"
       save_assignments: "Save assignments"
       multi_topic_assignments_disabled: "Multi-user topic assignments have been disabled, you will only be able to remove assignees from this topic until one remains"
       add_assignee: "Add user or group"
@@ -55,6 +54,7 @@ en:
       group_everyone: "Everyone"
       assigned_to: "Assigned to"
       assigned_topic_to: "Assigned topic to <a href='%{path}'>%{username}</a>"
+      assigned_topic_to_multiple: "Assigned topic to %{usernames}"
       assign_post_to: "Assigned #%{post_number} to %{username}"
       # assign_post_to_multiple used in list form, example: "Assigned topic to username0, [#2 to username1], [#10 to username2]"
       assign_post_to_multiple: "#%{post_number} to %{username}"
