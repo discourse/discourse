@@ -182,10 +182,12 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
   context "when the board is archived" do
     before { card.board.update!(archived: true) }
 
-    it "leaves the notes untouched" do
-      Oneboxer.expects(:onebox).never
+    it "finishes the pending preview for the saved notes" do
+      Oneboxer.stubs(:onebox).returns(onebox_html)
 
-      expect { execute }.not_to change { card.reload.cooked_notes }
+      execute
+
+      expect(card.reload.cooked_notes).to include("Article preview")
     end
   end
 

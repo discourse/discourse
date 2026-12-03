@@ -5280,7 +5280,8 @@ CREATE TABLE public.discourse_kanban_cards (
     column_changed_at timestamp(6) without time zone NOT NULL,
     inline_onebox_data jsonb,
     cooked_notes text,
-    baked_version integer
+    baked_version integer,
+    notes_author_id integer
 );
 
 
@@ -27037,6 +27038,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203035243'),
 ('20261203032303'),
 ('20261202062723'),
 ('20261202061636'),

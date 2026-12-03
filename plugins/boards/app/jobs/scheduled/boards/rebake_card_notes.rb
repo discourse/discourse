@@ -15,6 +15,7 @@ module Jobs
           .where("baked_version IS NULL OR baked_version < ?", ::Boards::Card::BAKED_VERSION)
           .order(updated_at: :desc, id: :desc)
           .limit(BATCH_SIZE)
+          .includes(:notes_author)
           .each do |card|
             rebake(card)
           rescue StandardError => error
@@ -32,12 +33,13 @@ module Jobs
           ::Boards::Card.where(
             id: card.id,
             notes: card.notes,
+            notes_author_id: card.notes_author_id,
             cooked_notes: card.cooked_notes,
             baked_version: card.baked_version,
           )
 
         card.cook_notes
-        if card.cooked_notes.present?
+        if card.cooked_notes.present? && card.notes_preview_allowed?
           processor = ::Boards::CardNotesProcessor.new(card)
           processor.run!
           card.cooked_notes = processor.html if processor.dirty?

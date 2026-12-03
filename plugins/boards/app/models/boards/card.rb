@@ -9,7 +9,10 @@ module Boards
     belongs_to :topic, -> { with_deleted }, optional: true
     belongs_to :created_by, class_name: "User", optional: true
     belongs_to :updated_by, class_name: "User", optional: true
+    belongs_to :notes_author, class_name: "User", optional: true
     belongs_to :assigned_to, polymorphic: true, optional: true
+
+    attr_accessor :notes_editor_id
 
     self.ignored_columns = %w[membership_mode labels]
 
@@ -27,7 +30,7 @@ module Boards
 
     before_validation :normalize_card_type
     before_validation :initialize_column_changed_at, on: :create
-    before_save :cook_notes, if: :will_save_change_to_notes?
+    before_save :save_notes_author, :cook_notes, if: :will_save_change_to_notes?
     before_create :set_updated_by_id
 
     scope :with_column, -> { where.not(column_id: nil) }
@@ -164,6 +167,10 @@ module Boards
       self.baked_version = BAKED_VERSION
     end
 
+    def notes_preview_allowed?
+      notes_author.present? && !notes_author.silenced?
+    end
+
     def notes_digest
       Digest::SHA256.hexdigest(notes.to_s)
     end
@@ -173,6 +180,12 @@ module Boards
     end
 
     private
+
+    def save_notes_author
+      notes_author_id_will_change!
+      self.notes_author_id = notes.present? ? notes_editor_id : nil
+      self.notes_editor_id = nil
+    end
 
     def set_updated_by_id
       self.updated_by_id = created_by_id
@@ -223,6 +236,7 @@ end
 #  board_id           :bigint           not null
 #  column_id          :bigint
 #  created_by_id      :bigint
+#  notes_author_id    :integer
 #  topic_id           :bigint
 #  updated_by_id      :bigint
 #

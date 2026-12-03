@@ -147,6 +147,9 @@ RSpec.describe Boards::Api::CardsController do
       end
 
       expect(response.status).to eq(201)
+      expect(Boards::Card.find(response.parsed_body.dig("card", "id")).notes_author_id).to eq(
+        writer.id,
+      )
     end
 
     it "enqueues post-processing for a URL-only floater title" do
@@ -703,6 +706,7 @@ RSpec.describe Boards::Api::CardsController do
       end
 
       expect(response.status).to eq(200)
+      expect(card.reload.notes_author_id).to eq(writer.id)
     end
 
     it "enqueues notes processing when notes change along with the column" do

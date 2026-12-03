@@ -7,7 +7,7 @@ module Jobs
         return unless SiteSetting.boards_enabled?
 
         card = ::Boards::Card.find_by(id: args[:card_id])
-        return if card.blank? || card.cooked_notes.blank? || card.board.archived?
+        return if card.blank? || card.cooked_notes.blank?
 
         # The editor is only vouched for the notes they saved; a newer save queues its own job.
         return if args[:notes_digest] != card.notes_digest

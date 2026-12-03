@@ -843,6 +843,9 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
 
   .d-modal__title {
     min-width: 0;
+    max-block-size: calc(var(--composer-vh, 1dvh) * 33);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
   }
 
   .discourse-boards-topic-card-detail__meta {
