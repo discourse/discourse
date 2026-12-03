@@ -362,6 +362,20 @@ after_initialize do
     },
   )
 
+  add_api_key_scope(
+    :ai,
+    {
+      author_artifacts: {
+        actions: %w[
+          discourse_ai/artifacts#create
+          discourse_ai/artifacts#show
+          discourse_ai/artifacts#create_version
+        ],
+        path_params: %i[id],
+      },
+    },
+  )
+
   plugin_icons = %w[
     chart-column
     scale-balanced

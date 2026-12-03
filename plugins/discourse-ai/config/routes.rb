@@ -88,6 +88,12 @@ DiscourseAi::Engine.routes.draw do
     get "/:id/:version" => "artifacts#show"
   end
 
+  scope path: "/artifacts", defaults: { format: :json } do
+    post "/" => "artifacts#create"
+    get "/:id" => "artifacts#show", :constraints => { id: /\d+/ }
+    post "/:id/versions" => "artifacts#create_version", :constraints => { id: /\d+/ }
+  end
+
   scope module: :ai_bot, path: "/ai-bot/artifact-key-values/:artifact_id" do
     get "/" => "artifact_key_values#index"
     post "/" => "artifact_key_values#set"

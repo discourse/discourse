@@ -11,6 +11,12 @@ discourse_ai:
       - "lax"
       - "hybrid"
       - "strict"
+  ai_artifact_authoring_allowed_groups:
+    client: false
+    type: group_list
+    list_type: compact
+    default: ""
+    allow_any: false
   ai_default_llm_model:
     default: ""
     type: enum

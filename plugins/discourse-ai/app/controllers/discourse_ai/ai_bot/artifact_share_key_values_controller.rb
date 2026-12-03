@@ -9,10 +9,6 @@ module DiscourseAi
 
       private
 
-      def can_read_all_private_key_values?
-        false
-      end
-
       def find_artifact
         @artifact = AiArtifactShare.find_by(share_key: params[:share_key])
         raise Discourse::NotFound if !@artifact&.publicly_visible?
