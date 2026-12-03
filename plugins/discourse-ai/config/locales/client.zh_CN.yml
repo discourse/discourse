@@ -1266,6 +1266,19 @@ zh_CN:
         secondary_badge: "次要"
         promote_to_tag:
           tag_name: "标签名称"
+        views:
+          list: "列表"
+          tree: "树"
+        hierarchy:
+          percent: "%{value}%"
+          topics_count:
+            other: "%{count} 个话题"
+          columns:
+            level: "级别"
+          summary:
+            concepts: "概念"
+          tree:
+            preset_label: "显示"
       decision_models:
         seeded_description: "预配置模型"
         manage: "管理决策模型"

@@ -162,6 +162,7 @@ pl_PL:
         confirm_delete: "Czy na pewno chcesz usunąć tę tablicę? Tej czynności nie można cofnąć."
         name: "Nazwa"
         name_placeholder: "Tytuł tablicy wejściowej"
+        board_description: "Opis"
         slug: "Identyfikator tekstowy"
         constrain_board_by: "Ogranicz tablicę przez"
         constraint_categories: "Kategorie"

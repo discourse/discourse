@@ -677,23 +677,6 @@ ja:
         reviewable_known_source: "%{reviewableType} (「%{pluginName}」プラグイン)"
         ignore_all: "すべて無視"
         enable_plugins: "プラグインを有効化"
-      explain:
-        why: "この項目が、キューに追加された理由を説明してください"
-        formula: "式"
-        subtotal: "小計"
-        total: "合計"
-        min_score_visibility: "表示する最低スコア"
-        score_to_hide: "投稿を非表示にするスコア"
-        take_action_bonus:
-          name: "対応済み"
-          title: "スタッフが対応すると、通報にボーナスが与えられます。"
-        user_accuracy_bonus:
-          name: "ユーザーの正確性"
-          title: "過去に同意を得た通報を報告したユーザーにはボーナスが与えられます。"
-        trust_level_bonus:
-          name: "信頼レベル"
-        type_bonus:
-          name: "タイプボーナス"
       revise_and_reject_post:
         title: "要再校"
         reason: "理由"
@@ -754,15 +737,6 @@ ja:
           reason_placeholder: "理由..."
           confirm_button: "削除を確定"
           cancel_button: "キャンセル"
-      user_percentage:
-        summary:
-          other: "%{agreed}、%{disagreed}、%{ignored} (最後の %{count} 件の通報の内)"
-        agreed:
-          other: "同意 %{count}%"
-        disagreed:
-          other: "同意しない %{count}%"
-        ignored:
-          other: "無視 %{count}%"
       topics:
         topic: "トピック"
         reviewable_count: "件数"
@@ -988,6 +962,8 @@ ja:
       this_weekend: "今週末"
       start_of_next_business_week: "月曜日"
       start_of_next_business_week_alt: "来週の月曜日"
+      start_of_next_business_week_saturday: "土曜日"
+      start_of_next_business_week_sunday: "日曜日"
       next_week: "来週"
       two_weeks: "2 週間"
       next_month: "来月"
@@ -3328,8 +3304,6 @@ ja:
         actions: "一括操作"
         move_messages_to_inbox: "受信トレイに移動"
         archive_messages: "アーカイブに移動"
-        change_notification_level: "通知レベルを変更"
-        choose_new_category: "このトピックの新しいカテゴリを選択:"
         selected_count:
           other: "%{count} 個選択済み"
         progress:
@@ -6414,22 +6388,17 @@ ja:
             title: "その他のオプション"
         themes_and_components:
           breadcrumb_title: "カスタマイズ"
-          install: "インストール"
           theme_site_settings:
             title: "テーマサイト設定"
             description: "基本サイト設定の小さなサブセットをオーバーラドすることで、テーマがサイト全体のエクスペリエンスをより細かく制御できるようにする設定です。"
           themes:
             title: "テーマ"
             description: "すべてのユーザーを対象にサイトの外観を変更するサイト全体のテーマです。"
-            themes_intro: "新しいテーマをインストールするか、これらのリソースを使用して独自のテーマを新規作成します。"
-            new_theme: "新しいテーマ"
             back: "テーマに戻る"
             install: "インストール"
           components:
             title: "コンポーネント"
             description: "フォーラムのデザインの表面的な要素を変更したり、フロントエンドの機能を追加したりするカスタマイズ"
-            components_intro: "新しいコンポーネントをインストールするか、これらのリソースを使用して独自のテーマを新規作成します。"
-            new_component: "新しいコンポーネント"
             back: "コンポーネントに戻る"
             install: "インストール"
             name: "名前"
@@ -6620,7 +6589,6 @@ ja:
         install: "インストール"
         delete: "削除"
         delete_confirm: '"%{theme_name}" を削除してもよろしいですか？'
-        bulk_delete: "よろしいですか？"
         color: "色"
         opacity: "透明度"
         copy: "複製"
@@ -6662,9 +6630,6 @@ ja:
           themes_intro_new: "新しいテーマをインストールするか、これらのリソースを使用して独自のテーマを新規作成します。"
           components_intro_new: "新しいコンポーネントをインストールするか、これらのリソースを使用して独自のテーマを新規作成します。"
           themes_intro_img_alt: "新しいテーマのプレースホルダー"
-          beginners_guide_title: "Discourse テーマの使用に関する初心者ガイド"
-          developers_guide_title: "Discourse テーマの開発者ガイド"
-          browse_themes: "コミュニティーのテーマを閲覧"
           customize_desc: "カスタマイズ:"
           title: "テーマ"
           description: "テーマは、フォーラムのデザインの複数のスタイル要素を変更する広範なカスタマイズテンプレートであり、多くの場合、フロントエンドの追加機能も含まれています。"
@@ -6725,15 +6690,9 @@ ja:
           selected:
             other: "%{count} 個選択済み"
           cancel: "キャンセル"
-          broken_theme_tooltip: "このテーマの CSS、HTML、または YAML にエラーがあります"
           broken_theme: "破損したテーマを無効にする"
-          disabled_component_tooltip: "このコンポーネントは削除されています"
-          default_theme_tooltip: "このテーマはサイトのデフォルトのテーマです"
           updates_available_tooltip: "このテーマの更新があります"
           update_available: "更新が必要です"
-          and_x_more:
-            other: "と他 %{count} 個。"
-          collapse: 折りたたむ
           uploads: "アップロード"
           no_uploads: "フォントや画像など、テーマに関連するアセットをアップロードできます"
           add_upload: "アップロードを追加"
@@ -7875,6 +7834,31 @@ ja:
             label: "絵文字を追加"
         nav_title: "設定"
         no_results: "何も見つかりませんでした。"
+        sections:
+          ungrouped: "その他"
+        units:
+          days:
+            other: "日"
+          hours:
+            other: "時間"
+          mentions:
+            other: "メンション"
+          minutes:
+            other: "分"
+          months:
+            other: "か月"
+          percent:
+            other: "パーセント"
+          posts:
+            other: "投稿数"
+          seconds:
+            other: "秒"
+          tags:
+            other: "タグ"
+          topics:
+            other: "トピック"
+          users:
+            other: "ユーザー"
         more_site_setting_results:
           other: "結果が %{count} 件以上あります。検索を絞り込むかカテゴリを選択してください。"
         clear_filter: "クリア"

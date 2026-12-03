@@ -462,23 +462,6 @@ bg:
       order_by: "Подреди по"
       date_filter: "Публикувано в периода"
       in_reply_to: "в отговор на"
-      explain:
-        why: "обясни защо този елемент се озова в опашката"
-        formula: "Формула"
-        subtotal: "Междинна сума"
-        total: "Общо"
-        min_score_visibility: "Минимален брой точки за видимост"
-        score_to_hide: "Точки за скриване на публикацията"
-        take_action_bonus:
-          name: "предприемане на действие"
-          title: "Когато член на персонала реши да предприеме действие, флагът получава бонус."
-        user_accuracy_bonus:
-          name: "потребителска точност"
-          title: "Потребителите, чиито сигнали исторически са били съгласувани, получават бонус."
-        trust_level_bonus:
-          name: "ниво на доверие"
-        type_bonus:
-          name: "тип бонус"
       revise_and_reject_post:
         title: "Преразглеждане"
         reason: "Причина"
@@ -523,19 +506,6 @@ bg:
         scrub_record:
           reason_placeholder: "Причина..."
           cancel_button: "Прекрати"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (от последния флаг)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (от последните %{count} флагове)"
-        agreed:
-          one: "%{count}% са съгласни"
-          other: "%{count}% са съгласни"
-        disagreed:
-          one: "%{count}% не са съгласни"
-          other: "%{count}% не са съгласни"
-        ignored:
-          one: "%{count}% игнорира"
-          other: "%{count}% са без отношение"
       topics:
         topic: "Тема"
         reviewable_count: "Брой"
@@ -686,6 +656,8 @@ bg:
       this_weekend: "Този уикенд"
       start_of_next_business_week: "Понеделник"
       start_of_next_business_week_alt: "Следващия понеделник"
+      start_of_next_business_week_saturday: "Събота"
+      start_of_next_business_week_sunday: "Неделя"
       next_week: "Следваща седмица"
       two_weeks: "Две седмици"
       next_month: "Следващия месец"
@@ -2446,7 +2418,6 @@ bg:
         toggle: "Включв./Изкл. избор на няколко теми"
         actions: "Групови действия "
         move_messages_to_inbox: "Премести във входящи"
-        choose_new_category: "Избери нова категория за тези теми:"
         error_topic_count:
           one: "%{count} тема"
           other: "%{count} теми"
@@ -4059,7 +4030,6 @@ bg:
           mobile: "Мобилен"
           preview: "Преглед"
           cancel: "Прекрати"
-          collapse: Намали
           upload: "Качване"
           discard: "Отхвърляне"
           leave: "Напусни"
@@ -4562,6 +4532,27 @@ bg:
       site_settings:
         nav_title: "Настройки"
         no_results: "Няма резултати"
+        sections:
+          ungrouped: "Други"
+        units:
+          days:
+            one: "ден"
+            other: "дни "
+          hours:
+            one: "час"
+            other: "часа"
+          minutes:
+            one: "минута"
+            other: "минути"
+          posts:
+            one: "публикация"
+            other: "публикации"
+          topics:
+            one: "тема"
+            other: "теми"
+          users:
+            one: "потребител"
+            other: "потребители"
         clear_filter: "Изчисти"
         add_url: "добавяне на URL"
         add_host: "добави хост"

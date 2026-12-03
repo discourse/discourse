@@ -915,26 +915,6 @@ ru:
         enable_plugins: "Включить плагины"
         delete_confirm: "Вы уверены, что хотите удалить все элементы очереди рецензирования, созданные отключенными плагинами?"
         ignore_success: "Все элементы очереди проверки, созданные отключенными плагинами, были удалены."
-      explain:
-        why: "объяснить, почему этот элемент оказался в очереди на проверку"
-        title: "Оценка элементов очереди просмотра"
-        formula: "Формула"
-        subtotal: "Промежуточный итог"
-        total: "Всего"
-        min_score_visibility: "Минимальная оценка для показа сообщения"
-        score_to_hide: "Оценка, чтобы скрыть сообщение"
-        take_action_bonus:
-          name: "принята мера"
-          title: "Когда сотрудник решает принять меры, жалоба получает бонус."
-        user_accuracy_bonus:
-          name: "точность пользователя"
-          title: "Пользователи, чьи жалобы были удовлетворены, получают бонус."
-        trust_level_bonus:
-          name: "уровень доверия"
-          title: "Флаги, созданные пользователями с более высоким уровнем доверия, имеют более высокий балл."
-        type_bonus:
-          name: "тип бонуса"
-          title: "Сотрудники могут присуждать бонусы за приоритетное выполнение определенных типов флагов."
       revise_and_reject_post:
         title: "Исправить"
         reason: "Причина"
@@ -995,27 +975,6 @@ ru:
           reason_placeholder: "Причина..."
           confirm_button: "Подтвердить удаление"
           cancel_button: "Отмена"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (из %{count} жалобы)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (из %{count} жалоб)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (из %{count} жалоб)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (из %{count} жалобы)"
-        agreed:
-          one: "%{count}% согласия"
-          few: "%{count}% согласия"
-          many: "%{count}% согласия"
-          other: "%{count}% согласия"
-        disagreed:
-          one: "%{count}% несогласия"
-          few: "%{count}% несогласия"
-          many: "%{count}% несогласия"
-          other: "%{count}% несогласия"
-        ignored:
-          one: "%{count}% игнорирования"
-          few: "%{count}% игнорирования"
-          many: "%{count}% игнорирования"
-          other: "%{count}% игнорирования"
       topics:
         topic: "Тема"
         reviewable_count: "Количество"
@@ -1264,6 +1223,8 @@ ru:
       this_weekend: "В эти выходные"
       start_of_next_business_week: "В понедельник"
       start_of_next_business_week_alt: "В следующий понедельник"
+      start_of_next_business_week_saturday: "Суббота"
+      start_of_next_business_week_sunday: "Воскресенье"
       next_week: "На следующей неделе"
       two_weeks: "Через 2 недели"
       next_month: "В следующем месяце"
@@ -3971,8 +3932,6 @@ ru:
         convert_to_public_topic: "Сделать темы общедоступными"
         convert_to_private_message: "Сделать личные сообщения"
         notification_level: "Уведомления об обновлении"
-        change_notification_level: "Изменить уровень уведомлений"
-        choose_new_category: "Выберите новую категорию для этих тем:"
         selected_count:
           one: "Выбрано %{count}"
           few: "Выбрано %{count}"
@@ -7440,22 +7399,17 @@ ru:
             title: "Другие варианты"
         themes_and_components:
           breadcrumb_title: "Оформление"
-          install: "Установить"
           theme_site_settings:
             title: "Настройки сайта для темы"
             description: "Настройки, позволяющие темам более эффективно управлять работой сайта в целом, переопределяя небольшой набор основных настроек сайта."
           themes:
             title: "Темы"
             description: "Темы оформления, изменяющие общий внешний вид вашего сайта для всех пользователей."
-            themes_intro: "Установите новую тему, чтобы начать, или создай свою с нуля, используя эти ресурсы."
-            new_theme: "Новая тема"
             back: "Назад к темам"
             install: "Установить"
           components:
             title: "Компоненты"
             description: "Настройки, которые изменяют элементы внешнего вида вашего форума или добавляют дополнительные функции интерфейса."
-            components_intro: "Установите новый компонент, чтобы начать, или создайте свой с нуля, используя эти ресурсы."
-            new_component: "Новый компонент"
             back: "Назад к компонентам"
             install: "Установить"
             name: "Название"
@@ -7644,9 +7598,6 @@ ru:
         install: "Установить"
         delete: "Удалить"
         delete_confirm: 'Действительно удалить тему «%{theme_name}»?'
-        bulk_delete: "Точно?"
-        bulk_themes_delete_confirm: "В результате будут удалены следующие темы оформления, и они больше не будут доступны пользователям вашего сайта:"
-        bulk_components_delete_confirm: "В результате будут удалены следующие компоненты, и они больше не будут доступны пользователям вашего сайта:"
         color: "Цвет"
         opacity: "Прозрачность"
         copy: "Дублировать"
@@ -7688,9 +7639,6 @@ ru:
           themes_intro_new: "Установите новую тему, чтобы начать, или создай свою с нуля, используя эти ресурсы."
           components_intro_new: "Установите новый компонент, чтобы начать, или создайте свой с нуля, используя эти ресурсы."
           themes_intro_img_alt: "Новая тема-заполнитель"
-          beginners_guide_title: "Руководство для начинающих по использованию тем Discourse"
-          developers_guide_title: "Руководство разработчика по темам Discourse"
-          browse_themes: "Просмотр тем сообщества"
           install_more_themes: "Установить больше тем"
           install_more_themes_description: "Просмотрите популярные темы оформления, доступные в сообществе, или установите тему из файла или репозитория Git."
           customize_desc: "Настроить:"
@@ -7757,18 +7705,9 @@ ru:
             many: "Выбрано %{count}"
             other: "Выбрано %{count}"
           cancel: "Отмена"
-          broken_theme_tooltip: "Эта тема содержит ошибки в CSS, HTML или YAML"
           broken_theme: "Отключить тему с ошибками"
-          disabled_component_tooltip: "Этот компонент отключён"
-          default_theme_tooltip: "Эта тема является темой по умолчанию"
           updates_available_tooltip: "Доступны обновления для этой темы"
           update_available: "Требуется обновление"
-          and_x_more:
-            one: "и ещё %{count}."
-            few: "и ещё %{count}."
-            many: "и ещё %{count}."
-            other: "и ещё %{count}."
-          collapse: Свернуть
           uploads: "Загрузки"
           no_uploads: "Вы можете загрузить различные ресурсы для темы, такие как шрифты и изображения"
           add_upload: "Добавить ресурс"
@@ -8990,6 +8929,59 @@ ru:
             label: "Добавить эмодзи"
         nav_title: "Настройки"
         no_results: "Ничего не найдено."
+        sections:
+          ungrouped: "Разное"
+        units:
+          days:
+            one: "дата"
+            few: "сут."
+            many: "сут."
+            other: "сут."
+          hours:
+            one: "час"
+            few: "ч."
+            many: "ч."
+            other: "ч."
+          minutes:
+            one: "минуту"
+            few: "мин"
+            many: "мин"
+            other: "мин"
+          months:
+            one: "месяц"
+            few: "месяцев"
+            many: "месяца"
+            other: "месяца"
+          percent:
+            one: "проценты"
+            few: "проценты"
+            many: "проценты"
+            other: "проценты"
+          posts:
+            one: "публикация"
+            few: "публикации"
+            many: "публикации"
+            other: "публикации"
+          seconds:
+            one: "второй"
+            few: "секунды"
+            many: "секунды"
+            other: "секунды"
+          tags:
+            one: "теги"
+            few: "теги"
+            many: "теги"
+            other: "теги"
+          topics:
+            one: "тема"
+            few: "новые темы"
+            many: "новые темы"
+            other: "новые темы"
+          users:
+            one: "Пользователь"
+            few: "пользователя"
+            many: "пользователя"
+            other: "пользователя"
         more_site_setting_results:
           one: "Найдено более %{count} результата. Уточните параметры поиска или выберите категорию."
           few: "Найдено более %{count} результатов. Уточните параметры поиска или выберите категорию."

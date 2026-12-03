@@ -884,23 +884,6 @@ ur:
         reviewable_known_source: "%{reviewableType} ('%{pluginName}' اضافی سہولت سے)"
         ignore_all: "سب کو نظر انداز کریں"
         enable_plugins: "اضافی سہولتوں کو فعال کریں"
-      explain:
-        why: "وضاحت کریں کہ یہ شے آخر میں قطار میں کیوں داخل ہو گئی"
-        formula: "فارمولا"
-        subtotal: "جزوی میزان"
-        total: "حاصل جمع"
-        min_score_visibility: "نموداری کیلئے کم از کم اسکور"
-        score_to_hide: "دھاگے چھپانے کیلئے اسکور"
-        take_action_bonus:
-          name: "کارروائی کی"
-          title: "جب سٹاف کا ایک ممبر کارروائی کرنے کا انتخاب کرتا ہے تو فلَیگ کو بَونَس دیا جاتا ہے۔"
-        user_accuracy_bonus:
-          name: "صارف کی درستگی"
-          title: "جن اراکین کے فلَیگز کے ساتھ تاریخی طور پر اتفاق کیا گیا ہو انہیں بَونَس دیا جاتا ہے۔"
-        trust_level_bonus:
-          name: "اعتماد کی سطح"
-        type_bonus:
-          name: "قِسم بَونَس"
       revise_and_reject_post:
         title: "نظر ثانی"
         reason: "وجہ"
@@ -966,19 +949,6 @@ ur:
           reason_placeholder: "وجہ..."
           confirm_button: "ہٹانے کی تصدیق کریں"
           cancel_button: "منسوخ"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (آخری فلیگ)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (آخری %{count} فلیگ)"
-        agreed:
-          one: "%{count}٪ متفق"
-          other: "%{count}٪ متفق"
-        disagreed:
-          one: "%{count}٪ عدم اتفاق"
-          other: "%{count}٪ عدم اتفاق"
-        ignored:
-          one: "%{count}٪ نظر انداز"
-          other: "%{count}٪ نظر انداز"
       topics:
         topic: "موضوع"
         reviewable_count: "شمار"
@@ -1215,6 +1185,8 @@ ur:
       this_weekend: "اس ہفتے کے آخر میں"
       start_of_next_business_week: "پیر"
       start_of_next_business_week_alt: "اگلے پیر"
+      start_of_next_business_week_saturday: "ہفتہ"
+      start_of_next_business_week_sunday: "اتوار"
       next_week: "اگلے ہفتے"
       two_weeks: "دو ہفتے"
       next_month: "اگلے ماہ"
@@ -1713,7 +1685,6 @@ ur:
         perm_default: "اطلاعات دکھائیں"
         perm_denied_btn: "اجازت نامنظور"
         perm_denied_expl: "آپ نے اطلاعات کے لئے اجازت دینے سے انکار کر دیا۔ اپنے براؤزر کی ترتیبات سے اطلاعات کی اجازت دیں۔"
-        disable: "اطلاعات کو غیر فعال کریں"
         enable: "اطلاعات کو فعال کریں"
         each_browser_note: "نوٹ: آپ کو اپنے استعمال کردہ ہر براؤزر پر اس ترتیب کو تبدیل کرنا ہوگا۔ اگر آپ اس ترتیب سے قطع نظر رکن مینو سے اطلاعات کو روکتے ہیں تو تمام اطلاعات غیر فعال ہو جائیں گی۔"
         consent_prompt: "جب لوگ آپ کے دھاگوں کا جواب دیں تو کیا آپ براہ راست اطلاعات چاہتے ہیں؟"
@@ -3877,8 +3848,6 @@ ur:
         convert_to_public_topic: "عوامی موضوعات بنائیں"
         convert_to_private_message: "ذاتی پیغامات بنائیں"
         notification_level: "اطلاعات کو اپ ڈیٹ کریں"
-        change_notification_level: "نوٹیفیکیشن لیول تبدیل کریں"
-        choose_new_category: "موضوعات کیلئے نئے زمرہ کا انتخاب کریں:"
         selected_count:
           one: "%{count} کا انتخاب"
           other: "%{count} کا انتخاب"
@@ -7435,20 +7404,15 @@ ur:
             title: "مزید اختیارات"
         themes_and_components:
           breadcrumb_title: "مرضی کے مطابق بنائیں"
-          install: "انسٹال"
           theme_site_settings:
             title: "سائٹ تھیم کی ترتیبات"
           themes:
             title: "تِھیمز"
-            themes_intro: "شروع کرنے کے لیے ایک نئی تھیم انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنی تخلیق کریں۔"
-            new_theme: "نئی تھیم"
             back: "تھیمز پر واپسی"
             install: "انسٹال"
           components:
             title: "اجزاء"
             description: "تبدیلیاں جو آپ کے فورم کے ڈیزائن کے سطحی عناصر کو تبدیل، یا اضافی فرنٹ اینڈ خصوصیات شامل کرتی ہیں۔"
-            components_intro: "شروع کرنے کے لیے ایک نیا جزو انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنا تخلیق کریں۔"
-            new_component: "نیا جزو"
             back: "اجزاء پر واپسی"
             install: "انسٹال"
             name: "نام"
@@ -7636,7 +7600,6 @@ ur:
         install: "انسٹال"
         delete: "حذف کریں"
         delete_confirm: 'کیا آپ واقعی "%{theme_name}" مٹانا چاہتے ہیں؟'
-        bulk_delete: "کیا آپ پر یقین ہیں؟"
         color: "رنگ"
         opacity: "دھندلاپن"
         copy: "نقل"
@@ -7675,9 +7638,6 @@ ur:
           themes_intro: " شروعات کیلئے، ایک موجودہ تھیم منتخب کریں یا ایک نئی انسٹال کریں"
           themes_intro_new: "شروع کرنے کے لیے ایک نئی تھیم انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے ابتداء سے اپنی تخلیق کریں۔"
           components_intro_new: "شروع کرنے کے لیے ایک نیا جزو انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنا تخلیق کریں۔"
-          beginners_guide_title: "Discourse تِھیمز کا استعمال کرنے کیلئے ابتدائی رہنمائی"
-          developers_guide_title: "Discourse تِھیمز کیلئے ڈویلپر رہنمائی"
-          browse_themes: "کمیونٹی تِھیمز دیکھیں"
           install_more_themes: "مزید تھیمز انسٹال کریں"
           customize_desc: "مرضی کے مطابق بنائیں:"
           title: "تِھیمز"
@@ -7729,16 +7689,9 @@ ur:
           setting_was_saved: "تھیم کی سیٹنگ محفوظ ہو گئی"
           inactive_components: "غیر استعمال شدہ کمپنَینٹ:"
           cancel: "منسوخ"
-          broken_theme_tooltip: "اِس تِھیم کے CSS، HTML یا YAML میں غلطیاں موجود ہیں"
           broken_theme: "خراب تھیم کو غیر فعال کریں"
-          disabled_component_tooltip: "یہ کمپنَینٹ غیر فعال کردیا گیا ہے"
-          default_theme_tooltip: "یہ تِھیم سائٹ کی ڈیفالٹ تِھیم ہے"
           updates_available_tooltip: "اِس تِھیم کیلئے اَپ ڈیٹس دستیاب ہیں۔"
           update_available: "اپ ڈیٹ کی ضرورت ہے"
-          and_x_more:
-            one: "اور %{count} مزید۔"
-            other: "اور %{count} مزید۔"
-          collapse: بند کریں
           uploads: "اَپ لوڈز"
           no_uploads: "آپ اپنی تِھیم کے ساتھ منسلک اثاثے، جیسے کہ فونٹ اور تصاویر، اَپ لوڈ کر سکتے ہیں"
           add_upload: "اَپ لوڈ شامل کریں"
@@ -8750,6 +8703,36 @@ ur:
             label: "ایموجی شامل کریں"
         nav_title: "ترتیبات"
         no_results: "کوئی نتائج نہیں پائے گئے۔"
+        sections:
+          ungrouped: "دیگر"
+        units:
+          days:
+            one: "دن"
+            other: "دن"
+          hours:
+            one: "گھنٹہ"
+            other: "گھنٹے"
+          minutes:
+            one: "منٹ"
+            other: "منٹ"
+          months:
+            one: "ماہ"
+            other: "مہینے"
+          percent:
+            one: "فیصد"
+            other: "فیصد"
+          posts:
+            one: "دھاگہ"
+            other: "پوسٹ`"
+          tags:
+            one: "ٹیگ"
+            other: "ٹیگز"
+          topics:
+            one: "موضوع"
+            other: "موضوعات"
+          users:
+            one: "رکن"
+            other: "اراکین"
         clear_filter: "صاف کریں"
         add_url: "URL شامل کریں"
         add_host: "ہَوسٹ شامل کریں"

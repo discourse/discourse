@@ -985,26 +985,6 @@ sv:
         enable_plugins: "Aktivera insticksmoduler"
         delete_confirm: "Vill du ta bort alla objekt i granskningskön som skapats av inaktiverade insticksmoduler?"
         ignore_success: "Alla objekt i granskningskön som skapats av inaktiverade insticksmoduler har tagits bort."
-      explain:
-        why: "förklara varför detta föremål hamnade i kön"
-        title: "Poängsättning av objekt i granskningskön"
-        formula: "Formel"
-        subtotal: "Delsumma"
-        total: "Totalt"
-        min_score_visibility: "Lägsta poäng för att synas"
-        score_to_hide: "Poäng för att dölja inlägg"
-        take_action_bonus:
-          name: "agerade"
-          title: "När personal väljer att agera får flaggning en ökad bonus."
-        user_accuracy_bonus:
-          name: "noggrannhet av användare"
-          title: "Användare vars flaggor historiskt har fått medhåll ges en bonus."
-        trust_level_bonus:
-          name: "förtroendenivå"
-          title: "Flaggor som skickats in av användare med högre förtroendenivå får högre poäng."
-        type_bonus:
-          name: "typ bonus"
-          title: "Vissa flaggtyper kan få extra poäng av personalen för att prioriteras högre."
       revise_and_reject_post:
         title: "Revidera"
         reason: "Anledning"
@@ -1074,19 +1054,6 @@ sv:
           reason_placeholder: "Anledning..."
           confirm_button: "Bekräfta borttagning"
           cancel_button: "Avbryt"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (av den senaste flaggan)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (av de senaste %{count} flaggorna)"
-        agreed:
-          one: "%{count} % instämmer"
-          other: "%{count} % instämmer"
-        disagreed:
-          one: "%{count} % bestrider"
-          other: "%{count} % bestrider"
-        ignored:
-          one: "%{count} % ignorerar"
-          other: "%{count} % ignorerar"
       topics:
         topic: "Ämne"
         reviewable_count: "Räkna"
@@ -1352,6 +1319,8 @@ sv:
       this_weekend: "Detta veckoslut"
       start_of_next_business_week: "Måndag"
       start_of_next_business_week_alt: "Nästa måndag"
+      start_of_next_business_week_saturday: "lördag"
+      start_of_next_business_week_sunday: "söndag"
       next_week: "Nästa vecka"
       two_weeks: "Två veckor"
       next_month: "Nästa månad"
@@ -1854,7 +1823,6 @@ sv:
         perm_default: "Aktivera aviseringar"
         perm_denied_btn: "Behörighet nekad"
         perm_denied_expl: "Du nekade tillåtelse för aviseringar. Tillåt aviseringar via din webbläsares inställningar."
-        disable: "Inaktivera aviseringar"
         enable: "Aktivera aviseringar"
         enable_failed: "Det gick inte att aktivera notiser. Webbläsaren blockerade begäran eller så är tjänsten för aviseringar inte tillgänglig."
         each_browser_note: "Obs: Du måste ändra den här inställningen i varje webbläsare du använder. Alla aviseringar kommer att inaktiveras om du pausar aviseringar från användarmenyn, oavsett denna inställning."
@@ -2276,6 +2244,7 @@ sv:
         never_used: "Aldrig använd"
         not_allowed_error: "Registreringsprocessen för inloggningsnycklar dröjde antingen för länge, avbröts eller tillåts inte."
         already_added_error: "Du har redan registrerat denna inloggningsnyckel.\nDu behöver inte registrera den igen."
+        confirm_button: "Bekräfta med inloggningsnyckel"
         external_login_required: "Logga ut och logga in igen för att bekräfta din identitet innan du hanterar inloggningsnycklar."
       change_about:
         title: "Ändra Om mig"
@@ -3063,6 +3032,7 @@ sv:
       use_password_instead: "Logga in med lösenord i stället"
       email_me_code: "Skicka mig en engångskod för inloggning via e-post"
       signup_title: "Skapa ditt konto"
+      signup_email_instructions: "Ange din e-postadress för att gå med i den här gemenskapen."
       user_fields_title: "Nästan klar"
       user_fields_instructions: "Fyll i några uppgifter till för att skapa kontot."
       signup_details_title: "Välj användarnamn och profilbild"
@@ -4233,8 +4203,6 @@ sv:
         convert_to_public_topic: "Gör ämnen offentliga"
         convert_to_private_message: "Gör om till personliga meddelanden"
         notification_level: "Uppdatera aviseringar"
-        change_notification_level: "Ändra aviseringsnivå"
-        choose_new_category: "Välj den nya kategorin för ämnena:"
         selected_count:
           one: "%{count} har valts"
           other: "%{count} har valts"
@@ -6838,6 +6806,11 @@ sv:
             preset_description: "Börja med inställningar för ett vanligt program för MCP eller konfigurera klienten för OAuth manuellt."
             use_preset: "Konfigurera"
             presets:
+              codex: "Codex"
+              chatgpt: "ChatGPT"
+              claude_code: "Claude Code"
+              mcp_inspector: "MCP Inspector"
+              visual_studio_code: "Visual Studio Code"
               custom: "Anpassad"
             preset_descriptions:
               codex: "Använd standardadressen för lokal omdirigering."
@@ -8500,22 +8473,17 @@ sv:
             title: "Fler alternativ"
         themes_and_components:
           breadcrumb_title: "Anpassa"
-          install: "Installera"
           theme_site_settings:
             title: "Temats webbplatsinställningar"
             description: "Inställningar som ger teman större kontroll över hela webbplatsupplevelsen genom att åsidosätta ett mindre antal grundläggande webbplatsinställningar."
           themes:
             title: "Teman"
             description: "Teman som ändrar webbplatsens utseende och upplevelse för alla användare."
-            themes_intro: "Kom igång genom att installera ett nytt tema eller skapa ett eget från grunden med hjälp av de här resurserna."
-            new_theme: "Nytt tema"
             back: "Tillbaka till teman"
             install: "Installera"
           components:
             title: "Komponenter"
             description: "Anpassningar som ändrar synliga delar av forumets utseende eller lägger till funktioner i gränssnittet"
-            components_intro: "Kom igång genom att installera en ny komponent eller skapa en egen från grunden med hjälp av de här resurserna."
-            new_component: "Ny komponent"
             back: "Tillbaka till komponenter"
             install: "Installera"
             name: "Namn"
@@ -8719,9 +8687,6 @@ sv:
         install: "Installera"
         delete: "Radera"
         delete_confirm: 'Är du säker på att du vill radera "%{theme_name}"?'
-        bulk_delete: "Är du säker?"
-        bulk_themes_delete_confirm: "Följande teman avinstalleras och blir inte längre tillgängliga för några användare på webbplatsen:"
-        bulk_components_delete_confirm: "Följande temakomponenter avinstalleras och blir inte längre tillgängliga för några användare på webbplatsen:"
         color: "Färg"
         opacity: "Opacitet"
         copy: "Duplicera"
@@ -8763,9 +8728,6 @@ sv:
           themes_intro_new: "Installera ett nytt tema för att komma igång eller skapa ett eget från grunden med hjälp av resurserna här."
           components_intro_new: "Kom igång genom att installera en ny komponent eller skapa en egen från grunden med hjälp av de här resurserna."
           themes_intro_img_alt: "Platshållarbild för nytt tema"
-          beginners_guide_title: "Nybörjarguide för användning av Discourse-teman"
-          developers_guide_title: "Utvecklarguide för Discourse-teman"
-          browse_themes: "Visa gemenskapens teman"
           install_more_themes: "Installera fler teman"
           install_more_themes_description: "Bläddra bland populära teman från gemenskapen eller installera ett från en fil eller ett git-arkiv."
           customize_desc: "Anpassa:"
@@ -8832,16 +8794,9 @@ sv:
             one: "%{count} har valts"
             other: "%{count} har valts"
           cancel: "Avbryt"
-          broken_theme_tooltip: "Detta tema har fel i sin CSS, HTML eller YAML"
           broken_theme: "Inaktivera trasigt tema"
-          disabled_component_tooltip: "Den här komponenten har inaktiverats"
-          default_theme_tooltip: "Detta tema är webbplatsens standardtema"
           updates_available_tooltip: "Uppdateringar finns tillgängliga för detta tema"
           update_available: "Behöver uppdateras"
-          and_x_more:
-            one: "och ytterligare %{count}."
-            other: "och ytterligare %{count}."
-          collapse: Förminska
           uploads: "Uppladdningar"
           no_uploads: "Du kan ladda upp tillgångar som är kopplade till ditt tema, t.ex. teckensnitt och bilder"
           add_upload: "Lägg till uppladdning"
@@ -10151,6 +10106,39 @@ sv:
             label: "Lägg till emoji"
         nav_title: "Inställningar"
         no_results: "Inga resultat hittades."
+        sections:
+          ungrouped: "Övrigt"
+        units:
+          days:
+            one: "dag"
+            other: "dagar"
+          hours:
+            one: "timme"
+            other: "timmar"
+          minutes:
+            one: "minut"
+            other: "minuter"
+          months:
+            one: "månad"
+            other: "månader"
+          percent:
+            one: "procent"
+            other: "procent"
+          posts:
+            one: "inlägg"
+            other: "inlägg"
+          seconds:
+            one: "andra"
+            other: "sekunder"
+          tags:
+            one: "tagg"
+            other: "taggar"
+          topics:
+            one: "ämne"
+            other: "ämnen"
+          users:
+            one: "användare"
+            other: "användare"
         more_site_setting_results:
           one: "Det är över %{count} resultat. Förfina din sökning eller välj en kategori."
           other: "Det är över %{count} resultat. Förfina din sökning eller välj en kategori."

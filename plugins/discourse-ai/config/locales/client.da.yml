@@ -298,6 +298,14 @@ da:
         primary_badge: "Primær"
         promote_to_tag:
           tag_name: "Mærke navn"
+        hierarchy:
+          topics_count:
+            one: "%{count} emne"
+            other: "%{count} emner"
+          columns:
+            level: "Niveau"
+          tree:
+            preset_label: "Vis"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"

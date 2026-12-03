@@ -317,6 +317,16 @@ hu:
         primary_badge: "Elsődleges"
         promote_to_tag:
           tag_name: "Címke neve"
+        views:
+          list: "Lista"
+        hierarchy:
+          topics_count:
+            one: "%{count} téma"
+            other: "%{count} téma"
+          columns:
+            level: "Szint"
+          tree:
+            preset_label: "Megjelenítés"
       decision_models:
         no_preset: "Egyik sem"
         display_name: "Név"

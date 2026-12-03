@@ -657,6 +657,16 @@ fi:
         primary_badge: "Ensisijainen"
         promote_to_tag:
           tag_name: "Tunnisteen nimi"
+        views:
+          list: "Luettelo"
+        hierarchy:
+          topics_count:
+            one: "%{count} ketju"
+            other: "%{count} ketjua"
+          columns:
+            level: "Taso"
+          tree:
+            preset_label: "Näytä"
       decision_models:
         no_preset: "Ei valittu"
         display_name: "Nimi"

@@ -716,23 +716,6 @@ sk:
         reviewable_known_source: "%{reviewableType} (z doplnku '%{pluginName}')"
         ignore_all: "Ignorovať všetko"
         enable_plugins: "Povoliť doplnky"
-      explain:
-        why: "vysvetlite, prečo sa táto položka skončila vo fronte"
-        formula: "Vzorec"
-        subtotal: "Medzisúčet"
-        total: "Celkovo"
-        min_score_visibility: "Minimálne skóre pre viditeľnosť"
-        score_to_hide: "Skóre na skrytie príspevku"
-        take_action_bonus:
-          name: "prijali opatrenia"
-          title: "Keď sa zamestnanec rozhodne konať, vlajka dostane bonus."
-        user_accuracy_bonus:
-          name: "presnosť používateľa"
-          title: "Používatelia, ktorých vlajky boli historicky dohodnuté, dostanú bonus."
-        trust_level_bonus:
-          name: "stupne dôvery"
-        type_bonus:
-          name: "typ bonusu"
       revise_and_reject_post:
         title: "Revízia"
         reason: "Dôvod"
@@ -791,27 +774,6 @@ sk:
           reason_placeholder: "Dôvod..."
           confirm_button: "Potvrďte odstránenie"
           cancel_button: "Zrušiť"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (z poslednej vlajky)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (posledných %{count} vlajok)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (posledných %{count} vlajok)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (posledné %{count} vlajky)"
-        agreed:
-          one: "%{count}% súhlasí"
-          few: "%{count}% súhlasí"
-          many: "%{count}% súhlasí"
-          other: "%{count}% súhlasí"
-        disagreed:
-          one: "%{count}% nesúhlasí"
-          few: "%{count}% nesúhlasí"
-          many: "%{count}% nesúhlasí"
-          other: "%{count}% nesúhlasí"
-        ignored:
-          one: "%{count}% ignoruje"
-          few: "%{count}% ignoruje"
-          many: "%{count}% ignoruje"
-          other: "%{count}% ignoruje"
       topics:
         topic: "Témy"
         reviewable_count: "Počet"
@@ -1031,6 +993,8 @@ sk:
       this_weekend: "Tento víkend"
       start_of_next_business_week: "Pondelok"
       start_of_next_business_week_alt: "Budúci pondelok"
+      start_of_next_business_week_saturday: "Sobota"
+      start_of_next_business_week_sunday: "Nedeľa"
       next_week: "Budúci týždeň"
       two_weeks: "Dva týždne"
       next_month: "Budúci mesiac"
@@ -3584,8 +3548,6 @@ sk:
         actions: "Hromadné akcie"
         move_messages_to_inbox: "Presuň do prijatej pošty"
         archive_messages: "Presunúť do archívu"
-        change_notification_level: "Zmena úrovne oznámení"
-        choose_new_category: "Vyberte pre tému novú kategóriu:"
         selected_count:
           one: "%{count} vybrané"
           few: "%{count} vybrané"
@@ -6765,21 +6727,16 @@ sk:
             title: "Ďalšie možnosti"
         themes_and_components:
           breadcrumb_title: "Upraviť"
-          install: "Inštalácia"
           theme_site_settings:
             title: "Nastavenia témy webu"
           themes:
             title: "Témy"
             description: "Témy pre celú stránku, ktoré menia celkový vzhľad a dojem z vašej stránky pre všetkých používateľov."
-            themes_intro: "Na začiatok si nainštalujte novú tému alebo si vytvorte vlastnú od začiatku pomocou týchto zdrojov."
-            new_theme: "Nová téma"
             back: "Späť na témy"
             install: "Inštalácia"
           components:
             title: "Komponenty"
             description: "Prispôsobenia, ktoré menia povrchové prvky dizajnu vášho fóra alebo pridávajú ďalšie funkcie front-endu"
-            components_intro: "Na začiatok si nainštalujte nový komponent alebo si vytvorte vlastný od začiatku pomocou týchto zdrojov."
-            new_component: "Nový komponent"
             back: "Späť na komponenty"
             install: "Inštalácia"
             name: "Meno"
@@ -6969,7 +6926,6 @@ sk:
         install: "Inštalácia"
         delete: "Odstrániť"
         delete_confirm: 'Naozaj chcete odstrániť „%{theme_name}“?'
-        bulk_delete: "Ste si istý?"
         color: "Farba"
         opacity: "Nepriesvitnosť"
         copy: "Duplikát"
@@ -7004,9 +6960,6 @@ sk:
           themes_intro_new: "Na začiatok si nainštalujte novú tému alebo si vytvorte vlastnú od začiatku pomocou týchto zdrojov."
           components_intro_new: "Na začiatok si nainštalujte nový komponent alebo si vytvorte vlastný od začiatku pomocou týchto zdrojov."
           themes_intro_img_alt: "Nový zástupca témy"
-          beginners_guide_title: "Príručka pre začiatočníkov na používanie tém Discourse"
-          developers_guide_title: "Príručka pre vývojárov k témam Discourse"
-          browse_themes: "Prehľadávanie tém komunity"
           customize_desc: "Upraviť:"
           title: "Témy"
           description: "Témy sú rozsiahle úpravy, ktoré menia viaceré prvky štýlu dizajnu fóra a často obsahujú aj ďalšie funkcie predného konca."
@@ -7062,18 +7015,9 @@ sk:
             many: "%{count} vybrané"
             other: "%{count} vybrané"
           cancel: "Zrušiť"
-          broken_theme_tooltip: "Táto téma má chyby v CSS, HTML alebo YAML"
           broken_theme: "Zakázať nefunkčnú tému"
-          disabled_component_tooltip: "Tento komponent bol zakázaný"
-          default_theme_tooltip: "Táto téma je predvolená téma stránky"
           updates_available_tooltip: "Pre túto tému sú k dispozícii aktualizácie"
           update_available: "Vyžaduje sa aktualizácia"
-          and_x_more:
-            one: "a %{count} viac."
-            few: "a %{count} ďalších."
-            many: "a %{count} ďalších."
-            other: "a %{count} ďalšie."
-          collapse: Zbaliť
           uploads: "Nahrávanie"
           no_uploads: "Môžete nahrať prvky spojené s vašou témou, ako sú písma a obrázky"
           add_upload: "Pridať nahrávanie"
@@ -8228,6 +8172,54 @@ sk:
             label: "Pridajte Emoji"
         nav_title: "Nastavenia"
         no_results: "Žiadne výsledky"
+        sections:
+          ungrouped: "Ostatné"
+        units:
+          days:
+            one: "deň"
+            few: "dní"
+            many: "dní"
+            other: "dní"
+          hours:
+            one: "hodina"
+            few: "hodín"
+            many: "hodiny"
+            other: "hodiny"
+          minutes:
+            one: "minúta"
+            few: "minúty"
+            many: "minút"
+            other: "minút"
+          months:
+            one: "mesiac"
+            few: "mesiacov"
+            many: "mesiace"
+            other: "mesiace"
+          percent:
+            one: "percentá"
+            few: "percentá"
+            many: "percentá"
+            other: "percentá"
+          posts:
+            one: "príspevok"
+            few: "príspevky"
+            many: "príspevky"
+            other: "príspevky"
+          tags:
+            one: "značka"
+            few: "značky"
+            many: "značky"
+            other: "značky"
+          topics:
+            one: "téma"
+            few: "témy"
+            many: "témy"
+            other: "témy"
+          users:
+            one: "používateľ"
+            few: "používateľov"
+            many: "používateľov"
+            other: "používateľov"
         more_site_setting_results:
           one: "Existuje viac ako %{count} výsledkov. Upresnite vyhľadávanie alebo vyberte kategóriu."
           few: "Je viac než %{count} výsledkov. Prosím, upresnite svoje vyhľadávanie alebo vyberte kategóriu."

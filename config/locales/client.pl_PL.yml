@@ -1101,26 +1101,6 @@ pl_PL:
         enable_plugins: "Włącz wtyczki"
         delete_confirm: "Czy na pewno chcesz usunąć wszystkie elementy kolejki recenzji utworzone przez wyłączone wtyczki?"
         ignore_success: "Wszystkie elementy kolejki recenzji utworzone przez wyłączone wtyczki zostały usunięte."
-      explain:
-        why: "wyjaśnij, dlaczego ten element znalazł się w kolejce"
-        title: "Punktacja elementów kolejki recenzji"
-        formula: "Formuła"
-        subtotal: "Suma częściowa"
-        total: "Łącznie"
-        min_score_visibility: "Minimalny wynik dla widoczności"
-        score_to_hide: "Wynik do ukrycia wpisu"
-        take_action_bonus:
-          name: "Podjęto działanie"
-          title: "Gdy członek personelu zdecyduje się na działanie, flaga otrzymuje premię."
-        user_accuracy_bonus:
-          name: "celność użytkownika"
-          title: "Użytkownicy, których flagi były wcześniej uzgodnione, otrzymują bonus."
-        trust_level_bonus:
-          name: "Poziom zaufania"
-          title: "Flagi utworzone przez użytkowników o wyższym poziomie zaufania mają wyższy wynik."
-        type_bonus:
-          name: "bonus typu"
-          title: "Niektórym typom flag personel może przypisać premię, aby nadać im wyższy priorytet."
       revise_and_reject_post:
         title: "Sprawdź"
         reason: "Powód"
@@ -1192,27 +1172,6 @@ pl_PL:
           reason_placeholder: "Powód..."
           confirm_button: "Potwierdź usunięcie"
           cancel_button: "Anuluj"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (z ostatniej flagi)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (z ostatnich %{count} flag)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (z ostatnich %{count} flag)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (z ostatnich %{count} flag)"
-        agreed:
-          one: "%{count}% zgadza się"
-          few: "%{count}% zgadza się"
-          many: "%{count}% zgadza się"
-          other: "%{count}% zgadza się"
-        disagreed:
-          one: "%{count}% nie zgadza się "
-          few: "%{count}% nie zgadza się "
-          many: "%{count}% nie zgadza się "
-          other: "%{count}% nie zgadza się "
-        ignored:
-          one: "%{count}% zignorowało"
-          few: "%{count}% zignorowało"
-          many: "%{count}% zignorowało"
-          other: "%{count}% zignorowało"
       topics:
         topic: "Temat"
         reviewable_count: "Liczba"
@@ -1502,6 +1461,10 @@ pl_PL:
       this_weekend: "W ten weekend"
       start_of_next_business_week: "Poniedziałek"
       start_of_next_business_week_alt: "Następny poniedziałek"
+      start_of_next_business_week_saturday: "Sobota"
+      start_of_next_business_week_saturday_alt: "Następna sobota"
+      start_of_next_business_week_sunday: "Niedziela"
+      start_of_next_business_week_sunday_alt: "Następna niedziela"
       next_week: "Następny tydzień"
       two_weeks: "Dwa tygodnie"
       next_month: "Następny miesiąc"
@@ -2028,7 +1991,6 @@ pl_PL:
         perm_default: "Włącz powiadomienia"
         perm_denied_btn: "Odmowa uprawnienia"
         perm_denied_expl: "Odmówiłeś/łaś dostępu dla powiadomień. Pozwól na powiadomienia w ustawieniach przeglądarki."
-        disable: "Wyłącz powiadomienia"
         enable: "Włącz powiadomienia"
         enable_failed: "Nie można włączyć powiadomień. Twoja przeglądarka zablokowała żądanie lub usługa push jest niedostępna."
         each_browser_note: "Uwaga: musisz zmienić to ustawienie w każdej używanej przeglądarce. Wszystkie powiadomienia zostaną wyłączone, jeśli wstrzymasz powiadomienia z menu użytkownika, niezależnie od tego ustawienia."
@@ -4625,8 +4587,6 @@ pl_PL:
         convert_to_public_topic: "Upublicznij tematy"
         convert_to_private_message: "Utwórz prywatne wiadomości"
         notification_level: "Aktualizuj powiadomienia"
-        change_notification_level: "Zmień poziom powiadomień"
-        choose_new_category: "Wybierz nową kategorię dla tematów:"
         selected_count:
           one: "%{count} wybrano"
           few: "%{count} wybrano"
@@ -9225,22 +9185,17 @@ pl_PL:
             title: "Więcej opcji"
         themes_and_components:
           breadcrumb_title: "Wygląd"
-          install: "Zainstaluj"
           theme_site_settings:
             title: "Ustawienia witryny motywu"
             description: "Ustawienia umożliwiające motywom większą kontrolę nad całym działaniem witryny poprzez nadpisanie niewielkiego podzbioru podstawowych ustawień witryny."
           themes:
             title: "Motywy"
             description: "Motywy obejmujące całą witrynę, które zmieniają jej ogólny wygląd i charakter dla wszystkich użytkowników."
-            themes_intro: "Zainstaluj nowy motyw, aby rozpocząć, lub stwórz własny od podstaw, korzystając z tych zasobów."
-            new_theme: "Nowy motyw"
             back: "Powrót do motywów"
             install: "Zainstaluj"
           components:
             title: "Komponenty"
             description: "Dostosowania zmieniające elementy powierzchni projektu forum lub dodające dodatkowe funkcje front-endu"
-            components_intro: "Zainstaluj nowy komponent, aby rozpocząć, lub stwórz własny od podstaw, korzystając z tych zasobów."
-            new_component: "Nowy komponent"
             back: "Powrót do komponentów"
             install: "Zainstaluj"
             name: "Nazwa"
@@ -9446,9 +9401,6 @@ pl_PL:
         install: "Zainstaluj"
         delete: "Usuń"
         delete_confirm: 'Czy na pewno chcesz usunąć "%{theme_name}"?'
-        bulk_delete: "Jesteś pewny/a?"
-        bulk_themes_delete_confirm: "Spowoduje to odinstalowanie następujących motywów. Nie będą one już dostępne dla użytkowników Twojej witryny:"
-        bulk_components_delete_confirm: "Spowoduje to odinstalowanie następujących komponentów, z których żaden użytkownik Twojej witryny nie będzie mógł już korzystać:"
         color: "Kolor"
         opacity: "Widoczność"
         copy: "Powiel"
@@ -9490,9 +9442,6 @@ pl_PL:
           themes_intro_new: "Zainstaluj nowy motyw, aby rozpocząć, lub stwórz własny od podstaw, korzystając z tych zasobów."
           components_intro_new: "Zainstaluj nowy komponent, aby rozpocząć, lub stwórz własny od podstaw, korzystając z tych zasobów."
           themes_intro_img_alt: "Nowy symbol zastępczy motywu"
-          beginners_guide_title: "Poradnik początkującego użytkownika motywów Discourse"
-          developers_guide_title: "Poradnik kreatora motywów Discourse"
-          browse_themes: "Przeglądaj motywy społeczności"
           install_more_themes: "Zainstaluj więcej motywów"
           install_more_themes_description: "Przeglądaj popularne motywy społeczności lub zainstaluj jeden z pliku lub repozytorium git."
           customize_desc: "Personalizacja:"
@@ -9561,18 +9510,9 @@ pl_PL:
             many: "%{count} wybrano"
             other: "%{count} wybrano"
           cancel: "Anuluj"
-          broken_theme_tooltip: "Ten motyw ma błędy w CSS, HTML lub YAML"
           broken_theme: "Wyłącz zepsuty motyw"
-          disabled_component_tooltip: "Ten komponent został wyłączony"
-          default_theme_tooltip: "Ten motyw jest domyślnym motywem witryny"
           updates_available_tooltip: "Dostępne są aktualizacje dla tego motywu"
           update_available: "Wymaga aktualizacji"
-          and_x_more:
-            one: "i %{count} więcej."
-            few: "i %{count} więcej."
-            many: "i %{count} więcej."
-            other: "i %{count} więcej."
-          collapse: Zwiń
           uploads: "Pliki"
           no_uploads: "Możesz załadować zasoby do swojego motywu np. fonty lub obrazy"
           add_upload: "Dodaj plik"
@@ -10938,6 +10878,79 @@ pl_PL:
             label: "Dodaj emoji"
         nav_title: "Ustawienia"
         no_results: "Brak wyników wyszukiwania"
+        sections:
+          ungrouped: "Inne"
+        units:
+          characters:
+            one: "znak"
+            few: "znaki"
+            many: "znaków"
+            other: "znaków"
+          days:
+            one: "dzień"
+            few: "dni"
+            many: "dni"
+            other: "dni"
+          hours:
+            one: "godzina"
+            few: "godziny"
+            many: "godzin"
+            other: "godzin"
+          megapixels:
+            one: "megapiksel"
+            few: "megapiksele"
+            many: "megapikseli"
+            other: "megapikseli"
+          mentions:
+            one: "wzmianka"
+            few: "wzmianki"
+            many: "wzmianek"
+            other: "wzmianek"
+          milliseconds:
+            one: "milisekunda"
+            few: "milisekundy"
+            many: "milisekund"
+            other: "milisekund"
+          minutes:
+            one: "minuta"
+            few: "minuty"
+            many: "minut"
+            other: "minut"
+          months:
+            one: "miesiąc"
+            few: "miesiące"
+            many: "miesięcy"
+            other: "miesięcy"
+          percent:
+            one: "procent"
+            few: "procent"
+            many: "procent"
+            other: "procent"
+          posts:
+            one: "wpis"
+            few: "wpisy"
+            many: "wpisów"
+            other: "wpisów"
+          seconds:
+            one: "sekunda"
+            few: "sekundy"
+            many: "sekund"
+            other: "sekund"
+          tags:
+            one: "tag"
+            few: "tagi"
+            many: "tagów"
+            other: "tagów"
+          topics:
+            one: "temat"
+            few: "tematy"
+            many: "tematów"
+            other: "tematów"
+          users:
+            one: "użytkownik"
+            few: "użytkowników"
+            many: "użytkowników"
+            other: "użytkowników"
         more_site_setting_results:
           one: "Jest więcej niż %{count} wynik. Zawęź wyszukiwanie lub wybierz kategorię."
           few: "Jest więcej niż %{count} wyników. Zawęź wyszukiwanie lub wybierz kategorię."

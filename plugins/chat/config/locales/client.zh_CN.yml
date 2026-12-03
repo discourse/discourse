@@ -10,6 +10,18 @@ zh_CN:
       site_settings:
         categories:
           chat: 聊天
+        sections:
+          chat_general: "常规"
+        units:
+          messages:
+            other: "消息"
+        chat_preferred_index:
+          channels: "频道"
+          my_threads: "我的对话"
+        chat_archive_destination_topic_status:
+          archived: "已归档"
+          open: "已打开"
+          closed: "已关闭"
   js:
     admin:
       site_settings:

@@ -227,6 +227,11 @@ th:
           relevance: "เกี่ยวข้อง"
         promote_to_tag:
           tag_name: "ชื่อแท็ก"
+        hierarchy:
+          topics_count:
+            other: "%{count}กระทู้"
+          tree:
+            preset_label: "แสดง"
       decision_models:
         no_preset: "ไม่มี"
         display_name: "ชื่อ"

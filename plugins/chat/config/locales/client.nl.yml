@@ -10,6 +10,19 @@ nl:
       site_settings:
         categories:
           chat: Chat
+        sections:
+          chat_general: "Algemeen"
+        units:
+          messages:
+            one: "bericht"
+            other: "berichten"
+        chat_preferred_index:
+          channels: "Kanalen"
+          my_threads: "Mijn threads"
+        chat_archive_destination_topic_status:
+          archived: "Gearchiveerd"
+          open: "Open"
+          closed: "Gesloten"
   js:
     admin:
       site_settings:

@@ -1128,6 +1128,20 @@ ar:
         primary_badge: "أساسي"
         promote_to_tag:
           tag_name: "اسم الوسم"
+        views:
+          list: "إدراج"
+        hierarchy:
+          topics_count:
+            zero: "%{count} موضوع"
+            one: "موضوع واحد"
+            two: "%{count} موضوع"
+            few: "%{count} موضوع"
+            many: "%{count} موضوع"
+            other: "%{count} موضوعًا"
+          columns:
+            level: "المستوى"
+          tree:
+            preset_label: "إظهار"
       decision_models:
         no_preset: "لا يوجد"
         display_name: "الاسم"

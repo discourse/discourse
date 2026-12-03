@@ -398,8 +398,6 @@ et:
     dsa_statements:
       category: "Kategooriad"
     review:
-      explain:
-        total: "Kokku"
       revise_and_reject_post:
         reason: "Põhjus"
         send_pm: "Saada PM"
@@ -1758,8 +1756,6 @@ et:
         toggle: "lülita teemade massiline äramärkimine ümber"
         actions: "Masstoimingud"
         move_messages_to_inbox: "Liiguta sisendkausta"
-        change_notification_level: "Muuda teavituste taset"
-        choose_new_category: "Vali teemadele uus kategooria:"
         progress:
           one: "Edenemine: <strong>%{count}</strong> teema"
           other: "Edenemine: <strong>%{count}</strong> teemat"
@@ -3434,7 +3430,6 @@ et:
           theme_components: "Kujunduse osad"
           convert: "Konverdi"
           cancel: "Tühista"
-          collapse: Ahenda
           uploads: "Üleslaadimised"
           add_upload: "Lisa üleslaadimine"
           upload: "Laadi üles"
@@ -3944,6 +3939,33 @@ et:
       site_settings:
         nav_title: "Sätted"
         no_results: "Ei leidnud midagi."
+        sections:
+          ungrouped: "Muu"
+        units:
+          days:
+            one: "päev"
+            other: "päeva"
+          hours:
+            one: "tund"
+            other: "tundi"
+          minutes:
+            one: "minut"
+            other: "minutit"
+          months:
+            one: "kuu"
+            other: "kuud"
+          percent:
+            one: "protsent"
+            other: "protsent"
+          posts:
+            one: "postitus"
+            other: "postitused"
+          topics:
+            one: "teema"
+            other: "teemasid"
+          users:
+            one: "kasutaja"
+            other: "kasutajad"
         clear_filter: "Puhasta"
         add_url: "lisa URL"
         add_host: "lisa teenusepakkuja"

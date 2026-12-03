@@ -2365,7 +2365,6 @@ it:
     share_quote_visibility: "Determina quando mostrare i pulsanti di condivisione delle citazioni: mai, solo agli utenti anonimi o a tutti gli utenti. "
     allow_changing_staged_user_tracking: "Consenti a un utente amministratore di modificare le preferenze di notifica di etichette e categorie di utenti provvisori."
     use_email_for_username_and_name_suggestions: "Usa la prima parte degli indirizzi e-mail per suggerire nome utente e nome. Attenzione: questo può facilitare a malintenzionati la scoperta dell'indirizzo e-mail dei tuoi membri (poiché molte persone usano provider email comuni come `gmail.com`)."
-    suggest_weekends_in_date_pickers: "Includi i fine settimana (sabato e domenica) nei suggerimenti del selettore di date (disabilita questa opzione se usi Discourse solo nei giorni feriali, dal lunedì al venerdì)."
     show_bottom_topic_map: "Mostra la mappa degli argomenti in fondo all'argomento quando ha 10 o più risposte."
     show_topic_map_in_topics_without_replies: "Mostra la mappa degli argomenti anche se l'argomento non ha risposte."
     enable_welcome_banner: "Visualizza un banner nelle pagine principali dell'elenco degli argomenti per dare il benvenuto ai membri e consentire loro di cercare nei contenuti del sito"

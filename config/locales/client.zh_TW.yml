@@ -817,26 +817,6 @@ zh_TW:
         enable_plugins: "啟用外掛程式"
         delete_confirm: "確定要刪除由已停用外掛建立的所有審核佇列項目嗎？"
         ignore_success: "已刪除由已停用外掛建立的所有審核佇列項目。"
-      explain:
-        why: "解釋為什麼這個項目結束在隊列"
-        title: "審核佇列項目評分"
-        formula: "公式"
-        subtotal: "小計"
-        total: "總計"
-        min_score_visibility: "能見度的最低分數"
-        score_to_hide: "分數隱藏帖子"
-        take_action_bonus:
-          name: "採取行動"
-          title: "當工作人員選擇採取行動時，將獲得獎金。"
-        user_accuracy_bonus:
-          name: "使用者準確性"
-          title: "紀錄上已經同意的標誌的用戶將獲得獎勵。"
-        trust_level_bonus:
-          name: "信任等級"
-          title: "信任等級較高的使用者所建立的檢舉會有較高分數。"
-        type_bonus:
-          name: "類型獎金"
-          title: "工作人員可為特定檢舉類型指派加分，以提高其優先順序。"
       revise_and_reject_post:
         title: "修訂"
         reason: "原因"
@@ -903,15 +883,6 @@ zh_TW:
           reason_placeholder: "原因..."
           confirm_button: "確認移除"
           cancel_button: "取消"
-      user_percentage:
-        summary:
-          other: "%{agreed}, %{disagreed}, %{ignored} （共 %{count} 個檢舉）"
-        agreed:
-          other: "%{count}%同意"
-        disagreed:
-          other: "%{count}%不同意"
-        ignored:
-          other: "%{count}% 忽略"
       topics:
         topic: "話題"
         reviewable_count: "次數"
@@ -1148,6 +1119,8 @@ zh_TW:
       this_weekend: "這週末"
       start_of_next_business_week: "星期一"
       start_of_next_business_week_alt: "下個星期一"
+      start_of_next_business_week_saturday: "週六"
+      start_of_next_business_week_sunday: "週日"
       next_week: "下週"
       two_weeks: "兩週"
       next_month: "下個月"
@@ -1636,7 +1609,6 @@ zh_TW:
         perm_default: "開啟通知"
         perm_denied_btn: "權限遭拒"
         perm_denied_expl: "你拒絶了通知提醒的權限。請在瀏覽器設定中允許桌面通知。"
-        disable: "停用通知"
         enable: "啟用通知"
         enable_failed: "無法啟用通知。你的瀏覽器封鎖了請求，或推播服務無法使用。"
         each_browser_note: "注意：您必須在所使用的每個瀏覽器上變更此設定。如果您暫停使用者功能表中的通知，所有通知都將被停用，無論此設定為何。"
@@ -3827,8 +3799,6 @@ zh_TW:
         convert_to_public_topic: "設為公開主題"
         convert_to_private_message: "設為私人訊息"
         notification_level: "更新通知"
-        change_notification_level: "變更通知層級"
-        choose_new_category: "為話題選擇新類別："
         selected_count:
           other: "已選擇 %{count} 個"
         manage_tags: "管理標籤"
@@ -7691,22 +7661,17 @@ zh_TW:
             title: "更多選項"
         themes_and_components:
           breadcrumb_title: "客製化"
-          install: "安裝"
           theme_site_settings:
             title: "佈景主題網站設定"
             description: "允許佈景主題覆寫少部分核心網站設定，藉此更全面控制網站體驗的設定。"
           themes:
             title: "佈景主題"
             description: "會為所有使用者變更網站整體外觀與使用感受的全站佈景主題。"
-            themes_intro: "安裝新主題即可開始使用，或使用這些資源從頭開始建立您自己的主題。"
-            new_theme: "新佈景主題"
             back: "返回佈景主題"
             install: "安裝"
           components:
             title: "元件"
             description: "變更論壇設計表層元素，或加入額外前端功能的自訂項目"
-            components_intro: "安裝新元件以開始使用，或運用這些資源從頭建立自己的元件。"
-            new_component: "新元件"
             back: "返回元件"
             install: "安裝"
             name: "名字"
@@ -7901,9 +7866,6 @@ zh_TW:
         install: "安裝"
         delete: "刪除"
         delete_confirm: '你確定要刪除%{theme_name}嗎？'
-        bulk_delete: "你確定嗎？"
-        bulk_themes_delete_confirm: "這將解除安裝下列佈景主題，網站上的任何使用者都將無法再使用："
-        bulk_components_delete_confirm: "這將解除安裝下列元件，網站上的任何使用者都將無法再使用："
         color: "顏色"
         opacity: "不透明度"
         copy: "複製"
@@ -7945,9 +7907,6 @@ zh_TW:
           themes_intro_new: "安裝新主題即可開始使用，或使用這些資源從頭開始建立您自己的主題。"
           components_intro_new: "安裝新元件以開始使用，或運用這些資源從頭建立自己的元件。"
           themes_intro_img_alt: "新增佈景主題預留位置"
-          beginners_guide_title: "給使用者的Discourse佈景主題導覽"
-          developers_guide_title: "給開發者的Discourse佈景主題導覽"
-          browse_themes: "瀏覽社群佈景主題"
           install_more_themes: "安裝更多佈景主題"
           install_more_themes_description: "瀏覽熱門社群佈景主題，或從檔案或 Git 儲存庫安裝。"
           customize_desc: "自訂："
@@ -8013,15 +7972,9 @@ zh_TW:
           selected:
             other: "已選擇 %{count} 個"
           cancel: "取消"
-          broken_theme_tooltip: "此佈景主題的 CSS、HTML 或 YAML 中有錯誤。"
           broken_theme: "停用損壞的主題"
-          disabled_component_tooltip: "此元件已停用"
-          default_theme_tooltip: "此佈景主題是網站的預設佈景主題"
           updates_available_tooltip: "此佈景主題可更新"
           update_available: "需要更新"
-          and_x_more:
-            other: "和%{count}更多。"
-          collapse: 收起
           uploads: "上傳檔案"
           no_uploads: "您能上傳與您的佈景主題有關的物件，例如：字型與圖片。"
           add_upload: "新增上傳檔案"
@@ -9229,6 +9182,29 @@ zh_TW:
             label: "新增表情符號"
         nav_title: "設定"
         no_results: "未找到任何結果。"
+        sections:
+          ungrouped: "其他"
+        units:
+          days:
+            other: "天"
+          hours:
+            other: "小時"
+          mentions:
+            other: "提及"
+          minutes:
+            other: "分鐘"
+          months:
+            other: "月"
+          percent:
+            other: "百分比"
+          posts:
+            other: "貼文"
+          tags:
+            other: "標簽"
+          topics:
+            other: "主題"
+          users:
+            other: "使用者"
         more_site_setting_results:
           other: "結果超過 %{count} 個。請優化您的搜尋或選擇一個類別。"
         clear_filter: "清除"

@@ -10,6 +10,17 @@ sl:
       site_settings:
         categories:
           chat: Klepet
+        sections:
+          chat_general: "Splošno"
+        units:
+          messages:
+            one: "opozorilo"
+            two: "zasebna sporočila"
+            few: "zasebna sporočila"
+            other: "zasebna sporočila"
+        chat_archive_destination_topic_status:
+          open: "Odpri"
+          closed: "Zaprta"
   js:
     admin:
       site_settings:

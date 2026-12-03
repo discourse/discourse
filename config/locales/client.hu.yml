@@ -777,26 +777,6 @@ hu:
         enable_plugins: "Bővítmények engedélyezése"
         delete_confirm: "Biztosan törölni szeretné a letiltott bővítmények által létrehozott összes moderációs tételt?"
         ignore_success: "A letiltott bővítmények által létrehozott összes moderációs tétel törlésre került."
-      explain:
-        why: "magyarázza el, miért került ez a tétel a sorba"
-        title: "Moderációs tételek pontozása"
-        formula: "Képlet"
-        subtotal: "Részösszeg"
-        total: "Összesen"
-        min_score_visibility: "Minimális pont a láthatósághoz"
-        score_to_hide: "Pontszám a bejegyzés elrejtéséhez"
-        take_action_bonus:
-          name: "intézkedett"
-          title: "Ha egy stábtag úgy dönt, hogy intézkedik, akkor a jelzés bónuszt kap."
-        user_accuracy_bonus:
-          name: "felhasználói pontosság"
-          title: "Azok a felhasználók, akik előzőleg egyetértettek a jelzéssel, bónuszt kapnak."
-        trust_level_bonus:
-          name: "bizalmi szint"
-          title: "A magasabb bizalmi szintű felhasználók jelentései magasabb pontszámot kapnak."
-        type_bonus:
-          name: "típusbónusz"
-          title: "A személyzet bizonyos jelentéstípusokhoz bónuszpontokat rendelhet, hogy azok magasabb prioritást élvezzenek."
       revise_and_reject_post:
         title: "Felülvizsgálat"
         reason: "Ok"
@@ -859,19 +839,6 @@ hu:
           reason_placeholder: "Ok…"
           confirm_button: "Eltávolítás megerősítése"
           cancel_button: "Mégse"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (a legutóbbi megjelölés)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (a legutóbbi %{count} megjelölés)"
-        agreed:
-          one: "%{count}% egyetért"
-          other: "%{count}% egyetért"
-        disagreed:
-          one: "%{count}% nem ért egyet"
-          other: "%{count}% nem ért egyet"
-        ignored:
-          one: "%{count}% figyelmen kívül hagyja"
-          other: "%{count}% figyelmen kívül hagyta"
       topics:
         topic: "Téma"
         reviewable_count: "Számláló"
@@ -1108,6 +1075,8 @@ hu:
       this_weekend: "Hétvégén"
       start_of_next_business_week: "Hétfő"
       start_of_next_business_week_alt: "Jövő hétfőn"
+      start_of_next_business_week_saturday: "Szombat"
+      start_of_next_business_week_sunday: "Vasárnap"
       next_week: "Jövő héten"
       two_weeks: "Két hét múlva"
       next_month: "Jövő hónapban"
@@ -3577,8 +3546,6 @@ hu:
         actions: "Csoportos műveletek"
         move_messages_to_inbox: "Áthelyezés a bejövő üzenetek közé"
         archive_messages: "Áthelyezés az archívumba"
-        change_notification_level: "Értesítési szint módosítása"
-        choose_new_category: "Válassza ki az új kategóriát a témákhoz:"
         selected_count:
           one: "%{count} kiválasztva"
           other: "%{count} kiválasztva"
@@ -6823,22 +6790,17 @@ hu:
             title: "További lehetőségek"
         themes_and_components:
           breadcrumb_title: "Személyre szabás"
-          install: "Telepítés"
           theme_site_settings:
             title: "Téma oldal beállításai"
             description: "Beállítások, amelyek lehetővé teszik a témák számára, hogy nagyobb kontrollt gyakoroljanak a teljes webhelyélmény felett azáltal, hogy felülírják a webhely alapvető beállításainak egy kis részét."
           themes:
             title: "Témák"
             description: "Webhelyszintű témák, amelyek megváltoztatják a webhely általános megjelenését és hangulatát minden felhasználó számára."
-            themes_intro: "A kezdéshez telepítsen új témát, vagy hozzon létre saját témát a semmiből ezen erőforrások segítségével."
-            new_theme: "Új téma"
             back: "Vissza a témákhoz"
             install: "Telepítés"
           components:
             title: "Összetevők"
             description: "Testreszabások, amelyek megváltoztatják a fórum kialakításának felületi elemeit, vagy további front-end szolgáltatásokat adnak hozzá"
-            components_intro: "A kezdéshez telepítsen egy új összetevőt, vagy készítsen sajátot a semmiből ezen erőforrások segítségével."
-            new_component: "Új öszetevő"
             back: "Vissza az összetevőkhöz"
             install: "Telepítés"
             name: "Név"
@@ -7030,9 +6992,6 @@ hu:
         install: "Telepítés"
         delete: "Törlés"
         delete_confirm: 'Biztosan törli a "%{theme_name}" elemet?'
-        bulk_delete: "Biztos benne?"
-        bulk_themes_delete_confirm: "Ezzel eltávolítja a következő témákat, így azokat az oldal egyetlen felhasználója sem használhatja többé:"
-        bulk_components_delete_confirm: "Ezzel eltávolítja a következő összetevőket, így azokat az oldal egyetlen felhasználója sem használhatja többé:"
         color: "Szín"
         opacity: "Áttetszőség"
         copy: "Megkettőz"
@@ -7074,9 +7033,6 @@ hu:
           themes_intro_new: "A kezdéshez telepítsen új témát, vagy hozzon létre saját témát a semmiből ezen erőforrások segítségével."
           components_intro_new: "Telepítsen egy új összetevőt a kezdéshez, vagy hozzon létre sajátot a semmiből az alábbi erőforrások segítségével."
           themes_intro_img_alt: "Új téma helyőrző"
-          beginners_guide_title: "Útmutató kezdőknek a Discourse Témák használatához"
-          developers_guide_title: "Fejlesztői útmutató a Discourse témákhoz"
-          browse_themes: "Közösségi témák böngészése"
           customize_desc: "Személyre szabás:"
           title: "Témák"
           description: "A témák kiterjedt testreszabások, amelyek megváltoztatják a fórum stílusának több elemét, és gyakran további kezelőfelület-szolgáltatásokat is tartalmaznak."
@@ -7138,16 +7094,9 @@ hu:
             one: "%{count} kiválasztva"
             other: "%{count} kiválasztva"
           cancel: "Mégse"
-          broken_theme_tooltip: "A téma CSS, HTML vagy YAML hibákat tartalmaz"
           broken_theme: "Hibás téme letiltása"
-          disabled_component_tooltip: "Ez az összetevő le van tiltva"
-          default_theme_tooltip: "Ez a téma a webhely alapértelmezett témája"
           updates_available_tooltip: "Frissítések érhetők el ehhez a témához"
           update_available: "Frissítésre szorul"
-          and_x_more:
-            one: "és még további %{count}."
-            other: "és még további %{count}."
-          collapse: Összecsukás
           uploads: "Feltöltések"
           no_uploads: "Feltölthet a témához társított elemeket, például betűtípusokat és képeket"
           add_upload: "Feltöltés hozzáadása"
@@ -8320,6 +8269,36 @@ hu:
             label: "Emodzsi hozzáadása"
         nav_title: "Beállítások"
         no_results: "Nincs találat."
+        sections:
+          ungrouped: "Egyéb"
+        units:
+          days:
+            one: "nap"
+            other: "nap"
+          hours:
+            one: "óra"
+            other: "óra"
+          minutes:
+            one: "perc"
+            other: "perc"
+          months:
+            one: "hónap"
+            other: "hónap"
+          percent:
+            one: "százalék"
+            other: "százalék"
+          posts:
+            one: "bejegyzéssel"
+            other: "bejegyzések"
+          tags:
+            one: "címke"
+            other: "címkék"
+          topics:
+            one: "témával"
+            other: "témák"
+          users:
+            one: "felhasználóval"
+            other: "felhasználók"
         more_site_setting_results:
           one: "A keresés több, mint %{count} találatot adott. Kérlek, pontosítsd a keresést vagy válassz egy kategóriát!"
           other: "A keresés több, mint %{count} találatot adott. Kérlek, pontosítsd a keresést vagy válassz egy kategóriát!"

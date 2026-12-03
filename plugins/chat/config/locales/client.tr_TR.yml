@@ -10,6 +10,19 @@ tr_TR:
       site_settings:
         categories:
           chat: Sohbet
+        sections:
+          chat_general: "Genel"
+        units:
+          messages:
+            one: "ileti"
+            other: "i̇letiler"
+        chat_preferred_index:
+          channels: "Kanallar"
+          my_threads: "Konularım"
+        chat_archive_destination_topic_status:
+          archived: "Arşivlendi"
+          open: "Aç"
+          closed: "Kapalı"
   js:
     admin:
       site_settings:

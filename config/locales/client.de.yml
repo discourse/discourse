@@ -868,26 +868,6 @@ de:
         enable_plugins: "Plug-ins aktivieren"
         delete_confirm: "Bist du sicher, dass du alle Elemente aus der Warteschlange zur Überprüfung löschen willst, die von deaktivierten Plug-ins erstellt wurden?"
         ignore_success: "Alle Elemente in der Warteschlange zur Überprüfung, die von deaktivierten Plug-ins erstellt wurden, wurden gelöscht."
-      explain:
-        why: "erkläre, warum dieses Element in der Warteschlange gelandet ist"
-        title: "Scoring für das zu überprüfende Element"
-        formula: "Formel"
-        subtotal: "Zwischensumme"
-        total: "Gesamt"
-        min_score_visibility: "Minimaler Score für Sichtbarkeit"
-        score_to_hide: "Score, um den Beitrag zu verbergen"
-        take_action_bonus:
-          name: "Maßnahme ergriffen"
-          title: "Wenn ein Team-Mitglied entscheidet, eine Maßnahme zu ergreifen, erhält die Meldung einen Bonus."
-        user_accuracy_bonus:
-          name: "Benutzer-Genauigkeit"
-          title: "Benutzer, deren Meldungen in der Vergangenheit zugestimmt wurde, erhalten einen Bonus."
-        trust_level_bonus:
-          name: "Vertrauensstufe"
-          title: "Meldungen, die von Benutzern höherer Vertrauensstufen erstellt wurden, haben einen höheren Score."
-        type_bonus:
-          name: "Bonustyp"
-          title: "Bestimmte Meldungs-Typen können vom Team mit einem Bonus ausgestattet werden, damit sie höher priorisiert sind."
       revise_and_reject_post:
         title: "Überarbeiten"
         reason: "Grund"
@@ -951,19 +931,6 @@ de:
           reason_placeholder: "Grund …"
           confirm_button: "Entfernen bestätigen"
           cancel_button: "Abbrechen"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (der letzten Meldung)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (der letzten %{count} Meldungen)"
-        agreed:
-          one: "%{count} % zugestimmt"
-          other: "%{count} % zugestimmt"
-        disagreed:
-          one: "%{count} % abgelehnt"
-          other: "%{count} % abgelehnt"
-        ignored:
-          one: "%{count} % ignoriert"
-          other: "%{count} % ignoriert"
       topics:
         topic: "Thema"
         reviewable_count: "Anzahl"
@@ -1200,6 +1167,8 @@ de:
       this_weekend: "Dieses Wochenende"
       start_of_next_business_week: "Montag"
       start_of_next_business_week_alt: "Am kommenden Montag"
+      start_of_next_business_week_saturday: "Samstag"
+      start_of_next_business_week_sunday: "Sonntag"
       next_week: "Nächste Woche"
       two_weeks: "Zwei Wochen"
       next_month: "Nächsten Monat"
@@ -1700,7 +1669,6 @@ de:
         perm_default: "Benachrichtigungen aktivieren"
         perm_denied_btn: "Berechtigung verweigert"
         perm_denied_expl: "Du hast das Anzeigen von Benachrichtigungen verboten. Aktiviere die Benachrichtigungen über deine Browser-Einstellungen."
-        disable: "Benachrichtigungen deaktivieren"
         enable: "Benachrichtigungen aktivieren"
         enable_failed: "Benachrichtigungen konnten nicht aktiviert werden. Dein Browser hat die Anfrage blockiert oder der Push-Service ist nicht verfügbar."
         each_browser_note: "Hinweis: Du musst diese Einstellung in jedem Browser, den du verwendest, ändern. Alle Benachrichtigungen werden unabhängig von dieser Einstellung deaktiviert, wenn du die Benachrichtigungen im Benutzermenü pausierst."
@@ -3900,8 +3868,6 @@ de:
         convert_to_public_topic: "Öffentliche Themen erstellen"
         convert_to_private_message: "Persönliche Nachrichten erstellen"
         notification_level: "Benachrichtigungsstufe aktualisieren"
-        change_notification_level: "Benachrichtigungsstufe ändern"
-        choose_new_category: "Neue Kategorie für die gewählten Themen:"
         selected_count:
           one: "%{count} ausgewählt"
           other: "%{count} ausgewählt"
@@ -7692,22 +7658,17 @@ de:
             title: "Mehr Optionen"
         themes_and_components:
           breadcrumb_title: "Anpassen"
-          install: "Installieren"
           theme_site_settings:
             title: "Theme-spezifische Website-Einstellungen"
             description: "Einstellungen, die es Themes ermöglichen, mehr Kontrolle über das gesamte Website-Erlebnis zu haben, indem sie eine kleine Teilmenge der wichtigsten Website-Einstellungen überschreiben."
           themes:
             title: "Themes"
             description: "Website-weite Themes, die das Gesamtbild deiner Website für alle Benutzer verändern."
-            themes_intro: "Installiere ein neues Theme, um loszulegen, oder erstelle dein eigenes von Grund auf mit diesen Ressourcen."
-            new_theme: "Neues Theme"
             back: "Zurück zu Themes"
             install: "Installieren"
           components:
             title: "Komponenten"
             description: "Anpassungen, die Oberflächenelemente deines Forumsdesigns verändern oder zusätzliche Frontend-Funktionen hinzufügen"
-            components_intro: "Installiere eine neue Komponente, um loszulegen, oder erstelle deine eigene mithilfe dieser Ressourcen von Grund auf."
-            new_component: "Neue Komponente"
             back: "Zurück zu Komponenten"
             install: "Installieren"
             name: "Name"
@@ -7903,9 +7864,6 @@ de:
         install: "Installieren"
         delete: "Löschen"
         delete_confirm: 'Möchtest du wirklich „%{theme_name}“ löschen?'
-        bulk_delete: "Bist du sicher?"
-        bulk_themes_delete_confirm: "Dadurch werden die folgenden Themes deinstalliert und sie können von den Benutzern deiner Website nicht mehr verwendet werden:"
-        bulk_components_delete_confirm: "Dadurch werden die folgenden Komponenten deinstalliert und sie können von den Benutzern deiner Website nicht mehr verwendet werden:"
         color: "Farbe"
         opacity: "Transparenz"
         copy: "Duplizieren"
@@ -7947,9 +7905,6 @@ de:
           themes_intro_new: "Installiere ein neues Theme, um loszulegen, oder erstelle dein eigenes von Grund auf mit diesen Ressourcen."
           components_intro_new: "Installiere eine neue Komponente, um loszulegen, oder erstelle deine eigene mithilfe dieser Ressourcen von Grund auf."
           themes_intro_img_alt: "Neuer Theme-Platzhalter"
-          beginners_guide_title: "Leitfaden für Einsteiger zur Verwendung von Discourse-Themes"
-          developers_guide_title: "Entwickler-Leitfaden für Discourse-Themes"
-          browse_themes: "Community-Themes durchsuchen"
           install_more_themes: "Weitere Themes installieren"
           install_more_themes_description: "Stöbere in den beliebten Community-Themes oder installiere eines aus einer Datei oder einem Git-Repository."
           customize_desc: "Anpassen:"
@@ -8016,16 +7971,9 @@ de:
             one: "%{count} ausgewählt"
             other: "%{count} ausgewählt"
           cancel: "Abbrechen"
-          broken_theme_tooltip: "Dieses Theme hat fehlerhaftes CSS, HTML oder YAML."
           broken_theme: "Defektes Theme deaktivieren"
-          disabled_component_tooltip: "Diese Komponente wurde deaktiviert"
-          default_theme_tooltip: "Dieses Theme ist das Standardtheme der Website."
           updates_available_tooltip: "Updates sind verfügbar für dieses Theme"
           update_available: "Update erforderlich"
-          and_x_more:
-            one: "und %{count} mehr."
-            other: "und %{count} mehr."
-          collapse: Zuklappen
           uploads: "Uploads"
           no_uploads: "Du kannst Medieninhalte hochladen, die zu deinem Theme gehören, wie etwa Schriftarten und Bilder."
           add_upload: "Upload hinzufügen"
@@ -9255,6 +9203,39 @@ de:
             label: "Emoji hinzufügen"
         nav_title: "Einstellungen"
         no_results: "Keine Ergebnisse gefunden."
+        sections:
+          ungrouped: "Sonstiges"
+        units:
+          days:
+            one: "Tag"
+            other: "Tage"
+          hours:
+            one: "Stunde"
+            other: "Stunden"
+          minutes:
+            one: "Minute"
+            other: "Minuten"
+          months:
+            one: "Monat"
+            other: "Monate"
+          percent:
+            one: "prozent"
+            other: "prozent"
+          posts:
+            one: "Beitrag"
+            other: "Beiträgen"
+          seconds:
+            one: "zweiten"
+            other: "sekunden"
+          tags:
+            one: "schlagwort"
+            other: "Schlagwörter"
+          topics:
+            one: "Thema"
+            other: "Themen"
+          users:
+            one: "Benutzer"
+            other: "Benutzer"
         more_site_setting_results:
           one: "Es gibt mehr als %{count} Ergebnis. Bitte verfeinere deine Suche oder wähle eine Kategorie."
           other: "Es gibt mehr als %{count} Ergebnisse. Bitte verfeinere deine Suche oder wähle eine Kategorie."

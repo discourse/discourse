@@ -10,6 +10,17 @@ zh_TW:
       site_settings:
         categories:
           chat: 聊天
+        sections:
+          chat_general: "常規"
+        units:
+          messages:
+            other: "訊息"
+        chat_preferred_index:
+          channels: "頻道"
+        chat_archive_destination_topic_status:
+          archived: "已歸檔"
+          open: "開放"
+          closed: "已關閉"
   js:
     admin:
       site_settings:

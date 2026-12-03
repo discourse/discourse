@@ -657,23 +657,6 @@ da:
         reviewable_known_source: "%{reviewableType} (fra '%{pluginName}' plugin)"
         ignore_all: "Ignorer alle"
         enable_plugins: "Aktivér plugins"
-      explain:
-        why: "forklar hvorfor dette punkt endte i køen"
-        formula: "Formular"
-        subtotal: "Mellemtotal"
-        total: "Total"
-        min_score_visibility: "Minimum score for synlighed"
-        score_to_hide: "Score for at Skjule Indlæg"
-        take_action_bonus:
-          name: "tog handling"
-          title: "Når en medarbejder vælger at tage handling, får denne markering en bonus"
-        user_accuracy_bonus:
-          name: "bruger nøjagtighed"
-          title: "Brugere, hvis markeringer historisk er blevet bekræftet/godkendt, får en bonus."
-        trust_level_bonus:
-          name: "tillidsniveau"
-        type_bonus:
-          name: "skriv bonus"
       revise_and_reject_post:
         title: "Revidere"
         reason: "Begrundelse"
@@ -723,19 +706,6 @@ da:
           reason_placeholder: "Grund..."
           confirm_button: "Bekræft fjernelse"
           cancel_button: "Annuller"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (af sidste flagmarkering)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (af de sidste %{count} flagmarkerede)"
-        agreed:
-          one: "%{count}% er enige"
-          other: "%{count}% er enige"
-        disagreed:
-          one: "%{count}% er uenig"
-          other: "%{count}% er uenige"
-        ignored:
-          one: "%{count}% ignorerert"
-          other: "%{count}% ignoreret"
       topics:
         topic: "Emne"
         reviewable_count: "Antal"
@@ -920,6 +890,8 @@ da:
       this_weekend: "Denne weekend"
       start_of_next_business_week: "Mandag"
       start_of_next_business_week_alt: "Næste mandag"
+      start_of_next_business_week_saturday: "Lørdag"
+      start_of_next_business_week_sunday: "Søndag"
       next_week: "Næste uge"
       two_weeks: "To uger"
       next_month: "Næste måned"
@@ -2868,8 +2840,6 @@ da:
         actions: "Handlinger på flere indlæg"
         move_messages_to_inbox: "Flyt til indbakke"
         archive_messages: "Flyt til arkiv"
-        change_notification_level: "Skift Notifikationsniveau"
-        choose_new_category: "Vælg den nye kategori for emnerne:"
         selected_count:
           one: "%{count} valgt"
           other: "%{count} valgt"
@@ -5179,15 +5149,12 @@ da:
           delete: "Slet"
         themes_and_components:
           breadcrumb_title: "Tilpasning"
-          install: "Installér"
           themes:
             title: "Temaer"
-            new_theme: "Nyt tema"
             back: "Tilbage til temaer"
             install: "Installér"
           components:
             title: "komponenter"
-            new_component: "Ny komponent"
             back: "Tilbage til komponenter"
             install: "Installér"
             name: "Navn"
@@ -5330,7 +5297,6 @@ da:
         install: "Installér"
         delete: "Slet"
         delete_confirm: 'Er du sikker på, at du vil slette "%{theme_name}"?'
-        bulk_delete: "Er du sikker?"
         color: "Farve"
         opacity: "Gennemsigtighed"
         copy: "Dupliker"
@@ -5360,9 +5326,6 @@ da:
           theme_name: "Tema navn"
           component_name: "Komponent navn"
           themes_intro: "Vælg et eksisterende tema, eller installer et nyt for at komme i gang"
-          beginners_guide_title: "Begyndervejledning til brug af Discourse Temaer"
-          developers_guide_title: "Udviklervejledning til brug af Discourse Temaer"
-          browse_themes: "Gennemse fællesskabs temaer"
           customize_desc: "Tilpas:"
           title: "Temaer"
           create: "Opret"
@@ -5408,15 +5371,8 @@ da:
             one: "%{count} valgt"
             other: "%{count} valgt"
           cancel: "Annuller"
-          broken_theme_tooltip: "Dette tema har fejl i dets CSS, HTML eller YAML"
-          disabled_component_tooltip: "Denne komponent er deaktiveret"
-          default_theme_tooltip: "Dette tema er sidens standard tema"
           updates_available_tooltip: "Opdateringer er tilgængelige til dette tema"
           update_available: "Skal opdateres"
-          and_x_more:
-            one: "og %{count} mere."
-            other: "og %{count} mere."
-          collapse: Fald sammen
           uploads: "Overførsler"
           no_uploads: "Du kan overføre aktiver tilknyttet dit tema, f.eks. skrifttyper og billeder"
           add_upload: "Tilføj overførsel"
@@ -6276,6 +6232,36 @@ da:
             label: "Tilføj Humørikon"
         nav_title: "Indstillinger"
         no_results: "Ingen resultater fundet."
+        sections:
+          ungrouped: "Andre"
+        units:
+          days:
+            one: "dag"
+            other: "dage"
+          hours:
+            one: "time"
+            other: "timer"
+          minutes:
+            one: "minut"
+            other: "minutter"
+          months:
+            one: "måned"
+            other: "måneder"
+          percent:
+            one: "procent"
+            other: "procent"
+          posts:
+            one: "indlæg"
+            other: "indlæg"
+          tags:
+            one: "mærke"
+            other: "mærker"
+          topics:
+            one: "emne"
+            other: "emner"
+          users:
+            one: "bruger"
+            other: "brugere"
         clear_filter: "Ryd"
         add_url: "tilføj URL"
         add_host: "tilføj server"

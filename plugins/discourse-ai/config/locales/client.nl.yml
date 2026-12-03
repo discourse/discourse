@@ -911,6 +911,16 @@ nl:
         primary_badge: "Primair"
         promote_to_tag:
           tag_name: "Tagnaam"
+        views:
+          list: "Lijst"
+        hierarchy:
+          topics_count:
+            one: "%{count} topic"
+            other: "%{count} topics"
+          columns:
+            level: "Niveau"
+          tree:
+            preset_label: "Weergeven"
       decision_models:
         no_preset: "Geen"
         display_name: "Naam"

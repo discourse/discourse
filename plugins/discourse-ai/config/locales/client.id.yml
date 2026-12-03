@@ -296,6 +296,13 @@ id:
           topic: "Topik"
           primary: "Utama"
         primary_badge: "Utama"
+        hierarchy:
+          topics_count:
+            other: "%{count} topik"
+          columns:
+            level: "Tingkat"
+          tree:
+            preset_label: "Tunjukkan"
       decision_models:
         no_preset: "Tidak ada"
         display_name: "Nama"

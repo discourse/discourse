@@ -249,6 +249,13 @@ sr:
           primary: "Primarna"
           relevance: "Relevantnost"
         primary_badge: "Primarna"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} tema"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Pokaži"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime foruma"

@@ -705,23 +705,6 @@ it:
         reviewable_known_source: "%{reviewableType} (dal plugin '%{pluginName}')"
         ignore_all: "Ignora tutto"
         enable_plugins: "Abilita i plugin"
-      explain:
-        why: "spiega perché questo oggetto è stato aggiunto alla coda"
-        formula: "Formula"
-        subtotal: "Totale parziale"
-        total: "Totale"
-        min_score_visibility: "Punteggio minimo per visibilità"
-        score_to_hide: "Punteggio per nascondere messaggio"
-        take_action_bonus:
-          name: "ha preso provvedimenti"
-          title: "Quando un membro dello staff sceglie di intervenire, la segnalazione riceve un bonus."
-        user_accuracy_bonus:
-          name: "precisione dell'utente"
-          title: "Agli utenti le cui segnalazioni sono state storicamente accettate viene concesso un bonus."
-        trust_level_bonus:
-          name: "livello di attendibilità"
-        type_bonus:
-          name: "tipo di bonus"
       revise_and_reject_post:
         title: "Revisione"
         reason: "Motivo"
@@ -778,19 +761,6 @@ it:
           reason_placeholder: "Motivo..."
           confirm_button: "Conferma la rimozione"
           cancel_button: "Annulla"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (dell'ultima segnalazione)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (delle ultime %{count} segnalazioni)"
-        agreed:
-          one: "%{count}% a favore"
-          other: "%{count}% a favore"
-        disagreed:
-          one: "%{count}% contrario"
-          other: "%{count}% contrari"
-        ignored:
-          one: "%{count}% ignorato"
-          other: "%{count}% ignorati"
       topics:
         topic: "Argomento"
         reviewable_count: "Conteggio"
@@ -990,6 +960,8 @@ it:
       this_weekend: "Questo fine settimana"
       start_of_next_business_week: "Lunedì"
       start_of_next_business_week_alt: "Lunedì prossimo"
+      start_of_next_business_week_saturday: "sabato"
+      start_of_next_business_week_sunday: "domenica"
       next_week: "La prossima settimana"
       two_weeks: "Due settimane"
       next_month: "Il prossimo mese"
@@ -3350,8 +3322,6 @@ it:
         actions: "Azioni Multiple"
         move_messages_to_inbox: "Sposta nella posta in arrivo"
         archive_messages: "Sposta in archivio"
-        change_notification_level: "Modifica livello di notifica"
-        choose_new_category: "Scegli la nuova categoria per gli argomenti:"
         selected_count:
           one: "%{count} selezionato"
           other: "%{count} selezionati"
@@ -6337,20 +6307,15 @@ it:
             title: "Altre opzioni"
         themes_and_components:
           breadcrumb_title: "Personalizza"
-          install: "Installa"
           theme_site_settings:
             title: "Impostazioni del tema del sito"
           themes:
             title: "Temi"
-            themes_intro: "Per iniziare, installa un nuovo tema oppure creane uno tuo da zero utilizzando queste risorse."
-            new_theme: "Nuovo tema"
             back: "Torna ai temi"
             install: "Installa"
           components:
             title: "Componenti"
             description: "Personalizzazioni che modificano gli elementi visivi del design del forum o aggiungono funzionalità extra al front-end"
-            components_intro: "Per iniziare, installa un nuovo componente oppure creane uno tuo da zero utilizzando queste risorse."
-            new_component: "Nuovo componente"
             back: "Torna ai componenti"
             install: "Installa"
             name: "Nome"
@@ -6539,7 +6504,6 @@ it:
         install: "Installa"
         delete: "Cancella"
         delete_confirm: 'Sei sicuro di voler eliminare "%{theme_name}"?'
-        bulk_delete: "Continuare?"
         color: "Colore"
         opacity: "Opacità"
         copy: "Duplica"
@@ -6576,9 +6540,6 @@ it:
           themes_intro_new: "Per iniziare, installa un nuovo tema oppure creane uno tuo da zero utilizzando queste risorse."
           components_intro_new: "Per iniziare, installa un nuovo componente oppure creane uno tuo da zero utilizzando queste risorse."
           themes_intro_img_alt: "Nuovo segnaposto di tema"
-          beginners_guide_title: "Guida per principianti all'uso dei Temi di Discourse"
-          developers_guide_title: "Guida per sviluppatori ai Temi di Discourse"
-          browse_themes: "Sfoglia i temi della comunità"
           customize_desc: "Personalizza:"
           title: "Temi"
           description: "I temi sono ampie personalizzazioni che modificano più elementi dello stile del design del tuo forum e spesso includono anche funzionalità front-end aggiuntive."
@@ -6635,16 +6596,9 @@ it:
             one: "%{count} selezionato"
             other: "%{count} selezionati"
           cancel: "Annulla"
-          broken_theme_tooltip: "Questo tema presenta errori nel codice CSS, HTML o YAML"
           broken_theme: "Disabilita il tema non funzionante"
-          disabled_component_tooltip: "Questo Componente è stato disabilitato"
-          default_theme_tooltip: "Questo è il tema predefinito del sito"
           updates_available_tooltip: "Sono disponibili aggiornamenti per questo tema"
           update_available: "Necessita di aggiornamento"
-          and_x_more:
-            one: "e %{count} altro."
-            other: "e altri %{count}."
-          collapse: Comprimi
           uploads: "Caricamenti"
           no_uploads: "Puoi caricare le risorse associate al tuo tema come il tipo di carattere e le immagini"
           add_upload: "Aggiungi Caricamento"
@@ -7760,6 +7714,36 @@ it:
             label: "Aggiungi Emoji"
         nav_title: "Impostazioni"
         no_results: "Nessun risultato trovato."
+        sections:
+          ungrouped: "Altri"
+        units:
+          days:
+            one: "al giorno"
+            other: "giorni"
+          hours:
+            one: "ora"
+            other: "ore"
+          minutes:
+            one: "minuto"
+            other: "minuti"
+          months:
+            one: "mese"
+            other: "mesi"
+          percent:
+            one: "percentuale"
+            other: "percentuale"
+          posts:
+            one: "messaggio"
+            other: "messaggi"
+          tags:
+            one: "etichetta"
+            other: "etichette"
+          topics:
+            one: "argomento"
+            other: "argomenti"
+          users:
+            one: "utente"
+            other: "utenti"
         more_site_setting_results:
           one: "C'è più di %{count} risultato. Restringi i criteri di ricerca o seleziona una categoria."
           other: "Ci sono più di %{count} risultati. Restringi i criteri di ricerca o seleziona una categoria."

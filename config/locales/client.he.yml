@@ -888,23 +888,6 @@ he:
         reviewable_known_source: "%{reviewableType} (מהתוסף ‚%{pluginName}’)"
         ignore_all: "התעלמות מהכול"
         enable_plugins: "הפעלת תוספים"
-      explain:
-        why: "נא להסביר למה הפריט הזה הגיע לתור"
-        formula: "נוסחה"
-        subtotal: "סכום ביניים"
-        total: "סה״כ"
-        min_score_visibility: "ניקוד מזערי כדי שיופיע"
-        score_to_hide: "ניקוד להסתרת הפוסט"
-        take_action_bonus:
-          name: "ננקטה פעולה"
-          title: "כאשר חבר סגל בוחר לנקוט בפעולה הדגל מקבל בונוס."
-        user_accuracy_bonus:
-          name: "דיוק משתמש"
-          title: "משתמשים שסימון הדגל שלהם היה מוצדק בעבר מקבלים בונוס."
-        trust_level_bonus:
-          name: "דרגת אמון"
-        type_bonus:
-          name: "בונוס סוג"
       revise_and_reject_post:
         title: "עריכת שינויים"
         reason: "סיבה"
@@ -961,23 +944,6 @@ he:
           reason_placeholder: "סיבה..."
           confirm_button: "אישור הסרה"
           cancel_button: "ביטול"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (של הסימון האחרון)"
-          two: "%{agreed}, %{disagreed}, %{ignored} (של %{count} הסימונים האחרונים)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (של %{count} הסימונים האחרונים)"
-        agreed:
-          one: "%{count}% מסכים"
-          two: "%{count}% מסכימים"
-          other: "%{count}% מסכימים"
-        disagreed:
-          one: "%{count}% חולק"
-          two: "%{count}% חולקים"
-          other: "%{count}% חולקים"
-        ignored:
-          one: "%{count}% מתעלם"
-          two: "%{count}% מתעלמים"
-          other: "%{count}% מתעלמים"
       topics:
         topic: "נושא"
         reviewable_count: "ספירה"
@@ -1222,6 +1188,8 @@ he:
       this_weekend: "בסוף שבוע זה"
       start_of_next_business_week: "יום שני"
       start_of_next_business_week_alt: "יום שני הבא"
+      start_of_next_business_week_saturday: "שבת"
+      start_of_next_business_week_sunday: "יום ראשון"
       next_week: "בשבוע הבא"
       two_weeks: "שבועיים"
       next_month: "חודש הבא"
@@ -1717,7 +1685,6 @@ he:
         perm_default: "הפעלת התראות"
         perm_denied_btn: "ההרשאה נדחתה"
         perm_denied_expl: "דחית הרשאה לקבלת התראות. יש לאפשר התראות בהגדרות הדפדפן שלך."
-        disable: "השבתת התראות"
         enable: "הפעלת התראות"
         each_browser_note: "הערה: עליך לשנות הגדרה זו בכל דפדפן שמשמש אותך. כל ההודעות יושבתו אם בחרת להשהות התראות מתפריט המשתמש, ללא קשר להגדרה זו."
         consent_prompt: "לקבל התראות חיות כשמתקבלות תגובות לפוסטים שלך?"
@@ -3829,8 +3796,6 @@ he:
         actions: "מקבץ פעולות"
         move_messages_to_inbox: "העברה לדואר נכנס"
         archive_messages: "העברה לארכיון"
-        change_notification_level: "שינוי רמת ההתראות"
-        choose_new_category: "נא לבחור קטגוריה לנושאים:"
         selected_count:
           one: "%{count} נבחרו"
           two: "%{count} נבחרו"
@@ -7229,22 +7194,17 @@ he:
             title: "אפשרויות נוספות"
         themes_and_components:
           breadcrumb_title: "התאמה אישית"
-          install: "התקנה"
           theme_site_settings:
             title: "הגדרות ערכת העיצוב של האתר"
             description: "הגדרות שמעניקות לערכות העיצוב שליטה טובה יותר בחוויית האתר המלאה על ידי דריסה של סדרה מצומצמת של הגדרות ליבת האתר."
           themes:
             title: "תמות"
             description: "ערכות עיצוב של האתר שמשנות את המראה והתחושה הכלליים של האתר שלך לכל המשתמשים."
-            themes_intro: "יש להתקין ערכת עיצוב חדשה כדי להתחיל או ליצור אחת משלך מאפס באמצעות המשאבים האלה."
-            new_theme: "ערכת עיצוב חדשה"
             back: "חזרה לערכות עיצוב"
             install: "התקנה"
           components:
             title: "רכיבים"
             description: "התאמות שמשנות רכיבים גלויים של עיצוב הפורום שלך, או מוסיפות תכונות חזית נוספות"
-            components_intro: "יש להתקין רכיב כדי להתחיל או ליצור אחד משלך מאפס באמצעות המשאבים האלה."
-            new_component: "רכיב חדש"
             back: "חזרה לרכיבים"
             install: "התקנה"
             name: "שם"
@@ -7437,7 +7397,6 @@ he:
         install: "התקנה"
         delete: "מחיקה"
         delete_confirm: 'למחוק את „%{theme_name}”?'
-        bulk_delete: "להמשיך?"
         color: "צבע"
         opacity: "שקיפות"
         copy: "שכפול"
@@ -7479,9 +7438,6 @@ he:
           themes_intro_new: "יש להתקין ערכת עיצוב חדשה כדי להתחיל או ליצור אחת משלך מאפס באמצעות המשאבים האלה."
           components_intro_new: "יש להתקין רכיב כדי להתחיל או ליצור אחד משלך מאפס באמצעות המשאבים האלה."
           themes_intro_img_alt: "ממלא מקום לערכת עיצוב חדשה"
-          beginners_guide_title: "המדריך למתחילים בערכות העיצוב של Discourse"
-          developers_guide_title: "המדריך למפתחי ערכות עיצוב של Discourse"
-          browse_themes: "עיון בערכות העיצוב של הקהילה"
           customize_desc: "התאמה אישית:"
           title: "ערכות עיצוב"
           description: "ערכות עיצוב הן ערכות מתרחבות שמשנות מגוון פריטי עיצוב לסגנון הפורום שלך ובדרך כלל כוללים גם יכולות מצד מנשק המשתמש."
@@ -7544,17 +7500,9 @@ he:
             two: "%{count} נבחרו"
             other: "%{count} נבחרו"
           cancel: "ביטול"
-          broken_theme_tooltip: "לערכת עיצוב זו יש שגיאות ב־CSS,‏ HTML או YAML"
           broken_theme: "השבתת ערכת עיצוב פגומה"
-          disabled_component_tooltip: "הרכיב הזה נוטרל"
-          default_theme_tooltip: "ערכת עיצוב זו מכהנת כברירת המחדל של האתר"
           updates_available_tooltip: "קיימים עדכונים לערכת עיצוב זו"
           update_available: "דורש עדכון"
-          and_x_more:
-            one: "ו־%{count} נוספות."
-            two: "ו־%{count} נוספות."
-            other: "ו־%{count} נוספות."
-          collapse: צמצום
           uploads: "העלאות"
           no_uploads: "ניתן להעלות משאבים שקשורים לערכת העיצוב שלך כגון גופנים ותמונות"
           add_upload: "הוספת העלאה"
@@ -8725,6 +8673,45 @@ he:
             label: "הוספת אמוג׳י"
         nav_title: "הגדרות"
         no_results: "לא נמצאו תוצאות."
+        sections:
+          ungrouped: "אחר"
+        units:
+          days:
+            one: "יום"
+            two: "יום"
+            other: "יום"
+          hours:
+            one: "שעה"
+            two: "שעות"
+            other: "שעתיים"
+          minutes:
+            one: "דקה"
+            two: "דקות"
+            other: "דקות"
+          months:
+            one: "חודש"
+            two: "חודשיים"
+            other: "חודשים"
+          percent:
+            one: "אחוז"
+            two: "אחוז"
+            other: "אחוז"
+          posts:
+            one: "פרסום"
+            two: "פוסטים"
+            other: "פוסטים"
+          tags:
+            one: "תגית"
+            two: "תגיות"
+            other: "תגיות"
+          topics:
+            one: "נושא"
+            two: "נושאים"
+            other: "נושאים"
+          users:
+            one: "משתמש"
+            two: "משתמשים"
+            other: "משתמשים"
         more_site_setting_results:
           one: "יש למעלה מתוצאה אחת. נא למקד את החיפוש שלך."
           two: "יש למעלה משתי תוצאות. נא למקד את החיפוש שלך."

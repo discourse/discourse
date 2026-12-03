@@ -763,6 +763,15 @@ ja:
         primary_badge: "プライマリー"
         promote_to_tag:
           tag_name: "タグ名"
+        views:
+          list: "リスト"
+        hierarchy:
+          topics_count:
+            other: "%{count}トピック"
+          columns:
+            level: "レベル"
+          tree:
+            preset_label: "表示"
       decision_models:
         no_preset: "なし"
         display_name: "名前"

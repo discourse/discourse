@@ -911,6 +911,16 @@ tr_TR:
         primary_badge: "Birincil"
         promote_to_tag:
           tag_name: "Etiket adı"
+        views:
+          list: "Liste"
+        hierarchy:
+          topics_count:
+            one: "%{count} konu"
+            other: "%{count} konu"
+          columns:
+            level: "Seviye"
+          tree:
+            preset_label: "Göster"
       decision_models:
         no_preset: "Hiçbiri"
         display_name: "Ad"

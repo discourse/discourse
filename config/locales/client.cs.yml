@@ -848,23 +848,6 @@ cs:
         reviewable_known_source: "%{reviewableType} (z pluginu '%{pluginName}')"
         ignore_all: "Ignorovat vše"
         enable_plugins: "Povolit pluginy"
-      explain:
-        why: "vysvětlete, proč tato položka skončila ve frontě"
-        formula: "Vzorec"
-        subtotal: "Mezisoučet"
-        total: "Celkem"
-        min_score_visibility: "Minimální skóre pro viditelnost"
-        score_to_hide: "Skóre pro skrytí příspěvku"
-        take_action_bonus:
-          name: "podnikl akci"
-          title: "Pokud se člen redakce rozhodne jednat, nahlášení dostane bonus."
-        user_accuracy_bonus:
-          name: "uživatelská přesnost"
-          title: "Uživatelé, jejichž nahlášení byla historicky odsouhlasena, dostávají bonus."
-        trust_level_bonus:
-          name: "úroveň důvěry"
-        type_bonus:
-          name: "bonus za psaní"
       revise_and_reject_post:
         title: "Revidovat"
         reason: "Důvod"
@@ -928,27 +911,6 @@ cs:
           reason_placeholder: "Důvod..."
           confirm_button: "Potvrdit odstranění"
           cancel_button: "Zrušit"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (posledního nahlášení)"
-          few: "%{agreed}, %{disagreed}, %{ignored} (posledních %{count} nahlášení)"
-          many: "%{agreed}, %{disagreed}, %{ignored} (posledních %{count} nahlášení)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (posledních %{count} nahlášení)"
-        agreed:
-          one: "%{count}% souhlasí"
-          few: "%{count}% souhlasí"
-          many: "%{count}% souhlasí"
-          other: "%{count}% souhlasí"
-        disagreed:
-          one: "%{count}% nesouhlasí"
-          few: "%{count}% nesouhlasí"
-          many: "%{count}% nesouhlasí"
-          other: "%{count}% nesouhlasí"
-        ignored:
-          one: "%{count}% ignoruje"
-          few: "%{count}% ignorují"
-          many: "%{count}% ignoruje"
-          other: "%{count}% ignoruje"
       topics:
         topic: "Témata"
         reviewable_count: "Počet"
@@ -1207,6 +1169,8 @@ cs:
       this_weekend: "Tento týden"
       start_of_next_business_week: "Pondělí"
       start_of_next_business_week_alt: "Příští pondělí"
+      start_of_next_business_week_saturday: "Sobota"
+      start_of_next_business_week_sunday: "Neděle"
       next_week: "Další týden"
       two_weeks: "Dva týdny"
       next_month: "Další měsíc"
@@ -3868,8 +3832,6 @@ cs:
         actions: "Hromadné akce"
         move_messages_to_inbox: "Přesunout do doručených"
         archive_messages: "Přesunout do archivu"
-        change_notification_level: "Změnit úroveň upozornění"
-        choose_new_category: "Zvolte novou kategorii pro témata:"
         selected_count:
           one: "%{count} vybrané"
           few: "%{count} vybraná"
@@ -7277,22 +7239,17 @@ cs:
             title: "Více možností"
         themes_and_components:
           breadcrumb_title: "Přizpůsobení"
-          install: "Instalovat"
           theme_site_settings:
             title: "Nastavení webu motivem"
             description: "Nastavení, která umožňují motivům mít větší kontrolu nad celým webem přepsáním malé podmnožiny základních nastavení."
           themes:
             title: "Motivy"
             description: "Motivy pro celý web, které změní celkový vzhled webu pro všechny uživatele."
-            themes_intro: "Chcete-li začít, nainstalujte si nový motiv, nebo si pomocí těchto zdrojů vytvořte vlastní od začátku."
-            new_theme: "Nový motiv"
             back: "Zpět na motivy"
             install: "Instalovat"
           components:
             title: "Komponenty"
             description: "Úpravy, které mění povrchové prvky designu vašeho fóra nebo přidávají další funkce front-endu"
-            components_intro: "Pro začátek nainstalujte novou komponentu nebo si vytvořte vlastní od nuly pomocí těchto zdrojů."
-            new_component: "Nová komponenta"
             back: "Zpět na komponenty"
             install: "Instalovat"
             name: "Název"
@@ -7486,7 +7443,6 @@ cs:
         install: "Instalovat"
         delete: "Smazat"
         delete_confirm: 'Opravdu chcete odstranit "%{theme_name}"?'
-        bulk_delete: "Jste si jisti?"
         color: "Barva"
         opacity: "Neprůhlednost"
         copy: "Duplikovat"
@@ -7528,9 +7484,6 @@ cs:
           themes_intro_new: "Chcete-li začít, nainstalujte si nový motiv, nebo si pomocí těchto zdrojů vytvořte vlastní od začátku."
           components_intro_new: "Pro začátek nainstalujte novou komponentu nebo si vytvořte vlastní od nuly pomocí těchto zdrojů."
           themes_intro_img_alt: "Nový zástupný symbol motivu"
-          beginners_guide_title: "Průvodce pro začátečníky k používání motivů Discourse"
-          developers_guide_title: "Návod vývojáře k motivům Discourse"
-          browse_themes: "Procházet komunitní motivy"
           customize_desc: "Přizpůsobit:"
           title: "Motivy"
           description: "Motivy jsou rozsáhlé úpravy, které mění více prvků stylu designu fóra a často zahrnují i rozšířené funkce v uživatelském rozhraní."
@@ -7594,18 +7547,9 @@ cs:
             many: "%{count} vybráno"
             other: "%{count} vybráno"
           cancel: "Zrušit"
-          broken_theme_tooltip: "Tento motiv obsahuje chyby v CSS, HTML nebo YAML"
           broken_theme: "Deaktivovat nefunkční motiv"
-          disabled_component_tooltip: "Tato komponenta byla deaktivována"
-          default_theme_tooltip: "Tento motiv je výchozím motivem webu"
           updates_available_tooltip: "Pro tento motiv jsou k dispozici aktualizace"
           update_available: "Vyžaduje aktualizaci"
-          and_x_more:
-            one: "%{count} navíc."
-            few: "%{count} navíc."
-            many: "%{count} navíc."
-            other: "%{count} navíc."
-          collapse: Sbalit
           uploads: "Nahrané soubory"
           no_uploads: "Můžete nahrát prostředky spojené s vaším motivem jako jsou fonty a obrázky."
           add_upload: "Nahrát soubor"
@@ -8818,6 +8762,54 @@ cs:
             label: "Přidat emoji"
         nav_title: "Nastavení"
         no_results: "Nenalezeny žádné výsledky."
+        sections:
+          ungrouped: "Ostatní"
+        units:
+          days:
+            one: "den"
+            few: "dnech"
+            many: "dnech"
+            other: "dny"
+          hours:
+            one: "hodinu"
+            few: "hodiny"
+            many: "hodiny"
+            other: "hodiny"
+          minutes:
+            one: "minutu"
+            few: "minuty"
+            many: "minuty"
+            other: "minuty"
+          months:
+            one: "měsíc"
+            few: "měsíce"
+            many: "měsíce"
+            other: "měsíce"
+          percent:
+            one: "procento"
+            few: "procento"
+            many: "procento"
+            other: "procento"
+          posts:
+            one: "příspěvek"
+            few: "příspěvcích"
+            many: "příspěvcích"
+            other: "příspěvcích"
+          tags:
+            one: "štítek"
+            few: "štítky"
+            many: "štítky"
+            other: "štítky"
+          topics:
+            one: "témata"
+            few: "tématech"
+            many: "tématech"
+            other: "tématech"
+          users:
+            one: "uživatel"
+            few: "uživatelů"
+            many: "uživatelů"
+            other: "uživatelů"
         more_site_setting_results:
           one: "Existuje více než %{count} výsledek. Upřesněte vyhledávání nebo vyberte kategorii."
           few: "Existují více než %{count} výsledky. Upřesněte vyhledávání nebo vyberte kategorii."

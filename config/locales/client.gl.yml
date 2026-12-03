@@ -410,23 +410,6 @@ gl:
     review:
       order_by: "Ordenar por"
       in_reply_to: "en resposta a"
-      explain:
-        why: "explica por que este elemento acabou na fila de espera"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Puntuación mínima para visibilidade"
-        score_to_hide: "Puntuación para agochar publicación"
-        take_action_bonus:
-          name: "tomou medidas"
-          title: "Cando un membro do equipo escolle tomar medidas, a alerta recibe unha bonificación."
-        user_accuracy_bonus:
-          name: "precisión do usuario"
-          title: "Os usuarios con alertas que fosen repetidamente aceptadas reciben unha bonificación."
-        trust_level_bonus:
-          name: "nivel de confianza"
-        type_bonus:
-          name: "tipo de bonificación"
       revise_and_reject_post:
         reason: "Motivo"
         optional: "opcional"
@@ -467,19 +450,6 @@ gl:
         scrub_record:
           reason_placeholder: "Razón..."
           cancel_button: "Cancelar"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (%{count} alertas en total)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (%{count} alertas en total)"
-        agreed:
-          one: "%{count}% concordou"
-          other: "%{count}% concordaron"
-        disagreed:
-          one: "%{count}% non concordou"
-          other: "%{count}% non concordaron"
-        ignored:
-          one: "%{count}% ignorou"
-          other: "%{count}% ignoraron"
       topics:
         topic: "Tema"
         reviewable_count: "Número"
@@ -614,6 +584,8 @@ gl:
       this_weekend: "Esta fin de semana"
       start_of_next_business_week: "Luns"
       start_of_next_business_week_alt: "O vindeiro luns"
+      start_of_next_business_week_saturday: "Sábado"
+      start_of_next_business_week_sunday: "Domingo"
       next_week: "A vindeira semana"
       two_weeks: "Dúas semanas"
       next_month: "O vindeiro mes"
@@ -2207,8 +2179,6 @@ gl:
         toggle: "cambiar a selección en bloque dos temas"
         actions: "Accións en bloque"
         move_messages_to_inbox: "Mover á caixa de entrada"
-        change_notification_level: "Cambiar o nivel de notificacións"
-        choose_new_category: "Seleccionar a nova categoría dos temas:"
         progress:
           one: "Progreso: <strong>%{count}</strong> tema"
           other: "Progreso: <strong>%{count}</strong> temas"
@@ -4063,7 +4033,6 @@ gl:
           delete: "Eliminar"
         themes_and_components:
           breadcrumb_title: "Personalizar"
-          install: "Instalar"
           themes:
             title: "Temas"
             install: "Instalar"
@@ -4208,9 +4177,6 @@ gl:
           theme_name: "Nome do tema"
           component_name: "Nome do compoñente"
           themes_intro: "Seleccione un tema existente ou instale un novo para comezar"
-          beginners_guide_title: "Guía de uso dos temas do Discourse para principiantes"
-          developers_guide_title: "Guía de uso dos temas do Discourse para desenvolvedores"
-          browse_themes: "Explorar temas da comunidade"
           customize_desc: "Personalizar:"
           title: "Temas"
           create: "Crear"
@@ -4248,14 +4214,7 @@ gl:
           inactive_themes: "Temas inactivos:"
           inactive_components: "Compoñentes non utilizados:"
           cancel: "Cancelar"
-          broken_theme_tooltip: "Este tema ten erros no CSS, HTML ou YAML"
-          disabled_component_tooltip: "Este compoñente foi desactivado"
-          default_theme_tooltip: "Este tema é o predeterminado do sitio"
           updates_available_tooltip: "Hai actualizacións dispoñíbeis para este tema"
-          and_x_more:
-            one: "e %{count} máis."
-            other: "e %{count} máis."
-          collapse: Reducir
           uploads: "Cargas"
           no_uploads: "Pode cargar recursos asociados co seu tema como tipos de letra e imaxes"
           add_upload: "Engadir carga"
@@ -4987,6 +4946,36 @@ gl:
       site_settings:
         nav_title: "Configuración"
         no_results: "Non se atoparon resultados."
+        sections:
+          ungrouped: "Outro"
+        units:
+          days:
+            one: "día"
+            other: "días"
+          hours:
+            one: "hora"
+            other: "horas"
+          minutes:
+            one: "minuto"
+            other: "minutos"
+          months:
+            one: "mes"
+            other: "meses"
+          percent:
+            one: "porcentaxe"
+            other: "porcentaxe"
+          posts:
+            one: "publicación"
+            other: "publicacións"
+          tags:
+            one: "etiqueta"
+            other: "etiquetas"
+          topics:
+            one: "tema"
+            other: "temas"
+          users:
+            one: "usuario"
+            other: "usuarios"
         clear_filter: "Borrar"
         add_url: "engadir URL"
         add_host: "engadir servidor"

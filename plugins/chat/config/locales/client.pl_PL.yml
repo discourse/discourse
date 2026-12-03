@@ -10,6 +10,26 @@ pl_PL:
       site_settings:
         categories:
           chat: Czat
+        sections:
+          chat_general: "Ogólne"
+          chat_access: "Dostęp i uprawnienia"
+          chat_messages: "Wiadomości i edycja"
+          chat_moderation: "Moderacja i limity stawek"
+          chat_retention: "Przechowywanie i archiwizacja"
+        units:
+          messages:
+            one: "wiadomość"
+            few: "wiadomości"
+            many: "wiadomości"
+            other: "wiadomości"
+        chat_preferred_index:
+          channels: "Kanały"
+          direct_messages: "Wiadomości bezpośrednie"
+          my_threads: "Moje wątki"
+        chat_archive_destination_topic_status:
+          archived: "Zarchiwizowane"
+          open: "Otwórz"
+          closed: "Zamknięto"
   js:
     admin:
       site_settings:

@@ -226,6 +226,14 @@ be:
         tagged_topics: "Tagged тэмы"
         topic_columns:
           topic: "Тэма"
+        hierarchy:
+          topics_count:
+            one: "%{count} тэма"
+            few: "%{count} тэмы"
+            many: "%{count} тэм"
+            other: "%{count} тэма"
+          columns:
+            level: "ўзровень"
       decision_models:
         no_preset: "Няма"
         display_name: "Імя"

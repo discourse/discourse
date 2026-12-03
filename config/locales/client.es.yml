@@ -787,26 +787,6 @@ es:
         enable_plugins: "Activar plugins"
         delete_confirm: "¿Seguro que quieres eliminar todos los elementos de la cola de revisión creados por plugins desactivados?"
         ignore_success: "Se han eliminado todos los elementos de la cola de revisión creados por los plugins desactivados."
-      explain:
-        why: "explica por qué este elemento ha acabado en la cola"
-        title: "Puntuación de los elementos de la cola de revisión"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Puntuación mínima para ser visible"
-        score_to_hide: "Puntuación mínima para ocultar publicación"
-        take_action_bonus:
-          name: "acción tomada"
-          title: "Cuando un miembro del equipo decide adoptar una acción, la denuncia recibe una bonificación."
-        user_accuracy_bonus:
-          name: "precisión del usuario"
-          title: "Los usuarios con los que se ha coincidido en denuncias anteriores reciben puntos extra."
-        trust_level_bonus:
-          name: "nivel de confianza"
-          title: "Las denuncias creadas por usuarios con niveles de confianza elevados reciben una puntuación más alta."
-        type_bonus:
-          name: "tipo de bonificación"
-          title: "Algunas denuncias pueden recibir una bonificación por parte del personal para que tengan mayor prioridad."
       revise_and_reject_post:
         title: "Revisar"
         reason: "Motivo"
@@ -869,19 +849,6 @@ es:
           reason_placeholder: "Motivo..."
           confirm_button: "Confirmar eliminación"
           cancel_button: "Cancelar"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored}, (de la última denuncia)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (de las últimas %{count} denuncias)"
-        agreed:
-          one: "%{count}% de acuerdo"
-          other: "%{count}% de acuerdo"
-        disagreed:
-          one: "%{count}% en desacuerdo"
-          other: "%{count}% en desacuerdo"
-        ignored:
-          one: "%{count}% ignorado"
-          other: "%{count}% ignorados"
       topics:
         topic: "Tema"
         reviewable_count: "Cantidad"
@@ -1118,6 +1085,8 @@ es:
       this_weekend: "Este fin de semana"
       start_of_next_business_week: "Lunes"
       start_of_next_business_week_alt: "El próximo lunes"
+      start_of_next_business_week_saturday: "Sábado"
+      start_of_next_business_week_sunday: "Domingo"
       next_week: "La próxima semana"
       two_weeks: "Dos semanas"
       next_month: "El próximo mes"
@@ -3624,8 +3593,6 @@ es:
         move_messages_to_inbox: "Mover a la bandeja de entrada"
         archive_messages: "Mover al archivo"
         notification_level: "Actualizar notificaciones"
-        change_notification_level: "Cambiar nivel de notificación"
-        choose_new_category: "Elige la nueva categoría de los temas:"
         selected_count:
           one: "%{count} seleccionado"
           other: "%{count} seleccionados"
@@ -6952,22 +6919,17 @@ es:
             title: "Más opciones"
         themes_and_components:
           breadcrumb_title: "Personalizar"
-          install: "Instalar"
           theme_site_settings:
             title: "Ajustes del tema del sitio"
             description: "Ajustes que permiten que los temas tengan un mayor control sobre la experiencia completa del sitio anulando un pequeño subconjunto de ajustes básicos del sitio."
           themes:
             title: "Temas"
             description: "Temas que se aplican a todo el sitio web y que cambian la apariencia general del sitio para todos los usuarios."
-            themes_intro: "Instala un tema nuevo para empezar, o crea el tuyo desde cero utilizando estos recursos."
-            new_theme: "Nuevo tema"
             back: "Volver a los temas"
             install: "Instalar"
           components:
             title: "Componentes"
             description: "Personalizaciones que cambian elementos superficiales del diseño de tu foro o añaden funciones adicionales a la interfaz"
-            components_intro: "Instala un componente nuevo para empezar, o crea el tuyo desde cero utilizando estos recursos."
-            new_component: "Componente nuevo"
             back: "Volver a los componentes"
             install: "Instalar"
             name: "Nombre"
@@ -7159,9 +7121,6 @@ es:
         install: "Instalar"
         delete: "Eliminar"
         delete_confirm: '¿Seguro que quieres eliminar «%{theme_name}»?'
-        bulk_delete: "¿Estás seguro/a?"
-        bulk_themes_delete_confirm: "Esto desinstalará los siguientes temas, que ya no podrán ser utilizados por ningún usuario de tu sitio:"
-        bulk_components_delete_confirm: "Esto desinstalará los siguientes componentes, que ya no podrán ser utilizados por ningún usuario de tu sitio:"
         color: "Color"
         opacity: "Opacidad"
         copy: "Duplicar"
@@ -7203,9 +7162,6 @@ es:
           themes_intro_new: "Instala un tema nuevo para empezar, o crea el tuyo desde cero utilizando estos recursos."
           components_intro_new: "Instala un componente nuevo para empezar, o crea el tuyo desde cero utilizando estos recursos."
           themes_intro_img_alt: "Nuevo marcador de posición del tema"
-          beginners_guide_title: "Guía básica para utilizar los temas de Discourse"
-          developers_guide_title: "Guía de desarrollo de temas para Discourse"
-          browse_themes: "Ver temas de la comunidad"
           customize_desc: "Personalizar:"
           title: "Temas"
           description: "Los temas son personalizaciones expansivas que cambian múltiples elementos del estilo del diseño de tu foro, y a menudo también incluyen características adicionales del front-end."
@@ -7268,16 +7224,9 @@ es:
             one: "%{count} seleccionado"
             other: "%{count} seleccionados"
           cancel: "Cancelar"
-          broken_theme_tooltip: "Este tema tiene errores en CSS, HTML o YAML"
           broken_theme: "Desactivar tema roto"
-          disabled_component_tooltip: "Este componente ha sido desactivado"
-          default_theme_tooltip: "Este es el tema por defecto del sitio"
           updates_available_tooltip: "Hay actualizaciones disponibles para este tema"
           update_available: "Requiere actualización"
-          and_x_more:
-            one: "y %{count} más."
-            other: "y %{count} más."
-          collapse: Contraer
           uploads: "Subidos"
           no_uploads: "Puedes subir activos asociados con tu tema como fuentes e imágenes"
           add_upload: "Añadir subida"
@@ -8455,6 +8404,36 @@ es:
             label: "Añadir emoji"
         nav_title: "Ajustes"
         no_results: "No se encontró ningún resultado."
+        sections:
+          ungrouped: "Otros"
+        units:
+          days:
+            one: "día"
+            other: "días"
+          hours:
+            one: "hora"
+            other: "horas"
+          minutes:
+            one: "minuto"
+            other: "minutos"
+          months:
+            one: "mes"
+            other: "meses"
+          percent:
+            one: "porcentaje"
+            other: "porcentaje"
+          posts:
+            one: "publicación"
+            other: "publicaciones"
+          tags:
+            one: "etiquetar"
+            other: "etiquetas"
+          topics:
+            one: "tema"
+            other: "temas"
+          users:
+            one: "usuario"
+            other: "usuarios"
         more_site_setting_results:
           one: "Hay más de %{count} resultado. Afina tu búsqueda o selecciona una categoría."
           other: "Hay más de %{count} resultados. Afina tu búsqueda o selecciona una categoría."

@@ -1012,6 +1012,16 @@ fr:
         primary_badge: "Principal"
         promote_to_tag:
           tag_name: "Nom de l'étiquette"
+        views:
+          list: "Liste"
+        hierarchy:
+          topics_count:
+            one: "%{count} sujet"
+            other: "%{count} sujets"
+          columns:
+            level: "Niveau"
+          tree:
+            preset_label: "Afficher"
       decision_models:
         no_preset: "Jamais"
         display_name: "Nom"

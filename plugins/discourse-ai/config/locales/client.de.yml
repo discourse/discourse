@@ -1014,6 +1014,16 @@ de:
         primary_badge: "Primär"
         promote_to_tag:
           tag_name: "Name des Schlagworts"
+        views:
+          list: "Auflisten"
+        hierarchy:
+          topics_count:
+            one: "%{count} Thema"
+            other: "%{count} Themen"
+          columns:
+            level: "Stufe"
+          tree:
+            preset_label: "Anzeigen"
       decision_models:
         no_preset: "Keine Erfassung"
         display_name: "Name"

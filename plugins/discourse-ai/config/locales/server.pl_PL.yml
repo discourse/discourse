@@ -1338,6 +1338,7 @@ pl_PL:
         errors:
           not_found: "Nie znaleziono wpisu."
           not_allowed: "Nie masz uprawnień do edycji tego wpisu."
+          title_not_allowed: "Nie masz uprawnień do zmiany tytułu tego tematu."
           nothing_to_edit: "Należy podać tekst surowy lub tytuł."
           no_reason: "Wymagane jest podanie powodu edycji."
           revision_failed: "Nie udało się poprawić wpisu."
