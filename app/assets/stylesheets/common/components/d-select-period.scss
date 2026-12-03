@@ -20,7 +20,19 @@
     color: var(--primary-medium);
   }
 
+  // When the trigger is too narrow for both, the dates wrap under the name. The gap only opens
+  // between items on one line, and its separator sits in it, so a wrapped line starts clean: the
+  // separator falls outside the value and is clipped.
   .d-select__value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: calc(var(--space-1) + var(--space-2) + 0.5em);
+    overflow: hidden;
+  }
+
+  .d-select-period__name,
+  .d-select-period__dates {
     white-space: nowrap;
   }
 }
@@ -38,6 +50,7 @@
 
 // The same color as the dates beneath each name in the list.
 .d-select-period__dates {
+  position: relative;
   color: var(--token-color-text-subtle);
   font-size: var(--font-down-1);
   font-weight: normal;
@@ -45,7 +58,8 @@
   // A separator for the eye only; screen readers already pause between the name and the dates.
   &::before {
     content: "·" / "";
-    margin-inline: var(--space-1) var(--space-2);
+    position: absolute;
+    inset-inline-end: calc(100% + var(--space-2));
     color: var(--primary-low-mid);
   }
 }
