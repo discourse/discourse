@@ -1903,6 +1903,8 @@ en:
         saturday: "Saturday"
         sunday: "Sunday"
         to: "to"
+        start_time: "%{day} start time"
+        end_time: "%{day} end time"
       activity_stream: "Activity"
       read: "Read"
       read_help: "Recently read topics"

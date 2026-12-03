@@ -32,6 +32,10 @@
     .directory-group-selector {
       vertical-align: top;
       max-width: 50%; // a long group name leaves room for the username filter
+
+      &.d-select {
+        width: auto;
+      }
     }
 
     @include viewport.until(sm) {

@@ -2,6 +2,7 @@ import EmberObject from "@ember/object";
 import { click, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -182,3 +183,56 @@ acceptance("Create Account - Dropdown user field", function (needs) {
       .isFocused("the empty required dropdown takes focus");
   });
 });
+
+acceptance(
+  "Create Account - Select user fields with the new select controls",
+  function (needs) {
+    needs.settings({ enable_new_select_controls: true });
+    needs.site({
+      user_fields: [
+        {
+          id: 38,
+          name: "Favorite season",
+          field_type: "dropdown",
+          options: ["Spring", "Autumn"],
+          position: 1,
+          required: true,
+          show_on_signup: true,
+        },
+        {
+          id: 39,
+          name: "Hobbies",
+          field_type: "multiselect",
+          options: ["Cycling", "Chess"],
+          position: 2,
+          required: true,
+          show_on_signup: true,
+        },
+      ],
+    });
+
+    test("submitting focuses the first required select left empty", async function (assert) {
+      const season = ".user-field-favorite-season";
+      const hobbies = ".user-field-hobbies";
+
+      await visit("/");
+      await click("header .sign-up-button");
+
+      await fillIn("#new-account-name", "Dr. Good Tuna");
+      await fillIn("#new-account-password", "cool password bro");
+      await fillIn("#new-account-email", "good.tuna@test.com");
+      await fillIn("#new-account-username", "goodtuna");
+
+      await click(".signup-fullpage .btn-primary");
+      assert.dom(`${season} [role='combobox']`).isFocused();
+      assert.dom(`${season} .tip.bad`).exists();
+      assert.dom(`${hobbies} .tip.bad`).exists();
+
+      await dSelect(`${season} .d-select`).select("Autumn");
+      assert.dom(`${season} .tip.bad`).doesNotExist("the answer is accepted");
+
+      await click(".signup-fullpage .btn-primary");
+      assert.dom(`${hobbies} [role='combobox']`).isFocused();
+    });
+  }
+);

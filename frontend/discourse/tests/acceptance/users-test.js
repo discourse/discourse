@@ -306,3 +306,66 @@ acceptance(
     });
   }
 );
+
+acceptance(
+  "User Directory | group filter with new select controls",
+  function (needs) {
+    const GROUP = ".directory-group-selector";
+    let requestedGroup;
+
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+    needs.pretender((server, helper) => {
+      server.get("/groups/search.json", () =>
+        helper.response([
+          {
+            id: 41,
+            name: "chess",
+            full_name: "Chess club",
+            can_see_members: true,
+          },
+          { id: 42, name: "cyclists", full_name: null, can_see_members: true },
+          { id: 43, name: "secret", full_name: null, can_see_members: false },
+        ])
+      );
+      server.get("/directory_items", (request) => {
+        requestedGroup = request.queryParams.group;
+        return helper.response(cloneJSON(directoryFixtures["directory_items"]));
+      });
+    });
+
+    test("picking a group lists its members, and all groups removes the filter", async function (assert) {
+      await visit("/u");
+
+      assert
+        .dom(`${GROUP} [role='combobox']`)
+        .hasAria("label", i18n("select_group.group"));
+      assert.dSelect(GROUP).hasNoSelection();
+      assert.dSelect(GROUP).hasLabel(i18n("directory.group.all"));
+
+      await dSelect(GROUP).open();
+      assert.dSelect(GROUP).hasOption("chess");
+      assert.dSelect(GROUP).hasOption("cyclists");
+      assert
+        .dSelect(GROUP)
+        .hasNoOption("secret", "leaves out a group whose members are hidden");
+
+      await dSelect(GROUP).select("chess");
+      assert.true(currentURL().includes("group=chess"));
+      assert.strictEqual(requestedGroup, "chess");
+      assert.dSelect(GROUP).hasLabel("Chess club");
+
+      await dSelect(GROUP).open();
+      await click("[role='option'].--none");
+      assert.false(currentURL().includes("group="));
+      assert.dSelect(GROUP).hasLabel(i18n("directory.group.all"));
+    });
+
+    test("shows the name of a group the list doesn't offer", async function (assert) {
+      await visit("/u?group=trust_level_0");
+
+      assert.dSelect(GROUP).hasValue("trust_level_0");
+      assert.dSelect(GROUP).hasLabel("trust_level_0");
+    });
+  }
+);

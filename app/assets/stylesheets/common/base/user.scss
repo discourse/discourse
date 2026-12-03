@@ -1498,6 +1498,15 @@
         .to {
           padding: 0 0.5em;
         }
+
+        .d-select {
+          width: auto;
+
+          // Above phones the trigger is a text input, which is far wider than a time.
+          @include viewport.from(sm) {
+            width: 8em;
+          }
+        }
       }
     }
   }
