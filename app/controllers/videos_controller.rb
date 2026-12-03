@@ -5,7 +5,12 @@ require "digest/sha1"
 class VideosController < ApplicationController
   include SecureUploadEndpointHelpers
 
-  requires_login only: %i[create_direct_upload complete_direct_upload create_track]
+  requires_login only: %i[
+                   create_direct_upload
+                   complete_direct_upload
+                   cancel_direct_upload
+                   create_track
+                 ]
   skip_before_action :preload_json,
                      :check_xhr,
                      :redirect_to_login_if_required,
@@ -121,6 +126,17 @@ class VideosController < ApplicationController
              extension: asset.upload.extension,
              video_asset: VideoAssetSerializer.new(asset, scope: guardian, root: false).as_json,
            }
+  end
+
+  def cancel_direct_upload
+    VideoPlatform::CancelDirectUpload.call(service_params) do
+      on_success { head :no_content }
+      on_failed_contract { raise Discourse::InvalidParameters.new(:token) }
+      on_model_not_found(:video_asset) { raise Discourse::NotFound }
+      on_failed_policy(:upload_not_in_use) do
+        render_json_error(I18n.t("video_platform.errors.upload_in_use"), status: 409)
+      end
+    end
   end
 
   def status

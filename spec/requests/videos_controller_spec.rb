@@ -292,6 +292,57 @@ RSpec.describe VideosController do
     end
   end
 
+  describe "#cancel_direct_upload" do
+    fab!(:upload) do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(:video_upload, user:, url: "", skip_video_conversion: true)
+    end
+    fab!(:asset) { Fabricate(:direct_video_asset, upload:) }
+
+    it "discards the upload and has the provider drop it" do
+      sign_in(user)
+
+      expect { delete "/videos/direct-uploads/#{asset.token}.json" }.to change {
+        Upload.where(id: upload.id).count
+      }.from(1).to(0).and change { VideoAsset.where(id: asset.id).count }.from(1).to(0)
+
+      expect(response.status).to eq(204)
+      expect_job_enqueued(
+        job: :delete_video_asset_storage,
+        args: {
+          video_provider_id: asset.video_provider_id,
+          external_upload_id: asset.external_upload_id,
+        },
+      )
+    end
+
+    it "responds with 404 for another user's upload" do
+      sign_in(other_user)
+
+      expect { delete "/videos/direct-uploads/#{asset.token}.json" }.not_to change { Upload.count }
+
+      expect(response.status).to eq(404)
+    end
+
+    it "responds with 409 once the video is used in a post" do
+      sign_in(user)
+      UploadReference.create!(upload:, target: Fabricate(:post, user:))
+
+      expect { delete "/videos/direct-uploads/#{asset.token}.json" }.not_to change { Upload.count }
+
+      expect(response.status).to eq(409)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("video_platform.errors.upload_in_use"),
+      )
+    end
+
+    it "requires a logged in user" do
+      expect { delete "/videos/direct-uploads/#{asset.token}.json" }.not_to change { Upload.count }
+
+      expect(response.status).to eq(403)
+    end
+  end
+
   describe "WebVTT caption tracks" do
     let!(:provider) do
       VideoProvider.create!(name: "Worker", adapter: "remote_transcoder", is_default: true)

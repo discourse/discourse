@@ -45,7 +45,7 @@ export function probeLocalVideoMetadata(file) {
   });
 }
 
-function uploadViaPut({ file, uploadUrl, headers, onProgress }) {
+function uploadViaPut({ file, uploadUrl, headers, onProgress, signal }) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", uploadUrl, true);
@@ -71,11 +71,19 @@ function uploadViaPut({ file, uploadUrl, headers, onProgress }) {
     };
 
     xhr.onerror = () => reject(new Error("Direct video upload network error"));
+    signal?.addEventListener(
+      "abort",
+      () => {
+        reject(signal.reason);
+        xhr.abort();
+      },
+      { once: true }
+    );
     xhr.send(file);
   });
 }
 
-async function uploadViaTus({ file, uploadUrl, headers, onProgress }) {
+async function uploadViaTus({ file, uploadUrl, headers, onProgress, signal }) {
   const { default: Tus } = await import("@uppy/tus");
 
   return new Promise((resolve, reject) => {
@@ -116,6 +124,15 @@ async function uploadViaTus({ file, uploadUrl, headers, onProgress }) {
       reject(err);
     });
 
+    signal?.addEventListener(
+      "abort",
+      () => {
+        uppy.destroy();
+        reject(signal.reason);
+      },
+      { once: true }
+    );
+
     uppy.addFile({
       name: file.name,
       type: file.type || "video/mp4",
@@ -124,11 +141,19 @@ async function uploadViaTus({ file, uploadUrl, headers, onProgress }) {
   });
 }
 
+/**
+ * Sends a video straight to the provider that will host it.
+ *
+ * Aborting `signal` stops the transfer and rejects with the signal's reason. Once the
+ * provider has been told to expect the video, a rejection of any kind also has it
+ * discarded.
+ */
 export async function performDirectVideoUpload(
   file,
-  { forPrivateMessage = false, onProgress } = {}
+  { forPrivateMessage = false, onProgress, signal } = {}
 ) {
   const probe = await probeLocalVideoMetadata(file);
+  signal?.throwIfAborted();
 
   const session = await ajax("/videos/direct-uploads", {
     type: "POST",
@@ -142,32 +167,35 @@ export async function performDirectVideoUpload(
     },
   });
 
-  if (session.upload_strategy === "tus") {
-    await uploadViaTus({
+  try {
+    signal?.throwIfAborted();
+
+    const send =
+      session.upload_strategy === "tus" ? uploadViaTus : uploadViaPut;
+    await send({
       file,
       uploadUrl: session.upload_url,
       headers: session.headers,
       onProgress,
+      signal,
     });
-  } else {
-    await uploadViaPut({
-      file,
-      uploadUrl: session.upload_url,
-      headers: session.headers,
-      onProgress,
-    });
+
+    const completed = await ajax(
+      `/videos/direct-uploads/${session.video_token}/complete`,
+      { type: "POST" }
+    );
+    signal?.throwIfAborted();
+
+    cacheShortUploadUrl(completed.short_url, completed);
+    return {
+      upload: completed,
+      markdown: getUploadMarkdown(completed),
+    };
+  } catch (error) {
+    // The provider would otherwise keep, transcode and bill what it received.
+    await ajax(`/videos/direct-uploads/${session.video_token}`, {
+      type: "DELETE",
+    }).catch(() => {});
+    throw error;
   }
-
-  const completed = await ajax(
-    `/videos/direct-uploads/${session.video_token}/complete`,
-    {
-      type: "POST",
-    }
-  );
-
-  cacheShortUploadUrl(completed.short_url, completed);
-  return {
-    upload: completed,
-    markdown: getUploadMarkdown(completed),
-  };
 }

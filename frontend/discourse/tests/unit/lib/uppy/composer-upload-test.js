@@ -8,7 +8,7 @@ import sinon from "sinon";
 import { withSilencedDeprecations } from "discourse/lib/deprecated";
 import UppyComposerUpload from "discourse/lib/uppy/composer-upload";
 import { UploadPreProcessorPlugin } from "discourse/lib/uppy-plugin-base";
-import pretender from "discourse/tests/helpers/create-pretender";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { createFile } from "discourse/tests/helpers/qunit-helpers";
 
 class PassThroughPreProcessor extends UploadPreProcessorPlugin {
@@ -206,6 +206,79 @@ module("Unit | Lib | uppy/composer-upload", function (hooks) {
       preprocessedBatches,
       1,
       "the rebuilt uploader reports preprocessing complete exactly once"
+    );
+  });
+
+  test("cancelling a video sent straight to its provider stops and discards it", async function (assert) {
+    const owner = getOwner(this);
+    owner.lookup("service:site").video_platform = {
+      direct_upload_enabled: true,
+    };
+    owner.lookup("service:site-settings").authorized_extensions = "mp4";
+
+    const requests = [];
+    let sending = false;
+    pretender.post("/videos/direct-uploads", () => {
+      requests.push("create");
+      return response({
+        video_token: "tok_direct",
+        upload_strategy: "put",
+        upload_url: "/fake-video-provider/upload",
+        headers: {},
+      });
+    });
+    pretender.put(
+      "/fake-video-provider/upload",
+      () => {
+        sending = true;
+        return [200, {}, ""];
+      },
+      true
+    );
+    pretender.post("/videos/direct-uploads/tok_direct/complete", () => {
+      requests.push("complete");
+      return response({});
+    });
+    pretender.delete("/videos/direct-uploads/tok_direct", () => {
+      requests.push("discard");
+      return [204, {}, ""];
+    });
+
+    const uploader = buildUploader(this.parent);
+    const textManipulation = fakeTextManipulation();
+    let placeholderFile;
+    textManipulation.placeholder.insert = (file) => (placeholderFile = file);
+    const cancelPlaceholder = sinon.spy(textManipulation.placeholder, "cancel");
+    uploader.textManipulation = textManipulation;
+
+    const appEvents = owner.lookup("service:app-events");
+    let cancelledFileId;
+    appEvents.one("composer:upload-cancelled", (fileId) => {
+      cancelledFileId = fileId;
+    });
+
+    uploader.setup(this.formEl);
+    await uploader._addFiles([createFile("clip.mp4", "video/mp4")]);
+    await waitUntil(() => sending, { timeout: 5000 });
+
+    appEvents.trigger("composer:cancel-upload", {
+      fileId: placeholderFile.id,
+    });
+    await waitUntil(() => requests.includes("discard"), { timeout: 5000 });
+
+    assert.deepEqual(
+      requests,
+      ["create", "discard"],
+      "the transfer is stopped and the upload is never completed"
+    );
+    assert.strictEqual(
+      cancelledFileId,
+      placeholderFile.id,
+      "the composer is told which upload was cancelled"
+    );
+    assert.true(
+      cancelPlaceholder.calledWith(placeholderFile),
+      "its placeholder is removed"
     );
   });
 

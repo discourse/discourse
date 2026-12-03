@@ -6873,3 +6873,4 @@ en:
       cannot_delete_seeded_provider: "Hosting-managed seeded video providers cannot be deleted."
       same_migration_provider: "Target provider must be different from the source provider."
       missing_provider_settings: "These settings are required: %{settings}"
+      upload_in_use: "This video is already in use, so its upload can't be cancelled."

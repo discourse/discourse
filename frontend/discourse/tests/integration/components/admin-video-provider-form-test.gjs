@@ -25,6 +25,7 @@ const ADAPTERS = [
         key: "plugin_tier",
         type: "string",
         required: true,
+        default: "small",
         choices: ["small", "big"],
       },
     ],

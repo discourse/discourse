@@ -133,7 +133,7 @@ module("Component | ChatUpload", function (hooks) {
 
     await render(<template><ChatUpload @upload={{this.upload}} /></template>);
 
-    assert.dom(".discourse-video-player--compact").exists();
+    assert.dom(".discourse-video-player.--compact").exists();
     assert.dom("video.chat-video-upload").doesNotExist();
   });
 

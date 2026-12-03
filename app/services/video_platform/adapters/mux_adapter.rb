@@ -182,6 +182,7 @@ module VideoPlatform
       end
 
       def delete_remote(storage_prefix:, external_asset_id:, external_upload_id: nil)
+        external_asset_id = external_asset_id.presence || discard_upload(external_upload_id)
         return true if external_asset_id.blank?
         resp = api_request(method: :delete, path: "/video/v1/assets/#{external_asset_id}")
         resp.is_a?(Net::HTTPSuccess) || resp.code.to_i == 404
@@ -300,6 +301,18 @@ module VideoPlatform
           body: body,
           timeout: timeout,
         )
+      end
+
+      # An upload still waiting for its file is cancelled, so that no video is made from it.
+      # One that already became a video can't be cancelled; that video's id is returned.
+      def discard_upload(upload_id)
+        return if upload_id.blank?
+
+        cancelled = api_request(method: :put, path: "/video/v1/uploads/#{upload_id}/cancel")
+        return if cancelled.is_a?(Net::HTTPSuccess)
+
+        resp = api_request(method: :get, path: "/video/v1/uploads/#{upload_id}")
+        JSON.parse(resp.body).dig("data", "asset_id") if resp.is_a?(Net::HTTPSuccess)
       end
 
       def parse_mux_response!(resp)

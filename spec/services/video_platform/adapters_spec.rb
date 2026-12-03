@@ -315,6 +315,64 @@ RSpec.describe VideoPlatform::Adapters do
     end
   end
 
+  describe VideoPlatform::Adapters::MuxAdapter, "#delete_remote" do
+    subject(:delete_remote) do
+      Fabricate(:direct_video_provider).adapter_instance.delete_remote(
+        storage_prefix: nil,
+        external_asset_id:,
+        external_upload_id: "mux_up_1",
+      )
+    end
+
+    let(:external_asset_id) { nil }
+    let!(:delete_asset) do
+      stub_request(:delete, "https://api.mux.com/video/v1/assets/mux_asset_1").to_return(
+        status: 204,
+      )
+    end
+
+    it "cancels an upload that is still waiting for its file" do
+      cancel =
+        stub_request(:put, "https://api.mux.com/video/v1/uploads/mux_up_1/cancel").to_return(
+          status: 200,
+          body: { data: { id: "mux_up_1", status: "cancelled" } }.to_json,
+        )
+
+      expect(delete_remote).to eq(true)
+      expect(cancel).to have_been_requested
+      expect(delete_asset).not_to have_been_requested
+    end
+
+    it "deletes the video an upload became once it can no longer be cancelled" do
+      stub_request(:put, "https://api.mux.com/video/v1/uploads/mux_up_1/cancel").to_return(
+        status: 403,
+        body: { error: { messages: ["Cancellation no longer possible"] } }.to_json,
+      )
+      stub_request(:get, "https://api.mux.com/video/v1/uploads/mux_up_1").to_return(
+        status: 200,
+        body: {
+          data: {
+            id: "mux_up_1",
+            status: "asset_created",
+            asset_id: "mux_asset_1",
+          },
+        }.to_json,
+      )
+
+      expect(delete_remote).to eq(true)
+      expect(delete_asset).to have_been_requested
+    end
+
+    context "when the video is already known" do
+      let(:external_asset_id) { "mux_asset_1" }
+
+      it "deletes it without looking at the upload" do
+        expect(delete_remote).to eq(true)
+        expect(delete_asset).to have_been_requested
+      end
+    end
+  end
+
   describe VideoPlatform::Adapters::BunnyStreamAdapter do
     let!(:provider) do
       VideoProvider.create!(

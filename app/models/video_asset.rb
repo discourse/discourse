@@ -31,6 +31,7 @@ class VideoAsset < ActiveRecord::Base
             state: [states[:queued], states[:probing], states[:processing], states[:ready]],
           )
         end
+  scope :sent_directly_by, ->(user) { joins(:upload).where(uploads: { user_id: user.id, url: "" }) }
   scope :eligible_for_retention,
         -> do
           where(state: states[:ready], source_pruned_at: nil)
@@ -231,7 +232,7 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def enqueue_storage_cleanup
-    return if storage_prefix.blank? && external_asset_id.blank?
+    return if storage_prefix.blank? && external_asset_id.blank? && external_upload_id.blank?
 
     Jobs.enqueue(
       :delete_video_asset_storage,

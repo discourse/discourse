@@ -63,6 +63,7 @@ export default class UppyComposerUpload {
   textManipulation;
 
   #inProgressUploads = [];
+  #directVideoUploads = new Map();
   #bufferedUploadErrors = [];
   #consecutiveImages = [];
 
@@ -509,6 +510,7 @@ export default class UppyComposerUpload {
 
   #reset() {
     this.uppyWrapper.uppyInstance?.cancelAll();
+    this.#abortDirectVideoUploads();
     this.composer.setProperties({
       uploadProgress: 0,
       isUploading: false,
@@ -573,8 +575,12 @@ export default class UppyComposerUpload {
       isCancellable: true,
     });
 
+    const controller = new AbortController();
+    this.#directVideoUploads.set(file.id, { file, controller });
+
     performDirectVideoUpload(file.data, {
       forPrivateMessage: Boolean(this.composerModel.privateMessage),
+      signal: controller.signal,
       onProgress: (percentage) => {
         run(() => {
           const entry = this.#inProgressUploads.find((u) => u.id === file.id);
@@ -589,6 +595,7 @@ export default class UppyComposerUpload {
     })
       .then(({ upload, markdown }) => {
         run(() => {
+          this.#directVideoUploads.delete(file.id);
           this.#removeInProgressUpload(file.id);
           if (!file.meta.skipPlaceholder) {
             this.textManipulation.placeholder.success(file, markdown);
@@ -607,23 +614,43 @@ export default class UppyComposerUpload {
         });
       })
       .catch((error) => {
+        // Cancelling already put the composer back as it was.
+        if (controller.signal.aborted) {
+          return;
+        }
         run(() => {
+          this.#directVideoUploads.delete(file.id);
           this._handleUploadError(file, error);
         });
       });
+  }
+
+  #abortDirectVideoUploads() {
+    for (const { controller } of this.#directVideoUploads.values()) {
+      controller.abort();
+    }
+    this.#directVideoUploads.clear();
   }
 
   @bind
   _cancelUpload(data) {
     if (data) {
       // Single file
-      const file = this.uppyWrapper.uppyInstance.getFile(data.fileId);
+      const directVideoUpload = this.#directVideoUploads.get(data.fileId);
+      const file =
+        directVideoUpload?.file ??
+        this.uppyWrapper.uppyInstance.getFile(data.fileId);
       if (!file) {
         return;
       }
 
       file.meta.cancelled = true;
-      this.uppyWrapper.uppyInstance.removeFile(file.id);
+      if (directVideoUpload) {
+        directVideoUpload.controller.abort();
+        this.#directVideoUploads.delete(file.id);
+      } else {
+        this.uppyWrapper.uppyInstance.removeFile(file.id);
+      }
       this.appEvents.trigger(
         `${this.composerEventPrefix}:upload-cancelled`,
         file.id
