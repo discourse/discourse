@@ -24,13 +24,6 @@ class VideoAsset < ActiveRecord::Base
 
   scope :active, -> { where.not(state: states[:deleted]) }
   scope :in_progress, -> { where(state: [states[:queued], states[:probing], states[:processing]]) }
-  # The upload row of a video ingested straight by its provider has no file, and so no URL.
-  scope :hosted_remotely,
-        -> do
-          joins(:video_provider).merge(VideoProvider.storage_mode_provider_managed).where(
-            state: [states[:queued], states[:probing], states[:processing], states[:ready]],
-          )
-        end
   scope :sent_directly_by, ->(user) { joins(:upload).where(uploads: { user_id: user.id, url: "" }) }
   scope :eligible_for_retention,
         -> do

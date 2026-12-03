@@ -62,6 +62,11 @@ class Upload < ActiveRecord::Base
 
   scope :by_users, -> { where("uploads.id > ?", SEEDED_ID_THRESHOLD) }
 
+  # A video sent straight to the provider that hosts it has an upload, to be referenced by,
+  # that never had a file in the store, and so has no URL.
+  scope :stored, -> { where.not(url: "") }
+  scope :failed, -> { where(url: "").where.not(id: VideoAsset.select(:upload_id)) }
+
   scope :without_s3_file_missing_confirmed_verification_status,
         -> do
           where.not(verification_status: Upload.verification_statuses[:s3_file_missing_confirmed])
@@ -69,6 +74,10 @@ class Upload < ActiveRecord::Base
 
   scope :with_invalid_etag_verification_status,
         -> { where(verification_status: Upload.verification_statuses[:invalid_etag]) }
+
+  def stored?
+    url.present?
+  end
 
   def self.verification_statuses
     @verification_statuses ||=

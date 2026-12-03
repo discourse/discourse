@@ -54,7 +54,7 @@ module DiscourseAi
                 return nil if sha1.blank?
 
                 upload = ::Upload.find_by(sha1: sha1)
-                return nil if upload.nil?
+                return nil if upload.nil? || !upload.stored?
                 # TODO we may need to introduce an API to unsecure, secure uploads
                 return nil if upload.secure?
 

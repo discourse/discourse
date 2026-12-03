@@ -57,8 +57,17 @@ RSpec.describe Jobs::CleanUpUploads do
       expect(Upload.exists?(id: upload.id)).to eq(true)
     end
 
-    it "deletes the upload of a provider-hosted video that never arrived" do
+    it "keeps the upload of a video a post shows even when the video failed" do
+      VideoAsset.create!(upload: upload, video_provider: provider, state: :failed)
+
+      Jobs::CleanUpUploads.new.execute(nil)
+
+      expect(Upload.exists?(id: upload.id)).to eq(true)
+    end
+
+    it "deletes the upload of a video nothing shows, as it does any unused upload" do
       VideoAsset.create!(upload: upload, video_provider: provider, state: :pending_upload)
+      upload.upload_references.destroy_all
 
       Jobs::CleanUpUploads.new.execute(nil)
 
