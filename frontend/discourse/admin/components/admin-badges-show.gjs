@@ -303,13 +303,7 @@ export default class AdminBadgesShow extends Component {
             @validation="required"
             as |field|
           >
-            <field.Control as |select|>
-              {{#each this.badgeTypes as |badgeType|}}
-                <select.Option @value={{badgeType.id}}>
-                  {{badgeType.name}}
-                </select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control @options={{this.badgeTypes}} @variant="static" />
           </form.Field>
 
           <form.ConditionalContent
@@ -474,13 +468,10 @@ export default class AdminBadgesShow extends Component {
                 @validation="required"
                 as |field|
               >
-                <field.Control as |select|>
-                  {{#each this.badgeTriggers as |badgeTrigger|}}
-                    <select.Option @value={{badgeTrigger.id}}>
-                      {{badgeTrigger.name}}
-                    </select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @options={{this.badgeTriggers}}
+                  @variant="static"
+                />
               </form.Field>
             {{/if}}
           </form.Section>

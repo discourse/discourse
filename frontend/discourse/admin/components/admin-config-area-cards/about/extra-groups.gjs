@@ -32,8 +32,10 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     };
   }
 
-  get orderings() {
-    return this.args.extraGroups.aboutPageExtraGroupsOrder.choices;
+  get orderingOptions() {
+    return this.args.extraGroups.aboutPageExtraGroupsOrder.choices.map(
+      (ordering) => ({ id: ordering, name: ordering })
+    );
   }
 
   @action
@@ -119,13 +121,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
         @validation="required"
         as |field|
       >
-        <field.Control as |select|>
-          {{#each this.orderings as |ordering|}}
-            <select.Option @value={{ordering}}>
-              {{ordering}}
-            </select.Option>
-          {{/each}}
-        </field.Control>
+        <field.Control @options={{this.orderingOptions}} @variant="static" />
       </form.Field>
 
       <form.Field

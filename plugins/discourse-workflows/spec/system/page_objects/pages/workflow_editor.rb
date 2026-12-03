@@ -71,7 +71,9 @@ module PageObjects
         end
 
         def select_topic_tag_mode(mode)
-          find("[data-name='mode'] select").select(mode)
+          PageObjects::Components::FormKitField.new(".form-kit__field[data-name='mode']").select(
+            mode,
+          )
           self
         end
 
@@ -92,8 +94,10 @@ module PageObjects
         end
 
         def has_replacement_topic_tag_fields?
-          page.has_css?("[data-name='mode'] option:checked", text: "Replace all", visible: :all) &&
-            page.has_css?("[data-name='replace_tag_names'] .mini-tag-chooser") &&
+          page.has_css?(
+            "[data-name='mode'] option:checked[value='replace'], [data-name='mode'] .d-select[data-value='replace']",
+            visible: :all,
+          ) && page.has_css?("[data-name='replace_tag_names'] .mini-tag-chooser") &&
             page.has_css?(
               "[data-name='replace_tag_names']",
               text: I18n.t("js.discourse_workflows.topic_tags.replace_tag_names_description"),

@@ -172,8 +172,7 @@ module PageObjects
           picker.expand
           picker.select_icon(value)
         when "d-select", "d-select-multi"
-          select_id = Capybara::Selector::CSS.escape(component.find(".d-select")["data-select-id"])
-          UiKit::DSelect.at(".d-select[data-select-id=\"#{select_id}\"]").select_value(value)
+          d_select.select_value(value)
         when "multi-select"
           selector = component.find(".form-kit__control-custom > .multi-select")["id"]
           picker = PageObjects::Components::SelectKit.new("#" + selector)
@@ -227,14 +226,21 @@ module PageObjects
       end
 
       def select_none
-        select(PageObjects::Components::DNativeSelect::NO_VALUE_OPTION)
+        if control_type == "d-select"
+          d_select.select_none
+        else
+          select(PageObjects::Components::DNativeSelect::NO_VALUE_OPTION)
+        end
       end
 
       def has_no_value?
-        if control_type == "select"
+        case control_type
+        when "select"
           PageObjects::Components::DNativeSelect.new(
             component.find(".form-kit__control-select"),
           ).has_no_value?
+        when "d-select"
+          component.has_no_css?(".d-select[data-value]:not([data-value=''])")
         else
           raise "'has_no_value?' is not supported for control type: #{control_type}"
         end
@@ -287,6 +293,11 @@ module PageObjects
       end
 
       private
+
+      def d_select
+        select_id = Capybara::Selector::CSS.escape(component.find(".d-select")["data-select-id"])
+        UiKit::DSelect.at(".d-select[data-select-id=\"#{select_id}\"]")
+      end
 
       def category_chooser_selector
         "[data-name='#{component["data-name"]}'] .form-kit__control-category-chooser"

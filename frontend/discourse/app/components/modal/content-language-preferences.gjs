@@ -207,13 +207,10 @@ export default class ContentLanguagePreferencesModal extends Component {
             @validation="required"
             as |field|
           >
-            <field.Control as |select|>
-              {{#each this.interfaceLanguageOptions as |language|}}
-                <select.Option @value={{language.value}}>
-                  {{language.name}}
-                </select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @options={{this.interfaceLanguageOptions}}
+              @valueField="value"
+            />
           </form.Field>
 
           {{#if this.currentUser}}

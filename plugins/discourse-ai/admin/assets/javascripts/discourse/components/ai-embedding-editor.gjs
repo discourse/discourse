@@ -400,13 +400,10 @@ export default class AiEmbeddingEditor extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.selectedProviders as |provider|}}
-              <select.Option
-                @value={{provider.id}}
-              >{{provider.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @options={{this.selectedProviders}}
+            @variant="static"
+          />
         </form.Field>
 
         {{#unless this.isBedrock}}
@@ -453,13 +450,10 @@ export default class AiEmbeddingEditor extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each @embeddings.resultSetMeta.tokenizers as |tokenizer|}}
-              <select.Option
-                @value={{tokenizer.id}}
-              >{{tokenizer.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @options={{@embeddings.resultSetMeta.tokenizers}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field
@@ -544,11 +538,11 @@ export default class AiEmbeddingEditor extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control @includeNone={{false}} as |select|>
-            {{#each this.distanceFunctions as |df|}}
-              <select.Option @value={{df.id}}>{{df.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @includeNone={{false}}
+            @options={{this.distanceFunctions}}
+            @variant="static"
+          />
         </form.Field>
 
         {{! provider-specific content }}
@@ -569,13 +563,11 @@ export default class AiEmbeddingEditor extends Component {
                     as |field|
                   >
                     {{#if (eq params.type "enum")}}
-                      <field.Control @includeNone={{false}} as |select|>
-                        {{#each params.values as |option|}}
-                          <select.Option
-                            @value={{option.id}}
-                          >{{option.name}}</select.Option>
-                        {{/each}}
-                      </field.Control>
+                      <field.Control
+                        @includeNone={{false}}
+                        @options={{params.values}}
+                        @variant="static"
+                      />
                     {{else if (eq params.type "checkbox")}}
                       <field.Control />
                     {{else if (eq params.type "secret")}}

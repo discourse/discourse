@@ -457,13 +457,12 @@ export default class CreateInvite extends Component {
                 @validation="required"
                 as |field|
               >
-                <field.Control as |select|>
-                  {{#each this.expireAfterOptions as |option|}}
-                    <select.Option
-                      @value={{option.value}}
-                    >{{option.text}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @labelField="text"
+                  @options={{this.expireAfterOptions}}
+                  @valueField="value"
+                  @variant="static"
+                />
               </form.Field>
             {{/if}}
 

@@ -409,13 +409,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.selectedProviders as |provider|}}
-              <select.Option
-                @value={{provider.id}}
-              >{{provider.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control @options={{this.selectedProviders}} />
         </form.Field>
 
         {{#if (this.canEditURL data.provider)}}
@@ -467,13 +461,11 @@ export default class AiLlmEditorForm extends Component {
                   as |field|
                 >
                   {{#if (eq params.type "enum")}}
-                    <field.Control @includeNone={{false}} as |select|>
-                      {{#each params.values as |option|}}
-                        <select.Option
-                          @value={{option.id}}
-                        >{{option.name}}</select.Option>
-                      {{/each}}
-                    </field.Control>
+                    <field.Control
+                      @includeNone={{false}}
+                      @options={{params.values}}
+                      @variant="static"
+                    />
                   {{else if (eq params.type "checkbox")}}
                     <field.Control />
                   {{else if (eq params.type "secret")}}
@@ -501,13 +493,7 @@ export default class AiLlmEditorForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.tokenizers as |tokenizer|}}
-              <select.Option
-                @value={{tokenizer.id}}
-              >{{tokenizer.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control @options={{this.tokenizers}} @variant="static" />
         </form.Field>
 
         <form.Field

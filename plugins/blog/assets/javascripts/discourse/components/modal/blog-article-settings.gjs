@@ -192,13 +192,10 @@ export default class BlogArticleSettings extends Component {
               @type="select"
               as |field|
             >
-              <field.Control @includeNone={{false}} as |select|>
-                {{#each this.site.blogs as |blog|}}
-                  <select.Option
-                    @value={{blog.id}}
-                  >{{blog.name}}</select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @includeNone={{false}}
+                @options={{this.site.blogs}}
+              />
             </form.Field>
           {{/if}}
           <form.Field

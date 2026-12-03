@@ -144,13 +144,10 @@ export default class AdminConfigAreasWebhookForm extends Component {
                   @validation="required"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.contentTypes as |contentType|}}
-                      <select.Option
-                        @value={{contentType.id}}
-                      >{{contentType.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.contentTypes}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 <form.Field

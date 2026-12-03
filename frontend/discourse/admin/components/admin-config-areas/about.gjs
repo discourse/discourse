@@ -195,14 +195,9 @@ export default class AdminConfigAreasAbout extends Component {
                   <field.Control
                     class="admin-config-area-about__locale-selector-dropdown"
                     @includeNone={{false}}
-                    as |select|
-                  >
-                    {{#each this.availableLocales as |locale|}}
-                      <select.Option @value={{locale.value}}>
-                        {{locale.name}}
-                      </select.Option>
-                    {{/each}}
-                  </field.Control>
+                    @options={{this.availableLocales}}
+                    @valueField="value"
+                  />
                 </form.Field>
               </Form>
             </div>

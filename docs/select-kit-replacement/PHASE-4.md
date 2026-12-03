@@ -304,7 +304,15 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
     flag-off branch (a stored value that is no longer a choice still shows after a disabled none
     row), the workflows schema select (typeahead for every schema list, storing each option's own
     value), and the data explorer's nullable boolean (static).
-  - Next: the call sites, styles, deprecation and docs.
+  - ✅ Core and the bundled plugins pass every FormKit select's options as data (2026-12-03): 77
+    controls in 46 files, `static` for fixed lists under 10 and `typeahead` for site data and
+    longer lists. With the flag off a pick now stores the option's own value, so the 14 fields
+    with numeric or boolean values store a number or boolean where they used to store a string;
+    no consumer compared them to a string, and the category's sort direction and search priority
+    lost their string converters. FormKit's `2em` select height applies to the native select
+    only, and a DSelect in a select field fills the field's width. The system page objects drive
+    a select field whatever renders it.
+  - Next: the recipe fields, deprecation and docs.
   - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
     - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
       fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it

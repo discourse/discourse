@@ -1219,13 +1219,11 @@ export default class PostEventBuilder extends Component {
                         @validation="required"
                         as |field|
                       >
-                        <field.Control as |select|>
-                          {{#each this.reminderTypes as |opt|}}
-                            <select.Option
-                              @value={{opt.value}}
-                            >{{opt.name}}</select.Option>
-                          {{/each}}
-                        </field.Control>
+                        <field.Control
+                          @options={{this.reminderTypes}}
+                          @valueField="value"
+                          @variant="static"
+                        />
                       </collection.Field>
 
                       <collection.Field
@@ -1262,13 +1260,11 @@ export default class PostEventBuilder extends Component {
                         @validation="required"
                         as |field|
                       >
-                        <field.Control as |select|>
-                          {{#each this.reminderUnits as |opt|}}
-                            <select.Option
-                              @value={{opt.value}}
-                            >{{opt.name}}</select.Option>
-                          {{/each}}
-                        </field.Control>
+                        <field.Control
+                          @options={{this.reminderUnits}}
+                          @valueField="value"
+                          @variant="static"
+                        />
                       </collection.Field>
 
                       <div class="reminder-period">
@@ -1311,13 +1307,10 @@ export default class PostEventBuilder extends Component {
                   @type="select"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.availableRecurrences as |rec|}}
-                      <select.Option
-                        @value={{rec.id}}
-                      >{{rec.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.availableRecurrences}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if @model.event.recurrence}}

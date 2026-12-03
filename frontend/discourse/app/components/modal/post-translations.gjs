@@ -239,17 +239,13 @@ export default class PostTranslationsModal extends Component {
                 <div class="post-translations-modal__language-control">
                   <field.Control
                     @includeNone={{true}}
+                    @labelField="label"
                     @nonePlaceholder={{i18n
                       "post.localizations.post_language_selector.none"
                     }}
-                    as |select|
-                  >
-                    {{#each this.localeOptions as |locale|}}
-                      <select.Option @value={{locale.value}}>
-                        {{locale.label}}
-                      </select.Option>
-                    {{/each}}
-                  </field.Control>
+                    @options={{this.localeOptions}}
+                    @valueField="value"
+                  />
                   <div
                     class={{dConcatClass
                       "post-translations-modal__language-actions"
@@ -308,17 +304,13 @@ export default class PostTranslationsModal extends Component {
               <div class="post-translations-modal__language-control">
                 <field.Control
                   @includeNone={{true}}
+                  @labelField="label"
                   @nonePlaceholder={{i18n
                     "post.localizations.post_language_selector.none"
                   }}
-                  as |select|
-                >
-                  {{#each this.localeOptions as |locale|}}
-                    <select.Option @value={{locale.value}}>
-                      {{locale.label}}
-                    </select.Option>
-                  {{/each}}
-                </field.Control>
+                  @options={{this.localeOptions}}
+                  @valueField="value"
+                />
                 <div
                   class={{dConcatClass
                     "post-translations-modal__language-actions"

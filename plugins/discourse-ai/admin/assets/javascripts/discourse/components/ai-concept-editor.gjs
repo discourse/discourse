@@ -270,13 +270,13 @@ export default class AiConceptEditor extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control @includeNone={{false}} as |select|>
-                {{#each this.statusOptions as |option|}}
-                  <select.Option @value={{option.value}}>
-                    {{option.label}}
-                  </select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @includeNone={{false}}
+                @labelField="label"
+                @options={{this.statusOptions}}
+                @valueField="value"
+                @variant="static"
+              />
             </form.Field>
 
             <form.Field

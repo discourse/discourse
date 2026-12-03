@@ -856,13 +856,11 @@ export default class AgentEditor extends Component {
             @type="select"
             as |field|
           >
-            <field.Control @includeNone={{false}} as |select|>
-              {{#each this.maxPixelValues as |pixelValue|}}
-                <select.Option
-                  @value={{pixelValue.id}}
-                >{{pixelValue.name}}</select.Option>
-              {{/each}}
-            </field.Control>
+            <field.Control
+              @includeNone={{false}}
+              @options={{this.maxPixelValues}}
+              @variant="static"
+            />
           </form.Field>
         {{/if}}
 
@@ -904,13 +902,10 @@ export default class AgentEditor extends Component {
           @type="select"
           as |field|
         >
-          <field.Control as |select|>
-            {{#each this.thinkingEffortValues as |effort|}}
-              <select.Option
-                @value={{effort.id}}
-              >{{effort.name}}</select.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @options={{this.thinkingEffortValues}}
+            @variant="static"
+          />
         </form.Field>
 
         {{#if (this.showExamples data)}}
@@ -1261,11 +1256,11 @@ export default class AgentEditor extends Component {
               @type="select"
               as |field|
             >
-              <field.Control @includeNone={{false}} as |select|>
-                {{#each this.forcedToolStrategies as |fts|}}
-                  <select.Option @value={{fts.id}}>{{fts.name}}</select.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @includeNone={{false}}
+                @options={{this.forcedToolStrategies}}
+                @variant="static"
+              />
             </form.Field>
           {{/if}}
 

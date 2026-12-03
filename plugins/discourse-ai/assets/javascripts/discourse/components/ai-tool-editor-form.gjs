@@ -303,13 +303,10 @@ export default class AiToolEditorForm extends Component {
                 @validation="required"
                 as |field|
               >
-                <field.Control as |select|>
-                  {{#each this.PARAMETER_TYPES as |type|}}
-                    <select.Option
-                      @value={{type.id}}
-                    >{{type.name}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @options={{this.PARAMETER_TYPES}}
+                  @variant="static"
+                />
               </collection.Field>
             </row.Col>
 
@@ -322,13 +319,10 @@ export default class AiToolEditorForm extends Component {
                   @type="select"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.ITEM_TYPES as |type|}}
-                      <select.Option
-                        @value={{type.id}}
-                      >{{type.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.ITEM_TYPES}}
+                    @variant="static"
+                  />
                 </collection.Field>
               </row.Col>
             {{/if}}

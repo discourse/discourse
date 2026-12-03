@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Discourse Workflows" do
+  with_select_controls(false)
+
   fab!(:admin)
 
   let(:workflows_page) { PageObjects::Pages::DiscourseWorkflows::Workflows.new }
@@ -25,7 +27,7 @@ RSpec.describe "Discourse Workflows" do
     expect(editor_page).to have_combined_topic_tag_fields
 
     editor_page.set_tagged_topic(topic)
-    editor_page.select_topic_tag_mode("Replace all")
+    editor_page.select_topic_tag_mode("replace")
     expect(editor_page).to have_replacement_topic_tag_fields
     editor_page.add_replacement_tag(tag)
     expect(editor_page).to have_saved_node_configuration
@@ -34,13 +36,37 @@ RSpec.describe "Discourse Workflows" do
     expect(editor_page).to have_replacement_topic_tag_fields
     expect(editor_page).to have_replacement_tag(tag)
 
-    editor_page.select_topic_tag_mode("Modify")
+    editor_page.select_topic_tag_mode("modify")
     expect(editor_page).to have_combined_topic_tag_fields
 
     editor_page.close_node_configurator
 
     workflows_page.visit_index
     expect(workflows_page).to have_workflow("My workflow")
+  end
+
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    it "switches the topic tags node between modifying and replacing tags" do
+      topic = Fabricate(:topic)
+
+      editor_page.visit_new
+      editor_page.click_empty_state_add_node
+      editor_page.select_node_type("trigger:topic_closed")
+      editor_page.click_add_node
+      editor_page.select_node_type("action:topic_tags")
+      editor_page.double_click_node(1)
+
+      expect(editor_page).to have_combined_topic_tag_fields
+
+      editor_page.set_tagged_topic(topic)
+      editor_page.select_topic_tag_mode("replace")
+      expect(editor_page).to have_replacement_topic_tag_fields
+
+      editor_page.select_topic_tag_mode("modify")
+      expect(editor_page).to have_combined_topic_tag_fields
+    end
   end
 
   it "keeps the operation expression and tag picker for existing topic tag nodes" do

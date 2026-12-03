@@ -3,6 +3,10 @@ import { action, get } from "@ember/object";
 import { i18n } from "discourse-i18n";
 import AiLlmSelector from "./ai-llm-selector.gjs";
 
+function valueOptions(values) {
+  return values.map((value) => ({ id: value, name: value }));
+}
+
 export default class AiAgentToolOptions extends Component {
   get showToolOptions() {
     const allTools = this.args.allTools;
@@ -90,11 +94,11 @@ export default class AiAgentToolOptions extends Component {
                         as |field|
                       >
                         {{#if (eq optionMeta.type "enum")}}
-                          <field.Control @includeNone={{false}} as |select|>
-                            {{#each optionMeta.values as |v|}}
-                              <select.Option @value={{v}}>{{v}}</select.Option>
-                            {{/each}}
-                          </field.Control>
+                          <field.Control
+                            @includeNone={{false}}
+                            @options={{valueOptions optionMeta.values}}
+                            @variant="static"
+                          />
                         {{else if (eq optionMeta.type "llm")}}
                           <field.Control>
                             <AiLlmSelector

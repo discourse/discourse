@@ -167,13 +167,10 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   @validation="required"
                   as |field|
                 >
-                  <field.Control as |select|>
-                    {{#each this.userModes as |userMode|}}
-                      <select.Option
-                        @value={{userMode.id}}
-                      >{{userMode.name}}</select.Option>
-                    {{/each}}
-                  </field.Control>
+                  <field.Control
+                    @options={{this.userModes}}
+                    @variant="static"
+                  />
                 </form.Field>
 
                 {{#if (eq transientData.user_mode "single")}}

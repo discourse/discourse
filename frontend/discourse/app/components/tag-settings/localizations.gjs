@@ -32,11 +32,7 @@ export default class TagSettingsLocalizations extends Component {
       @type="select"
       as |field|
     >
-      <field.Control as |select|>
-        {{#each this.selectableLocales as |locale|}}
-          <select.Option @value={{locale.value}}>{{locale.name}}</select.Option>
-        {{/each}}
-      </field.Control>
+      <field.Control @options={{this.selectableLocales}} @valueField="value" />
     </@form.Field>
 
     <@form.Section @title={{i18n "tagging.settings.localizations"}}>
@@ -68,13 +64,10 @@ export default class TagSettingsLocalizations extends Component {
                 @validation="required"
                 as |field|
               >
-                <field.Control as |select|>
-                  {{#each this.selectableLocales as |locale|}}
-                    <select.Option
-                      @value={{locale.value}}
-                    >{{locale.name}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @options={{this.selectableLocales}}
+                  @valueField="value"
+                />
               </collection.Field>
             </row.Col>
 

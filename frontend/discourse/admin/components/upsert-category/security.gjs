@@ -279,14 +279,8 @@ export default class UpsertCategorySecurity extends Component {
                       <field.Control
                         class="available-groups"
                         @nonePlaceholder={{i18n "category.security_add_group"}}
-                        as |select|
-                      >
-                        {{#each this.availableGroups as |group|}}
-                          <select.Option
-                            @value={{group.id}}
-                          >{{group.name}}</select.Option>
-                        {{/each}}
-                      </field.Control>
+                        @options={{this.availableGroups}}
+                      />
                     </@form.Field>
                   </span>
                 {{/if}}

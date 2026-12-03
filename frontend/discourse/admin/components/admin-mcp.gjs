@@ -328,21 +328,26 @@ export default class AdminMcp extends Component {
     ];
   }
 
-  get primitiveRisks() {
+  get primitiveRiskOptions() {
     return [
       "all",
       ...new Set(
         this.primitives.map((primitive) => primitive.risk).filter(Boolean)
       ),
-    ];
+    ].map((id) => ({ id, name: mcpValue("primitive_risk", id) }));
   }
 
-  get primitiveStates() {
-    return ["all", "enabled", "disabled", "unavailable", "blocked"];
+  get primitiveStateOptions() {
+    return ["all", "enabled", "disabled", "unavailable", "blocked"].map(
+      (id) => ({ id, name: mcpValue("primitive_state", id) })
+    );
   }
 
   get primitiveGroupByOptions() {
-    return ["scope", "provider", "kind"];
+    return ["scope", "provider", "kind"].map((id) => ({
+      id,
+      name: i18n(`admin.config.mcp.primitives.group_by_options.${id}`),
+    }));
   }
 
   get primitiveGroupIds() {
@@ -453,8 +458,11 @@ export default class AdminMcp extends Component {
     return Boolean(this.authorizationNextCursor);
   }
 
-  get activityOutcomes() {
-    return ["all", "success", "error", "rate_limited"];
+  get activityOutcomeOptions() {
+    return ["all", "success", "error", "rate_limited"].map((id) => ({
+      id,
+      name: mcpValue("activity_outcome", id),
+    }));
   }
 
   get canLoadMoreActivity() {
@@ -1414,16 +1422,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.group_by"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveGroupByOptions as |groupBy|}}
-                <select.Option @value={{groupBy}}>{{i18n
-                    (concat
-                      "admin.config.mcp.primitives.group_by_options." groupBy
-                    )
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveGroupByOptions}}
+              @variant="static"
+            />
           </form.Field>
           <form.Field
             class="admin-mcp__filter-impact"
@@ -1438,15 +1439,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.risk"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveRisks as |risk|}}
-                <select.Option @value={{risk}}>{{mcpValue
-                    "primitive_risk"
-                    risk
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveRiskOptions}}
+              @variant="static"
+            />
           </form.Field>
           <form.Field
             @format="full"
@@ -1460,15 +1455,9 @@ export default class AdminMcp extends Component {
             <field.Control
               aria-label={{i18n "admin.config.mcp.primitives.state"}}
               @includeNone={{false}}
-              as |select|
-            >
-              {{#each this.primitiveStates as |state|}}
-                <select.Option @value={{state}}>{{mcpValue
-                    "primitive_state"
-                    state
-                  }}</select.Option>
-              {{/each}}
-            </field.Control>
+              @options={{this.primitiveStateOptions}}
+              @variant="static"
+            />
           </form.Field>
         </Form>
         <Form
@@ -2117,14 +2106,9 @@ export default class AdminMcp extends Component {
           <field.Control
             aria-label={{i18n "admin.config.mcp.activity.outcome"}}
             @includeNone={{false}}
-            as |select|
-          >
-            {{#each this.activityOutcomes as |outcome|}}
-              <select.Option @value={{outcome}}>
-                {{mcpValue "activity_outcome" outcome}}
-              </select.Option>
-            {{/each}}
-          </field.Control>
+            @options={{this.activityOutcomeOptions}}
+            @variant="static"
+          />
         </form.Field>
       </Form>
       {{#if this.hasActivity}}

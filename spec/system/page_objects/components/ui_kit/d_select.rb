@@ -120,6 +120,12 @@ module PageObjects
           select_hook("name", name)
         end
 
+        def select_none
+          open_for_value
+          find("#{linked_panel_selector} [role='option'].--none").click
+          self
+        end
+
         def search(text)
           open_for_value
           filter.fill_in(with: text.to_s)

@@ -302,13 +302,10 @@ export default class BoardsBoardSettings extends Component {
                 @type="select"
                 as |field|
               >
-                <field.Control as |select|>
-                  {{#each CONSTRAINT_TYPE_OPTIONS as |option|}}
-                    <select.Option
-                      @value={{option.id}}
-                    >{{option.name}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @options={{CONSTRAINT_TYPE_OPTIONS}}
+                  @variant="static"
+                />
               </form.Field>
 
               {{#if
@@ -388,13 +385,10 @@ export default class BoardsBoardSettings extends Component {
                 @type="select"
                 as |field|
               >
-                <field.Control as |select|>
-                  {{#each CARD_STYLE_OPTIONS as |option|}}
-                    <select.Option
-                      @value={{option.id}}
-                    >{{option.name}}</select.Option>
-                  {{/each}}
-                </field.Control>
+                <field.Control
+                  @options={{CARD_STYLE_OPTIONS}}
+                  @variant="static"
+                />
               </form.Field>
 
             </form.Section>
