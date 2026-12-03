@@ -64,6 +64,15 @@ RSpec.describe Group do
     end
   end
 
+  describe "flair colors" do
+    it "accepts hex colors with alpha" do
+      group.update!(flair_bg_color: "33669980", flair_color: "abcd")
+
+      expect(group.reload.flair_bg_color).to eq("33669980")
+      expect(group.flair_color).to eq("abcd")
+    end
+  end
+
   describe "#flair_url" do
     it "keeps custom and legacy icon names" do
       group.update!(flair_icon: "brand.logo")
@@ -71,6 +80,9 @@ RSpec.describe Group do
 
       group.update!(flair_icon: "far fa-building")
       expect(group.flair_url).to eq("far fa-building")
+
+      group.update_columns(flair_icon: " heart ")
+      expect(group.flair_url).to eq("heart")
     end
 
     it "does not expose an invalid stored icon after other group changes" do

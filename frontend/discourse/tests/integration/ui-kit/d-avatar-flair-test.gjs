@@ -45,6 +45,15 @@ module("Integration | ui-kit | DAvatarFlair", function (hooks) {
 
     await renderComponent({ ...flairArgs, flair_url: "far fa-building" });
     assert.dom("svg.d-icon-far-building").exists();
+
+    await renderComponent({
+      ...flairArgs,
+      flair_bg_color: "33669980",
+      flair_color: "abcd",
+    });
+    assert
+      .dom(".avatar-flair")
+      .hasAttribute("style", /background-color: #33669980; color: #abcd/);
   });
 
   test("avatar flair with an image", async function (assert) {

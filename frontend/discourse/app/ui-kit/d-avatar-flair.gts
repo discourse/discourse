@@ -53,14 +53,18 @@ export default class DAvatarFlair extends Component<DAvatarFlairSignature> {
 
     if (
       this.args.flairBgColor &&
-      /^(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/.test(this.args.flairBgColor)
+      /^(?:[\da-fA-F]{3}|[\da-fA-F]{4}|[\da-fA-F]{6}|[\da-fA-F]{8})$/.test(
+        this.args.flairBgColor
+      )
     ) {
       css.push("background-color: #" + this.args.flairBgColor);
     }
 
     if (
       this.args.flairColor &&
-      /^(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/.test(this.args.flairColor)
+      /^(?:[\da-fA-F]{3}|[\da-fA-F]{4}|[\da-fA-F]{6}|[\da-fA-F]{8})$/.test(
+        this.args.flairColor
+      )
     ) {
       css.push("color: #" + this.args.flairColor);
     }

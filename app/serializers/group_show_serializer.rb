@@ -99,6 +99,10 @@ class GroupShowSerializer < BasicGroupSerializer
     scope.can_send_private_message?(object)
   end
 
+  def flair_icon
+    object.flair_url if object.flair_type == :icon
+  end
+
   def include_flair_icon?
     flair_icon.present? && (is_group_owner || scope.is_admin?)
   end

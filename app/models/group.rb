@@ -22,7 +22,7 @@ class Group < ActiveRecord::Base
   MAX_EMAIL_DOMAIN_LENGTH = 253
   RESERVED_NAMES = %w[by-id]
   FLAIR_ICON_REGEX = /\A(?:[\w.-]+|(?:far|fab|fas) fa-[\w.-]+)\z/
-  FLAIR_COLOR_REGEX = /\A(?:\h{3}|\h{6})\z/
+  FLAIR_COLOR_REGEX = /\A(?:\h{3}|\h{4}|\h{6}|\h{8})\z/
 
   include HasCustomFields
   include AnonCacheInvalidator
@@ -1046,7 +1046,7 @@ class Group < ActiveRecord::Base
   end
 
   def flair_type
-    if flair_icon.present? && FLAIR_ICON_REGEX.match?(flair_icon)
+    if flair_icon.present? && FLAIR_ICON_REGEX.match?(flair_icon.strip)
       :icon
     elsif flair_upload.present?
       :image
@@ -1055,7 +1055,7 @@ class Group < ActiveRecord::Base
 
   def flair_url
     if flair_type == :icon
-      flair_icon
+      flair_icon.strip
     elsif flair_type == :image
       upload_cdn_path(flair_upload.url)
     end
