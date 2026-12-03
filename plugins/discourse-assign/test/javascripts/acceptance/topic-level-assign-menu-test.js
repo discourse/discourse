@@ -30,8 +30,8 @@ acceptance("Topic level assign menu", function (needs) {
   test("Unassign button unassigns the post", async function (assert) {
     await visit("/t/assignment-topic/44");
 
-    await click("#topic-footer-dropdown-reassign .btn");
-    await click(`li[data-value='unassign-from-post-${post.id}']`);
+    await click(".topic-assign-menu-trigger");
+    await click(`[data-menu-option-id='unassign-from-post-${post.id}'] .btn`);
     await publishToMessageBus("/staff/topic-assignment", {
       type: "unassigned",
       topic_id: topic.id,
@@ -39,9 +39,7 @@ acceptance("Topic level assign menu", function (needs) {
       assigned_type: "User",
     });
 
-    assert
-      .dom("#topic-footer-dropdown-reassign-body ul[role='menu']")
-      .doesNotExist("The menu is closed");
+    assert.dom(".topic-assign-menu-content").doesNotExist("The menu is closed");
     assert
       .dom(".post-stream article#post_2 .assigned-to")
       .doesNotExist("The post is unassigned");
@@ -132,7 +130,7 @@ acceptance("Topic level assign menu | Avatar overflow", function (needs) {
 
       await visit("/t/assignment-topic/44");
 
-      const stack = "#topic-footer-dropdown-reassign .assignment-avatars";
+      const stack = ".topic-assign-menu-trigger .assignment-avatars";
       assert
         .dom(`${stack} .avatar`)
         .exists(
@@ -154,9 +152,9 @@ acceptance("Topic level assign menu | Avatar overflow", function (needs) {
           .hasText(`+${total - 3}`, "counts all hidden unique assignees");
       }
 
-      await click("#topic-footer-dropdown-reassign .btn");
+      await click(".topic-assign-menu-trigger");
       assert
-        .dom("li[data-value^='unassign-assignment-']")
+        .dom("[data-menu-option-id^='unassign-assignment-']")
         .exists({ count: total }, "the menu retains every direct assignment");
     });
   });
@@ -201,8 +199,8 @@ acceptance("Topic level assign menu | Avatar overflow", function (needs) {
       .dom(".assignment-avatars__overflow")
       .hasText("+1", "four unique assignees overflow by one");
 
-    await click("#topic-footer-dropdown-reassign .btn");
-    await click("li[data-value='unassign-assignment-103']");
+    await click(".topic-assign-menu-trigger");
+    await click("[data-menu-option-id='unassign-assignment-103'] .btn");
 
     assert
       .dom(".assignment-avatars__overflow")

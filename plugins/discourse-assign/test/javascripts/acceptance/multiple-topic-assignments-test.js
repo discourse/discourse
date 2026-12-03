@@ -82,35 +82,41 @@ acceptance("Multiple topic assignments", function (needs) {
     });
   });
 
-  test("shows each OP note and removes only the selected direct assignment from the footer", async function (assert) {
+  test("shows each note and removes only the selected direct assignment from the footer", async function (assert) {
     await visit("/t/assignment-topic/44");
     assert
-      .dom("#post_1 .assigned-to__assignee")
-      .exists({ count: 2 }, "both direct assignees are visible");
+      .dom(".topic-assign-menu-trigger .avatar")
+      .exists({ count: 2 }, "the footer stacks the direct assignees");
+    await click(".topic-assign-menu-trigger");
     assert
-      .dom("#post_1 .assigned-to__note")
+      .dom(
+        ".topic-assign-menu__row[data-menu-option-id^='unassign-assignment-'] .topic-assign-menu__name"
+      )
+      .exists({ count: 2 }, "both direct assignees are listed");
+    assert
+      .dom(".topic-assign-menu__note")
       .exists({ count: 2 }, "each note is displayed separately");
     assert
-      .dom("#topic-footer-dropdown-reassign .avatar")
-      .exists({ count: 2 }, "the footer stacks the direct assignees");
-    await click("#topic-footer-dropdown-reassign .btn");
-    assert
-      .dom("li[data-value='unassign-assignment-101']")
-      .includesText(
+      .dom("[data-menu-option-id='unassign-assignment-101'] .btn")
+      .hasAria(
+        "label",
         "Unassign @martin from topic",
         "removal identifies the assignee and scope"
       );
-    await click("li[data-value='unassign-assignment-101']");
+    await click("[data-menu-option-id='unassign-assignment-101'] .btn");
     assert.deepEqual(
       removed,
       [101],
       "the request removes an assignment rather than clearing the topic"
     );
+    await click(".topic-assign-menu-trigger");
     assert
-      .dom("#post_1 .assigned-to__assignee")
-      .hasText("@sam", "the other assignee remains");
+      .dom(
+        ".topic-assign-menu__row[data-menu-option-id^='unassign-assignment-'] .topic-assign-menu__name"
+      )
+      .hasText("sam", "the other assignee remains");
     assert
-      .dom("#post_1 .assigned-to__note")
+      .dom(".topic-assign-menu__note")
       .hasText("Check the publication details", "their note remains");
   });
 
@@ -120,8 +126,8 @@ acceptance("Multiple topic assignments", function (needs) {
     ).assign_allow_multiple_topic_assignees = false;
     canAddMultiple = false;
     await visit("/t/assignment-topic/44");
-    await click("#topic-footer-dropdown-reassign .btn");
-    await click("li[data-value='reassign']");
+    await click(".topic-assign-menu-trigger");
+    await click("[data-menu-option-id='reassign'] .btn");
 
     assert
       .dom(".d-modal .alert-info")
@@ -150,8 +156,8 @@ acceptance("Multiple topic assignments", function (needs) {
       "notes remain editable"
     );
 
-    await click("#topic-footer-dropdown-reassign .btn");
-    await click("li[data-value='reassign']");
+    await click(".topic-assign-menu-trigger");
+    await click("[data-menu-option-id='reassign'] .btn");
     await click(findAll(".topic-assignments-editor__remove")[1]);
     assert
       .dom(".topic-assignments-editor__row")
@@ -168,8 +174,8 @@ acceptance("Multiple topic assignments", function (needs) {
       "the collection can be reduced to one assignee"
     );
 
-    await click("#topic-footer-dropdown-reassign .btn");
-    await click("li[data-value='reassign']");
+    await click(".topic-assign-menu-trigger");
+    await click("[data-menu-option-id='reassign'] .btn");
     assert
       .dom(".topic-assignments-editor")
       .doesNotExist("the topic returns to the single assignment editor");
@@ -183,8 +189,8 @@ acceptance("Multiple topic assignments", function (needs) {
 
   test("loads the collection modal and saves an edited note atomically", async function (assert) {
     await visit("/t/assignment-topic/44");
-    await click("#topic-footer-dropdown-reassign .btn");
-    await click("li[data-value='reassign']");
+    await click(".topic-assign-menu-trigger");
+    await click("[data-menu-option-id='reassign'] .btn");
     assert
       .dom(".d-modal .alert-info")
       .doesNotExist(
@@ -208,11 +214,12 @@ acceptance("Multiple topic assignments", function (needs) {
     assert
       .dom(".d-modal")
       .doesNotExist("the modal closes after the save succeeds");
+    await click(".topic-assign-menu-trigger");
     assert
-      .dom("#post_1 .assigned-to__note")
+      .dom(".topic-assign-menu__note")
       .includesText(
         "Updated reading notes",
-        "the OP reflects the saved assignments"
+        "the footer reflects the saved assignments"
       );
   });
 });
