@@ -548,14 +548,18 @@ module Oneboxer
     allowed += SiteSetting.allowed_iframes.split("|")
   end
 
-  def self.external_onebox(url, available_strategies = nil, **opts)
+  def self.external_onebox(url, available_strategies = nil, external_only: false)
     # Only reuse cached previews generated under the same destination policy.
-    key = onebox_cache_key(url, **opts)
+    key = onebox_cache_key(url, external_only:)
     cached = Discourse.cache.read(key)
     return cached if cached
 
-    result = compute_external_onebox(url, available_strategies, **opts)
-    if key == onebox_cache_key(url, **opts)
+    policy = method(:external_url?) if external_only
+    result =
+      FinalDestination.with_url_policy(policy) do
+        compute_external_onebox(url, available_strategies)
+      end
+    if key == onebox_cache_key(url, external_only:)
       Discourse.cache.write(key, result, expires_in: external_onebox_ttl(result))
     end
     result
@@ -565,7 +569,7 @@ module Oneboxer
     result[:onebox].blank? ? 1.minute : 1.day
   end
 
-  def self.compute_external_onebox(url, available_strategies = nil, external_only: false)
+  def self.compute_external_onebox(url, available_strategies = nil)
     uri = URI(url)
     available_strategies ||= Oneboxer.ordered_strategies(uri.hostname)
     strategy = available_strategies.shift
@@ -576,7 +580,6 @@ module Oneboxer
         url,
         get_final_destination_options(url, strategy).merge(
           stop_at_blocked_pages: true,
-          url_allowed: external_only ? method(:external_url?) : nil,
           max_redirects: max_redirects,
           initial_https_redirect_ignore_limit: SiteSetting.block_onebox_on_redirect,
         ),
@@ -591,7 +594,7 @@ module Oneboxer
         args[:error_message] = I18n.t("errors.onebox.invalid_address", hostname: fd.hostname)
       elsif (fd.status_code || uri.nil?) && available_strategies.present?
         # Try a different oneboxing strategy, if we have any options left:
-        return compute_external_onebox(url, available_strategies, external_only:)
+        return compute_external_onebox(url, available_strategies)
       elsif fd.bot_challenge?
         args[:error_message] = I18n.t("errors.onebox.bot_challenge")
       elsif fd.status_code
@@ -603,7 +606,7 @@ module Oneboxer
       return error_box
     end
 
-    return blank_onebox if uri.blank? || (external_only && !external_url?(uri))
+    return blank_onebox if uri.blank?
 
     onebox_options = {
       max_width: 695,
@@ -624,7 +627,6 @@ module Oneboxer
     end
 
     onebox_options[:cookie] = fd.cookie if fd.cookie
-    onebox_options[:url_allowed] = method(:external_url?) if external_only
 
     preview_result = Onebox.preview(uri.to_s, onebox_options)
     result = {

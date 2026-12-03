@@ -94,14 +94,16 @@ class InlineOneboxer
       headers["User-Agent"] = SiteSetting.inline_onebox_user_agent
     end
 
+    policy = Oneboxer.method(:external_url?) if external_only
     title =
-      RetrieveTitle.crawl(
-        url,
-        max_redirects: max_redirects,
-        initial_https_redirect_ignore_limit: SiteSetting.block_onebox_on_redirect,
-        headers: headers,
-        url_allowed: external_only ? Oneboxer.method(:external_url?) : nil,
-      )
+      FinalDestination.with_url_policy(policy) do
+        RetrieveTitle.crawl(
+          url,
+          max_redirects: max_redirects,
+          initial_https_redirect_ignore_limit: SiteSetting.block_onebox_on_redirect,
+          headers: headers,
+        )
+      end
     title = nil if title && title.length < MIN_TITLE_LENGTH
 
     onebox_for(url, title, opts)
