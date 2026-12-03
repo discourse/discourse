@@ -171,32 +171,6 @@
     border-radius: var(--token-radius-normal);
   }
 
-  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-    @mixin wrap-label {
-      height: auto;
-      min-height: var(--d-sidebar-row-height);
-
-      .sidebar-section-link-content-text {
-        white-space: normal;
-        overflow-wrap: anywhere;
-
-        .sidebar-section-link-label {
-          width: auto;
-        }
-      }
-    }
-
-    .sidebar-section-link:focus-visible {
-      @include wrap-label;
-    }
-
-    @media (hover: hover) {
-      .sidebar-section-link:hover {
-        @include wrap-label;
-      }
-    }
-  }
-
   .--link-button {
     border: none;
     background: inherit;
