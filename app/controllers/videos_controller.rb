@@ -76,7 +76,15 @@ class VideosController < ApplicationController
         skip_video_conversion: true,
         for_private_message: for_private_message,
       )
-    upload.secure = UploadSecurity.new(upload).should_be_secure?
+    upload.secure = UploadSecurity.new(upload, creating: true, type: "composer").should_be_secure?
+    if upload.secure? && !provider.adapter_instance.protects_playback?
+      return(
+        render_json_error(
+          I18n.t("video_platform.errors.secure_playback_not_configured"),
+          status: 422,
+        )
+      )
+    end
     return render_json_error(upload, status: 422) if !upload.save
 
     asset =

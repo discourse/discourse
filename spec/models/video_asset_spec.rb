@@ -105,6 +105,16 @@ RSpec.describe VideoAsset do
     end
   end
 
+  describe "#sync_security!" do
+    it "has the provider follow a change of who may see the upload" do
+      asset = Fabricate(:direct_video_asset)
+
+      asset.upload.update_secure_status(override: true)
+
+      expect_job_enqueued(job: :sync_video_asset_security, args: { video_asset_id: asset.id })
+    end
+  end
+
   describe "credit allocation & usage metering" do
     it "records encode usage and enforces monthly credit quota" do
       allocation =

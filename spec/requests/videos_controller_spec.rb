@@ -269,6 +269,56 @@ RSpec.describe VideosController do
       expect(response.parsed_body.dig("video_asset", "state")).to eq("queued")
     end
 
+    context "when the site uses secure uploads" do
+      let!(:create_upload) do
+        stub_request(:post, "https://api.mux.com/video/v1/uploads").to_return(
+          status: 201,
+          body: { data: { id: "mux_up_9", url: "https://storage.googleapis.com/mux-9" } }.to_json,
+        )
+      end
+
+      before do
+        enable_secure_uploads
+        sign_in(user)
+      end
+
+      it "has the provider restrict playback of a video sent from the composer" do
+        mux_provider.update!(
+          config: {
+            "signing_key_id" => "kid_1",
+          },
+          credentials: mux_provider.credentials.merge("signing_private_key" => "key"),
+        )
+
+        post "/videos/direct-uploads.json",
+             params: {
+               filename: "demo.mov",
+               filesize: 1024,
+               for_private_message: true,
+             }
+
+        expect(response.status).to eq(200)
+        expect(Upload.find(response.parsed_body["upload_id"])).to be_secure
+        expect(
+          create_upload.with do |request|
+            JSON.parse(request.body).dig("new_asset_settings", "playback_policies") == ["signed"]
+          end,
+        ).to have_been_requested
+      end
+
+      it "refuses a video the provider could not restrict playback of" do
+        expect {
+          post "/videos/direct-uploads.json", params: { filename: "demo.mov", filesize: 1024 }
+        }.not_to change { Upload.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("video_platform.errors.secure_playback_not_configured"),
+        )
+        expect(create_upload).not_to have_been_requested
+      end
+    end
+
     it "rejects a video whose extension is not authorized" do
       SiteSetting.authorized_extensions = "jpg|png"
       sign_in(user)

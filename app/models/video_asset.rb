@@ -43,6 +43,12 @@ class VideoAsset < ActiveRecord::Base
     SiteSetting.secure_uploads? && upload&.secure?
   end
 
+  # Whether the URLs a video plays from have to be asked for, as they are signed and expire.
+  def signed_playback?
+    secure? ||
+      (video_provider.storage_mode_provider_managed? && adapter_instance.signs_all_playback?)
+  end
+
   # A video its provider ingested has no file here, and a pruned one no longer has it.
   def original_playable?
     upload&.url.present? && source_pruned_at.nil?
@@ -83,7 +89,7 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def public_manifest_url
-    return nil if secure? || !state_ready?
+    return nil if signed_playback? || !state_ready?
     if video_provider.storage_mode_provider_managed?
       adapter_instance.public_manifest_url(self)
     else
@@ -102,7 +108,7 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def public_storyboard_url
-    return nil if secure? || !state_ready?
+    return nil if signed_playback? || !state_ready?
     if video_provider.storage_mode_provider_managed?
       adapter_instance.public_storyboard_url(self)
     else
@@ -111,7 +117,7 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def public_fallback_mp4_url
-    return nil if secure? || !state_ready?
+    return nil if signed_playback? || !state_ready?
     if video_provider.storage_mode_provider_managed?
       adapter_instance.public_fallback_mp4_url(self)
     else
@@ -129,11 +135,11 @@ class VideoAsset < ActiveRecord::Base
       height: height,
       duration_ms: duration_ms,
       blurhash: blurhash,
-      secure: secure?,
+      secure: signed_playback?,
       error_code: error_code,
     }
 
-    if state_ready? && !secure?
+    if state_ready? && !signed_playback?
       payload[:manifest_url] = public_manifest_url
       payload[:poster_url] = public_poster_url
       payload[:storyboard_url] = public_storyboard_url
@@ -209,16 +215,7 @@ class VideoAsset < ActiveRecord::Base
       poster_upload.update_secure_status(source: "sync_with_video_asset", override: mark_secure)
     end
 
-    adapter_instance.sync_security(self, secure: mark_secure)
-  rescue => e
-    Discourse.warn_exception(
-      e,
-      message: "Failed to sync security for VideoAsset #{id}",
-      env: {
-        video_asset_id: id,
-        secure: mark_secure,
-      },
-    )
+    Jobs.enqueue(:sync_video_asset_security, video_asset_id: id)
   end
 
   private

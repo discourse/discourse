@@ -109,6 +109,19 @@ module VideoPlatform
         { ok: true, message: "OK", capabilities: self.class.capabilities }
       end
 
+      # Whether the provider can be made to refuse playback to those not allowed to see a video.
+      def protects_playback?
+        true
+      end
+
+      # Whether every video needs signed URLs, for a provider that restricts playback for all
+      # of its videos or none.
+      def signs_all_playback?
+        false
+      end
+
+      # Brings the provider's access restrictions in line with the upload's. Returns false
+      # when that could not be done, so that it is tried again.
       def sync_security(asset, secure:)
         return true if !provider.storage_mode_discourse_store? || asset.storage_prefix.blank?
         return true if !Discourse.store.external?

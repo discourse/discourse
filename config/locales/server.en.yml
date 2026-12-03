@@ -6875,4 +6875,5 @@ en:
       missing_provider_settings: "These settings are required: %{settings}"
       upload_in_use: "This video is already in use, so its upload can't be cancelled."
       upload_already_started: "This video's upload has already started."
+      secure_playback_not_configured: "The video provider is not set up to restrict who can play a video, which this site requires."
       provider_unavailable: "The video provider could not accept the upload. Try again later."

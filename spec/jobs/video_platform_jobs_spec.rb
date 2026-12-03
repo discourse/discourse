@@ -9,6 +9,74 @@ RSpec.describe VideoPlatform do
     SiteSetting.video_platform_enabled = true
   end
 
+  describe Jobs::SyncVideoAssetSecurity do
+    subject(:execute) { described_class.new.execute(video_asset_id: asset.id) }
+
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      provider =
+        Fabricate(
+          :video_provider,
+          adapter: "cloudflare_stream",
+          config: {
+            "account_id" => "acct_123",
+          },
+          credentials: {
+            api_token: "cf_tok_123",
+          },
+        )
+      Fabricate(
+        :direct_video_asset,
+        video_provider: provider,
+        state: :ready,
+        external_asset_id: "cf_uid_1",
+      )
+    end
+
+    let(:provider_status) { 200 }
+    let!(:update_video) do
+      stub_request(
+        :post,
+        "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_1",
+      ).with(body: { requireSignedURLs: true }.to_json).to_return(
+        status: provider_status,
+        body: { success: true }.to_json,
+      )
+    end
+
+    before do
+      enable_secure_uploads
+      asset.upload.update!(secure: true)
+    end
+
+    it "has the provider restrict playback of a secure video" do
+      execute
+
+      expect(update_video).to have_been_requested
+    end
+
+    context "when the provider does not take the change" do
+      let(:provider_status) { 500 }
+
+      it "fails, so that it is tried again" do
+        expect { execute }.to raise_error(described_class::SyncFailed)
+      end
+    end
+  end
+
+  describe Jobs::SyncAccessControlForUploads do
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(:direct_video_asset)
+    end
+
+    it "has the provider of a video among the uploads follow the change" do
+      described_class.new.execute(upload_ids: [asset.upload_id])
+
+      expect_job_enqueued(job: :sync_video_asset_security, args: { video_asset_id: asset.id })
+    end
+  end
+
   describe Jobs::BackupVideoSource do
     subject(:execute) { described_class.new.execute(video_asset_id: asset.id, attempt:) }
 

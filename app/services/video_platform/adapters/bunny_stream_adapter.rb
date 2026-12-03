@@ -162,7 +162,7 @@ module VideoPlatform
           )
           if !was_ready
             if !asset.secure? && cdn_hostname.present?
-              import_poster_from_url(asset, "https://#{cdn_hostname}/#{guid}/thumbnail.jpg")
+              import_poster_from_url(asset, cdn_url(guid, "thumbnail.jpg"))
             end
             asset.record_encode_usage!
             if provider.backup_to_store? && asset.source_backed_up_at.nil?
@@ -194,7 +194,17 @@ module VideoPlatform
       def fetch_backup_source_url(asset)
         guid = asset.external_asset_id
         return nil if guid.blank? || cdn_hostname.blank?
-        "https://#{cdn_hostname}/#{guid}/original"
+        cdn_url(guid, "original")
+      end
+
+      # Token authentication is a setting of the whole library, so its key being here means
+      # every video needs signed URLs, and its absence that none can be restricted.
+      def signs_all_playback?
+        token_auth_key.present?
+      end
+
+      def protects_playback?
+        signs_all_playback?
       end
 
       def public_manifest_url(asset)
@@ -207,7 +217,13 @@ module VideoPlatform
         expires_at = Time.zone.now + expires_in.seconds
         guid = asset.external_playback_id || asset.external_asset_id
 
-        if !asset.secure?
+        if !signs_all_playback?
+          if asset.secure?
+            raise Discourse::InvalidParameters.new(
+                    "Bunny Stream token_auth_key is required for secure uploads",
+                  )
+          end
+
           return(
             {
               token: asset.token,
@@ -230,16 +246,7 @@ module VideoPlatform
           )
         end
 
-        token_key = credential_value("token_auth_key")
-        if token_key.blank?
-          raise Discourse::InvalidParameters.new(
-                  "Bunny Stream token_auth_key is required for secure uploads",
-                )
-        end
-
-        signed_url = ->(file) do
-          signed_cdn_url(guid, file, token_key: token_key, expires_at: expires_at)
-        end
+        signed_url = ->(file) { cdn_url(guid, file, expires_at:) }
 
         {
           token: asset.token,
@@ -249,7 +256,8 @@ module VideoPlatform
           dash_manifest_url: nil,
           fallback_mp4_url: signed_url.call("play_720p.mp4"),
           poster_url:
-            signed_poster_url(asset, expires_in: expires_in) || signed_url.call("thumbnail.jpg"),
+            asset.public_poster_url || signed_poster_url(asset, expires_in: expires_in) ||
+              signed_url.call("thumbnail.jpg"),
           storyboard_url: nil,
           tracks: serialize_tracks(asset, playback_token: nil),
           renditions: asset.renditions,
@@ -302,15 +310,21 @@ module VideoPlatform
         credential_value("api_key").to_s
       end
 
+      def token_auth_key
+        credential_value("token_auth_key").to_s
+      end
+
       # The token rides in the path rather than the query so that the segments a playlist
       # names relative to itself are covered by it too.
-      def signed_cdn_url(guid, file, token_key:, expires_at:)
+      def cdn_url(guid, file, expires_at: 1.hour.from_now)
+        return "https://#{cdn_hostname}/#{guid}/#{file}" if !signs_all_playback?
+
         expires = expires_at.to_i
         token_path = "/#{guid}/"
         digest =
           OpenSSL::HMAC.digest(
             "SHA256",
-            token_key,
+            token_auth_key,
             "#{token_path}#{expires}token_path=#{token_path}",
           )
         token = "HS256-#{Base64.urlsafe_encode64(digest, padding: false)}"

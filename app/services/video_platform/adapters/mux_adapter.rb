@@ -187,6 +187,24 @@ module VideoPlatform
         resp.is_a?(Net::HTTPSuccess) || resp.code.to_i == 404
       end
 
+      def protects_playback?
+        config_value("signing_key_id").present? && credential_value("signing_private_key").present?
+      end
+
+      def sync_security(asset, secure:)
+        # A video Mux has not made yet gets the right policy once it is ready.
+        return true if asset.external_asset_id.blank?
+
+        resp = api_request(method: :get, path: "/video/v1/assets/#{asset.external_asset_id}")
+        data = parse_mux_response!(resp)["data"] || {}
+        playback_id = playback_id_for(asset, data["playback_ids"])
+        return true if playback_id == asset.external_playback_id
+
+        asset.update!(playback_attributes(playback_id))
+        asset.publish_status_update! if asset.state_ready?
+        true
+      end
+
       def fetch_backup_source_url(asset)
         return nil if asset.external_asset_id.blank?
 
@@ -314,6 +332,35 @@ module VideoPlatform
         JSON.parse(resp.body).dig("data", "asset_id") if resp.is_a?(Net::HTTPSuccess)
       end
 
+      # A playback id only answers requests made the way its policy says: signed ones for
+      # "signed", unsigned ones for "public". The video is given one for the policy its
+      # upload calls for, and loses the others.
+      def playback_id_for(asset, playback_ids)
+        policy = asset.secure? ? "signed" : "public"
+        matching, others = Array(playback_ids).partition { |entry| entry["policy"] == policy }
+        playback_ids_path = "/video/v1/assets/#{asset.external_asset_id}/playback-ids"
+
+        playback_id =
+          matching.first&.dig("id") ||
+            parse_mux_response!(
+              api_request(method: :post, path: playback_ids_path, body: { policy: }.to_json),
+            ).dig("data", "id")
+
+        (others + matching.drop(1)).each do |entry|
+          api_request(method: :delete, path: "#{playback_ids_path}/#{entry["id"]}")
+        end
+
+        playback_id
+      end
+
+      def playback_attributes(playback_id)
+        {
+          external_playback_id: playback_id,
+          manifest_path: "https://stream.mux.com/#{playback_id}.m3u8",
+          storyboard_vtt_path: "https://image.mux.com/#{playback_id}/storyboard.vtt",
+        }
+      end
+
       def parse_mux_response!(resp)
         parsed = JSON.parse(resp.body)
         unless resp.is_a?(Net::HTTPSuccess)
@@ -372,32 +419,28 @@ module VideoPlatform
 
       def apply_mux_ready!(asset, data)
         was_ready = asset.state_ready?
-        playback_id = data.dig("playback_ids", 0, "id") || asset.external_playback_id
+        asset.external_asset_id = data["id"].presence || asset.external_asset_id
+        playback_id = playback_id_for(asset, data["playback_ids"])
         video_track = Array(data["tracks"]).find { |t| t["type"] == "video" } || {}
         audio_track = Array(data["tracks"]).find { |t| t["type"] == "audio" }
 
         asset.update!(
           state: :ready,
           progress_percent: 100,
-          external_asset_id: data["id"].presence || asset.external_asset_id,
-          external_playback_id: playback_id,
+          **playback_attributes(playback_id),
           duration_ms:
             data["duration"].present? ? (data["duration"].to_f * 1000).round : asset.duration_ms,
           width: video_track["max_width"] || asset.width,
           height: video_track["max_height"] || asset.height,
           frame_rate: video_track["max_frame_rate"] || asset.frame_rate,
           has_audio: audio_track.present?,
-          manifest_path:
-            playback_id ? "https://stream.mux.com/#{playback_id}.m3u8" : asset.manifest_path,
-          storyboard_vtt_path:
-            playback_id ? "https://image.mux.com/#{playback_id}/storyboard.vtt" : nil,
           completed_at: asset.completed_at || Time.zone.now,
           error_code: nil,
           error_message: nil,
         )
 
         if !was_ready
-          if playback_id.present? && !asset.secure?
+          if !asset.secure?
             import_poster_from_url(asset, "https://image.mux.com/#{playback_id}/thumbnail.jpg")
           end
           asset.record_encode_usage!

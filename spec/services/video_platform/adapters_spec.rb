@@ -566,6 +566,86 @@ RSpec.describe VideoPlatform::Adapters do
     end
   end
 
+  describe VideoPlatform::Adapters::MuxAdapter, "#sync_security" do
+    subject(:sync_security) { asset.adapter_instance.sync_security(asset, secure: true) }
+
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(
+        :direct_video_asset,
+        state: :ready,
+        external_asset_id: "mux_asset_1",
+        external_playback_id: "pb_public",
+      )
+    end
+
+    let(:playback_ids) { [{ id: "pb_public", policy: "public" }] }
+    let!(:create_playback_id) do
+      stub_request(:post, "https://api.mux.com/video/v1/assets/mux_asset_1/playback-ids").with(
+        body: { policy: "signed" }.to_json,
+      ).to_return(status: 201, body: { data: { id: "pb_signed", policy: "signed" } }.to_json)
+    end
+    let!(:delete_public_playback_id) do
+      stub_request(
+        :delete,
+        "https://api.mux.com/video/v1/assets/mux_asset_1/playback-ids/pb_public",
+      ).to_return(status: 204)
+    end
+
+    before do
+      enable_secure_uploads
+      asset.upload.update!(secure: true)
+      stub_request(:get, "https://api.mux.com/video/v1/assets/mux_asset_1").to_return(
+        status: 200,
+        body: { data: { id: "mux_asset_1", status: "ready", playback_ids: } }.to_json,
+      )
+    end
+
+    it "swaps the public playback id for a signed one" do
+      expect(sync_security).to eq(true)
+
+      expect(create_playback_id).to have_been_requested
+      expect(delete_public_playback_id).to have_been_requested
+      expect(asset.reload).to have_attributes(
+        external_playback_id: "pb_signed",
+        manifest_path: "https://stream.mux.com/pb_signed.m3u8",
+      )
+    end
+
+    context "when the video already has a signed playback id" do
+      let(:playback_ids) { [{ id: "pb_signed", policy: "signed" }] }
+
+      before { asset.update!(external_playback_id: "pb_signed") }
+
+      it "leaves it alone" do
+        expect(sync_security).to eq(true)
+
+        expect(create_playback_id).not_to have_been_requested
+        expect(asset.reload.external_playback_id).to eq("pb_signed")
+      end
+    end
+
+    context "when the provider has not made the video yet" do
+      before { asset.update!(external_asset_id: nil) }
+
+      it "waits for the video to be ready" do
+        expect(sync_security).to eq(true)
+
+        expect(create_playback_id).not_to have_been_requested
+      end
+    end
+
+    it "is caught up with when a video becomes ready with the wrong policy" do
+      asset.update!(state: :processing, external_playback_id: nil)
+
+      asset.adapter_instance.poll_status(asset)
+
+      expect(create_playback_id).to have_been_requested
+      expect(delete_public_playback_id).to have_been_requested
+      expect(asset.reload).to have_attributes(state: "ready", external_playback_id: "pb_signed")
+    end
+  end
+
   describe VideoPlatform::Adapters::MuxAdapter, "#fetch_backup_source_url" do
     subject(:backup_source_url) { asset.adapter_instance.fetch_backup_source_url(asset) }
 
@@ -730,6 +810,50 @@ RSpec.describe VideoPlatform::Adapters do
         fallback_mp4_url: "#{signed_prefix}/play_720p.mp4",
         poster_url: "#{signed_prefix}/thumbnail.jpg",
       )
+    end
+
+    it "signs every video's URLs, as the token key covers the whole library" do
+      upload = Fabricate(:video_upload, user:, skip_video_conversion: true, url: "")
+      asset =
+        VideoAsset.create!(
+          upload:,
+          video_provider: provider,
+          state: :ready,
+          external_asset_id: "bunny-guid-1",
+          external_playback_id: "bunny-guid-1",
+        )
+
+      expect(asset).to be_signed_playback
+      expect(asset.public_manifest_url).to be_nil
+      expect(
+        provider.adapter_instance.playback_descriptor(asset, guardian: user.guardian)[
+          :manifest_url
+        ],
+      ).to match(
+        %r{\Ahttps://vz-abc\.b-cdn\.net/bcdn_token=HS256-[\w-]+&expires=\d+&token_path=%2Fbunny-guid-1%2F/bunny-guid-1/playlist\.m3u8\z},
+      )
+    end
+
+    context "without a token key" do
+      before { provider.update!(credentials: { api_key: "bunny_api" }) }
+
+      it "plays from plain URLs and cannot restrict playback" do
+        upload = Fabricate(:video_upload, user:, skip_video_conversion: true, url: "")
+        asset =
+          VideoAsset.create!(
+            upload:,
+            video_provider: provider,
+            state: :ready,
+            external_asset_id: "bunny-guid-1",
+            external_playback_id: "bunny-guid-1",
+          )
+
+        expect(provider.adapter_instance.protects_playback?).to eq(false)
+        expect(asset).not_to be_signed_playback
+        expect(asset.public_manifest_url).to eq(
+          "https://vz-abc.b-cdn.net/bunny-guid-1/playlist.m3u8",
+        )
+      end
     end
 
     describe "#submit" do

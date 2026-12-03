@@ -32,7 +32,7 @@ class VideoAssetSerializer < ApplicationSerializer
            key: :tracks
 
   def secure
-    object.secure?
+    object.signed_playback?
   end
 
   def source_pruned
@@ -72,15 +72,15 @@ class VideoAssetSerializer < ApplicationSerializer
   end
 
   def include_manifest_url?
-    !object.secure? && object.state_ready?
+    !object.signed_playback? && object.state_ready?
   end
 
   def include_storyboard_url?
-    !object.secure? && object.state_ready? && object.public_storyboard_url.present?
+    !object.signed_playback? && object.state_ready? && object.public_storyboard_url.present?
   end
 
   def include_fallback_mp4_url?
-    !object.secure? && object.state_ready? && object.public_fallback_mp4_url.present?
+    !object.signed_playback? && object.state_ready? && object.public_fallback_mp4_url.present?
   end
 
   def include_video_tracks?

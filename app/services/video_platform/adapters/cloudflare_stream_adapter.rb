@@ -177,6 +177,10 @@ module VideoPlatform
         "https://#{customer_subdomain}/#{token}/downloads/default.mp4"
       end
 
+      def protects_playback?
+        config_value("signing_key_id").present? && credential_value("signing_key_pem").present?
+      end
+
       def sync_security(asset, secure:)
         uid = asset.external_asset_id
         return true if uid.blank?
@@ -378,6 +382,10 @@ module VideoPlatform
         status_obj = data["status"] || {}
         state_str = status_obj["state"].to_s
         ready_to_stream = data["readyToStream"] == true || state_str == "ready"
+
+        if data.key?("requireSignedURLs") && data["requireSignedURLs"] != asset.secure?
+          Jobs.enqueue(:sync_video_asset_security, video_asset_id: asset.id)
+        end
 
         if ready_to_stream
           was_ready = asset.state_ready?
