@@ -11,7 +11,7 @@ import AssignButton from "../components/assign-button.gjs";
 import BulkActionsAssignUser from "../components/bulk-actions/bulk-assign-user.gjs";
 import EditTopicAssignments from "../components/modal/edit-topic-assignments.gjs";
 import PostAssignmentsDisplay from "../components/post-assignments-display.gjs";
-import TopicLevelAssignMenu from "../components/topic-level-assign-menu.js";
+import TopicLevelAssignMenu from "../components/topic-level-assign-menu.gjs";
 import {
   assignedToGroupPath,
   assignedToPostPath,

@@ -3,19 +3,29 @@
 module PageObjects
   module Pages
     class Topic < PageObjects::Pages::Base
+      TOPIC_ASSIGNMENT_ROW = ".topic-assign-menu__row[data-menu-option-id^='unassign-assignment-']"
+
       def click_assign_topic
         find("#topic-footer-button-assign").click
       end
 
+      def open_topic_assignment_menu
+        find(".topic-assign-menu-trigger").click if has_no_css?(".topic-assign-menu", wait: 0)
+        self
+      end
+
       def click_unassign_topic
-        find("#topic-footer-dropdown-reassign").click
-        find("[data-value='unassign']").click
+        open_topic_assignment_menu
+        find("[data-menu-option-id='unassign'] .btn").click
       end
 
       def click_unassign_post(post)
-        find("#topic-footer-dropdown-reassign").click
-        data_value = "unassign-from-post-#{post.id}"
-        find("[data-value=\"#{data_value}\"]").click
+        open_topic_assignment_menu
+        find("[data-menu-option-id='unassign-from-post-#{post.id}'] .btn").click
+      end
+
+      def click_unassign_topic_assignee(user)
+        find(TOPIC_ASSIGNMENT_ROW, text: user.username).find(".btn").click
       end
 
       def click_assign_post(post)
@@ -28,19 +38,17 @@ module PageObjects
       end
 
       def click_edit_topic_assignment
-        find("#topic-footer-dropdown-reassign").click
-        find("[data-value='reassign']").click
+        open_topic_assignment_menu
+        find("[data-menu-option-id='reassign'] .btn").click
       end
 
       def has_topic_assignee?(user, note: nil)
-        within("#post_1 .assigned-to") do
-          row = find(".assigned-to__assignment", text: "@#{user.username}")
-          note ? row.has_css?(".assigned-to__note", text: note) : row.has_content?(user.username)
-        end
+        row = find(TOPIC_ASSIGNMENT_ROW, text: user.username)
+        note.nil? || row.has_css?(".topic-assign-menu__note", text: note)
       end
 
       def has_no_topic_assignee?(user)
-        has_no_css?("#post_1 .assigned-to__assignee", text: "@#{user.username}")
+        has_no_css?(TOPIC_ASSIGNMENT_ROW, text: user.username)
       end
 
       def has_post_assignment?(post, assignee)
