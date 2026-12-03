@@ -11,6 +11,8 @@ import {
 } from "discourse/ui-kit/d-reorderable-list/-internals/constants";
 import type {
   MoveTarget,
+  ReorderableDestination,
+  ReorderableMenuAction,
   Row,
 } from "discourse/ui-kit/d-reorderable-list/types";
 import DShortcut from "discourse/ui-kit/d-shortcut";
@@ -74,15 +76,56 @@ const MoveItem: TOC<MoveItemSignature> = <template>
   </DShortcut>
 </template>;
 
+const DestinationGroup: TOC<{
+  Args: {
+    label: string;
+    destinations: readonly ReorderableDestination[];
+    move: (listId: string) => void;
+  };
+}> = <template>
+  <DDropdownMenu
+    aria-label={{@label}}
+    class="d-reorderable-list__destinations"
+    role="group"
+    as |dropdown|
+  >
+    {{#each @destinations as |node|}}
+      <dropdown.item role="none">
+        {{#if node.listId}}
+          <DButton
+            class="btn-transparent d-reorderable-list__move-item --list"
+            role="menuitem"
+            @action={{fn @move node.listId}}
+            @translatedLabel={{node.label}}
+          />
+        {{else}}
+          <span
+            aria-hidden="true"
+            class="d-reorderable-list__destination-parent"
+          >{{node.label}}</span>
+        {{/if}}
+        {{#if node.children}}
+          <DestinationGroup
+            @destinations={{node.children}}
+            @label={{node.label}}
+            @move={{@move}}
+          />
+        {{/if}}
+      </dropdown.item>
+    {{/each}}
+  </DDropdownMenu>
+</template>;
+
 /** What the shared move menu is told to act on. */
 interface MoveMenuData {
   /** The list that owns the menu, asked for live row state as it renders. */
   list: {
+    destinationTree?: readonly ReorderableDestination[];
     rowFor: (key: string) => Row<unknown> | undefined;
     siblings: () => { listId: string; listLabel: string }[];
     canSpill: (target: MoveTarget) => boolean;
     onMenuMove: (key: string, target: MoveTarget) => void;
-    onMenuMoveToList: (key: string, listId: string, close: () => void) => void;
+    onMenuMoveToList: (key: string, listId: string) => Promise<void>;
   };
 
   /** The row the menu was opened from. */
@@ -143,6 +186,23 @@ export default class MoveMenu extends Component<MoveMenuSignature> {
     return this.#data?.list.siblings() ?? [];
   }
 
+  get destinationTree() {
+    return this.#data?.list.destinationTree;
+  }
+
+  /** Changes whenever the set of rendered menu items can, so roving focus refreshes. */
+  get menuItemsKey(): string {
+    const row = this.row;
+    return [
+      row?.showMoveToTop,
+      this.canMoveUp,
+      this.canMoveDown,
+      row?.showMoveToBottom,
+      this.siblings.length,
+      row?.menuActions.length,
+    ].join();
+  }
+
   /**
    * `@data`, narrowed to what the list passes.
    *
@@ -186,8 +246,13 @@ export default class MoveMenu extends Component<MoveMenuSignature> {
   @action
   moveToList(listId: string) {
     const data = this.#data;
-    const { close } = this.args;
-    data?.list.onMenuMoveToList(data.key, listId, close ?? (() => {}));
+    return data?.list.onMenuMoveToList(data.key, listId);
+  }
+
+  @action
+  async runAction(command: ReorderableMenuAction) {
+    await this.args.close?.();
+    command.action();
   }
 
   /**
@@ -206,17 +271,14 @@ export default class MoveMenu extends Component<MoveMenuSignature> {
       {{on "keydown" this.onKeydown}}
       {{dRovingFocus
         orientation="vertical"
-        itemSelector=".d-reorderable-list__move-item"
+        itemSelector='[role="menuitem"]'
         wrap=true
         tabStop=false
-        itemsKey=this.siblings.length
+        itemsKey=this.menuItemsKey
       }}
       as |dropdown|
     >
-      {{! The ends are this list's own by definition, so they are offered only
-          while there is somewhere inside it left to go. The steps are offered
-          more widely, since a spilling list answers them past its own edge. }}
-      {{#if this.row.canMoveUp}}
+      {{#if this.row.showMoveToTop}}
         <dropdown.item role="none">
           <MoveItem
             @icon="angles-up"
@@ -246,7 +308,7 @@ export default class MoveMenu extends Component<MoveMenuSignature> {
           />
         </dropdown.item>
       {{/if}}
-      {{#if this.row.canMoveDown}}
+      {{#if this.row.showMoveToBottom}}
         <dropdown.item role="none">
           <MoveItem
             @icon="angles-down"
@@ -263,20 +325,58 @@ export default class MoveMenu extends Component<MoveMenuSignature> {
               separator inside a separator. }}
           <dropdown.divider role="none" />
         {{/if}}
-        {{#each this.siblings key="listId" as |sibling|}}
+        {{#if this.destinationTree}}
+          <dropdown.subheader role="none">{{i18n
+              "reorder.move_to"
+            }}</dropdown.subheader>
           <dropdown.item role="none">
-            <MoveItem
-              {{! Deliberately not a directional arrow: the list has no idea
-                where a sibling sits on the page, so an arrow would point the
-                wrong way as often as not. }}
-              @icon="right-left"
-              @label={{i18n "reorder.move_to_list" list=sibling.listLabel}}
-              @move={{fn this.moveToList sibling.listId}}
-              @target="list"
+            <DestinationGroup
+              @destinations={{this.destinationTree}}
+              @label={{i18n "reorder.move_to"}}
+              @move={{this.moveToList}}
             />
           </dropdown.item>
-        {{/each}}
+        {{else}}
+          {{#each this.siblings key="listId" as |sibling|}}
+            <dropdown.item role="none">
+              <MoveItem
+                {{! Deliberately not a directional arrow: the list has no idea
+                where a sibling sits on the page, so an arrow would point the
+                wrong way as often as not. }}
+                @icon="right-left"
+                @label={{i18n "reorder.move_to_list" list=sibling.listLabel}}
+                @move={{fn this.moveToList sibling.listId}}
+                @target="list"
+              />
+            </dropdown.item>
+          {{/each}}
+        {{/if}}
       {{/if}}
+      {{#if
+        (and
+          this.row.menuActions.length
+          (or this.hasDirections this.siblings.length)
+        )
+      }}
+        <dropdown.divider role="none" />
+      {{/if}}
+      {{#each this.row.menuActions as |command index|}}
+        {{#if (and index command.destructive)}}
+          <dropdown.divider role="none" />
+        {{/if}}
+        <dropdown.item role="none">
+          <DButton
+            class={{dConcatClass
+              "btn-transparent"
+              (if command.destructive "--danger")
+            }}
+            role="menuitem"
+            @action={{fn this.runAction command}}
+            @icon={{command.icon}}
+            @translatedLabel={{command.label}}
+          />
+        </dropdown.item>
+      {{/each}}
     </DDropdownMenu>
   </template>
 }
