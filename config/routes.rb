@@ -1275,6 +1275,7 @@ Discourse::Application.routes.draw do
     post "videos/direct-uploads" => "videos#create_direct_upload", :format => :json
     post "videos/direct-uploads/:token/complete" => "videos#complete_direct_upload",
          :format => :json
+    post "videos/direct-uploads/:token/tus" => "videos#open_resumable_upload", :format => :json
     delete "videos/direct-uploads/:token" => "videos#cancel_direct_upload", :format => :json
     post "videos/webhooks/:provider_id" => "video_webhooks#receive",
          :constraints => {

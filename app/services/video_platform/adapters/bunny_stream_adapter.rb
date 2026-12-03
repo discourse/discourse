@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
+require "base64"
 require "digest"
+require "openssl"
 
 module VideoPlatform
   module Adapters
@@ -95,7 +97,9 @@ module VideoPlatform
             body: { url: source_url, title: asset.upload.original_filename }.to_json,
           )
         parsed = parse_bunny_response!(resp)
-        guid = parsed["id"] || parsed["guid"]
+        guid = parsed["id"].presence || parsed["guid"].presence
+        # The API reference does not promise the id of the video a fetch creates.
+        raise StandardError, "Bunny Stream did not say which video it created" if guid.blank?
 
         asset.update!(
           external_asset_id: guid,
@@ -120,7 +124,7 @@ module VideoPlatform
         return { handled: false, reason: "asset_not_found" } if asset.nil?
         return { handled: false, reason: "already_ready" } if asset.state_ready?
 
-        # The payload is unsigned, so it only prompts a fetch of the real status from the API.
+        # The payload's signature is not checked, so it only prompts a fetch of the real status.
         result = poll_status(asset)
         if result[:state] == :failed
           asset.update!(
@@ -233,21 +237,19 @@ module VideoPlatform
                 )
         end
 
-        exp = Time.now.to_i + expires_in.to_i
-        token_path = "/#{guid}/"
-        signed_hash = Digest::SHA256.hexdigest("#{token_key}#{token_path}#{exp}")
-        qs = "token=#{signed_hash}&expires=#{exp}&token_path=#{CGI.escape(token_path)}"
+        signed_url = ->(file) do
+          signed_cdn_url(guid, file, token_key: token_key, expires_at: expires_at)
+        end
 
         {
           token: asset.token,
           state: asset.state,
           auth_mode: "provider_jwt",
-          manifest_url: "https://#{cdn_hostname}/#{guid}/playlist.m3u8?#{qs}",
+          manifest_url: signed_url.call("playlist.m3u8"),
           dash_manifest_url: nil,
-          fallback_mp4_url: "https://#{cdn_hostname}/#{guid}/play_720p.mp4?#{qs}",
+          fallback_mp4_url: signed_url.call("play_720p.mp4"),
           poster_url:
-            signed_poster_url(asset, expires_in: expires_in) ||
-              "https://#{cdn_hostname}/#{guid}/thumbnail.jpg?#{qs}",
+            signed_poster_url(asset, expires_in: expires_in) || signed_url.call("thumbnail.jpg"),
           storyboard_url: nil,
           tracks: serialize_tracks(asset, playback_token: nil),
           renditions: asset.renditions,
@@ -298,6 +300,23 @@ module VideoPlatform
 
       def api_key
         credential_value("api_key").to_s
+      end
+
+      # The token rides in the path rather than the query so that the segments a playlist
+      # names relative to itself are covered by it too.
+      def signed_cdn_url(guid, file, token_key:, expires_at:)
+        expires = expires_at.to_i
+        token_path = "/#{guid}/"
+        digest =
+          OpenSSL::HMAC.digest(
+            "SHA256",
+            token_key,
+            "#{token_path}#{expires}token_path=#{token_path}",
+          )
+        token = "HS256-#{Base64.urlsafe_encode64(digest, padding: false)}"
+
+        "https://#{cdn_hostname}/bcdn_token=#{token}&expires=#{expires}" \
+          "&token_path=#{CGI.escape(token_path)}/#{guid}/#{file}"
       end
 
       def api_request(method:, path:, body: nil, timeout: DEFAULT_HTTP_TIMEOUT)

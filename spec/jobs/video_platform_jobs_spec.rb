@@ -9,6 +9,77 @@ RSpec.describe VideoPlatform do
     SiteSetting.video_platform_enabled = true
   end
 
+  describe Jobs::BackupVideoSource do
+    subject(:execute) { described_class.new.execute(video_asset_id: asset.id, attempt:) }
+
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      provider = Fabricate(:direct_video_provider, backup_to_store: true)
+      Fabricate(
+        :direct_video_asset,
+        video_provider: provider,
+        state: :ready,
+        external_asset_id: "mux_asset_1",
+      )
+    end
+
+    let(:attempt) { nil }
+    let(:master) { { status: "preparing" } }
+
+    before do
+      stub_request(:put, "https://api.mux.com/video/v1/assets/mux_asset_1/master-access").to_return(
+        status: 200,
+        body: { data: { id: "mux_asset_1" } }.to_json,
+      )
+      stub_request(:get, "https://api.mux.com/video/v1/assets/mux_asset_1").to_return(
+        status: 200,
+        body: { data: { id: "mux_asset_1", master: } }.to_json,
+      )
+    end
+
+    it "comes back later while the provider is still preparing the original" do
+      freeze_time
+
+      execute
+
+      expect_job_enqueued(
+        job: :backup_video_source,
+        args: {
+          video_asset_id: asset.id,
+          attempt: 1,
+        },
+        at: 1.minute.from_now,
+      )
+      expect(asset.reload.source_backed_up_at).to be_nil
+    end
+
+    context "when the original is ready" do
+      let(:master) { { status: "ready", url: "https://master.mux.com/mux_asset_1/master.mp4" } }
+
+      it "stores it as the upload's file" do
+        stub_request(:get, "https://master.mux.com/mux_asset_1/master.mp4").to_return(
+          status: 200,
+          body: "original video bytes",
+        )
+
+        execute
+
+        expect(asset.reload.source_backed_up_at).to be_present
+        expect(asset.upload.reload).to have_attributes(filesize: 20, url: be_present)
+      end
+    end
+
+    context "when the original never became ready" do
+      let(:attempt) { described_class::MAX_WAITS_FOR_SOURCE }
+
+      it "gives up" do
+        execute
+
+        expect_not_enqueued_with(job: :backup_video_source)
+      end
+    end
+  end
+
   describe Jobs::EnforceVideoRetention do
     it "prunes raw source files after retention window while keeping canonical Upload anchor intact" do
       provider =

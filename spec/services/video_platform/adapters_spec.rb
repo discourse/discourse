@@ -210,6 +210,95 @@ RSpec.describe VideoPlatform::Adapters do
       fallback_group = settings[:output_groups].find { |g| g[:name] == "FallbackMP4" }
       expect(fallback_group).to be_present
     end
+
+    describe "#submit" do
+      let(:endpoint) { "https://abc.mediaconvert.us-east-1.amazonaws.com/2017-08-29" }
+      let(:asset) do
+        upload = Fabricate(:video_upload, user:, skip_video_conversion: true)
+        upload.update!(
+          url: "#{Discourse.store.absolute_base_url}/site1/original/1X/#{upload.sha1}.mp4",
+        )
+        VideoAsset.create!(upload:, video_provider: provider, state: :queued)
+      end
+      let!(:create_job) do
+        stub_request(:post, "#{endpoint}/jobs").to_return(
+          status: 201,
+          body: { job: { id: "job_1" } }.to_json,
+        )
+      end
+
+      before do
+        setup_s3
+        SiteSetting.s3_upload_bucket = "discourse-bucket/site1"
+      end
+
+      def requested_settings
+        settings = nil
+        expect(
+          create_job.with { |request| settings = JSON.parse(request.body)["settings"] },
+        ).to have_been_requested
+        settings
+      end
+
+      def requested_heights
+        requested_settings["outputGroups"]
+          .find { |group| group["name"] == "CMAF" }
+          .fetch("outputs")
+          .filter_map { |output| output.dig("videoDescription", "height") }
+      end
+
+      it "leaves out the renditions taller than the source" do
+        stub_request(:post, "#{endpoint}/probe").to_return(
+          status: 200,
+          body: {
+            probeResults: [
+              {
+                container: {
+                  tracks: [
+                    { trackType: "audio" },
+                    { trackType: "video", videoProperties: { width: 854, height: 480 } },
+                  ],
+                },
+              },
+            ],
+          }.to_json,
+        )
+
+        expect(provider.adapter_instance.submit(asset)).to eq(true)
+        expect(requested_heights).to eq([360])
+      end
+
+      it "keeps the smallest rendition for a source smaller than all of them" do
+        stub_request(:post, "#{endpoint}/probe").to_return(
+          status: 200,
+          body: {
+            probeResults: [
+              {
+                container: {
+                  tracks: [{ trackType: "video", videoProperties: { width: 320, height: 240 } }],
+                },
+              },
+            ],
+          }.to_json,
+        )
+
+        expect(provider.adapter_instance.submit(asset)).to eq(true)
+        expect(requested_heights).to eq([360])
+      end
+
+      it "encodes every rendition when the source cannot be measured" do
+        stub_request(:post, "#{endpoint}/probe").to_return(
+          status: 403,
+          body: { message: "Not authorized to probe" }.to_json,
+        )
+
+        expect(provider.adapter_instance.submit(asset)).to eq(true)
+        expect(requested_heights).to eq([360, 540, 720])
+        expect(requested_settings.dig("inputs", 0, "fileInput")).to eq(
+          "s3://discourse-bucket/site1/original/1X/#{asset.upload.sha1}.mp4",
+        )
+      end
+    end
   end
 
   describe VideoPlatform::Adapters::CloudflareStreamAdapter do
@@ -230,36 +319,198 @@ RSpec.describe VideoPlatform::Adapters do
       )
     end
 
-    it "creates direct upload and mints Mode A RS256 signed JWT for secure playback" do
-      enable_secure_uploads
-      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true, secure: true)
-      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :pending_upload)
+    let(:adapter) { provider.adapter_instance }
+    let(:secure) { false }
+    let(:asset) do
+      enable_secure_uploads if secure
+      upload = Fabricate(:video_upload, user:, skip_video_conversion: true, secure:, url: "")
+      VideoAsset.create!(upload:, video_provider: provider, state: :pending_upload)
+    end
 
-      stub_request(
-        :post,
-        "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/direct_upload",
-      ).to_return(
-        status: 200,
-        body: {
-          success: true,
-          result: {
-            uid: "cf_uid_99",
-            uploadURL: "https://upload.videodelivery.net/cf_uid_99",
-          },
-        }.to_json,
+    def jwt_payload(jwt)
+      JSON.parse(Base64.urlsafe_decode64(jwt.split(".")[1]))
+    end
+
+    it "has the browser open its resumable upload through the site" do
+      session = adapter.create_direct_upload(upload: asset.upload, asset:)
+
+      expect(session).to include(
+        upload_strategy: "tus",
+        upload_url: "#{Discourse.base_url}/videos/direct-uploads/#{asset.token}/tus",
+        chunk_size: 50.megabytes,
+      )
+      expect(asset.reload.external_upload_id).to be_nil
+    end
+
+    describe "#open_resumable_upload" do
+      let(:tus_endpoint) do
+        "https://api.cloudflare.com/client/v4/accounts/acct_123/stream?direct_user=true"
+      end
+
+      it "creates the video with the declared size and returns where its bytes go" do
+        create_video =
+          stub_request(:post, tus_endpoint).with(
+            headers: {
+              "Authorization" => "Bearer cf_tok_123",
+              "Tus-Resumable" => "1.0.0",
+              "Upload-Length" => asset.upload.filesize.to_s,
+              "Upload-Metadata" => [
+                "name #{Base64.strict_encode64(asset.upload.original_filename)}",
+                "maxDurationSeconds #{Base64.strict_encode64("3600")}",
+              ].join(","),
+            },
+          ).to_return(
+            status: 201,
+            headers: {
+              "Location" => "https://upload.cloudflarestream.com/tus/abc",
+              "stream-media-id" => "cf_uid_99",
+            },
+          )
+
+        expect(adapter.open_resumable_upload(asset)).to eq(
+          "https://upload.cloudflarestream.com/tus/abc",
+        )
+        expect(create_video).to have_been_requested
+        expect(asset.reload).to have_attributes(
+          external_upload_id: "cf_uid_99",
+          external_asset_id: "cf_uid_99",
+          external_playback_id: "cf_uid_99",
+        )
+      end
+
+      context "with a secure upload" do
+        let(:secure) { true }
+
+        it "asks for signed playback" do
+          create_video =
+            stub_request(:post, tus_endpoint).with(
+              headers: {
+                "Upload-Metadata" => /,requiresignedurls\z/,
+              },
+            ).to_return(
+              status: 201,
+              headers: {
+                "Location" => "https://upload.cloudflarestream.com/tus/abc",
+                "stream-media-id" => "cf_uid_99",
+              },
+            )
+
+          adapter.open_resumable_upload(asset)
+
+          expect(create_video).to have_been_requested
+        end
+      end
+
+      it "raises when the provider refuses" do
+        stub_request(:post, tus_endpoint).to_return(status: 403)
+
+        expect { adapter.open_resumable_upload(asset) }.to raise_error(
+          StandardError,
+          "Cloudflare Stream API error: HTTP 403",
+        )
+        expect(asset.reload.external_upload_id).to be_nil
+      end
+    end
+
+    describe "#playback_descriptor" do
+      let(:secure) { true }
+
+      before do
+        asset.update!(
+          state: :ready,
+          external_asset_id: "cf_uid_99",
+          external_playback_id: "cf_uid_99",
+        )
+      end
+
+      it "puts a token signed for the video in place of its id" do
+        descriptor = adapter.playback_descriptor(asset, guardian: user.guardian)
+
+        expect(descriptor[:auth_mode]).to eq("provider_jwt")
+        token =
+          descriptor[:manifest_url][
+            %r{\Ahttps://customer-abc\.cloudflarestream\.com/([^/]+)/manifest/video\.m3u8\z},
+            1
+          ]
+        expect(jwt_payload(token)).to include("sub" => "cf_uid_99", "kid" => "kid_cf_1")
+      end
+
+      it "accepts the signing key base64-encoded, as the API returns it" do
+        provider.update!(
+          credentials:
+            provider.credentials.merge("signing_key_pem" => Base64.strict_encode64(rsa_key.to_pem)),
+        )
+
+        descriptor =
+          provider.reload.adapter_instance.playback_descriptor(asset, guardian: user.guardian)
+
+        expect(descriptor[:manifest_url]).to end_with("/manifest/video.m3u8")
+      end
+    end
+
+    describe "#fetch_backup_source_url" do
+      let(:downloads_url) do
+        "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_99/downloads"
+      end
+      let(:download_status) { "ready" }
+
+      before do
+        asset.update!(state: :ready, external_asset_id: "cf_uid_99")
+        stub_request(:post, downloads_url).to_return(status: 200, body: { success: true }.to_json)
+        stub_request(:get, downloads_url).to_return(
+          status: 200,
+          body: {
+            success: true,
+            result: {
+              default: {
+                status: download_status,
+                url: "https://customer-abc.cloudflarestream.com/cf_uid_99/downloads/default.mp4",
+                percentComplete: 100,
+              },
+            },
+          }.to_json,
+        )
+      end
+
+      it "returns the download once it is ready" do
+        expect(adapter.fetch_backup_source_url(asset)).to eq(
+          "https://customer-abc.cloudflarestream.com/cf_uid_99/downloads/default.mp4",
+        )
+      end
+
+      context "when the download is still being prepared" do
+        let(:download_status) { "inprogress" }
+
+        it "returns nothing yet" do
+          expect(adapter.fetch_backup_source_url(asset)).to be_nil
+        end
+      end
+
+      context "with a secure upload" do
+        let(:secure) { true }
+
+        it "signs a token that allows the download" do
+          url = adapter.fetch_backup_source_url(asset)
+
+          token =
+            url[
+              %r{\Ahttps://customer-abc\.cloudflarestream\.com/([^/]+)/downloads/default\.mp4\z},
+              1
+            ]
+          expect(jwt_payload(token)).to include("sub" => "cf_uid_99", "downloadable" => true)
+        end
+      end
+    end
+
+    it "offers no storyboard or progressive file" do
+      asset.update!(
+        state: :ready,
+        external_asset_id: "cf_uid_99",
+        external_playback_id: "cf_uid_99",
       )
 
-      session = provider.adapter_instance.create_direct_upload(upload: upload, asset: asset)
-      expect(session[:upload_url]).to eq("https://upload.videodelivery.net/cf_uid_99")
-      expect(asset.reload.external_asset_id).to eq("cf_uid_99")
-
-      asset.update!(state: :ready, progress_percent: 100)
-      descriptor =
-        provider.adapter_instance.playback_descriptor(asset, guardian: Guardian.new(user))
-      expect(descriptor[:auth_mode]).to eq("provider_jwt")
-      expect(descriptor[:manifest_url]).to match(
-        %r{\Ahttps://customer-abc\.cloudflarestream\.com/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/manifest/video\.m3u8\z},
-      )
+      expect(asset.public_storyboard_url).to be_nil
+      expect(asset.public_fallback_mp4_url).to be_nil
     end
   end
 
@@ -289,7 +540,7 @@ RSpec.describe VideoPlatform::Adapters do
       stub_request(:post, "https://api.mux.com/video/v1/uploads").to_return do |req|
         body = JSON.parse(req.body)
         expect(body.dig("new_asset_settings", "master_access")).to eq("temporary")
-        expect(body.dig("new_asset_settings", "playback_policy")).to eq(["signed"])
+        expect(body.dig("new_asset_settings", "playback_policies")).to eq(["signed"])
         {
           status: 201,
           body: {
@@ -312,6 +563,42 @@ RSpec.describe VideoPlatform::Adapters do
       expect(descriptor[:storyboard_url]).to start_with(
         "https://image.mux.com/pb_123/storyboard.vtt?token=",
       )
+    end
+  end
+
+  describe VideoPlatform::Adapters::MuxAdapter, "#fetch_backup_source_url" do
+    subject(:backup_source_url) { asset.adapter_instance.fetch_backup_source_url(asset) }
+
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(:direct_video_asset, state: :ready, external_asset_id: "mux_asset_1")
+    end
+
+    let(:master) { { status: "ready", url: "https://master.mux.com/mux_asset_1/master.mp4" } }
+    let!(:request_master) do
+      stub_request(:put, "https://api.mux.com/video/v1/assets/mux_asset_1/master-access").with(
+        body: { master_access: "temporary" }.to_json,
+      ).to_return(status: 200, body: { data: { id: "mux_asset_1" } }.to_json)
+    end
+
+    before do
+      stub_request(:get, "https://api.mux.com/video/v1/assets/mux_asset_1").to_return(
+        status: 200,
+        body: { data: { id: "mux_asset_1", master: } }.to_json,
+      )
+    end
+
+    it "asks for the master and returns it once it is ready" do
+      expect(backup_source_url).to eq("https://master.mux.com/mux_asset_1/master.mp4")
+      expect(request_master).to have_been_requested
+    end
+
+    context "when the master is still being prepared" do
+      let(:master) { { status: "preparing" } }
+
+      it "returns nothing yet" do
+        expect(backup_source_url).to be_nil
+      end
     end
   end
 
@@ -389,28 +676,93 @@ RSpec.describe VideoPlatform::Adapters do
       )
     end
 
-    it "issues TUS direct upload headers and SHA256 token-authenticated playback URLs" do
-      enable_secure_uploads
-      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true, secure: true)
-      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :pending_upload)
-
+    it "signs the direct upload the browser sends" do
+      upload = Fabricate(:video_upload, user:, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload:, video_provider: provider, state: :pending_upload)
       stub_request(:post, "https://video.bunnycdn.com/library/42/videos").to_return(
         status: 200,
         body: { guid: "bunny-guid-1" }.to_json,
       )
 
-      session = provider.adapter_instance.create_direct_upload(upload: upload, asset: asset)
-      expect(session[:upload_strategy]).to eq("tus")
-      expect(session[:headers]["VideoId"]).to eq("bunny-guid-1")
-      expect(session[:headers]["AuthorizationSignature"]).to be_present
+      freeze_time
+      session = provider.adapter_instance.create_direct_upload(upload:, asset:)
 
-      asset.update!(state: :ready)
-      descriptor =
-        provider.adapter_instance.playback_descriptor(asset, guardian: Guardian.new(user))
-      expect(descriptor[:auth_mode]).to eq("provider_jwt")
-      expect(descriptor[:manifest_url]).to include(
-        "https://vz-abc.b-cdn.net/bunny-guid-1/playlist.m3u8?token=",
+      expires = 2.hours.from_now.to_i
+      expect(session).to include(
+        upload_strategy: "tus",
+        upload_url: "https://video.bunnycdn.com/tusupload",
+        headers: {
+          "AuthorizationSignature" => Digest::SHA256.hexdigest("42bunny_api#{expires}bunny-guid-1"),
+          "AuthorizationExpire" => expires.to_s,
+          "VideoId" => "bunny-guid-1",
+          "LibraryId" => "42",
+        },
       )
+    end
+
+    it "signs secure playback URLs with a token in their path" do
+      enable_secure_uploads
+      upload = Fabricate(:video_upload, user:, skip_video_conversion: true, secure: true)
+      asset =
+        VideoAsset.create!(
+          upload:,
+          video_provider: provider,
+          state: :ready,
+          external_asset_id: "bunny-guid-1",
+          external_playback_id: "bunny-guid-1",
+        )
+
+      freeze_time
+      descriptor = provider.adapter_instance.playback_descriptor(asset, guardian: user.guardian)
+
+      expires = 1.hour.from_now.to_i
+      signature =
+        OpenSSL::HMAC.digest(
+          "SHA256",
+          "bunny_tok",
+          "/bunny-guid-1/#{expires}token_path=/bunny-guid-1/",
+        )
+      signed_prefix =
+        "https://vz-abc.b-cdn.net/bcdn_token=HS256-#{Base64.urlsafe_encode64(signature, padding: false)}" \
+          "&expires=#{expires}&token_path=%2Fbunny-guid-1%2F/bunny-guid-1"
+      expect(descriptor).to include(
+        manifest_url: "#{signed_prefix}/playlist.m3u8",
+        fallback_mp4_url: "#{signed_prefix}/play_720p.mp4",
+        poster_url: "#{signed_prefix}/thumbnail.jpg",
+      )
+    end
+
+    describe "#submit" do
+      let(:asset) do
+        VideoAsset.create!(
+          upload: Fabricate(:video_upload, user:, skip_video_conversion: true),
+          video_provider: provider,
+          state: :queued,
+        )
+      end
+
+      it "follows the video the provider says it fetched" do
+        stub_request(:post, "https://video.bunnycdn.com/library/42/videos/fetch").to_return(
+          status: 200,
+          body: { success: true, message: "OK", statusCode: 200, id: "bunny-guid-2" }.to_json,
+        )
+
+        expect(provider.adapter_instance.submit(asset)).to eq(true)
+        expect(asset.reload).to have_attributes(
+          state: "processing",
+          external_asset_id: "bunny-guid-2",
+        )
+      end
+
+      it "fails when the provider does not say which video it fetched" do
+        stub_request(:post, "https://video.bunnycdn.com/library/42/videos/fetch").to_return(
+          status: 200,
+          body: { success: true, message: "OK", statusCode: 200 }.to_json,
+        )
+
+        expect(provider.adapter_instance.submit(asset)).to eq(false)
+        expect(asset.reload).to have_attributes(state: "failed", error_code: "bunny_error")
+      end
     end
   end
 end

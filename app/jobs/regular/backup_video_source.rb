@@ -8,13 +8,15 @@ module Jobs
   class BackupVideoSource < ::Jobs::Base
     sidekiq_options queue: "low", concurrency: 2
 
+    MAX_WAITS_FOR_SOURCE = 8
+
     def execute(args)
       asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
       return if asset.blank? || !asset.state_ready? || asset.source_backed_up_at.present?
       return if !asset.video_provider.backup_to_store?
 
       backup_url = asset.adapter_instance.fetch_backup_source_url(asset)
-      return if backup_url.blank?
+      return wait_for_source(asset, args[:attempt].to_i) if backup_url.blank?
 
       upload = asset.upload
       return if upload.blank?
@@ -57,6 +59,19 @@ module Jobs
     end
 
     private
+
+    # A provider prepares the original when asked for it, which takes longer the longer the
+    # video is.
+    def wait_for_source(asset, attempt)
+      return if attempt >= MAX_WAITS_FOR_SOURCE
+
+      Jobs.enqueue_in(
+        (2**attempt).minutes,
+        :backup_video_source,
+        video_asset_id: asset.id,
+        attempt: attempt + 1,
+      )
+    end
 
     def stream_download(url, io)
       uri = URI.parse(url)

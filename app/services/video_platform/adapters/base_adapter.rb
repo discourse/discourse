@@ -78,6 +78,12 @@ module VideoPlatform
         raise NotImplementedError, "#{self.class} does not support direct provider uploads"
       end
 
+      # Returns the URL a browser sends a direct upload's bytes to, for providers that hand
+      # it out through a resumable upload opened on the browser's behalf.
+      def open_resumable_upload(_asset)
+        nil
+      end
+
       def handle_webhook(request:)
         raise NotImplementedError, "#{self.class} must implement #handle_webhook"
       end

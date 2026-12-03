@@ -100,7 +100,12 @@ module VideoPlatform
 
         input_s3_uri = build_input_s3_uri(asset.upload)
         settings =
-          build_job_settings(input_s3_uri: input_s3_uri, storage_prefix: prefix, asset: asset)
+          build_job_settings(
+            input_s3_uri: input_s3_uri,
+            storage_prefix: prefix,
+            asset: asset,
+            source_height: probe_source_height(input_s3_uri),
+          )
 
         job_params = {
           role: role_arn,
@@ -208,12 +213,12 @@ module VideoPlatform
         { ok: false, message: e.message }
       end
 
-      def build_job_settings(input_s3_uri:, storage_prefix:, asset:)
+      def build_job_settings(input_s3_uri:, storage_prefix:, asset:, source_height: nil)
         bucket = s3_bucket_name
         destination_base = "s3://#{bucket}/#{full_s3_prefix(storage_prefix)}"
 
         cmaf_outputs =
-          configured_ladder_heights.map do |height|
+          ladder_heights_within(source_height).map do |height|
             profile = LADDER_PROFILES[height] || LADDER_PROFILES[1080]
             {
               name_modifier: "_#{height}p",
@@ -344,7 +349,7 @@ module VideoPlatform
                 name_modifier: "_720p",
                 container_settings: {
                   container: "MP4",
-                  mp4_settings: {
+                  mp_4_settings: {
                     moov_placement: "PROGRESSIVE_DOWNLOAD",
                   },
                 },
@@ -533,9 +538,30 @@ module VideoPlatform
       end
 
       def build_input_s3_uri(upload)
-        s3_store = Discourse.store
-        key = s3_store.s3_helper.object(s3_store.get_upload_key(upload)).key
+        key = upload.url.delete_prefix("#{Discourse.store.absolute_base_url}/")
         "s3://#{s3_bucket_name}/#{key}"
+      end
+
+      # An output is scaled to its height whatever the source's is, so a rendition taller
+      # than the source would only be an enlarged copy of it.
+      def ladder_heights_within(source_height)
+        heights = configured_ladder_heights
+        return heights if source_height.to_i <= 0
+
+        heights.select { |height| height <= source_height }.presence || heights.first(1)
+      end
+
+      def probe_source_height(input_s3_uri)
+        tracks =
+          mediaconvert_client
+            .probe(input_files: [{ file_url: input_s3_uri }])
+            .probe_results
+            &.first
+            &.container
+            &.tracks
+        tracks&.filter_map { |track| track.video_properties&.height }&.max
+      rescue Aws::Errors::ServiceError
+        nil
       end
 
       def mediaconvert_client

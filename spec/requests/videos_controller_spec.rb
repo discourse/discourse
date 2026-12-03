@@ -343,6 +343,101 @@ RSpec.describe VideosController do
     end
   end
 
+  describe "#open_resumable_upload" do
+    fab!(:provider) do
+      Fabricate(
+        :video_provider,
+        adapter: "cloudflare_stream",
+        config: {
+          "account_id" => "acct_123",
+          "customer_subdomain" => "customer-abc.cloudflarestream.com",
+        },
+        credentials: {
+          api_token: "cf_tok_123",
+        },
+      )
+    end
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(
+        :direct_video_asset,
+        upload: Fabricate(:video_upload, user:, url: "", skip_video_conversion: true),
+        video_provider: provider,
+        external_upload_id: nil,
+      )
+    end
+
+    let(:provider_response) do
+      {
+        status: 201,
+        headers: {
+          "Location" => "https://upload.cloudflarestream.com/tus/abc",
+          "stream-media-id" => "cf_uid_1",
+        },
+      }
+    end
+    let!(:open_at_provider) do
+      stub_request(
+        :post,
+        "https://api.cloudflare.com/client/v4/accounts/acct_123/stream?direct_user=true",
+      ).to_return(provider_response)
+    end
+
+    it "answers with the address the provider wants the file sent to" do
+      sign_in(user)
+
+      post "/videos/direct-uploads/#{asset.token}/tus.json"
+
+      expect(response.status).to eq(201)
+      expect(response.headers["Location"]).to eq("https://upload.cloudflarestream.com/tus/abc")
+      expect(response.headers["Tus-Resumable"]).to eq("1.0.0")
+      expect(asset.reload.external_upload_id).to eq("cf_uid_1")
+    end
+
+    it "responds with 409 when the upload was already opened" do
+      sign_in(user)
+      asset.update!(external_upload_id: "cf_uid_0")
+
+      post "/videos/direct-uploads/#{asset.token}/tus.json"
+
+      expect(response.status).to eq(409)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("video_platform.errors.upload_already_started"),
+      )
+      expect(open_at_provider).not_to have_been_requested
+    end
+
+    it "responds with 404 for another user's upload" do
+      sign_in(other_user)
+
+      post "/videos/direct-uploads/#{asset.token}/tus.json"
+
+      expect(response.status).to eq(404)
+      expect(open_at_provider).not_to have_been_requested
+    end
+
+    it "requires a logged in user" do
+      post "/videos/direct-uploads/#{asset.token}/tus.json"
+
+      expect(response.status).to eq(403)
+    end
+
+    context "when the provider refuses the upload" do
+      let(:provider_response) { { status: 500 } }
+
+      it "responds with 502" do
+        sign_in(user)
+
+        post "/videos/direct-uploads/#{asset.token}/tus.json"
+
+        expect(response.status).to eq(502)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("video_platform.errors.provider_unavailable"),
+        )
+      end
+    end
+  end
+
   describe "WebVTT caption tracks" do
     let!(:provider) do
       VideoProvider.create!(name: "Worker", adapter: "remote_transcoder", is_default: true)

@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+require "base64"
+
 module VideoPlatform
   module Adapters
     class CloudflareStreamAdapter < BaseAdapter
       ADAPTER_NAME = "cloudflare_stream"
       API_BASE = "https://api.cloudflare.com/client/v4"
+      # The provider wants every part but the last to be a multiple of 256 KiB between 5 and 200 MiB.
+      TUS_CHUNK_SIZE = 50.megabytes
 
       def self.storage_mode
         :provider_managed
@@ -14,8 +18,8 @@ module VideoPlatform
         {
           hls_cmaf: true,
           dash: true,
-          progressive_mp4: true,
-          storyboard: true,
+          progressive_mp4: false,
+          storyboard: false,
           auto_captions: true,
           hdr_tonemap: true,
           av1: false,
@@ -42,42 +46,42 @@ module VideoPlatform
         ]
       end
 
-      # Direct browser TUS upload handshake (provider best practice)
+      # The browser opens a resumable upload through this site, which is when the provider
+      # first hears of the video. Its one-request uploads stop at 200 MB.
       def create_direct_upload(upload:, asset:, options: {})
-        max_duration = [
-          config_value("max_duration_seconds", SiteSetting.video_max_duration_seconds).to_i,
-          SiteSetting.video_max_duration_seconds,
-        ].min
+        asset.update!(state: :pending_upload, started_at: Time.zone.now)
 
-        body = {
-          maxDurationSeconds: max_duration,
-          requireSignedURLs: upload.secure?,
-          meta: {
-            discourse_video_token: asset.token,
-            discourse_upload_id: upload.id.to_s,
-            name: upload.original_filename,
+        {
+          upload_strategy: "tus",
+          upload_url: "#{Discourse.base_url}/videos/direct-uploads/#{asset.token}/tus",
+          headers: {
           },
+          chunk_size: TUS_CHUNK_SIZE,
         }
+      end
 
+      def open_resumable_upload(asset)
+        upload = asset.upload
         resp =
-          api_request(
+          http_request(
             method: :post,
-            path: "/accounts/#{account_id}/stream/direct_upload",
-            body: body.to_json,
+            url: "#{API_BASE}/accounts/#{account_id}/stream?direct_user=true",
+            headers: {
+              "Authorization" => "Bearer #{api_token}",
+              "Tus-Resumable" => "1.0.0",
+              "Upload-Length" => upload.filesize.to_s,
+              "Upload-Metadata" => tus_metadata(upload),
+            },
+            body: "",
           )
-        parsed = parse_cf_response!(resp)
-        uid = parsed.dig("result", "uid")
-        upload_url = parsed.dig("result", "uploadURL")
+        uid = resp["stream-media-id"]
+        upload_url = resp["Location"]
+        if !resp.is_a?(Net::HTTPSuccess) || uid.blank? || upload_url.blank?
+          raise StandardError, "Cloudflare Stream API error: HTTP #{resp.code}"
+        end
 
-        asset.update!(
-          external_upload_id: uid,
-          external_asset_id: uid,
-          external_playback_id: uid,
-          state: :pending_upload,
-          started_at: Time.zone.now,
-        )
-
-        { upload_strategy: "put", upload_url: upload_url, headers: {}, external_upload_id: uid }
+        asset.update!(external_upload_id: uid, external_asset_id: uid, external_playback_id: uid)
+        upload_url
       end
 
       # Server-to-server copy ingest (used for migration or Discourse-stored source -> CF Stream)
@@ -159,34 +163,18 @@ module VideoPlatform
         uid = asset.external_asset_id
         return nil if uid.blank?
 
-        # Ensure MP4 downloads are enabled on Cloudflare Stream
-        resp =
-          api_request(
-            method: :post,
-            path: "/accounts/#{account_id}/stream/#{uid}/downloads",
-            body: "{}",
+        downloads_path = "/accounts/#{account_id}/stream/#{uid}/downloads"
+        api_request(method: :post, path: downloads_path, body: "{}")
+        download =
+          parse_cf_response!(api_request(method: :get, path: downloads_path)).dig(
+            "result",
+            "default",
           )
-        parsed =
-          begin
-            JSON.parse(resp.body)
-          rescue StandardError
-            {}
-          end
-        default_dl = parsed.dig("result", "default")
-        if default_dl&.dig("status") == "ready" && default_dl["url"].present?
-          return default_dl["url"]
-        end
+        return nil if download&.dig("status") != "ready"
+        return download["url"] if !asset.secure?
 
-        # Check GET downloads if already created
-        get_resp =
-          api_request(method: :get, path: "/accounts/#{account_id}/stream/#{uid}/downloads")
-        get_parsed =
-          begin
-            JSON.parse(get_resp.body)
-          rescue StandardError
-            {}
-          end
-        get_parsed.dig("result", "default", "url")
+        token = issue_signed_playback_token(uid, expires_in: 1.hour.to_i, downloadable: true)
+        "https://#{customer_subdomain}/#{token}/downloads/default.mp4"
       end
 
       def sync_security(asset, secure:)
@@ -205,18 +193,6 @@ module VideoPlatform
         uid = asset.external_playback_id || asset.external_asset_id
         return nil if uid.blank? || customer_subdomain.blank?
         "https://#{customer_subdomain}/#{uid}/manifest/video.m3u8"
-      end
-
-      def public_storyboard_url(asset)
-        uid = asset.external_playback_id || asset.external_asset_id
-        return nil if uid.blank? || customer_subdomain.blank?
-        "https://#{customer_subdomain}/#{uid}/thumbnails/thumbnail.jpg"
-      end
-
-      def public_fallback_mp4_url(asset)
-        uid = asset.external_playback_id || asset.external_asset_id
-        return nil if uid.blank? || customer_subdomain.blank?
-        "https://#{customer_subdomain}/#{uid}/downloads/default.mp4"
       end
 
       def playback_descriptor(asset, guardian:, expires_in: DEFAULT_PLAYBACK_TTL)
@@ -323,6 +299,20 @@ module VideoPlatform
         )
       end
 
+      def tus_metadata(upload)
+        max_duration = [
+          config_value("max_duration_seconds", SiteSetting.video_max_duration_seconds).to_i,
+          SiteSetting.video_max_duration_seconds,
+        ].min
+
+        metadata = [
+          "name #{Base64.strict_encode64(upload.original_filename)}",
+          "maxDurationSeconds #{Base64.strict_encode64(max_duration.to_s)}",
+        ]
+        metadata << "requiresignedurls" if upload.secure?
+        metadata.join(",")
+      end
+
       def parse_cf_response!(resp)
         parsed = JSON.parse(resp.body)
         if !resp.is_a?(Net::HTTPSuccess) || parsed["success"] == false
@@ -357,7 +347,7 @@ module VideoPlatform
         end
       end
 
-      def issue_signed_playback_token(uid, expires_in:)
+      def issue_signed_playback_token(uid, expires_in:, downloadable: false)
         key_id = config_value("signing_key_id")
         pem = credential_value("signing_key_pem")
         if key_id.blank? || pem.blank?
@@ -366,17 +356,21 @@ module VideoPlatform
                 )
         end
 
+        payload = {
+          sub: uid,
+          kid: key_id,
+          exp: Time.now.to_i + expires_in.to_i,
+          accessRules: [{ type: "any", action: "allow" }],
+        }
+        payload[:downloadable] = true if downloadable
+
         VideoPlatform::HmacSigner.issue_rs256_jwt(
           header: {
             kid: key_id,
           },
-          payload: {
-            sub: uid,
-            kid: key_id,
-            exp: Time.now.to_i + expires_in.to_i,
-            accessRules: [{ type: "any", action: "allow" }],
-          },
-          private_key_pem: pem,
+          payload: payload,
+          # The API hands the key out base64-encoded.
+          private_key_pem: pem.include?("BEGIN") ? pem : Base64.decode64(pem),
         )
       end
 

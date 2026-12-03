@@ -7,6 +7,7 @@ class VideosController < ApplicationController
 
   requires_login only: %i[
                    create_direct_upload
+                   open_resumable_upload
                    complete_direct_upload
                    cancel_direct_upload
                    create_track
@@ -101,7 +102,30 @@ class VideosController < ApplicationController
              upload_strategy: session[:upload_strategy],
              upload_url: session[:upload_url],
              headers: session[:headers] || {},
+             chunk_size: session[:chunk_size],
            }
+  end
+
+  # Answers the request a resumable upload starts with, for providers that have their
+  # customer open the upload rather than the browser.
+  def open_resumable_upload
+    VideoPlatform::OpenResumableUpload.call(service_params) do
+      on_success do |upload_url:|
+        head :created, :location => upload_url, "Tus-Resumable" => "1.0.0"
+      end
+      on_failed_contract { raise Discourse::InvalidParameters.new(:token) }
+      on_model_not_found(:video_asset) { raise Discourse::NotFound }
+      on_lock_not_acquired(:token) { head :conflict }
+      on_failed_policy(:awaiting_its_file) do
+        render_json_error(I18n.t("video_platform.errors.upload_already_started"), status: 409)
+      end
+      on_model_not_found(:upload_url) do |step|
+        if step.exception
+          Discourse.warn_exception(step.exception, message: "Video provider refused an upload")
+        end
+        render_json_error(I18n.t("video_platform.errors.provider_unavailable"), status: 502)
+      end
+    end
   end
 
   def complete_direct_upload

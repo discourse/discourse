@@ -50,11 +50,10 @@ module VideoPlatform
       end
 
       def create_direct_upload(upload:, asset:, options: {})
-        playback_policy = upload.secure? ? ["signed"] : ["public"]
         body = {
           cors_origin: config_value("cors_origin").presence || Discourse.base_url,
           new_asset_settings: {
-            playback_policy: playback_policy,
+            playback_policies: [upload.secure? ? "signed" : "public"],
             video_quality: config_value("video_quality", "plus"),
             master_access: provider.backup_to_store? ? "temporary" : "none",
             passthrough: asset.token,
@@ -90,7 +89,7 @@ module VideoPlatform
 
         body = {
           input: [{ url: source_url }],
-          playback_policy: asset.upload.secure? ? ["signed"] : ["public"],
+          playback_policies: [asset.upload.secure? ? "signed" : "public"],
           video_quality: config_value("video_quality", "plus"),
           passthrough: asset.token,
         }
@@ -191,7 +190,7 @@ module VideoPlatform
       def fetch_backup_source_url(asset)
         return nil if asset.external_asset_id.blank?
 
-        # Request temporary master access (valid 24h)
+        # The master is prepared after the request for it, and its URL stays valid for a day.
         api_request(
           method: :put,
           path: "/video/v1/assets/#{asset.external_asset_id}/master-access",
@@ -199,8 +198,8 @@ module VideoPlatform
         )
 
         resp = api_request(method: :get, path: "/video/v1/assets/#{asset.external_asset_id}")
-        data = parse_mux_response!(resp)["data"] || {}
-        data.dig("master", "url")
+        master = parse_mux_response!(resp).dig("data", "master") || {}
+        master["url"] if master["status"] == "ready"
       end
 
       def public_manifest_url(asset)

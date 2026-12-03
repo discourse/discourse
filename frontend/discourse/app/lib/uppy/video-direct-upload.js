@@ -2,6 +2,7 @@ import Uppy from "@uppy/core";
 import { cacheShortUploadUrl } from "pretty-text/upload-short-url";
 import { ajax } from "discourse/lib/ajax";
 import { getUploadMarkdown } from "discourse/lib/uploads";
+import Session from "discourse/models/session";
 
 const PROBE_TIMEOUT_MS = 1500;
 
@@ -45,6 +46,10 @@ export function probeLocalVideoMetadata(file) {
   });
 }
 
+function isSameOrigin(url) {
+  return new URL(url, window.location.href).origin === window.location.origin;
+}
+
 function uploadViaPut({ file, uploadUrl, headers, onProgress, signal }) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -83,7 +88,14 @@ function uploadViaPut({ file, uploadUrl, headers, onProgress, signal }) {
   });
 }
 
-async function uploadViaTus({ file, uploadUrl, headers, onProgress, signal }) {
+async function uploadViaTus({
+  file,
+  uploadUrl,
+  headers,
+  chunkSize,
+  onProgress,
+  signal,
+}) {
   const { default: Tus } = await import("@uppy/tus");
 
   return new Promise((resolve, reject) => {
@@ -91,14 +103,18 @@ async function uploadViaTus({ file, uploadUrl, headers, onProgress, signal }) {
     uppy.use(Tus, {
       endpoint: uploadUrl,
       headers: headers || {},
+      chunkSize: chunkSize || Infinity,
       retryDelays: [0, 1000, 3000, 5000],
       // Every upload targets a new remote video, so resuming an earlier one for the same
       // file would send its bytes to the wrong video.
       storeFingerprintForResuming: false,
       removeFingerprintOnSuccess: true,
-      metadata: {
-        filename: file.name,
-        filetype: file.type || "video/mp4",
+      // An upload opened through this site needs the session's token, which the provider
+      // receiving the bytes must never see.
+      onBeforeRequest: (request) => {
+        if (isSameOrigin(request.getURL())) {
+          request.setHeader("X-CSRF-Token", Session.currentProp("csrfToken"));
+        }
       },
     });
 
@@ -137,6 +153,7 @@ async function uploadViaTus({ file, uploadUrl, headers, onProgress, signal }) {
       name: file.name,
       type: file.type || "video/mp4",
       data: file,
+      meta: { title: file.name },
     });
   });
 }
@@ -176,6 +193,7 @@ export async function performDirectVideoUpload(
       file,
       uploadUrl: session.upload_url,
       headers: session.headers,
+      chunkSize: session.chunk_size,
       onProgress,
       signal,
     });

@@ -7281,10 +7281,12 @@ en:
                 title: "API token"
               signing_key_pem:
                 title: "Signing key"
+                description: "The key's PEM, as the API returned it or decoded."
               api_key:
                 title: "API key"
               token_auth_key:
-                title: "Token authentication key"
+                title: "URL token authentication key"
+                description: "The key of the library's pull zone, not the one for embedded players. Needed to play videos from secure uploads."
         mcp:
           title: "MCP server"
           header_description: "Configure MCP access, primitives, OAuth clients, authorizations, and activity."
