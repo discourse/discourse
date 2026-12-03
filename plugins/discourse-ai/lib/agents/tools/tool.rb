@@ -57,6 +57,11 @@ module DiscourseAi
             false
           end
 
+          # Tools that change posts in the conversation, so its history is re-read after they run
+          def changes_history?
+            false
+          end
+
           # Tools that can take minutes, so conversations can tell the user it is still working.
           def long_running?
             false

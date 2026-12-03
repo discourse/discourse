@@ -244,6 +244,29 @@ describe DiscourseAi::Automation::LlmAgentTriage do
     expect(post.topic.posts.last.raw).to include("Moved it.")
   end
 
+  it "keeps replying after the agent edits the triggering post" do
+    ai_agent.update!(tools: [["EditPost", nil, true]])
+    post = Fabricate(:post, raw: "This post has a typo in it, teh end")
+
+    edit =
+      DiscourseAi::Completions::ToolCall.new(
+        name: "edit_post",
+        id: "edit_1",
+        parameters: {
+          post_id: post.id,
+          raw: "This post has a typo in it, the end",
+          edit_reason: "Fix typo",
+        },
+      )
+
+    DiscourseAi::Completions::Llm.with_prepared_responses([edit, "Fixed it."]) do
+      described_class.handle(post: post, agent_id: ai_agent.id, automation: nil)
+    end
+
+    expect(post.reload.raw).to include("the end")
+    expect(post.topic.posts.last.raw).to include("Fixed it.")
+  end
+
   it "passes topic metadata in context when responding to topic" do
     # Create a category and tags for the test
     category = Fabricate(:category, name: "Test Category")
