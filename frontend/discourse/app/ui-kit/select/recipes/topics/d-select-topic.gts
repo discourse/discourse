@@ -44,6 +44,7 @@ interface DSelectTopicSignature {
     | "disabled"
     | "id"
     | "invalid"
+    | "legacyKind"
     | "maximum"
     | "maxVisibleChips"
     | "noneOption"

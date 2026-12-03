@@ -161,7 +161,6 @@ export default class DSelectTopicList extends Component<DSelectTopicListSignatur
       }}
       @kindTexts={{this.kindTexts}}
       @labelField="title"
-      @legacyKind={{@legacyKind}}
       @load={{this.load}}
       @loadContext={{this.loadContext}}
       @lockedValues={{@lockedValues}}

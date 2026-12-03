@@ -1,11 +1,10 @@
 import type { DSelectSignature } from "discourse/ui-kit/select/d-select";
 
-/** The select arguments every recipe accepts and forwards to its select unchanged. */
-export const RECIPE_ARGS = [
-  "identifier",
-  "instanceContext",
-  "legacyKind",
-] as const;
+/**
+ * The select arguments every recipe accepts and forwards to its select unchanged. A recipe whose
+ * call sites replaced select-kit components also takes `legacyKind`, in its own signature.
+ */
+export const RECIPE_ARGS = ["identifier", "instanceContext"] as const;
 
 /** The select arguments every recipe that can hold several values also forwards. */
 export const MULTI_RECIPE_ARGS = [...RECIPE_ARGS, "lockedValues"] as const;

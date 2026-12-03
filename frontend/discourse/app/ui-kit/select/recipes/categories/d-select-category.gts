@@ -42,6 +42,7 @@ interface DSelectCategorySignature {
   Args: Pick<
     DSelectSignature["Args"],
     | "ariaRequired"
+    | "legacyKind"
     | "maximum"
     | "maxVisibleChips"
     | "clearMode"

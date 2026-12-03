@@ -117,6 +117,8 @@ interface DSelectTagSignature {
     clearMode?: DSelectSignature["Args"]["clearMode"];
     /** Single-select only: adds a "none" option that clears the value to `null`. */
     noneOption?: DSelectSignature["Args"]["noneOption"];
+    /** The select-kit kind its call site replaced, for old customizations and CSS. */
+    legacyKind?: DSelectSignature["Args"]["legacyKind"];
   };
   Element: HTMLElement;
   Blocks: Pick<DSelectSignature["Blocks"], "option" | "selection" | "footer">;

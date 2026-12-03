@@ -1156,11 +1156,15 @@ meant to live in `ui-kit/select/recipes/`. Recipes in this directory are the dom
 exception to the kit's domain-free primitives. A recipe:
 
 - sets `@kind`, and passes `@kindContext` with its raw state;
-- forwards the call site's `@identifier`, `@instanceContext`, `@legacyKind` and `@onChange`, and
-  its `:option`, `:selection` and `:footer` blocks. A recipe that can hold several values also
+- forwards the call site's `@identifier`, `@instanceContext` and `@onChange`, and its
+  `:option`, `:selection` and `:footer` blocks. A recipe that can hold several values also
   forwards `@lockedValues`, in the keys its select holds (tag recipes take names). Its signature
   extends `SelectRecipeArgs` or `MultiSelectRecipeArgs` from `recipes/-internals/recipe-args.ts`,
-  and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect;
+  and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect.
+  The test lists every recipe and fails on one it doesn't list;
+- takes `@legacyKind` only when its call sites replaced select-kit components, so old
+  customizations and CSS keep reaching them. It then sets the replaced kind as its default and
+  declares the argument in its own signature. The test checks that every other recipe ignores it;
 - forwards the arguments a FormKit select field passes to its recipe, listed in
   `FORM_FIELD_ARGS`: the id, the label and description ids, the required, invalid and disabled
   states, `@multiple`, `@noneOption` and `@clearMode`. A recipe that can't hold none, such as

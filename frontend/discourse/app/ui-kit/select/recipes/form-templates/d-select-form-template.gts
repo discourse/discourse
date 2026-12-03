@@ -9,7 +9,7 @@ import FormTemplate, {
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
-import type { SelectRecipeArgs } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
+import type { MultiSelectRecipeArgs } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
 import type {
   SelectTexts,
   SelectValue,
@@ -27,11 +27,12 @@ interface DSelectFormTemplateSignature {
     | "disabled"
     | "id"
     | "invalid"
+    | "legacyKind"
     | "noneOption"
     | "texts"
     | "variant"
   > &
-    SelectRecipeArgs & {
+    MultiSelectRecipeArgs & {
       /** Limits the list to these templates. Without it, every template the user can see is offered. */
       formTemplateIds?: readonly number[];
       /** Holds several templates; defaults to one, as DSelect does. */
@@ -119,6 +120,7 @@ export default class DSelectFormTemplate extends Component<DSelectFormTemplateSi
       @kind="select-form-template"
       @kindTexts={{this.kindTexts}}
       @legacyKind={{this.legacyKind}}
+      @lockedValues={{@lockedValues}}
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}

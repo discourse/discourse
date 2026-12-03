@@ -99,6 +99,8 @@ interface DSelectTagFilterSignature {
     disabled?: boolean;
     /** Ids of visible captions that name the control, replacing "Filter by: tags". */
     ariaLabelledBy?: string;
+    /** The select-kit kind its call site replaced, for old customizations and CSS. */
+    legacyKind?: DSelectSignature["Args"]["legacyKind"];
   };
   Element: HTMLElement;
   Blocks: Pick<DSelectSignature["Blocks"], "option" | "selection" | "footer">;

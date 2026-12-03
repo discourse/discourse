@@ -44,6 +44,7 @@ interface DSelectGroupSignature {
     | "icon"
     | "id"
     | "invalid"
+    | "legacyKind"
     | "maximum"
     | "maxVisibleChips"
     | "noneOption"

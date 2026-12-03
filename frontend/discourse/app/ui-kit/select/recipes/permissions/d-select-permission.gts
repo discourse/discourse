@@ -130,7 +130,6 @@ export default class DSelectPermission extends Component<DSelectPermissionSignat
       @invalid={{@invalid}}
       @kind="select-permission"
       @kindTexts={{this.kindTexts}}
-      @legacyKind={{@legacyKind}}
       @onChange={{this.onChange}}
       @options={{this.options}}
       @texts={{@texts}}

@@ -30,6 +30,7 @@ interface DSelectTimezoneSignature {
     | "icon"
     | "id"
     | "invalid"
+    | "legacyKind"
     | "noneOption"
     | "texts"
     | "variant"

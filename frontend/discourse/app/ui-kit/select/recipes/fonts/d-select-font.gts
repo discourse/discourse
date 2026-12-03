@@ -32,6 +32,7 @@ interface DSelectFontSignature {
     | "disabled"
     | "id"
     | "invalid"
+    | "legacyKind"
     | "noneOption"
     | "texts"
     | "valueField"

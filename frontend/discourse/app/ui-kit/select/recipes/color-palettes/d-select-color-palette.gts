@@ -46,6 +46,7 @@ interface DSelectColorPaletteSignature {
     | "icon"
     | "id"
     | "invalid"
+    | "legacyKind"
     | "noneOption"
     | "texts"
     | "variant"

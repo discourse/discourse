@@ -133,7 +133,6 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
       @kind="select-locale"
       @kindTexts={{this.kindTexts}}
       @labelField="localized_name"
-      @legacyKind={{@legacyKind}}
       @lockedValues={{@lockedValues}}
       @maximum={{@maximum}}
       @multiple={{@multiple}}

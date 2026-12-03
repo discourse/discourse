@@ -15,6 +15,7 @@ import DSelectBadge from "discourse/ui-kit/select/recipes/badges/d-select-badge"
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectCategoryFilter from "discourse/ui-kit/select/recipes/categories/d-select-category-filter";
 import DSelectColorPalette from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette";
+import DSelectColorPaletteList from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette-list";
 import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";
 import DSelectFormTemplate from "discourse/ui-kit/select/recipes/form-templates/d-select-form-template";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
@@ -33,81 +34,37 @@ const IDENTIFIER = "recipe-args";
 const LEGACY_KIND = "recipe-args-kind";
 const INSTANCE_CONTEXT = Object.freeze({ caller: "recipe-args" });
 
-/**
- * Each recipe holding two values, the first locked (by name where the recipe holds objects).
- * Values are left unresolved where the recipe would fetch them, since a locked chip doesn't
- * depend on its label.
- */
-const RECIPES = [
-  {
-    name: "DSelectGroup",
-    component: DSelectGroup,
-    emit: "names",
-    value: () => ["staff", "support"],
-  },
-  { name: "DSelectUser", component: DSelectUser, value: () => ["sam", "eve"] },
-  {
-    name: "DSelectLocale",
-    component: DSelectLocale,
-    value: () => ["en", "fr"],
-  },
-  {
-    name: "DSelectTag",
-    component: DSelectTag,
-    // Known ids and a differently cased name: the lock must reach the id the tag is held by.
-    value: () => [
-      { id: 5, name: "JavaScript" },
-      { id: 6, name: "ruby" },
-    ],
-    locked: () => ["javascript"],
-    key: (tag) => tag.name,
-    lockedKey: "JavaScript",
-  },
-  {
-    name: "DSelectTagGroup",
-    component: DSelectTagGroup,
-    value: () => ["Languages", "Frameworks"],
-  },
-  {
-    name: "DSelectTagFilter",
-    component: DSelectTagFilter,
-    value: () => [
-      { id: 1, name: "JavaScript" },
-      { id: 2, name: "ruby" },
-    ],
-    locked: () => ["JavaScript"],
-    key: (tag) => tag.name,
-    lockedKey: "JavaScript",
-  },
-  {
-    name: "DSelectCategory",
-    component: DSelectCategory,
-    emit: "ids",
-    value: () =>
-      Site.current()
-        .categories.slice(0, 2)
-        .map(({ id }) => id),
-  },
-  { name: "DSelectTopic", component: DSelectTopic, value: () => [11, 12] },
-  {
-    name: "DSelectTopicList",
-    component: DSelectTopicList,
-    value: () => [11, 12],
-  },
-  {
-    name: "DSelectCategoryFilter",
-    component: DSelectCategoryFilter,
-    single: true,
-  },
-  { name: "DSelectBadge", component: DSelectBadge, single: true },
-  { name: "DSelectPeriod", component: DSelectPeriod, single: true },
-];
+/** Every recipe module, to check that the table below lists each one. */
+const RECIPE_MODULES = import.meta.glob(
+  "../../../../../app/ui-kit/select/recipes/**/d-select-*.gts",
+  { eager: true }
+);
+
+const DRACULA = {
+  id: 2,
+  name: "Dracula",
+  is_dark: true,
+  colors: [
+    { name: "primary", hex: "dddddd" },
+    { name: "secondary", hex: "222222" },
+    { name: "tertiary", hex: "bd93f9" },
+  ],
+};
 
 /**
- * Each recipe a FormKit select field can take, with one value it accepts and the data it needs.
- * `holdsNone: false` marks a recipe that can't hold none, so it takes no none arguments.
+ * Every recipe, with what the shared and form field tests need to render it:
+ *
+ * - `single`: it holds one value. Otherwise `values` gives two it holds, the first locked (by
+ *   name where it holds objects); values are left unresolved where the recipe would fetch them,
+ *   since a locked chip doesn't depend on its label.
+ * - `field: false`: a FormKit field can't hold it (a topic-list filter, or a list with no
+ *   trigger). Otherwise `value` gives one value it holds, or the first of `values`.
+ * - `holdsNone: false`: it can't hold none, so it takes no none arguments.
+ * - `data`: the records it lists, when the caller passes them.
+ * - `legacyKind`: its call sites replaced select-kit components, so it takes `@legacyKind`. Every
+ *   other recipe ignores it.
  */
-const FIELD_RECIPES = [
+const RECIPES = [
   {
     name: "DSelectBadge",
     component: DSelectBadge,
@@ -123,32 +80,39 @@ const FIELD_RECIPES = [
   {
     name: "DSelectCategory",
     component: DSelectCategory,
+    legacyKind: true,
     emit: "ids",
-    value: () => Site.current().categories[0].id,
+    values: () =>
+      Site.current()
+        .categories.slice(0, 2)
+        .map(({ id }) => id),
+  },
+  {
+    name: "DSelectCategoryFilter",
+    component: DSelectCategoryFilter,
+    legacyKind: true,
+    single: true,
+    field: false,
   },
   {
     name: "DSelectColorPalette",
     component: DSelectColorPalette,
+    legacyKind: true,
     single: true,
-    data: {
-      palettes: [
-        {
-          id: 2,
-          name: "Dracula",
-          is_dark: true,
-          colors: [
-            { name: "primary", hex: "dddddd" },
-            { name: "secondary", hex: "222222" },
-            { name: "tertiary", hex: "bd93f9" },
-          ],
-        },
-      ],
-    },
+    data: { palettes: [DRACULA] },
     value: () => 2,
+  },
+  {
+    name: "DSelectColorPaletteList",
+    component: DSelectColorPaletteList,
+    single: true,
+    field: false,
+    data: { palettes: [DRACULA] },
   },
   {
     name: "DSelectFont",
     component: DSelectFont,
+    legacyKind: true,
     single: true,
     data: {
       fonts: [
@@ -161,18 +125,25 @@ const FIELD_RECIPES = [
   {
     name: "DSelectFormTemplate",
     component: DSelectFormTemplate,
-    value: () => 1,
+    legacyKind: true,
+    values: () => [1, 2],
   },
   {
     name: "DSelectGroup",
     component: DSelectGroup,
+    legacyKind: true,
     emit: "names",
-    value: () => "staff",
+    values: () => ["staff", "support"],
   },
-  { name: "DSelectLocale", component: DSelectLocale, value: () => "en" },
+  {
+    name: "DSelectLocale",
+    component: DSelectLocale,
+    values: () => ["en", "fr"],
+  },
   {
     name: "DSelectPeriod",
     component: DSelectPeriod,
+    legacyKind: true,
     single: true,
     holdsNone: false,
     value: () => "monthly",
@@ -193,22 +164,66 @@ const FIELD_RECIPES = [
   {
     name: "DSelectTag",
     component: DSelectTag,
-    value: () => ({ id: 5, name: "JavaScript" }),
+    legacyKind: true,
+    // Known ids and a differently cased name: the lock must reach the id the tag is held by.
+    values: () => [
+      { id: 5, name: "JavaScript" },
+      { id: 6, name: "ruby" },
+    ],
+    locked: () => ["javascript"],
+    key: (tag) => tag.name,
+    lockedKey: "JavaScript",
+  },
+  {
+    name: "DSelectTagFilter",
+    component: DSelectTagFilter,
+    legacyKind: true,
+    field: false,
+    values: () => [
+      { id: 1, name: "JavaScript" },
+      { id: 2, name: "ruby" },
+    ],
+    locked: () => ["JavaScript"],
+    key: (tag) => tag.name,
+    lockedKey: "JavaScript",
   },
   {
     name: "DSelectTagGroup",
     component: DSelectTagGroup,
-    value: () => "Languages",
+    legacyKind: true,
+    values: () => ["Languages", "Frameworks"],
   },
   {
     name: "DSelectTimezone",
     component: DSelectTimezone,
+    legacyKind: true,
     single: true,
     value: () => "Europe/Lisbon",
   },
-  { name: "DSelectTopic", component: DSelectTopic, value: () => 11 },
-  { name: "DSelectUser", component: DSelectUser, value: () => "sam" },
+  {
+    name: "DSelectTopic",
+    component: DSelectTopic,
+    legacyKind: true,
+    values: () => [11, 12],
+  },
+  {
+    name: "DSelectTopicList",
+    component: DSelectTopicList,
+    field: false,
+    values: () => [11, 12],
+  },
+  {
+    name: "DSelectUser",
+    component: DSelectUser,
+    legacyKind: true,
+    values: () => ["sam", "eve"],
+  },
 ];
+
+/** One value a recipe holds. */
+function oneValue(recipe) {
+  return recipe.value ? recipe.value() : recipe.values()[0];
+}
 
 /** The element a select's ARIA state is read from: its typeahead input, else its root. */
 function comboboxOf(root) {
@@ -243,7 +258,7 @@ const FIELD_PROBES = {
     },
   },
   clearMode: {
-    args: (recipe) => ({ clearMode: "button", value: recipe.value() }),
+    args: (recipe) => ({ clearMode: "button", value: oneValue(recipe) }),
     async check(assert, root) {
       assert
         .dom(".d-select__clear", root)
@@ -291,7 +306,7 @@ const FIELD_PROBES = {
     },
   },
   multiple: {
-    args: (recipe) => ({ multiple: true, value: [recipe.value()] }),
+    args: (recipe) => ({ multiple: true, value: [oneValue(recipe)] }),
     async check(assert, root) {
       assert.dom(root).hasClass("--multiple", "it holds several values");
     },
@@ -407,7 +422,7 @@ module(
       );
     });
 
-    for (const recipe of FIELD_RECIPES) {
+    for (const recipe of RECIPES.filter(({ field }) => field !== false)) {
       for (const key of fieldArgsOf(recipe)) {
         test(`${recipe.name} forwards the field's @${key}`, async function (assert) {
           const Recipe = recipe.component;
@@ -445,17 +460,29 @@ module(
       }
     }
 
+    test("every recipe is listed", function (assert) {
+      const listed = new Set(RECIPES.map(({ component }) => component));
+      const unlisted = Object.entries(RECIPE_MODULES)
+        .filter(([, recipeModule]) => !listed.has(recipeModule.default))
+        .map(([path]) => path.split("/").at(-1));
+      assert.true(
+        Object.keys(RECIPE_MODULES).length > 0,
+        "the recipe modules are found"
+      );
+      assert.deepEqual(unlisted, [], "a new recipe needs an entry in RECIPES");
+    });
+
     test("every shared argument has a probe", function (assert) {
       assert.deepEqual(
         Object.keys(PROBES).sort(),
-        [...MULTI_RECIPE_ARGS].sort(),
+        [...MULTI_RECIPE_ARGS, "legacyKind"].sort(),
         "a newly shared argument needs a probe here"
       );
     });
 
     for (const recipe of RECIPES.filter(({ single }) => !single)) {
       test(`${recipe.name} keeps a locked value through a change`, async function (assert) {
-        const value = recipe.value();
+        const value = recipe.values();
         const lockedValues = recipe.locked?.() ?? value.slice(0, 1);
         const lockedKey = recipe.lockedKey ?? String(lockedValues[0]);
         const key = recipe.key ?? String;
@@ -489,30 +516,60 @@ module(
     }
 
     for (const recipe of RECIPES) {
-      test(`${recipe.name} forwards the shared arguments`, async function (assert) {
-        const seen = watchIdentifier();
-        const value = recipe.single ? undefined : recipe.value();
-        const lockedValues = recipe.locked?.() ?? value?.slice(0, 1);
+      const keys = [
+        ...(recipe.single ? RECIPE_ARGS : MULTI_RECIPE_ARGS),
+        ...(recipe.legacyKind ? ["legacyKind"] : []),
+      ];
+
+      for (const key of keys) {
+        test(`${recipe.name} forwards the shared @${key}`, async function (assert) {
+          const seen = watchIdentifier();
+          const value = recipe.single ? undefined : recipe.values();
+          const lockedValues = recipe.locked?.() ?? value?.slice(0, 1);
+          const data = recipe.data ?? {};
+          const Recipe = recipe.component;
+
+          await render(
+            <template>
+              <Recipe
+                @emit={{recipe.emit}}
+                @fonts={{data.fonts}}
+                @identifier={{IDENTIFIER}}
+                @instanceContext={{INSTANCE_CONTEXT}}
+                @legacyKind={{LEGACY_KIND}}
+                @lockedValues={{lockedValues}}
+                @multiple={{if recipe.single false true}}
+                @options={{data.options}}
+                @palettes={{data.palettes}}
+                @value={{value}}
+              />
+            </template>
+          );
+
+          PROBES[key](assert, { seen });
+        });
+      }
+    }
+
+    for (const recipe of RECIPES.filter(({ legacyKind }) => !legacyKind)) {
+      test(`${recipe.name} takes no @legacyKind`, async function (assert) {
+        const data = recipe.data ?? {};
         const Recipe = recipe.component;
 
         await render(
           <template>
             <Recipe
-              @emit={{recipe.emit}}
-              @identifier={{IDENTIFIER}}
-              @instanceContext={{INSTANCE_CONTEXT}}
+              @fonts={{data.fonts}}
               @legacyKind={{LEGACY_KIND}}
-              @lockedValues={{lockedValues}}
-              @multiple={{if recipe.single false true}}
-              @value={{value}}
+              @options={{data.options}}
+              @palettes={{data.palettes}}
             />
           </template>
         );
 
-        const keys = recipe.single ? RECIPE_ARGS : MULTI_RECIPE_ARGS;
-        for (const key of keys) {
-          PROBES[key](assert, { seen });
-        }
+        assert
+          .dom(".d-select")
+          .doesNotHaveClass(LEGACY_KIND, "the root carries no old kind");
       });
     }
   }

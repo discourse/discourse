@@ -26,6 +26,7 @@ interface DSelectPeriodSignature {
     | "disabled"
     | "id"
     | "invalid"
+    | "legacyKind"
     | "texts"
   > &
     SelectRecipeArgs & {

@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
+import type { SelectRecipeArgs } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
 import {
   type ColorPalette,
   paletteGroupBy,
@@ -18,7 +19,7 @@ import { i18n } from "discourse-i18n";
 
 /** The always-open color palette list's arguments. */
 interface DSelectColorPaletteListSignature {
-  Args: {
+  Args: SelectRecipeArgs & {
     /** The palettes offered, grouped under Light and Dark when the list holds both kinds. */
     palettes?: readonly ColorPalette[];
     /** The palettes in use, marked "Active" whatever the list holds. */
@@ -29,8 +30,6 @@ interface DSelectColorPaletteListSignature {
     onChange?: (value: number | null) => void;
     /** Leaves the held palette out of the list, for a page that shows it elsewhere. */
     hideSelected?: boolean;
-    /** Call-site customization identity. */
-    identifier?: string;
     /** The list's texts, merged over the picker's; see `DSelectList`'s `@texts`. */
     texts?: SelectCoreTexts;
   };
@@ -68,6 +67,7 @@ export default class DSelectColorPaletteList extends Component<DSelectColorPalet
       @groupHeader={{paletteGroupHeader}}
       @hideSelected={{@hideSelected}}
       @identifier={{@identifier}}
+      @instanceContext={{@instanceContext}}
       @kind="select-color-palette-list"
       @kindTexts={{this.kindTexts}}
       @multiple={{false}}
