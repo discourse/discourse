@@ -140,6 +140,9 @@ module DiscourseAi
       )
         return if is_bot_user_id?(post.user_id)
         return if post.custom_fields[BYPASS_AI_REPLY_CUSTOM_FIELD].present?
+        # Notices such as "removed_user" are not conversation turns. Routing them would re-add
+        # a bot that was just removed from the PM.
+        return if post.post_type.in?(Post.types.values_at(:small_action, :moderator_action))
 
         private_message = post.topic.private_message?
         modality = private_message ? :personal_message : :topic_mention
