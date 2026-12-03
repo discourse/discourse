@@ -473,15 +473,22 @@ RSpec.describe Boards::Card do
     it "cooks notes when they are saved" do
       card = Fabricate(:boards_card, board:, column:, notes: "Some **bold** notes")
 
-      expect(card.cooked_notes).to eq("<p>Some <strong>bold</strong> notes</p>")
+      expect(card).to have_attributes(
+        cooked_notes: "<p>Some <strong>bold</strong> notes</p>",
+        baked_version: described_class::BAKED_VERSION,
+      )
     end
 
     it "recooks notes when they change" do
       card = Fabricate(:boards_card, board:, column:, notes: "Before")
+      card.update_columns(baked_version: nil)
 
       card.update!(notes: "After")
 
-      expect(card.cooked_notes).to eq("<p>After</p>")
+      expect(card).to have_attributes(
+        cooked_notes: "<p>After</p>",
+        baked_version: described_class::BAKED_VERSION,
+      )
     end
 
     it "saves cooked notes when a concurrent edit replaced the HTML it originally loaded" do

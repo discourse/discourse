@@ -15,6 +15,7 @@ module Boards
 
     RECENCY_WINDOW = 1.week
     MAX_NOTES_LENGTH = 32_000
+    BAKED_VERSION = 1
 
     enum :card_type, { floater: 0, topic: 1 }, default: :floater
 
@@ -160,6 +161,7 @@ module Boards
     def cook_notes
       cooked_notes_will_change!
       self.cooked_notes = notes.present? ? PrettyText.cook(notes) : nil
+      self.baked_version = BAKED_VERSION
     end
 
     def notes_digest
@@ -205,6 +207,7 @@ end
 #
 #  id                 :bigint           not null, primary key
 #  assigned_to_type   :string
+#  baked_version      :integer
 #  card_type          :integer          default(0), not null
 #  column_changed_at  :datetime         not null
 #  cooked_notes       :text

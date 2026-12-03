@@ -25,6 +25,7 @@ module Jobs
           id: card.id,
           notes: card.notes,
           cooked_notes: card.cooked_notes,
+          baked_version: card.baked_version,
         ).update_all(cooked_notes: processor.html)
       end
     end
