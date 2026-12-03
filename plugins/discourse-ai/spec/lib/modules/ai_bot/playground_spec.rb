@@ -2393,6 +2393,16 @@ RSpec.describe DiscourseAi::AiBot::Playground do
         expect(last_reply).to be_whisper
       end
 
+      it "tells tools the reply is a whisper" do
+        expect_any_instance_of(DiscourseAi::Agents::BotContext).to receive(:whisper_reply=).with(
+          true,
+        ).and_call_original
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(["Triage done"]) do
+          playground.reply_to(topic_post, whisper: true)
+        end
+      end
+
       it "whispers the reply when the history changes while replying" do
         DiscourseAi::Completions::Llm.with_prepared_responses(["Triage done"]) do
           playground.reply_to(topic_post, whisper: true) do

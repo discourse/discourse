@@ -45,10 +45,10 @@ module DiscourseAi
       raise Discourse::InvalidParameters.new(:ai_artifact) if changes.empty?
       rate_limit_writes!
 
-      version = artifact.revise!(guardian: guardian, base_version: base_version, changes: changes)
+      version = artifact.create_new_version(base_version:, guardian:, **changes)
       render json: serialize(artifact, version), status: :created
-    rescue AiArtifact::StaleVersionError
-      render_json_error I18n.t("discourse_ai.ai_artifact.stale_version"), status: 409
+    rescue AiArtifact::StaleVersionError => e
+      render_json_error e.message, status: 409
     rescue ActiveRecord::RecordInvalid => e
       render_json_error e.record
     end

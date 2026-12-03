@@ -41,11 +41,7 @@ module DiscourseAi
           return unless tool_options[:do_not_echo_artifact].to_s == "false"
           return if context.topic_id.blank? || prompt.messages.empty?
 
-          posts = visible_topic_posts(context)
-          post_type = posts.where(id: context.post_id).pick(:post_type) if context.post_id
-          return if context.post_id && !post_type
-
-          artifact = artifacts_for_reply(posts, post_type).order(id: :desc).first
+          artifact = artifacts_for_reply(context).order(id: :desc).first
           return if !artifact
 
           current = artifact.latest_version || artifact
@@ -73,17 +69,12 @@ module DiscourseAi
           last_message[:content] = "#{artifact_source}\n\n#{last_message[:content]}"
         end
 
-        def self.visible_topic_posts(context)
+        def self.artifacts_for_reply(context)
           guardian = context.guardian || Guardian.new(context.user)
-          guardian.filter_visible_posts(Post.all, topic: Topic.find_by(id: context.topic_id))
-        end
-
-        def self.artifacts_for_reply(posts, post_type)
+          topic = Topic.find_by(id: context.topic_id)
+          posts = guardian.filter_visible_posts(Post.where(hidden: false), topic:)
           # The reply can have a wider audience than the user who requested it.
-          posts = posts.where(hidden: false)
-          if post_type != Post.types[:whisper]
-            posts = posts.where.not(post_type: Post.types[:whisper])
-          end
+          posts = posts.where.not(post_type: Post.types[:whisper]) if !context.whisper_reply
           AiArtifact.where(post: posts)
         end
 
@@ -123,25 +114,18 @@ module DiscourseAi
         end
 
         def invoke
-          posts = self.class.visible_topic_posts(context)
-          post = posts.find_by(id: context.post_id)
+          post = Post.find_by(id: context.post_id)
           return error_response("No post context found") unless post
 
-          artifact =
-            self
-              .class
-              .artifacts_for_reply(posts, post.post_type)
-              .find_by(id: parameters[:artifact_id])
+          artifact = self.class.artifacts_for_reply(context).find_by(id: parameters[:artifact_id])
           return error_response("Artifact not found") unless artifact
 
-          artifact_version = nil
+          latest = artifact.latest_version
           if version = parameters[:version]
+            # an unknown version falls back to latest, which saves an llm call
             artifact_version = artifact.versions.find_by(version_number: version)
-            # we could tell llm it is confused here if artifact version is not there
-            # but let's just fix it transparently which saves an llm call
           end
-
-          artifact_version ||= artifact.latest_version
+          artifact_version ||= latest
 
           llm =
             (
@@ -169,6 +153,8 @@ module DiscourseAi
                   user: post.user,
                   artifact: artifact,
                   artifact_version: artifact_version,
+                  # editing an older version deliberately branches from it
+                  base_version: (latest&.version_number || 0 if artifact_version == latest),
                   instructions: instructions,
                   cancel_manager: context.cancel_manager,
                   execution_context: context.execution_context,

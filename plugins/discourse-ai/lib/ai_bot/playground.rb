@@ -710,6 +710,8 @@ module DiscourseAi
         context.user_turn_count = history_snapshot.user_turn_count
         context.protected_message_count = additional_messages.length + 1
         context.history_snapshot = history_snapshot
+        context.whisper_reply =
+          (existing_reply_post&.post_type || post_type) == Post.types[:whisper]
         context.messages.concat(additional_messages)
 
         reply_user = bot.bot_user

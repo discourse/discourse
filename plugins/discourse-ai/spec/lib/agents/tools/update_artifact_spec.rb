@@ -47,30 +47,16 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
     end
 
     it "includes whisper artifacts for staff only when replying to a whisper" do
-      whisper = Fabricate(:whisper, topic: post.topic)
-      source = Fabricate(:ai_artifact, post: whisper)
+      source = Fabricate(:ai_artifact, post: Fabricate(:whisper, topic: post.topic))
       context.guardian = bot_user.guardian
       options = { described_class => { "do_not_echo_artifact" => false } }
 
-      [post.id, nil].each do |post_id|
-        context.post_id = post_id
-        content = prompted_content(options)
-        expect(content).to include(artifact.html)
-        expect(content).not_to include(source.html)
-      end
+      content = prompted_content(options)
+      expect(content).to include(artifact.html)
+      expect(content).not_to include(source.html)
 
-      context.post_id = whisper.id
+      context.whisper_reply = true
       expect(prompted_content(options)).to include(source.html)
-    end
-
-    it "leaves the prompt unchanged when the requesting post is inaccessible" do
-      context.post_id = Fabricate(:whisper, topic: post.topic).id
-      context.user = bot_user
-      context.guardian = post.user.guardian
-
-      expect(prompted_content(described_class => { "do_not_echo_artifact" => false })).to eq(
-        message,
-      )
     end
   end
 
@@ -124,11 +110,34 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
         expect(tool.invoke {}).to eq(status: "error", error: "Artifact not found")
         expect(source.versions).to be_empty
 
-        context.post_id = Fabricate(:whisper, topic: post.topic, user: bot_user).id
+        context.whisper_reply = true
         result = tool.invoke {}
         expect(result[:status]).to eq("success")
       end
       expect(source.latest_version.html).to eq("<p>Updated</p>")
+    end
+
+    it "rejects an edit of the latest version if another version is saved meanwhile" do
+      DiscourseAi::Completions::Llm.with_prepared_responses(["[HTML]\n<p>Agent</p>\n[/HTML]"]) do
+        tool =
+          described_class.new(
+            { artifact_id: artifact.id, instructions: "Update the artifact" },
+            agent_options: {
+              update_algorithm: "full",
+            },
+            bot_user: bot_user,
+            llm: llm_model.to_llm,
+            context: DiscourseAi::Agents::BotContext.new(post: post),
+          )
+
+        result =
+          tool.invoke { artifact.create_new_version(css: "api {}") if artifact.versions.none? }
+        expect(result).to eq(
+          status: "error",
+          error: I18n.t("discourse_ai.ai_artifact.stale_version"),
+        )
+      end
+      expect(artifact.versions.map(&:css)).to eq(["api {}"])
     end
 
     it "rejects hidden and other-topic artifacts even for staff" do

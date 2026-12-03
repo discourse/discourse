@@ -2,6 +2,7 @@
 
 class AiArtifact < ActiveRecord::Base
   class StaleVersionError < StandardError
+    def message = I18n.t("discourse_ai.ai_artifact.stale_version")
   end
 
   has_many :versions, class_name: "AiArtifactVersion", dependent: :destroy
@@ -85,31 +86,21 @@ class AiArtifact < ActiveRecord::Base
     %([ai-artifact id="#{id}"#{version}])
   end
 
-  def apply_diff(html_diff: nil, css_diff: nil, js_diff: nil, change_description: nil)
-    differ = DiscourseAi::Utils::DiffUtils
-
-    html = html_diff ? differ.apply_hunk(self.html, html_diff) : self.html
-    css = css_diff ? differ.apply_hunk(self.css, css_diff) : self.css
-    js = js_diff ? differ.apply_hunk(self.js, js_diff) : self.js
-
-    create_new_version(html: html, css: css, js: js, change_description: change_description)
-  end
-
-  def create_new_version(html: nil, css: nil, js: nil, change_description: nil)
-    append_version(change_description: change_description) do
-      { html: html || self.html, css: css || self.css, js: js || self.js }
-    end
-  end
-
-  # Fields omitted from `changes` are carried over from the latest version.
-  # Raises StaleVersionError unless `base_version` is still the latest version.
-  def revise!(guardian:, base_version:, changes:)
-    append_version do |latest, latest_number|
-      raise Discourse::NotFound if !guardian.can_edit_ai_artifact?(self)
-      raise StaleVersionError if base_version != latest_number
+  # Fields that are nil or omitted carry over from the latest version. Locking serializes
+  # version numbering across writers; pass `base_version` to also reject stale edits.
+  def create_new_version(base_version: nil, guardian: nil, change_description: nil, **changes)
+    with_lock do
+      raise Discourse::NotFound if guardian && !guardian.can_edit_ai_artifact?(self)
+      latest = latest_version
+      latest_number = latest&.version_number || 0
+      raise StaleVersionError if base_version && base_version != latest_number
 
       source = latest || self
-      { html: source.html, css: source.css, js: source.js }.merge(changes.slice(:html, :css, :js))
+      versions.create!(
+        version_number: latest_number + 1,
+        change_description: change_description,
+        **{ html: source.html, css: source.css, js: source.js }.merge(changes.compact),
+      )
     end
   end
 
@@ -145,20 +136,6 @@ class AiArtifact < ActiveRecord::Base
   end
 
   private
-
-  # Locking the artifact serializes version numbering across all writers.
-  def append_version(change_description: nil)
-    with_lock do
-      latest = latest_version
-      latest_number = latest&.version_number || 0
-
-      versions.create!(
-        version_number: latest_number + 1,
-        change_description: change_description,
-        **yield(latest, latest_number),
-      )
-    end
-  end
 
   def covered_by_public_conversation_share?(source_post)
     conversation = SharedAiConversation.find_by(target: source_post.topic)
