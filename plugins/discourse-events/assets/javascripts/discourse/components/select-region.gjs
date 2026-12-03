@@ -11,7 +11,7 @@ import { HOLIDAY_REGIONS } from "../lib/regions.js";
  * - `@value`: the held region code.
  * - `@onChange`: called with the picked region code, or `null` for the none option.
  * - `@noneOption`: whether to offer "None" first, for a field that can be left without a region.
- * - `@ariaLabelledBy`: the id of the field's label.
+ * - `@ariaLabelledBy`: the id of the field's label; without one, the select is named "Region".
  */
 export default class SelectRegion extends Component {
   regions = HOLIDAY_REGIONS.map((region) => ({
@@ -28,6 +28,7 @@ export default class SelectRegion extends Component {
       @onChange={{@onChange}}
       @options={{this.regions}}
       @texts={{hash
+        ariaLabel=(i18n "discourse_events.region.title")
         noneLabel=(i18n "discourse_events.region.none")
         placeholder=(i18n "discourse_events.region.select_region")
       }}
