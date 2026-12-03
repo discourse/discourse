@@ -280,6 +280,7 @@ export default class DiscourseVideoPlayer extends Component {
 
     const seconds = this.videoPlaybackCoordinator.takeLinkedStart(this);
     if (seconds !== null) {
+      this.#focusLinkedVideo();
       this.#videoEl.currentTime = seconds;
       this.#attemptAutoplay();
     }
@@ -316,8 +317,14 @@ export default class DiscourseVideoPlayer extends Component {
   @action
   setupVideoElement(videoEl) {
     this.#videoEl = videoEl;
+
+    const linkedStart = this.videoPlaybackCoordinator.takeLinkedStart(this);
+    if (linkedStart !== null) {
+      this.#focusLinkedVideo();
+    }
+
     this.#loadSource(
-      this.videoPlaybackCoordinator.takeLinkedStart(this) ??
+      linkedStart ??
         this.videoPlaybackCoordinator.positionFor(this.token) ??
         parseTimestampHash()
     );
@@ -636,6 +643,11 @@ export default class DiscourseVideoPlayer extends Component {
         videoEl.ended ? 0 : videoEl.currentTime
       );
     }
+  }
+
+  #focusLinkedVideo() {
+    // The page scrolls to the video the link leads to on its own.
+    this.#videoEl.focus({ preventScroll: true });
   }
 
   #pageUrlAt(seconds) {

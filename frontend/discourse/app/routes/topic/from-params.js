@@ -21,7 +21,10 @@ import resolvePermalink from "discourse/lib/permalink-check";
 import PreloadStore from "discourse/lib/preload-store";
 import { registerPostInTopicPostStream } from "discourse/lib/process-node";
 import DiscourseURL from "discourse/lib/url";
-import { videoLinkFromParams } from "discourse/lib/video-link";
+import {
+  linkedVideoAnchor,
+  videoLinkFromParams,
+} from "discourse/lib/video-link";
 import Draft from "discourse/models/draft";
 import DiscourseRoute from "discourse/routes/discourse";
 
@@ -201,13 +204,12 @@ export default class TopicFromParams extends DiscourseRoute {
       highestPostNumber: topic.highest_post_number,
     });
 
-    this.videoPlaybackCoordinator.followLink(
-      videoLinkFromParams(
-        topic.id,
-        Number(params.nearPost) || 1,
-        transition.to?.queryParams
-      )
+    const videoLink = videoLinkFromParams(
+      topic.id,
+      Number(params.nearPost) || 1,
+      transition.to?.queryParams
     );
+    this.videoPlaybackCoordinator.followLink(videoLink);
 
     this.appEvents.trigger("page:topic-loaded", topic);
     this.#announceUnreadPosts(topic);
@@ -227,6 +229,8 @@ export default class TopicFromParams extends DiscourseRoute {
         opts.anchor = document.location.hash.slice(1);
       } else if (transition._discourse_anchor) {
         opts.anchor = transition._discourse_anchor;
+      } else {
+        opts.anchor = linkedVideoAnchor(closestPost, videoLink);
       }
       DiscourseURL.jumpToPost(closest, opts);
 

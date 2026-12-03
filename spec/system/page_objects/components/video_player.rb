@@ -26,6 +26,29 @@ module PageObjects
         all(SELECTOR, minimum: video)[video - 1].has_css?("#{SELECTOR}__poster-button")
       end
 
+      def has_focused_video_in_view?(video: 1)
+        page.evaluate_script(<<~JS)
+          new Promise((resolve) => {
+            const deadline = Date.now() + #{Capybara.default_max_wait_time * 1000};
+            const check = () => {
+              const video = document
+                .querySelectorAll("#{SELECTOR}")[#{video - 1}]
+                ?.querySelector("video");
+              const { top, bottom } = video?.getBoundingClientRect() ?? {};
+
+              if (video === document.activeElement && top >= 0 && bottom <= window.innerHeight) {
+                resolve(true);
+              } else if (Date.now() > deadline) {
+                resolve(false);
+              } else {
+                setTimeout(check, 50);
+              }
+            };
+            check();
+          })
+        JS
+      end
+
       # Playback that began earlier and has since reached the time does not count.
       def has_started_at?(seconds, video: 1)
         page.evaluate_script(<<~JS)

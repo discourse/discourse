@@ -43,6 +43,34 @@ export function linksToVideoAt(place, link) {
 }
 
 /**
+ * The id of the element that shows a video in a post.
+ *
+ * @param {{ postNumber: number, video: number }} place
+ * @returns {string}
+ */
+export function videoAnchor({ postNumber, video }) {
+  return `post-${postNumber}-video-${video}`;
+}
+
+/**
+ * The anchor a link leads to inside a post, when it is the post the link names and it
+ * shows videos.
+ *
+ * @param {{ post_number: number, video_assets?: Object[] }|null|undefined} post
+ * @param {{ postNumber: number, video: number }|null} link
+ * @returns {string|undefined}
+ */
+export function linkedVideoAnchor(post, link) {
+  if (
+    link &&
+    post?.post_number === link.postNumber &&
+    post.video_assets?.length
+  ) {
+    return videoAnchor(link);
+  }
+}
+
+/**
  * Makes the address of a post lead to a time in one of its videos.
  *
  * @param {string} postUrl

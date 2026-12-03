@@ -297,7 +297,7 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
 
     assert
       .dom(".second-video video")
-      .exists("the linked video is loaded without a click");
+      .isFocused("the linked video is loaded without a click and focused");
     assert
       .dom(".first-video .discourse-video-player__poster-button")
       .exists("the post's other video waits for one");
@@ -324,7 +324,7 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
       .followLink({ ...place, seconds: 83 });
     await settled();
 
-    assert.dom("video").exists("the linked video is loaded");
+    assert.dom("video").isFocused("the linked video is loaded and focused");
   });
 
   test("gives a link to its post at the time being played", async function (assert) {

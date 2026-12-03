@@ -12,7 +12,8 @@ RSpec.describe "Follow a link to a time in a video" do
   fab!(:topic) { Fabricate(:topic, user: user) }
   fab!(:post) do
     video = "![small.webm|video](#{upload.short_url})"
-    post = Fabricate(:post, topic: topic, user: user, raw: "#{video}\n\n#{video}")
+    text = Array.new(60) { |line| "A line of text number #{line} between the videos." }.join("\n\n")
+    post = Fabricate(:post, topic: topic, user: user, raw: "#{video}\n\n#{text}\n\n#{video}")
     post.link_post_uploads
     post
   end
@@ -33,6 +34,7 @@ RSpec.describe "Follow a link to a time in a video" do
     visit("#{topic.relative_url}?t=2&v=2")
 
     expect(video_player).to have_started_at(2, video: 2)
+    expect(video_player).to have_focused_video_in_view(video: 2)
     expect(video_player).to have_poster(video: 1)
     expect(page).to have_current_path(topic.relative_url)
   end
@@ -40,12 +42,13 @@ RSpec.describe "Follow a link to a time in a video" do
   it "starts a video already on the page when a link to it is followed from another post" do
     Fabricate(:post, topic: topic, user: user, raw: "[The part I mean](#{topic.url}?t=1)")
 
-    visit(topic.relative_url)
+    visit("#{topic.relative_url}/2")
     expect(video_player).to have_poster(video: 1)
 
     click_link("The part I mean")
 
     expect(video_player).to have_started_at(1, video: 1)
+    expect(video_player).to have_focused_video_in_view(video: 1)
     expect(video_player).to have_poster(video: 2)
   end
 end

@@ -1,6 +1,8 @@
 import { module, test } from "qunit";
 import {
+  linkedVideoAnchor,
   linksToVideoAt,
+  videoAnchor,
   videoLinkFromParams,
   videoLinkUrl,
 } from "discourse/lib/video-link";
@@ -69,6 +71,27 @@ module("Unit | Lib | video-link", function () {
       linksToVideoAt({ topicId: 7, postNumber: 3, video: 2 }, null),
       "no link"
     );
+  });
+
+  test("leads a link to the video it asks for inside the post", function (assert) {
+    const link = { topicId: 7, postNumber: 3, video: 2, seconds: 83 };
+    const post = { post_number: 3, video_assets: [{ token: "tok" }] };
+
+    assert.strictEqual(
+      linkedVideoAnchor(post, link),
+      videoAnchor({ postNumber: 3, video: 2 })
+    );
+    assert.strictEqual(
+      linkedVideoAnchor({ ...post, post_number: 4 }, link),
+      undefined,
+      "another post was reached instead"
+    );
+    assert.strictEqual(
+      linkedVideoAnchor({ post_number: 3 }, link),
+      undefined,
+      "the post shows no video"
+    );
+    assert.strictEqual(linkedVideoAnchor(post, null), undefined, "no link");
   });
 
   test("makes the address of a post lead to a time in one of its videos", function (assert) {
