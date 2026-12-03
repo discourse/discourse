@@ -10,6 +10,7 @@ import DSelect, {
 import type { MultiSelectRecipeArg } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
 import type {
   SelectCoreTexts,
+  SelectOptionLike,
   SelectRecord,
   SelectTexts,
 } from "discourse/ui-kit/select/select-engine";
@@ -73,8 +74,8 @@ interface DSelectLocaleSignature {
     | "variant"
     | MultiSelectRecipeArg
   > & {
-    /** The locales offered; defaults to every locale the site supports. */
-    locales?: LocaleRecord[];
+    /** The locales offered, plain or wrapped with settings; defaults to every locale the site supports. */
+    locales?: SelectOptionLike<LocaleRecord>[];
     /** The picker's texts, over its defaults. */
     texts?: SelectCoreTexts;
   };
@@ -98,7 +99,7 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
     assertNoRemovedTextArgs("DSelectLocale", args);
   }
 
-  get locales(): LocaleRecord[] {
+  get locales(): SelectOptionLike<LocaleRecord>[] {
     return this.args.locales ?? this.siteSettings.available_locales;
   }
 

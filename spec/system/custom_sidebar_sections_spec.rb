@@ -1043,6 +1043,110 @@ describe "Custom sidebar sections" do
     expect(section_modal).to have_no_add_language
   end
 
+  context "with the new select controls" do
+    with_select_controls(true)
+
+    it "excludes the section's own source language, not the site default, from translation targets" do
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "en|ja"
+      SiteSetting.default_locale = "en"
+      sidebar_section =
+        Fabricate(:sidebar_section, title: "Public section", public: true, locale: "ja")
+      sidebar_url = Fabricate(:sidebar_url, name: "Sidebar Tags", value: "/tags", locale: "ja")
+      Fabricate(:sidebar_section_link, sidebar_section:, linkable: sidebar_url)
+
+      sign_in admin
+      visit("/latest")
+
+      sidebar.edit_custom_section("Public section")
+
+      expect(section_modal).to have_source_language("ja")
+
+      section_modal.open_translations
+      section_modal.add_language("en")
+      expect(section_modal).to have_locale_option("en")
+      expect(section_modal).to have_no_locale_option("ja")
+
+      section_modal.close_translations
+      section_modal.select_source_language("en")
+      section_modal.open_translations
+      section_modal.add_language("ja")
+
+      expect(section_modal).to have_locale_option("ja")
+      expect(section_modal).to have_no_locale_option("en")
+    end
+
+    it "keeps an existing translation when the source language is toggled away and back" do
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "en|fr"
+      SiteSetting.default_locale = "en"
+      sidebar_section = Fabricate(:sidebar_section, title: "Docs", public: true, locale: "en")
+      sidebar_url = Fabricate(:sidebar_url, name: "Guide", value: "/guide", locale: "en")
+      Fabricate(:sidebar_section_link, sidebar_section:, linkable: sidebar_url)
+      Fabricate(:sidebar_section_localization, sidebar_section:, locale: "fr", title: "Docs FR")
+
+      sign_in admin
+      visit("/latest")
+
+      sidebar.edit_custom_section("Docs")
+
+      section_modal.select_source_language("fr")
+      section_modal.select_source_language("en")
+      section_modal.save
+      section_modal.confirm_update
+
+      expect(section_modal).to be_closed
+      expect(sidebar_section.reload.localizations.pluck(:locale, :title)).to eq([["fr", "Docs FR"]])
+    end
+
+    it "labels a group by its own language when a link has a different source" do
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "en|hu|ja|fr"
+      SiteSetting.default_locale = "en"
+      sidebar_section = Fabricate(:sidebar_section, title: "Docs", public: true, locale: "en")
+      guide = Fabricate(:sidebar_url, name: "Guide", value: "/guide", locale: "en")
+      guide_ja = Fabricate(:sidebar_url, name: "ガイド v2", value: "/guide-2", locale: "ja")
+      Fabricate(:sidebar_section_link, sidebar_section:, linkable: guide)
+      Fabricate(:sidebar_section_link, sidebar_section:, linkable: guide_ja)
+      Fabricate(:sidebar_url_localization, sidebar_url: guide, locale: "ja", name: "ガイド")
+      Fabricate(:sidebar_url_localization, sidebar_url: guide_ja, locale: "en", name: "Guide v2")
+
+      sign_in admin
+      visit("/latest")
+
+      sidebar.edit_custom_section("Docs")
+      section_modal.open_translations
+
+      expect(section_modal).to have_translation_language("en")
+      expect(section_modal).to have_selected_translation_language("en")
+      expect(section_modal).to have_translation_row("en", "ガイド v2")
+      expect(section_modal).to have_no_translation_row("en", "Guide")
+    end
+
+    it "does not allow duplicate section title translation locales" do
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.default_locale = "en"
+      SiteSetting.content_localization_supported_locales = "en|zh_CN|ja"
+      sidebar_section =
+        Fabricate(:sidebar_section, title: "Public section", public: true, locale: "en")
+      sidebar_url = Fabricate(:sidebar_url, name: "Sidebar Tags", value: "/tags", locale: "en")
+      Fabricate(:sidebar_section_link, sidebar_section:, linkable: sidebar_url)
+
+      sign_in admin
+      visit("/latest")
+
+      sidebar.edit_custom_section("Public section")
+      section_modal.open_translations
+      section_modal.add_language("zh_CN")
+      section_modal.add_language("ja")
+
+      expect(section_modal).to have_translation_languages(2)
+      expect(section_modal).to have_disabled_translation_locale("zh_CN", "ja")
+      expect(section_modal).to have_disabled_translation_locale("ja", "zh_CN")
+      expect(section_modal).to have_no_add_language
+    end
+  end
+
   it "displays warning when public section is marked as private" do
     sign_in admin
     visit("/latest")
