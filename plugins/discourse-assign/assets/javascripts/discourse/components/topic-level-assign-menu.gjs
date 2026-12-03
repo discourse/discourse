@@ -106,7 +106,7 @@ class TopicLevelAssignDropdown extends Component {
         kind: "topic",
         assignee: topic.assigned_to_user,
         isUser: !!topic.assigned_to_user,
-        groupIcon: "user-xmark",
+        groupIcon: "group-plus",
         name,
         note: topic.assignment_note,
         label: i18n("discourse_assign.topic_level_menu.unassign_from_topic", {

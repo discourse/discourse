@@ -142,7 +142,8 @@ function registerTopicFooterButtons(api) {
         !(
           this.siteSettings.assign_allow_multiple_topic_assignees ||
           this.topic.topic_assignments?.length > 1
-        )
+        ) &&
+        this.topic.isAssigned()
       );
     },
   });
@@ -284,7 +285,8 @@ function registerTopicFooterButtons(api) {
         !(
           this.siteSettings.assign_allow_multiple_topic_assignees ||
           this.topic.topic_assignments?.length > 1
-        )
+        ) &&
+        this.topic.isAssigned()
       );
     },
   });

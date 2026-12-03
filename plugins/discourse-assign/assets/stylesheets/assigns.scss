@@ -22,6 +22,32 @@
   }
 }
 
+.topic-area {
+  .small-action.onscreen-post {
+    &.assign__note-change,
+    &.assign__assigned,
+    &.assign__unassigned,
+    &.assign__reassigned,
+    &.assign__assigned-group,
+    &.assign__unassigned-group,
+    &.assign__reassigned-group,
+    &.assign__assigned-to-post,
+    &.assign__assigned-group-to-post,
+    &.assign__unassigned-from-post,
+    &.assign__unassigned-group-from-post,
+    &.assign__details-change,
+    &.assign__status-changes {
+      .small-action-custom-message {
+        font-size: var(--font-down-1-rem);
+        font-style: italic;
+        color: var(--primary-medium);
+        margin-block-start: 0;
+        margin-inline-start: calc(24px + var(--space-1));
+      }
+    }
+  }
+}
+
 .d-modal.assign {
   .d-modal__body {
     display: flex;
