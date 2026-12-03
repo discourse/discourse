@@ -298,11 +298,17 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
     this.view = new EditorView(container, {
       state,
       nodeViews: extractNodeViews(this.extensions, params),
-      attributes: {
+      attributes: () => ({
         ...(this.args.id ? { id: this.args.id } : {}),
         class: this.args.class ?? "",
         autocorrect: "on",
-      },
+        role: "textbox",
+        "aria-multiline": "true",
+        // the placeholder is a decoration, which names nothing
+        ...(this.args.placeholder
+          ? { "aria-label": this.args.placeholder }
+          : {}),
+      }),
       editable: () => this.args.disabled !== true,
       dispatchTransaction: (tr) => {
         this.view.updateState(this.view.state.apply(tr));
