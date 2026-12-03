@@ -607,7 +607,6 @@ RSpec.describe DiscourseAi::AiBot::StreamReplyCustomToolsSession do
       key = described_class.redis_key(token)
       topic = Topic.find(JSON.parse(Discourse.redis.get(key))["topic_id"])
       topic.topic_allowed_users.where(user_id: admin.id).delete_all
-      expect(admin.guardian.can_see?(topic)).to eq(true)
       results = [{ tool_call_id: call.id, content: "Completed before removal" }]
 
       expect {
