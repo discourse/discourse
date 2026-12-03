@@ -126,6 +126,10 @@
     overflow-wrap: anywhere;
   }
 
+  &.--header-only .d-modal__header {
+    border-bottom: 0;
+  }
+
   .d-modal__body {
     position: relative;
   }

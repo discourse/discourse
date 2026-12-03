@@ -5279,7 +5279,9 @@ CREATE TABLE public.discourse_kanban_cards (
     tag_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     column_changed_at timestamp(6) without time zone NOT NULL,
     inline_onebox_data jsonb,
-    cooked_notes text
+    cooked_notes text,
+    baked_version integer,
+    notes_author_id integer
 );
 
 
@@ -27037,6 +27039,8 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261203073329'),
+('20261203035243'),
+('20261203032303'),
 ('20261202062723'),
 ('20261202061636'),
 ('20261202014227'),

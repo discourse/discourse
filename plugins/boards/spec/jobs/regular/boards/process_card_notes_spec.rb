@@ -10,11 +10,18 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
   end
 
   fab!(:editor, :user)
-  fab!(:card) { Fabricate(:boards_card, notes: "https://example.com/article") }
+  fab!(:silenced_editor) { Fabricate(:user, silenced_till: 1.day.from_now) }
+  fab!(:card) do
+    Fabricate(:boards_card, notes: "https://example.com/article", notes_editor_id: editor.id)
+  end
 
   let(:onebox_html) { "<aside class=\"onebox\">Article preview</aside>" }
 
   before { enable_current_plugin }
+
+  def save_notes(notes, author: editor)
+    card.update!(notes:, notes_editor_id: author.id)
+  end
 
   it "replaces onebox links with their previews without changing the card timestamp" do
     Oneboxer.stubs(:onebox).returns(onebox_html)
@@ -36,7 +43,7 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     fab!(:topic) { Fabricate(:topic_with_op, title: "A public topic about kittens") }
 
     it "leaves full previews as plain links" do
-      card.update!(notes: topic.url)
+      save_notes(topic.url)
 
       execute
 
@@ -45,7 +52,7 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     end
 
     it "leaves inline previews as plain links" do
-      card.update!(notes: "See #{topic.url} for details")
+      save_notes("See #{topic.url} for details")
 
       execute
 
@@ -57,7 +64,7 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
       InlineOneboxer.expects(:lookup).never
       unrouted = "#{Discourse.base_url}/not-a-real-route"
       uppercase = topic.url.sub(Discourse.current_hostname, Discourse.current_hostname.upcase)
-      card.update!(notes: "#{unrouted}\n\n#{uppercase}\n\nSee #{topic.url} here")
+      save_notes("#{unrouted}\n\n#{uppercase}\n\nSee #{topic.url} here")
 
       execute
     end
@@ -81,7 +88,7 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
         Oneboxer.onebox_cache_key(url),
         { onebox: "<aside class='onebox'>#{topic.title}</aside>" },
       )
-      card.update!(notes: url)
+      save_notes(url)
 
       execute
 
@@ -92,7 +99,7 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     it "keeps the original inline link even when the unrestricted cache has a title" do
       stub_request(:get, topic.url).to_return(body: "<title>#{topic.title}</title>")
       expect(InlineOneboxer.lookup(url)[:title]).to eq(topic.title)
-      card.update!(notes: "See #{url} here")
+      save_notes("See #{url} here")
 
       execute
 
@@ -107,12 +114,12 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     destination = "https://example.com/article"
     stub_request(:get, url).to_return(status: 302, headers: { "Location" => destination })
     fetch = stub_request(:get, destination).to_return(body: "<title>External article</title>")
-    card.update!(notes: "See #{url} here")
+    save_notes("See #{url} here")
 
     execute
 
     expect(card.reload.cooked_notes).to include("External article")
-    card.update!(notes: "Read #{url} here")
+    save_notes("Read #{url} here")
     described_class.new.execute(
       card_id: card.id,
       user_id: editor.id,
@@ -126,7 +133,7 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
   it "only previews the first few external links" do
     urls =
       (1..(Boards::CardNotesProcessor::MAX_PREVIEWS + 2)).map { |i| "https://example.com/#{i}" }
-    card.update!(notes: urls.join("\n\n"))
+    save_notes(urls.join("\n\n"))
     Oneboxer.expects(:onebox).times(Boards::CardNotesProcessor::MAX_PREVIEWS).returns(onebox_html)
 
     execute
@@ -141,7 +148,7 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
       Oneboxer
         .stubs(:onebox)
         .with do
-          card.update!(notes: "Newer notes")
+          save_notes("Newer notes")
           true
         end
         .returns(onebox_html)
@@ -149,6 +156,20 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
       execute
 
       expect(card.reload.cooked_notes).to eq("<p>Newer notes</p>")
+    end
+
+    it "discards the preview when a silenced writer restores the same notes during the fetch" do
+      original_notes = card.notes
+      Oneboxer
+        .expects(:onebox)
+        .with do
+          save_notes("Different notes")
+          save_notes(original_notes, author: silenced_editor)
+          true
+        end
+        .returns(onebox_html)
+
+      expect { execute }.not_to change { card.reload.cooked_notes }
     end
   end
 
@@ -158,7 +179,7 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     it "leaves the links as they are" do
       Oneboxer.expects(:onebox).never
       InlineOneboxer.expects(:lookup).never
-      card.update!(notes: "https://example.com/article\n\nSee https://example.com/other here")
+      save_notes("https://example.com/article\n\nSee https://example.com/other here")
 
       expect { execute }.not_to change { card.reload.cooked_notes }
     end
@@ -172,7 +193,16 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
     let!(:queued_digest) { card.notes_digest }
 
     it "leaves the newer notes for their own job" do
-      card.update!(notes: "https://example.com/newer")
+      save_notes("https://example.com/newer")
+      Oneboxer.expects(:onebox).never
+
+      expect { execute }.not_to change { card.reload.cooked_notes }
+    end
+
+    it "skips the fetch when a silenced writer restores the same notes before the job starts" do
+      original_notes = card.notes
+      save_notes("Different notes")
+      save_notes(original_notes, author: silenced_editor)
       Oneboxer.expects(:onebox).never
 
       expect { execute }.not_to change { card.reload.cooked_notes }
@@ -182,15 +212,17 @@ RSpec.describe Jobs::Boards::ProcessCardNotes do
   context "when the board is archived" do
     before { card.board.update!(archived: true) }
 
-    it "leaves the notes untouched" do
-      Oneboxer.expects(:onebox).never
+    it "finishes the pending preview for the saved notes" do
+      Oneboxer.stubs(:onebox).returns(onebox_html)
 
-      expect { execute }.not_to change { card.reload.cooked_notes }
+      execute
+
+      expect(card.reload.cooked_notes).to include("Article preview")
     end
   end
 
   context "when the card has no notes" do
-    before { card.update!(notes: nil) }
+    before { save_notes(nil) }
 
     it "does nothing" do
       Oneboxer.expects(:onebox).never

@@ -11,7 +11,7 @@ module Onebox
       end
 
       def raw
-        @raw ||= Onebox::Helpers.fetch_html_doc(url, http_params, **options.slice(:url_allowed))
+        @raw ||= Onebox::Helpers.fetch_html_doc(url, http_params)
       end
 
       def html?

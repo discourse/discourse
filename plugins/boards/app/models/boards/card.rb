@@ -9,12 +9,16 @@ module Boards
     belongs_to :topic, -> { with_deleted }, optional: true
     belongs_to :created_by, class_name: "User", optional: true
     belongs_to :updated_by, class_name: "User", optional: true
+    belongs_to :notes_author, class_name: "User", optional: true
     belongs_to :assigned_to, polymorphic: true, optional: true
+
+    attr_accessor :notes_editor_id
 
     self.ignored_columns = %w[membership_mode labels]
 
     RECENCY_WINDOW = 1.week
     MAX_NOTES_LENGTH = 32_000
+    BAKED_VERSION = 1
 
     enum :card_type, { floater: 0, topic: 1 }, default: :floater
 
@@ -26,7 +30,7 @@ module Boards
 
     before_validation :normalize_card_type
     before_validation :initialize_column_changed_at, on: :create
-    before_save :cook_notes, if: :will_save_change_to_notes?
+    before_save :save_notes_author, :cook_notes, if: :will_save_change_to_notes?
     before_create :set_updated_by_id
 
     scope :with_column, -> { where.not(column_id: nil) }
@@ -160,6 +164,11 @@ module Boards
     def cook_notes
       cooked_notes_will_change!
       self.cooked_notes = notes.present? ? PrettyText.cook(notes) : nil
+      self.baked_version = BAKED_VERSION
+    end
+
+    def notes_preview_allowed?
+      notes_author.present? && !notes_author.silenced?
     end
 
     def notes_digest
@@ -171,6 +180,12 @@ module Boards
     end
 
     private
+
+    def save_notes_author
+      notes_author_id_will_change!
+      self.notes_author_id = notes.present? ? notes_editor_id : nil
+      self.notes_editor_id = nil
+    end
 
     def set_updated_by_id
       self.updated_by_id = created_by_id
@@ -205,6 +220,7 @@ end
 #
 #  id                 :bigint           not null, primary key
 #  assigned_to_type   :string
+#  baked_version      :integer
 #  card_type          :integer          default(0), not null
 #  column_changed_at  :datetime         not null
 #  cooked_notes       :text
@@ -220,6 +236,7 @@ end
 #  board_id           :bigint           not null
 #  column_id          :bigint
 #  created_by_id      :bigint
+#  notes_author_id    :integer
 #  topic_id           :bigint
 #  updated_by_id      :bigint
 #

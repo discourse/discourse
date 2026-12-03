@@ -138,6 +138,7 @@ module Boards
         card.notes = raw.key?("notes") ? raw["notes"] : card.notes
         # Placement may save the card before the final save, hiding this from saved_change_to_notes?.
         context[:notes_changed] = card.notes_changed?
+        card.notes_editor_id = guardian.user.id if context[:notes_changed]
         if raw.key?("tag_ids") || raw.key?("tag_names")
           card.tag_ids = resolve_all_tag_ids(params.tag_ids, params.tag_names, guardian)
         end

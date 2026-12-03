@@ -7,9 +7,10 @@ module Jobs
         return unless SiteSetting.boards_enabled?
 
         card = ::Boards::Card.find_by(id: args[:card_id])
-        return if card.blank? || card.cooked_notes.blank? || card.board.archived?
+        return if card.blank? || card.cooked_notes.blank?
 
         # The editor is only vouched for the notes they saved; a newer save queues its own job.
+        return if card.notes_author_id != args[:user_id]
         return if args[:notes_digest] != card.notes_digest
 
         # Silenced users can't post, so their notes don't get the previews a post would.
@@ -24,7 +25,9 @@ module Jobs
         ::Boards::Card.where(
           id: card.id,
           notes: card.notes,
+          notes_author_id: editor.id,
           cooked_notes: card.cooked_notes,
+          baked_version: card.baked_version,
         ).update_all(cooked_notes: processor.html)
       end
     end

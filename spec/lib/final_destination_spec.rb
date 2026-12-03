@@ -50,6 +50,25 @@ RSpec.describe FinalDestination do
     FinalDestination.new(url, opts)
   end
 
+  describe ".with_url_policy" do
+    it "restores the enclosing policy when a nested block raises" do
+      destination = FinalDestination.new("https://example.com")
+
+      FinalDestination.with_url_policy(->(uri) { uri.hostname != "example.com" }) do
+        expect do
+          FinalDestination.with_url_policy(->(uri) { uri.hostname == "example.com" }) do
+            expect(destination.validate_uri).to eq(true)
+            raise ArgumentError, "failed fetch"
+          end
+        end.to raise_error(ArgumentError, "failed fetch")
+
+        expect(destination.validate_uri).to eq(false)
+      end
+
+      expect(destination.validate_uri).to eq(true)
+    end
+  end
+
   it "correctly parses ignored hostnames" do
     fd =
       FinalDestination.new(
