@@ -153,6 +153,10 @@ export default class ComposerService extends Service {
 
   #onSaved = null;
 
+  // the mounted editor's answer when it matched the prediction, which must
+  // hold while the preference behind the prediction changes
+  #confirmedAllowPreview = null;
+
   /** @type {boolean | null} */
   @tracked _allowPreview = null;
   @tracked _showPreview;
@@ -187,6 +191,10 @@ export default class ComposerService extends Service {
       return this._allowPreview;
     }
 
+    if (this.#confirmedAllowPreview !== null) {
+      return this.#confirmedAllowPreview;
+    }
+
     if (!this.currentUser) {
       return false;
     }
@@ -212,6 +220,7 @@ export default class ComposerService extends Service {
     // the editor confirms the prediction during render; skipping the no-op
     // write avoids dirtying an already-consumed tag
     if (this.allowPreview === value) {
+      this.#confirmedAllowPreview = value;
       return;
     }
 
@@ -1929,6 +1938,7 @@ export default class ComposerService extends Service {
 
     this.composerActionState.clear();
 
+    this.#confirmedAllowPreview = null;
     this.#onSaved = null;
   }
 

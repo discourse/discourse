@@ -156,7 +156,11 @@ class SelectionToolbarView {
     this.#menuInstance = null;
 
     this.#showing = true;
-    this.#trigger = { getBoundingClientRect: () => this.#selectionRect() };
+    this.#trigger = {
+      // the editor scrolls on its own, and the menu follows what this scrolls with
+      contextElement: this.#view.dom,
+      getBoundingClientRect: () => this.#selectionRect(),
+    };
     const generation = ++this.#generation;
     this.#getContext()
       .menu.show(this.#trigger, {
