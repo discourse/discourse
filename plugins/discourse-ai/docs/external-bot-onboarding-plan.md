@@ -123,7 +123,7 @@ setup: {
 }
 ```
 
-`active` counts unrevoked keys for the bot and `global` those with global scope; the granular-only warning shows when `active` is above zero and `global` is zero. The agents list builds one serializer per row, so the key lookups are grouped once for the page and passed in. Nothing here touches `AiAgent.agent_cache`. The list shows one status badge from it ("Needs setup", "Key never used", "Active").
+`active` counts unrevoked keys for the bot and `global` those with global scope; the granular-only warning shows when `active` is above zero and `global` is zero. The agents list builds one serializer per row, so the key lookups are grouped once for the page and passed in. Nothing here touches `AiAgent.agent_cache`. The list shows one status badge from it ("Disabled", "Needs setup", "Key never used", "Active").
 
 ## Work packages
 
@@ -164,7 +164,7 @@ Fixes gaps 1, 4, 7, 8, 9, 11, 12, 15. In `plugins/discourse-ai/`.
 - AI bot notice on the connect form and as the first Setup row when the feature is off, rendered from `ai_bot_feature`: what is true now, what turning it on does here, **Enable AI bot** and **Review in Features**; see "AI bot notice". After enabling, refetch and prompt for the refresh the sidebar needs.
 - Connect form: default to "Create a new bot" with no candidates; empty-state text; username prefilled from core's suggestion endpoint; trust level; "Generate an API key" on by default.
 - After connect: the new key is held in a transient in-memory service, because the route change destroys component state, and appears only in the separate key card. It must not survive a reload.
-- Setup checklist from `setup`, ending in **Talk to this bot** (the conversations page with `?agent=`). Show the agent's groups beside the site-wide groups using `full_name || name`, and say that conversations started from the AI page need both.
+- Setup checklist from `setup`, ending in **Talk to this bot** (the conversations page with `?agent=<exact name>`; the selector prefers exact names over slugs). Show the agent's groups beside the site-wide groups using `full_name || name`, and say that conversations started from the AI page need both.
 - Sidebar link, header button and mobile tab count external agents as available without any model.
 - The instructions block replaces the protocol list; see "Bot instructions". Keep one **Copy instructions** button and a separate **Copy API key** button, with no per-step copy controls.
 - `admin-new-bot-options.js`: add "External AI bot".
@@ -214,7 +214,7 @@ The scripts that produced them are in `/tmp/byob/mocks/` (`m2.js` is the agent p
 
 Three persistent `AdminConfigAreaCard` sections under the page subheader, plus a temporary **Bot API key** card above them when a key is fresh:
 
-1. **Setup**: the checklist. Rows: AI bot feature, Bot account, API key, Who can use it, Connected / Not connected yet (holds **Talk to this bot**).
+1. **Setup**: the checklist. Rows: AI bot feature, Bot account, API key, Who can use it, Posted / No posts since connecting (holds **Talk to this bot**, enabled by `can_talk`).
 2. **Instructions for your bot**: a single collapsed block with **Copy instructions** always available. It goes below Setup.
 3. **Agent settings**: the existing form (name, description, access, titles, status, save, disconnect).
 
@@ -281,12 +281,13 @@ All under `/admin/plugins/discourse-ai/ai-agents`.
 `setup` as specified under "Setup payload", plus:
 
 ```
-  last_replied_at: time|null      # the bot account's last post
+  last_posted_at: time|null       # the bot account's last post since the agent was connected
+  can_talk: bool                  # the conversations page offers this agent to the viewing admin
   generated_keys: int             # active keys this integration generated (for the disconnect dialog)
   site_groups: [{ id, name }]     # replaces site_group_ids
 ```
 
-Status badge, derived on the client: **Needs setup** when the feature is off, the bot is unavailable, or `api_keys.global` is zero; **Key never used** when there is a key and `api_keys.last_used_at` is null; otherwise **Active**.
+Status badge, derived on the client: **Disabled** when the agent is disabled; **Needs setup** when the feature is off, the bot is unavailable, or `api_keys.global` is zero; **Key never used** when there is a key and `api_keys.last_used_at` is null; otherwise **Active**.
 
 ### Core contract: package 1 provides, package 4 consumes
 

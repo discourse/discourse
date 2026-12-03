@@ -15,6 +15,11 @@
   padding-inline: var(--space-2);
   white-space: nowrap;
 
+  &.--disabled {
+    background: var(--primary-low);
+    color: var(--primary-medium);
+  }
+
   &.--needs-setup {
     background: var(--danger-low);
     color: var(--danger);

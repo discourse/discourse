@@ -22,6 +22,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       Fabricate(:bot, interactive_bot: true, active: false)
       llm_model.update_columns(user_id: Fabricate(:bot, interactive_bot: true).id)
       key = Fabricate(:api_key, user: bot, last_used_at: 2.minutes.ago)
+      Fabricate(:post, user: bot, created_at: 1.day.ago)
 
       post "/admin/plugins/discourse-ai/ai-agents.json",
            params: {
@@ -52,6 +53,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
           "last_used_at" => key.last_used_at.as_json,
         },
         "generated_keys" => 0,
+        "last_posted_at" => nil,
       )
       expect(response.parsed_body).not_to have_key("generated_api_key")
 

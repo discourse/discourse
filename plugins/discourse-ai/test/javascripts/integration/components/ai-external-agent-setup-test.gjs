@@ -70,7 +70,10 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
       );
     assert
       .dom(".ai-external-agent-setup__list")
-      .includesText("Not connected yet", "does not imply the bot has replied");
+      .includesText(
+        "No posts since connecting",
+        "does not imply the bot has replied"
+      );
     await click(
       ".ai-external-agent-setup__actions button.btn-primary:not([disabled])"
     );
@@ -123,7 +126,8 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
     const timestamp = new Date().toISOString();
     const agent = agentWithSetup({
       api_keys: { active: 2, global: 1, last_used_at: timestamp },
-      last_replied_at: timestamp,
+      last_posted_at: timestamp,
+      can_talk: true,
     });
     await render(
       <template>
@@ -146,18 +150,18 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
       "Refresh this page",
       "explains how to see the sidebar link after enabling"
     );
-    checklist.includesText("Last reply", "shows when the bot replied");
+    checklist.includesText("Last post", "shows when the bot posted");
     assert
       .dom(
-        ".ai-external-agent-setup__item.is-connected .ai-external-agent-setup__title"
+        ".ai-external-agent-setup__item.is-posted .ai-external-agent-setup__title"
       )
-      .hasText("Connected", "reports the successful connection");
+      .hasText("Posted since connecting", "reports the post");
     assert
-      .dom(".ai-external-agent-setup__item.is-connected a")
+      .dom(".ai-external-agent-setup__item.is-posted a")
       .hasAttribute(
         "href",
-        "/discourse-ai/ai-bot/conversations?agent=helpful-bot",
-        "selects the connected agent"
+        "/discourse-ai/ai-bot/conversations?agent=Helpful%20bot",
+        "selects the agent by its exact name"
       );
   });
 });

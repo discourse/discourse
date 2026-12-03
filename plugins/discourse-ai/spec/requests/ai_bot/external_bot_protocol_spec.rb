@@ -91,7 +91,7 @@ RSpec.describe "External bot protocol" do
 
     sign_in(admin)
     get "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external.json"
-    expect(response.parsed_body.dig("ai_agent", "setup", "last_replied_at")).to eq(
+    expect(response.parsed_body.dig("ai_agent", "setup", "last_posted_at")).to eq(
       reply.created_at.as_json,
     )
   end

@@ -61,7 +61,7 @@ RSpec.describe "Connect an external AI bot" do
     expect(topic_page).to have_post_content(post_number: 2, content: reply)
 
     editor.visit_agent(agent)
-    expect(editor).to have_setup_text("Last reply")
+    expect(editor).to have_setup_text("Last post")
     expect(editor).to have_collapsed_instructions
     visit "/latest"
     expect(PageObjects::Components::AiBotNavigation.new).to have_shortcuts

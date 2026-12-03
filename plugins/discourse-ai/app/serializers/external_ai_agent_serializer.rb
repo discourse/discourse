@@ -17,7 +17,7 @@ class ExternalAiAgentSerializer < ApplicationSerializer
              :user,
              :setup
 
-  def self.setup_for(agents, site_groups:)
+  def self.setup_for(agents, site_groups:, user:)
     return {} if agents.empty?
 
     user_ids = agents.filter_map(&:user_id)
@@ -30,24 +30,39 @@ class ExternalAiAgentSerializer < ApplicationSerializer
         .where(user_id: user_ids)
         .pluck(:user_id, :id, :scope_mode, :last_used_at)
         .group_by(&:first)
-    # User#last_posted_at does not include personal messages.
-    last_posted_at = Post.where(user_id: user_ids).group(:user_id).maximum(:created_at)
+    # Posts from before the connection say nothing about the service. User#last_posted_at skips PMs.
+    last_posted_at =
+      Post
+        .joins(
+          "JOIN ai_agents ON ai_agents.user_id = posts.user_id AND posts.created_at >= ai_agents.created_at",
+        )
+        .where(ai_agents: { id: agents.map(&:id) })
+        .group("ai_agents.id")
+        .maximum(:created_at)
     feature_enabled = AiAgent.automatic_user_provisioning_enabled?
+    in_site_groups = user.in_any_groups?(site_groups.map { |group| group[:id] })
 
     agents.to_h do |agent|
       keys = active_keys.fetch(agent.user_id, [])
+      global_keys = keys.count { |_, _, mode, _| mode == "global" }
+      bot_available = !!agent.interactive_speaker?
       generated_ids = tracked.fetch(store_keys[agent.id], []).to_set
       [
         agent.id,
         {
           feature_enabled:,
-          bot_available: !!agent.interactive_speaker?,
+          bot_available:,
+          # The conversations page picks another bot when this agent is not offered to the viewer.
+          can_talk:
+            feature_enabled && bot_available && global_keys > 0 && agent.enabled? &&
+              agent.allow_personal_messages? && in_site_groups &&
+              user.in_any_groups?(agent.allowed_group_ids),
           trust_level: agent.user&.trust_level,
-          last_replied_at: last_posted_at[agent.user_id],
+          last_posted_at: last_posted_at[agent.id],
           site_groups:,
           api_keys: {
             active: keys.size,
-            global: keys.count { |_, _, mode, _| mode == "global" },
+            global: global_keys,
             last_used_at: keys.filter_map(&:last).max,
           },
           generated_keys: keys.count { |_, id| generated_ids.include?(id) },

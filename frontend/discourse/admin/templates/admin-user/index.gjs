@@ -30,6 +30,13 @@ const ApiKeyRow = <template>
       <LinkTo
         class="btn btn-default"
         @query={{@query}}
+        @route="adminApiKeys.new"
+      >
+        {{i18n "admin.api.new_key"}}
+      </LinkTo>
+      <LinkTo
+        class="btn btn-default"
+        @query={{@query}}
         @route="adminApiKeys.index"
       >
         {{i18n "admin.api.manage_keys"}}

@@ -714,6 +714,7 @@ module DiscourseAi
         ExternalAiAgentSerializer.setup_for(
           external_agents,
           site_groups: bot_feature.allowed_groups,
+          user: current_user,
         )
       end
 

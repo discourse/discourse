@@ -5,7 +5,6 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import formatUsername from "discourse/helpers/format-username";
 import { relativeAge } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
-import { slugify } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -55,19 +54,8 @@ export default class AiExternalAgentSetup extends Component {
   }
 
   get talkUrl() {
-    const {
-      name,
-      enabled,
-      allow_personal_messages: messagesAllowed,
-    } = this.args.agent;
-    if (
-      this.setup.feature_enabled &&
-      this.setup.bot_available &&
-      this.setup.api_keys.global &&
-      enabled &&
-      messagesAllowed
-    ) {
-      const agent = encodeURIComponent(slugify(name) || name);
+    if (this.setup.can_talk) {
+      const agent = encodeURIComponent(this.args.agent.name);
       return getURL(`/discourse-ai/ai-bot/conversations?agent=${agent}`);
     }
   }
@@ -229,21 +217,18 @@ export default class AiExternalAgentSetup extends Component {
           </SetupRow>
 
           <SetupRow
-            class={{if this.setup.last_replied_at "is-connected"}}
-            @icon={{if this.setup.last_replied_at "circle-check" "far-circle"}}
-            @state={{if this.setup.last_replied_at "--done" "--idle"}}
+            class={{if this.setup.last_posted_at "is-posted"}}
+            @icon={{if this.setup.last_posted_at "circle-check" "far-circle"}}
+            @state={{if this.setup.last_posted_at "--done" "--idle"}}
             @title={{if
-              this.setup.last_replied_at
-              (t "setup.connected")
-              (t "setup.not_connected")
+              this.setup.last_posted_at
+              (t "setup.posted")
+              (t "setup.not_posted")
             }}
           >
             <:detail>
-              {{#if this.setup.last_replied_at}}
-                {{t
-                  "setup.last_reply"
-                  time=(timeAgo this.setup.last_replied_at)
-                }}
+              {{#if this.setup.last_posted_at}}
+                {{t "setup.last_post" time=(timeAgo this.setup.last_posted_at)}}
               {{else}}
                 {{t
                   (if

@@ -24,7 +24,11 @@ import AiAgent from "discourse/plugins/discourse-ai/discourse/admin/models/ai-ag
 import AiAgentEditor from "./ai-agent-editor.gjs";
 
 const ExternalAgentStatus = <template>
-  {{#if
+  {{#if (not @enabled)}}
+    <span class="ai-agent-list__status --disabled">{{i18n
+        "discourse_ai.ai_agent.external.list_status.disabled"
+      }}</span>
+  {{else if
     (or
       (not @setup.feature_enabled)
       (not @setup.bot_available)
@@ -463,7 +467,10 @@ export default class AiAgentListEditor extends Component {
                               {{i18n
                                 "discourse_ai.ai_agent.external.label"
                               }}</span>
-                            <ExternalAgentStatus @setup={{agent.setup}} />
+                            <ExternalAgentStatus
+                              @enabled={{agent.enabled}}
+                              @setup={{agent.setup}}
+                            />
                           </div>
                         {{else if agent.default_llm}}
                           <span class="--card-label">
