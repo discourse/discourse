@@ -463,7 +463,12 @@ module PostGuardian
 
   def can_wiki?(post)
     return false unless authenticated?
-    return true if is_staff? || @user.has_trust_level?(TrustLevel[4])
+    return true if is_staff?
+
+    if @user.has_trust_level?(TrustLevel[4])
+      return false if !post || post.hidden?
+      return can_view_edit_history?(post)
+    end
 
     if @user.in_any_groups?(SiteSetting.self_wiki_allowed_groups_map) && is_my_own?(post)
       return false if post.hidden?
