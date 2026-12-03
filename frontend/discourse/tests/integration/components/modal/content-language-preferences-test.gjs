@@ -2,6 +2,7 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ContentLanguagePreferences from "discourse/components/modal/content-language-preferences";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 
 const ALL_LOCALES = [
   { name: "English", value: "en" },
@@ -147,6 +148,70 @@ module(
           ".form-kit__field[data-name='interfaceLanguage'] option[value='fr']"
         )
         .doesNotExist("the excluded language cannot be selected");
+    });
+  }
+);
+
+module(
+  "Integration | Component | Modal | ContentLanguagePreferences | new select controls",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+      this.siteSettings.allowed_user_locales = "all";
+      this.siteSettings.available_locales = [
+        {
+          name: "English",
+          value: "en",
+          native_name: "English",
+          localized_name: "English",
+        },
+        {
+          name: "French (Français)",
+          value: "fr",
+          native_name: "Français",
+          localized_name: "French",
+        },
+        {
+          name: "Japanese (日本語)",
+          value: "ja",
+          native_name: "日本語",
+          localized_name: "Japanese",
+        },
+      ];
+      this.currentUser.setProperties({
+        locale: "en",
+        effective_locale: "en",
+        user_option: { understood_languages: ["en"] },
+      });
+    });
+
+    test("picks understood languages, each with its own name below", async function (assert) {
+      const noop = () => {};
+      const field =
+        ".form-kit__field[data-name='understoodLanguages'] .d-select";
+
+      await render(
+        <template>
+          <ContentLanguagePreferences @closeModal={{noop}} @inline={{true}} />
+        </template>
+      );
+
+      assert.dom(`${field} .d-select__chip[data-value='en']`).exists();
+
+      await dSelect(field).open();
+
+      assert
+        .dom("[role='option'][data-value='ja'] .d-select-locale__native")
+        .hasText("日本語")
+        .hasAttribute("lang", "ja");
+
+      await dSelect(field).select("fr");
+
+      assert
+        .dom(`${field} .d-select__chip[data-value='fr']`)
+        .includesText("French");
     });
   }
 );

@@ -8,6 +8,7 @@ import { forceMobile } from "discourse/lib/mobile";
 import { extraConnectorComponent } from "discourse/lib/plugin-connectors";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import form from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
@@ -365,6 +366,61 @@ module("Integration | Component | AiTranslations", function (hooks) {
         "the count is unchanged"
       );
     assert.form().hasNoErrors("the rejected selection leaves the form valid");
+  });
+
+  test("picks supported languages with the new select, up to the max", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.content_localization_max_locales = 2;
+    this.siteSettings.available_locales = [
+      {
+        name: "English",
+        value: "en",
+        native_name: "English",
+        localized_name: "English",
+      },
+      {
+        name: "French (Français)",
+        value: "fr",
+        native_name: "Français",
+        localized_name: "French",
+      },
+      {
+        name: "Spanish (Español)",
+        value: "es",
+        native_name: "Español",
+        localized_name: "Spanish",
+      },
+    ];
+
+    await render(<template><AiTranslations @model={{this.model}} /></template>);
+
+    const field = ".ai-translations__locales .d-select";
+    const locales = dSelect(field);
+    await locales.open();
+
+    assert
+      .dom("[role='option'][data-value='es'] .d-select-locale__native")
+      .hasText("Español")
+      .hasAttribute("lang", "es");
+
+    await locales.select("es");
+
+    assert.strictEqual(
+      this.owner.lookup("service:toasts").activeToasts[0]?.options.data.message,
+      i18n("discourse_ai.translations.max_locales_reached", { max: 2 }),
+      "a locale beyond the max is refused"
+    );
+    assert.dSelect(field).hasValue(["en", "fr"]);
+
+    await locales.removeTriggerChip("fr");
+    await locales.select("es");
+
+    assert
+      .dSelect(field)
+      .hasValue(
+        ["en", "es"],
+        "the field holds the picks, read back as its value"
+      );
   });
 
   test("keeps the locale-info outlet and its arguments", async function (assert) {

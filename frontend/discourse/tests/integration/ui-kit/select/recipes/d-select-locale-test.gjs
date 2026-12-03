@@ -142,6 +142,16 @@ module(
       assert.deepEqual(emitted, ["pt_BR"]);
     });
 
+    test("draws a call site's icon on its trigger", async function (assert) {
+      await render(
+        <template>
+          <DSelectLocale @icon="language" @variant="button" />
+        </template>
+      );
+
+      assert.dom(".d-select__trigger .d-icon-language").exists();
+    });
+
     test("is named Language, or Languages when it holds several", async function (assert) {
       await render(<template><DSelectLocale /></template>);
 

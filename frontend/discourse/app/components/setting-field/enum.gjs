@@ -6,6 +6,9 @@ import { i18n } from "discourse-i18n";
 export default class SettingFieldEnum extends Component {
   @service siteSettings;
 
+  /** The picker drawn under the new select controls. */
+  SelectControl = SelectEnum;
+
   get rawChoices() {
     return (
       this.args.definition.valid_values ?? this.args.definition.choices ?? []
@@ -79,7 +82,7 @@ export default class SettingFieldEnum extends Component {
     {{! TODO (select-kit-replacement-cleanup): Remove the native select branch after rollout. }}
     {{#if this.siteSettings.enable_new_select_controls}}
       <@field.Control>
-        <SelectEnum
+        <this.SelectControl
           @ariaLabel={{@field.title}}
           @choices={{this.choices}}
           @clearable={{this.clearable}}

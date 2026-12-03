@@ -1,6 +1,7 @@
 import { click, currentURL, fillIn, find, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - Site Texts", function (needs) {
@@ -313,5 +314,51 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
       .dom(".site-text-search")
       .hasValue("sample", "reset preserves search");
     assert.dom(".site-text").exists({ count: 3 }, "reset restores all rows");
+  });
+});
+
+acceptance("Admin - Site Texts | new select controls", function (needs) {
+  needs.user();
+  needs.settings({
+    enable_new_select_controls: true,
+    default_locale: "en",
+    available_locales: [
+      {
+        name: "English",
+        value: "en",
+        native_name: "English",
+        localized_name: "English",
+      },
+      {
+        name: "French (Français)",
+        value: "fr",
+        native_name: "Français",
+        localized_name: "French",
+      },
+    ],
+  });
+
+  test("searches the texts of the language picked", async function (assert) {
+    await visit("/admin/customize/site_texts?q=Test");
+    const select = dSelect(".locale-search");
+
+    assert
+      .dom(".locale-search [role='combobox']")
+      .hasAria("labelledby", "site-text-language-label");
+    assert.dSelect(".locale-search").hasValue("en");
+
+    await select.open();
+
+    assert
+      .dom("[role='option'][data-value='fr'] .d-select-locale__native")
+      .hasText("Français")
+      .hasAttribute("lang", "fr");
+
+    await select.select("fr");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/site_texts?locale=fr&q=Test"
+    );
   });
 });

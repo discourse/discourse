@@ -19,6 +19,7 @@ import DUserLink from "discourse/ui-kit/d-user-link";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelectColorPalette from "discourse/ui-kit/select/recipes/color-palettes/d-select-color-palette";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 function updateColorScheme(controller, field, value) {
@@ -490,14 +491,24 @@ export default <template>
               locale=@controller.locale
             }}
           />
-          <ComboBox
-            class="translation-selector"
-            @content={{@controller.availableLocales}}
-            @onChange={{@controller.updateLocale}}
-            @options={{hash filterable=true}}
-            @value={{@controller.locale}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelectLocale
+              class="translation-selector"
+              @clearMode="never"
+              @onChange={{@controller.updateLocale}}
+              @value={{@controller.locale}}
+            />
+          {{else}}
+            <ComboBox
+              class="translation-selector"
+              @content={{@controller.availableLocales}}
+              @onChange={{@controller.updateLocale}}
+              @options={{hash filterable=true}}
+              @value={{@controller.locale}}
+              @valueProperty="value"
+            />
+          {{/if}}
         </div>
       </div>
       <DConditionalLoadingSpinner

@@ -322,8 +322,18 @@ acceptance(
     needs.user();
     needs.settings({
       available_locales: [
-        { name: "English", value: "en" },
-        { name: "French", value: "fr" },
+        {
+          name: "English",
+          value: "en",
+          native_name: "English",
+          localized_name: "English",
+        },
+        {
+          name: "French (Français)",
+          value: "fr",
+          native_name: "Français",
+          localized_name: "French",
+        },
       ],
     });
 
@@ -500,6 +510,26 @@ acceptance(
         selectKit(".translation-selector").header().value(),
         "fr"
       );
+      assert.dom(".theme-translation textarea").hasValue("Bonjour");
+    });
+
+    test("picks the translations' language with the new select", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+
+      await visit("/admin/customize/themes/8");
+      const select = dSelect(".translation-selector");
+
+      assert.dSelect(".translation-selector").hasValue("en");
+
+      await select.open();
+
+      assert
+        .dom("[role='option'][data-value='fr'] .d-select-locale__native")
+        .hasText("Français")
+        .hasAttribute("lang", "fr");
+
+      await select.select("fr");
+
       assert.dom(".theme-translation textarea").hasValue("Bonjour");
     });
 

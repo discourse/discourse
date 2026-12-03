@@ -1044,6 +1044,68 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       );
     assert.form().field("default_locale").hasValue("fr");
   });
+  test("locale_enum picks from the site's locales, each with its own name, with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.available_locales = [
+      {
+        value: "de",
+        name: "German (Deutsch)",
+        native_name: "Deutsch",
+        localized_name: "German",
+      },
+      {
+        value: "en",
+        name: "English (US)",
+        native_name: "English (US)",
+        localized_name: "English (US)",
+      },
+      {
+        value: "fr",
+        name: "French (Français)",
+        native_name: "Français",
+        localized_name: "French",
+      },
+    ];
+
+    await render(
+      <template>
+        <Form @data={{hash default_locale="en"}} as |form|>
+          <SettingDefinitionField
+            @definition={{hash
+              key="default_locale"
+              type="locale_enum"
+              label="Default locale"
+              required=true
+              valid_values=(array
+                (hash value="en" name="languages.en.name")
+                (hash value="fr" name="languages.fr.name")
+              )
+            }}
+            @form={{form}}
+          />
+        </Form>
+      </template>
+    );
+
+    const select = dSelect("[data-name='default_locale'] .d-select");
+    await select.open();
+
+    assert
+      .dSelect("[data-name='default_locale'] .d-select")
+      .hasOptions(["en", "fr"], "only the setting's valid locales");
+    assert
+      .dom("[role='option'][data-value='fr'] .d-select-locale__native")
+      .hasText("Français")
+      .hasAttribute("lang", "fr");
+
+    await select.select("fr");
+
+    assert.form().field("default_locale").hasValue("fr");
+    assert
+      .dom("[data-name='default_locale'] .d-select")
+      .hasAttribute("data-name", "French", "held by its interface name");
+  });
+
   test("tag_list round-trips names with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
 
@@ -1990,37 +2052,6 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert
       .dom("[data-name='my_enum'] .d-select")
       .hasAttribute("data-name", "Five");
-  });
-
-  test("locale_enum names each locale with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
-    this.siteSettings.available_locales = [
-      { value: "en", name: "English (US)" },
-      { value: "fr", name: "French (Français)" },
-    ];
-
-    await render(
-      <template>
-        <Form @data={{hash default_locale="fr"}} as |form|>
-          <SettingDefinitionField
-            @definition={{hash
-              key="default_locale"
-              type="locale_enum"
-              label="Default locale"
-              valid_values=(array
-                (hash value="en" name="languages.en.name")
-                (hash value="fr" name="languages.fr.name")
-              )
-            }}
-            @form={{form}}
-          />
-        </Form>
-      </template>
-    );
-
-    assert
-      .dom("[data-name='default_locale'] .d-select")
-      .hasAttribute("data-name", "French (Français)");
   });
 
   test("enum is disabled with its field under the new select controls", async function (assert) {

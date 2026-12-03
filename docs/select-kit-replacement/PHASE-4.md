@@ -244,20 +244,73 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
       (the theme, text size, homepage, title count, send shortcut, bookmark after notification and
       color mode). Chat's sound is static with a "None" row. The digest frequency loses its search
       box; it has 6 rows.
-    - Lists that grow with the site or the user are typeaheads: the title and primary group
-      (account, next to the flair), the region (profile, events plugin) and both language pickers on
-      `DSelectLocale`. Typeaheads fill the field where select-kit sized to the value.
+    - Lists that grow with the site or the user are typeaheads: the title, the flair and the
+      primary group, which uses `DSelectGroup` (account), the region on the events plugin's
+      `SelectRegion` (profile; the plugin's admin holidays page uses it too, without the "None"
+      row) and both language pickers on `DSelectLocale` (interface). The title, flair, primary
+      group and interface language take half the field, and the whole field below the `md`
+      breakpoint (`common/base/user.scss`). The understood languages fill it, for their chips.
+    - `DSelectLocale` lists each locale by its name in the interface language, with its own name
+      below it, marked with `lang`. The interface language's "(default)" row stands for a user
+      locale that is empty.
     - A single static or button trigger is as wide as its value, as select-kit's was
       (`d-select.scss`, at `:where` weight so a call site's width still wins). Compared flag off
       and on, same theme: the static selects differ only by the engine's side padding (2-3px).
     - Left on select-kit: the email and session wrench menus (`EmailDropdown`, `AuthTokenDropdown`),
-      pending the choice between `DSelect` and `DMenu` for the `DropdownSelectBox` subclasses, and
-      the content language modal, which is outside these pages.
+      pending the choice between `DSelect` and `DMenu` for the `DropdownSelectBox` subclasses.
     - Outside repositories (`rg -uu`, checked 2026-12-02): none style these selects or drive them in
       tests.
-- ☐ **FormKit `select` and `DNativeSelect`:** decide between new control types and a switch inside
-  the shared control; preserve value types, empty values, disabled state, labels and errors, form
-  participation, and query parameters (`d-filter-controls`). Deprecate `DNativeSelect`.
+  - ◐ Locale pickers on `DSelectLocale`, each behind the flag: the content language modal's
+    understood languages, the category type's site text locale, the admin site texts and theme
+    translations locales, the welcome banner form, the AI plugin's supported languages, the
+    composer's translation language button (which gained `@icon` on the recipe), the wizard's site
+    language and the `default_locale` setting field (`SettingFieldEnum` draws its
+    `SelectControl`, which `locale_enum` swaps). Compared flag off and on: the site texts and
+    welcome banner pickers look the same; the others were checked through their tests only.
+    - Not converted: the locale list settings (`allowed_user_locales`,
+      `content_localization_supported_locales`) stay on the generic list picker, because
+      `allowed_user_locales` offers an "all" choice that isn't a locale. Native selects that list
+      locales (the about page, the modal's interface language, post, tag and category
+      localizations, the sidebar section form) wait for the FormKit `select` decision below.
+    - Outside repositories (`rg -uu`, checked 2026-12-02): two theme files use
+      `.translation-selector-container`, the theme page's wrapper, which stays.
+- ☐ **FormKit `select` and `DNativeSelect`:** migrate every native select to `DSelect` or a recipe,
+  and deprecate the markup forms. No in-place switch: FormKit's select takes its options as yielded
+  markup (`<select.Option @value>label</select.Option>`), and a `DSelect` needs them as data, so a
+  switch would have to read labels out of rendered blocks. The API is still open (see the plan
+  below). Whatever it is, FormKit's select control passes the field's contract itself (`@id`,
+  `@ariaLabelledBy` from the field's label id, `@describedBy`, `@invalid`, `@disabled`, the value
+  and the none rule), so a call site can't leave a select unnamed, and a recipe used inside a
+  field accepts that same contract.
+  - Inventory (`rg -uu`, checked 2026-12-02; each production item read and classified):
+    - Core and bundled plugins, FormKit: 80 select controls with 104 options in 49 files. 73
+      fields set `@type="select"`, one styleguide wrapper passes it on, three AI fields compute it
+      (enum options), the query parameter form's nullable boolean computes it, and two controls get
+      their field from a parent: the enum setting field (its native branch, while the flag is off)
+      and the workflows `select` renderer, which every workflow property of that type uses. 70 loop
+      over a list, 10 list fixed options.
+    - Core and bundled plugins, `DNativeSelect`: 12 invocations with 21 options in 8 files: the
+      topic timer form, the sidebar section form (2), `DFilterControls` (2, already data-driven,
+      so it converts inside the primitive), the bundle analyzer dev tool, the blog plugin (5 in 3
+      files) and the AI reports dashboard.
+    - Module paths: `discourse/ui-kit/d-native-select`, and the shims `discourse/components/d-select`
+      and `discourse/ui-kit/d-select` (`ui-kit-shims.js`), which also load it.
+    - Outside repositories: 9 files, all plugins, no themes. FormKit `@type="select"` 10 fields in
+      5 files, the deprecated `field.Select` yield 2, `DNativeSelect` 4 in 3 files, and the
+      `discourse/ui-kit/d-select` shim 2 in 2 files. One system spec drives a legacy `field.Select`.
+      No outside stylesheet targets these classes.
+    - Value types: the native select reports every value as a string (`event.target.value`); a
+      `DSelect` reports it as given. 34 core option values are id expressions (`group.id`,
+      `theme.id`, …), so a migrated field may start storing numbers. Check each at migration.
+    - Test infrastructure on the native element: `form-kit-helper.js` (which already handles a
+      `DSelect` control), `form-kit-assertions.js`, `d-native-select-assertions.js` and the system
+      spec page object `form_kit.rb`. 12 JS test files drive the native element directly.
+    - Not settled: 20 JS test files and 24 system specs (57 calls) pick values through the helpers,
+      and which of those fields are selects isn't readable statically; 66 test files match a broad
+      `select` element selector, mostly the engine's own tests. Running the suites with the switch
+      on settles these.
+    - Styles: 16 rules in 11 core files target `.form-kit__control-select`,
+      `.form-kit__field-select` or `.d-native-select`.
 
 ## To investigate
 

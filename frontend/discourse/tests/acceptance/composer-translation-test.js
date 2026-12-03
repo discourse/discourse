@@ -17,9 +17,24 @@ acceptance(
       enable_new_select_controls: true,
       post_menu: "addTranslation|reply",
       available_locales: [
-        { name: "English", value: "en" },
-        { name: "French (Français)", value: "fr" },
-        { name: "Japanese (日本語)", value: "ja" },
+        {
+          name: "English",
+          value: "en",
+          native_name: "English",
+          localized_name: "English",
+        },
+        {
+          name: "French (Français)",
+          value: "fr",
+          native_name: "Français",
+          localized_name: "French",
+        },
+        {
+          name: "Japanese (日本語)",
+          value: "ja",
+          native_name: "日本語",
+          localized_name: "Japanese",
+        },
       ],
       available_content_localization_locales: [
         { name: "English", value: "en" },
@@ -68,9 +83,14 @@ acceptance(
       assert
         .dSelect(SELECTOR)
         .hasOptions(["fr", "ja"], "the post's own language isn't offered");
+      assert
+        .dom("[role='option'][data-value='ja'] .d-select-locale__native")
+        .hasText("日本語", "each language shows its own name below")
+        .hasAttribute("lang", "ja");
 
       await dSelect(SELECTOR).select("fr");
 
+      assert.dSelect(SELECTOR).hasLabel("French");
       assert.dom(".d-editor-input").hasValue("Le message traduit");
     });
 

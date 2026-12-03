@@ -61,6 +61,7 @@ interface DSelectLocaleSignature {
     | "clearMode"
     | "describedBy"
     | "disabled"
+    | "icon"
     | "id"
     | "invalid"
     | "maximum"
@@ -122,6 +123,7 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @filterBy={{this.matches}}
+      @icon={{@icon}}
       @id={{@id}}
       @identifier={{@identifier}}
       @instanceContext={{@instanceContext}}

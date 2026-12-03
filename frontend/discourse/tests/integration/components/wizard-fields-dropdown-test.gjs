@@ -386,6 +386,49 @@ module(
 
         assert.strictEqual(field.value, "large");
       });
+
+      test("picks the default language from the site's locales", async function (assert) {
+        this.siteSettings.available_locales = [
+          {
+            name: "English",
+            value: "en",
+            native_name: "English",
+            localized_name: "English",
+          },
+          {
+            name: "French (Français)",
+            value: "fr",
+            native_name: "Français",
+            localized_name: "French",
+          },
+        ];
+        const field = new Field({
+          type: "dropdown",
+          id: "default_locale",
+          label: "Site language",
+          value: "en",
+          choices: [],
+        });
+
+        await render(<template><WizardField @field={{field}} /></template>);
+
+        const FIELD = ".wizard-container__dropdown";
+        const input = new DSelectDOM(FIELD).controller;
+        assert.strictEqual(input.id, "default_locale");
+        assert.dom(input).hasAria("label", "Site language");
+
+        const select = dSelect(FIELD);
+        await select.open();
+
+        assert
+          .dom("[role='option'][data-value='fr'] .d-select-locale__native")
+          .hasText("Français")
+          .hasAttribute("lang", "fr");
+
+        await select.select("fr");
+
+        assert.strictEqual(field.value, "fr");
+      });
     });
   }
 );

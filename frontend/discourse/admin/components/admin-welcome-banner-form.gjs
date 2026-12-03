@@ -11,6 +11,7 @@ import getURL from "discourse/lib/get-url";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import I18n, { i18n } from "discourse-i18n";
 
 export default class AdminWelcomeBannerForm extends Component {
@@ -485,14 +486,24 @@ export default class AdminWelcomeBannerForm extends Component {
             as |field|
           >
             <field.Control>
-              <ComboBox
-                class="translation-selector"
-                @content={{this.availableLocales}}
-                @onChange={{this.updateLocale}}
-                @options={{hash filterable=true}}
-                @value={{this.locale}}
-                @valueProperty="value"
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectLocale
+                  class="translation-selector"
+                  @clearMode="never"
+                  @onChange={{this.updateLocale}}
+                  @value={{this.locale}}
+                />
+              {{else}}
+                <ComboBox
+                  class="translation-selector"
+                  @content={{this.availableLocales}}
+                  @onChange={{this.updateLocale}}
+                  @options={{hash filterable=true}}
+                  @value={{this.locale}}
+                  @valueProperty="value"
+                />
+              {{/if}}
             </field.Control>
           </form.Field>
 

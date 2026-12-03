@@ -1,13 +1,17 @@
 import Component from "@glimmer/component";
 import { get, hash } from "@ember/helper";
+import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { bind } from "discourse/lib/decorators";
 import ComboBox from "discourse/select-kit/components/combo-box";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 export default class EditCategoryTypeSchemaFields extends Component {
+  @service siteSettings;
+
   get schema() {
     return (
       this.args.category?.getType(this.args.categoryType)
@@ -166,14 +170,25 @@ export default class EditCategoryTypeSchemaFields extends Component {
                     >
                       <div class="schema-site-text">
                         {{#if @availableLocales}}
-                          <ComboBox
-                            class="schema-site-text__locale"
-                            @content={{@availableLocales}}
-                            @onChange={{@switchSiteTextsLocale}}
-                            @options={{hash filterable=true}}
-                            @value={{@siteTextsLocale}}
-                            @valueProperty="value"
-                          />
+                          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                          {{#if this.siteSettings.enable_new_select_controls}}
+                            <DSelectLocale
+                              class="schema-site-text__locale"
+                              @clearMode="never"
+                              @locales={{@availableLocales}}
+                              @onChange={{@switchSiteTextsLocale}}
+                              @value={{@siteTextsLocale}}
+                            />
+                          {{else}}
+                            <ComboBox
+                              class="schema-site-text__locale"
+                              @content={{@availableLocales}}
+                              @onChange={{@switchSiteTextsLocale}}
+                              @options={{hash filterable=true}}
+                              @value={{@siteTextsLocale}}
+                              @valueProperty="value"
+                            />
+                          {{/if}}
                         {{/if}}
                         <field.Control />
                       </div>

@@ -22,6 +22,7 @@ import MultiSelect from "discourse/select-kit/components/multi-select";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import I18n, { i18n } from "discourse-i18n";
 
 export default class ContentLanguagePreferencesModal extends Component {
@@ -229,14 +230,23 @@ export default class ContentLanguagePreferencesModal extends Component {
               as |field|
             >
               <field.Control>
-                <MultiSelect
-                  @content={{this.allLanguageOptions}}
-                  @langProperty="value"
-                  @onChange={{field.set}}
-                  @options={{hash filterable=true}}
-                  @value={{field.value}}
-                  @valueProperty="value"
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelectLocale
+                    @multiple={{true}}
+                    @onChange={{field.set}}
+                    @value={{field.value}}
+                  />
+                {{else}}
+                  <MultiSelect
+                    @content={{this.allLanguageOptions}}
+                    @langProperty="value"
+                    @onChange={{field.set}}
+                    @options={{hash filterable=true}}
+                    @value={{field.value}}
+                    @valueProperty="value"
+                  />
+                {{/if}}
               </field.Control>
             </form.Field>
           {{else}}

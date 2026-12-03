@@ -8,6 +8,7 @@ import FontSelector from "discourse/select-kit/components/font-selector";
 import HomepageStyleSelector from "discourse/select-kit/components/homepage-style-selector";
 import { Choice } from "discourse/static/wizard/models/wizard";
 import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 export default class Dropdown extends Component {
@@ -108,6 +109,11 @@ export default class Dropdown extends Component {
     );
   }
 
+  /** Under the flag, the site's language is picked from its locales. */
+  get usesLocaleSelect() {
+    return this.usesNewSelect && this.args.field.id === "default_locale";
+  }
+
   keyPress(event) {
     event.stopPropagation();
   }
@@ -119,7 +125,16 @@ export default class Dropdown extends Component {
 
   <template>
     {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
-    {{#if this.usesNewSelect}}
+    {{#if this.usesLocaleSelect}}
+      <DSelectLocale
+        class="wizard-container__dropdown"
+        @clearMode="never"
+        @id={{@field.id}}
+        @onChange={{this.onChangeValue}}
+        @texts={{hash ariaLabel=@field.label}}
+        @value={{@field.value}}
+      />
+    {{else if this.usesNewSelect}}
       <DSelect
         class="wizard-container__dropdown"
         @descriptionField="description"

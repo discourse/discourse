@@ -1519,8 +1519,9 @@ locale's language tag (`lang="pt-BR"`), so a screen reader that follows `lang` r
 its own language. The held value and the chips show the interface-language name. A search matches
 either name, ignoring accents. `@value` and `@onChange` use the codes, an array when
 `@multiple`. `@noneOption` adds a first row that holds `null`, labelled with `texts.noneLabel`. It
-is a typeahead, because the list is long. A locale picker is named "Language", or "Languages" when
-it holds several, unless the call site names it.
+is a typeahead, because the list is long; a call site can pass `@variant` and `@icon`, as the
+composer's translation language button does. A locale picker is named "Language", or "Languages"
+when it holds several, unless the call site names it.
 
 #### Badge recipe
 

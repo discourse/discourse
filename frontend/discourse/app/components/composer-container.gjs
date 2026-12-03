@@ -41,8 +41,8 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dSwipe from "discourse/ui-kit/modifiers/d-swipe";
-import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { i18n } from "discourse-i18n";
 
@@ -125,6 +125,16 @@ export default class ComposerContainer extends Component {
         name: this.languageNameLookup.getLanguageName(value),
         value,
       }));
+  }
+
+  /** The site's locale records for the languages a translation can be written in. */
+  get translationLocales() {
+    const offered = new Set(
+      this.availableContentLocalizationLocales.map(({ value }) => value)
+    );
+    return this.siteSettings.available_locales.filter(({ value }) =>
+      offered.has(value)
+    );
   }
 
   @action
@@ -372,21 +382,18 @@ export default class ComposerContainer extends Component {
                 {{#if this.composer.showTranslationSelector}}
                   {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                   {{#if this.siteSettings.enable_new_select_controls}}
-                    <DSelect
+                    <DSelectLocale
                       class="translation-selector-dropdown"
                       @clearMode="never"
                       @disabled={{this.composer.loading}}
                       @icon="language"
-                      @labelField="name"
+                      @locales={{this.translationLocales}}
                       @onChange={{this.updateSelectedTranslationLocale}}
-                      @options={{this.availableContentLocalizationLocales}}
-                      @placement="bottom-start"
                       @texts={{hash
                         ariaLabel=(i18n "composer.translations.language")
                         placeholder=(i18n "composer.translations.select")
                       }}
                       @value={{this.composer.selectedTranslationLocale}}
-                      @valueField="value"
                       @variant="button"
                     />
                   {{else}}

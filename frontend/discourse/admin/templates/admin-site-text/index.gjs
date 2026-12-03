@@ -10,6 +10,7 @@ import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DPageHeader from "discourse/ui-kit/d-page-header";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -63,17 +64,28 @@ export default <template>
           <label id="site-text-language-label">{{i18n
               "admin.site_text.locale"
             }}</label>
-          <ComboBox
-            class="locale-search"
-            @content={{@controller.availableLocales}}
-            @onChange={{@controller.updateLocale}}
-            @options={{hash
-              filterable=true
-              headerAriaLabel=(i18n "admin.site_text.locale")
-            }}
-            @value={{@controller.resolvedLocale}}
-            @valueProperty="value"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelectLocale
+              class="locale-search"
+              @ariaLabelledBy="site-text-language-label"
+              @clearMode="never"
+              @onChange={{@controller.updateLocale}}
+              @value={{@controller.resolvedLocale}}
+            />
+          {{else}}
+            <ComboBox
+              class="locale-search"
+              @content={{@controller.availableLocales}}
+              @onChange={{@controller.updateLocale}}
+              @options={{hash
+                filterable=true
+                headerAriaLabel=(i18n "admin.site_text.locale")
+              }}
+              @value={{@controller.resolvedLocale}}
+              @valueProperty="value"
+            />
+          {{/if}}
         </div>
       </:inlineFilters>
       <:additionalFilters>
