@@ -42,6 +42,11 @@ class VideoAsset < ActiveRecord::Base
     SiteSetting.secure_uploads? && upload&.secure?
   end
 
+  # A video its provider ingested has no file here, and a pruned one no longer has it.
+  def original_playable?
+    upload&.url.present? && source_pruned_at.nil?
+  end
+
   def aspect_ratio
     return nil if width.blank? || height.blank? || height <= 0
     (width.to_f / height.to_f).round(4)

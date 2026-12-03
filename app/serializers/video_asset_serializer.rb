@@ -16,6 +16,7 @@ class VideoAssetSerializer < ApplicationSerializer
              :renditions,
              :error_code,
              :source_pruned,
+             :original_playable,
              :manifest_url,
              :poster_url,
              :storyboard_url,
@@ -36,6 +37,10 @@ class VideoAssetSerializer < ApplicationSerializer
 
   def source_pruned
     object.source_pruned_at.present?
+  end
+
+  def original_playable
+    object.original_playable?
   end
 
   def manifest_url

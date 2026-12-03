@@ -4,6 +4,7 @@ const CookedVideoPlayer = <template>
   <DiscourseVideoPlayer
     @asset={{@data.asset}}
     @fallbackUrl={{@data.fallbackUrl}}
+    @onAssetUpdate={{@data.onAssetUpdate}}
     @posterUrl={{@data.posterUrl}}
   />
 </template>;
@@ -49,6 +50,9 @@ export default function decorateVideoPlayers(element, context) {
     helper.renderGlimmer(container, CookedVideoPlayer, {
       asset,
       fallbackUrl: container.dataset.videoSrc || null,
+      // A post is rendered again from its own data after scrolling out of view, so the
+      // progress a player heard about has to be kept there.
+      onAssetUpdate: (update) => Object.assign(asset, update),
       posterUrl: container.dataset.thumbnailSrc || null,
     });
   });

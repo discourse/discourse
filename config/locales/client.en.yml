@@ -6160,10 +6160,14 @@ en:
     play_video: Play video
     video_platform:
       processing_video: "Processing video… %{progress}%"
+      processing_original: "Playing the original while a streaming version is prepared… %{progress}%"
       processing_failed: "Video processing failed. Please try re-uploading the video."
       playback_error: "Unable to start video playback."
       quality: "Video quality"
       quality_auto: "Auto"
+      quality_level: "Level %{number}"
+      resolution: "%{height}p"
+      playback_rate: "%{rate}×"
       playback_speed: "Playback speed"
       captions: "Toggle captions"
       loop_mode: "Toggle loop (GIF mode)"

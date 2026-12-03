@@ -21,7 +21,12 @@ const ADAPTERS = [
     name: "from_a_plugin",
     storage_mode: "provider_managed",
     config_schema: [
-      { key: "plugin_tier", type: "string", choices: ["small", "big"] },
+      {
+        key: "plugin_tier",
+        type: "string",
+        required: true,
+        choices: ["small", "big"],
+      },
     ],
     credential_fields: [],
   },
@@ -78,6 +83,9 @@ module("Integration | Component | AdminVideoProviderForm", function (hooks) {
   test("submitting sends typed values and a zero allowance", async function (assert) {
     const model = provider();
     let payload;
+    let destination;
+    this.owner.lookup("service:router").transitionTo = (route) =>
+      (destination = route);
     pretender.put("/admin/config/video/providers/7", (request) => {
       payload = JSON.parse(request.requestBody).video_provider;
       return response({ video_provider: model });
@@ -104,6 +112,11 @@ module("Integration | Component | AdminVideoProviderForm", function (hooks) {
       payload.credentials,
       {},
       "a stored credential left blank is not sent"
+    );
+    assert.strictEqual(
+      destination,
+      "adminConfig.video.index",
+      "the admin is taken back to the list of providers"
     );
   });
 

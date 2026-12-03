@@ -4,6 +4,7 @@ import DiscourseVideoPlayer from "discourse/components/discourse-video-player";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { publishToMessageBus } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
   setupRenderingTest(hooks);
@@ -115,9 +116,172 @@ module("Integration | Component | DiscourseVideoPlayer", function (hooks) {
       </template>
     );
 
-    assert.dom(".discourse-video-player--compact").exists();
+    assert.dom(".discourse-video-player.--compact").exists();
     await click(".discourse-video-player__poster-button");
     assert.dom("video.discourse-video-player__video").exists();
     assert.dom(".discourse-video-player__toolbar").doesNotExist();
+  });
+
+  test("reports the progress it hears about to its owner", async function (assert) {
+    const asset = { token: "tok_live_2", state: "queued", progress_percent: 0 };
+    let reported;
+    const onAssetUpdate = (update) => (reported = update);
+
+    await render(
+      <template>
+        <DiscourseVideoPlayer
+          @asset={{asset}}
+          @onAssetUpdate={{onAssetUpdate}}
+        />
+      </template>
+    );
+    await publishToMessageBus("/video-assets/tok_live_2", {
+      state: "processing",
+      progress_percent: 60,
+      duration_ms: null,
+    });
+
+    assert.deepEqual(
+      reported,
+      { state: "processing", progress_percent: 60 },
+      "the update is passed on without the values the server left empty"
+    );
+  });
+
+  test("plays the original while a streaming version is being prepared", async function (assert) {
+    const asset = {
+      token: "tok_orig_1",
+      state: "processing",
+      progress_percent: 40,
+      original_playable: true,
+    };
+
+    await render(
+      <template>
+        <DiscourseVideoPlayer
+          @asset={{asset}}
+          @fallbackUrl="/uploads/default/original/1X/abc.mp4"
+        />
+      </template>
+    );
+
+    assert
+      .dom(".discourse-video-player__processing-notice")
+      .includesText("40%", "progress is shown next to the playable video");
+
+    await click(".discourse-video-player__poster-button");
+
+    assert
+      .dom("video.discourse-video-player__video")
+      .hasAttribute(
+        "src",
+        "/uploads/default/original/1X/abc.mp4",
+        "the uploaded file is played"
+      );
+  });
+
+  test("waits for a video its provider hosts, which has no original to play", async function (assert) {
+    const asset = {
+      token: "tok_hosted_1",
+      state: "processing",
+      progress_percent: 40,
+      original_playable: false,
+    };
+
+    await render(
+      <template>
+        <DiscourseVideoPlayer
+          @asset={{asset}}
+          @fallbackUrl="/uploads/short-url/abc.mp4"
+        />
+      </template>
+    );
+
+    assert
+      .dom(".discourse-video-player__status-card")
+      .exists("the processing card is shown");
+    assert
+      .dom(".discourse-video-player__poster-button")
+      .doesNotExist("there is nothing to play yet");
+  });
+
+  test("still plays the original when processing failed", async function (assert) {
+    const asset = {
+      token: "tok_fail_2",
+      state: "failed",
+      original_playable: true,
+    };
+
+    await render(
+      <template>
+        <DiscourseVideoPlayer
+          @asset={{asset}}
+          @fallbackUrl="/uploads/default/original/1X/abc.mp4"
+        />
+      </template>
+    );
+
+    assert
+      .dom(".discourse-video-player__poster-button")
+      .exists("the video can be played");
+    assert
+      .dom(".discourse-video-player__error-card")
+      .doesNotExist("no failure is shown");
+  });
+
+  test("shows why a video could not be started", async function (assert) {
+    pretender.post("/videos/tok_sec_2/playback", () =>
+      response(403, { errors: ["You are not permitted to view this."] })
+    );
+    const asset = { token: "tok_sec_2", state: "ready", secure: true };
+
+    await render(
+      <template><DiscourseVideoPlayer @asset={{asset}} /></template>
+    );
+    await click(".discourse-video-player__poster-button");
+
+    assert
+      .dom(".discourse-video-player__playback-error")
+      .hasText(
+        "You are not permitted to view this.",
+        "the server's reason is shown"
+      );
+    assert
+      .dom(".discourse-video-player__poster-button")
+      .exists("the video can be tried again");
+  });
+
+  test("explains a failure the server gave no reason for", async function (assert) {
+    pretender.post("/videos/tok_sec_3/playback", () => response(404, {}));
+    const asset = { token: "tok_sec_3", state: "ready", secure: true };
+
+    await render(
+      <template><DiscourseVideoPlayer @asset={{asset}} /></template>
+    );
+    await click(".discourse-video-player__poster-button");
+
+    assert
+      .dom(".discourse-video-player__playback-error")
+      .hasText(
+        i18n("video_platform.playback_error"),
+        "a readable message replaces the status code"
+      );
+  });
+
+  test("labels playback speeds with a translatable string", async function (assert) {
+    const asset = {
+      token: "tok_speed_1",
+      state: "ready",
+      manifest_url: "https://cdn.example.com/clip.mp4",
+    };
+
+    await render(
+      <template><DiscourseVideoPlayer @asset={{asset}} /></template>
+    );
+    await click(".discourse-video-player__poster-button");
+
+    assert
+      .dom(".discourse-video-player__speed option:checked")
+      .hasText("1×", "the current speed is selected");
   });
 });

@@ -7,6 +7,7 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
 import loadHls from "discourse/lib/load-hls";
+import { clipboardCopy } from "discourse/lib/utilities";
 import {
   findStoryboardCue,
   formatVideoDuration,
@@ -14,41 +15,83 @@ import {
   parseTimestampHash,
 } from "discourse/lib/video-storyboard";
 import DButton from "discourse/ui-kit/d-button";
+import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DNativeSelect from "discourse/ui-kit/d-native-select";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
+const AUTO_QUALITY = -1;
+const IN_PROGRESS_STATES = [
+  "pending_upload",
+  "queued",
+  "probing",
+  "processing",
+];
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const SHORT_SILENT_MAX_MS = 60_000;
+const KEYBOARD_SEEK_SECONDS = 5;
+const MIN_REFRESH_INTERVAL_MS = 30_000;
+// Asks the message bus for the last message published, then the new ones.
+const FROM_LAST_MESSAGE = -2;
+
+function resolutionLabel(height) {
+  return i18n("video_platform.resolution", { height });
+}
+
+function rateLabel(rate) {
+  return i18n("video_platform.playback_rate", { rate });
+}
+
+// A bare HTTP status tells a reader nothing, so only the server's own words are shown.
+function playbackErrorMessage(error) {
+  return (
+    error.jqXHR?.responseJSON?.errors?.[0] ||
+    i18n("video_platform.playback_error")
+  );
+}
+
+function initialState(asset, fallbackUrl) {
+  if (asset) {
+    return asset.state ?? "queued";
+  }
+  return fallbackUrl ? "ready" : "queued";
+}
+
+function isHlsUrl(url) {
+  return /\.m3u8(\?|$)/i.test(url) || url.includes("/manifest/");
+}
 
 export default class DiscourseVideoPlayer extends Component {
-  @service messageBus;
   @service capabilities;
+  @service messageBus;
   @service site;
   @service toasts;
   @service videoPlaybackCoordinator;
 
-  @tracked assetState;
-  @tracked progressPercent = 0;
-  @tracked manifestUrl;
-  @tracked posterUrl;
-  @tracked storyboardUrl;
-  @tracked fallbackMp4Url;
-  @tracked tracks = [];
-  @tracked renditions = [];
-  @tracked width;
-  @tracked height;
-  @tracked durationMs;
-  @tracked hasAudio = true;
-  @tracked errorCode;
+  @tracked assetState = initialState(this.args.asset, this.args.fallbackUrl);
+  @tracked progressPercent = this.args.asset?.progress_percent ?? 0;
+  @tracked manifestUrl = this.args.asset?.manifest_url;
+  @tracked
+  posterUrl = this.args.asset?.poster_url ?? this.args.posterUrl ?? null;
+  @tracked storyboardUrl = this.args.asset?.storyboard_url;
+  @tracked fallbackMp4Url = this.args.asset?.fallback_mp4_url;
+  @tracked tracks = this.args.asset?.tracks ?? [];
+  @tracked renditions = this.args.asset?.renditions ?? [];
+  @tracked width = this.args.asset?.width;
+  @tracked height = this.args.asset?.height;
+  @tracked durationMs = this.args.asset?.duration_ms;
+  @tracked hasAudio = this.args.asset?.has_audio ?? true;
 
   @tracked isActivated = false;
   @tracked isLoading = false;
   @tracked playbackError = null;
   @tracked levels = [];
-  @tracked selectedLevel = -1; // -1 = Auto
+  @tracked selectedLevel = AUTO_QUALITY;
   @tracked playbackRate = 1;
   @tracked loopMode = false;
   @tracked captionsEnabled = false;
+  @tracked currentSeconds = 0;
   @tracked storyboardCues = [];
   @tracked hoverCue = null;
   @tracked hoverTimeLabel = null;
@@ -58,57 +101,41 @@ export default class DiscourseVideoPlayer extends Component {
   #videoEl = null;
   #subscribedChannel = null;
   #storyboardLoaded = false;
+  #playbackFetchedAt = 0;
+  #playbackExpiresAt = null;
+  #sourceUrl = null;
+  #playingFallback = false;
+  #recovering = false;
 
   #onMessageBusUpdate = (data) => {
     if (!data) {
       return;
     }
-    this.assetState = data.state || this.assetState;
-    if (typeof data.progress_percent === "number") {
-      this.progressPercent = data.progress_percent;
-    }
-    if (data.width) {
-      this.width = data.width;
-    }
-    if (data.height) {
-      this.height = data.height;
-    }
-    if (data.duration_ms) {
-      this.durationMs = data.duration_ms;
-    }
-    if (data.manifest_url) {
-      this.manifestUrl = data.manifest_url;
-    }
-    if (data.poster_url) {
-      this.posterUrl = data.poster_url;
-    }
-    if (data.storyboard_url) {
-      this.storyboardUrl = data.storyboard_url;
-    }
-    if (data.fallback_mp4_url) {
-      this.fallbackMp4Url = data.fallback_mp4_url;
-    }
-    if (data.renditions) {
-      this.renditions = data.renditions;
-    }
-    if (data.error_code) {
-      this.errorCode = data.error_code;
+
+    const update = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (value !== null && value !== undefined) {
+        update[key] = value;
+      }
     }
 
-    if (this.assetState === "ready" || this.assetState === "failed") {
+    this.#applyAsset(update);
+    this.args.onAssetUpdate?.(update);
+
+    if (!this.isProcessing) {
       this.#unsubscribeMessageBus();
     }
   };
 
   constructor() {
     super(...arguments);
-    this.#hydrateFromAsset(this.args.asset);
     this.#subscribeIfProcessing();
   }
 
   willDestroy() {
     super.willDestroy(...arguments);
     this.#unsubscribeMessageBus();
+    this.#rememberPosition();
     this.#destroyHls();
     this.videoPlaybackCoordinator.unregister(this);
   }
@@ -118,19 +145,48 @@ export default class DiscourseVideoPlayer extends Component {
   }
 
   get isProcessing() {
-    return ["pending_upload", "queued", "probing", "processing"].includes(
-      this.assetState
-    );
+    return IN_PROGRESS_STATES.includes(this.assetState);
   }
 
   get isFailed() {
     return this.assetState === "failed";
   }
 
-  get isReady() {
-    return (
-      this.assetState === "ready" || (!this.token && !!this.args.fallbackUrl)
-    );
+  get isTranscoded() {
+    return this.assetState === "ready";
+  }
+
+  get originalUrl() {
+    const asset = this.args.asset;
+    if (asset && !asset.original_playable) {
+      return null;
+    }
+    return this.args.fallbackUrl || null;
+  }
+
+  get isPlayable() {
+    return this.isTranscoded || Boolean(this.originalUrl);
+  }
+
+  get showsProcessingNotice() {
+    return this.isProcessing && this.isPlayable;
+  }
+
+  get streamUrl() {
+    if (!this.isTranscoded) {
+      return this.originalUrl;
+    }
+    return this.manifestUrl || this.fileUrl;
+  }
+
+  get fileUrl() {
+    return this.fallbackMp4Url || this.originalUrl;
+  }
+
+  get downloadUrl() {
+    return this.site.video_platform?.allow_original_download
+      ? this.fileUrl
+      : null;
   }
 
   get aspectRatioStyle() {
@@ -139,8 +195,16 @@ export default class DiscourseVideoPlayer extends Component {
     return trustHTML(`aspect-ratio: ${w} / ${h};`);
   }
 
+  get durationSeconds() {
+    return Math.round((this.durationMs || 0) / 1000);
+  }
+
   get durationLabel() {
     return this.durationMs ? formatVideoDuration(this.durationMs, true) : null;
+  }
+
+  get currentTimeLabel() {
+    return formatVideoDuration(this.currentSeconds, false);
   }
 
   get maxResolutionLabel() {
@@ -148,7 +212,7 @@ export default class DiscourseVideoPlayer extends Component {
       .map((r) => r.height)
       .filter((h) => Number.isFinite(h) && h > 0);
     const maxH = heights.length ? Math.max(...heights) : this.height;
-    return maxH ? `${maxH}p` : null;
+    return maxH ? resolutionLabel(maxH) : null;
   }
 
   get supportsLoopMode() {
@@ -159,15 +223,12 @@ export default class DiscourseVideoPlayer extends Component {
     );
   }
 
-  get allowDownload() {
-    return (
-      this.site.video_platform?.allow_original_download &&
-      (this.fallbackMp4Url || this.args.fallbackUrl)
-    );
-  }
-
   get playbackRates() {
     return PLAYBACK_RATES;
+  }
+
+  get autoQuality() {
+    return AUTO_QUALITY;
   }
 
   get supportsPiP() {
@@ -179,11 +240,6 @@ export default class DiscourseVideoPlayer extends Component {
 
   get hasQualityLevels() {
     return this.levels.length > 1;
-  }
-
-  get progressBarStyle() {
-    const pct = Math.max(0, Math.min(100, this.progressPercent || 0));
-    return trustHTML(`width: ${pct}%;`);
   }
 
   get hoverPreviewStyle() {
@@ -202,6 +258,14 @@ export default class DiscourseVideoPlayer extends Component {
     );
   }
 
+  get #usesSignedPlayback() {
+    return Boolean(this.token && this.args.asset.secure && this.isTranscoded);
+  }
+
+  get #lacksManifest() {
+    return Boolean(this.token && this.isTranscoded && !this.manifestUrl);
+  }
+
   pauseFromCoordinator() {
     if (this.#videoEl && !this.#videoEl.paused) {
       this.#videoEl.pause();
@@ -210,7 +274,7 @@ export default class DiscourseVideoPlayer extends Component {
 
   @action
   async activatePlayer() {
-    if (this.isLoading || !this.isReady) {
+    if (this.isLoading || !this.isPlayable) {
       return;
     }
 
@@ -218,125 +282,64 @@ export default class DiscourseVideoPlayer extends Component {
     this.isLoading = true;
 
     try {
-      if (this.token && (!this.manifestUrl || this.args.asset?.secure)) {
-        const descriptor = await ajax(`/videos/${this.token}/playback`, {
-          type: "POST",
-        });
-        this.#applyPlaybackDescriptor(descriptor);
+      if (this.#usesSignedPlayback || this.#lacksManifest) {
+        await this.#fetchPlayback();
       }
       this.isActivated = true;
-    } catch (e) {
-      this.playbackError =
-        e?.jqXHR?.responseJSON?.errors?.[0] ||
-        i18n("video_platform.playback_error");
+    } catch (error) {
+      this.playbackError = playbackErrorMessage(error);
     } finally {
       this.isLoading = false;
     }
   }
 
   @action
-  async setupVideoElement(videoEl) {
+  setupVideoElement(videoEl) {
     this.#videoEl = videoEl;
-    const streamUrl =
-      this.manifestUrl || this.fallbackMp4Url || this.args.fallbackUrl;
-
-    if (!streamUrl) {
-      this.playbackError = i18n("invalid_video_url");
-      return;
-    }
-
-    const startTime = parseTimestampHash();
-    const isHls =
-      /\.m3u8(\?|$)/i.test(streamUrl) || streamUrl.includes("/manifest/");
-
-    try {
-      if (isHls && !this.#supportsNativeHls(videoEl)) {
-        const Hls = await loadHls();
-        if (this.isDestroying) {
-          return;
-        }
-
-        if (Hls.isSupported()) {
-          this.#destroyHls();
-          const hls = new Hls({
-            enableWorker: true,
-            lowLatencyMode: false,
-            startPosition: startTime || -1,
-          });
-          this.#hls = hls;
-
-          hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
-            this.levels = (data.levels || []).map((lvl, index) => ({
-              index,
-              height: lvl.height,
-              bitrate: lvl.bitrate,
-              label: lvl.height ? `${lvl.height}p` : `Level ${index + 1}`,
-            }));
-            this.#attemptAutoplay(videoEl);
-          });
-
-          hls.on(Hls.Events.ERROR, (_event, data) => {
-            if (data.fatal) {
-              if (this.fallbackMp4Url) {
-                this.#destroyHls();
-                videoEl.src = this.fallbackMp4Url;
-                this.#attemptAutoplay(videoEl);
-              } else {
-                this.playbackError = i18n("cannot_render_video");
-              }
-            }
-          });
-
-          hls.loadSource(streamUrl);
-          hls.attachMedia(videoEl);
-        } else if (this.fallbackMp4Url) {
-          videoEl.src = this.fallbackMp4Url;
-          this.#attemptAutoplay(videoEl);
-        } else {
-          this.playbackError = i18n("cannot_render_video");
-        }
-      } else {
-        videoEl.src = streamUrl;
-        if (startTime && startTime > 0) {
-          videoEl.addEventListener(
-            "loadedmetadata",
-            () => {
-              videoEl.currentTime = startTime;
-            },
-            { once: true }
-          );
-        }
-        this.#attemptAutoplay(videoEl);
-      }
-
-      if (this.storyboardUrl && !this.#storyboardLoaded) {
-        this.#loadStoryboard();
-      }
-    } catch {
-      this.playbackError = i18n("cannot_render_video");
-    }
+    this.#loadSource(
+      this.videoPlaybackCoordinator.positionFor(this.token) ??
+        parseTimestampHash()
+    );
   }
 
   @action
   handlePlay() {
     this.videoPlaybackCoordinator.registerPlay(this);
-  }
 
-  @action
-  selectQuality(event) {
-    const levelIndex = Number(event.target.value);
-    this.selectedLevel = levelIndex;
-    if (this.#hls) {
-      this.#hls.currentLevel = levelIndex;
+    if (this.#playbackExpiresAt && Date.now() >= this.#playbackExpiresAt) {
+      this.#refreshPlayback();
     }
   }
 
   @action
-  selectPlaybackRate(event) {
-    const rate = Number(event.target.value);
-    this.playbackRate = rate;
+  handleTimeUpdate(event) {
+    const seconds = Math.floor(event.target.currentTime);
+    if (seconds !== this.currentSeconds) {
+      this.currentSeconds = seconds;
+    }
+  }
+
+  @action
+  handleVideoError() {
+    // While the adaptive stream is attached, its own error events decide what is fatal.
+    if (!this.#hls) {
+      this.#recoverFromFailure();
+    }
+  }
+
+  @action
+  selectQuality(value) {
+    this.selectedLevel = Number(value);
+    if (this.#hls) {
+      this.#hls.currentLevel = this.selectedLevel;
+    }
+  }
+
+  @action
+  selectPlaybackRate(value) {
+    this.playbackRate = Number(value);
     if (this.#videoEl) {
-      this.#videoEl.playbackRate = rate;
+      this.#videoEl.playbackRate = this.playbackRate;
     }
   }
 
@@ -371,7 +374,7 @@ export default class DiscourseVideoPlayer extends Component {
         await this.#videoEl.requestPictureInPicture();
       }
     } catch {
-      // Ignore user gesture / browser PiP rejections
+      // The browser refuses when the request doesn't come from a user gesture.
     }
   }
 
@@ -381,7 +384,7 @@ export default class DiscourseVideoPlayer extends Component {
     const url = new URL(window.location.href);
     url.hash = `t=${seconds}`;
     try {
-      await navigator.clipboard?.writeText(url.toString());
+      await clipboardCopy(url.toString());
       this.toasts.success({
         duration: "short",
         data: {
@@ -391,24 +394,17 @@ export default class DiscourseVideoPlayer extends Component {
         },
       });
     } catch {
-      // Clipboard unavailable
+      // Nothing to tell the user when the clipboard is unavailable.
     }
   }
 
   @action
   handleStoryboardHover(event) {
-    if (!this.storyboardCues.length || !this.durationMs) {
+    const ratio = this.#pointerRatio(event);
+    if (ratio === null || !this.storyboardCues.length) {
       return;
     }
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0) {
-      return;
-    }
-    const ratio = Math.max(
-      0,
-      Math.min(1, (event.clientX - rect.left) / rect.width)
-    );
-    const seconds = (this.durationMs / 1000) * ratio;
+    const seconds = this.durationSeconds * ratio;
     this.hoverPercent = ratio * 100;
     this.hoverTimeLabel = formatVideoDuration(seconds, false);
     this.hoverCue = findStoryboardCue(this.storyboardCues, seconds);
@@ -422,64 +418,224 @@ export default class DiscourseVideoPlayer extends Component {
 
   @action
   seekFromStoryboardBar(event) {
-    if (!this.#videoEl || !this.durationMs) {
+    const ratio = this.#pointerRatio(event);
+    if (ratio !== null && this.#videoEl) {
+      this.#videoEl.currentTime = this.durationSeconds * ratio;
+    }
+  }
+
+  @action
+  seekWithKeyboard(event) {
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!direction || !this.#videoEl) {
       return;
     }
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0) {
-      return;
-    }
-    const ratio = Math.max(
+    event.preventDefault();
+    this.#videoEl.currentTime = Math.max(
       0,
-      Math.min(1, (event.clientX - rect.left) / rect.width)
+      Math.min(
+        this.durationSeconds,
+        this.#videoEl.currentTime + direction * KEYBOARD_SEEK_SECONDS
+      )
     );
-    this.#videoEl.currentTime = (this.durationMs / 1000) * ratio;
   }
 
-  #hydrateFromAsset(asset) {
-    if (!asset) {
-      this.assetState = this.args.fallbackUrl ? "ready" : "queued";
-      return;
-    }
-    this.assetState = asset.state || "queued";
-    this.progressPercent = asset.progress_percent || 0;
-    this.manifestUrl = asset.manifest_url || null;
-    this.posterUrl = asset.poster_url || this.args.posterUrl || null;
-    this.storyboardUrl = asset.storyboard_url || null;
-    this.fallbackMp4Url =
-      asset.fallback_mp4_url || this.args.fallbackUrl || null;
-    this.tracks = asset.tracks || [];
-    this.renditions = asset.renditions || [];
-    this.width = asset.width || null;
-    this.height = asset.height || null;
-    this.durationMs = asset.duration_ms || null;
-    this.hasAudio = asset.has_audio ?? true;
-    this.errorCode = asset.error_code || null;
+  #applyAsset(asset) {
+    this.assetState = asset.state ?? this.assetState;
+    this.progressPercent = asset.progress_percent ?? this.progressPercent;
+    this.manifestUrl = asset.manifest_url ?? this.manifestUrl;
+    this.posterUrl = asset.poster_url ?? this.posterUrl;
+    this.storyboardUrl = asset.storyboard_url ?? this.storyboardUrl;
+    this.fallbackMp4Url = asset.fallback_mp4_url ?? this.fallbackMp4Url;
+    this.tracks = asset.tracks ?? this.tracks;
+    this.renditions = asset.renditions ?? this.renditions;
+    this.width = asset.width ?? this.width;
+    this.height = asset.height ?? this.height;
+    this.durationMs = asset.duration_ms ?? this.durationMs;
+    this.hasAudio = asset.has_audio ?? this.hasAudio;
   }
 
-  #applyPlaybackDescriptor(descriptor) {
-    if (!descriptor) {
+  async #fetchPlayback() {
+    const playback = await ajax(`/videos/${this.token}/playback`, {
+      type: "POST",
+    });
+    this.#applyAsset(playback);
+    this.#playbackFetchedAt = Date.now();
+    this.#playbackExpiresAt = this.#usesSignedPlayback
+      ? Date.parse(playback.expires_at) || null
+      : null;
+  }
+
+  /**
+   * Signed URLs stop working after a while. A fresh set is fetched and playback resumes
+   * where it was, unless one was fetched moments ago, which means the failure is not
+   * about expiry.
+   */
+  async #refreshPlayback() {
+    if (
+      !this.#usesSignedPlayback ||
+      Date.now() - this.#playbackFetchedAt < MIN_REFRESH_INTERVAL_MS
+    ) {
+      return false;
+    }
+
+    const position = this.#videoEl?.currentTime || 0;
+    try {
+      await this.#fetchPlayback();
+    } catch {
+      return false;
+    }
+
+    if (!this.isDestroying) {
+      this.#playingFallback = false;
+      await this.#loadSource(position);
+    }
+    return true;
+  }
+
+  async #recoverFromFailure() {
+    if (this.#recovering || this.isDestroying) {
       return;
     }
-    this.manifestUrl = descriptor.manifest_url || this.manifestUrl;
-    this.posterUrl = descriptor.poster_url || this.posterUrl;
-    this.storyboardUrl = descriptor.storyboard_url || this.storyboardUrl;
-    this.fallbackMp4Url = descriptor.fallback_mp4_url || this.fallbackMp4Url;
-    this.tracks = descriptor.tracks || this.tracks;
-    this.renditions = descriptor.renditions || this.renditions;
-    this.durationMs = descriptor.duration_ms || this.durationMs;
-    this.width = descriptor.width || this.width;
-    this.height = descriptor.height || this.height;
-    this.hasAudio = descriptor.has_audio ?? this.hasAudio;
+    this.#recovering = true;
+
+    try {
+      const position = this.#videoEl?.currentTime || 0;
+      if (await this.#refreshPlayback()) {
+        return;
+      }
+
+      this.#destroyHls();
+      if (this.#playingFallback || this.fileUrl === this.#sourceUrl) {
+        this.playbackError = i18n("cannot_render_video");
+      } else {
+        this.#playingFallback = true;
+        this.#playFile(this.fileUrl, position);
+      }
+    } finally {
+      this.#recovering = false;
+    }
+  }
+
+  async #loadSource(startTime) {
+    const videoEl = this.#videoEl;
+    const url = this.streamUrl;
+    if (!url) {
+      this.playbackError = i18n("invalid_video_url");
+      return;
+    }
+
+    this.playbackError = null;
+    this.#destroyHls();
+
+    if (!isHlsUrl(url) || this.#supportsNativeHls(videoEl)) {
+      this.#playFile(url, startTime);
+    } else {
+      await this.#playAdaptiveStream(url, startTime);
+    }
+
+    if (this.storyboardUrl && !this.#storyboardLoaded) {
+      this.#loadStoryboard();
+    }
+  }
+
+  async #playAdaptiveStream(url, startTime) {
+    let Hls;
+    try {
+      Hls = await loadHls();
+    } catch {
+      Hls = null;
+    }
+    if (this.isDestroying) {
+      return;
+    }
+    if (!Hls?.isSupported()) {
+      this.#playingFallback = true;
+      this.#playFile(this.fileUrl, startTime);
+      return;
+    }
+
+    const hls = new Hls({
+      enableWorker: true,
+      lowLatencyMode: false,
+      startPosition: startTime || -1,
+    });
+    this.#hls = hls;
+
+    hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
+      this.levels = (data.levels || []).map((level, index) => ({
+        index,
+        label: level.height
+          ? resolutionLabel(level.height)
+          : i18n("video_platform.quality_level", { number: index + 1 }),
+      }));
+      this.#attemptAutoplay();
+    });
+
+    hls.on(Hls.Events.ERROR, (_event, data) => {
+      if (data.fatal) {
+        this.#recoverFromFailure();
+      }
+    });
+
+    this.#sourceUrl = url;
+    hls.loadSource(url);
+    hls.attachMedia(this.#videoEl);
+  }
+
+  #playFile(url, startTime) {
+    if (!url) {
+      this.playbackError = i18n("cannot_render_video");
+      return;
+    }
+
+    const videoEl = this.#videoEl;
+    this.#sourceUrl = url;
+    videoEl.src = url;
+    if (startTime > 0) {
+      videoEl.addEventListener(
+        "loadedmetadata",
+        () => (videoEl.currentTime = startTime),
+        { once: true }
+      );
+    }
+    this.#attemptAutoplay();
+  }
+
+  #attemptAutoplay() {
+    // Browsers may refuse to start playback on their own. The controls still work.
+    this.#videoEl.play?.()?.catch?.(() => {});
+  }
+
+  #rememberPosition() {
+    const videoEl = this.#videoEl;
+    if (this.token && videoEl) {
+      this.videoPlaybackCoordinator.rememberPosition(
+        this.token,
+        videoEl.ended ? 0 : videoEl.currentTime
+      );
+    }
+  }
+
+  #pointerRatio(event) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || !this.durationSeconds) {
+      return null;
+    }
+    return Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
   }
 
   #subscribeIfProcessing() {
     if (!this.token || !this.isProcessing) {
       return;
     }
-    const channel = `/video-assets/${this.token}`;
-    this.#subscribedChannel = channel;
-    this.messageBus.subscribe(channel, this.#onMessageBusUpdate);
+    this.#subscribedChannel = `/video-assets/${this.token}`;
+    // The video may have moved on while no player was listening.
+    this.messageBus.subscribe(
+      this.#subscribedChannel,
+      this.#onMessageBusUpdate,
+      FROM_LAST_MESSAGE
+    );
   }
 
   #unsubscribeMessageBus() {
@@ -502,79 +658,41 @@ export default class DiscourseVideoPlayer extends Component {
   async #loadStoryboard() {
     this.#storyboardLoaded = true;
     try {
-      const resp = await fetch(this.storyboardUrl);
-      if (!resp.ok) {
-        return;
+      const response = await fetch(this.storyboardUrl);
+      if (response.ok) {
+        this.storyboardCues = parseStoryboardVtt(
+          await response.text(),
+          this.storyboardUrl
+        );
       }
-      const vttText = await resp.text();
-      this.storyboardCues = parseStoryboardVtt(vttText, this.storyboardUrl);
     } catch {
-      // Non-fatal enhancement
-    }
-  }
-
-  #attemptAutoplay(videoEl) {
-    const playPromise = videoEl.play?.();
-    if (playPromise?.catch) {
-      playPromise.catch(() => {
-        // Autoplay may be blocked in headless/restricted browsers; controls remain playable
-      });
+      // Seek previews are an extra. Playback works without them.
     }
   }
 
   #destroyHls() {
-    if (this.#hls) {
-      this.#hls.destroy();
-      this.#hls = null;
-    }
+    this.#hls?.destroy();
+    this.#hls = null;
   }
 
   <template>
     <div
-      class="discourse-video-player
-        {{if @compact 'discourse-video-player--compact'}}
-        {{if this.isProcessing 'is-processing'}}
-        {{if this.isFailed 'is-failed'}}
-        {{if this.isActivated 'is-activated'}}"
+      class={{dConcatClass
+        "discourse-video-player"
+        (if @compact "--compact")
+        (if this.isProcessing "is-processing")
+        (if this.isFailed "is-failed")
+        (if this.isActivated "is-activated")
+      }}
       data-video-state={{this.assetState}}
       data-video-token={{this.token}}
+      ...attributes
     >
       <div
         class="discourse-video-player__stage"
         style={{this.aspectRatioStyle}}
       >
-        {{#if this.isProcessing}}
-          <div class="discourse-video-player__status-card" role="status">
-            {{#if this.posterUrl}}
-              <img
-                alt=""
-                class="discourse-video-player__poster discourse-video-player__poster--dimmed"
-                loading="lazy"
-                src={{this.posterUrl}}
-              />
-            {{/if}}
-            <div class="discourse-video-player__status-content">
-              <div class="spinner small"></div>
-              <div class="discourse-video-player__status-text">
-                {{i18n
-                  "video_platform.processing_video"
-                  progress=this.progressPercent
-                }}
-              </div>
-              <div class="discourse-video-player__progress-track">
-                <div
-                  class="discourse-video-player__progress-fill"
-                  style={{this.progressBarStyle}}
-                ></div>
-              </div>
-            </div>
-          </div>
-        {{else if this.isFailed}}
-          <div class="discourse-video-player__error-card" role="alert">
-            {{dIcon "triangle-exclamation"}}
-            <span>{{i18n "video_platform.processing_failed"}}</span>
-          </div>
-        {{else if this.isActivated}}
+        {{#if this.isActivated}}
           <video
             class="discourse-video-player__video"
             controls
@@ -585,6 +703,8 @@ export default class DiscourseVideoPlayer extends Component {
             preload="metadata"
             {{didInsert this.setupVideoElement}}
             {{on "play" this.handlePlay}}
+            {{on "timeupdate" this.handleTimeUpdate}}
+            {{on "error" this.handleVideoError}}
           >
             {{#each this.tracks as |videoTrack|}}
               {{#if videoTrack.url}}
@@ -597,14 +717,8 @@ export default class DiscourseVideoPlayer extends Component {
               {{/if}}
             {{/each}}
           </video>
-
-          {{#if this.playbackError}}
-            <div class="discourse-video-player__playback-error notice error">
-              {{dIcon "triangle-exclamation"}}
-              <span>{{this.playbackError}}</span>
-            </div>
-          {{/if}}
-        {{else}}
+        {{else if this.isPlayable}}
+          {{! A plain button, so playback starts within the click the browser requires. }}
           <button
             aria-label={{i18n "play_video"}}
             class="discourse-video-player__poster-button"
@@ -619,12 +733,13 @@ export default class DiscourseVideoPlayer extends Component {
                 src={{this.posterUrl}}
               />
             {{/if}}
-            <span class="discourse-video-player__play-badge">
-              {{#if this.isLoading}}
-                <span class="spinner small"></span>
-              {{else}}
-                {{dIcon "play"}}
-              {{/if}}
+            <span
+              class={{dConcatClass
+                "discourse-video-player__play-badge"
+                (if this.isLoading "is-loading")
+              }}
+            >
+              {{dIcon (if this.isLoading "spinner" "play")}}
             </span>
             <span class="discourse-video-player__meta-badges">
               {{#if this.maxResolutionLabel}}
@@ -639,19 +754,77 @@ export default class DiscourseVideoPlayer extends Component {
               {{/if}}
             </span>
           </button>
+        {{else if this.isFailed}}
+          <div class="discourse-video-player__error-card" role="alert">
+            {{dIcon "triangle-exclamation"}}
+            <span>{{i18n "video_platform.processing_failed"}}</span>
+          </div>
+        {{else}}
+          <div class="discourse-video-player__status-card" role="status">
+            {{#if this.posterUrl}}
+              <img
+                alt=""
+                class="discourse-video-player__poster --dimmed"
+                loading="lazy"
+                src={{this.posterUrl}}
+              />
+            {{/if}}
+            <div class="discourse-video-player__status-content">
+              <DConditionalLoadingSpinner @condition={{true}} @size="small" />
+              <span class="discourse-video-player__status-text">
+                {{i18n
+                  "video_platform.processing_video"
+                  progress=this.progressPercent
+                }}
+              </span>
+              <progress
+                class="discourse-video-player__progress"
+                max="100"
+                value={{this.progressPercent}}
+              ></progress>
+            </div>
+          </div>
+        {{/if}}
+
+        {{#if this.playbackError}}
+          <div class="discourse-video-player__playback-error" role="alert">
+            {{dIcon "triangle-exclamation"}}
+            <span>{{this.playbackError}}</span>
+          </div>
         {{/if}}
       </div>
+
+      {{#if this.showsProcessingNotice}}
+        <div class="discourse-video-player__processing-notice" role="status">
+          <span>
+            {{i18n
+              "video_platform.processing_original"
+              progress=this.progressPercent
+            }}
+          </span>
+          <progress
+            class="discourse-video-player__progress"
+            max="100"
+            value={{this.progressPercent}}
+          ></progress>
+        </div>
+      {{/if}}
 
       {{#if (and this.isActivated (not @compact))}}
         {{#if this.storyboardCues.length}}
           <div
             aria-label={{i18n "video_platform.scrub_preview"}}
+            aria-valuemax={{this.durationSeconds}}
+            aria-valuemin="0"
+            aria-valuenow={{this.currentSeconds}}
+            aria-valuetext={{this.currentTimeLabel}}
             class="discourse-video-player__storyboard-bar"
             role="slider"
             tabindex="0"
             {{on "mousemove" this.handleStoryboardHover}}
             {{on "mouseleave" this.clearStoryboardHover}}
             {{on "click" this.seekFromStoryboardBar}}
+            {{on "keydown" this.seekWithKeyboard}}
           >
             {{#if this.hoverCue}}
               <div
@@ -669,50 +842,47 @@ export default class DiscourseVideoPlayer extends Component {
         <div class="discourse-video-player__toolbar">
           <div class="discourse-video-player__toolbar-group">
             {{#if this.hasQualityLevels}}
-              <label class="discourse-video-player__control">
-                <span class="sr-only">{{i18n "video_platform.quality"}}</span>
-                <select
-                  class="discourse-video-player__select discourse-video-player__quality"
-                  {{on "change" this.selectQuality}}
-                >
-                  <option selected={{eq this.selectedLevel -1}} value="-1">
-                    {{i18n "video_platform.quality_auto"}}
-                  </option>
-                  {{#each this.levels as |lvl|}}
-                    <option
-                      selected={{eq this.selectedLevel lvl.index}}
-                      value={{lvl.index}}
-                    >
-                      {{lvl.label}}
-                    </option>
-                  {{/each}}
-                </select>
-              </label>
+              <DNativeSelect
+                aria-label={{i18n "video_platform.quality"}}
+                class="discourse-video-player__quality"
+                @includeNone={{false}}
+                @onChange={{this.selectQuality}}
+                @value={{this.selectedLevel}}
+                as |select|
+              >
+                <select.Option @value={{this.autoQuality}}>
+                  {{i18n "video_platform.quality_auto"}}
+                </select.Option>
+                {{#each this.levels as |level|}}
+                  <select.Option @value={{level.index}}>
+                    {{level.label}}
+                  </select.Option>
+                {{/each}}
+              </DNativeSelect>
             {{/if}}
 
-            <label class="discourse-video-player__control">
-              <span class="sr-only">{{i18n
-                  "video_platform.playback_speed"
-                }}</span>
-              <select
-                class="discourse-video-player__select discourse-video-player__speed"
-                {{on "change" this.selectPlaybackRate}}
-              >
-                {{#each this.playbackRates as |rate|}}
-                  <option selected={{eq this.playbackRate rate}} value={{rate}}>
-                    {{rate}}x
-                  </option>
-                {{/each}}
-              </select>
-            </label>
+            <DNativeSelect
+              aria-label={{i18n "video_platform.playback_speed"}}
+              class="discourse-video-player__speed"
+              @includeNone={{false}}
+              @onChange={{this.selectPlaybackRate}}
+              @value={{this.playbackRate}}
+              as |select|
+            >
+              {{#each this.playbackRates as |rate|}}
+                <select.Option @value={{rate}}>
+                  {{rateLabel rate}}
+                </select.Option>
+              {{/each}}
+            </DNativeSelect>
           </div>
 
           <div class="discourse-video-player__toolbar-group">
             {{#if this.tracks.length}}
               <DButton
-                class="btn-flat btn-small discourse-video-player__cc-btn
-                  {{if this.captionsEnabled 'is-active'}}"
+                class="btn-flat btn-small discourse-video-player__cc-btn"
                 @action={{this.toggleCaptions}}
+                @ariaPressed={{this.captionsEnabled}}
                 @icon="closed-captioning"
                 @title="video_platform.captions"
               />
@@ -720,9 +890,9 @@ export default class DiscourseVideoPlayer extends Component {
 
             {{#if this.supportsLoopMode}}
               <DButton
-                class="btn-flat btn-small discourse-video-player__loop-btn
-                  {{if this.loopMode 'is-active'}}"
+                class="btn-flat btn-small discourse-video-player__loop-btn"
                 @action={{this.toggleLoopMode}}
+                @ariaPressed={{this.loopMode}}
                 @icon="repeat"
                 @title="video_platform.loop_mode"
               />
@@ -744,15 +914,14 @@ export default class DiscourseVideoPlayer extends Component {
               />
             {{/if}}
 
-            {{#if this.allowDownload}}
-              <a
-                class="btn btn-flat btn-small discourse-video-player__download-btn"
+            {{#if this.downloadUrl}}
+              <DButton
+                class="btn-flat btn-small discourse-video-player__download-btn"
                 download
-                href={{this.allowDownload}}
-                title={{i18n "video_platform.download_video"}}
-              >
-                {{dIcon "download"}}
-              </a>
+                @href={{this.downloadUrl}}
+                @icon="download"
+                @title="video_platform.download_video"
+              />
             {{/if}}
           </div>
         </div>

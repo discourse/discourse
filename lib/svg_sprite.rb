@@ -72,6 +72,8 @@ module SvgSprite
         circle-xmark
         clock
         clock-rotate-left
+        clone
+        closed-captioning
         cloud-arrow-down
         cloud-arrow-up
         code
@@ -247,6 +249,7 @@ module SvgSprite
         question
         quote-left
         quote-right
+        repeat
         reply
         right-from-bracket
         right-left

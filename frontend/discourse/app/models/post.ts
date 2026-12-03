@@ -96,6 +96,8 @@ export interface PostVideoAsset {
   renditions: Record<string, unknown>[];
   error_code: string | null;
   source_pruned: boolean;
+  /** Whether the uploaded file itself can still be played, as before transcoding. */
+  original_playable: boolean;
   manifest_url?: string | null;
   poster_url: string | null;
   storyboard_url?: string;

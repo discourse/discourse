@@ -160,4 +160,25 @@ RSpec.describe VideoAsset do
       expect(post.topic.reload.image_upload_id).to eq(poster_upload.id)
     end
   end
+
+  describe "#original_playable?" do
+    fab!(:upload) { Fabricate(:upload, extension: "mp4") }
+    let(:asset) { VideoAsset.create!(upload: upload, video_provider: provider, state: :ready) }
+
+    it "is true while the uploaded file is stored here" do
+      expect(asset.original_playable?).to eq(true)
+    end
+
+    it "is false once the original was pruned" do
+      asset.update!(source_pruned_at: Time.zone.now)
+
+      expect(asset.original_playable?).to eq(false)
+    end
+
+    it "is false for a video its provider ingested directly" do
+      upload.update_columns(url: "")
+
+      expect(asset.original_playable?).to eq(false)
+    end
+  end
 end
