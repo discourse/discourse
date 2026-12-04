@@ -106,6 +106,10 @@ export default class SubscribeShowController extends Controller {
 
   @action
   changeCountry(country) {
+    if (country !== this.cardholderAddress.country) {
+      this.set("cardholderAddress.state", null);
+    }
+
     this.set("cardholderAddress.country", country);
     this.set("isCountryUS", country === "US");
     this.set("isCountryCA", country === "CA");

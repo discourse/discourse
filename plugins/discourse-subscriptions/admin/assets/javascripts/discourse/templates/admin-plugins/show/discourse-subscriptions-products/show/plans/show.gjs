@@ -1,9 +1,11 @@
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
+import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import withEventValue from "discourse/helpers/with-event-value";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -44,16 +46,32 @@ export default <template>
     </p>
 
     <p>
-      <label for="interval">
+      <label for="interval" id="plan-group-label">
         {{i18n "discourse_subscriptions.admin.plans.plan.group"}}
       </label>
 
-      <ComboBox
-        @content={{@controller.availableGroups}}
-        @onChange={{fn (mut @controller.model.plan.metadata.group_name)}}
-        @value={{@controller.selectedGroup}}
-        @valueProperty="name"
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if @controller.siteSettings.enable_new_select_controls}}
+        <DSelectGroup
+          class="plan-group"
+          @ariaLabelledBy="plan-group-label"
+          @emit="names"
+          @noneOption={{true}}
+          @onChange={{fn (mut @controller.model.plan.metadata.group_name)}}
+          @options={{@controller.model.groups}}
+          @texts={{hash
+            noneLabel=(i18n "discourse_subscriptions.admin.plans.plan.no_group")
+          }}
+          @value={{@controller.heldGroupName}}
+        />
+      {{else}}
+        <ComboBox
+          @content={{@controller.availableGroups}}
+          @onChange={{fn (mut @controller.model.plan.metadata.group_name)}}
+          @value={{@controller.selectedGroup}}
+          @valueProperty="name"
+        />
+      {{/if}}
 
       <div class="control-instructions">
         {{i18n "discourse_subscriptions.admin.plans.plan.group_help"}}
@@ -61,7 +79,7 @@ export default <template>
     </p>
 
     <p>
-      <label for="amount">
+      <label for="amount" id="plan-amount-label">
         {{i18n "discourse_subscriptions.admin.plans.plan.amount"}}
       </label>
 
@@ -73,12 +91,24 @@ export default <template>
           value={{@controller.model.plan.currency}}
         />
       {{else}}
-        <ComboBox
-          @content={{@controller.currencies}}
-          @disabled={{@controller.planFieldDisabled}}
-          @onChange={{fn (mut @controller.model.plan.currency)}}
-          @value={{@controller.model.plan.currency}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="plan-currency-select"
+            @ariaLabelledBy="plan-amount-label"
+            @clearMode="never"
+            @onChange={{fn (mut @controller.model.plan.currency)}}
+            @options={{@controller.currencies}}
+            @value={{@controller.model.plan.currency}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.currencies}}
+            @disabled={{@controller.planFieldDisabled}}
+            @onChange={{fn (mut @controller.model.plan.currency)}}
+            @value={{@controller.model.plan.currency}}
+          />
+        {{/if}}
       {{/if}}
 
       <input
@@ -118,19 +148,32 @@ export default <template>
 
     {{#if @controller.model.plan.isRecurring}}
       <p>
-        <label for="interval">
+        <label for="interval" id="plan-interval-label">
           {{i18n "discourse_subscriptions.admin.plans.plan.interval"}}
         </label>
 
         {{#if @controller.planFieldDisabled}}
           <input disabled type="text" value={{@controller.selectedInterval}} />
         {{else}}
-          <ComboBox
-            @content={{@controller.availableIntervals}}
-            @onChange={{fn (mut @controller.selectedInterval)}}
-            @value={{@controller.selectedInterval}}
-            @valueProperty="name"
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if @controller.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="plan-interval"
+              @ariaLabelledBy="plan-interval-label"
+              @clearMode="never"
+              @onChange={{fn (mut @controller.selectedInterval)}}
+              @options={{@controller.availableIntervals}}
+              @value={{@controller.selectedInterval}}
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              @content={{@controller.availableIntervals}}
+              @onChange={{fn (mut @controller.selectedInterval)}}
+              @value={{@controller.selectedInterval}}
+              @valueProperty="name"
+            />
+          {{/if}}
         {{/if}}
       </p>
 
