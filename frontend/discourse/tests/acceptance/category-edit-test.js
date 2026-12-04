@@ -299,6 +299,67 @@ acceptance("Category Edit", function (needs) {
     assert.deepEqual(payload.topic_posting_review_group_ids, [3]);
   });
 
+  ["topic", "reply"].forEach((type) => {
+    test(`picks who needs ${type} approval with the new controls`, async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const field = `[data-name="category_setting.${type}_posting_review_mode"]`;
+      const category = cloneJSON(fixturesByUrl["/c/1/show.json"]).category;
+      category.category_setting = {
+        ...category.category_setting,
+        topic_posting_review_mode: "no_one",
+        reply_posting_review_mode: "no_one",
+      };
+      pretender.get("/c/bug/find_by_slug.json", () => [
+        200,
+        { "Content-Type": "application/json" },
+        { category },
+      ]);
+
+      await visit("/c/bug/edit/moderation");
+
+      const mode = `${field} .d-select`;
+      assert
+        .dSelect(mode)
+        .hasLabel(i18n("category.posting_review_modes.no_one"));
+      assert
+        .dom(mode)
+        .hasAria(
+          "labelledby",
+          new RegExp(`\\b${document.querySelector(`${field} label`).id}\\b`)
+        );
+
+      await dSelect(mode).select("everyone_except");
+      const groups = dSelect(".d-select.posting-review-group-chooser");
+      await groups.selectByName("Staff");
+      await groups.close();
+      await click(".d-floating-control-bar .btn-primary");
+
+      let payload = latestCategorySavePayload();
+      assert.strictEqual(
+        payload.category_setting_attributes[`${type}_posting_review_mode`],
+        "everyone_except"
+      );
+      assert.deepEqual(payload[`${type}_posting_review_group_ids`], [3]);
+
+      await dSelect(mode).select("everyone");
+      assert
+        .dom(".posting-review-group-chooser")
+        .doesNotExist("the mode needs no groups");
+      await click(".d-floating-control-bar .btn-primary");
+
+      payload = latestCategorySavePayload();
+      assert.strictEqual(
+        payload.category_setting_attributes[`${type}_posting_review_mode`],
+        "everyone"
+      );
+      assert.deepEqual(
+        payload[`${type}_posting_review_group_ids`],
+        [],
+        "the groups of the old mode are dropped"
+      );
+    });
+  });
+
   test("restricting access saves the picked groups with the new controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
 

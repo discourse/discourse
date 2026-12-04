@@ -218,23 +218,42 @@ export default class UpsertCategoryModeration extends Component {
 
     <@form.Section @title={{i18n "category.new_topic_approval"}}>
       <@form.Object @name="category_setting" as |object|>
-        <object.Field
-          @format="full"
-          @name="topic_posting_review_mode"
-          @title={{i18n "category.require_topic_approval_for"}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
-            <ComboBox
-              @content={{this.postingReviewModeOptions}}
-              @onChange={{this.onTopicPostingReviewModeChange}}
-              @options={{hash placementStrategy="absolute"}}
-              @value={{field.value}}
-              @valueProperty="value"
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <object.Field
+            @format="full"
+            @name="topic_posting_review_mode"
+            @onSet={{this.onTopicPostingReviewModeChange}}
+            @title={{i18n "category.require_topic_approval_for"}}
+            @type="select"
+            as |field|
+          >
+            <field.Control
+              @clearMode="never"
+              @options={{this.postingReviewModeOptions}}
+              @valueField="value"
+              @variant="static"
             />
-          </field.Control>
-        </object.Field>
+          </object.Field>
+        {{else}}
+          <object.Field
+            @format="full"
+            @name="topic_posting_review_mode"
+            @title={{i18n "category.require_topic_approval_for"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <ComboBox
+                @content={{this.postingReviewModeOptions}}
+                @onChange={{this.onTopicPostingReviewModeChange}}
+                @options={{hash placementStrategy="absolute"}}
+                @value={{field.value}}
+                @valueProperty="value"
+              />
+            </field.Control>
+          </object.Field>
+        {{/if}}
 
         {{#if this.topicModeRequiresGroups}}
           <@form.Field
@@ -284,23 +303,42 @@ export default class UpsertCategoryModeration extends Component {
 
     <@form.Section @title={{i18n "category.new_reply_approval"}}>
       <@form.Object @name="category_setting" as |object|>
-        <object.Field
-          @format="full"
-          @name="reply_posting_review_mode"
-          @title={{i18n "category.require_reply_approval_for"}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
-            <ComboBox
-              @content={{this.postingReviewModeOptions}}
-              @onChange={{this.onReplyPostingReviewModeChange}}
-              @options={{hash placementStrategy="absolute"}}
-              @value={{field.value}}
-              @valueProperty="value"
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <object.Field
+            @format="full"
+            @name="reply_posting_review_mode"
+            @onSet={{this.onReplyPostingReviewModeChange}}
+            @title={{i18n "category.require_reply_approval_for"}}
+            @type="select"
+            as |field|
+          >
+            <field.Control
+              @clearMode="never"
+              @options={{this.postingReviewModeOptions}}
+              @valueField="value"
+              @variant="static"
             />
-          </field.Control>
-        </object.Field>
+          </object.Field>
+        {{else}}
+          <object.Field
+            @format="full"
+            @name="reply_posting_review_mode"
+            @title={{i18n "category.require_reply_approval_for"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <ComboBox
+                @content={{this.postingReviewModeOptions}}
+                @onChange={{this.onReplyPostingReviewModeChange}}
+                @options={{hash placementStrategy="absolute"}}
+                @value={{field.value}}
+                @valueProperty="value"
+              />
+            </field.Control>
+          </object.Field>
+        {{/if}}
 
         {{#if this.replyModeRequiresGroups}}
           <@form.Field
