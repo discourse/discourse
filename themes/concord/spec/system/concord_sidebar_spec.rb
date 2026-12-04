@@ -1278,8 +1278,7 @@ RSpec.describe "Concord sidebar" do
       JS
       screenshot("language-switcher")
 
-      switcher.find("button[data-identifier='language-switcher']").click
-      expect(page).to have_css(".language-switcher-content [data-menu-option-id='ja']")
+      expect(PageObjects::Components::LanguageSwitcher.new.open).to have_language("ja")
     end
 
     it "is hidden when core's is" do
