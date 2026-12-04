@@ -19,6 +19,7 @@ import DModal from "discourse/ui-kit/d-modal";
 import DNameStyleInput from "discourse/ui-kit/d-name-style-input";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
@@ -226,21 +227,38 @@ export default class BoardsColumnSettings extends Component {
                 </DNameStyleInput>
               </form.Field>
 
-              <form.Field
-                @format="max"
-                @name="default_sort"
-                @title={{i18n "boards.manage.columns.default_sort"}}
-                @type="custom"
-                as |field|
-              >
-                <field.Control>
-                  <ComboBox
-                    @content={{COLUMN_SORT_OPTIONS}}
-                    @onChange={{fn this.onDefaultSortChange field}}
-                    @value={{data.default_sort}}
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <form.Field
+                  @format="max"
+                  @name="default_sort"
+                  @title={{i18n "boards.manage.columns.default_sort"}}
+                  @type="select"
+                  as |field|
+                >
+                  <field.Control
+                    @clearMode="never"
+                    @options={{COLUMN_SORT_OPTIONS}}
+                    @variant="static"
                   />
-                </field.Control>
-              </form.Field>
+                </form.Field>
+              {{else}}
+                <form.Field
+                  @format="max"
+                  @name="default_sort"
+                  @title={{i18n "boards.manage.columns.default_sort"}}
+                  @type="custom"
+                  as |field|
+                >
+                  <field.Control>
+                    <ComboBox
+                      @content={{COLUMN_SORT_OPTIONS}}
+                      @onChange={{fn this.onDefaultSortChange field}}
+                      @value={{data.default_sort}}
+                    />
+                  </field.Control>
+                </form.Field>
+              {{/if}}
 
               <form.Field
                 @format="max"
@@ -280,25 +298,44 @@ export default class BoardsColumnSettings extends Component {
                 </field.Control>
               </form.Field>
 
-              <form.Field
-                @format="max"
-                @name="move_to_status"
-                @title={{i18n "boards.manage.columns.move_to_status"}}
-                @type="custom"
-                as |field|
-              >
-                <field.Control>
-                  <ComboBox
-                    @content={{STATUS_OPTIONS}}
-                    @onChange={{fn this.onStatusChange field}}
-                    @options={{hash
-                      clearable=true
-                      none="boards.manage.columns.move_to_status_none"
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <form.Field
+                  @format="max"
+                  @name="move_to_status"
+                  @title={{i18n "boards.manage.columns.move_to_status"}}
+                  @type="select"
+                  as |field|
+                >
+                  <field.Control
+                    @nonePlaceholder={{i18n
+                      "boards.manage.columns.move_to_status_none"
                     }}
-                    @value={{data.move_to_status}}
+                    @options={{STATUS_OPTIONS}}
+                    @variant="static"
                   />
-                </field.Control>
-              </form.Field>
+                </form.Field>
+              {{else}}
+                <form.Field
+                  @format="max"
+                  @name="move_to_status"
+                  @title={{i18n "boards.manage.columns.move_to_status"}}
+                  @type="custom"
+                  as |field|
+                >
+                  <field.Control>
+                    <ComboBox
+                      @content={{STATUS_OPTIONS}}
+                      @onChange={{fn this.onStatusChange field}}
+                      @options={{hash
+                        clearable=true
+                        none="boards.manage.columns.move_to_status_none"
+                      }}
+                      @value={{data.move_to_status}}
+                    />
+                  </field.Control>
+                </form.Field>
+              {{/if}}
 
               {{#if this.showAdvanced}}
                 {{#if this.showMoveToCategoryField}}
@@ -340,15 +377,33 @@ export default class BoardsColumnSettings extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <ComboBox
-                      @content={{ASSIGNED_OPTIONS}}
-                      @onChange={{fn this.onAssignedModeChange field}}
-                      @options={{hash
-                        clearable=true
-                        none="boards.manage.columns.move_to_assigned_none"
-                      }}
-                      @value={{assignedMode data.move_to_assigned}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelect
+                        class="boards-assigned-mode"
+                        @noneOption={{true}}
+                        @onChange={{fn this.onAssignedModeChange field}}
+                        @options={{ASSIGNED_OPTIONS}}
+                        @texts={{hash
+                          ariaLabel=field.title
+                          noneLabel=(i18n
+                            "boards.manage.columns.move_to_assigned_none"
+                          )
+                        }}
+                        @value={{or (assignedMode data.move_to_assigned) null}}
+                        @variant="static"
+                      />
+                    {{else}}
+                      <ComboBox
+                        @content={{ASSIGNED_OPTIONS}}
+                        @onChange={{fn this.onAssignedModeChange field}}
+                        @options={{hash
+                          clearable=true
+                          none="boards.manage.columns.move_to_assigned_none"
+                        }}
+                        @value={{assignedMode data.move_to_assigned}}
+                      />
+                    {{/if}}
                     {{#if (eq (assignedMode data.move_to_assigned) "_user")}}
                       {{! TODO (select-kit-replacement-cleanup) }}
                       {{#if this.siteSettings.enable_new_select_controls}}
