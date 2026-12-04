@@ -450,10 +450,10 @@ RSpec.describe VideosController do
       ).to_return(provider_response)
     end
 
-    it "answers with the address the provider wants the file sent to" do
+    it "answers the upload client with the address the provider wants the file sent to" do
       sign_in(user)
 
-      post "/videos/direct-uploads/#{asset.token}/tus.json"
+      post "/videos/direct-uploads/#{asset.token}/tus"
 
       expect(response.status).to eq(201)
       expect(response.headers["Location"]).to eq("https://upload.cloudflarestream.com/tus/abc")

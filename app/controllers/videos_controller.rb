@@ -20,6 +20,9 @@ class VideosController < ApplicationController
                      :redirect_to_profile_if_required,
                      only: %i[manifest local_media storyboard track]
   skip_before_action :verify_authenticity_token, only: %i[manifest local_media storyboard track]
+  # The browser's resumable-upload client makes this request itself, with no sign that a
+  # script sent it.
+  skip_before_action :check_xhr, only: :open_resumable_upload
 
   def create_direct_upload
     RateLimiter.new(
