@@ -253,7 +253,7 @@
 
     .input-large,
     .select-kit,
-    .d-select:is(.category-chooser, .category-selector, .tag-chooser),
+    .d-select,
     .d-date-time-input {
       width: 300px;
 
@@ -270,7 +270,8 @@
         display: flex;
       }
 
-      .select-kit {
+      .select-kit,
+      .d-select {
         width: 150px;
         margin-left: 6px;
 

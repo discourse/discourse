@@ -5,6 +5,7 @@ import withEventValue from "discourse/helpers/with-event-value";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import AutomationEnabledToggle from "discourse/plugins/automation/admin/components/automation-enabled-toggle";
 import AutomationField from "discourse/plugins/automation/admin/components/automation-field";
@@ -69,13 +70,29 @@ export default <template>
               </label>
 
               <div class="controls">
-                <ComboBox
-                  class="scriptables"
-                  @content={{@controller.model.scriptables}}
-                  @onChange={{@controller.onChangeScript}}
-                  @options={{hash filterable=true}}
-                  @value={{@controller.automationForm.script}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if @controller.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    class="scriptables"
+                    @clearMode="never"
+                    @onChange={{@controller.onChangeScript}}
+                    @options={{@controller.model.scriptables}}
+                    @texts={{hash
+                      ariaLabel=(i18n
+                        "discourse_automation.models.script.name.label"
+                      )
+                    }}
+                    @value={{@controller.automationForm.script}}
+                  />
+                {{else}}
+                  <ComboBox
+                    class="scriptables"
+                    @content={{@controller.model.scriptables}}
+                    @onChange={{@controller.onChangeScript}}
+                    @options={{hash filterable=true}}
+                    @value={{@controller.automationForm.script}}
+                  />
+                {{/if}}
               </div>
             </div>
           </section>
@@ -101,17 +118,35 @@ export default <template>
               </label>
 
               <div class="controls">
-                <ComboBox
-                  class="triggerables"
-                  @content={{@controller.model.triggerables}}
-                  @onChange={{@controller.onChangeTrigger}}
-                  @options={{hash
-                    filterable=true
-                    none="discourse_automation.select_trigger"
-                    disabled=@controller.model.automation.script.forced_triggerable
-                  }}
-                  @value={{@controller.automationForm.trigger}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if @controller.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    class="triggerables"
+                    @clearMode="never"
+                    @disabled={{@controller.model.automation.script.forced_triggerable}}
+                    @onChange={{@controller.onChangeTrigger}}
+                    @options={{@controller.model.triggerables}}
+                    @texts={{hash
+                      ariaLabel=(i18n
+                        "discourse_automation.models.trigger.name.label"
+                      )
+                      placeholder=(i18n "discourse_automation.select_trigger")
+                    }}
+                    @value={{@controller.automationForm.trigger}}
+                  />
+                {{else}}
+                  <ComboBox
+                    class="triggerables"
+                    @content={{@controller.model.triggerables}}
+                    @onChange={{@controller.onChangeTrigger}}
+                    @options={{hash
+                      filterable=true
+                      none="discourse_automation.select_trigger"
+                      disabled=@controller.model.automation.script.forced_triggerable
+                    }}
+                    @value={{@controller.automationForm.trigger}}
+                  />
+                {{/if}}
               </div>
             </div>
 
