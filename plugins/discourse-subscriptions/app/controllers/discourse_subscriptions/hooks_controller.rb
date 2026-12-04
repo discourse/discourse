@@ -80,7 +80,7 @@ module DiscourseSubscriptions
         end
 
         if SiteSetting.discourse_subscriptions_enable_verbose_logging
-          Rails.logger.warn("Processing checkout session for user: #{user.email} (id: #{user.id})")
+          Rails.logger.warn("Processing checkout session for user id: #{user.id}")
         end
 
         if !subscription.nil?
