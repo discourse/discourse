@@ -113,6 +113,16 @@ RSpec.describe VideoAsset do
 
       expect_job_enqueued(job: :sync_video_asset_security, args: { video_asset_id: asset.id })
     end
+
+    it "makes the tracks uploaded for the video as private as the video" do
+      asset = Fabricate(:direct_video_asset)
+      captions = Fabricate(:upload)
+      asset.video_tracks.create!(language: "en", label: "English", upload: captions)
+
+      asset.upload.update_secure_status(override: true)
+
+      expect(captions.reload.secure).to eq(true)
+    end
   end
 
   describe "credit allocation & usage metering" do

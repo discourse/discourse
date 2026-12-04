@@ -171,51 +171,9 @@ module VideoPlatform
           )
         end
 
-        if cdn_hmac_enabled? && Discourse.store.external? && asset.storage_prefix.present?
-          signed =
-            VideoPlatform::HmacSigner.sign_cdn_path(
-              path_prefix: "/#{asset.storage_prefix}/",
-              secret: SiteSetting.video_cdn_auth_secret,
-              expires_in: expires_in,
-            )
-          qs = "token=#{signed[:token]}&exp=#{signed[:exp]}"
-
-          return(
-            {
-              token: asset.token,
-              state: asset.state,
-              auth_mode: "cdn_hmac",
-              manifest_url:
-                append_query(asset.public_url_for_relative_path(asset.manifest_path), qs),
-              dash_manifest_url:
-                append_query(asset.public_url_for_relative_path(asset.dash_manifest_path), qs),
-              fallback_mp4_url:
-                append_query(asset.public_url_for_relative_path(asset.fallback_mp4_path), qs),
-              poster_url: signed_poster_url(asset, expires_in: expires_in),
-              storyboard_url:
-                append_query(asset.public_url_for_relative_path(asset.storyboard_vtt_path), qs),
-              tracks: serialize_tracks(asset, playback_token: nil, cdn_query: qs),
-              renditions: asset.renditions,
-              duration_ms: asset.duration_ms,
-              width: asset.width,
-              height: asset.height,
-              has_audio: asset.has_audio,
-              expires_at: expires_at.iso8601,
-            }
-          )
-        end
-
-        # Mode C: Self-hosted private S3 or LocalStore dynamic manifest rewriter
-        playback_token =
-          VideoPlatform::HmacSigner.issue_token(
-            payload: {
-              asset_token: asset.token,
-              user_id: guardian.user&.id,
-              scope: "playback",
-            },
-            secret: VideoPlatform::HmacSigner.playback_session_secret,
-            expires_in: expires_in,
-          )
+        # Playlists name their files by relative address, which carries no authorization. So
+        # they are served by the site, rewritten to give each file an address that is let in.
+        playback_token = issue_playback_token(asset, guardian:, expires_in:)
 
         manifest_url =
           if asset.manifest_path.present?
@@ -248,8 +206,12 @@ module VideoPlatform
       end
 
       # Storage helpers shared by discourse_store adapters
+
+      # Every encode of a video gets a place of its own. The files of an encode that is being
+      # replaced stay playable until they are removed, and removing them leaves the new ones.
       def storage_prefix_for(asset)
         shard = asset.token[0, 2]
+        directory = "#{asset.token}-#{SecureRandom.hex(4)}"
         if Discourse.store.external?
           if Rails.configuration.multisite
             File.join(
@@ -257,13 +219,13 @@ module VideoPlatform
               RailsMultisite::ConnectionManagement.current_db,
               "videos",
               shard,
-              asset.token,
+              directory,
             )
           else
-            File.join("videos", shard, asset.token)
+            File.join("videos", shard, directory)
           end
         else
-          File.join(Discourse.store.upload_path.delete_prefix("/"), "videos", shard, asset.token)
+          File.join(Discourse.store.upload_path.delete_prefix("/"), "videos", shard, directory)
         end
       end
 
@@ -434,14 +396,16 @@ module VideoPlatform
         full_path = asset.storage_object_path(relative_path)
         return nil if full_path.blank?
 
-        if Discourse.store.external?
+        if !Discourse.store.external?
+          "#{Discourse.base_url}/videos/#{asset.token}/local-media/#{relative_path}?pt=#{CGI.escape(playback_token)}"
+        elsif cdn_hmac_enabled?
+          cdn_authorized_url(asset, relative_path, expires_in:)
+        else
           Discourse.store.signed_url_for_path(
             full_path,
             expires_in: expires_in,
             include_content_disposition: false,
           )
-        else
-          "#{Discourse.base_url}/videos/#{asset.token}/local-media/#{relative_path}?pt=#{CGI.escape(playback_token)}"
         end
       end
 
@@ -484,6 +448,28 @@ module VideoPlatform
         asset.publish_status_update!
       end
 
+      # A provider that is sent a file by the browser is the first to learn how long the
+      # video is, so the limit is held to what it measured. A video over it is not kept.
+      def reject_overlong!(asset, duration_ms)
+        max_seconds = SiteSetting.video_max_duration_seconds
+        return false if asset.state_ready? || duration_ms.to_i <= max_seconds * 1000
+
+        asset.update!(
+          state: :failed,
+          error_code: "duration_exceeded",
+          error_message: I18n.t("video_platform.errors.duration_exceeded", max_seconds:),
+          duration_ms: duration_ms,
+        )
+        asset.publish_status_update!
+        Jobs.enqueue(
+          :delete_video_asset_storage,
+          video_provider_id: provider.id,
+          external_asset_id: asset.external_asset_id,
+          external_upload_id: asset.external_upload_id,
+        )
+        true
+      end
+
       def config_value(key, default = nil)
         val = provider.config[key.to_s]
         val.nil? || val == "" ? default : val
@@ -493,9 +479,35 @@ module VideoPlatform
         provider.credentials[key.to_s]
       end
 
+      def issue_playback_token(asset, guardian:, expires_in:)
+        VideoPlatform::HmacSigner.issue_token(
+          payload: {
+            asset_token: asset.token,
+            user_id: guardian.user&.id,
+            scope: "playback",
+          },
+          secret: VideoPlatform::HmacSigner.playback_session_secret,
+          expires_in: expires_in,
+        )
+      end
+
       def cdn_hmac_enabled?
         SiteSetting.video_cdn_auth_mode == "hmac_query" &&
-          SiteSetting.video_cdn_auth_secret.present?
+          SiteSetting.video_cdn_auth_secret.present? && SiteSetting.Upload.s3_cdn_url.present?
+      end
+
+      # The token lets in every file of the video, and goes on the address of each one.
+      def cdn_authorized_url(asset, relative_path, expires_in:)
+        signed =
+          VideoPlatform::HmacSigner.sign_cdn_path(
+            path_prefix: "/#{asset.storage_prefix}/",
+            secret: SiteSetting.video_cdn_auth_secret,
+            expires_in: expires_in,
+          )
+        append_query(
+          asset.public_url_for_relative_path(relative_path),
+          "token=#{signed[:token]}&exp=#{signed[:exp]}",
+        )
       end
 
       def append_query(url, qs)
@@ -513,13 +525,13 @@ module VideoPlatform
         end
       end
 
-      def serialize_tracks(asset, playback_token:, cdn_query: nil)
+      # A track of a secure video is read through the site wherever the video itself plays
+      # from, as a track that was uploaded is kept in the site's own store.
+      def serialize_tracks(asset, playback_token:)
         asset.video_tracks.map do |track|
           url =
             if !asset.secure?
               track.public_url
-            elsif cdn_query.present? && track.path.present?
-              append_query(asset.public_url_for_relative_path(track.path), cdn_query)
             elsif playback_token.present?
               "#{Discourse.base_url}/videos/#{asset.token}/tracks/#{track.id}?pt=#{CGI.escape(playback_token)}"
             end

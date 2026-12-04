@@ -203,9 +203,12 @@ class VideoAsset < ActiveRecord::Base
     video_provider.video_credit_allocation&.record_usage!(seconds)
   end
 
+  # The poster and the uploaded tracks are uploads of their own that no post refers to, so
+  # they only follow the video's upload from here.
   def sync_security!(mark_secure)
-    if poster_upload.present? && poster_upload.secure? != mark_secure
-      poster_upload.update_secure_status(source: "sync_with_video_asset", override: mark_secure)
+    [poster_upload, *video_tracks.includes(:upload).map(&:upload)].compact.each do |dependent|
+      next if dependent.secure? == mark_secure
+      dependent.update_secure_status(source: "sync_with_video_asset", override: mark_secure)
     end
 
     Jobs.enqueue(:sync_video_asset_security, video_asset_id: id)

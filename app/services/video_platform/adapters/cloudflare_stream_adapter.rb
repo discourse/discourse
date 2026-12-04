@@ -239,7 +239,11 @@ module VideoPlatform
             signed_poster_url(asset, expires_in: expires_in) ||
               "https://#{customer_subdomain}/#{signed_jwt}/thumbnails/thumbnail.jpg",
           storyboard_url: nil,
-          tracks: serialize_tracks(asset, playback_token: nil),
+          tracks:
+            serialize_tracks(
+              asset,
+              playback_token: issue_playback_token(asset, guardian:, expires_in:),
+            ),
           renditions: asset.renditions,
           duration_ms: asset.duration_ms,
           width: asset.width,

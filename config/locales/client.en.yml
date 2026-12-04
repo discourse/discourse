@@ -7287,6 +7287,9 @@ en:
               token_auth_key:
                 title: "URL token authentication key"
                 description: "The key of the library's pull zone, not the one for embedded players. Needed to play videos from secure uploads."
+              read_only_api_key:
+                title: "Read-only API key"
+                description: "The library signs its webhooks with this key. Without it, they are turned away and the site asks for each video's progress instead."
         mcp:
           title: "MCP server"
           header_description: "Configure MCP access, primitives, OAuth clients, authorizations, and activity."

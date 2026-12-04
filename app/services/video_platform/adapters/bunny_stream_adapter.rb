@@ -44,6 +44,7 @@ module VideoPlatform
         [
           { key: "api_key", required: true, secret: true },
           { key: "token_auth_key", required: false, secret: true },
+          { key: "read_only_api_key", required: false, secret: true },
         ]
       end
 
@@ -116,6 +117,8 @@ module VideoPlatform
       end
 
       def handle_webhook(request:)
+        verify_webhook_signature!(request)
+
         payload = JSON.parse(request.raw_post)
         guid = payload["VideoGuid"]
         return { handled: false, reason: "missing_guid" } if guid.blank?
@@ -124,7 +127,7 @@ module VideoPlatform
         return { handled: false, reason: "asset_not_found" } if asset.nil?
         return { handled: false, reason: "already_ready" } if asset.state_ready?
 
-        # The payload's signature is not checked, so it only prompts a fetch of the real status.
+        # A webhook says that a video changed, and little of what it became.
         result = poll_status(asset)
         if result[:state] == :failed
           asset.update!(
@@ -147,12 +150,18 @@ module VideoPlatform
         status = data["status"].to_i
 
         if status == VIDEO_STATUS_FINISHED
+          duration_ms = (data["length"].to_f * 1000).round if data["length"].present?
+          if reject_overlong!(asset, duration_ms)
+            return(
+              { state: :failed, error_code: asset.error_code, error_message: asset.error_message }
+            )
+          end
+
           was_ready = asset.state_ready?
           asset.update!(
             state: :ready,
             progress_percent: 100,
-            duration_ms:
-              data["length"].present? ? (data["length"].to_f * 1000).round : asset.duration_ms,
+            duration_ms: duration_ms || asset.duration_ms,
             width: data["width"] || asset.width,
             height: data["height"] || asset.height,
             manifest_path: public_manifest_url(asset),
@@ -259,7 +268,11 @@ module VideoPlatform
             asset.public_poster_url || signed_poster_url(asset, expires_in: expires_in) ||
               signed_url.call("thumbnail.jpg"),
           storyboard_url: nil,
-          tracks: serialize_tracks(asset, playback_token: nil),
+          tracks:
+            serialize_tracks(
+              asset,
+              playback_token: issue_playback_token(asset, guardian:, expires_in:),
+            ),
           renditions: asset.renditions,
           duration_ms: asset.duration_ms,
           width: asset.width,
@@ -312,6 +325,25 @@ module VideoPlatform
 
       def token_auth_key
         credential_value("token_auth_key").to_s
+      end
+
+      # The library signs the body of a webhook with its read-only API key.
+      def verify_webhook_signature!(request)
+        secret = credential_value("read_only_api_key")
+        if secret.blank?
+          raise Discourse::InvalidAccess.new(
+                  "The key that signs webhooks is not configured for this provider",
+                )
+        end
+
+        valid =
+          request.headers["X-BunnyStream-Signature-Version"] == "v1" &&
+            request.headers["X-BunnyStream-Signature-Algorithm"] == "hmac-sha256" &&
+            ActiveSupport::SecurityUtils.secure_compare(
+              OpenSSL::HMAC.hexdigest("SHA256", secret, request.raw_post),
+              request.headers["X-BunnyStream-Signature"].to_s,
+            )
+        raise Discourse::InvalidAccess.new("Invalid Bunny Stream webhook signature") if !valid
       end
 
       # The token rides in the path rather than the query so that the segments a playlist

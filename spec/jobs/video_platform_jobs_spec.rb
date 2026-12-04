@@ -229,5 +229,45 @@ RSpec.describe VideoPlatform do
       expect(Jobs::ProcessVideoAsset.jobs.size).to eq(1)
       expect(Jobs::DeleteVideoAssetStorage.jobs.size).to eq(1)
     end
+
+    it "has the new encode write away from the files that are removed later" do
+      worker = {
+        config: {
+          "worker_url" => "https://transcoder.example.com",
+        },
+        credentials: {
+          shared_secret: "fleet_secret",
+        },
+      }
+      source = VideoProvider.create!(name: "Old", adapter: "remote_transcoder", **worker)
+      target = VideoProvider.create!(name: "New", adapter: "remote_transcoder", **worker)
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload: upload,
+          video_provider: source,
+          state: :ready,
+          manifest_path: "master.m3u8",
+        )
+      asset.update!(storage_prefix: source.adapter_instance.storage_prefix_for(asset))
+      replaced_prefix = asset.storage_prefix
+      stub_request(:post, "https://transcoder.example.com/v1/jobs").to_return(
+        status: 202,
+        body: { job_id: "job_1" }.to_json,
+      )
+
+      expect_enqueued_with(
+        job: :delete_video_asset_storage,
+        args: {
+          storage_prefix: replaced_prefix,
+        },
+      ) do
+        described_class.new.execute(source_provider_id: source.id, target_provider_id: target.id)
+      end
+      Jobs::ProcessVideoAsset.new.execute(video_asset_id: asset.id)
+
+      expect(asset.reload.storage_prefix).to be_present
+      expect(asset.storage_prefix).not_to eq(replaced_prefix)
+    end
   end
 end

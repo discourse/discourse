@@ -153,6 +153,35 @@ RSpec.describe Admin::Config::VideoProvidersController do
     end
   end
 
+  describe "#destroy" do
+    fab!(:provider) { VideoProvider.create!(name: "Homelab", adapter: "remote_transcoder") }
+
+    before { sign_in(admin) }
+
+    it "removes a provider whose videos are gone, along with the record of its encodes" do
+      VideoUsageEvent.create!(video_provider: provider, duration_seconds: 30, created_at: 1.day.ago)
+
+      delete "/admin/config/video/providers/#{provider.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(VideoProvider.exists?(provider.id)).to eq(false)
+      expect(VideoUsageEvent.where(video_provider_id: provider.id)).to be_empty
+    end
+
+    it "keeps a provider that still has videos" do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(:video_asset, video_provider: provider)
+
+      delete "/admin/config/video/providers/#{provider.id}.json"
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("video_platform.errors.cannot_delete_provider_with_videos"),
+      )
+      expect(VideoProvider.exists?(provider.id)).to eq(true)
+    end
+  end
+
   describe "#update" do
     before { sign_in(admin) }
 
@@ -217,6 +246,36 @@ RSpec.describe Admin::Config::VideoProvidersController do
         },
         credentials: {
           "api_key" => "bunny_key",
+        },
+      )
+    end
+
+    it "keeps the adapter of a provider that has videos" do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(:video_asset, video_provider: provider)
+
+      put "/admin/config/video/providers/#{provider.id}.json",
+          params: {
+            video_provider: {
+              adapter: "bunny_stream",
+              config: {
+                library_id: "1234",
+                cdn_hostname: "vz-abc.b-cdn.net",
+              },
+              credentials: {
+                api_key: "bunny_key",
+              },
+            },
+          }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to include(
+        I18n.t("video_platform.errors.adapter_has_videos"),
+      )
+      expect(provider.reload).to have_attributes(
+        adapter: "remote_transcoder",
+        credentials: {
+          "shared_secret" => "top_secret_val",
         },
       )
     end

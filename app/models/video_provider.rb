@@ -9,12 +9,13 @@ class VideoProvider < ActiveRecord::Base
        prefix: :retention
 
   has_many :video_assets, dependent: :restrict_with_error
-  has_many :video_usage_events, dependent: :nullify
+  has_many :video_usage_events, dependent: :delete_all
   has_one :video_credit_allocation, dependent: :destroy
 
   validates :name, presence: true, uniqueness: true, length: { maximum: 100 }
   validates :adapter, presence: true
   validate :validate_registered_adapter
+  validate :validate_adapter_kept_with_videos, on: :update
   validate :validate_retention_days
 
   before_validation :sync_storage_mode_from_adapter
@@ -134,6 +135,13 @@ class VideoProvider < ActiveRecord::Base
   def validate_registered_adapter
     return if adapter.blank?
     errors.add(:adapter, :inclusion) unless VideoPlatform::AdapterRegistry.valid_adapter?(adapter)
+  end
+
+  # Videos are found at their provider by what its adapter stored for them, which means
+  # nothing to another adapter.
+  def validate_adapter_kept_with_videos
+    return if !adapter_changed? || !video_assets.exists?
+    errors.add(:adapter, I18n.t("video_platform.errors.adapter_has_videos"))
   end
 
   def validate_retention_days

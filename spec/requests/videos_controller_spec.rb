@@ -664,17 +664,13 @@ RSpec.describe VideosController do
     end
   end
 
-  describe "Mode B CDN HMAC playback and signed webhooks" do
-    it "returns Mode B CDN HMAC path-signed URLs when video_cdn_auth_mode is hmac_query" do
-      enable_secure_uploads
-      SiteSetting.s3_cdn_url = "https://cdn.example.com"
-      SiteSetting.video_cdn_auth_mode = "hmac_query"
-      SiteSetting.video_cdn_auth_secret = "edge_hmac_secret_123"
-
-      provider =
-        VideoProvider.create!(name: "Official S3", adapter: "aws_mediaconvert", is_default: true)
-      pm_topic = Fabricate(:private_message_topic, user: user)
-      pm_post = Fabricate(:post, topic: pm_topic, user: user)
+  describe "playback of a secure video through a CDN that checks a token" do
+    fab!(:provider) do
+      VideoProvider.create!(name: "Official S3", adapter: "aws_mediaconvert", is_default: true)
+    end
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      pm_post = Fabricate(:post, topic: Fabricate(:private_message_topic, user: user), user: user)
       upload =
         Fabricate(
           :video_upload,
@@ -683,32 +679,72 @@ RSpec.describe VideosController do
           secure: true,
           access_control_post_id: pm_post.id,
         )
-      asset =
-        VideoAsset.create!(
-          upload: upload,
-          video_provider: provider,
-          state: :ready,
-          storage_prefix: "videos/ab/tok123",
-          manifest_path: "hls/master.m3u8",
-        )
-
-      sign_in(user)
-      post "/videos/#{asset.token}/playback.json"
-      expect(response.status).to eq(200)
-      body = response.parsed_body
-      expect(body["auth_mode"]).to eq("cdn_hmac")
-      uri = URI.parse(body["manifest_url"])
-      params = CGI.parse(uri.query)
-      expect(
-        VideoPlatform::HmacSigner.verify_cdn_path?(
-          path_prefix: "/videos/ab/tok123/",
-          secret: "edge_hmac_secret_123",
-          token: params["token"].first,
-          exp: params["exp"].first,
-        ),
-      ).to eq(true)
+      VideoAsset.create!(
+        upload: upload,
+        video_provider: provider,
+        state: :ready,
+        storage_prefix: "videos/ab/tok123",
+        manifest_path: "hls/master.m3u8",
+        fallback_mp4_path: "fallback.mp4",
+      )
     end
 
+    let(:playlist) { <<~M3U8 }
+      #EXTM3U
+      #EXT-X-MAP:URI="init.mp4"
+      #EXTINF:4.0,
+      seg_0001.m4s
+      #EXT-X-ENDLIST
+    M3U8
+
+    def cdn_token_valid?(address)
+      params = CGI.parse(URI.parse(address).query)
+      VideoPlatform::HmacSigner.verify_cdn_path?(
+        path_prefix: "/videos/ab/tok123/",
+        secret: "edge_hmac_secret_123",
+        token: params["token"].first,
+        exp: params["exp"].first,
+      )
+    end
+
+    before do
+      enable_secure_uploads
+      SiteSetting.s3_cdn_url = "https://cdn.example.com"
+      SiteSetting.video_cdn_auth_mode = "hmac_query"
+      SiteSetting.video_cdn_auth_secret = "edge_hmac_secret_123"
+      sign_in(user)
+    end
+
+    it "puts the token on the address of each file a playlist names" do
+      stored =
+        "https://s3-upload-bucket.s3.dualstack.us-west-1.amazonaws.com/videos/ab/tok123/hls/720p/index.m3u8"
+      stub_request(:head, stored).to_return(status: 200)
+      stub_request(:get, stored).to_return(status: 200, body: playlist)
+
+      post "/videos/#{asset.token}/playback.json"
+      master = URI.parse(response.parsed_body["manifest_url"])
+      expect(master.path).to eq("/videos/#{asset.token}/manifest/hls/master.m3u8")
+
+      get "#{master.path.sub("master.m3u8", "720p/index.m3u8")}?#{master.query}"
+
+      expect(response.status).to eq(200)
+      segment = response.body.lines.map(&:strip).find { |line| line.include?("seg_0001.m4s") }
+      expect(segment).to start_with(
+        "https://cdn.example.com/videos/ab/tok123/hls/720p/seg_0001.m4s?",
+      )
+      expect(cdn_token_valid?(segment)).to eq(true)
+    end
+
+    it "puts the token on the address of the progressive file" do
+      post "/videos/#{asset.token}/playback.json"
+
+      fallback = response.parsed_body["fallback_mp4_url"]
+      expect(fallback).to start_with("https://cdn.example.com/videos/ab/tok123/fallback.mp4?")
+      expect(cdn_token_valid?(fallback)).to eq(true)
+    end
+  end
+
+  describe "provider webhooks" do
     it "verifies Mux webhook signatures and rejects tampered payloads" do
       provider =
         VideoProvider.create!(
@@ -855,6 +891,79 @@ RSpec.describe VideosController do
 
       expect(response.status).to eq(200)
       expect(asset.reload).to be_state_ready
+    end
+
+    context "when a Bunny Stream library sends them" do
+      fab!(:provider) do
+        VideoProvider.create!(
+          name: "Bunny",
+          adapter: "bunny_stream",
+          config: {
+            "library_id" => "42",
+            "cdn_hostname" => "vz-abc.b-cdn.net",
+          },
+          credentials: {
+            api_key: "bunny_api",
+            read_only_api_key: "bunny_read_only",
+          },
+        )
+      end
+      fab!(:asset) do
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(
+          :video_asset,
+          video_provider: provider,
+          state: :processing,
+          external_asset_id: "bunny-guid-1",
+        )
+      end
+
+      let(:payload) { { VideoLibraryId: 42, VideoGuid: "bunny-guid-1", Status: 3 }.to_json }
+      let(:signing_key) { "bunny_read_only" }
+      let(:headers) do
+        {
+          "CONTENT_TYPE" => "application/json",
+          "X-BunnyStream-Signature-Version" => "v1",
+          "X-BunnyStream-Signature-Algorithm" => "hmac-sha256",
+          "X-BunnyStream-Signature" => OpenSSL::HMAC.hexdigest("SHA256", signing_key, payload),
+        }
+      end
+      let!(:status_request) do
+        stub_request(:get, "https://video.bunnycdn.com/library/42/videos/bunny-guid-1").to_return(
+          status: 200,
+          body: { guid: "bunny-guid-1", status: 3, encodeProgress: 40 }.to_json,
+        )
+      end
+
+      it "asks the library what became of the video a signed webhook names" do
+        post "/videos/webhooks/#{provider.id}", params: payload, headers: headers
+
+        expect(response.status).to eq(200)
+        expect(status_request).to have_been_requested
+        expect(asset.reload).to have_attributes(state: "processing", progress_percent: 40)
+      end
+
+      context "when a webhook is signed with another key" do
+        let(:signing_key) { "bunny_api" }
+
+        it "turns it away without asking the library anything" do
+          post "/videos/webhooks/#{provider.id}", params: payload, headers: headers
+
+          expect(response.status).to eq(403)
+          expect(status_request).not_to have_been_requested
+        end
+      end
+
+      context "when the key that signs webhooks is not set" do
+        before { provider.update!(credentials: { api_key: "bunny_api" }) }
+
+        it "turns them away without asking the library anything" do
+          post "/videos/webhooks/#{provider.id}", params: payload, headers: headers
+
+          expect(response.status).to eq(403)
+          expect(status_request).not_to have_been_requested
+        end
+      end
     end
   end
 end

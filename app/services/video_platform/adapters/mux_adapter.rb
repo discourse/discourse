@@ -168,7 +168,11 @@ module VideoPlatform
         case data["status"]
         when "ready"
           apply_mux_ready!(asset, data)
-          { state: :ready, progress_percent: 100 }
+          if asset.state_failed?
+            { state: :failed, error_code: asset.error_code, error_message: asset.error_message }
+          else
+            { state: :ready, progress_percent: 100 }
+          end
         when "errored"
           {
             state: :failed,
@@ -273,7 +277,11 @@ module VideoPlatform
             signed_poster_url(asset, expires_in: expires_in) ||
               "https://image.mux.com/#{pid}/thumbnail.jpg?token=#{thumb_jwt}",
           storyboard_url: "https://image.mux.com/#{pid}/storyboard.vtt?token=#{storyboard_jwt}",
-          tracks: serialize_tracks(asset, playback_token: nil),
+          tracks:
+            serialize_tracks(
+              asset,
+              playback_token: issue_playback_token(asset, guardian:, expires_in:),
+            ),
           renditions: asset.renditions,
           duration_ms: asset.duration_ms,
           width: asset.width,
@@ -420,6 +428,9 @@ module VideoPlatform
       def apply_mux_ready!(asset, data)
         was_ready = asset.state_ready?
         asset.external_asset_id = data["id"].presence || asset.external_asset_id
+        duration_ms = (data["duration"].to_f * 1000).round if data["duration"].present?
+        return if reject_overlong!(asset, duration_ms)
+
         playback_id = playback_id_for(asset, data["playback_ids"])
         video_track = Array(data["tracks"]).find { |t| t["type"] == "video" } || {}
         audio_track = Array(data["tracks"]).find { |t| t["type"] == "audio" }
@@ -428,8 +439,7 @@ module VideoPlatform
           state: :ready,
           progress_percent: 100,
           **playback_attributes(playback_id),
-          duration_ms:
-            data["duration"].present? ? (data["duration"].to_f * 1000).round : asset.duration_ms,
+          duration_ms: duration_ms || asset.duration_ms,
           width: video_track["max_width"] || asset.width,
           height: video_track["max_height"] || asset.height,
           frame_rate: video_track["max_frame_rate"] || asset.frame_rate,

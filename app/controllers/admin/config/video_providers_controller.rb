@@ -52,6 +52,15 @@ class Admin::Config::VideoProvidersController < Admin::AdminController
       )
     end
 
+    if provider.video_assets.exists?
+      return(
+        render_json_error(
+          I18n.t("video_platform.errors.cannot_delete_provider_with_videos"),
+          status: 422,
+        )
+      )
+    end
+
     if provider.destroy
       StaffActionLogger.new(current_user).log_custom(
         "delete_video_provider",

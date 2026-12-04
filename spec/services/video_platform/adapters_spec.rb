@@ -646,6 +646,59 @@ RSpec.describe VideoPlatform::Adapters do
     end
   end
 
+  describe VideoPlatform::Adapters::MuxAdapter, "#poll_status" do
+    subject(:poll_status) { asset.adapter_instance.poll_status(asset) }
+
+    fab!(:asset) do
+      SiteSetting.authorized_extensions = "mp4"
+      Fabricate(:direct_video_asset, state: :processing, external_asset_id: "mux_asset_1")
+    end
+
+    let(:duration) { 30.0 }
+
+    before do
+      SiteSetting.video_max_duration_seconds = 60
+      stub_request(:get, "https://api.mux.com/video/v1/assets/mux_asset_1").to_return(
+        status: 200,
+        body: {
+          data: {
+            id: "mux_asset_1",
+            status: "ready",
+            duration:,
+            playback_ids: [{ id: "pb_public", policy: "public" }],
+          },
+        }.to_json,
+      )
+      stub_request(:get, "https://image.mux.com/pb_public/thumbnail.jpg").to_return(status: 404)
+    end
+
+    it "makes the video ready" do
+      expect(poll_status).to include(state: :ready)
+
+      expect(asset.reload).to have_attributes(state: "ready", duration_ms: 30_000)
+    end
+
+    context "when the video is longer than the site allows" do
+      let(:duration) { 61.5 }
+
+      it "turns the video down and has the provider drop it" do
+        expect_enqueued_with(
+          job: :delete_video_asset_storage,
+          args: {
+            video_provider_id: asset.video_provider_id,
+            external_asset_id: "mux_asset_1",
+          },
+        ) { expect(poll_status).to include(state: :failed, error_code: "duration_exceeded") }
+
+        expect(asset.reload).to have_attributes(
+          state: "failed",
+          error_code: "duration_exceeded",
+          external_playback_id: nil,
+        )
+      end
+    end
+  end
+
   describe VideoPlatform::Adapters::MuxAdapter, "#fetch_backup_source_url" do
     subject(:backup_source_url) { asset.adapter_instance.fetch_backup_source_url(asset) }
 
@@ -812,6 +865,36 @@ RSpec.describe VideoPlatform::Adapters do
       )
     end
 
+    it "has the captions uploaded for a secure video read through the site" do
+      enable_secure_uploads
+      upload = Fabricate(:video_upload, user:, skip_video_conversion: true, secure: true)
+      asset =
+        VideoAsset.create!(
+          upload:,
+          video_provider: provider,
+          state: :ready,
+          external_asset_id: "bunny-guid-1",
+          external_playback_id: "bunny-guid-1",
+        )
+      track =
+        asset.video_tracks.create!(
+          language: "en",
+          label: "English",
+          upload: Fabricate(:upload, user:, secure: true),
+        )
+
+      descriptor = provider.adapter_instance.playback_descriptor(asset, guardian: user.guardian)
+
+      address = URI.parse(descriptor[:tracks].first[:url])
+      expect(address.path).to eq("/videos/#{asset.token}/tracks/#{track.id}")
+      expect(
+        VideoPlatform::HmacSigner.verify_token(
+          CGI.parse(address.query)["pt"].first,
+          secret: VideoPlatform::HmacSigner.playback_session_secret,
+        ),
+      ).to include("asset_token" => asset.token, "scope" => "playback")
+    end
+
     it "signs every video's URLs, as the token key covers the whole library" do
       upload = Fabricate(:video_upload, user:, skip_video_conversion: true, url: "")
       asset =
@@ -853,6 +936,42 @@ RSpec.describe VideoPlatform::Adapters do
         expect(asset.public_manifest_url).to eq(
           "https://vz-abc.b-cdn.net/bunny-guid-1/playlist.m3u8",
         )
+      end
+    end
+
+    describe "#poll_status" do
+      let(:asset) do
+        VideoAsset.create!(
+          upload: Fabricate(:video_upload, user:, skip_video_conversion: true),
+          video_provider: provider,
+          state: :processing,
+          external_asset_id: "bunny-guid-1",
+        )
+      end
+
+      before do
+        SiteSetting.video_max_duration_seconds = 60
+        stub_request(:get, "https://video.bunnycdn.com/library/42/videos/bunny-guid-1").to_return(
+          status: 200,
+          body: { guid: "bunny-guid-1", status: 4, length: 75 }.to_json,
+        )
+      end
+
+      it "turns down a video longer than the site allows and has the provider drop it" do
+        expect_enqueued_with(
+          job: :delete_video_asset_storage,
+          args: {
+            video_provider_id: provider.id,
+            external_asset_id: "bunny-guid-1",
+          },
+        ) do
+          expect(provider.adapter_instance.poll_status(asset)).to include(
+            state: :failed,
+            error_code: "duration_exceeded",
+          )
+        end
+
+        expect(asset.reload).to have_attributes(state: "failed", duration_ms: 75_000)
       end
     end
 
