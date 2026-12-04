@@ -308,7 +308,8 @@ module VideoPlatform
 
         s3_store = Discourse.store
         s3_store.s3_helper.upsert_tag(
-          s3_store.get_upload_key(upload),
+          # The stored URL carries the multisite prefix that a computed path lacks.
+          upload.url.sub("#{s3_store.absolute_base_url}/", ""),
           tag_key: "discourse-video-archive",
           tag_value: "true",
         )

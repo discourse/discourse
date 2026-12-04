@@ -147,6 +147,23 @@ RSpec.describe VideoPlatform::Adapters do
       expect(result[:encoders]).to eq(%w[libx264 libsvtav1])
       expect(result[:queue_depth]).to eq(2)
     end
+
+    describe "#archive_source_upload" do
+      it "tags an original kept on S3 for the bucket's archival rule" do
+        setup_s3
+        original = Fabricate(:upload_s3, extension: "mp4")
+        tagging = "https:#{original.url}?tagging"
+        stub_request(:get, tagging).to_return(
+          status: 200,
+          body: "<Tagging><TagSet></TagSet></Tagging>",
+        )
+        tagged =
+          stub_request(:put, tagging).with(body: /discourse-video-archive/).to_return(status: 200)
+
+        expect(provider.adapter_instance.archive_source_upload(original)).to eq(true)
+        expect(tagged).to have_been_requested
+      end
+    end
   end
 
   describe VideoPlatform::Adapters::AwsMediaconvertAdapter do
