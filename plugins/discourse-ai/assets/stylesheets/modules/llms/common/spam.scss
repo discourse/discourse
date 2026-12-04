@@ -41,7 +41,7 @@
   }
 
   .d-select {
-    max-width: 25em;
+    max-width: var(--form-kit-large-input);
   }
 
   &__instructions-input {

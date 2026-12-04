@@ -333,6 +333,10 @@
     }
   }
 
+  .d-select__trigger.--multiple {
+    max-width: var(--form-kit-max-input);
+  }
+
   .tag-group-controls {
     display: flex;
     justify-content: space-between;

@@ -206,6 +206,20 @@
         display: flex;
       }
     }
+
+    // Beside their labels the new selects would be half as wide as the screen.
+    @include viewport.until(sm) {
+      &:has(.d-select) {
+        .control-label {
+          float: none;
+          width: auto;
+        }
+
+        .controls {
+          margin-left: 0;
+        }
+      }
+    }
   }
 
   .automation-presentation {
@@ -260,6 +274,18 @@
       .select-kit,
       input[type="text"] {
         width: auto;
+      }
+    }
+
+    .d-select {
+      max-width: 100%;
+
+      // Their longest names, or a few chips, need more than the other fields.
+      &.scriptables,
+      &.triggerables,
+      &.--multiple {
+        width: 100%;
+        max-width: var(--form-kit-max-input);
       }
     }
 

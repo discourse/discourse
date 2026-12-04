@@ -12,7 +12,7 @@
     gap: var(--space-2);
 
     .d-select.multiple-categories-selector {
-      width: 300px;
+      width: var(--form-kit-large-input);
       max-width: 100%;
     }
 
@@ -137,7 +137,7 @@
     min-width: 0;
 
     .d-select.multiple-categories-selector {
-      width: 300px;
+      width: var(--form-kit-large-input);
       max-width: 100%;
     }
 

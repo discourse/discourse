@@ -383,6 +383,10 @@ table.group-reports {
         width: min(22.5rem, 100%);
       }
     }
+
+    .d-select {
+      max-width: var(--form-kit-max-input);
+    }
   }
 
   &__metadata-label {

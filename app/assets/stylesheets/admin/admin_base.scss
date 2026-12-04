@@ -859,14 +859,20 @@ $mobile-breakpoint: 700px;
     width: auto;
   }
 
-  // The same widths for the new select's field, so a ported picker keeps its size.
   .d-select__trigger {
-    width: 350px;
+    width: var(--form-kit-large-input);
     max-width: 100%;
   }
 
+  @include viewport.until(sm) {
+    .form-kit .d-select__trigger {
+      width: 100%;
+    }
+  }
+
   .d-select__trigger.--multiple {
-    width: 500px;
+    width: 100%;
+    max-width: var(--form-kit-max-input);
   }
 
   // Like the select-kit dropdown boxes above, the period select sizes to its label.

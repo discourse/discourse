@@ -256,8 +256,8 @@
     }
 
     .house-ads-chooser.d-select {
-      width: 25em;
-      max-width: calc(100% - 20px);
+      width: 100%;
+      max-width: min(var(--form-kit-max-input), 100% - 20px);
     }
 
     .setting-controls {

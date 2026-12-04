@@ -2,7 +2,9 @@
 
 .admin-report {
   .d-select__trigger {
-    width: 12em; // leaves room for the dates and the grouping on one line
+    width: var(
+      --form-kit-medium-input
+    ); // leaves room for the dates and the grouping on one line
 
     @include viewport.until(sm) {
       width: 100%;
