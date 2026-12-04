@@ -537,6 +537,63 @@ RSpec.describe PushNotificationPusher do
 
         subscribe("https://push.attacker.test/1", send_confirmation: "true")
       end
+
+      it "pushes to the endpoint exactly as the browser registered it" do
+        endpoint = "https://wns2-par02p.notify.windows.com/w/?token=BQYAAAB%2bAbc%2fdef%3d%3d"
+        SiteSetting.push_notification_trusted_hosts = "notify.windows.com"
+        subscribe(endpoint)
+        WebPush.expects(:payload_send).with(has_entry(endpoint: endpoint))
+
+        execute_push
+      end
+
+      it "does not count re-registering an existing endpoint against the rate limit" do
+        RateLimiter.enable
+        subscribe("https://fcm.googleapis.com/fcm/send/boot")
+
+        (PushNotificationPusher::SUBSCRIBE_RATE_LIMIT_PER_HOUR + 1).times do
+          subscribe("https://fcm.googleapis.com/fcm/send/boot")
+        end
+
+        expect(user.push_subscriptions.count).to eq(1)
+      end
+
+      it "binds a re-registered endpoint to the login that registered it" do
+        endpoint = "https://fcm.googleapis.com/fcm/send/token"
+        legacy =
+          PushSubscription.create!(
+            user:,
+            data: { endpoint:, keys: { p256dh: "p256dh", auth: "auth" } }.to_json,
+          )
+        expect(PushNotificationPusher.subscriptions(user)).to be_empty
+
+        subscribe(endpoint)
+
+        expect(legacy.reload.user_auth_token_id).to eq(user_auth_token_id)
+        expect(PushNotificationPusher.subscriptions(user)).to contain_exactly(legacy)
+      end
+
+      it "keeps error tracking when the owner re-registers the same endpoint" do
+        subscribe("https://fcm.googleapis.com/fcm/send/token")
+        user.push_subscriptions.sole.update!(error_count: 2, first_error_at: 3.days.ago)
+
+        subscribe("https://fcm.googleapis.com/fcm/send/token")
+
+        expect(user.push_subscriptions.sole.error_count).to eq(2)
+      end
+
+      it "registers alongside a legacy subscription that cannot be cast to jsonb" do
+        legacy =
+          PushSubscription.create!(
+            user:,
+            data: { endpoint: "https://push.example/a\u0000b" }.to_json,
+          )
+
+        subscribe("https://fcm.googleapis.com/fcm/send/token")
+
+        expect(user.push_subscriptions.count).to eq(2)
+        expect(user.push_subscriptions).to include(legacy)
+      end
     end
 
     describe "`watching_category_or_tag` notifications" do
