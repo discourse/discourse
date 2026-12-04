@@ -12,14 +12,12 @@ class VideoTrack < ActiveRecord::Base
   validates :label, presence: true, length: { maximum: 100 }
   validates :language, uniqueness: { scope: %i[video_asset_id kind] }
 
+  # Always an address on the site: a browser refuses a track from another origin, such as
+  # a bucket or a CDN, unless the video itself is loaded with CORS.
   def public_url
     return nil if video_asset.secure?
 
-    if upload.present?
-      UrlHelper.cook_url(upload.url, secure: false)
-    elsif path.present?
-      video_asset.public_url_for_relative_path(path)
-    end
+    "#{Discourse.base_url}/videos/#{video_asset.token}/tracks/#{id}"
   end
 
   def content
