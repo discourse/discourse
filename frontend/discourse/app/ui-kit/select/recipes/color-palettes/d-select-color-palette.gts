@@ -179,7 +179,7 @@ export function paletteOptions(
   return ordered.map((palette) =>
     activeIds.includes(palette.id)
       ? selectOption(palette, {
-          description: i18n("user.color_schemes.picker.active"),
+          description: i18n("color_palette_picker.active"),
         })
       : palette
   );

@@ -25,7 +25,7 @@ export default class ColorSchemeSelectBase extends Component {
     return this.args.model.activeColorSchemeIds?.includes(
       this.selectedBaseThemeId
     )
-      ? i18n("user.color_schemes.picker.active")
+      ? i18n("color_palette_picker.active")
       : undefined;
   }
 

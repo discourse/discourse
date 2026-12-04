@@ -3516,6 +3516,7 @@ en:
       read_only_description: "This category is read-only so you cannot choose it for this topic"
 
     color_palette_picker:
+      active: "Active"
       label: "Color palette"
       light: "Light"
       dark: "Dark"
@@ -11109,6 +11110,7 @@ en:
         uploading: "Uploading…"
         name: "Name"
         group: "Group"
+        group_search_placeholder: "Search or create a group"
         all_groups: "All groups"
         filter_placeholder: "Search emojis by name"
         no_results: "No emojis found."

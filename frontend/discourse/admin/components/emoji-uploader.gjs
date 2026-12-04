@@ -135,7 +135,7 @@ export default class EmojiUploader extends Component {
                 @options={{this.groupOptions}}
                 @texts={{hash
                   searchPlaceholder=(i18n
-                    "select_kit.filter_placeholder_with_any"
+                    "admin.emoji.group_search_placeholder"
                   )
                 }}
                 @value={{this.group}}
