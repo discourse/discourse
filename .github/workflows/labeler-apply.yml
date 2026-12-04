@@ -1,0 +1,59 @@
+name: Apply Pull Request Labels
+
+# Labels PRs, including from forks, after labeler.yml runs. It runs from the
+# default branch, never runs PR code, and finds the PR from the workflow_run
+# event, which the PR's code cannot change.
+
+on:
+  workflow_run:
+    workflows: [Pull Request Labeler]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  apply:
+    # A deleted fork has no head repository, so there's no PR to find
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository != null &&
+      github.event.workflow_run.actor.login != 'discourse-translator-bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write # Needed for labeler to add labels to PRs: https://github.com/orgs/community/discussions/156181
+    # Labels only depend on the latest push, so older runs can stop
+    concurrency:
+      group: labeler-apply-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
+
+    steps:
+      - id: pr
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const headRepo = run.head_repository;
+            // One branch can have open PRs into several bases
+            const { data: open } = await github.rest.pulls.list({
+              ...context.repo,
+              state: "open",
+              head: `${headRepo.owner.login}:${run.head_branch}`,
+            });
+            const numbers = open
+              .filter(
+                ({ head }) =>
+                  head.sha === run.head_sha &&
+                  head.repo?.full_name === headRepo.full_name
+              )
+              .map(({ number }) => number);
+            core.setOutput("numbers", numbers.join("\n"));
+
+      - if: steps.pr.outputs.numbers
+        uses: actions/labeler@v7
+        with:
+          pr-number: ${{ steps.pr.outputs.numbers }}
+          sync-labels: true
