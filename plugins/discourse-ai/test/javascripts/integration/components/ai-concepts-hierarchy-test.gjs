@@ -3,6 +3,8 @@ import { click, fillIn, render, select } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
+import { i18n } from "discourse-i18n";
 import AiConceptsHierarchy from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy";
 
 function node(id, name, parentId, attrs = {}) {
@@ -234,5 +236,77 @@ module("Integration | Component | AiConceptsHierarchy", function (hooks) {
     assert
       .dom(".ai-concepts-depth-map__column")
       .exists({ count: 5 }, "returns to the full map");
+  });
+
+  module("with the new select controls", function (nestedHooks) {
+    nestedHooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+    });
+
+    test("tree view filters by preset", async function (assert) {
+      const preset = ".ai-concepts-tree__preset";
+
+      await render(<template><AiConceptsHierarchy @view="tree" /></template>);
+
+      assert
+        .dSelect(preset)
+        .hasValue("all")
+        .hasLabel(
+          i18n("discourse_ai.concepts.hierarchy.tree.presets.all", { count: 6 })
+        );
+      assert
+        .dom(preset)
+        .hasAria(
+          "label",
+          i18n("discourse_ai.concepts.hierarchy.tree.preset_label")
+        );
+
+      await dSelect(preset).select("standalone");
+
+      assert.dom(".ai-concepts-tree__row").exists({ count: 1 });
+      assert.dom(".ai-concepts-tree__row[data-concept-id='6']").exists();
+
+      await dSelect(preset).select("all");
+
+      assert.dom(".ai-concepts-tree__row").exists({ count: 3 });
+    });
+
+    test("depth map changes its scope and metric", async function (assert) {
+      const scope = ".ai-concepts-depth-map__scope";
+      const metric = ".ai-concepts-depth-map__metric";
+      this.nodes = Array.from({ length: 21 }, (_, index) => [
+        node(100 + index, `Root ${index}`, null),
+        node(200 + index, `Child ${index}`, 100 + index),
+      ]).flat();
+
+      await render(
+        <template><AiConceptsHierarchy @view="depth_map" /></template>
+      );
+
+      assert.dSelect(scope).hasValue("top");
+      assert
+        .dom(scope)
+        .hasAria(
+          "label",
+          i18n("discourse_ai.concepts.hierarchy.depth_map.scope_label")
+        );
+      assert.dom(".ai-concepts-depth-map__cell").exists({ count: 24 });
+
+      await dSelect(scope).select("all");
+
+      assert.dom(".ai-concepts-depth-map__cell").exists({ count: 42 });
+      assert.dSelect(metric).hasValue("concepts");
+      assert
+        .dom(metric)
+        .hasAria(
+          "label",
+          i18n("discourse_ai.concepts.hierarchy.depth_map.metric_label")
+        );
+
+      await dSelect(metric).select("topics");
+
+      assert.dSelect(metric).hasValue("topics");
+      assert.dSelect(scope).hasValue("all");
+    });
   });
 });

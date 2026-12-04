@@ -3,6 +3,7 @@ import { cached, tracked } from "@glimmer/tracking";
 import { concat, fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DButton from "discourse/ui-kit/d-button";
@@ -11,6 +12,7 @@ import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import Lineage from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy/lineage";
 import { matchesConceptFilter } from "discourse/plugins/discourse-ai/discourse/lib/concept-hierarchy";
@@ -31,6 +33,8 @@ const indentStyle = (indent) =>
   trustHTML(`--ai-concepts-tree-indent: ${Number(indent)}`);
 
 export default class Tree extends Component {
+  @service siteSettings;
+
   #expandedIds = tracked(new Set());
   #filter = tracked("");
   #focusId = tracked(null);
@@ -230,22 +234,41 @@ export default class Tree extends Component {
           @onClearInput={{this.clearFilter}}
           @value={{this.filter}}
         />
-        <DNativeSelect
-          aria-label={{i18n
-            "discourse_ai.concepts.hierarchy.tree.preset_label"
-          }}
-          class="ai-concepts-tree__preset"
-          @includeNone={{false}}
-          @onChange={{this.setPreset}}
-          @value={{this.preset}}
-          as |select|
-        >
-          {{#each this.presetOptions as |option|}}
-            <select.Option @value={{option.value}}>
-              {{option.label}}
-            </select.Option>
-          {{/each}}
-        </DNativeSelect>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="ai-concepts-tree__preset"
+            @clearMode="never"
+            @labelField="label"
+            @onChange={{this.setPreset}}
+            @options={{this.presetOptions}}
+            @texts={{hash
+              ariaLabel=(i18n
+                "discourse_ai.concepts.hierarchy.tree.preset_label"
+              )
+            }}
+            @value={{this.preset}}
+            @valueField="value"
+            @variant="static"
+          />
+        {{else}}
+          <DNativeSelect
+            aria-label={{i18n
+              "discourse_ai.concepts.hierarchy.tree.preset_label"
+            }}
+            class="ai-concepts-tree__preset"
+            @includeNone={{false}}
+            @onChange={{this.setPreset}}
+            @value={{this.preset}}
+            as |select|
+          >
+            {{#each this.presetOptions as |option|}}
+              <select.Option @value={{option.value}}>
+                {{option.label}}
+              </select.Option>
+            {{/each}}
+          </DNativeSelect>
+        {{/if}}
         <DButton
           class="btn-default btn-small ai-concepts-tree__expand-all"
           @action={{this.expandAll}}
