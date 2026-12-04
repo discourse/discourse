@@ -180,6 +180,31 @@ RSpec.describe Admin::Config::VideoProvidersController do
       )
       expect(VideoProvider.exists?(provider.id)).to eq(true)
     end
+
+    it "keeps a provider that videos migrated away are still to be removed from" do
+      scheduled = Sidekiq::ScheduledSet.new
+      scheduled.schedule(
+        1.hour.from_now.to_f,
+        "class" => "Jobs::DeleteVideoAssetStorage",
+        "args" => [
+          {
+            "video_provider_id" => provider.id,
+            "external_asset_id" => "mux_asset_1",
+            "current_site_id" => RailsMultisite::ConnectionManagement.current_db,
+          },
+        ],
+      )
+
+      delete "/admin/config/video/providers/#{provider.id}.json"
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("video_platform.errors.cannot_delete_provider_during_cleanup"),
+      )
+      expect(VideoProvider.exists?(provider.id)).to eq(true)
+    ensure
+      scheduled.clear
+    end
   end
 
   describe "#update" do

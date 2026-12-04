@@ -113,6 +113,12 @@ class VideoProvider < ActiveRecord::Base
     allocation.within_quota?
   end
 
+  # Videos migrated away are removed from this provider a while later, by a job that needs
+  # its adapter and credentials.
+  def cleanup_pending?
+    persisted? && Jobs.scheduled_for(:delete_video_asset_storage, video_provider_id: id).present?
+  end
+
   def retention_applicable?
     retention_archive_after_days? || retention_delete_after_days?
   end
@@ -140,8 +146,13 @@ class VideoProvider < ActiveRecord::Base
   # Videos are found at their provider by what its adapter stored for them, which means
   # nothing to another adapter.
   def validate_adapter_kept_with_videos
-    return if !adapter_changed? || !video_assets.exists?
-    errors.add(:adapter, I18n.t("video_platform.errors.adapter_has_videos"))
+    return if !adapter_changed?
+
+    if video_assets.exists?
+      errors.add(:adapter, I18n.t("video_platform.errors.adapter_has_videos"))
+    elsif cleanup_pending?
+      errors.add(:adapter, I18n.t("video_platform.errors.adapter_has_cleanup_pending"))
+    end
   end
 
   def validate_retention_days
