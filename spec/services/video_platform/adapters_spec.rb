@@ -303,6 +303,31 @@ RSpec.describe VideoPlatform::Adapters do
         expect(requested_heights).to eq([360])
       end
 
+      it "encodes nothing of a source longer than the limit" do
+        SiteSetting.video_max_duration_seconds = 60
+        stub_request(:post, "#{endpoint}/probe").to_return(
+          status: 200,
+          body: {
+            probeResults: [
+              {
+                container: {
+                  duration: 120.5,
+                  tracks: [{ trackType: "video", videoProperties: { width: 854, height: 480 } }],
+                },
+              },
+            ],
+          }.to_json,
+        )
+
+        expect(provider.adapter_instance.submit(asset)).to eq(false)
+        expect(create_job).not_to have_been_requested
+        expect(asset.reload).to have_attributes(
+          state: "failed",
+          error_code: "duration_exceeded",
+          duration_ms: 120_500,
+        )
+      end
+
       it "encodes every rendition when the source cannot be measured" do
         stub_request(:post, "#{endpoint}/probe").to_return(
           status: 403,

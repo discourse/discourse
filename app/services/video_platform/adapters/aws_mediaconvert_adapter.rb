@@ -99,12 +99,17 @@ module VideoPlatform
         asset.update!(storage_prefix: prefix, state: :queued, started_at: Time.zone.now)
 
         input_s3_uri = build_input_s3_uri(asset.upload)
+        source = probe_source(input_s3_uri)
+        # Measured before a job exists, so a video over the limit is never encoded.
+        return false if reject_overlong!(asset, (source&.duration.to_f * 1000).round)
+
         settings =
           build_job_settings(
             input_s3_uri: input_s3_uri,
             storage_prefix: prefix,
             asset: asset,
-            source_height: probe_source_height(input_s3_uri),
+            source_height:
+              source&.tracks&.filter_map { |track| track.video_properties&.height }&.max,
           )
 
         job_params = {
@@ -551,15 +556,12 @@ module VideoPlatform
         heights.select { |height| height <= source_height }.presence || heights.first(1)
       end
 
-      def probe_source_height(input_s3_uri)
-        tracks =
-          mediaconvert_client
-            .probe(input_files: [{ file_url: input_s3_uri }])
-            .probe_results
-            &.first
-            &.container
-            &.tracks
-        tracks&.filter_map { |track| track.video_properties&.height }&.max
+      def probe_source(input_s3_uri)
+        mediaconvert_client
+          .probe(input_files: [{ file_url: input_s3_uri }])
+          .probe_results
+          &.first
+          &.container
       rescue Aws::Errors::ServiceError
         nil
       end
