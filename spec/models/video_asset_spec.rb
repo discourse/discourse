@@ -51,6 +51,25 @@ RSpec.describe VideoAsset do
         "uploads/default/videos/ab/abc123",
       )
     end
+
+    it "removes the video's poster when the upload is destroyed" do
+      upload = Fabricate(:video_upload, user:, skip_video_conversion: true)
+      poster = Fabricate(:image_upload, user:)
+      asset =
+        VideoAsset.create!(
+          upload:,
+          video_provider: provider,
+          poster_upload: poster,
+          state: :ready,
+          storage_prefix: "uploads/default/videos/ab/abc123",
+        )
+      asset.link_poster_to_references!
+      Jobs.run_immediately!
+
+      upload.destroy
+
+      expect(Upload.exists?(poster.id)).to eq(false)
+    end
   end
 
   describe "MessageBus security scoping" do

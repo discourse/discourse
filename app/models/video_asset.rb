@@ -20,7 +20,7 @@ class VideoAsset < ActiveRecord::Base
 
   before_validation :ensure_token, on: :create
   before_validation :ensure_renditions_array
-  after_destroy :enqueue_storage_cleanup
+  after_destroy :release_poster, :enqueue_storage_cleanup
 
   scope :active, -> { where.not(state: states[:deleted]) }
   scope :in_progress, -> { where(state: [states[:queued], states[:probing], states[:processing]]) }
@@ -222,6 +222,17 @@ class VideoAsset < ActiveRecord::Base
 
   def ensure_renditions_array
     self.renditions = [] if renditions.nil?
+  end
+
+  # The poster is kept by its tie to the video's upload, which nothing else removes.
+  def release_poster
+    return if poster_upload_id.blank?
+
+    UploadReference.where(
+      upload_id: poster_upload_id,
+      target_type: "Upload",
+      target_id: upload_id,
+    ).delete_all
   end
 
   def enqueue_storage_cleanup
