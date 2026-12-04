@@ -505,13 +505,15 @@ class AiAgent < ActiveRecord::Base
   end
 
   def interactive_speaker?
-    user&.active? && user.interactive_bot?
+    user&.active? && user.interactive_bot? && !user.staff?
   end
 
   def needs_user?
-    return false if external_bot?
+    self.class.automatic_user_provisioning_enabled? && provisions_bot_user?
+  end
 
-    self.class.automatic_user_provisioning_enabled? && enabled? && supports_bot_user? &&
+  def provisions_bot_user?
+    !external_bot? && enabled? && supports_bot_user? &&
       (
         force_default_llm? || allow_topic_mentions? || allow_personal_messages? ||
           allow_chat_direct_messages? || allow_chat_channel_mentions?
@@ -606,7 +608,7 @@ class AiAgent < ActiveRecord::Base
   end
 
   def create_user_without_lock!
-    if !supports_bot_user? || (external_bot? && !new_record?)
+    if external_bot? || !supports_bot_user?
       raise I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported")
     end
 
@@ -615,8 +617,7 @@ class AiAgent < ActiveRecord::Base
         email: "#{SecureRandom.hex}@does-not-exist.invalid",
         name: name.to_s.titleize,
         username: UserNameSuggester.suggest("#{name}_bot"),
-        active: external_bot? || enabled?,
-        interactive_bot: external_bot?,
+        active: enabled?,
         approved: true,
         trust_level: TrustLevel[4],
         id: ::BotUser.new(DiscourseAi::PLUGIN_NAME).next_id,

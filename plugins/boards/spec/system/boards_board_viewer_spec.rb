@@ -257,6 +257,30 @@ describe "Boards Board Viewer" do
       expect(board_viewer).to have_card_in_column("To Do", "Read only topic")
       expect(board_viewer).to have_no_draggable_card("Read only topic")
     end
+
+    it "shows a floater card as rendered content instead of the form" do
+      SiteSetting.assign_enabled = true
+      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
+      board = result.board
+      board.cards.create!(
+        card_type: :floater,
+        title: "Read only card",
+        notes: "Some **bold** notes",
+        assigned_to: admin,
+        column_id: result.column("To Do").id,
+        position: 0,
+        created_by_id: admin.id,
+      )
+
+      sign_in(user)
+      board_viewer.visit_board(board)
+      board_viewer.click_floater_card("Read only card")
+
+      expect(board_viewer).to have_card_detail_header_title("Read only card")
+      expect(board_viewer).to have_card_detail_notes("strong", text: "bold")
+      expect(board_viewer).to have_card_detail_assignee(admin.username)
+      expect(board_viewer).to have_no_card_detail_form
+    end
   end
 
   context "when cards have tags" do

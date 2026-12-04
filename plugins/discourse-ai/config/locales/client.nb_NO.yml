@@ -193,10 +193,12 @@ nb_NO:
       ai_agent:
         external:
           replies: "Svar:"
-          read: "Les:"
-          reply: "Svar:"
           access: "Tilgang"
           status: "Status"
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Deaktivert"
+            active: "Aktiv"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -265,6 +267,14 @@ nb_NO:
           primary: "Primær"
           relevance: "Relevanse"
         primary_badge: "Primær"
+        hierarchy:
+          topics_count:
+            one: "%{count} emne"
+            other: "%{count} emner"
+          columns:
+            level: "Nivå"
+          tree:
+            preset_label: "Vis"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"

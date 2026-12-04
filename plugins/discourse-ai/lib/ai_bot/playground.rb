@@ -140,6 +140,9 @@ module DiscourseAi
       )
         return if is_bot_user_id?(post.user_id)
         return if post.custom_fields[BYPASS_AI_REPLY_CUSTOM_FIELD].present?
+        # Notices such as "removed_user" are not conversation turns. Routing them would re-add
+        # a bot that was just removed from the PM.
+        return if post.post_type.in?(Post.types.values_at(:small_action, :moderator_action))
 
         private_message = post.topic.private_message?
         modality = private_message ? :personal_message : :topic_mention
@@ -707,6 +710,8 @@ module DiscourseAi
         context.user_turn_count = history_snapshot.user_turn_count
         context.protected_message_count = additional_messages.length + 1
         context.history_snapshot = history_snapshot
+        context.whisper_reply =
+          (existing_reply_post&.post_type || post_type) == Post.types[:whisper]
         context.messages.concat(additional_messages)
 
         reply_user = bot.bot_user

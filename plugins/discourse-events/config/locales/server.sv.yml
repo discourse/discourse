@@ -5,9 +5,18 @@
 # https://translate.discourse.org/
 
 sv:
+  category_types:
+    events:
+      name: "Evenemang"
+      title: "evenemang"
+      description: "Här kan medlemmar hitta och diskutera kommande evenemang i en gemensam kalender."
+  user_api_key:
+    scopes:
+      "discourse-calendar:events_calendar": "Läsa kalenderns evenemangsflöde"
   reports:
     currently_away:
       title: Användare som för närvarande är borta
+      description: "Användare som för närvarande är lediga eller på semester. Du kan filtrera listan efter grupp."
       labels:
         username: Användarnamn
   discourse_automation:
@@ -20,57 +29,169 @@ sv:
     discourse_post_event_bulk_invite_succeeded:
       title: "Evenemang - Massinbjudan lyckades"
       subject_template: "Massinbjudan har bearbetats framgångsrikt"
-      text_body_template: "Din massinbjudningsfil bearbetades, %{processed} inbjudningar skapades."
+      text_body_template: "Din fil för massinbjudningar bearbetades. %{processed} personer lades till som inbjudna."
     discourse_post_event_bulk_invite_failed:
       title: "Evenemang - Massinbjudan misslyckades"
       subject_template: "Massinbjudan av användare genererade fel"
       text_body_template: |
-        Din massinbjudningsfil behandlades, %{processed} inbjudningar skickades med %{failed} fel.
+        Din fil för massinbjudningar bearbetades. %{processed} personer lades till som inbjudna; %{failed} fel uppstod.
 
         Här är loggen:
 
-        `` text
+        ```text
         %{logs}
         ```
     discourse_post_event_reminder:
       title: "Händelsepåminnelse"
+      subject_template: ":date: %{subject}"
+      text_body_template: |
+        **%{date_range} (%{timezone})**
+
+        %{description}
+
+        %{location_section}
+
+        #### Gäster
+
+        %{guests}
+
+        %{additional_guests}
+
+        %{join_event}
+
+        [Gå till ämnet för evenemanget](%{event_url})
   site_settings:
+    map_events_to_color: "Ange en färg för varje tagg eller kategori."
+    map_events_title: "Ersätter ”Evenemang” i rubriken ”Kommande evenemang” i sidopanelen för varje kategori."
+    discourse_events_enabled: "Aktivera insticksmodulen Discourse Events. Då kan du använda taggen [calendar][/calendar] i ämnets första inlägg för att visa en kalender."
+    discourse_post_event_enabled: "Aktiverar evenemangsfunktionerna. Obs! Inställningen {{setting:discourse_events_enabled}} måste också vara aktiverad."
     displayed_invitees_limit: "Begränsar antalet inbjudna som visas för ett evenemang."
     display_post_event_date_on_topic_title: "Visar datumet för evenemanget efter ämnesrubriken."
+    use_local_event_date: "Visa lokalt datum efter ämnesrubriken i stället för relativ tid."
     discourse_post_event_allowed_on_groups: "Grupper som får skapa evenemang."
-    discourse_post_event_edit_notifications_time_extension: "Förlänger (i minuter) perioden efter slutet av ett evenemang när \"närvarande\" inbjudna fortfarande underrättas om redigering i det ursprungliga inlägget."
+    discourse_post_event_allowed_custom_fields: "Tillåt evenemangsskapare att ange värden för anpassade fält."
+    discourse_post_event_allowed_custom_fields_invalid: "Namnen på de här anpassade fälten är ogiltiga: %{names}. Namnen måste börja och sluta med en bokstav eller siffra och får bara innehålla enstaka punkter, bindestreck eller understreck som avskiljare (till exempel dress_code, live-stream, q.and.a)."
+    discourse_post_event_allowed_custom_fields_collision: "De här anpassade fältnamnen blir identiska när punkter och bindestreck tas bort och versaler görs om till gemener: %{names}. Varje fältnamn måste vara unikt."
+    discourse_post_event_allowed_custom_fields_reserved: "De här namnen på anpassade fält är reserverade för inbyggda evenemangsalternativ (till exempel name, url, status, location): %{names}. Välj andra namn."
+    discourse_post_event_max_attendees_limit: "Högsta antalet deltagare med statusen ”Kommer” vid ett evenemang. Det här är också det högsta deltagarantal som evenemangsskaparen kan ange och gäller även evenemang utan angivet maxantal."
+    discourse_post_event_edit_notifications_time_extension: "Förlänger (i minuter) perioden efter evenemangets slut då inbjudna med statusen `going` fortfarande får aviseringar om ändringar i ursprungsinlägget."
     holiday_calendar_topic_id: "Ämnes-ID för personalens semester-/frånvarokalender."
+    holiday_status_emoji: Anger vilken emoji som används för semesterstatusen.
     delete_expired_event_posts_after: "Inlägg med utgångna evenemang raderas automatiskt efter (n) timmar. Ställ in till -1 för att inaktivera radering."
     all_day_event_start_time: "Evenemang som inte har en angiven starttid börjar vid denna tidpunkt. Formatet är HH:mm. För kl. 06.00, ange 06:00"
-    all_day_event_end_time: "Evenemang som inte har en angiven starttid börjar vid denna tidpunkt. Formatet är HH:mm. För kl. 18.00, ange 18:00"
-    all_day_event_time_error: "Ogiltig tid. Formatet måste vara HH:mm (t.ex: 08:00)."
+    all_day_event_end_time: "Utan en angiven sluttid används den här tiden som sluttid för evenemang. Formatet är HH:mm. För kl. 18.00, ange 18:00"
+    all_day_event_time_error: "Ogiltig tid. Formatet ska vara HH:mm (till exempel 08:00)."
+    calendar_categories: "Visa en kalender högst upp i en kategori. categoryId är obligatoriskt. Till exempel: categoryId=6;weekends=false;defaultView=year;\n Andra giltiga inställningar: weekends(true/false) och defaultView(day,week,month,year)."
     calendar_categories_outlet: "Gör det möjligt att ändra vilken utgång som ska visa kategorins kalender."
     working_days: "Ange arbetsdagar. Du kan visa tillgängligheten för en grupp med hjälp av taggen `timezones` i ett inlägg, t.ex.: `[timezones group=admins][timezones]`"
     working_day_start_hour: "Starttid för arbetsdagens timmar."
     working_day_end_hour: "Sluttid för arbetsdagens timmar."
     close_to_working_day_hours_extension: "Ställ in förlängningstid i arbetsdagstimmar för att markera tidszonerna."
     events_calendar_categories: "Visa en evenemangskalender högst upp i en kategori."
+    sort_categories_by_event_start_date_enabled: "Aktivera sortering av kategoriernas ämnen efter evenemangens startdatum."
+    disable_resorting_on_categories_enabled: "Låt kategorier stänga av sortering av ämnen."
+    calendar_automatic_holidays_enabled: "Sätt automatiskt semesterstatus utifrån användarens region (observera: enskilda automatiska helgdagar kan inaktiveras i insticksmodulens inställningar)"
+    event_participation_buttons: "Lista över knappar för evenemangsdeltagande."
+    sidebar_show_upcoming_events: "Visa länken till kommande evenemang under ”Mer” i sidopanelen."
+    calendar_first_day_of_week: "Ange veckans första dag i kalendern. Alternativen är lördag, söndag och måndag."
+    calendar_upcoming_events_default_category: "Kategori för nya evenemang som skapas från kalendern med kommande evenemang. Om fältet är tomt eller medlemmen inte kan skapa ämnen i kategorin används {{setting:default_composer_category}}."
+    enable_events_category_type_setup: "Aktiverar alternativet Evenemang som kategorityp när en kategori skapas."
+    enable_improved_event_reminders: "Låter medlemmar välja om evenemangspåminnelser ska skickas som privatmeddelanden, aviseringar eller inte alls."
+    livestream_allowed_hosts: "Värdnamn som tillåts för livesändningar av evenemang."
+    livestream_allowed_hosts_invalid: "De här posterna är inte värdnamn: %{hosts}. Ange bara värdnamnet (till exempel zoom.us), så tillåts alla webbadresser på domänen och dess underdomäner."
+    livestream_zoom_enabled: "Aktivera inbäddning av Zoom-video i ämnen med livesändningar."
+    livestream_zoom_sdk_key: "Klient-ID för Zoom Meeting SDK."
+    livestream_zoom_sdk_secret: "Klienthemlighet för Zoom Meeting SDK."
+    livestream_embeddable_chat_allowed_paths: "Tillåtna sökvägar för inbäddad chatt vid livesändningar."
+    livestream_enable_modal_chat_on_mobile: "Visa chatten för livesändningen i en dialogruta på mobiler."
   discourse_events:
     reminder:
       subjects:
         before: "%{title} är på väg att börja"
         ongoing: "%{title} pågår"
         after: "%{title} har avslutats"
+      location: |-
+        #### Plats
+
+        %{location}
       guest: "- %{name}"
+      guest_with_role: "- %{name} (*%{role}*)"
+      roles:
+        organizer: "Arrangör"
+        host: "Värd"
+      additional_guests:
+        one: "  och %{count} till"
+        other: "  och %{count} till"
+      join_event: "[Delta i evenemanget](%{url})"
     category_type:
       default_calendar_view:
+        label: "Förvald vy för kalendern"
         day: "Dag"
         week: "Vecka"
         month: "Månad"
         year: "År"
+      display_weekends:
+        label: "Visa helger"
+      discourse_post_event_allowed_on_groups:
+        label: "Grupper som kan skapa evenemang"
+      use_local_event_date:
+        label: "Datumformat för evenemang"
+        local: "Lokalt datum (t.ex. 20 april)"
+        relative: "Relativ tid (t.ex. om 2 dagar)"
+      sort_categories_by_event_start_date_enabled:
+        label: "Sortering av ämnen"
+        event_date: "Evenemangsdatum"
+        latest_post: "Senaste aktivitet i ämnet"
+      sidebar_show_upcoming_events:
+        label: 'Visa länken ”Kommande evenemang” i navigeringsmenyn'
+    calendar_subscriptions:
+      all_events_feed_name: "%{site_title} – alla evenemang"
+      my_events_feed_name: "%{site_title} - Mina evenemang"
     invite_user_notification: "%{username} har bjudit in dig till: %{description}"
+    livestream:
+      chat:
+        topic_reference_message: "Den här kanalen är till för evenemanget [%{title}](%{url}) — gå till ämnet för mer information och meddela om du kommer."
+        transcript_heading: "Chattutskrift"
+        transcript_heading_dated: "Chattutskrift för %{date}"
+        transcript_edit_reason: "La till chattutskriften från livesändningen"
+        transcript_earlier_messages:
+          one: "%{count} tidigare meddelande finns i [chattkanalen](%{url})."
+          other: "%{count} tidigare meddelanden finns i [chattkanalen](%{url})."
+      zoom:
+        frame_title: "Zoom-webbinarium"
+        frame_join: "Anslut till webbinariet"
+        frame_joining: "Ansluter…"
     calendar_must_be_in_first_post: "Kalendertaggen kan endast användas i första inlägget i ett ämne."
     more_than_one_calendar: "Du kan inte ha mer än en kalender i ett inlägg."
     more_than_two_dates: "Ett inlägg i ett kalenderämne får inte innehålla mer än två datum."
+    whisper_not_allowed: "Viskningar kan inte användas för att skapa evenemang i kalendern."
     event_expired: "Evenemanget har upphört"
+    holiday_status:
+      description: "Ledig"
   discourse_post_event:
+    zoom_guest: "Gäst"
     event_excerpt:
+      summary: "📅 %{summary}"
+      separator: " · "
+      date_range: "%{from}–%{to}"
+      date_with_timezone: "%{date} (%{timezone})"
       date_format: "%B %-d, %Y"
+      datetime_format: "%Y-%m-%d %H:%M"
+    filter:
+      description:
+        event: "Visa ämnen med evenemang"
+        event_any_of: "Visa ämnen med evenemang i något av de angivna lägena (kommaseparerat)"
+        exclude_event: "Uteslut ämnen med evenemang i det angivna läget"
+        event_any: "Visa ämnen med evenemang"
+        event_upcoming: "Visa ämnen med evenemang som inte har börjat än"
+        event_ongoing: "Visa ämnen med pågående evenemang"
+        event_past: "Visa ämnen med avslutade evenemang"
+        event_after: "Visa ämnen med evenemang som börjar på eller efter ett datum (YYYY-MM-DD)"
+        event_before: "Visa ämnen med evenemang som börjar före ett datum (YYYY-MM-DD)"
+        event_attending: "Visa ämnen med evenemang som en användare tänker delta i"
+        event_attending_me: "Evenemang du ska delta i"
+        order_event_start: "Sortera efter evenemangets startdatum (senaste först)"
+        order_event_start_asc: "Sortera efter evenemangets startdatum (tidigaste först)"
     notifications:
       before_event_reminder: "%{title} är på väg att börja."
       after_event_reminder: "%{title} har avslutats."
@@ -86,14 +207,46 @@ sv:
           raw_invitees_length: "Ett evenemang är begränsat till %{count} användare/grupper."
           raw_invitees:
             only_group: "För ett evenemang godkänns endast gruppnamn."
+          ends_at_before_starts_at: "Evenemanget måste sluta efter att det har börjat."
+          max_attendees_reached: "Det här evenemanget är fullbokat."
           start_must_be_present_and_a_valid_date: "Ett evenemang kräver ett giltigt startdatum."
           end_must_be_a_valid_date: "Slutdatumet måste vara ett giltigt datum."
+          recurrence_until_must_be_a_valid_date: "Upprepningens slutdatum måste vara ett giltigt datum."
+          invalid_max_attendees: "Det maximala antalet deltagare måste vara ett tal mellan 1 och %{maximum}."
+          invalid_reminders: "Ogiltiga påminnelser: %{reminders}."
+          too_many_reminders:
+            notification:
+              one: "Ett evenemang kan ha högst %{count} påminnelse av typen ”Meddela deltagare”."
+              other: "Ett evenemang kan ha högst %{count} påminnelser av typen ”Meddela deltagare”."
+            bump_topic:
+              one: "Ett evenemang kan ha högst %{count} påminnelse av typen ”Flytta upp ämnet”."
+              other: "Ett evenemang kan ha högst %{count} påminnelser av typen ”Flytta upp ämnet”."
+          invalid_recurrence: "Upprepningen måste ha ett av följande värden: %{recurrences}."
           invalid_timezone: "Tidszonen känns inte igen."
+          invalid_url: "Webbadressen måste vara giltig."
+          invalid_recording_url: "Inspelningslänken måste vara giltig."
           acting_user_not_allowed_to_create_event: "Nuvarande användare får inte skapa evenemang."
           acting_user_not_allowed_to_act_on_this_event: "Nuvarande användare får inte agera på detta evenemang."
+          invalid_allowed_groups: "En eller flera tillåtna grupper är ogiltiga."
+          invalid_hosts: "En eller flera värdar kan inte läggas till i det här evenemanget."
+          too_many_hosts:
+            one: "Ett evenemang får ha högst %{count} värd."
+            other: "Ett evenemang får ha högst %{count} värdar."
+          acting_user_not_allowed_to_invite_these_groups: "Du får inte bjuda in de här grupperna."
           custom_field_is_invalid: "Det anpassade fältet `%{field}` är inte tillåtet."
           name:
             length: "Namnlängden på evenemanget måste vara mellan %{minimum} och %{maximum} tecken."
+          description:
+            length: "Beskrivningen av evenemanget får vara högst %{maximum} tecken."
+          url:
+            length: "Evenemangets webbadress får vara högst %{maximum} tecken."
+          location:
+            length: "Evenemangets plats får vara högst %{maximum} tecken."
+          recording:
+            length: "Länken till inspelningen får vara högst %{maximum} tecken."
+  discourse_push_notifications:
+    popup:
+      event_reminder: "Påminnelse om evenemang"
   mcp:
     oauth:
       scopes:

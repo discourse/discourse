@@ -837,7 +837,7 @@ describe "Content Localization" do
   end
 
   context "with author localization" do
-    fab!(:author) { Fabricate(:user, locale: "en") }
+    fab!(:author) { Fabricate(:user, locale: "en", refresh_auto_groups: true) }
     fab!(:author_post) do
       Fabricate(:post, topic:, user: author, locale: "en", raw: "Author's original post")
     end

@@ -35,6 +35,14 @@ RSpec.describe DiscourseAi::Agents::AdminAssistant do
       expect(prompt.system_message_text).not_to include(appearance_tool.custom_system_message.strip)
     end
 
+    it "offers MCP activity only in a conversation nobody else reads" do
+      topic = Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
+      context.topic_id = topic.id
+      context.private_message = true
+
+      expect(assistant.craft_prompt(context).tools.map(&:name)).to include("list_mcp_activity")
+    end
+
     it "loads multiple groups without exposing unrelated tools" do
       topic = Fabricate(:private_message_topic, user: admin, recipient: Discourse.system_user)
       context.topic_id = topic.id

@@ -66,18 +66,26 @@ RSpec.describe JsonApiKitDeleteSpec::GroupsController, type: :request do
 
     let(:body) { nil }
 
-    it "deletes the resource", :aggregate_failures do
-      expect { delete_group }.to change { Group.exists?(group.id) }.to(false)
-      expect(response).to have_http_status(:no_content)
-    end
-
-    context "when the request sends an unreadable body" do
-      let(:headers) { super().merge("CONTENT_TYPE" => JsonApiKit::MediaType::JSON_API) }
-      let(:body) { "{" }
-
+    shared_examples "a deleted group" do
       it "deletes the resource", :aggregate_failures do
         expect { delete_group }.to change { Group.exists?(group.id) }.to(false)
         expect(response).to have_http_status(:no_content)
+      end
+    end
+
+    it_behaves_like "a deleted group"
+
+    context "when the request sends an unreadable body" do
+      let(:content_type) { JsonApiKit::MediaType::JSON_API }
+      let(:headers) { super().merge("CONTENT_TYPE" => content_type) }
+      let(:body) { "{" }
+
+      it_behaves_like "a deleted group"
+
+      context "when the content type is application/json" do
+        let(:content_type) { "application/json" }
+
+        it_behaves_like "a deleted group"
       end
     end
 

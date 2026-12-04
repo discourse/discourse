@@ -358,6 +358,9 @@ after_initialize do
     ]
 
     register_modifier(:admin_assistant_tools) { |tools, _agent| tools + admin_assistant_tools }
+    DiscourseAi.register_admin_assistant_unavailable_explanation do |context|
+      DiscourseDataExplorer::AdminAssistant::Capability.unavailable_explanation(context&.user)
+    end
 
     DiscourseAi.register_tools(admin_assistant_tools, plugin: self)
 

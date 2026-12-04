@@ -73,6 +73,7 @@ en:
     enable_ai_bot_starred_conversations: "Allow users to star AI bot conversations and show them in a Starred sidebar section."
     ai_default_llm_model: "The default language model for AI features and agents that don't specify their own"
     ai_artifact_security: "The AI artifact system generates IFRAMEs with runnable code. Strict mode forces an extra click to run code. Lax mode runs code immediately. Hybrid mode allows user to supply data-ai-artifact-autorun to show right away. Disabled mode disables the artifact system."
+    ai_artifact_authoring_allowed_groups: "Trusted groups that can create and revise AI artifacts on their own editable posts. With no groups selected, only admins can author directly. Artifact code can identify signed-in viewers and use artifact storage as them. This does not grant standalone sharing rights. Set {{setting:ai_artifact_security}} to strict to require a click for in-post previews."
     ai_toxicity_enabled: "Enable the toxicity module."
     ai_toxicity_inference_service_api_endpoint: "URL where the API is running for the toxicity module"
     ai_toxicity_inference_service_api_key: "API key for the toxicity API"
@@ -164,7 +165,7 @@ en:
     ai_bot_show_model_name: "Show the model name on AI bot posts and chat responses."
     ai_bot_enabled_llms: "LLMs available to select for AI bot conversations"
     ai_bot_enable_chat_warning: "Display a warning when PM chat is initiated. Can be overridden by editing the translation string: discourse_ai.ai_bot.pm_warning"
-    ai_bot_allowed_groups: "Members of these groups can have conversations with AI bots. Agents that allow personal messages use their own allowed groups instead. Anonymous users can't use the bot; when added to this setting, they can only preview the AI bot conversations page and are prompted to log in to ask a question."
+    ai_bot_allowed_groups: "Members of these groups can start conversations from the AI conversations page if they also belong to one of the agent's allowed groups. This setting does not govern mentions, personal messages, or chat outside that page. Anonymous users can't use the bot; when added to this setting, they can only preview the AI bot conversations page and are prompted to log in to ask a question."
     ai_bot_debugging_allowed_groups: "Allow these groups to see a debug button on posts which displays the raw AI request and response"
     ai_bot_public_sharing_allowed_groups: "Allow these groups to share AI personal messages with the public via a unique publicly available link. Note: if your site requires login, shares will also require login."
     ai_bot_add_to_header: "Display a button in the header to start a PM with an AI Bot"
@@ -370,6 +371,7 @@ en:
       disclaimer: "AI-generated observations describe the questions asked, not the quality or helpfulness of their answers. Suggested follow-ups are possibilities to investigate, not confirmed gaps. Questions can appear in multiple subjects."
     ai_artifact:
       share_version_conflict: "This link already publishes a different version. Refresh and choose Update pinned version to change it."
+      stale_version: "This artifact has a newer version. Fetch the latest version and try again."
       uploads_cannot_be_shared: "This artifact references uploads that may be private. Remove the upload references before publishing a standalone link."
       errors:
         max_keys_exceeded:
@@ -582,6 +584,9 @@ en:
       decision_refused: "The decision model did not answer, so the post was not flagged."
 
     ai_bot:
+      admin_assistant_access:
+        settings_off: "These site settings are turned off: %{settings}."
+        upcoming_changes_off: "These upcoming changes are turned off: %{settings}. Turn them on from the Upcoming Changes page, not from site settings."
       sources:
         historical: "Discourse AI"
         spam_detection: "Spam detection"
@@ -787,8 +792,9 @@ en:
         details_shortened: "These details were shortened to fit in chat."
       agents:
         forced_default_llm_required: "Select a default language model before requiring this agent to always use it."
-        interactive_bot_required: "Choose an active interactive bot"
+        interactive_bot_required: "Choose an active interactive bot without staff permissions"
         bot_already_connected: "This bot is already connected to an agent"
+        api_key_description: "External AI agent: %{name}"
         bot_user_unsupported: "This agent is used internally by a feature and cannot have a bot user"
         cannot_delete_system_agent: "System agents cannot be deleted, please disable it instead"
         cannot_edit_system_agent: "System agents can only be renamed, you may not edit tools or system prompt, instead disable and make a copy"
@@ -1076,6 +1082,7 @@ en:
         search_discourse_navigation: "Searching site navigation"
         read_site_setting: "Read site setting"
         list_upcoming_changes: "List upcoming changes"
+        list_mcp_activity: "List your AI agent activity"
         change_site_setting: "Change site setting"
         generate_appearance_change: "Building palettes"
         save_appearance_change: "Save appearance change"
@@ -1151,6 +1158,7 @@ en:
         search_discourse_navigation: "Find verified links to available pages on this site"
         read_site_setting: "Read the current value of a site setting"
         list_upcoming_changes: "List available upcoming changes and their rollout state"
+        list_mcp_activity: "List the AI agents you connected over MCP and what they did recently"
         change_site_setting: "Change the value of a site setting"
         generate_appearance_change: "Build readable palettes and pick fonts from brand colors or a website"
         save_appearance_change: "Save palettes or a new theme without making them live"
@@ -1248,6 +1256,9 @@ en:
           other: "Found %{count} destinations"
         read_site_setting: "Reading site setting %{setting_name}"
         list_upcoming_changes: "Listing upcoming changes"
+        list_mcp_activity:
+          one: "Listing your AI agent activity from the last day"
+          other: "Listing your AI agent activity from the last %{count} days"
         change_site_setting: "Changing site setting %{setting_name} to '%{value}'"
         generate_appearance_change: "Built palettes"
         list_appearance_changes: "Listed appearance changes"
@@ -1515,6 +1526,9 @@ en:
           invalid_value: "Invalid value: %{error}"
           failed: "Failed to change the site setting."
         success: "Site setting %{setting_name} has been changed to '%{value}'."
+      list_mcp_activity:
+        errors:
+          not_allowed: "Only administrators can view AI agent activity."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."

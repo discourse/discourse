@@ -264,10 +264,17 @@ ur:
       ai_agent:
         external:
           replies: "جوابات:"
-          read: "پڑھے:"
-          reply: "جواب:"
           access: "رسائی"
           status: "حیثیت"
+          no_groups: "کوئی نہیں"
+          list_status:
+            disabled: "غیر فعال"
+            active: "فعال"
+          notice:
+            no_one: "کچھ نہیں"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         name: "نام"
         edit: "ترمیم کریں"
         export: "برآمد"
@@ -347,6 +354,14 @@ ur:
         primary_badge: "بنیادی"
         promote_to_tag:
           tag_name: "ٹیگ کا نام"
+        hierarchy:
+          topics_count:
+            one: "%{count} موضوع"
+            other: "%{count} موضوعات"
+          columns:
+            level: "سطح"
+          tree:
+            preset_label: "دیکھیں"
       decision_models:
         no_preset: "کوئی نہیں"
         display_name: "نام"

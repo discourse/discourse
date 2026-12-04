@@ -7,7 +7,7 @@ module SiteSettingExtension
   SiteSettingChangeResult = Struct.new(:previous_value, :new_value)
   InvalidSettingAccess = Class.new(StandardError)
 
-  delegate :description, :keywords, :placeholder, :humanized_name, to: SiteSettings::LabelFormatter
+  delegate :description, :keywords, :placeholder, to: SiteSettings::LabelFormatter
 
   # support default_locale being set via global settings
   # this also adds support for testing the extension and global settings
@@ -104,7 +104,10 @@ module SiteSettingExtension
     @theme_site_settings[provider.current_site] ||= {}
   end
 
-  #
+  def humanized_name(name)
+    SiteSettings::LabelFormatter.humanized_name(name, unit: units[name.to_sym])
+  end
+
   def humanized_names(name)
     @humanized_names ||= {}
     @humanized_names[name] ||= humanized_name(name)
@@ -141,6 +144,18 @@ module SiteSettingExtension
 
   def areas
     @areas ||= {}
+  end
+
+  def sections
+    @sections ||= {}
+  end
+
+  def units
+    @units ||= {}
+  end
+
+  def field_formats
+    @field_formats ||= {}
   end
 
   def mandatory_values
@@ -550,6 +565,11 @@ module SiteSettingExtension
             opts_data[:depends_on_humanized_names] = depends_on.map { |dep| humanized_names(dep) }
             opts_data[:depends_behavior] = type_supervisor.dependencies.behaviors[s]
             opts_data[:depends_on_values] = dependency_values[s] if dependency_values[s]
+            change_values =
+              depends_on
+                .select { |dependency| UpcomingChanges.exists?(dependency) }
+                .to_h { |dependency| [dependency, UpcomingChanges.enabled?(dependency)] }
+            opts_data[:depends_on_upcoming_change_values] = change_values if change_values.present?
             if display = dependent_setting_display[s]
               opts_data[:dependent_setting_display] = display
             end
@@ -565,6 +585,9 @@ module SiteSettingExtension
         end
 
         opts[:plugin] = plugins[s] if plugins[s]
+        opts[:section] = sections[s] if sections[s]
+        opts[:unit] = units[s] if units[s]
+        opts[:field_format] = field_formats[s] if field_formats[s]
         opts[:upload] = upload_metadata if upload_metadata
 
         DiscoursePluginRegistry.apply_modifier(:site_setting_result, opts)
@@ -1451,6 +1474,25 @@ module SiteSettingExtension
         end
         areas[name] = split_areas
       end
+
+      if opts[:section]
+        sections[name] = opts[:section].to_s
+      else
+        sections.delete(name)
+      end
+
+      if opts[:unit]
+        units[name] = opts[:unit].to_s
+      else
+        units.delete(name)
+      end
+
+      if opts[:field_format]
+        field_formats[name] = opts[:field_format].to_s
+      else
+        field_formats.delete(name)
+      end
+
       hidden_settings_provider.add_hidden(name) if opts[:hidden]
 
       if GlobalSetting.respond_to?(name)

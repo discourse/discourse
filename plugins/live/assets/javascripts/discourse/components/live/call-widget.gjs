@@ -553,22 +553,22 @@ export default class LiveCallWidget extends Component {
   }
 
   @action
-  openConnectionDiagnostics(closeMenu) {
-    closeMenu?.();
+  async openConnectionDiagnostics(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveConnectionDiagnosticsModal, {
       model: { room: this.room },
     });
   }
 
   @action
-  openRoomInfo(closeMenu) {
-    closeMenu?.();
+  async openRoomInfo(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveRoomInfoModal, { model: { room: this.room } });
   }
 
   @action
-  openInviteModal(closeMenu) {
-    closeMenu?.();
+  async openInviteModal(closeMenu) {
+    await closeMenu?.();
     this.modal.show(LiveInviteUsersModal, { model: { room: this.room } });
   }
 

@@ -5,6 +5,8 @@
 }
 
 .ai-features-module-row {
+  scroll-margin-block-start: calc(var(--header-offset, 0px) + var(--space-3));
+
   &.--expanded {
     background: var(--primary-very-low);
   }

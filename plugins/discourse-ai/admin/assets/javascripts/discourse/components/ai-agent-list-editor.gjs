@@ -23,6 +23,32 @@ import { i18n } from "discourse-i18n";
 import AiAgent from "discourse/plugins/discourse-ai/discourse/admin/models/ai-agent";
 import AiAgentEditor from "./ai-agent-editor.gjs";
 
+const ExternalAgentStatus = <template>
+  {{#if (not @enabled)}}
+    <span class="ai-agent-list__status --disabled">{{i18n
+        "discourse_ai.ai_agent.external.list_status.disabled"
+      }}</span>
+  {{else if
+    (or
+      (not @setup.feature_enabled)
+      (not @setup.bot_available)
+      (not @setup.api_keys.global)
+    )
+  }}
+    <span class="ai-agent-list__status --needs-setup">{{i18n
+        "discourse_ai.ai_agent.external.list_status.needs_setup"
+      }}</span>
+  {{else if (not @setup.api_keys.last_used_at)}}
+    <span class="ai-agent-list__status --key-unused">{{i18n
+        "discourse_ai.ai_agent.external.list_status.key_unused"
+      }}</span>
+  {{else}}
+    <span class="ai-agent-list__status --active">{{i18n
+        "discourse_ai.ai_agent.external.list_status.active"
+      }}</span>
+  {{/if}}
+</template>;
+
 const LAYOUT_BUTTONS = [
   {
     id: "table",
@@ -436,10 +462,16 @@ export default class AiAgentListEditor extends Component {
                           <span class="--card-label">
                             {{i18n "discourse_ai.ai_agent.external.replies"}}
                           </span>
-                          <span class="ai-agent-list__external-bot">
-                            {{dIcon "plug"}}
-                            {{i18n "discourse_ai.ai_agent.external.label"}}
-                          </span>
+                          <div class="ai-agent-list__external-bot">
+                            <span>{{dIcon "plug"}}
+                              {{i18n
+                                "discourse_ai.ai_agent.external.label"
+                              }}</span>
+                            <ExternalAgentStatus
+                              @enabled={{agent.enabled}}
+                              @setup={{agent.setup}}
+                            />
+                          </div>
                         {{else if agent.default_llm}}
                           <span class="--card-label">
                             {{i18n "discourse_ai.ai_agent.llms_list"}}

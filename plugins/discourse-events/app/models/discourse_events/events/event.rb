@@ -566,7 +566,7 @@ module DiscourseEvents
       def can_access_livestream_chat?(user, group_names: nil)
         return true if !private?
         return false if user.blank?
-        return true if user.admin?
+        return true if user.staff?
 
         user_in_invited_group?(user, group_names:)
       end

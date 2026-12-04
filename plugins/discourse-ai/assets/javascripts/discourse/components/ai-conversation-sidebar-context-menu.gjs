@@ -55,13 +55,13 @@ export default class AiConversationSidebarContextMenu extends Component {
   }
 
   @action
-  share() {
+  async share() {
     if (!this.canShare || !this.topic) {
       return;
     }
 
+    await this.args.close();
     showShareConversationModal(this.modal, this.topic.id);
-    this.args.close();
   }
 
   <template>

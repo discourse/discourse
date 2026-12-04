@@ -23,7 +23,7 @@ import {
   initUserStatusHtml,
   renderUserStatusHtml,
 } from "discourse/lib/user-status-on-autocomplete";
-import { clipboardHelpers, slugify } from "discourse/lib/utilities";
+import { clipboardHelpers } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
@@ -205,14 +205,14 @@ export default class AiBotConversations extends Component {
   }
 
   @action
-  onSelectionChanged({ agentName, llmName }) {
+  onSelectionChanged({ agent, llm }) {
     const controller = this.args.controller;
     if (!controller) {
       return;
     }
 
-    controller.agent = agentName ? slugify(agentName) || agentName : null;
-    controller.llm = llmName ? slugify(llmName) || llmName : null;
+    controller.agent = agent;
+    controller.llm = llm;
   }
 
   @action

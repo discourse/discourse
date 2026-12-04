@@ -6,6 +6,10 @@ en:
       attach_note_description: "add a note about this user that only staff can see"
       remove: "Remove user note"
       show: "User notes (%{count})"
+      title_for_user: "User notes for %{username}"
+      show_for_user:
+        one: "%{count} user note for %{username}"
+        other: "%{count} user notes for %{username}"
       delete_confirm: "Are you sure you want to delete that user note?"
       show_post: "Show post"
       show_flag: "Show flag"

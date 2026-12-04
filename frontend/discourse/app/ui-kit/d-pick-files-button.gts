@@ -82,8 +82,8 @@ export default class DPickFilesButton extends Component<DPickFilesButtonSignatur
   fileInput?: HTMLInputElement;
 
   trackFileInput = modifier((element: HTMLInputElement) => {
+    this.fileInput = element;
     if (this.args.onFilesPicked) {
-      this.fileInput = element;
       element.addEventListener("change", this.onChange, false);
       return () => element.removeEventListener("change", this.onChange);
     }
@@ -96,7 +96,8 @@ export default class DPickFilesButton extends Component<DPickFilesButtonSignatur
   get acceptsAllFormats() {
     return (
       this.capabilities.isIOS ||
-      authorizesAllExtensions(this.#user.staff, this.siteSettings)
+      (!this.args.acceptedFormatsOverride &&
+        authorizesAllExtensions(this.#user.staff, this.siteSettings))
     );
   }
 

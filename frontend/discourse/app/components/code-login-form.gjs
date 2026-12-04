@@ -20,7 +20,6 @@ import { ajax, updateCsrfToken } from "discourse/lib/ajax";
 import { isReadOnlyError, popupAjaxError } from "discourse/lib/ajax-error";
 import cookie, { removeCookie } from "discourse/lib/cookie";
 import discourseDebounce from "discourse/lib/debounce";
-import { isRailsTesting } from "discourse/lib/environment";
 import escape from "discourse/lib/escape";
 import discourseLater from "discourse/lib/later";
 import PasswordValidationHelper from "discourse/lib/password-validation-helper";
@@ -663,7 +662,7 @@ export default class CodeLoginForm extends Component {
     this.#usernameDebounce = discourseDebounce(
       this,
       this.checkUsernameAvailability,
-      isRailsTesting() ? 10 : 350
+      350
     );
   }
 

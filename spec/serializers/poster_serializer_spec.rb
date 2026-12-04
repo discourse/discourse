@@ -18,8 +18,8 @@ RSpec.describe PosterSerializer do
       Fabricate(
         :group,
         name: "Groupster",
-        flair_bg_color: "#111111",
-        flair_color: "#999999",
+        flair_bg_color: "111111",
+        flair_color: "999999",
         flair_icon: "icon",
       )
     groupie = Fabricate(:user, flair_group: group)
