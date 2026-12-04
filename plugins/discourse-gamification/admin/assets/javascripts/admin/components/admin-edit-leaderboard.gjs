@@ -17,6 +17,7 @@ import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
+import { LEADERBOARD_PERIODS } from "discourse/plugins/discourse-gamification/discourse/components/gamification-leaderboard";
 import PeriodInput from "discourse/plugins/discourse-gamification/discourse/components/period-input";
 
 const SCORABLE_KEYS = [
@@ -52,6 +53,14 @@ export default class AdminEditLeaderboard extends Component {
     this.syncSelectedScorableCategories(
       this.args.leaderboard.scorableCategoryIds
     );
+  }
+
+  /** The periods, stored by their position in the list. */
+  get periods() {
+    return LEADERBOARD_PERIODS.map((period, index) => ({
+      id: index,
+      name: i18n(`gamification.leaderboard.period.${period}`),
+    }));
   }
 
   get siteGroups() {
@@ -219,16 +228,32 @@ export default class AdminEditLeaderboard extends Component {
               <field.Control />
             </form.Field>
 
-            <form.Field
-              @name="default_period"
-              @title={{i18n "gamification.leaderboard.default_period"}}
-              @type="custom"
-              as |field|
-            >
-              <field.Control>
-                <PeriodInput @onChange={{field.set}} @value={{field.value}} />
-              </field.Control>
-            </form.Field>
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <form.Field
+                @name="default_period"
+                @title={{i18n "gamification.leaderboard.default_period"}}
+                @type="select"
+                as |field|
+              >
+                <field.Control
+                  @clearMode="never"
+                  @options={{this.periods}}
+                  @variant="static"
+                />
+              </form.Field>
+            {{else}}
+              <form.Field
+                @name="default_period"
+                @title={{i18n "gamification.leaderboard.default_period"}}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <PeriodInput @onChange={{field.set}} @value={{field.value}} />
+                </field.Control>
+              </form.Field>
+            {{/if}}
           </form.Section>
 
           <form.Section

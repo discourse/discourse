@@ -7,6 +7,7 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import form from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 import AdminEditLeaderboard from "discourse/plugins/discourse-gamification/admin/components/admin-edit-leaderboard";
 import GamificationLeaderboard from "discourse/plugins/discourse-gamification/discourse/models/gamification-leaderboard";
 
@@ -142,6 +143,44 @@ module(
 
       assert.deepEqual(savedData.getAll("included_groups_ids[]"), ["10", "11"]);
       assert.deepEqual(savedData.getAll("excluded_groups_ids[]"), ["10"]);
+    });
+
+    test("with the new select controls, saves the picked default period", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      this.leaderboard = GamificationLeaderboard.create({
+        id: 1,
+        name: "Leaderboard",
+        default_period: 4,
+      });
+
+      const router = this.owner.lookup("service:router");
+      sinon.stub(router, "transitionTo").resolves();
+      sinon.stub(router, "refresh");
+
+      let savedData;
+      pretender.put("/admin/plugins/gamification/leaderboard/1", (request) => {
+        savedData = new URLSearchParams(request.requestBody);
+        return response({ success: true });
+      });
+
+      await render(
+        <template>
+          <AdminEditLeaderboard @leaderboard={{this.leaderboard}} />
+        </template>
+      );
+
+      const field = ".form-kit__field[data-name='default_period'] .d-select";
+      assert
+        .dSelect(field)
+        .hasLabel(i18n("gamification.leaderboard.period.weekly"));
+
+      await dSelect(field).select(0);
+      assert
+        .dSelect(field)
+        .hasLabel(i18n("gamification.leaderboard.period.all_time"));
+      await form().submit();
+
+      assert.strictEqual(savedData.get("default_period"), "0");
     });
 
     test("with the new select controls, the categories picker is described by the field's description", async function (assert) {
