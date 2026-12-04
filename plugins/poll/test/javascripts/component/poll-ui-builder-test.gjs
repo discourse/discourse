@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 import PollUiBuilder from "discourse/plugins/poll/discourse/components/modal/poll-ui-builder";
 
 async function setupBuilder(poll) {
@@ -423,6 +424,30 @@ module("Component | PollUiBuilder", function (hooks) {
       "staff_only is visible to staff"
     );
     await resultVisibility.collapse();
+  });
+
+  test("with the new select controls, the picked result visibility is inserted", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.currentUser.setProperties({ admin: false, moderator: false });
+    const results = await setupBuilder();
+
+    await fillIn(".poll-option-value input", "a");
+    await click(".poll-option-add");
+    await fillIn(".poll-option-value:nth-of-type(2) input", "b");
+    await click(".advanced-mode-btn");
+
+    const select = ".poll-result.d-select";
+    assert.dSelect(select).hasLabel(i18n("poll.ui_builder.poll_result.always"));
+    assert.dom(select).hasAria("labelledby", /\bpoll-result-label\b/);
+
+    await dSelect(select).open();
+    assert
+      .dom("[role='option'][data-value='staff_only']")
+      .doesNotExist("staff only is not offered to other users");
+    await dSelect(select).select("on_vote");
+    await click(".insert-poll");
+
+    assert.true(results.at(-1).includes("results=on_vote"), results.at(-1));
   });
 
   test("default public value can be controlled with site setting", async function (assert) {
