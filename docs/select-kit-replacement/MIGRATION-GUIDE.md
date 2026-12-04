@@ -164,6 +164,8 @@ label built from a translation key get the translated label in the record. Sever
   `value === "true"`) now turns `true` into `false`; remove it.
 - **Multiple fields** store an array of the options' own values, `[]` once emptied, and offer no
   none option.
+- **Multiple fields are wider** with the flag on: up to `--form-kit-max-input`, unless the field is
+  `@format="full"`. Remove a width of your own that only made room for chips.
 - **With the flag on** the field is a `DSelect`: a typeahead unless `@variant` says otherwise,
   38px tall like every other `DSelect` field.
 
@@ -227,7 +229,11 @@ default to `"id"` and `"name"`. Name the select with `@texts.ariaLabel` or `@ari
 - **Variant.** `DSelect` is a typeahead by default. Pass `@variant="static"` for a fixed list of
   fewer than 10; keep the typeahead for longer lists and lists built from the site's data.
 - **Width.** A static `DSelect` sizes to the picked label, where a native select keeps its
-  longest option's width. Give it a width or a minimum width where a row must not shift.
+  longest option's width. Give it a width or a minimum width where a row must not shift. The
+  "Width" section of the select README has the widths core uses.
+- **New values.** With `@allowCreate` the open list ends with "Type to add a new one", and the row
+  for a typed value reads Add “…” beside a plus icon. The `typeHint` and `createOption` texts
+  change them.
 
 ## `NotificationsTracking` renders `DSelect` behind the flag
 

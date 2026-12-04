@@ -67,6 +67,10 @@ Each of these means existing code is being re-implemented. Use the alternative, 
 | Drawing an option's icon in a block (`{{dIcon option.record.icon}}`), an `actionIcon` helper, or an `@icon` getter that follows the held value | `@iconField`, or an `icon` setting: the select draws the icon in rows, chips, the strip and the trigger |
 | A block whose body only reproduces the label, icon or description | No block: `@labelField`, `@iconField`, `@descriptionField` or a setting |
 
+At the call site, use the recipe for the kind of value the field holds (groups, users, categories,
+tags, languages, time zones, periods) instead of listing those records in a plain `DSelect`. Where a
+recipe lacks a mode the field needs, say so and ask, rather than falling back to a plain one.
+
 A recipe may still need code of its own: its domain's rules, labels and record shape, and genuinely
 new helpers (for example decoding a transformed description). Those are fine once the survey
 shows nothing covers them.

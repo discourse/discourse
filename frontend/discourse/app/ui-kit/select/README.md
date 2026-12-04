@@ -265,6 +265,9 @@ list reopens. A paging source adds it once its last option has loaded. This need
 - **`typeahead`** (the default), or **`button`** where the trigger must stay a button, for 10
   options or more, and for any list that grows with the site's data (groups, locales, records).
 
+A site setting that names a handful of records, such as the user fields a poll can be broken down
+by, also makes a `static` list.
+
 The variant doesn't change with the number of options. A list that crossed the threshold would
 change its role and keyboard model when an admin added an option.
 
@@ -276,6 +279,18 @@ disabled states, `@multiple`, the none option and `@onChange`, so a call site do
 The FormKit guide's Select section
 (`docs/developer-guides/docs/03-code-internals/22-form-kit.md`) lists the arguments; a recipe
 used there forwards `FORM_FIELD_ARGS` (see [Recipes](#recipes)).
+
+## Width
+
+A select that takes typing or holds several values fills its row, and one whose trigger is a
+button holding one value is as wide as that value. The call site's stylesheet sets the limit:
+
+- A multi-select fills the row up to `var(--form-kit-max-input)`, so its chips don't wrap early. In
+  a modal it fills the row. FormKit fields do this by themselves; elsewhere the area's stylesheet
+  sets `width: 100%; max-width: var(--form-kit-max-input)`.
+- A toolbar, a filter bar, a table cell or a field that shares its row keeps a narrower width.
+- A single select that needs a fixed width uses `--form-kit-medium-input` or
+  `--form-kit-large-input`, not a number of its own.
 
 ## Compact triggers
 
