@@ -87,6 +87,11 @@ function caseInsensitiveKey(key: string): string {
   return key.toLowerCase();
 }
 
+/** The name a group's row shows. */
+function shownName(option: SelectOption<GroupSource>): string {
+  return option.label ?? option.record.name;
+}
+
 /** Folds case and accents, so "equipe" finds "Équipe". */
 function fold(text: string): string {
   return removeAccents(text).toLowerCase();
@@ -119,7 +124,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
 
   /**
    * The caller's groups, or the site's, as they are: a group is labelled by its full name and
-   * described by its name, under the caller's own settings.
+   * described by its name, under the caller's own settings, and sorted by the label shown.
    */
   @cached
   get options(): SelectOption<GroupSource>[] {
@@ -141,7 +146,8 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
           description: fullName && option.record.name,
           ...option.settings,
         });
-      });
+      })
+      .sort((a, b) => shownName(a).localeCompare(shownName(b)));
   }
 
   /** Groups are held by id, or by name under `@emit="names"`. */

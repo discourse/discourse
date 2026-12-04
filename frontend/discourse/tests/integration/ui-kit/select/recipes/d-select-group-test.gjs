@@ -43,7 +43,7 @@ module(
       await render(<template><DSelectGroup /></template>);
       await new DSelect().open();
 
-      assert.deepEqual(optionValues(), ["0", "1", "10", "11", "12"]);
+      assert.deepEqual(optionValues(), ["1", "11", "0", "12", "10"]);
       assert
         .dom(".d-group-option__name", optionNamed("support"))
         .hasText("Support crew");
@@ -62,6 +62,23 @@ module(
       assert
         .dom(".d-group-option .d-icon")
         .doesNotExist("a list of only groups has no group icon");
+    });
+
+    test("sorts the groups by the name shown", async function (assert) {
+      const groups = [
+        { id: 20, name: "ants", full_name: "Zoo keepers" },
+        selectOption(
+          { id: 21, name: "bees", full_name: "Yoga" },
+          { label: "Gardeners" }
+        ),
+        { id: 22, name: "moths", full_name: null },
+        { id: 23, name: "wasps", full_name: "Écologie" },
+      ];
+
+      await render(<template><DSelectGroup @options={{groups}} /></template>);
+      await new DSelect().open();
+
+      assert.deepEqual(optionValues(), ["23", "21", "22", "20"]);
     });
 
     test("leaves automatic, everyone, excluded and unlisted groups out when asked", async function (assert) {
@@ -85,15 +102,15 @@ module(
 
       everyone.value = false;
       await settled();
-      assert.deepEqual(optionValues(), ["1", "10", "11", "12"]);
+      assert.deepEqual(optionValues(), ["1", "11", "12", "10"]);
 
       automatic.value = false;
       await settled();
-      assert.deepEqual(optionValues(), ["10", "11", "12"]);
+      assert.deepEqual(optionValues(), ["11", "12", "10"]);
 
       exclude.value = [11];
       await settled();
-      assert.deepEqual(optionValues(), ["10", "12"]);
+      assert.deepEqual(optionValues(), ["12", "10"]);
 
       only.value = [10, 11];
       await settled();
