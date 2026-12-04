@@ -27,6 +27,7 @@ const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000;
 
 export default class UserProfileSidebar extends Component {
   @service currentUser;
+  @service site;
   @service siteSettings;
 
   get user() {
@@ -157,6 +158,25 @@ export default class UserProfileSidebar extends Component {
       this.user.featured_topic &&
       this.siteSettings.allow_featured_topic_on_user_profiles
     );
+  }
+
+  get trustLevelSegments() {
+    return this.#maxTrustLevel
+      ? Array.from({ length: this.#maxTrustLevel }, (_, index) => ({
+          filled: index < this.user.trust_level,
+        }))
+      : [];
+  }
+
+  get trustLevelOf() {
+    return i18n("user.profile_sidebar.trust_level_of", {
+      level: this.user.trust_level,
+      max: this.#maxTrustLevel,
+    });
+  }
+
+  get #maxTrustLevel() {
+    return Math.max(...this.site.trustLevels.map((level) => level.id));
   }
 
   get featuredTopicCategory() {
@@ -447,6 +467,23 @@ export default class UserProfileSidebar extends Component {
             </li>
           {{/if}}
         </ul>
+      {{/if}}
+
+      {{#if this.user.trustLevel}}
+        <section class="user-trust-level --tl-{{this.user.trust_level}}">
+          <span class="user-trust-level__icon">{{dIcon "shield-halved"}}</span>
+          <div class="user-trust-level__name">
+            {{this.user.trustLevel.name}}
+          </div>
+          <div class="user-trust-level__level">
+            {{this.trustLevelOf}}
+          </div>
+          <ol class="user-trust-level__segments">
+            {{#each this.trustLevelSegments as |segment|}}
+              <li class={{if segment.filled "--filled"}}></li>
+            {{/each}}
+          </ol>
+        </section>
       {{/if}}
 
       {{#if this.showFeaturedTopic}}
