@@ -13,7 +13,7 @@ module JsonApiKit
         @name = name
       end
 
-      def to_h = links.then { it.empty? ? { data: } : { data:, links: it } }
+      def to_h = { data:, **{ links: }.compact_blank }
 
       private
 
