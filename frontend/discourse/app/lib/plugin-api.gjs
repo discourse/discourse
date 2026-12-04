@@ -1488,6 +1488,16 @@ class _PluginApi {
    *   action(itemId) { console.log(itemId) },
    * });
    * ```
+   *
+   * Pass `component` instead of `content` to render your own menu, which
+   * receives `@topic`:
+   *
+   * ```javascript
+   * api.registerTopicFooterDropdown({
+   *   id: "my-menu",
+   *   component: MyTopicMenu,
+   * });
+   * ```
    **/
   registerTopicFooterDropdown(dropdownOptions) {
     registerTopicFooterDropdown(dropdownOptions);
