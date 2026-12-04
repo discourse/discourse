@@ -171,9 +171,11 @@ module PageObjects
           picker = PageObjects::Components::DIconGridPicker.new(component)
           picker.expand
           picker.select_icon(value)
-        when "d-select", "d-select-multi"
+        when "d-select"
+          d_select.select_value(value)
+        when "d-select-multi"
           if component["data-control-type"] == "custom"
-            # A custom field's options are picked by name, as with its old renderer.
+            # A custom field's several values are picked by name, as with its old renderer.
             picker = d_select
             picker.search(value)
             picker.select_name(value)
