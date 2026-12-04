@@ -107,6 +107,20 @@ describe "Composer Form Template Validations" do
     )
   end
 
+  it "shows the title and required field errors together" do
+    category_page.visit(category_with_template)
+    category_page.new_topic_button.click
+    composer.create
+
+    expect(composer).to have_form_template_field_error(
+      I18n.t("js.form_templates.errors.value_missing.default"),
+    )
+    expect(page).to have_css(
+      ".title-input .popup-tip",
+      text: I18n.t("js.composer.error.title_missing"),
+    )
+  end
+
   it "shows an error when an input filled doesn't satisfy the type expected" do
     category_page.visit(category_with_template)
     category_page.new_topic_button.click
