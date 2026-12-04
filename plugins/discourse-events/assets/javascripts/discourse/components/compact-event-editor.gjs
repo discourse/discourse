@@ -399,9 +399,20 @@ export default class CompactEventEditor extends Component {
       this.formattedEndDate,
       event.target.value || "00:00"
     );
-    this.#clampEndAfterStart();
+    // Chrome emits a change per typed digit; clamping a partial hour rewrites
+    // the field mid-typing, so the clamp waits for blur
     this.#reconcileReminders(oldConfig);
     this.#emitChange();
+  }
+
+  @action
+  onEndTimeBlur() {
+    const oldConfig = this.#configSnapshot();
+    this.#clampEndAfterStart();
+    if (this.endsAt !== oldConfig.endsAt) {
+      this.#reconcileReminders(oldConfig);
+      this.#emitChange();
+    }
   }
 
   @action
@@ -806,6 +817,7 @@ export default class CompactEventEditor extends Component {
               type="time"
               value={{this.formattedEndTime}}
               {{on "change" this.onEndTimeChange}}
+              {{on "blur" this.onEndTimeBlur}}
             />
           {{/if}}
         </div>
@@ -844,6 +856,7 @@ export default class CompactEventEditor extends Component {
                 type="time"
                 value={{this.formattedEndTime}}
                 {{on "change" this.onEndTimeChange}}
+                {{on "blur" this.onEndTimeBlur}}
               />
             {{/unless}}
           </div>
