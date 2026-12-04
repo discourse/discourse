@@ -165,6 +165,7 @@ export default class PollBreakdownModal extends Component {
                 @onChange={{this.setGrouping}}
                 @options={{this.groupableUserFields}}
                 @value={{this.groupedBy}}
+                @variant="static"
               />
             {{else}}
               <ComboBox

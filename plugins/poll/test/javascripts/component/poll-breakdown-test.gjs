@@ -104,8 +104,12 @@ module("Poll | Component | PollBreakdownModal", function (hooks) {
     const select = ".poll-breakdown-dropdown.d-select";
     assert.dSelect(select).hasLabel("occupation");
     assert
-      .dom(`${select} [role='combobox']`)
-      .hasAria("labelledby", "poll-breakdown-label");
+      .dom(`${select}[role='combobox']`)
+      .hasAria(
+        "labelledby",
+        /^poll-breakdown-label/,
+        "a short fixed list has no text field, and is named by its label"
+      );
 
     await dSelect(select).select("bike_type");
 
