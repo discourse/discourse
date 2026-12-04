@@ -7036,6 +7036,7 @@ en:
       none_yet: "No form templates yet"
     form_templates:
       upload_field:
+        type_and_extension_required: "Choose a file matching %{types} with one of these extensions: %{extensions}."
         upload: "Upload"
         uploading: "Uploading"
       errors:
