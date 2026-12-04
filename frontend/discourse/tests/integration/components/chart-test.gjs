@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { render, settled } from "@ember/test-helpers";
+import { render, rerender, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Chart from "discourse/admin/components/chart";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -73,7 +73,7 @@ module("Integration | Component | Chart", function (hooks) {
     );
   });
 
-  test("rerenders the chart if the config changes", async function (assert) {
+  test("rerenders the chart if the config changes while loading", async function (assert) {
     this.model = {
       title: "Test Chart",
       data: generateData(),
@@ -88,6 +88,8 @@ module("Integration | Component | Chart", function (hooks) {
       document.querySelector("canvas.chart-canvas")
     );
 
+    chartConfig.value = generateChartConfig(this.model);
+    await rerender();
     chartConfig.value = generateChartConfig(this.model, {
       backgroundColor: "red",
     });
