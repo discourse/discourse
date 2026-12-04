@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "mustache"
 require "method_profiler"
 require "middleware/anonymous_cache"
 require "http_user_agent_encoder"
@@ -30,6 +31,8 @@ class Middleware::RequestTracker
     ENV["DISCOURSE_MAX_REQS_PER_IP_EXCEPTIONS"]&.split&.map { |ip| IPAddr.new(ip) }
 
   TOO_MANY_REQUESTS = 429
+  RATE_LIMIT_PAGE =
+    Mustache::Template.new(File.read(Rails.root.join("lib/request_tracker/rate_limited.mustache")))
 
   MAX_URL_LENGTH = 2000
   MAX_SESSION_ID_LENGTH = 32
@@ -295,12 +298,6 @@ class Middleware::RequestTracker
     if error_details = rate_limit(request, cookie)
       available_in, error_code = error_details
 
-      message = <<~TEXT
-        Slow down, you're making too many requests.
-        Please retry again in #{available_in} seconds.
-        Error code: #{error_code}.
-      TEXT
-
       headers = {
         "Content-Type" => "text/plain",
         "Retry-After" => available_in.to_s,
@@ -309,6 +306,18 @@ class Middleware::RequestTracker
 
       if username = cookie&.[](:username)
         headers["X-Discourse-Username"] = username
+      end
+
+      if request.get? && request.get_header("HTTP_SEC_FETCH_DEST") == "document"
+        headers["Content-Type"] = "text/html; charset=utf-8"
+        headers["Cache-Control"] = "no-store"
+        message = rate_limit_page(available_in, error_code)
+      else
+        message = <<~TEXT
+          Slow down, you're making too many requests.
+          Please retry again in #{available_in} seconds.
+          Error code: #{error_code}.
+        TEXT
       end
 
       result = [TOO_MANY_REQUESTS, headers, [message]]
@@ -763,6 +772,18 @@ class Middleware::RequestTracker
   private_class_method :build_browser_pageview_event_payload
 
   private
+
+  def rate_limit_page(available_in, error_code)
+    wait =
+      if available_in.positive?
+        unit = available_in == 1 ? "second" : "seconds"
+        "Please wait #{available_in} #{unit}, then reload this page."
+      else
+        "Please try again later."
+      end
+
+    Mustache.render(RATE_LIMIT_PAGE, wait: wait, error_code: error_code)
+  end
 
   def instrument_browser_page_view(env, request, data)
     return unless data[:browser_page_view]
