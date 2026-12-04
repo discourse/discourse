@@ -211,6 +211,9 @@ RSpec.describe VideoPlatform::Adapters do
       expect(
         cmaf_group.dig(:output_group_settings, :cmaf_group_settings, :write_dash_manifest),
       ).to eq("ENABLED")
+      expect(
+        cmaf_group.dig(:output_group_settings, :cmaf_group_settings, :fragment_length),
+      ).to be_present
 
       video_heights = cmaf_group[:outputs].filter_map { |o| o.dig(:video_description, :height) }
       expect(video_heights).to eq([360, 540, 720])
@@ -264,6 +267,13 @@ RSpec.describe VideoPlatform::Adapters do
           .filter_map { |output| output.dig("videoDescription", "height") }
       end
 
+      def requested_picture(group_name)
+        requested_settings["outputGroups"]
+          .find { |group| group["name"] == group_name }
+          .dig("outputs", 0, "videoDescription")
+          .slice("width", "height")
+      end
+
       it "leaves out the renditions taller than the source" do
         stub_request(:post, "#{endpoint}/probe").to_return(
           status: 200,
@@ -303,6 +313,63 @@ RSpec.describe VideoPlatform::Adapters do
         expect(requested_heights).to eq([360])
       end
 
+      it "makes the poster and the single-file copy no larger than a small source" do
+        stub_request(:post, "#{endpoint}/probe").to_return(
+          status: 200,
+          body: {
+            probeResults: [
+              {
+                container: {
+                  tracks: [{ trackType: "video", videoProperties: { width: 426, height: 240 } }],
+                },
+              },
+            ],
+          }.to_json,
+        )
+
+        expect(provider.adapter_instance.submit(asset)).to eq(true)
+        expect(requested_picture("Poster")).to be_empty
+        expect(requested_picture("FallbackMP4")).to be_empty
+      end
+
+      it "scales the poster and the single-file copy of a large source down" do
+        stub_request(:post, "#{endpoint}/probe").to_return(
+          status: 200,
+          body: {
+            probeResults: [
+              {
+                container: {
+                  tracks: [{ trackType: "video", videoProperties: { width: 3840, height: 2160 } }],
+                },
+              },
+            ],
+          }.to_json,
+        )
+
+        expect(provider.adapter_instance.submit(asset)).to eq(true)
+        expect(requested_picture("Poster")).to eq("width" => 1280)
+        expect(requested_picture("FallbackMP4")).to eq("height" => 720)
+      end
+
+      it "notes that a source has no sound" do
+        stub_request(:post, "#{endpoint}/probe").to_return(
+          status: 200,
+          body: {
+            probeResults: [
+              {
+                container: {
+                  tracks: [{ trackType: "video", videoProperties: { width: 854, height: 480 } }],
+                },
+              },
+            ],
+          }.to_json,
+        )
+
+        expect { provider.adapter_instance.submit(asset) }.to change {
+          asset.reload.has_audio
+        }.from(true).to(false)
+      end
+
       it "encodes nothing of a source longer than the limit" do
         SiteSetting.video_max_duration_seconds = 60
         stub_request(:post, "#{endpoint}/probe").to_return(
@@ -339,6 +406,98 @@ RSpec.describe VideoPlatform::Adapters do
         expect(requested_settings.dig("inputs", 0, "fileInput")).to eq(
           "s3://discourse-bucket/site1/original/1X/#{asset.upload.sha1}.mp4",
         )
+        expect(asset.reload.has_audio).to eq(true)
+      end
+    end
+
+    describe "#poll_status" do
+      let(:endpoint) { "https://abc.mediaconvert.us-east-1.amazonaws.com/2017-08-29" }
+      let(:bucket) { "https://s3-upload-bucket.s3.dualstack.us-west-1.amazonaws.com" }
+      let(:asset) do
+        upload = Fabricate(:video_upload, user:, skip_video_conversion: true)
+        VideoAsset.create!(
+          upload:,
+          video_provider: provider,
+          state: :processing,
+          storage_prefix: "videos/ab/abc123",
+          external_job_id: "job_1",
+        )
+      end
+      let(:poster) { file_from_fixtures("logo.jpg").read }
+
+      before do
+        setup_s3
+        stub_request(:get, "#{endpoint}/jobs/job_1").to_return(
+          status: 200,
+          body: {
+            job: {
+              id: "job_1",
+              status: "COMPLETE",
+              settings: {
+                outputGroups: [{ name: "CMAF" }, { name: "Poster" }, { name: "FallbackMP4" }],
+              },
+              outputGroupDetails: [
+                {
+                  outputDetails: [
+                    { durationInMs: 6000, videoDetails: { widthInPx: 640, heightInPx: 360 } },
+                    { durationInMs: 5994 },
+                  ],
+                },
+                {
+                  outputDetails: [
+                    { durationInMs: 10_000, videoDetails: { widthInPx: 1280, heightInPx: 722 } },
+                  ],
+                },
+                {
+                  outputDetails: [
+                    { durationInMs: 6000, videoDetails: { widthInPx: 1278, heightInPx: 720 } },
+                  ],
+                },
+              ],
+            },
+          }.to_json,
+        )
+        stub_request(:get, "#{bucket}/?list-type=2&prefix=videos/ab/abc123").to_return(
+          status: 200,
+          body: "<ListBucketResult></ListBucketResult>",
+        )
+        stub_request(:head, %r{#{bucket}/videos/ab/abc123/poster/}).to_return(
+          status: 200,
+          headers: {
+            "Content-Type" => "image/jpeg",
+          },
+        )
+        stub_request(:get, %r{#{bucket}/videos/ab/abc123/poster/}).to_return(
+          status: 200,
+          body: poster,
+          headers: {
+            "Content-Type" => "image/jpeg",
+          },
+        )
+        stub_request(:put, %r{#{bucket}/original/}).to_return(
+          status: 200,
+          headers: {
+            "ETag" => "\"etag\"",
+          },
+        )
+      end
+
+      it "lists the renditions a player picks between, not the poster or the single-file copy" do
+        expect(provider.adapter_instance.poll_status(asset)).to include(state: :ready)
+
+        expect(asset.reload).to have_attributes(
+          state: "ready",
+          width: 640,
+          height: 360,
+          duration_ms: 6000,
+          renditions: [{ "width" => 640, "height" => 360, "codec" => "h264" }],
+        )
+      end
+
+      it "takes the frame the job captured as the video's poster" do
+        provider.adapter_instance.poll_status(asset)
+
+        expect(asset.reload.poster_upload).to have_attributes(filesize: poster.bytesize)
       end
     end
   end

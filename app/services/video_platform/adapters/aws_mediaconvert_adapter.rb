@@ -14,6 +14,7 @@ module VideoPlatform
     # - EventBridge webhook completion + bounded polling fallback
     class AwsMediaconvertAdapter < BaseAdapter
       ADAPTER_NAME = "aws_mediaconvert"
+      LADDER_GROUP_NAME = "CMAF"
 
       LADDER_PROFILES = {
         360 => {
@@ -57,10 +58,10 @@ module VideoPlatform
           hls_cmaf: true,
           dash: true,
           progressive_mp4: true,
-          storyboard: true,
+          storyboard: false,
           auto_captions: false,
           hdr_tonemap: true,
-          av1: true,
+          av1: false,
           direct_upload: false,
           backup_export: false,
           webhooks: true,
@@ -103,13 +104,18 @@ module VideoPlatform
         # Measured before a job exists, so a video over the limit is never encoded.
         return false if reject_overlong!(asset, (source&.duration.to_f * 1000).round)
 
+        tracks = source&.tracks.to_a
+        # A source with no sound still comes out with an audio rendition, of silence.
+        asset.update!(has_audio: tracks.any? { |track| track.track_type == "audio" }) if source
+        picture = tracks.filter_map(&:video_properties).max_by { |video| video.height.to_i }
+
         settings =
           build_job_settings(
             input_s3_uri: input_s3_uri,
             storage_prefix: prefix,
             asset: asset,
-            source_height:
-              source&.tracks&.filter_map { |track| track.video_properties&.height }&.max,
+            source_height: picture&.height,
+            source_width: picture&.width,
           )
 
         job_params = {
@@ -218,7 +224,13 @@ module VideoPlatform
         { ok: false, message: e.message }
       end
 
-      def build_job_settings(input_s3_uri:, storage_prefix:, asset:, source_height: nil)
+      def build_job_settings(
+        input_s3_uri:,
+        storage_prefix:,
+        asset:,
+        source_height: nil,
+        source_width: nil
+      )
         bucket = s3_bucket_name
         destination_base = "s3://#{bucket}/#{full_s3_prefix(storage_prefix)}"
 
@@ -284,6 +296,7 @@ module VideoPlatform
         cmaf_group_settings = {
           destination: "#{destination_base}/hls/master",
           segment_length: 4,
+          fragment_length: 2,
           min_buffer_time: 15,
           segment_control: "SEGMENTED_FILES",
           write_hls_manifest: "ENABLED",
@@ -301,7 +314,7 @@ module VideoPlatform
 
         output_groups = [
           {
-            name: "CMAF",
+            name: LADDER_GROUP_NAME,
             output_group_settings: {
               type: "CMAF_GROUP_SETTINGS",
               cmaf_group_settings: cmaf_group_settings,
@@ -323,7 +336,7 @@ module VideoPlatform
                   container: "RAW",
                 },
                 video_description: {
-                  width: 1280,
+                  width: size_within(1280, source_width),
                   scaling_behavior: "DEFAULT",
                   codec_settings: {
                     codec: "FRAME_CAPTURE",
@@ -334,7 +347,7 @@ module VideoPlatform
                       quality: 82,
                     },
                   },
-                },
+                }.compact,
               },
             ],
           },
@@ -359,7 +372,8 @@ module VideoPlatform
                   },
                 },
                 video_description: {
-                  height: [720, config_value("max_height", 1080).to_i].min,
+                  height:
+                    size_within([720, config_value("max_height", 1080).to_i].min, source_height),
                   scaling_behavior: "DEFAULT",
                   video_preprocessors: {
                     color_corrector: {
@@ -376,7 +390,7 @@ module VideoPlatform
                       },
                     },
                   },
-                },
+                }.compact,
                 audio_descriptions: [
                   {
                     audio_source_name: "Audio Selector 1",
@@ -473,41 +487,56 @@ module VideoPlatform
       end
 
       def extract_job_details(job)
-        details = { renditions: [] }
-        output_groups = job.output_group_details || []
-        output_groups.each do |group|
-          (group.output_details || []).each do |od|
-            details[:duration_ms] ||= od.duration_in_ms if od.respond_to?(:duration_in_ms) &&
-              od.duration_in_ms
-            if od.respond_to?(:video_details) && od.video_details
-              w = od.video_details.width_in_px
-              h = od.video_details.height_in_px
-              details[:width] = [details[:width].to_i, w.to_i].max if w
-              details[:height] = [details[:height].to_i, h.to_i].max if h
-              details[:renditions] << { width: w, height: h, codec: "h264" } if h.to_i > 0
-            end
+        groups = job.settings&.output_groups.to_a.zip(job.output_group_details.to_a)
+        outputs =
+          groups.flat_map do |group, details|
+            group&.name == LADDER_GROUP_NAME ? details&.output_details.to_a : []
           end
-        end
-        details[:renditions].uniq! { |r| r[:height] }
-        details
+
+        ladder_details(
+          outputs.map do |output|
+            {
+              duration_ms: output.duration_in_ms,
+              width: output.video_details&.width_in_px,
+              height: output.video_details&.height_in_px,
+            }
+          end,
+        )
       end
 
       def extract_webhook_details(detail)
-        details = { renditions: [] }
-        (detail["outputGroupDetails"] || []).each do |group|
-          (group["outputDetails"] || []).each do |od|
-            details[:duration_ms] ||= od["durationInMs"] if od["durationInMs"]
-            if (vd = od["videoDetails"])
-              w = vd["widthInPx"]
-              h = vd["heightInPx"]
-              details[:width] = [details[:width].to_i, w.to_i].max if w
-              details[:height] = [details[:height].to_i, h.to_i].max if h
-              details[:renditions] << { width: w, height: h, codec: "h264" } if h.to_i > 0
-            end
-          end
-        end
-        details[:renditions].uniq! { |r| r[:height] }
-        details
+        outputs =
+          (detail["outputGroupDetails"] || [])
+            .reject { |group| group["type"] == "FILE_GROUP" }
+            .flat_map { |group| group["outputDetails"] || [] }
+
+        ladder_details(
+          outputs.map do |output|
+            {
+              duration_ms: output["durationInMs"],
+              width: output.dig("videoDetails", "widthInPx"),
+              height: output.dig("videoDetails", "heightInPx"),
+            }
+          end,
+        )
+      end
+
+      # Only the outputs a player picks between: the poster and the single-file copy are
+      # outputs of the job as well, at sizes of their own.
+      def ladder_details(outputs)
+        renditions =
+          outputs
+            .select { |output| output[:height].to_i > 0 }
+            .map { |output| { width: output[:width], height: output[:height], codec: "h264" } }
+            .uniq { |rendition| rendition[:height] }
+        tallest = renditions.max_by { |rendition| rendition[:height] }
+
+        {
+          duration_ms: outputs.filter_map { |output| output[:duration_ms] }.first,
+          width: tallest&.dig(:width),
+          height: tallest&.dig(:height),
+          renditions:,
+        }
       end
 
       def default_renditions_summary
@@ -554,6 +583,12 @@ module VideoPlatform
         return heights if source_height.to_i <= 0
 
         heights.select { |height| height <= source_height }.presence || heights.first(1)
+      end
+
+      # An output with no size of its own keeps the source's, so one is only given to make
+      # it smaller.
+      def size_within(limit, source_size)
+        limit if source_size.to_i <= 0 || source_size > limit
       end
 
       def probe_source(input_s3_uri)

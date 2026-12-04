@@ -239,7 +239,8 @@ module VideoPlatform
         if Discourse.store.external?
           obj = Discourse.store.s3_helper.object(full_path)
           return nil unless obj.exists?
-          obj.get.body.read
+          # Bytes, as a local file is read: the client would hand an image out marked as text.
+          obj.get.body.read.force_encoding(Encoding::BINARY)
         else
           local_path = safe_local_storage_path(full_path)
           return nil if local_path.nil? || !File.file?(local_path)
