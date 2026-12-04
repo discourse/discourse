@@ -1,15 +1,14 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import ChatFabricators from "discourse/plugins/chat/discourse/lib/fabricators";
+import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 
 module("Live | Unit | Service | live-chat-drafts", function (hooks) {
   setupTest(hooks);
 
   test("retains room drafts independently and discards them when the linked channel changes", function (assert) {
     const drafts = this.owner.lookup("service:live-chat-drafts");
-    const fabricators = new ChatFabricators(this.owner);
-    const channel = fabricators.channel();
-    const otherChannel = fabricators.channel();
+    const channel = ChatChannel.create({ id: 1 });
+    const otherChannel = ChatChannel.create({ id: 2 });
     const draft = drafts.get(1, channel);
     draft.message = "still composing";
 
