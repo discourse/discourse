@@ -85,7 +85,8 @@ export default class AiAgentToolsModal extends Component {
   get requiresApproval() {
     return (
       this.formApi?.get("require_approval") ??
-      this.args.model.data.require_approval
+      this.args.model.data.require_approval ??
+      false
     );
   }
 
@@ -178,7 +179,7 @@ export default class AiAgentToolsModal extends Component {
           count: configured,
         }),
       forcedChanged && i18n("discourse_ai.ai_agent.tools_modal.forced_changed"),
-      this.requiresApproval !== data.require_approval &&
+      this.requiresApproval !== (data.require_approval ?? false) &&
         i18n("discourse_ai.ai_agent.tools_modal.approval_changed"),
     ]
       .filter(Boolean)
@@ -349,6 +350,7 @@ export default class AiAgentToolsModal extends Component {
       class="ai-agent-tools-modal --max has-search"
       @bodyClass="ai-agent-tools-modal__body"
       @closeModal={{@closeModal}}
+      @submitOnEnter={{false}}
       @title={{i18n "discourse_ai.ai_agent.tool_summary.manage"}}
     >
       <:belowHeader>

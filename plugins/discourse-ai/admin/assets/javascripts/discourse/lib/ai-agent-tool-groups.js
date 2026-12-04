@@ -66,6 +66,7 @@ const TOOL_GROUPS = {
   ],
   users: ["Assign", "GrantBadge", "ListUsers"],
   data: ["DbSchema", "DataTableQuery", "DataTableSchema", "DataTableWrite"],
+  workflows: ["CreateWorkflow", "GenerateWorkflow"],
 };
 
 const groupByToolId = new Map(
@@ -97,13 +98,7 @@ export function groupAgentTools(tools) {
     groups.get(id).push(tool);
   }
 
-  return [
-    ...Object.keys(TOOL_GROUPS),
-    "workflows",
-    "model",
-    "custom",
-    "uncategorized",
-  ]
+  return [...Object.keys(TOOL_GROUPS), "model", "custom", "uncategorized"]
     .filter((id) => groups.has(id))
     .map((id) => ({
       id,
