@@ -293,6 +293,8 @@ en:
       user_will_not_have_permission_on_create: "If you create this entity with these permissions, you will not have access to it. Continue?"
 
   topic_category_changed: "From %{from} to %{to}"
+  topic_category_changed_from: "From %{from}"
+  topic_category_changed_to: "To %{to}"
   topic_tag_changed:
     added_and_removed: "Added %{added} and removed %{removed}"
     added: "Added %{added}"
