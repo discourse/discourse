@@ -311,23 +311,7 @@ class VideosController < ApplicationController
     authorize_media_request!(asset)
 
     video_track = asset.video_tracks.find(params[:track_id])
-    vtt_content =
-      if video_track.upload.present?
-        if Discourse.store.external?
-          Discourse
-            .store
-            .s3_helper
-            .object(Discourse.store.get_path_for_upload(video_track.upload))
-            .get
-            .body
-            .read
-        else
-          File.binread(Discourse.store.path_for(video_track.upload))
-        end
-      elsif video_track.path.present?
-        asset.adapter_instance.read_storage_object(asset.storage_object_path(video_track.path))
-      end
-
+    vtt_content = video_track.content
     raise Discourse::NotFound if vtt_content.blank?
 
     response.headers["Cache-Control"] = asset.secure? ? "private, no-store" : "public, max-age=3600"

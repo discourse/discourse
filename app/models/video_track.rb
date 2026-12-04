@@ -21,6 +21,22 @@ class VideoTrack < ActiveRecord::Base
       video_asset.public_url_for_relative_path(path)
     end
   end
+
+  def content
+    if upload.present?
+      uploaded_content
+    elsif path.present?
+      video_asset.adapter_instance.read_storage_object(video_asset.storage_object_path(path))
+    end
+  end
+
+  private
+
+  # The store finds the file by its stored address, which on a multisite names the site.
+  def uploaded_content
+    path = Discourse.store.download(upload)
+    File.binread(path) if path
+  end
 end
 
 # == Schema Information
