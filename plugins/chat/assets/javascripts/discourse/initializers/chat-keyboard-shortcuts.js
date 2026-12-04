@@ -57,7 +57,7 @@ export default {
     };
 
     const isChatComposer = (el) =>
-      el.classList.contains("chat-composer__input");
+      !!el?.classList?.contains("chat-composer__input");
     const isInputSelection = (el) => {
       const inputs = ["input", "textarea", "select", "button"];
       const elementTagName = el?.tagName.toLowerCase();
