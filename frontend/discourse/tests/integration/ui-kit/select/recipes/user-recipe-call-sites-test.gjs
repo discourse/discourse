@@ -103,29 +103,33 @@ module(
       test("writes picked users and groups as recipients, and remembers the groups", async function (assert) {
         const requests = stubUserSearch();
         const recipients = tracked("");
-        let selector;
-        class Probe extends ComposerUserSelector {
-          didInsertElement() {
-            super.didInsertElement(...arguments);
-            selector = this;
-          }
-        }
+        const setRecipients = (value) => (recipients.value = value);
+        const setHasGroups = sinon.spy();
 
         await render(
           <template>
-            <Probe @recipients={{recipients.value}} @topicId={{12}} />
+            <ComposerUserSelector
+              @recipients={{recipients.value}}
+              @setHasGroups={{setHasGroups}}
+              @setRecipients={{setRecipients}}
+              @topicId={{12}}
+            />
           </template>
         );
         assert.dom(".d-select").exists();
         assert.dom(".select-kit").doesNotExist();
 
         const select = new DSelect();
-        await pick(select, "bo", "bob");
-        await select.search("te");
-        await click(optionNamed("team"));
+        await pick(select, "te", "team");
+        await select.search("bo");
+        await click(optionNamed("bob"));
 
-        assert.strictEqual(recipients.value, "bob,team");
-        assert.deepEqual(selector._groups, ["team"], "the group is kept");
+        assert.strictEqual(recipients.value, "team,bob");
+        assert.deepEqual(
+          setHasGroups.args,
+          [[true], [true]],
+          "the group still counts after a user is added"
+        );
         assert.strictEqual(requests.at(-1).include_messageable_groups, "true");
         assert.strictEqual(requests.at(-1).topic_id, "12");
       });
