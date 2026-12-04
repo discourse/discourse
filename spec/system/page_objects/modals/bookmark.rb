@@ -51,12 +51,20 @@ module PageObjects
       end
 
       def select_auto_delete_preference(preference)
+        if SiteSetting.enable_new_select_controls
+          return auto_delete_preference_select.select_value(preference)
+        end
+
         select_kit = PageObjects::Components::SelectKit.new("#bookmark-auto-delete-preference")
         select_kit.expand
         select_kit.select_row_by_value(preference)
       end
 
       def has_auto_delete_preference?(preference)
+        if SiteSetting.enable_new_select_controls
+          return auto_delete_preference_select.has_selected_value?(preference)
+        end
+
         select_kit = PageObjects::Components::SelectKit.new("#bookmark-auto-delete-preference")
         select_kit.has_selected_value?(preference)
       end
@@ -98,6 +106,12 @@ module PageObjects
                   .gsub("  ", " "), # have to do this because %l adds padding before the hour but not in JS
             ),
         )
+      end
+
+      private
+
+      def auto_delete_preference_select
+        PageObjects::Components::UiKit::DSelect.at("#bookmark-auto-delete-preference")
       end
     end
   end

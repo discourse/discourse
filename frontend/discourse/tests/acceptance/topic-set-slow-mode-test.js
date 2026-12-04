@@ -8,7 +8,6 @@ import {
   loggedInUser,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
-import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Topic - Set Slow Mode", function (needs) {
@@ -95,8 +94,13 @@ acceptance("Topic - Set Slow Mode - new select controls", function (needs) {
     await click(".toggle-admin-menu");
     await click(".topic-admin-slow-mode button");
 
-    await selectKit(".slow-mode-type").expand();
-    await selectKit(".slow-mode-type").selectRowByValue("600");
+    assert
+      .dom(".slow-mode-type [role='combobox']")
+      .hasAria("labelledby", "slow-mode-type-label");
+    await dSelect(".slow-mode-type").select("600");
+    assert
+      .dSelect(".slow-mode-type")
+      .hasLabel(i18n("topic.slow_mode_update.durations.10_minutes"));
     await dSelect(".enabled-until .d-select").select("tomorrow");
     await click(".d-modal__footer .btn-primary");
 
