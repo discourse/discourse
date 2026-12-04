@@ -57,6 +57,10 @@ module DiscourseAi
           true
         end
 
+        def self.changes_history?
+          true
+        end
+
         def invoke
           topic = Topic.find_by(id: parameters[:topic_id])
           return error_response(I18n.t("discourse_ai.ai_bot.move_posts.errors.not_found")) if !topic

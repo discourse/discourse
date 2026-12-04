@@ -851,6 +851,8 @@ module DiscourseAi
         update_blk.call("", build_placeholder(tool.summary, ""), :thinking) if show_placeholder
         context.tool_started_callback&.call(tool)
 
+        snapshot = context.history_snapshot if tool.class.changes_history?
+        snapshot&.before_own_changes!
         result =
           tool.invoke do |progress, render_raw|
             if !render_raw && progress.is_a?(String) && progress.present?
@@ -865,6 +867,7 @@ module DiscourseAi
               update_blk.call("", placeholder, :thinking)
             end
           end
+        snapshot&.refresh!
 
         if show_placeholder
           tool_details = build_placeholder(tool.summary, tool.details, custom_raw: tool.custom_raw)
