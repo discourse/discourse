@@ -10,8 +10,10 @@ import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import { i18n } from "discourse-i18n";
 import AiConceptChooser from "discourse/plugins/discourse-ai/discourse/components/ai-concept-chooser";
+import AiConceptSelect from "discourse/plugins/discourse-ai/discourse/components/ai-concept-select";
 
 export default class AiConceptMergeModal extends Component {
+  @service siteSettings;
   @service toasts;
 
   @cached
@@ -80,16 +82,36 @@ export default class AiConceptMergeModal extends Component {
             as |field|
           >
             <field.Control>
-              <AiConceptChooser
-                class="ai-concept-merge-modal__target-chooser"
-                @excludeId={{@model.concept.id}}
-                @onChange={{field.set}}
-                @options={{hash
-                  clearable=false
-                  none="discourse_ai.concepts.merge.target_placeholder"
-                }}
-                @value={{field.value}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <AiConceptSelect
+                  @ariaLabelledBy={{field.labelId}}
+                  @ariaRequired={{field.required}}
+                  @clearMode="never"
+                  @describedBy={{field.describedBy}}
+                  @excludeId={{@model.concept.id}}
+                  @id={{field.id}}
+                  @invalid={{if field.error true false}}
+                  @onChange={{field.set}}
+                  @texts={{hash
+                    placeholder=(i18n
+                      "discourse_ai.concepts.merge.target_placeholder"
+                    )
+                  }}
+                  @value={{field.value}}
+                />
+              {{else}}
+                <AiConceptChooser
+                  class="ai-concept-merge-modal__target-chooser"
+                  @excludeId={{@model.concept.id}}
+                  @onChange={{field.set}}
+                  @options={{hash
+                    clearable=false
+                    none="discourse_ai.concepts.merge.target_placeholder"
+                  }}
+                  @value={{field.value}}
+                />
+              {{/if}}
             </field.Control>
           </form.Field>
 

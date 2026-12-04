@@ -5,6 +5,7 @@ import sinon from "sinon";
 import DiscourseURL from "discourse/lib/url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import AiLogs from "discourse/plugins/discourse-ai/discourse/components/ai-logs";
 import {
   NEW_LOGS_POLL_BACKOFF_STEP_MS,
@@ -342,6 +343,52 @@ module("Integration | Component | AiLogs", function (hooks) {
     assert
       .dom('.d-filter-controls__dropdown--outcome option[value="truncated"]')
       .hasText("Truncated", "truncated completions can be filtered");
+  });
+
+  test("filters by a listed or a typed feature with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const asked = [];
+    pretender.get("/admin/plugins/discourse-ai/ai-logs.json", (request) => {
+      asked.push(request.queryParams.feature);
+      return response({ logs: [LOG], meta: { has_more: false } });
+    });
+    const model = {
+      logs: [LOG],
+      meta: { has_more: false },
+      models: [],
+      features: ["summarize", "translate"],
+    };
+    const queryParams = {};
+    const feature = ".ai-logs__feature-filter";
+
+    await render(
+      <template>
+        <AiLogs @model={{model}} @queryParams={{queryParams}} />
+      </template>
+    );
+
+    assert.dom(`${feature} [role='combobox']`).hasAria("label", "Feature");
+    assert.dSelect(feature).hasLabel("All features");
+
+    await dSelect(feature).select("translate");
+
+    assert.strictEqual(asked.at(-1), "translate");
+
+    await dSelect(feature).search("retired_feature");
+
+    assert
+      .dom("[role='option'].--create")
+      .hasText("Filter by “retired_feature”");
+
+    await click("[role='option'].--create");
+
+    assert.strictEqual(asked.at(-1), "retired_feature");
+    assert.dSelect(feature).hasLabel("retired_feature");
+
+    await dSelect(feature).open();
+    await click("[role='option'].--none");
+
+    assert.strictEqual(asked.at(-1), undefined);
   });
 
   test("picks the model from a typeahead with the new select controls", async function (assert) {

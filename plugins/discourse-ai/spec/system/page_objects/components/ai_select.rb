@@ -32,19 +32,21 @@ module PageObjects
         self
       end
 
-      def pick_value(*values)
+      def pick_value(*values, search: nil)
         open
+        self.search(search) if search
         values.each do |value|
           @new_controls ? @driver.select_value(value) : @driver.select_row_by_value(value)
         end
-        close
+        close_after_pick
       end
 
       def pick_name(name)
         open
-        search(name)
+        # A short old list has no search field.
+        search(name) if @new_controls || has_css?("#{@root} .filter-input", wait: 0)
         @new_controls ? @driver.select_name(name) : @driver.select_row_by_name(name)
-        close
+        close_after_pick
       end
 
       def clear_choices
@@ -69,12 +71,36 @@ module PageObjects
         @driver.has_selected_value?(value)
       end
 
+      def pick_none
+        open
+        @new_controls ? @driver.select_none : @driver.select_row_by_index(0)
+      end
+
+      def value
+        @driver.value
+      end
+
+      def has_option_name?(name)
+        @driver.has_option_name?(name)
+      end
+
+      def has_no_option_name?(name)
+        @driver.has_no_option_name?(name)
+      end
+
       def has_option_value?(value)
         @driver.has_option_value?(value)
       end
 
       def has_no_option_value?(value)
         @driver.has_no_option_value?(value)
+      end
+
+      private
+
+      # An old single select closes on its own, and then can't be closed again.
+      def close_after_pick
+        close if @new_controls || has_css?("#{@root}.multi-select", wait: 0)
       end
     end
   end

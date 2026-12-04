@@ -16,6 +16,7 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import AiConceptChooser from "discourse/plugins/discourse-ai/discourse/components/ai-concept-chooser";
+import AiConceptSelect from "discourse/plugins/discourse-ai/discourse/components/ai-concept-select";
 import AiConceptMergeModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-merge-modal";
 import AiConceptPromoteTagModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-concept-promote-tag-modal";
 import { reparentConcept } from "discourse/plugins/discourse-ai/discourse/lib/concept-hierarchy";
@@ -461,17 +462,35 @@ export default class AiConceptEditor extends Component {
               as |field|
             >
               <field.Control>
-                <AiConceptChooser
-                  class="ai-concept-editor__parent-chooser"
-                  @excludeId={{this.concept.id}}
-                  @onChange={{field.set}}
-                  @options={{hash
-                    clearable=true
-                    none="discourse_ai.concepts.form.parent_none"
-                  }}
-                  @selectedConcept={{this.initialParent}}
-                  @value={{field.value}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <AiConceptSelect
+                    @ariaLabelledBy={{field.labelId}}
+                    @describedBy={{field.describedBy}}
+                    @excludeId={{this.concept.id}}
+                    @id={{field.id}}
+                    @invalid={{if field.error true false}}
+                    @noneOption={{true}}
+                    @onChange={{field.set}}
+                    @selectedConcept={{this.initialParent}}
+                    @texts={{hash
+                      noneLabel=(i18n "discourse_ai.concepts.form.parent_none")
+                    }}
+                    @value={{field.value}}
+                  />
+                {{else}}
+                  <AiConceptChooser
+                    class="ai-concept-editor__parent-chooser"
+                    @excludeId={{this.concept.id}}
+                    @onChange={{field.set}}
+                    @options={{hash
+                      clearable=true
+                      none="discourse_ai.concepts.form.parent_none"
+                    }}
+                    @selectedConcept={{this.initialParent}}
+                    @value={{field.value}}
+                  />
+                {{/if}}
               </field.Control>
             </form.Field>
 

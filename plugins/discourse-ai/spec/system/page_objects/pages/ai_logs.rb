@@ -23,9 +23,7 @@ module PageObjects
       end
 
       def select_feature(label)
-        feature_filter.expand
-        feature_filter.search(label)
-        feature_filter.select_row_by_value(label)
+        feature_filter.pick_value(label, search: label)
         self
       end
 
@@ -113,7 +111,7 @@ module PageObjects
       private
 
       def feature_filter
-        PageObjects::Components::SelectKit.new(".ai-logs__feature-filter")
+        PageObjects::Components::AiSelect.new(".ai-logs__feature-filter")
       end
 
       def select_filter(key, label)

@@ -19,6 +19,9 @@ import GroupChooser from "discourse/select-kit/components/group-chooser";
 import SelectKitRow from "discourse/select-kit/components/select-kit/select-kit-row";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-llm-selector";
 
@@ -52,6 +55,7 @@ class AiExternalBotPicker extends ComboBox {
 export default class AiExternalAgentEditor extends Component {
   @service dialog;
   @service router;
+  @service siteSettings;
   @service store;
   @service toasts;
 
@@ -91,6 +95,13 @@ export default class AiExternalAgentEditor extends Component {
         ? t("used_by", { name: bot.agent_name })
         : t(bot.has_api_key ? "has_api_key" : "no_api_key"),
     }));
+  }
+
+  /** The bots, with those that already belong to an agent disabled. */
+  get botOptions() {
+    return this.botCandidates?.map((bot) =>
+      selectOption(bot, { disabled: bot.disabled })
+    );
   }
 
   get keyStatus() {
@@ -272,16 +283,46 @@ export default class AiExternalAgentEditor extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <AiExternalBotPicker
-                      class="ai-external-agent-editor__picker"
-                      @content={{this.botCandidates}}
-                      @onChange={{field.set}}
-                      @options={{hash
-                        filterable=true
-                        none="discourse_ai.ai_agent.external.choose_bot"
-                      }}
-                      @value={{field.value}}
-                    />
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelect
+                        class="ai-external-agent-editor__picker"
+                        @ariaLabelledBy={{field.labelId}}
+                        @ariaRequired={{field.required}}
+                        @clearMode="never"
+                        @describedBy={{field.describedBy}}
+                        @id={{field.id}}
+                        @invalid={{if field.error true false}}
+                        @labelField="username"
+                        @onChange={{field.set}}
+                        @options={{this.botOptions}}
+                        @texts={{hash placeholder=(t "choose_bot")}}
+                        @value={{field.value}}
+                      >
+                        <:option as |option|>
+                          {{#if option.record.avatar_template}}
+                            {{dAvatar option.record imageSize="tiny"}}
+                          {{/if}}
+                          <span class="name">{{option.label}}</span>
+                          <span
+                            class="ai-external-agent-editor__candidate-status"
+                          >
+                            {{option.record.keyStatus}}
+                          </span>
+                        </:option>
+                      </DSelect>
+                    {{else}}
+                      <AiExternalBotPicker
+                        class="ai-external-agent-editor__picker"
+                        @content={{this.botCandidates}}
+                        @onChange={{field.set}}
+                        @options={{hash
+                          filterable=true
+                          none="discourse_ai.ai_agent.external.choose_bot"
+                        }}
+                        @value={{field.value}}
+                      />
+                    {{/if}}
                   </field.Control>
                 </form.Field>
                 <div class="ai-external-agent-editor__hint">
@@ -306,11 +347,25 @@ export default class AiExternalAgentEditor extends Component {
               as |field|
             >
               <field.Control>
-                <GroupChooser
-                  @content={{@model.groups}}
-                  @onChange={{field.set}}
-                  @value={{field.value}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelectGroup
+                    @ariaLabelledBy={{field.labelId}}
+                    @describedBy={{field.describedBy}}
+                    @id={{field.id}}
+                    @invalid={{if field.error true false}}
+                    @multiple={{true}}
+                    @onChange={{field.set}}
+                    @options={{@model.groups}}
+                    @value={{field.value}}
+                  />
+                {{else}}
+                  <GroupChooser
+                    @content={{@model.groups}}
+                    @onChange={{field.set}}
+                    @value={{field.value}}
+                  />
+                {{/if}}
               </field.Control>
             </form.Field>
           </form.Section>
