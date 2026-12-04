@@ -223,7 +223,7 @@ RSpec.describe ListController do
       )
     end
 
-    it "should return a 400 response when `include_excerpts` is not a boolean" do
+    it "returns a 400 response when `include_excerpts` is not a boolean" do
       get "/latest.json?include_excerpts=yes"
 
       expect(response.status).to eq(400)

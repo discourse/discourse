@@ -42,6 +42,7 @@ RSpec.describe Themes::ResetBlockLayout do
     context "with a locally-imported theme (remote_theme with a blank URL)" do
       fab!(:local_import, :theme)
       before { local_import.update!(remote_theme: RemoteTheme.create!(remote_url: "")) }
+
       let(:params) { { theme_id: local_import.id, outlet_name: "homepage-blocks" } }
 
       # Writable, unlike a real Git theme — the policy must not block it.

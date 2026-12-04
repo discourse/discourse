@@ -81,6 +81,7 @@ RSpec.describe Themes::SaveBlockLayout do
       # but a blank remote_url — it is writable, unlike a real Git theme.
       fab!(:local_import, :theme)
       before { local_import.update!(remote_theme: RemoteTheme.create!(remote_url: "")) }
+
       let(:params) do
         { theme_id: local_import.id, outlet_name: "homepage-blocks", layout_json: layout_json }
       end
