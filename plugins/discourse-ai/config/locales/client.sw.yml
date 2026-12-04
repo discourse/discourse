@@ -174,9 +174,11 @@ sw:
       ai_agent:
         external:
           replies: "Majibu:"
-          read: "Soma:"
-          reply: "Jibu:"
           access: "Kufikia"
+          no_groups: "Hakuna"
+          list_status:
+            disabled: "Imezuiwa"
+            active: "Amilifu"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -236,6 +238,12 @@ sw:
         topic_columns:
           topic: "Mada"
           relevance: "Umuhimu"
+        hierarchy:
+          topics_count:
+            one: "%{count} topiki"
+            other: "%{count} Topiki"
+          tree:
+            preset_label: "Onyesha"
       decision_models:
         no_preset: "Hakuna"
         display_name: "Jina"

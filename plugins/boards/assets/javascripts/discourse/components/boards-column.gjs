@@ -124,8 +124,8 @@ export default class BoardsColumn extends Component {
   }
 
   @action
-  editColumn(closeMenu) {
-    closeMenu();
+  async editColumn(closeMenu) {
+    await closeMenu();
     this.args.onEditColumn(this.args.column.id);
   }
 
@@ -142,14 +142,14 @@ export default class BoardsColumn extends Component {
   }
 
   @action
-  clearColumn(closeMenu) {
-    closeMenu();
+  async clearColumn(closeMenu) {
+    await closeMenu();
     this.args.onClearColumn(this.args.column.id);
   }
 
   @action
-  deleteColumn(closeMenu) {
-    closeMenu();
+  async deleteColumn(closeMenu) {
+    await closeMenu();
     this.args.onDeleteColumn(this.args.column);
   }
 

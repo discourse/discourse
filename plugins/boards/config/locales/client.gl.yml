@@ -33,6 +33,7 @@ gl:
           other: "Propietarios"
       manage:
         name: "Nome"
+        board_description: "Descrición"
         slug: "Localizador abreviado"
         constraint_categories: "Categorías"
         constraint_tags: "Etiquetas"

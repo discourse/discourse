@@ -25,6 +25,7 @@ register_asset "stylesheets/common/ai-payload-viewer.scss"
 register_asset "stylesheets/common/ai-decoded-transcript.scss"
 
 register_asset "stylesheets/admin/ai-features-editor.scss", :admin
+register_asset "stylesheets/admin/ai-external-agents.scss", :admin
 register_asset "stylesheets/admin/ai-logs.scss", :admin
 register_asset "stylesheets/admin/ai-tool-arguments.scss", :admin
 register_asset "stylesheets/admin/ai-concepts.scss", :admin
@@ -89,6 +90,9 @@ require_relative "lib/mcp/oauth_flow"
 # Other plugins can register features through this register.
 DiscoursePluginRegistry.define_filtered_register(:external_ai_features)
 DiscoursePluginRegistry.define_filtered_register(:external_ai_tools)
+# Not filtered: these explain why a feature is unavailable, including when the
+# plugin that provides it is disabled.
+DiscoursePluginRegistry.define_register(:admin_assistant_unavailable_explanations, Array)
 
 DiscourseAi::Configuration::Module::NAMES.each do |module_name|
   register_site_setting_area("ai-features/#{module_name}")
@@ -127,6 +131,13 @@ after_initialize do
       )
     sources_by_user_id.fetch(object.id, []).present?
   end
+
+  add_to_serializer(
+    :admin_detailed_user,
+    :sources,
+    respect_plugin_enabled: false,
+    include_condition: -> { scope.is_admin? && object.bot? },
+  ) { DiscourseAi::AiBot::Sources.for_user_ids([object.id]).fetch(object.id, []) }
 
   register_admin_dashboard_section(
     id: "ask_ai",
@@ -362,6 +373,20 @@ after_initialize do
     },
   )
 
+  add_api_key_scope(
+    :ai,
+    {
+      author_artifacts: {
+        actions: %w[
+          discourse_ai/artifacts#create
+          discourse_ai/artifacts#show
+          discourse_ai/artifacts#create_version
+        ],
+        path_params: %i[id],
+      },
+    },
+  )
+
   plugin_icons = %w[
     chart-column
     scale-balanced
@@ -398,7 +423,7 @@ after_initialize do
     if bot? &&
          (
            destroyed? || saved_change_to_interactive_bot? || saved_change_to_active? ||
-             saved_change_to_username_lower?
+             saved_change_to_username_lower? || saved_change_to_admin? || saved_change_to_moderator?
          ) && AiAgent.exists?(external_bot: true, user_id: id)
       AiAgent.agent_cache.flush!
     end

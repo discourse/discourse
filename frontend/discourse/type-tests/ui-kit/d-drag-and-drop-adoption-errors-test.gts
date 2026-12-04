@@ -1,6 +1,3 @@
-// Negative type assertions for native drag adoption: every invocation below
-// must fail. They are quarantined because an expected Glint error suppresses
-// reporting elsewhere in its file.
 import dDragAndDropTarget from "discourse/ui-kit/modifiers/d-drag-and-drop-target";
 
 declare const noop: () => void;

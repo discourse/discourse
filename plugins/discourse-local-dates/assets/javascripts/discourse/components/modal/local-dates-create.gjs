@@ -237,7 +237,7 @@ export default class LocalDatesCreate extends Component {
   @computed("currentUserTimezone")
   get formattedCurrentUserTimezone() {
     return this.currentUserTimezone
-      .replace("_", " ")
+      .replaceAll("_", " ")
       .replace("Etc/", "")
       .replace("/", ", ");
   }

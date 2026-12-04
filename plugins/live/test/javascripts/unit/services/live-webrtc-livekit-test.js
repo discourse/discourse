@@ -2,6 +2,7 @@ import { run } from "@ember/runloop";
 import Service from "@ember/service";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
@@ -2135,6 +2136,114 @@ module("Live | Unit | Service | live-webrtc-livekit", function (hooks) {
       this.toasts.errors.length,
       1,
       "reports the LiveKit connection error"
+    );
+  });
+
+  test("canToggleCamera stays false while LiveKit is connecting and enables once connected", async function (assert) {
+    const queryStub = sinon.stub(navigator.permissions, "query").resolves({
+      state: "granted",
+      addEventListener() {},
+      removeEventListener() {},
+    });
+
+    let resolveConnect;
+    this.FakeLivekitRoom.prototype.connect = function (url, token) {
+      this.connectCalls.push({ url, token });
+      return new Promise((resolve) => {
+        resolveConnect = resolve;
+      });
+    };
+
+    const joinPromise = this.subject.join(this.room);
+    await waitUntil(() => typeof resolveConnect === "function");
+    await waitUntil(() => queryStub.calledOnce);
+    await wait(0);
+
+    assert.true(
+      this.subject.hasActiveRoom,
+      "sets activeRoomId while connecting"
+    );
+    assert.strictEqual(
+      this.subject.connectionStateFor(1),
+      "connecting",
+      "reports room state as connecting until LiveKit finishes"
+    );
+    assert.true(
+      this.subject.cameraPermissionGranted,
+      "has resolved granted browser camera permission"
+    );
+    assert.false(
+      this.subject.canToggleCamera,
+      "keeps canToggleCamera false while LiveKit is still connecting"
+    );
+
+    resolveConnect();
+    await joinPromise;
+
+    assert.strictEqual(
+      this.subject.connectionStateFor(1),
+      "connected",
+      "transitions room state to connected after LiveKit finishes"
+    );
+    assert.true(
+      this.subject.canToggleCamera,
+      "enables canToggleCamera once connected"
+    );
+  });
+
+  test("failed LiveKit join stops local video started while connecting", async function (assert) {
+    sinon.stub(navigator.permissions, "query").resolves({
+      state: "granted",
+      addEventListener() {},
+      removeEventListener() {},
+    });
+
+    let cameraStopped = false;
+    const originalStop = this.cameraTrack.stop.bind(this.cameraTrack);
+    this.cameraTrack.stop = () => {
+      cameraStopped = true;
+      originalStop();
+    };
+
+    let rejectConnect;
+    this.FakeLivekitRoom.prototype.connect = function (url, token) {
+      this.connectCalls.push({ url, token });
+      return new Promise((_, reject) => {
+        rejectConnect = reject;
+      });
+    };
+
+    const joinPromise = this.subject.join(this.room);
+    await waitUntil(() => typeof rejectConnect === "function");
+
+    await this.subject.toggleCamera();
+    assert.strictEqual(
+      this.subject.localVideoKind,
+      "camera",
+      "activates the camera while connecting"
+    );
+
+    rejectConnect(new Error("SFU unreachable"));
+    await joinPromise;
+
+    assert.strictEqual(
+      this.subject.connectionStateFor(1),
+      "idle",
+      "unwinds the failed LiveKit join"
+    );
+    assert.false(
+      this.subject.hasActiveRoom,
+      "clears the active room after join failure"
+    );
+    assert.strictEqual(
+      this.subject.localVideoKind,
+      null,
+      "clears localVideoKind on join failure"
+    );
+    assert.true(cameraStopped, "stops the local camera track on join failure");
+    assert.false(
+      this.subject.canToggleCamera,
+      "leaves canToggleCamera false after join failure"
     );
   });
 });

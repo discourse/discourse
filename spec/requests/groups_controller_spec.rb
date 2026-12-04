@@ -517,6 +517,26 @@ RSpec.describe GroupsController do
   end
 
   describe "#show" do
+    it "does not send invalid stored icons to the group editor" do
+      group.add_owner(user)
+      sign_in(user)
+
+      ["bars hidden", "https://example.com/icon.png"].each do |icon|
+        group.update_columns(flair_icon: icon)
+
+        get "/groups/#{group.name}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["group"]["flair_icon"]).to be_blank
+        expect(response.parsed_body["group"]["flair_url"]).to be_blank
+      end
+
+      group.update_columns(flair_icon: " heart ")
+      get "/groups/#{group.name}.json"
+      expect(response.parsed_body["group"]["flair_icon"]).to eq("heart")
+      expect(response.parsed_body["group"]["flair_url"]).to eq("heart")
+    end
+
     shared_examples "group show behavior" do |path_prefix, param|
       it "ensures the group can be seen" do
         sign_in(user)
@@ -1552,6 +1572,36 @@ RSpec.describe GroupsController do
         sign_in(user)
       end
 
+      it "rejects CSS declarations in group flair fields" do
+        {
+          flair_bg_color: "fff;position:fixed",
+          flair_color: "fff;position:fixed",
+          flair_icon: "icon);position:fixed",
+        }.each do |field, value|
+          put "/groups/#{group.id}.json", params: { group: { field => value } }
+
+          expect(response.status).to eq(422)
+          expect(group.reload.public_send(field)).to be_blank
+        end
+
+        put "/groups/#{group.id}.json", params: { group: { flair_icon: "bars hidden" } }
+
+        expect(response.status).to eq(422)
+        expect(group.reload.flair_icon).to be_blank
+      end
+
+      it "preserves an invalid stored icon when another setting changes" do
+        upload = Fabricate(:upload, user: user)
+        group.update_columns(flair_icon: "bars hidden", flair_upload_id: upload.id)
+
+        put "/groups/#{group.id}.json", params: { group: { full_name: "Updated group 猫" } }
+
+        expect(response.status).to eq(200)
+        expect(group.reload.full_name).to eq("Updated group 猫")
+        expect(group.flair_icon).to eq("bars hidden")
+        expect(group.flair_upload_id).to eq(upload.id)
+      end
+
       it "updates the group" do
         group.update!(
           allow_membership_requests: false,
@@ -1599,6 +1649,14 @@ RSpec.describe GroupsController do
         expect(group.flair_bg_color).to eq("FFF")
         expect(group.flair_color).to eq("BBB")
         expect(group.flair_url).to eq("fa-circle-half-stroke")
+        expect(response.parsed_body).to include(
+          "flair_url" => "fa-circle-half-stroke",
+          "flair_type" => "icon",
+          "flair_icon" => "fa-circle-half-stroke",
+          "flair_upload_id" => nil,
+          "flair_bg_color" => "FFF",
+          "flair_color" => "BBB",
+        )
         expect(group.bio_raw).to eq("testing")
         expect(group.full_name).to eq("awesome team")
         expect(group.public_admission).to eq(true)
@@ -1656,6 +1714,19 @@ RSpec.describe GroupsController do
 
         expect(response.status).to eq(200)
         expect(group.reload.flair_upload_id).to eq(own_upload.id)
+        expect(response.parsed_body).to include(
+          "flair_url" => group.flair_url,
+          "flair_type" => "image",
+          "flair_icon" => nil,
+          "flair_upload_id" => own_upload.id,
+        )
+
+        put "/groups/#{group.id}.json", params: { group: { flair_upload_id: nil } }
+        expect(response.parsed_body).to include(
+          "flair_url" => nil,
+          "flair_type" => nil,
+          "flair_upload_id" => nil,
+        )
       end
 
       it "allows a group owner to set the flair to a deduplicated upload they uploaded" do

@@ -1,7 +1,3 @@
-/**
- * Positive template invocations for DResizeHandles. This file intentionally has
- * no Glint error directives, so a broken public signature cannot be suppressed.
- */
 import type { TrustedHTML } from "@ember/template";
 import DResizeHandles, {
   BOX_DIRECTIONS,

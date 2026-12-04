@@ -85,6 +85,7 @@ import {
   registerHighlightJSPlugin,
 } from "discourse/lib/highlight-syntax";
 import { registerIconRenderer, replaceIcon } from "discourse/lib/icon-library";
+import { registerMobileFooterTab } from "discourse/lib/mobile-tab-bar";
 import {
   defineModelAccessor,
   defineModelMethod,
@@ -2894,6 +2895,18 @@ class _PluginApi {
    */
   addSidebarPanel(func) {
     addSidebarPanel(func);
+  }
+
+  /**
+   * Declares an experimental mobile footer tab for the admin picker. Call
+   * before checking user permissions so admins can configure tabs they
+   * cannot personally access. The key must match the runtime sidebar panel.
+   *
+   * @param {{key: string, label: string, primary?: boolean}} tab The stable
+   * panel key, translation key, and whether it appears before other add-ons.
+   */
+  registerMobileFooterTab(tab) {
+    registerMobileFooterTab(tab);
   }
 
   /**

@@ -125,7 +125,7 @@ export default class DiscoursePostEventMoreMenu extends Component {
 
   @action
   async inviteUserOrGroup() {
-    this.menuApi.close();
+    await this.menuApi.close();
 
     try {
       this.modal.show(PostEventInviteUserOrGroup, {
@@ -147,8 +147,8 @@ export default class DiscoursePostEventMoreMenu extends Component {
   }
 
   @action
-  bulkInvite() {
-    this.menuApi.close();
+  async bulkInvite() {
+    await this.menuApi.close();
 
     this.modal.show(PostEventBulkInvite, {
       model: {
@@ -160,7 +160,7 @@ export default class DiscoursePostEventMoreMenu extends Component {
 
   @action
   async openEvent() {
-    this.menuApi.close();
+    await this.menuApi.close();
 
     this.dialog.yesNoConfirm({
       message: i18n("discourse_post_event.builder_modal.confirm_open"),
@@ -200,8 +200,8 @@ export default class DiscoursePostEventMoreMenu extends Component {
   }
 
   @action
-  editPostEvent() {
-    this.menuApi.close();
+  async editPostEvent() {
+    await this.menuApi.close();
 
     showPostEventEditor({
       modal: this.modal,
@@ -211,15 +211,15 @@ export default class DiscoursePostEventMoreMenu extends Component {
   }
 
   @action
-  manageRecording() {
-    this.menuApi.close();
+  async manageRecording() {
+    await this.menuApi.close();
 
     this.modal.show(PostEventRecording, { model: { event: this.args.event } });
   }
 
   @action
-  showParticipants() {
-    this.menuApi.close();
+  async showParticipants() {
+    await this.menuApi.close();
 
     this.modal.show(PostEventInvitees, {
       model: {
@@ -233,7 +233,7 @@ export default class DiscoursePostEventMoreMenu extends Component {
 
   @action
   async closeEvent() {
-    this.menuApi.close();
+    await this.menuApi.close();
 
     this.dialog.yesNoConfirm({
       message: i18n("discourse_post_event.builder_modal.confirm_close"),

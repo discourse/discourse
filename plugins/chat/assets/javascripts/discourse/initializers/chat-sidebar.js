@@ -7,6 +7,7 @@ import { decorateUsername } from "discourse/helpers/decorate-username-selector";
 import noop from "discourse/helpers/noop";
 import { avatarUrl } from "discourse/lib/avatar-utils";
 import { bind } from "discourse/lib/decorators";
+import EmbedMode from "discourse/lib/embed-mode";
 import { helperContext } from "discourse/lib/helpers";
 import { routeWithin } from "discourse/lib/mobile-tab-bar";
 import { withPluginApi } from "discourse/lib/plugin-api";
@@ -294,6 +295,16 @@ export default {
     this.siteSettings = container.lookup("service:site-settings");
     this.currentUser = container.lookup("service:current-user");
 
+    if (this.siteSettings.chat_enabled) {
+      withPluginApi((api) => {
+        api.registerMobileFooterTab({
+          key: CHAT_PANEL,
+          label: "sidebar.panels.chat.label",
+          primary: true,
+        });
+      });
+    }
+
     const canViewPublicChatAnonymously =
       this.chatService.anonymousUserCanViewPublicChat;
 
@@ -304,6 +315,28 @@ export default {
     withPluginApi((api) => {
       const chatService = this.chatService;
       const chatStateManager = container.lookup("service:chat-state-manager");
+
+      if (canViewPublicChatAnonymously && !EmbedMode.enabled) {
+        api.addCommunitySectionLink(
+          (BaseCommunitySectionLink) =>
+            class PublicChatLink extends BaseCommunitySectionLink {
+              @service mobileTabBar;
+
+              name = "public-chat";
+              route = "chat";
+              defaultPrefixValue = "d-chat";
+              text = i18n("sidebar.panels.chat.label");
+              title = this.text;
+
+              get shouldDisplay() {
+                return (
+                  this.mobileTabBar.enabled &&
+                  chatService.anonymousUserCanViewPublicChat
+                );
+              }
+            }
+        );
+      }
 
       api.addSidebarPanel(
         (BaseCustomSidebarPanel) =>

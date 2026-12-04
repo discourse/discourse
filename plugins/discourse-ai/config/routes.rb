@@ -88,6 +88,12 @@ DiscourseAi::Engine.routes.draw do
     get "/:id/:version" => "artifacts#show"
   end
 
+  scope path: "/artifacts", defaults: { format: :json } do
+    post "/" => "artifacts#create"
+    get "/:id" => "artifacts#show", :constraints => { id: /\d+/ }
+    post "/:id/versions" => "artifacts#create_version", :constraints => { id: /\d+/ }
+  end
+
   scope module: :ai_bot, path: "/ai-bot/artifact-key-values/:artifact_id" do
     get "/" => "artifact_key_values#index"
     post "/" => "artifact_key_values#set"
@@ -169,7 +175,8 @@ Discourse::Application.routes.draw do
 
     get "/ai-agents/bot-candidates" => "discourse_ai/admin/ai_agents#bot_candidates"
     get "/ai-agents/external/new" => "discourse_ai/admin/ai_agents#new"
-    get "/ai-agents/:id/external" => "discourse_ai/admin/ai_agents#edit"
+    get "/ai-agents/:id/external" => "discourse_ai/admin/ai_agents#external"
+    post "/ai-agents/:id/api-key" => "discourse_ai/admin/ai_agents#generate_api_key"
     post "/ai-agents/stream-reply" => "discourse_ai/admin/ai_agents#stream_reply"
     post "/ai-agents/:id/create-user", to: "discourse_ai/admin/ai_agents#create_user"
     get "/ai-agents/:id/export", to: "discourse_ai/admin/ai_agents#export", format: :json

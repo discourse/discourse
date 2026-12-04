@@ -180,9 +180,11 @@ sr:
       ai_agent:
         external:
           replies: "Odgovori:"
-          read: "Pročitano:"
-          reply: "Odgovori:"
           status: "Status"
+          no_groups: "Ništa"
+          list_status:
+            disabled: "Isključeno"
+            active: "Aktivni"
         name: "Ime foruma"
         edit: "Izmeni"
         export: "Izvoz"
@@ -249,6 +251,13 @@ sr:
           primary: "Primarna"
           relevance: "Relevantnost"
         primary_badge: "Primarna"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} tema"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Pokaži"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime foruma"

@@ -1101,6 +1101,53 @@ describe PostRevisor do
       end
     end
 
+    describe "watched words needing approval across the title and body" do
+      before do
+        Fabricate(:watched_word, word: "bad word", action: WatchedWord.actions[:require_approval])
+      end
+
+      let(:title) { "This is an ordinary title" }
+      let(:raw) { "Some ordinary body text" }
+      let(:title_ending_bad) { "This is an ordinary title, bad" }
+      let(:raw_starting_word) { "word up, this is the body" }
+
+      def revise(from: {}, to: {})
+        topic = Fabricate(:topic, user:, title: from[:title] || title)
+        post = Fabricate(:post, topic:, user:, raw: from[:raw] || raw)
+        PostRevisor.new(post, topic).revise!(user, to)
+      end
+
+      it "rejects title edits completing them" do
+        expect(revise(from: { raw: raw_starting_word }, to: { title: title_ending_bad })).to eq(
+          false,
+        )
+      end
+
+      it "rejects body edits completing them" do
+        expect(revise(from: { title: title_ending_bad }, to: { raw: raw_starting_word })).to eq(
+          false,
+        )
+      end
+
+      it "rejects title and body edits completing them" do
+        expect(revise(to: { title: title_ending_bad, raw: raw_starting_word })).to eq(false)
+      end
+
+      it "accepts edits keeping them" do
+        expect(
+          revise(
+            from: {
+              title: title_ending_bad,
+              raw: raw_starting_word,
+            },
+            to: {
+              raw: "#{raw_starting_word}, edited",
+            },
+          ),
+        ).to eq(true)
+      end
+    end
+
     describe "with a new body" do
       before { SiteSetting.editing_grace_period_max_diff = 1000 }
 

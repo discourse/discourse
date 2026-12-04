@@ -19,6 +19,21 @@ function ensureAgentMap() {
   }
 }
 
+export function hasAvailableConversationAgent(currentUser) {
+  // Both fields are only serialized for members of the site-wide AI bot groups.
+  const { ai_available_llm_models: models, ai_enabled_chat_bots: chatBots } =
+    currentUser ?? {};
+  if (!models && !chatBots) {
+    return false;
+  }
+
+  return !!currentUser.ai_enabled_agents?.some(
+    (agent) =>
+      agent.allow_personal_messages &&
+      (agent.external_bot || agent.has_default_llm || models?.length)
+  );
+}
+
 export function agentForUser(user) {
   if (!user) {
     return;

@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { destroy } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
@@ -74,6 +75,10 @@ export default class ChatComposer extends Component {
   @tracked isFocused = false;
   @tracked inProgressUploadsCount = 0;
 
+  #autocompletes = [];
+  #registeredScroller = null;
+  #textareaInteractor = null;
+
   get shouldRenderMessageDetails() {
     return (
       this.draft?.editing ||
@@ -146,6 +151,7 @@ export default class ChatComposer extends Component {
 
   @action
   setupAutocomplete(textarea) {
+    this.#destroyAutocompletes();
     this.#applyUserAutocomplete(textarea);
     this.#applyEmojiAutocomplete(textarea);
     this.#applyCategoryHashtagAutocomplete(textarea);
@@ -153,7 +159,12 @@ export default class ChatComposer extends Component {
 
   @action
   setupTextareaInteractor(textarea) {
-    this.composer.textarea = new TextareaInteractor(getOwner(this), textarea);
+    if (this.#textareaInteractor) {
+      destroy(this.#textareaInteractor);
+    }
+
+    this.#textareaInteractor = new TextareaInteractor(getOwner(this), textarea);
+    this.composer.textarea = this.#textareaInteractor;
 
     if (this.site.desktopView && this.args.autofocus) {
       this.composer.focus({ ensureAtEnd: true, refreshHeight: true });
@@ -162,12 +173,14 @@ export default class ChatComposer extends Component {
 
   applyAutocomplete(textarea, options) {
     const autocompleteHandler = new TextareaAutocompleteHandler(textarea);
-    return dAutocomplete.setupAutocomplete(
+    const modifier = dAutocomplete.setupAutocomplete(
       getOwner(this),
       textarea,
       autocompleteHandler,
       options
     );
+    this.#autocompletes.push(modifier);
+    return modifier;
   }
 
   @action
@@ -212,7 +225,8 @@ export default class ChatComposer extends Component {
 
   @action
   setup() {
-    this.composer.scroller = this.args.scroller;
+    this.#registeredScroller = this.args.scroller;
+    this.composer.scroller = this.#registeredScroller;
     this.appEvents.on("chat:modify-selection", this, "modifySelection");
     this.appEvents.on(
       "chat:open-insert-link-modal",
@@ -223,6 +237,21 @@ export default class ChatComposer extends Component {
 
   @action
   teardown() {
+    this.#destroyAutocompletes();
+
+    if (this.#textareaInteractor) {
+      if (this.composer.textarea === this.#textareaInteractor) {
+        this.composer.textarea = null;
+      }
+      destroy(this.#textareaInteractor);
+      this.#textareaInteractor = null;
+    }
+
+    if (this.composer.scroller === this.#registeredScroller) {
+      this.composer.scroller = null;
+    }
+    this.#registeredScroller = null;
+
     this.appEvents.off("chat:modify-selection", this, "modifySelection");
     this.appEvents.off(
       "chat:open-insert-link-modal",
@@ -522,6 +551,13 @@ export default class ChatComposer extends Component {
   #addMentionedUser(userData) {
     const user = this.store.createRecord("user", userData);
     this.draft.mentionedUsers.set(user.id, user);
+  }
+
+  #destroyAutocompletes() {
+    for (const autocomplete of this.#autocompletes) {
+      destroy(autocomplete);
+    }
+    this.#autocompletes = [];
   }
 
   #applyUserAutocomplete(textarea) {

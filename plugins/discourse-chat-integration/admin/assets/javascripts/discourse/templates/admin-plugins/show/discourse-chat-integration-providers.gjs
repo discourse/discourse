@@ -65,9 +65,10 @@ export default class DiscourseChatIntegrationProviders extends Component {
     const disabledProvider =
       this.disabledProviders.find((p) => p.name === provider.name) ?? provider;
 
+    await menu?.close();
+
     if (provider.additional_site_settings_required) {
       this.openProviderSetupModal(disabledProvider);
-      menu?.close();
     } else {
       this.dialog.confirm({
         message: i18n("chat_integration.confirm_setup_provider", {
@@ -211,7 +212,7 @@ export default class DiscourseChatIntegrationProviders extends Component {
                   @identifier="chat-integration-more-providers"
                   @label={{i18n "chat_integration.more_providers"}}
                 >
-                  <:content>
+                  <:content as |menu|>
                     <DDropdownMenu as |dropdown|>
                       {{#each this.otherProviders as |provider|}}
                         <dropdown.item>
@@ -221,7 +222,7 @@ export default class DiscourseChatIntegrationProviders extends Component {
                               "chat-integration-more-providers-setup"
                               (concat "--" provider.name)
                             }}
-                            @action={{fn this.configureProvider provider}}
+                            @action={{fn this.configureProvider provider menu}}
                             @translatedLabel={{i18n
                               (concat
                                 "chat_integration.provider."

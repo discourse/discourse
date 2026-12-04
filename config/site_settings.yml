@@ -67,6 +67,10 @@
 #                         If left blank, no special behavior is applied and the setting is shown as normal.
 # dependent_setting_display - Optional display mode for hidden dependent settings. "inline" renders the setting
 #                         under its parent instead of as a separate row.
+# section               - Optional group key for a plugin's own settings page. Settings are grouped by section in
+#                         file order, titled by admin.site_settings.sections.<key>. Prefix plugin keys with the plugin name.
+# unit                  - Optional unit shown after number inputs, translated by admin.site_settings.units.<unit>.
+# field_format          - Optional FormKit size for the setting's field: small, medium, large, max or full.
 #
 #
 #
@@ -3468,6 +3472,11 @@ rate_limits:
   rate_limit_create_topic: 15
   rate_limit_create_post: 5
   rate_limit_new_user_create_post: 30
+  max_interactive_bot_posts_per_day:
+    default: 1000
+    min: 1
+    max: 10000
+    hidden: true
   rate_limit_search_anon_global_per_minute:
     hidden: true
     default: 150
@@ -3697,6 +3706,19 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
+  mobile_footer_navigation_tabs:
+    default: "*"
+    type: list
+    list_type: mobile_footer_tabs
+    client: true
+    area: "navigation"
+    depends_on:
+      - mobile_footer_navigation
+    # Recheck visibility on every toggle, including when the experiment is turned off.
+    depends_on_values:
+      mobile_footer_navigation:
+        - true
+    depends_behavior: "hidden"
   sidebar_seeded:
     default: false
     hidden: true
