@@ -62,14 +62,30 @@ export default <template>
 
         <tfoot>
           <tr class="new-filter">
-            <td><ComboBox
-                @content={{@controller.groups}}
-                @nameProperty="name"
-                @none="patreon.select_group"
-                @onChange={{fn updateFilter @controller.editing "group_id"}}
-                @value={{@controller.editing.group_id}}
-                @valueProperty="id"
-              /></td>
+            <td>
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if @controller.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="group"
+                  @onChange={{fn updateFilter @controller.editing "group_id"}}
+                  @options={{@controller.groups}}
+                  @texts={{hash
+                    ariaLabel=(i18n "patreon.group")
+                    placeholder=(i18n "patreon.select_group")
+                  }}
+                  @value={{@controller.editing.group_id}}
+                />
+              {{else}}
+                <ComboBox
+                  @content={{@controller.groups}}
+                  @nameProperty="name"
+                  @none="patreon.select_group"
+                  @onChange={{fn updateFilter @controller.editing "group_id"}}
+                  @value={{@controller.editing.group_id}}
+                  @valueProperty="id"
+                />
+              {{/if}}
+            </td>
             <td>
               {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
               {{#if @controller.siteSettings.enable_new_select_controls}}

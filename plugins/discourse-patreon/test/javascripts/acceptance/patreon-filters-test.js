@@ -152,10 +152,21 @@ acceptance(
       });
     });
 
-    test("saving a filter sends the rewards picked in the new filter row", async function (assert) {
+    test("saving a filter sends the group and rewards picked in the new filter row", async function (assert) {
       await visit("/admin/plugins/discourse-patreon/filters");
 
+      const group = "#patreon .new-filter .group";
+      assert.dSelect(group).hasNoSelection();
+      assert
+        .dom(`${group} [role='combobox']`)
+        .hasAria("label", i18n("patreon.group"))
+        .hasAttribute("placeholder", i18n("patreon.select_group"));
+      await dSelect(group).select(42);
+
       const rewards = dSelect("#patreon .new-filter .rewards");
+      assert
+        .dom("#patreon .new-filter .rewards .d-select__chip")
+        .doesNotExist("a new rule holds no reward");
       assert
         .dom("#patreon .new-filter .rewards [role='combobox']")
         .hasAria("label", i18n("patreon.rewards"));
@@ -171,11 +182,17 @@ acceptance(
       await rewards.select("$10 - Silver");
       await click("#patreon .new-filter .save");
 
+      assert.strictEqual(
+        savedRule?.group_id,
+        "42",
+        "sends the id of the picked group"
+      );
       assert.deepEqual(
         savedRule?.["rewards_ids[]"],
         ["4", "7"],
         "sends the ids of the picked rewards"
       );
+      assert.dSelect(group).hasNoSelection("the next rule starts empty");
     });
   }
 );
