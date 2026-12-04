@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import DMenus from "discourse/float-kit/components/d-menus";
@@ -78,6 +78,34 @@ module(
 
       assert.dSelect(LEVEL).hasValue("mention");
       assert.true(this.close.calledOnce);
+    });
+
+    test("shows one submenu at a time, and stays open itself", async function (assert) {
+      const mute = ".chat-channel-sidebar-link-menu__open-mute-settings";
+      const muteSubmenu = ".chat-channel-sidebar-link-menu__mute-channel";
+
+      await render(
+        <template>
+          <ChatChannelSidebarContextMenu
+            @close={{this.close}}
+            @data={{this.data}}
+          />
+          <DMenus />
+        </template>
+      );
+
+      await click(mute);
+      assert.dom(muteSubmenu).exists();
+
+      await dSelect(LEVEL).open();
+      assert.dom(muteSubmenu).doesNotExist("replaced by the levels");
+      assert.dom("[role='option']").exists({ count: 3 });
+
+      await click(mute);
+      assert.dom("[role='option']").doesNotExist("replaced by the durations");
+      assert.dom(muteSubmenu).exists();
+
+      assert.true(this.close.notCalled, "the channel menu stays open");
     });
   }
 );
