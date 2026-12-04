@@ -346,6 +346,7 @@
 .d-select__selection-icon {
   flex: none;
   margin-inline-end: 0.25em;
+  color: var(--primary-medium);
 }
 
 // The trigger's gap already separates its children.
@@ -415,7 +416,7 @@
 
   // Hover keeps a fill: the pointer is visibly on the row, so it is never read at the same time
   // as the keyboard cursor, and a fill is what a list is expected to do under a pointer.
-  .discourse-no-touch &:hover {
+  .discourse-no-touch &:not([aria-disabled="true"]):hover {
     background: var(--d-hover);
   }
 
@@ -434,13 +435,27 @@
   // Selected AND hovered. The cursor needs no such rule now that it is an outline, but a pointer
   // over a selected row still replaces one fill with another, so it gets the paired token rather
   // than the plain hover grey.
-  .discourse-no-touch &.--selected:hover {
+  .discourse-no-touch &.--selected:not([aria-disabled="true"]):hover {
     background: var(--d-selected-hover);
   }
 
   &[aria-disabled="true"] {
-    color: var(--primary-medium);
     cursor: not-allowed;
+  }
+
+  // Dimmed like a disabled field. A description often says why the option can't be picked, so only
+  // what is beside it dims. A locked option is held, and looks it.
+  &[aria-disabled="true"]:where(
+      :not(.--locked, :has(> .d-select__option-content))
+    ),
+  &[aria-disabled="true"]:where(
+      :not(.--locked):has(> .d-select__option-content)
+    )
+    > :where(:not(.d-select__option-content)),
+  &[aria-disabled="true"]:where(:not(.--locked))
+    > :where(.d-select__option-content)
+    > :where(:first-child) {
+    opacity: 0.5;
   }
 
   &.--create {
@@ -481,6 +496,11 @@
 
 .d-select__option-icon {
   flex: none;
+  color: var(--primary-medium);
+}
+
+.d-select__option.--create .d-select__option-icon {
+  color: inherit;
 }
 
 // A picture drawn before a name by an `:option` or `:selection` block. Icons and images share one
@@ -768,6 +788,16 @@
     var(--d-select-input-room),
     max(4em, var(--d-select-placeholder-width, 0px))
   );
+}
+
+// A disabled field takes no text, so its input only fills what the chips leave and never wraps
+// onto a line of its own.
+.d-select__trigger.--typeahead.--disabled
+  .d-select__chips:has(.d-select__chip)
+  > .d-select__input {
+  flex-basis: 0;
+  min-width: 0;
+  margin-inline-start: -0.25em;
 }
 
 .d-select__chip-list {

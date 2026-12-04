@@ -16,10 +16,6 @@
     background: var(--d-hover);
   }
 
-  .d-select__selection-icon {
-    color: var(--primary-medium);
-  }
-
   // When the trigger is too narrow for both, the dates wrap under the name. The gap only opens
   // between items on one line, and its separator sits in it, so a wrapped line starts clean: the
   // separator falls outside the value and is clipped.

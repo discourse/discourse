@@ -97,6 +97,22 @@
   white-space: nowrap;
 }
 
+// The reason a row can't be picked stays readable, so what is beside it dims instead of the row.
+.d-select__option[aria-disabled="true"]:has(
+    .d-user-option__reason,
+    .d-group-option__reason
+  ) {
+  &,
+  > .d-select__option-content > :first-child {
+    opacity: 1;
+  }
+
+  .d-user-option > :not(.d-user-option__reason),
+  .d-group-option > :not(.d-group-option__reason) {
+    opacity: 0.5;
+  }
+}
+
 // A name nobody has is kept as typed, so the warning is what tells it from a real user.
 .d-unknown-option .d-icon {
   color: var(--danger);
