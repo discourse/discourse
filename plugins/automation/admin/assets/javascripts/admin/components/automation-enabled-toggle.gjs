@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import { i18n } from "discourse-i18n";

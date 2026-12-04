@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action, set } from "@ember/object";
 import { service } from "@ember/service";
 import ColorPalettes from "discourse/select-kit/components/color-palettes";

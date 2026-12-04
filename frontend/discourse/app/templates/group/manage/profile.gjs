@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import GroupManageSaveButton from "discourse/components/group-manage-save-button";
 import GroupsFormProfileFields from "discourse/components/groups-form-profile-fields";
 

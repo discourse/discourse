@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 
 export default class CategoryIdInput extends Component {
