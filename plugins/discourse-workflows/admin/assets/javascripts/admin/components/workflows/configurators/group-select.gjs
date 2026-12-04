@@ -12,12 +12,6 @@ import ExpressionWrapper from "./expression-wrapper.gjs";
 import OptionsSelect from "./options-select.gjs";
 
 export class DynamicOptionsGroupChooser extends GroupChooser {
-  /**
-   * TODO (select-kit-replacement-cleanup): Remove once this field moves to the new select
-   * controls; until then it is not a third-party render.
-   */
-  skipLegacyRenderDeprecation = true;
-
   search(filter) {
     if (this.loadOptions) {
       return Promise.resolve(this.loadOptions(filter)).then((options) => {
