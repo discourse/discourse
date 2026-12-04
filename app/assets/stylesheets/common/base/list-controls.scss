@@ -41,6 +41,11 @@
   margin-bottom: var(--nav-space);
 }
 
+// Groups the filters for keyboard users without changing how they lay out.
+.navigation-filters {
+  display: contents;
+}
+
 #navigation-bar {
   display: flex;
   flex-wrap: wrap;
