@@ -547,7 +547,7 @@ class User < ActiveRecord::Base
   end
 
   def interactive_bot?
-    bot? && !is_system_user? && super
+    super && !id.nil? && bot? && !is_system_user?
   end
 
   def locale_allowed?
@@ -1096,7 +1096,7 @@ class User < ActiveRecord::Base
   end
 
   def new_user_posting_on_first_day?
-    return false if staff?
+    return false if staff? || interactive_bot?
     return false if trust_level >= TrustLevel[2]
     return false if created_at <= 24.hours.ago
     true

@@ -1224,6 +1224,7 @@ en:
           base:
             at_least_one_granular_scope: "at least one must be selected"
             read_only_scope: "must be the global read scope"
+            all_users_scope_requires_parameters: "The %{scope_name} scope must be restricted to specific values for %{parameters} when the key is for all users."
 
   uncategorized_category_name: "Uncategorized"
 
@@ -1334,6 +1335,8 @@ en:
       first_day_topics_per_day: "We appreciate your enthusiasm! That said, for the safety of our community, you’ve reached the maximum number of topics a new user can create on their first day. Please wait %{time_left} and you’ll be able to create more new topics."
       create_topic: "You’re creating topics a bit too quickly. Please wait %{time_left} before trying again."
       create_post: "You’re replying a bit too quickly. Please wait %{time_left} before trying again."
+      create_interactive_bot_post: "This bot is posting too quickly. Please wait %{time_left} before trying again."
+      interactive_bot_posts_per_day: "This bot has reached its daily posting limit. Please wait %{time_left} before trying again."
       delete_post: "You’re deleting posts a bit too quickly. Please wait %{time_left} before trying again."
       public_group_membership: "You’re joining/leaving groups a bit too frequently. Please wait %{time_left} before trying again."
       topics_per_day: "You’ve reached the maximum new topics allowed per day. You can create more new topics in %{time_left}."
@@ -2651,6 +2654,7 @@ en:
     rate_limit_create_topic: "After creating a topic, users must wait (n) seconds before creating another topic."
     rate_limit_create_post: "After posting, users must wait (n) seconds before creating another post."
     rate_limit_new_user_create_post: "After posting, new users must wait (n) seconds before creating another post."
+    max_interactive_bot_posts_per_day: "Maximum number of posts, including replies and personal messages, each interactive bot can create in a 24-hour period."
 
     max_likes_per_day: "Maximum number of likes per user per day."
     max_flags_per_day: "Maximum number of flags per user per day."

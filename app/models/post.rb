@@ -75,7 +75,7 @@ class Post < ActiveRecord::Base
   validates :edit_reason, length: { maximum: MAX_EDIT_REASON_LENGTH }
 
   before_save :ensure_edit_reason_length
-
+  before_create :enforce_interactive_bot_post_limits
   after_commit :index_search
 
   # We can pass several creating options to a post via attributes
@@ -250,6 +250,10 @@ class Post < ActiveRecord::Base
 
   def add_detail(key, value, extra = nil)
     post_details.build(key: key, value: value, extra: extra)
+  end
+
+  def default_rate_limiter
+    super unless user&.interactive_bot?
   end
 
   def limit_posts_per_day
@@ -1313,6 +1317,19 @@ class Post < ActiveRecord::Base
   end
 
   private
+
+  def enforce_interactive_bot_post_limits
+    return unless user&.interactive_bot? && !user.staff?
+
+    # Keep the bot throttled even when validations are skipped or its posts are deleted.
+    RateLimiter.new(user, "create_interactive_bot_post", 1, 1.second).performed!
+    RateLimiter.new(
+      user,
+      "interactive_bot_posts_per_day",
+      SiteSetting.max_interactive_bot_posts_per_day,
+      1.day,
+    ).performed!
+  end
 
   def restore_topic_excerpts
     topic.update_excerpt(excerpt_for_topic)

@@ -3,13 +3,13 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
-import AiExternalAgentEditor from "discourse/plugins/discourse-ai/discourse/components/ai-external-agent-editor";
+import AiExternalAgentConnect from "discourse/plugins/discourse-ai/discourse/components/ai-external-agent-connect";
 
-const BOT = ".ai-external-agent-editor__picker";
+const BOT = ".ai-external-agent-connect__picker";
 const GROUPS = ".form-kit__field[data-name='allowed_group_ids'] .d-select";
 
-module("Integration | Component | AiExternalAgentEditor", function (hooks) {
-  setupRenderingTest(hooks);
+module("Integration | Component | AiExternalAgentConnect", function (hooks) {
+  setupRenderingTest(hooks, { stubRouter: true });
 
   test("connects a free bot and the picked groups", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
@@ -19,10 +19,14 @@ module("Integration | Component | AiExternalAgentEditor", function (hooks) {
       saved = JSON.parse(request.requestBody).ai_agent;
       return response({ ai_agent: { id: 9, ...saved } });
     });
+    pretender.get("/admin/users/bots/username_suggestion.json", () =>
+      response({ username: "night_rides" })
+    );
     const avatar_template =
       "/letter_avatar_proxy/v4/letter/u/45deac/{size}.png";
     const model = {
       agents: { content: [], resultSetMeta: { llms: [] } },
+      feature: { enabled: true },
       bots: [
         { id: 21, username: "ride_bot", has_api_key: true, avatar_template },
         {
@@ -39,7 +43,7 @@ module("Integration | Component | AiExternalAgentEditor", function (hooks) {
     };
 
     await render(
-      <template><AiExternalAgentEditor @model={{model}} /></template>
+      <template><AiExternalAgentConnect @model={{model}} /></template>
     );
     await fillIn("[name='name']", "Night rides");
     await fillIn("[name='description']", "Plans the rides");
@@ -53,7 +57,7 @@ module("Integration | Component | AiExternalAgentEditor", function (hooks) {
       .exists("the row shows the bot's avatar");
     assert
       .dom(
-        "[role='option'][data-value='22'] .ai-external-agent-editor__candidate-status"
+        "[role='option'][data-value='22'] .ai-external-agent-connect__candidate-status"
       )
       .includesText("Gig guide", "the row says which agent uses the bot");
     assert.dSelect(BOT).hasDisabledOption(22);

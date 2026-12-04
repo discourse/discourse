@@ -119,6 +119,12 @@ module PageObjects
         )
       end
 
+      def chatbot_toggle(agent)
+        PageObjects::Components::DToggleSwitch.new(
+          ".ai-features-chatbot-agents [data-agent-id='#{agent.id}'] .ai-features-chatbot-agents__switch",
+        )
+      end
+
       def click_edit_module(module_name)
         module_row(module_name).find(".edit").click
       end

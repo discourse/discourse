@@ -25,6 +25,7 @@ register_asset "stylesheets/common/ai-payload-viewer.scss"
 register_asset "stylesheets/common/ai-decoded-transcript.scss"
 
 register_asset "stylesheets/admin/ai-features-editor.scss", :admin
+register_asset "stylesheets/admin/ai-external-agents.scss", :admin
 register_asset "stylesheets/admin/ai-logs.scss", :admin
 register_asset "stylesheets/admin/ai-tool-arguments.scss", :admin
 register_asset "stylesheets/admin/ai-concepts.scss", :admin
@@ -130,6 +131,13 @@ after_initialize do
       )
     sources_by_user_id.fetch(object.id, []).present?
   end
+
+  add_to_serializer(
+    :admin_detailed_user,
+    :sources,
+    respect_plugin_enabled: false,
+    include_condition: -> { scope.is_admin? && object.bot? },
+  ) { DiscourseAi::AiBot::Sources.for_user_ids([object.id]).fetch(object.id, []) }
 
   register_admin_dashboard_section(
     id: "ask_ai",
@@ -415,7 +423,7 @@ after_initialize do
     if bot? &&
          (
            destroyed? || saved_change_to_interactive_bot? || saved_change_to_active? ||
-             saved_change_to_username_lower?
+             saved_change_to_username_lower? || saved_change_to_admin? || saved_change_to_moderator?
          ) && AiAgent.exists?(external_bot: true, user_id: id)
       AiAgent.agent_cache.flush!
     end

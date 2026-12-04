@@ -8,11 +8,12 @@ export default class ExternalAgentEditRoute extends DiscourseRoute {
 
   async model({ id }) {
     const agents = this.modelFor("adminPlugins.show.discourse-ai-agents");
-    const [{ ai_agent: agent }, groups] = await Promise.all([
-      ajax(`/admin/plugins/discourse-ai/ai-agents/${id}/external.json`),
-      Group.findAll({ include_everyone: true }),
-    ]);
-    return { agent, agents, groups };
+    const [{ ai_agent: agent, ai_bot_feature: feature }, groups] =
+      await Promise.all([
+        ajax(`/admin/plugins/discourse-ai/ai-agents/${id}/external.json`),
+        Group.findAll({ include_everyone: true }),
+      ]);
+    return { agent, agents, feature, groups };
   }
 
   redirect({ agent }) {

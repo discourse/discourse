@@ -28,6 +28,7 @@ export default class AdminUserIndexController extends Controller {
   /** @type {number[] | null} */
   @tracked customGroupIdsBuffer = null;
   @tracked savingBotInteractivity = false;
+  @tracked savingTrustLevelLock = false;
 
   /** @type {number | null | undefined} */
   originalPrimaryGroupId = null;
@@ -42,6 +43,10 @@ export default class AdminUserIndexController extends Controller {
   /** @type {string | null} */
   ssoLastPayload = null;
   isLoading = false;
+
+  get apiKeyQueryParams() {
+    return { username: this.model.username };
+  }
 
   @computed("model.id")
   get isBot() {
@@ -365,22 +370,23 @@ export default class AdminUserIndexController extends Controller {
   }
 
   @action
-  lockTrustLevel(locked) {
-    return this.model
-      .lockTrustLevel(locked)
-      .then(() => window.location.reload())
-      .catch((e) => {
-        let error;
-        if (e.jqXHR.responseJSON && e.jqXHR.responseJSON.errors) {
-          error = e.jqXHR.responseJSON.errors[0];
-        }
-        error =
-          error ||
+  async lockTrustLevel(locked) {
+    const user = this.model;
+    this.savingTrustLevelLock = true;
+    try {
+      await user.lockTrustLevel(locked);
+      await user.loadDetails({ force: true });
+      user.setOriginalTrustLevel();
+    } catch (e) {
+      this.dialog.alert(
+        e.jqXHR?.responseJSON?.errors?.[0] ||
           i18n("admin.user.trust_level_change_failed", {
             error: this._formatError(e),
-          });
-        this.dialog.alert(error);
-      });
+          })
+      );
+    } finally {
+      this.savingTrustLevelLock = false;
+    }
   }
 
   @action

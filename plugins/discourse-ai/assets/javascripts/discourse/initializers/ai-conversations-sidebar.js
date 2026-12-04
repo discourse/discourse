@@ -2,6 +2,7 @@ import { findRoute, routeWithin } from "discourse/lib/mobile-tab-bar";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import AiBotSidebarNewConversation from "../components/ai-bot-sidebar-new-conversation.gjs";
+import { hasAvailableConversationAgent } from "../lib/ai-bot-helper.js";
 import { AI_CONVERSATIONS_PANEL } from "../services/ai-conversations-sidebar-manager.js";
 
 const NEW_CONVERSATION_ROUTE = "discourse-ai-bot-conversations";
@@ -73,11 +74,7 @@ export default {
             expandActiveSection = true;
 
             get mobileTab() {
-              const hasBot = currentUser?.ai_enabled_chat_bots?.some(
-                (bot) => !bot.is_agent || bot.has_default_llm
-              );
-
-              if (!hasBot) {
+              if (!hasAvailableConversationAgent(currentUser)) {
                 return null;
               }
 
