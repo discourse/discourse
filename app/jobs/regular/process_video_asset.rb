@@ -46,6 +46,17 @@ module Jobs
         return
       end
 
+      # A copy of it at the provider could be played by anyone who has its address.
+      if asset.secure? && !provider.adapter_instance.protects_playback?
+        asset.update!(
+          state: :failed,
+          error_code: "secure_playback_not_configured",
+          error_message: I18n.t("video_platform.errors.secure_playback_not_configured"),
+        )
+        asset.publish_status_update!
+        return
+      end
+
       asset.increment!(:attempts)
       submitted = provider.adapter_instance.submit(asset)
 

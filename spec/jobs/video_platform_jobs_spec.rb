@@ -309,7 +309,48 @@ RSpec.describe VideoPlatform do
     end
   end
 
+  describe Jobs::ProcessVideoAsset do
+    it "sends nothing of a secure video to a provider that cannot restrict its playback" do
+      enable_secure_uploads
+      upload = Fabricate(:video_upload, user:, secure: true, skip_video_conversion: true)
+      asset = Fabricate(:video_asset, upload:, video_provider: Fabricate(:direct_video_provider))
+
+      described_class.new.execute(video_asset_id: asset.id)
+
+      expect(asset.reload).to have_attributes(
+        state: "failed",
+        error_code: "secure_playback_not_configured",
+        external_asset_id: nil,
+      )
+    end
+  end
+
   describe Jobs::MigrateVideoProvider do
+    it "leaves a secure video with its provider when the target cannot restrict its playback" do
+      enable_secure_uploads
+      source = VideoProvider.create!(name: "Old", adapter: "remote_transcoder")
+      upload = Fabricate(:video_upload, user:, secure: true, skip_video_conversion: true)
+      asset =
+        VideoAsset.create!(
+          upload:,
+          video_provider: source,
+          state: :ready,
+          storage_prefix: "videos/aa/aaa111",
+          manifest_path: "master.m3u8",
+        )
+
+      described_class.new.execute(
+        source_provider_id: source.id,
+        target_provider_id: Fabricate(:direct_video_provider).id,
+      )
+
+      expect(asset.reload).to have_attributes(
+        video_provider_id: source.id,
+        state: "ready",
+        manifest_path: "master.m3u8",
+      )
+    end
+
     it "reassigns assets to target provider and enqueues reprocessing + delayed old cleanup" do
       p1 = VideoProvider.create!(name: "Old", adapter: "remote_transcoder")
       p2 = VideoProvider.create!(name: "New", adapter: "mux")

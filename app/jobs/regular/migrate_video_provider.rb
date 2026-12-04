@@ -32,6 +32,8 @@ module Jobs
       assets.each do |asset|
         upload = asset.upload
         next if upload.blank? || upload.url.blank? || asset.source_pruned_at.present?
+        # Stays with the provider that keeps it private.
+        next if asset.secure? && !target_provider.adapter_instance.protects_playback?
 
         old_prefix = asset.storage_prefix
         old_external_id = asset.external_asset_id
