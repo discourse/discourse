@@ -1,17 +1,18 @@
-# Remaining select-kit renders (verified 2026-12-03)
+# Remaining select-kit renders (updated 2026-12-04)
 
 Every place in core, its admin, the bundled plugins and the bundled themes where select-kit
-still renders while `enable_new_select_controls` is on. Checked on `select-kit-rework` at
-`52b8524c0d2`. Tests and generated type declarations are out of scope.
+still renders while `enable_new_select_controls` is on. First scanned on `select-kit-rework`
+at `52b8524c0d2`, and updated as areas are converted. Tests and generated type declarations are out of scope.
 
 ## Totals
 
-- **Still select-kit with the flag on:** 169 render sites, 18 of them styleguide demos.
-- **Already switched:** 256 render sites sit in a flag-off branch, so they render select-kit
+- **Still select-kit with the flag on:** 124 render sites, 18 of them styleguide demos.
+- **Already switched:** 301 render sites sit in a flag-off branch, so they render select-kit
   only with the flag off.
-- **Subclass components outside `select-kit/`:** 28. Three render only from flag-off branches
-  (`region-input`, the templates plugin's `tag-drop`, the access-control grantee chooser), and
-  three are internal parts of another picker. The other 22 are live.
+- **Subclass components outside `select-kit/`:** 28. Four render only from flag-off branches
+  (`region-input`, the templates plugin's `tag-drop`, the access-control grantee chooser,
+  the site texts theme selector), and three are internal parts of another picker. The other 21
+  are live.
 - **Not rendered by core:** `DTimeInput` (deprecated, kept for third parties).
 - **Unresolved:** none.
 
@@ -43,7 +44,7 @@ still renders while `enable_new_select_controls` is on. Checked on `select-kit-r
 | Where | Renders | Area |
 | --- | --- | --- |
 | `frontend/discourse/admin/components/admin-new-bot-button.gjs:52` | `dropdown-select-box` | core admin |
-| `frontend/discourse/admin/templates/admin-user/index.gjs:1038` | `dropdown-select-box` | core admin |
+| `frontend/discourse/admin/templates/admin-user/index.gjs:1070` | `dropdown-select-box` | core admin |
 | `frontend/discourse/app/components/bookmark-list.gjs:221` | `bulk-select-bookmarks-dropdown` | core app |
 | `frontend/discourse/app/components/bookmark-list.gjs:408` | `bookmark-actions-dropdown` | core app |
 | `frontend/discourse/app/components/d-navigation.gjs:432` | `categories-admin-dropdown` | core app |
@@ -67,22 +68,22 @@ still renders while `enable_new_select_controls` is on. Checked on `select-kit-r
 
 ## 2. Notification level (deferred to last, see ROLLOUT.md): 6
 
+The four `topic-notifications-button` sites already draw a `DMenu`, through
+`TopicNotificationsTracking`. Only the other two still show select-kit.
+
 | Where | Renders | Area |
 | --- | --- | --- |
-| `frontend/discourse/app/components/groups-form-interaction-fields.gjs:145` | `notifications-button` | core app |
+| `frontend/discourse/app/components/groups-form-interaction-fields.gjs:178` | `notifications-button` | core app |
 | `frontend/discourse/app/components/nested/floating-actions.gjs:50` | `topic-notifications-button` | core app |
 | `frontend/discourse/app/components/topic-footer-buttons.gjs:258` | `topic-notifications-button` | core app |
 | `frontend/discourse/app/components/topic-footer-buttons.gjs:297` | `topic-notifications-button` | core app |
 | `frontend/discourse/app/components/topic-timeline/container.gjs:723` | `topic-notifications-button` | core app |
 | `frontend/discourse/app/templates/user.gjs:493` | `user-notifications-dropdown` | core app |
 
-## 3. Domain pickers that already have a recipe (group, category, user, period): 10
+## 3. Domain pickers that already have a recipe (group, category, user): 7
 
 | Where | Renders | Area |
 | --- | --- | --- |
-| `frontend/discourse/admin/components/dashboard-period-selector.gjs:26` | `period-chooser` | core admin |
-| `frontend/discourse/admin/templates/admin-search-logs/index.gjs:10` | `period-chooser` | core admin |
-| `frontend/discourse/admin/templates/admin-search-logs/term.gjs:18` | `period-chooser` | core admin |
 | `plugins/blog/admin/assets/javascripts/discourse/components/blog-settings.gjs:192` | `category-chooser` | plugin blog |
 | `plugins/discourse-adplugin/admin/assets/javascripts/admin/components/dfp-category-setting-form.gjs:103` | `category-chooser` | plugin discourse-adplugin |
 | `plugins/discourse-ai/admin/assets/javascripts/discourse/components/ai-external-agent-editor.gjs:309` | `group-chooser` | plugin discourse-ai |
@@ -91,51 +92,10 @@ still renders while `enable_new_select_controls` is on. Checked on `select-kit-r
 | `themes/concord/javascripts/discourse/components/modal/channel-privacy.gjs:242` | `group-chooser` | theme concord |
 | `themes/concord/javascripts/discourse/components/modal/create-channel.gjs:229` | `group-chooser` | theme concord |
 
-## 4. Generic value selects (ComboBox, MultiSelect, wave 4): 99
+## 4. Generic value selects (ComboBox, MultiSelect, wave 4): 58
 
 | Where | Renders | Area |
 | --- | --- | --- |
-| `frontend/discourse/admin/components/admin-penalty-post-action.gjs:77` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/admin-penalty-reason.gjs:60` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/admin-penalty-reason.gjs:79` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/emoji-uploader.gjs:109` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/modal/install-theme.gjs:33` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/report-filters/group.gjs:23` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/report-filters/list.gjs:8` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/schema-setting/types/enum.gjs:15` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/screened-ip-address-form.gjs:116` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/upsert-category/moderation.gjs:229` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/upsert-category/moderation.gjs:295` | `combo-box` | core admin |
-| `frontend/discourse/admin/components/webhook-events.gjs:219` | `combo-box` | core admin |
-| `frontend/discourse/admin/templates/admin-logs/staff-action-logs.gjs:78` | `combo-box` | core admin |
-| `frontend/discourse/admin/templates/admin-search-logs/index.gjs:14` | `combo-box` | core admin |
-| `frontend/discourse/admin/templates/admin-search-logs/term.gjs:22` | `combo-box` | core admin |
-| `frontend/discourse/admin/templates/admin-user/index.gjs:499` | `combo-box` | core admin |
-| `frontend/discourse/admin/templates/admin-user/index.gjs:770` | `combo-box` | core admin |
-| `frontend/discourse/app/components/group-list.gjs:77` | `combo-box` | core app |
-| `frontend/discourse/app/components/groups-form-interaction-fields.gjs:68` | `combo-box` | core app |
-| `frontend/discourse/app/components/groups-form-interaction-fields.gjs:81` | `combo-box` | core app |
-| `frontend/discourse/app/components/groups-form-membership-fields.gjs:266` | `combo-box` | core app |
-| `frontend/discourse/app/components/groups-form-membership-fields.gjs:288` | `combo-box` | core app |
-| `frontend/discourse/app/components/groups-form-membership-fields.gjs:396` | `combo-box` | core app |
-| `frontend/discourse/app/components/modal/bookmark.gjs:413` | `combo-box` | core app |
-| `frontend/discourse/app/components/modal/edit-slow-mode.gjs:208` | `combo-box` | core app |
-| `frontend/discourse/app/components/modal/revise-and-reject-post-reviewable.gjs:96` | `combo-box` | core app |
-| `frontend/discourse/app/components/review-filters.gjs:23` | `combo-box` | core app |
-| `frontend/discourse/app/components/review-filters.gjs:34` | `combo-box` | core app |
-| `frontend/discourse/app/components/review-filters.gjs:87` | `combo-box` | core app |
-| `frontend/discourse/app/components/review-filters.gjs:99` | `combo-box` | core app |
-| `frontend/discourse/app/components/review-filters.gjs:232` | `combo-box` | core app |
-| `frontend/discourse/app/components/search-advanced-options.gjs:950` | `multi-select` | core app |
-| `frontend/discourse/app/components/search-advanced-options.gjs:968` | `combo-box` | core app |
-| `frontend/discourse/app/components/search-advanced-options.gjs:1024` | `combo-box` | core app |
-| `frontend/discourse/app/components/user-fields/dropdown.gjs:20` | `combo-box` | core app |
-| `frontend/discourse/app/components/user-fields/multiselect.gjs:20` | `multi-select` | core app |
-| `frontend/discourse/app/components/user-notification-schedule-day.gjs:10` | `combo-box` | core app |
-| `frontend/discourse/app/components/user-notification-schedule-day.gjs:20` | `combo-box` | core app |
-| `frontend/discourse/app/templates/full-page-search.gjs:210` | `combo-box` | core app |
-| `frontend/discourse/app/templates/review/settings.gjs:17` | `combo-box` | core app |
-| `frontend/discourse/app/templates/users.gjs:84` | `combo-box` | core app |
 | `plugins/automation/admin/assets/javascripts/admin/components/fields/da-choices-field.gjs:22` | `multi-select` | plugin automation |
 | `plugins/automation/admin/assets/javascripts/admin/components/fields/da-choices-field.gjs:33` | `combo-box` | plugin automation |
 | `plugins/automation/admin/assets/javascripts/admin/components/fields/da-custom-field.gjs:21` | `combo-box` | plugin automation |
@@ -195,11 +155,10 @@ still renders while `enable_new_select_controls` is on. Checked on `select-kit-r
 | `plugins/poll/assets/javascripts/discourse/components/modal/poll-ui-builder.gjs:722` | `combo-box` | plugin poll |
 | `themes/concord/javascripts/discourse/components/modal/create-channel.gjs:172` | `combo-box` | theme concord |
 
-## 5. Purpose-built pickers (select-kit subclasses): 13
+## 5. Purpose-built pickers (select-kit subclasses): 12
 
 | Where | Renders | Area |
 | --- | --- | --- |
-| `frontend/discourse/admin/templates/admin-site-text/index.gjs:143` | `site-text-theme-selector` | core admin |
 | `plugins/chat/admin/assets/javascripts/admin/components/chat-incoming-webhook-edit-form.gjs:119` | `chat-channel-chooser` | plugin chat |
 | `plugins/chat/assets/javascripts/discourse/components/chat/modal/move-message-to-channel.gjs:88` | `chat-channel-chooser` | plugin chat |
 | `plugins/discourse-adplugin/admin/assets/javascripts/admin/components/house-ad-form.gjs:257` | `house-ads-route-selector` | plugin discourse-adplugin |
