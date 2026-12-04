@@ -235,16 +235,22 @@ export default class UserProfileSidebar extends Component {
     );
     const visitsPerWeek = Math.min(stats.days_visited / weeksSinceJoined, 7);
 
+    const hasVisited = stats.days_visited > 0;
+
     const rows = [
-      stats.days_visited > 0 && {
+      {
         key: "visits",
         label: i18n("user.profile_sidebar.visits"),
-        value: this.#visitsValue(visitsPerWeek, format),
-        qualifier: i18n("user.profile_sidebar.average"),
-        help: i18n("user.profile_sidebar.days_in_total", {
-          count: stats.days_visited,
-          formatted_number: format(stats.days_visited),
-        }),
+        value: hasVisited
+          ? this.#visitsValue(visitsPerWeek, format)
+          : format(0),
+        qualifier: hasVisited && i18n("user.profile_sidebar.average"),
+        help:
+          hasVisited &&
+          i18n("user.profile_sidebar.days_in_total", {
+            count: stats.days_visited,
+            formatted_number: format(stats.days_visited),
+          }),
       },
       {
         key: "topics-started",
@@ -257,12 +263,12 @@ export default class UserProfileSidebar extends Component {
         value: format(stats.post_count),
         help: this.#repliesPerVisit(stats, format),
       },
-      posts > 0 && {
+      {
         key: "likes-per-post",
         label: i18n("user.profile_sidebar.likes_per_post"),
-        value: format(stats.likes_received / posts, 1),
+        value: format(posts > 0 ? stats.likes_received / posts : 0, 1),
       },
-    ].filter(Boolean);
+    ];
 
     return applyValueTransformer("user-profile-sidebar-stats", rows, {
       summary: stats,
@@ -273,7 +279,7 @@ export default class UserProfileSidebar extends Component {
   #visitsValue(perWeek, format) {
     if (perWeek >= 1) {
       return i18n("user.profile_sidebar.visits_per_week", {
-        count: perWeek,
+        count: Number(perWeek.toFixed(1)),
         formatted_number: format(perWeek, 1),
       });
     }
@@ -281,7 +287,7 @@ export default class UserProfileSidebar extends Component {
     const perMonth = perWeek * WEEKS_PER_MONTH;
     if (perMonth >= 1) {
       return i18n("user.profile_sidebar.visits_per_month", {
-        count: perMonth,
+        count: Number(perMonth.toFixed(1)),
         formatted_number: format(perMonth, 1),
       });
     }
