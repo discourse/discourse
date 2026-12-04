@@ -23,6 +23,8 @@ import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
+import DTextField from "discourse/ui-kit/d-text-field";
+import DTextarea from "discourse/ui-kit/d-textarea";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 
@@ -1162,6 +1164,64 @@ module("Integration | ui-kit | DModal", function (hooks) {
         .isFocused("the search field holds focus");
     });
   });
+
+  for (const [name, phone, variant] of [
+    ["static select", false, "static"],
+    ["phone select", true, undefined],
+  ]) {
+    test(`a ${name} that is the modal's first field takes focus as the modal opens`, async function (assert) {
+      if (phone) {
+        forceMobile();
+      }
+      const onChange = () => {};
+
+      await render(
+        <template>
+          <DModal @inline={{true}} @title="Assign">
+            <:body>
+              <DSelect
+                @clearMode="never"
+                @onChange={{onChange}}
+                @options={{FRUITS}}
+                @value={{1}}
+                @variant={{variant}}
+              />
+              <input type="text" />
+            </:body>
+          </DModal>
+        </template>
+      );
+
+      assert.dom(".d-select").isFocused();
+    });
+  }
+
+  for (const [name, Field] of [
+    ["text area", DTextarea],
+    ["text field", DTextField],
+  ]) {
+    test(`a phone select opens from an untouched ${name}`, async function (assert) {
+      forceMobile();
+      const note = tracked(undefined);
+      const onChange = () => {};
+
+      await render(
+        <template>
+          <DModal @inline={{true}} @title="Assign">
+            <:body>
+              <Field class="note" @value={{note.value}} />
+              <DSelect @onChange={{onChange}} @options={{FRUITS}} />
+            </:body>
+          </DModal>
+        </template>
+      );
+      await focus(".note");
+      await click(".d-select");
+
+      assert.dom("[role='option']").exists({ count: 2 });
+      assert.strictEqual(note.value, undefined, "leaving it writes nothing");
+    });
+  }
 
   test("does not swallow keystrokes aimed at a modal stacked above it", async function (assert) {
     await render(

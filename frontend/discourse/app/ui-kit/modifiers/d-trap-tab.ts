@@ -8,7 +8,7 @@ import { focusOffScreen } from "discourse/modifiers/prevent-scroll-on-focus";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 
 const FOCUSABLE_ELEMENTS =
-  "details:not(.is-disabled) summary, [autofocus], a, input, select, textarea, summary";
+  "details:not(.is-disabled) summary, [autofocus], a, input, select, textarea, summary, [role='combobox'][tabindex='0'], [role='button'][tabindex='0']";
 
 /**
  * Whether an element can actually take focus, and so may serve as a tab stop.
