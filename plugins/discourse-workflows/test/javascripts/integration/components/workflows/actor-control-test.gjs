@@ -152,4 +152,37 @@ module("Integration | Component | workflows actor control", function (hooks) {
     await select.clear();
     assert.strictEqual(field.value, "");
   });
+
+  test("with the new select controls, the kind decides whether a user is asked for", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const field = trackedObject(fieldFor("system"));
+    const schema = { control_options: { allow_anonymous: false } };
+    const kind = ".workflows-actor-control__kind.d-select";
+
+    await render(
+      <template>
+        <ActorControl
+          @field={{field}}
+          @schema={{schema}}
+          @supportsExpression={{false}}
+        />
+      </template>
+    );
+
+    assert.dom(kind).hasText("System user");
+
+    await dSelect(kind).open();
+
+    assert.dSelect(kind).hasOptions(["system", "user"]);
+
+    await dSelect(kind).select("user");
+
+    assert.strictEqual(field.value, "");
+    assert.dom(".d-select.workflows-actor-control__user").exists();
+
+    await dSelect(kind).select("system");
+
+    assert.strictEqual(field.value, "system");
+    assert.dom(".workflows-actor-control__user").doesNotExist();
+  });
 });

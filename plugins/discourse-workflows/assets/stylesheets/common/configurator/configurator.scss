@@ -119,7 +119,7 @@
     > .combo-box,
     > .d-native-select,
     > .select-kit.combo-box.category-chooser,
-    > .d-select.category-chooser,
+    > .d-select,
     > .user-chooser,
     > .mini-tag-chooser,
     > .select-kit.category-selector {
@@ -313,6 +313,7 @@
   width: 100%;
 
   .combo-box,
+  .d-select,
   .user-chooser {
     width: 100%;
     min-width: 0;

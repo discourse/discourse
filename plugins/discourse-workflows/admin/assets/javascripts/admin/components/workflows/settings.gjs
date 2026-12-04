@@ -5,7 +5,9 @@ import { service } from "@ember/service";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { bind } from "discourse/lib/decorators";
 import TimezoneInput from "discourse/select-kit/components/timezone-input";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
 import { i18n } from "discourse-i18n";
 import confirmDeleteWorkflow from "../../lib/workflows/confirm-delete-workflow.js";
@@ -31,6 +33,29 @@ export default class WorkflowSettings extends Component {
           },
         ]
       : [];
+
+  /** Pages through the workflows that start when another one fails, newest first. */
+  @bind
+  async loadErrorWorkflows(filter, { cursor, limit }) {
+    const { workflows, meta } = await ajax(
+      "/admin/plugins/discourse-workflows/workflows.json",
+      {
+        data: {
+          cursor,
+          exclude_id: this.args.workflow.id,
+          filter: filter || undefined,
+          limit,
+          trigger_type: "error",
+        },
+      }
+    );
+
+    return {
+      options: workflows,
+      total: meta.total_rows_workflows,
+      cursor: workflows.at(-1)?.id,
+    };
+  }
 
   @action
   async deleteWorkflow() {
@@ -83,15 +108,34 @@ export default class WorkflowSettings extends Component {
         as |field|
       >
         <field.Control>
-          <ErrorWorkflowChooser
-            @content={{this.errorWorkflowContent}}
-            @onChange={{field.set}}
-            @options={{hash
-              none="discourse_workflows.settings.error_workflow_none"
-              excludeWorkflowId=@workflow.id
-            }}
-            @value={{field.value}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              @ariaLabelledBy={{field.labelId}}
+              @describedBy={{field.describedBy}}
+              @id={{field.id}}
+              @load={{this.loadErrorWorkflows}}
+              @noneOption={{true}}
+              @onChange={{field.set}}
+              @texts={{hash
+                noneLabel=(i18n
+                  "discourse_workflows.settings.error_workflow_none"
+                )
+              }}
+              @value={{field.value}}
+              @valueRecords={{this.errorWorkflowContent}}
+            />
+          {{else}}
+            <ErrorWorkflowChooser
+              @content={{this.errorWorkflowContent}}
+              @onChange={{field.set}}
+              @options={{hash
+                none="discourse_workflows.settings.error_workflow_none"
+                excludeWorkflowId=@workflow.id
+              }}
+              @value={{field.value}}
+            />
+          {{/if}}
         </field.Control>
       </form.Field>
 

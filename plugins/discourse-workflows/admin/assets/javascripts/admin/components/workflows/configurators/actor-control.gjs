@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import legacyPickOne from "discourse/lib/legacy-pick-one";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import UserChooser from "discourse/select-kit/components/user-chooser";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import {
@@ -77,14 +78,29 @@ export default class ActorControl extends Component {
       @supportsExpression={{@supportsExpression}}
     >
       <div class="workflows-actor-control">
-        <ComboBox
-          class="workflows-actor-control__kind"
-          @content={{this.kindOptions}}
-          @nameProperty="name"
-          @onChange={{this.handleKindChange}}
-          @value={{this.kind}}
-          @valueProperty="id"
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="workflows-actor-control__kind"
+            @clearMode="never"
+            @describedBy={{@field.describedBy}}
+            @disabled={{@field.disabled}}
+            @onChange={{this.handleKindChange}}
+            @options={{this.kindOptions}}
+            @texts={{hash ariaLabel=@field.title}}
+            @value={{this.kind}}
+            @variant="static"
+          />
+        {{else}}
+          <ComboBox
+            class="workflows-actor-control__kind"
+            @content={{this.kindOptions}}
+            @nameProperty="name"
+            @onChange={{this.handleKindChange}}
+            @value={{this.kind}}
+            @valueProperty="id"
+          />
+        {{/if}}
 
         {{#if this.showUserChooser}}
           {{! TODO (select-kit-replacement-cleanup) }}

@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { makeArray } from "discourse/lib/helpers";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
@@ -13,6 +14,7 @@ import {
   propertySelectNoneKey,
 } from "../../../lib/workflows/property-engine.js";
 import ExpressionWrapper from "./expression-wrapper.gjs";
+import OptionsSelect from "./options-select.gjs";
 
 export class DynamicOptionsComboBox extends ComboBox {
   search(filter) {
@@ -42,6 +44,7 @@ function usesFieldValue(model) {
 
 export default class ComboBoxField extends Component {
   @service router;
+  @service siteSettings;
   @service workflowsNodeTypes;
 
   get methodName() {
@@ -72,6 +75,16 @@ export default class ComboBoxField extends Component {
     return Array.isArray(dependencies)
       ? dependencies.length > 0
       : Boolean(dependencies);
+  }
+
+  /** The parameters the remote options depend on, so a change to one asks again. */
+  get optionDependencies() {
+    const parameters = this.args.nodeParameters || this.args.configuration;
+    return Object.fromEntries(
+      makeArray(this.args.schema?.type_options?.load_options_depends_on).map(
+        (name) => [name, parameters?.[name]]
+      )
+    );
   }
 
   get usesRemoteOptions() {
@@ -287,8 +300,57 @@ export default class ComboBoxField extends Component {
       @session={{@session}}
       @supportsExpression={{@supportsExpression}}
     >
-      {{#if this.showActionButton}}
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
         <div class="workflows-property-engine__select-with-action">
+          <OptionsSelect
+            @field={{@field}}
+            @fixed={{not this.methodName}}
+            @load={{if this.usesRemoteOptions this.loadRemoteOptions}}
+            @loadContext={{this.optionDependencies}}
+            @none={{this.none}}
+            @noneLabel={{this.translatedNone}}
+            @onChange={{this.handleChange}}
+            @options={{this.options}}
+            @required={{@schema.required}}
+            @value={{@field.value}}
+          />
+          {{#if this.showActionButton}}
+            <DButton
+              class="btn-default"
+              @action={{this.performAction}}
+              @ariaLabel={{this.actionLabel}}
+              @icon={{this.actionIcon}}
+              @title={{this.actionLabel}}
+            />
+          {{/if}}
+        </div>
+      {{else}}
+        {{#if this.showActionButton}}
+          <div class="workflows-property-engine__select-with-action">
+            <DynamicOptionsComboBox
+              @content={{this.options}}
+              @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
+              @nameProperty="name"
+              @onChange={{this.handleChange}}
+              @options={{hash
+                filterable=this.filterable
+                none=this.none
+                translatedNone=this.translatedNone
+                castInteger=this.castInteger
+              }}
+              @value={{@field.value}}
+              @valueProperty="id"
+            />
+            <DButton
+              class="btn-default"
+              @action={{this.performAction}}
+              @ariaLabel={{this.actionLabel}}
+              @icon={{this.actionIcon}}
+              @title={{this.actionLabel}}
+            />
+          </div>
+        {{else}}
           <DynamicOptionsComboBox
             @content={{this.options}}
             @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
@@ -303,29 +365,7 @@ export default class ComboBoxField extends Component {
             @value={{@field.value}}
             @valueProperty="id"
           />
-          <DButton
-            class="btn-default"
-            @action={{this.performAction}}
-            @ariaLabel={{this.actionLabel}}
-            @icon={{this.actionIcon}}
-            @title={{this.actionLabel}}
-          />
-        </div>
-      {{else}}
-        <DynamicOptionsComboBox
-          @content={{this.options}}
-          @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
-          @nameProperty="name"
-          @onChange={{this.handleChange}}
-          @options={{hash
-            filterable=this.filterable
-            none=this.none
-            translatedNone=this.translatedNone
-            castInteger=this.castInteger
-          }}
-          @value={{@field.value}}
-          @valueProperty="id"
-        />
+        {{/if}}
       {{/if}}
     </ExpressionWrapper>
   </template>

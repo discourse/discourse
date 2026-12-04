@@ -28,11 +28,7 @@ module PageObjects
 
         def add_tag(tag)
           find(".workflows-tags-editor__manage").click
-          tag_selector =
-            PageObjects::Components::SelectKit.new(".workflows-tags-editor .list-setting")
-          tag_selector.expand
-          tag_selector.search(tag)
-          tag_selector.select_row_by_value(tag)
+          pick_option(".workflows-tags-editor", tag, legacy: ".list-setting", search: tag)
           find(".workflows-tags-editor__done").click
           self
         end
@@ -83,13 +79,12 @@ module PageObjects
         end
 
         def add_replacement_tag(tag)
-          selector =
-            PageObjects::Components::SelectKit.new(
-              "[data-name='replace_tag_names'] .mini-tag-chooser",
-            )
-          selector.expand
-          selector.search(tag.name)
-          selector.select_row_by_value(tag.id)
+          pick_option(
+            "[data-name='replace_tag_names']",
+            tag.id,
+            legacy: ".mini-tag-chooser",
+            search: tag.name,
+          )
           self
         end
 
@@ -97,7 +92,10 @@ module PageObjects
           page.has_css?(
             "[data-name='mode'] option:checked[value='replace'], [data-name='mode'] .d-select[data-value='replace']",
             visible: :all,
-          ) && page.has_css?("[data-name='replace_tag_names'] .mini-tag-chooser") &&
+          ) &&
+            page.has_css?(
+              "[data-name='replace_tag_names'] .mini-tag-chooser, [data-name='replace_tag_names'] .d-select",
+            ) &&
             page.has_css?(
               "[data-name='replace_tag_names']",
               text: I18n.t("js.discourse_workflows.topic_tags.replace_tag_names_description"),
@@ -106,15 +104,17 @@ module PageObjects
         end
 
         def has_replacement_tag?(tag)
-          page.has_css?("[data-name='replace_tag_names'] .select-kit-header", text: tag.name)
+          has_picked_option?("[data-name='replace_tag_names']", tag.name)
         end
 
         def has_legacy_topic_tag_fields?
           page.has_css?(
             "[data-name='operation'] .cm-wf-reference-pill__path",
             exact_text: "operation",
-          ) && page.has_css?("[data-name='tag_names'] .mini-tag-chooser") &&
-            page.has_no_css?("[data-name='add_tag_names']") &&
+          ) &&
+            page.has_css?(
+              "[data-name='tag_names'] .mini-tag-chooser, [data-name='tag_names'] .d-select",
+            ) && page.has_no_css?("[data-name='add_tag_names']") &&
             page.has_no_css?("[data-name='remove_tag_names']")
         end
 
@@ -167,60 +167,48 @@ module PageObjects
         end
 
         def add_status_filter(status)
-          selector = PageObjects::Components::SelectKit.new("[data-name='statuses'] .multi-select")
-          selector.expand
-          selector.select_row_by_value(status)
+          pick_option("[data-name='statuses']", status, legacy: ".multi-select")
           self
         end
 
         def has_status_filter?(status)
-          page.has_css?("[data-name='statuses'] .select-kit-header", text: status)
+          has_picked_option?("[data-name='statuses']", status)
         end
 
         def filter_topics_by_category(category)
-          selector = "[data-name='category_ids'] .category-selector"
-          if find(selector).matches_css?(".d-select", wait: 0)
-            PageObjects::Components::UiKit::DSelect.at(selector).select_value(category.id)
-          else
-            chooser = PageObjects::Components::SelectKit.new(selector)
-            chooser.expand
-            chooser.select_row_by_value(category.id)
-          end
+          pick_option("[data-name='category_ids']", category.id, legacy: ".category-selector")
           self
         end
 
         def filter_by_topic(topic)
-          selector =
-            PageObjects::Components::SelectKit.new("[data-name='topic_ids'] .topic-selector")
-          selector.expand
-          selector.search(topic.id.to_s)
-          selector.select_row_by_value(topic.id)
+          pick_option(
+            "[data-name='topic_ids']",
+            topic.id,
+            legacy: ".topic-selector",
+            search: topic.id.to_s,
+          )
           self
         end
 
         def has_topic_filter?(topic)
-          page.has_css?("[data-name='topic_ids'] .select-kit-header", text: topic.title)
+          has_picked_option?("[data-name='topic_ids']", topic.title)
         end
 
         def has_fixed_topic_filters?(category)
-          page.has_css?(
-            "[data-name='category_ids'] .select-kit-header, [data-name='category_ids'] .d-select__chip",
-            text: category.name,
-          ) && page.has_css?("[data-name='include_subcategories']") &&
-            page.has_css?("[data-name='tag_names'] .mini-tag-chooser") &&
-            page.has_no_css?("[data-name='statuses']")
+          has_picked_option?("[data-name='category_ids']", category.name) &&
+            page.has_css?("[data-name='include_subcategories']") &&
+            page.has_css?(
+              "[data-name='tag_names'] .mini-tag-chooser, [data-name='tag_names'] .d-select",
+            ) && page.has_no_css?("[data-name='statuses']")
         end
 
         def filter_reviewable_type(type)
-          selector =
-            PageObjects::Components::SelectKit.new("[data-name='reviewable_types'] .multi-select")
-          selector.expand
-          selector.select_row_by_value(type)
+          pick_option("[data-name='reviewable_types']", type, legacy: ".multi-select")
           self
         end
 
         def has_fixed_reviewable_filter?(type)
-          page.has_css?("[data-name='reviewable_types'] .select-kit-header", text: type) &&
+          has_picked_option?("[data-name='reviewable_types']", type) &&
             page.has_no_css?("[data-name='statuses']")
         end
 
@@ -373,6 +361,29 @@ module PageObjects
         end
 
         private
+
+        # Picks a value with the new select, or with the old one matching `legacy`.
+        def pick_option(container, value, legacy:, search: nil)
+          if find("#{container} .d-select, #{container} #{legacy}").matches_css?(
+               ".d-select",
+               wait: 0,
+             )
+            select = PageObjects::Components::UiKit::DSelect.at("#{container} .d-select")
+            select.open
+            select.search(search) if search
+            select.select_value(value)
+            select.close
+          else
+            select = PageObjects::Components::SelectKit.new("#{container} #{legacy}")
+            select.expand
+            select.search(search) if search
+            select.select_row_by_value(value)
+          end
+        end
+
+        def has_picked_option?(container, name)
+          page.has_css?("#{container} .select-kit-header, #{container} .d-select__chip", text: name)
+        end
 
         def data_table_column_selector(name)
           ".workflows-data-table-columns__column[data-column-name='#{name}']"

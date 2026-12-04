@@ -5,8 +5,11 @@ import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import { i18n } from "discourse-i18n";
 import ComboBoxField, { DynamicOptionsComboBox } from "./combo-box.gjs";
 import ExpressionWrapper from "./expression-wrapper.gjs";
+import OptionsSelect from "./options-select.gjs";
 
 export class DynamicOptionsGroupChooser extends GroupChooser {
   /**
@@ -49,6 +52,33 @@ export default class GroupSelect extends ComboBoxField {
 
   get clearable() {
     return !this.args.schema?.required;
+  }
+
+  get clearMode() {
+    if (this.multiple) {
+      return undefined;
+    }
+    return this.clearable ? "button" : "never";
+  }
+
+  get emit() {
+    return this.valueProperty === "name" ? "names" : undefined;
+  }
+
+  /** The node's groups, which can leave some of the site's out. */
+  get groups() {
+    return this.options.map((option) => option.original);
+  }
+
+  get onPick() {
+    return this.multiple ? this.handleMultiChange : this.handleChange;
+  }
+
+  get texts() {
+    return {
+      ariaLabel: this.args.field.title,
+      placeholder: this.none ? i18n(this.none) : undefined,
+    };
   }
 
   get hasValue() {
@@ -104,31 +134,62 @@ export default class GroupSelect extends ComboBoxField {
       @supportsExpression={{@supportsExpression}}
     >
       <div class="workflows-property-engine__select-with-action">
-        {{#if this.multiple}}
-          <DynamicOptionsGroupChooser
-            @content={{this.contentOptions}}
-            @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
-            @nameProperty="name"
-            @onChange={{this.handleMultiChange}}
-            @options={{hash filterable=this.filterable none=this.none}}
-            @value={{this.value}}
-            @valueProperty="id"
-          />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          {{#if this.usesRemoteOptions}}
+            <OptionsSelect
+              @field={{@field}}
+              @load={{this.loadRemoteOptions}}
+              @loadContext={{this.optionDependencies}}
+              @multiple={{this.multiple}}
+              @none={{this.none}}
+              @onChange={{this.onPick}}
+              @required={{@schema.required}}
+              @value={{this.value}}
+            />
+          {{else}}
+            <DSelectGroup
+              @ariaRequired={{@field.required}}
+              @clearMode={{this.clearMode}}
+              @describedBy={{@field.describedBy}}
+              @disabled={{@field.disabled}}
+              @emit={{this.emit}}
+              @id={{@field.id}}
+              @invalid={{if @field.error true false}}
+              @multiple={{this.multiple}}
+              @onChange={{this.onPick}}
+              @options={{this.groups}}
+              @texts={{this.texts}}
+              @value={{if this.hasValue this.value}}
+            />
+          {{/if}}
         {{else}}
-          <DynamicOptionsComboBox
-            @content={{this.options}}
-            @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
-            @nameProperty="name"
-            @onChange={{this.handleChange}}
-            @options={{hash
-              filterable=this.filterable
-              none=this.none
-              castInteger=this.castInteger
-              clearable=this.clearable
-            }}
-            @value={{@field.value}}
-            @valueProperty="id"
-          />
+          {{#if this.multiple}}
+            <DynamicOptionsGroupChooser
+              @content={{this.contentOptions}}
+              @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
+              @nameProperty="name"
+              @onChange={{this.handleMultiChange}}
+              @options={{hash filterable=this.filterable none=this.none}}
+              @value={{this.value}}
+              @valueProperty="id"
+            />
+          {{else}}
+            <DynamicOptionsComboBox
+              @content={{this.options}}
+              @loadOptions={{if this.usesRemoteOptions this.loadRemoteOptions}}
+              @nameProperty="name"
+              @onChange={{this.handleChange}}
+              @options={{hash
+                filterable=this.filterable
+                none=this.none
+                castInteger=this.castInteger
+                clearable=this.clearable
+              }}
+              @value={{@field.value}}
+              @valueProperty="id"
+            />
+          {{/if}}
         {{/if}}
         {{#unless this.hasValue}}
           <DButton

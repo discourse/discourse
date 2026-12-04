@@ -1,12 +1,16 @@
 import Component from "@glimmer/component";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import { inputFieldPathsForNode } from "../../../lib/workflows/input-fields.js";
+import OptionsSelect from "./options-select.gjs";
 
 export default class FieldPathControl extends Component {
+  @service siteSettings;
+
   get multiple() {
     return Boolean(this.args.schema?.ui?.multiple);
   }
@@ -54,26 +58,40 @@ export default class FieldPathControl extends Component {
   }
 
   <template>
-    {{#if this.multiple}}
-      <MultiSelect
+    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+    {{#if this.siteSettings.enable_new_select_controls}}
+      <OptionsSelect
         class="workflows-field-path"
-        @content={{this.content}}
-        @nameProperty="name"
+        @allowCreate={{true}}
+        @field={{@field}}
+        @multiple={{this.multiple}}
+        @none={{this.noneLabel}}
         @onChange={{this.handleChange}}
-        @options={{hash allowAny=true filterable=true none=this.noneLabel}}
-        @value={{this.selectedPaths}}
-        @valueProperty="id"
+        @options={{this.content}}
+        @value={{if this.multiple this.selectedPaths this.selected}}
       />
     {{else}}
-      <ComboBox
-        class="workflows-field-path"
-        @content={{this.content}}
-        @nameProperty="name"
-        @onChange={{this.handleChange}}
-        @options={{hash allowAny=true filterable=true clearable=true}}
-        @value={{this.selected}}
-        @valueProperty="id"
-      />
+      {{#if this.multiple}}
+        <MultiSelect
+          class="workflows-field-path"
+          @content={{this.content}}
+          @nameProperty="name"
+          @onChange={{this.handleChange}}
+          @options={{hash allowAny=true filterable=true none=this.noneLabel}}
+          @value={{this.selectedPaths}}
+          @valueProperty="id"
+        />
+      {{else}}
+        <ComboBox
+          class="workflows-field-path"
+          @content={{this.content}}
+          @nameProperty="name"
+          @onChange={{this.handleChange}}
+          @options={{hash allowAny=true filterable=true clearable=true}}
+          @value={{this.selected}}
+          @valueProperty="id"
+        />
+      {{/if}}
     {{/if}}
   </template>
 }

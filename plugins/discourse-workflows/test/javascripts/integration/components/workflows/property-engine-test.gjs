@@ -11,6 +11,7 @@ import {
 import { module, test } from "qunit";
 import sinon from "sinon";
 import Form from "discourse/components/form";
+import loadAccessibleName from "discourse/lib/load-accessible-name";
 import emojisFixtures from "discourse/tests/fixtures/emojis-fixtures";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -2218,6 +2219,391 @@ module("Integration | Component | workflows property engine", function (hooks) {
       .dom(".form-kit__control-toggle")
       .doesNotExist("does not offer a toggle that would overwrite it");
     assert.dom(".workflows-variable-input").includesText("enabled");
+  });
+
+  module("with the new select controls", function (nestedHooks) {
+    nestedHooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+      this.nodeType = "action:example";
+      this.listOptions = (method, options) => {
+        this.nodeTypes = [
+          { identifier: "action:example", metadata: { [method]: options } },
+        ];
+      };
+      this.answerOptions = (options) => {
+        const requests = [];
+        this.nodeTypes = [
+          { identifier: "action:example", name: "action:example" },
+        ];
+        pretender.post(
+          "/admin/plugins/discourse-workflows/dynamic-node-parameters/options.json",
+          (request) => {
+            const body = JSON.parse(request.requestBody);
+            requests.push(body);
+            return response(
+              options.filter(({ name }) => name.includes(body.filter || ""))
+            );
+          }
+        );
+        return requests;
+      };
+    });
+
+    test("a required list patches the other fields and can't be emptied", async function (assert) {
+      this.configuration = { agent_id: null, agent_name: "", llm_model_id: 99 };
+      this.listOptions("agents", [
+        { id: 1, name: "Support Bot" },
+        { id: 2, name: "Helper Bot" },
+      ]);
+      this.schema = {
+        agent_id: {
+          type: "integer",
+          required: true,
+          type_options: { load_options_method: "agents" },
+          ui: { control: "combo_box" },
+          control_options: {
+            none: "discourse_ai.discourse_workflows.ai_agent.llm_model_default",
+            resets: ["llm_model_id"],
+            set_from_option: { agent_name: "name" },
+          },
+        },
+      };
+      const agent = ".form-kit__field[data-name='agent_id'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+      const accessibleName = await loadAccessibleName();
+
+      assert
+        .dom(`${agent} [role='combobox']`)
+        .hasAttribute(
+          "placeholder",
+          i18n("discourse_ai.discourse_workflows.ai_agent.llm_model_default")
+        );
+      assert.true(
+        accessibleName(find(`${agent} [role='combobox']`)).length > 0,
+        "the field's title names it"
+      );
+
+      await dSelect(agent).select(1);
+
+      assert.strictEqual(formApi.get("agent_id"), 1);
+      assert.strictEqual(formApi.get("agent_name"), "Support Bot");
+      assert.strictEqual(formApi.get("llm_model_id"), null);
+
+      await dSelect(agent).open();
+
+      assert.dom("[role='option'].--none").doesNotExist();
+      assert.dom(`${agent} .d-select__clear`).doesNotExist();
+    });
+
+    test("an optional list words its empty state and goes back to it", async function (assert) {
+      this.configuration = {
+        agent_resolved_llm_name: "Workflow LLM",
+        llm_model_id: 1,
+      };
+      this.listOptions("llm_models", [{ id: 1, name: "Override LLM" }]);
+      this.schema = {
+        llm_model_id: {
+          type: "integer",
+          required: false,
+          type_options: { load_options_method: "llm_models" },
+          ui: { control: "combo_box" },
+          control_options: {
+            none: "discourse_ai.discourse_workflows.ai_agent.llm_model_default",
+            none_label_field: "agent_resolved_llm_name",
+            none_label_i18n_key:
+              "discourse_ai.discourse_workflows.ai_agent.llm_model_default_with_name",
+          },
+        },
+      };
+      const model = ".form-kit__field[data-name='llm_model_id'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+
+      assert.dSelect(model).hasLabel("Override LLM");
+
+      await dSelect(model).open();
+      await click("[role='option'].--none");
+
+      assert.strictEqual(formApi.get("llm_model_id"), null);
+      assert.dSelect(model).hasLabel("Use agent default (Workflow LLM)");
+    });
+
+    test("a prompt is a placeholder, not a choice", async function (assert) {
+      this.configuration = { tag_group_id: 4 };
+      this.listOptions("tag_groups", [{ id: 4, name: "Genres" }]);
+      this.schema = {
+        tag_group_id: {
+          type: "integer",
+          required: false,
+          type_options: { load_options_method: "tag_groups" },
+          ui: { control: "combo_box" },
+          control_options: {
+            none: "discourse_workflows.tag_group.tag_group_id_placeholder",
+          },
+        },
+      };
+      const group = ".form-kit__field[data-name='tag_group_id'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+      await dSelect(group).open();
+
+      assert.dom("[role='option'].--none").doesNotExist();
+
+      await dSelect(group).clear();
+
+      assert.strictEqual(formApi.get("tag_group_id"), null);
+      assert
+        .dom(`${group} [role='combobox']`)
+        .hasAttribute(
+          "placeholder",
+          i18n("discourse_workflows.tag_group.tag_group_id_placeholder")
+        );
+    });
+
+    test("the button beside a list appears without redrawing the list", async function (assert) {
+      const transitionTo = sinon.stub(
+        this.owner.lookup("service:router"),
+        "transitionTo"
+      );
+      this.configuration = { workflow_id: null };
+      this.listOptions("callable_workflows", [{ id: 8, name: "Child" }]);
+      this.schema = {
+        workflow_id: {
+          type: "integer",
+          required: true,
+          type_options: { load_options_method: "callable_workflows" },
+          ui: { control: "combo_box" },
+          control_options: {
+            action_label: "discourse_workflows.workflow_call.open_workflow",
+            action_route: "adminPlugins.show.discourse-workflows.show",
+            action_route_models: [{ source: "field_value" }],
+          },
+        },
+      };
+      const workflow = ".form-kit__field[data-name='workflow_id'] .d-select";
+      const button = ".workflows-property-engine__select-with-action > .btn";
+
+      await renderEngine(this);
+      const element = find(workflow);
+
+      assert.dom(button).doesNotExist();
+
+      await dSelect(workflow).select(8);
+
+      assert.strictEqual(find(workflow), element, "the same select stays");
+
+      await click(button);
+
+      assert.true(
+        transitionTo.calledWith("adminPlugins.show.discourse-workflows.show", 8)
+      );
+    });
+
+    test("a short list from the schema has no search", async function (assert) {
+      this.configuration = { mode: "fast" };
+      this.schema = {
+        mode: {
+          type: "string",
+          required: true,
+          options: ["fast", "slow"],
+          ui: { control: "combo_box" },
+        },
+      };
+      const mode = ".form-kit__field[data-name='mode'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+
+      assert.dom(mode).doesNotHaveClass("--typeahead").hasText("fast");
+
+      await dSelect(mode).select("slow");
+
+      assert.strictEqual(formApi.get("mode"), "slow");
+    });
+
+    test("a remote list searches on the server and keeps names it can't find", async function (assert) {
+      const requests = this.answerOptions([
+        { id: "bike", name: "bike" },
+        { id: "band", name: "band" },
+      ]);
+      this.configuration = {
+        topic_id: "21",
+        custom_field_names: ["telescope"],
+      };
+      this.schema = {
+        topic_id: { type: "string" },
+        custom_field_names: {
+          type: "multi_options",
+          options: [],
+          type_options: {
+            load_options_depends_on: ["topic_id"],
+            load_options_method: "topic_custom_fields",
+          },
+          control_options: { filterable: true },
+        },
+      };
+      const names =
+        ".form-kit__field[data-name='custom_field_names'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+
+      assert
+        .dom(`${names} [data-value='telescope'] .d-select__chip-label`)
+        .hasText("telescope");
+
+      await dSelect(names).search("ban");
+
+      assert.dSelect(names).hasOptions(["band"]);
+      assert.strictEqual(requests.at(-1).filter, "ban");
+
+      await dSelect(names).select("band");
+      await dSelect(names).close();
+
+      assert.deepEqual(formApi.get("custom_field_names"), [
+        "telescope",
+        "band",
+      ]);
+
+      await formApi.set("topic_id", "22");
+      await dSelect(names).open();
+
+      assert.strictEqual(
+        requests.at(-1).currentNodeParameters.topic_id,
+        "22",
+        "a changed parameter asks again"
+      );
+    });
+
+    test("a remote list names the held value when the form opens", async function (assert) {
+      this.answerOptions([
+        { id: 1, name: "Support Bot" },
+        { id: 2, name: "Helper Bot" },
+      ]);
+      this.configuration = { agent_id: 2, agent_name: "" };
+      this.schema = {
+        agent_id: {
+          type: "integer",
+          required: true,
+          type_options: { load_options_method: "agents" },
+          ui: { control: "combo_box" },
+          control_options: { set_from_option: { agent_name: "name" } },
+        },
+      };
+      const agent = ".form-kit__field[data-name='agent_id'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+
+      assert.dSelect(agent).hasLabel("Helper Bot");
+
+      await dSelect(agent).select(1);
+
+      assert.strictEqual(formApi.get("agent_id"), 1);
+      assert.strictEqual(formApi.get("agent_name"), "Support Bot");
+    });
+
+    test("ids can be typed into a free list", async function (assert) {
+      this.configuration = { upload_ids: ["12"] };
+      this.schema = {
+        upload_ids: {
+          type: "array",
+          required: false,
+          ui: { control: "multi_input" },
+        },
+      };
+      const ids = ".form-kit__field[data-name='upload_ids'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+
+      assert.dom(`${ids} .d-select__chip-label`).hasText("12");
+
+      await dSelect(ids).search("34");
+      await click("[role='option'].--create");
+
+      assert.deepEqual(formApi.get("upload_ids"), ["12", "34"]);
+    });
+
+    test("a column is picked from the chosen data table", async function (assert) {
+      this.configuration = { data_table_id: 6, column: "" };
+      this.listOptions("data_tables", [
+        { id: 6, name: "Rides", columns: [{ name: "route" }, { name: "km" }] },
+      ]);
+      this.schema = {
+        data_table_id: {
+          type: "integer",
+          type_options: { load_options_method: "data_tables" },
+          ui: { control: "data_table_select" },
+        },
+        column: {
+          type: "string",
+          ui: { control: "data_table_column_select" },
+        },
+      };
+      pretender.post(
+        "/admin/plugins/discourse-workflows/dynamic-node-parameters/options.json",
+        () => response([])
+      );
+      const table = ".form-kit__field[data-name='data_table_id'] .d-select";
+      const column = ".form-kit__field[data-name='column'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+
+      assert.dSelect(table).hasLabel("Rides");
+      assert.dSelect(column).hasNoSelection();
+
+      await dSelect(column).select("km");
+
+      assert.strictEqual(formApi.get("column"), "km");
+
+      await dSelect(column).clear();
+
+      assert.strictEqual(formApi.get("column"), "");
+
+      await dSelect(table).clear();
+
+      assert.dom(column).doesNotExist();
+      assert
+        .dom(".workflows-property-engine__select-with-action > .btn")
+        .hasText(i18n("discourse_workflows.data_tables.manage_data_tables"));
+    });
+
+    test("a group field holds ids and can be cleared when optional", async function (assert) {
+      this.configuration = { group_inbox_id: "" };
+      this.listOptions("groups", [
+        { id: 41, name: "support" },
+        { id: 42, name: "moderators" },
+      ]);
+      this.schema = {
+        group_inbox_id: {
+          type: "integer",
+          required: false,
+          type_options: { load_options_method: "groups" },
+          ui: { control: "group_select" },
+          control_options: {
+            none: "discourse_workflows.topic_created.group_inbox_id_placeholder",
+            value_property: "id",
+          },
+        },
+      };
+      const group = ".form-kit__field[data-name='group_inbox_id'] .d-select";
+
+      const formApi = await renderEngine(this, { withFormApi: true });
+
+      assert.dSelect(group).hasNoSelection();
+      assert
+        .dom(`${group} [role='combobox']`)
+        .hasAttribute(
+          "placeholder",
+          i18n("discourse_workflows.topic_created.group_inbox_id_placeholder")
+        );
+
+      await dSelect(group).select(42);
+
+      assert.strictEqual(formApi.get("group_inbox_id"), 42);
+
+      await dSelect(group).clear();
+
+      assert.strictEqual(formApi.get("group_inbox_id"), null);
+    });
   });
 });
 
