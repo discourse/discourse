@@ -1,5 +1,5 @@
-import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
+import { trackedObject } from "@ember/reactive/collections";
 import {
   click,
   fillIn,
@@ -1065,9 +1065,11 @@ module(
   }
 );
 
-class LoaderState {
-  @tracked calls = 0;
-  @tracked scope = "a";
+function loaderState() {
+  return trackedObject({
+    calls: 0,
+    scope: "a",
+  });
 }
 
 function pageOf(items, offset) {
@@ -1078,7 +1080,7 @@ module("Integration | ui-kit | select | DSelect load timing", function (hooks) {
   setupRenderingTest(hooks);
 
   test("a loader may read and write tracked state", async function (assert) {
-    const state = new LoaderState();
+    const state = loaderState();
     const load = () => {
       state.calls++;
       return [{ id: 1, name: "One" }];
@@ -1105,7 +1107,7 @@ module("Integration | ui-kit | select | DSelect load timing", function (hooks) {
     const releases = [];
     const signals = [];
     const scopes = [];
-    const state = new LoaderState();
+    const state = loaderState();
     const allItems = buildItems(100);
     const load = (_filter, { offset = 0, signal }) => {
       scopes.push(state.scope);

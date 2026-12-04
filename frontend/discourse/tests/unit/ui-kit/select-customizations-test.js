@@ -1,4 +1,3 @@
-import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
 import { settled } from "@ember/test-helpers";
@@ -879,11 +878,11 @@ module("Unit | ui-kit | select-customizations | options", function (hooks) {
   });
 
   test("a headless none row follows the live texts until a customization overrides them", function (assert) {
-    const state = new (class {
-      @tracked label;
-      @tracked multiple = false;
-      @tracked override;
-    })();
+    const state = trackedObject({
+      label: undefined,
+      multiple: false,
+      override: undefined,
+    });
     customize((selects) =>
       selects.forAll((spec) =>
         spec.config(() =>

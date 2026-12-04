@@ -49,20 +49,17 @@ module(
     });
 
     test("removes the sample categories when it goes away", async function (assert) {
-      class State {
-        @tracked shown = true;
-      }
-      const state = new State();
+      const shown = tracked(true);
       const before = Site.current().categories.length;
       await render(
         <template>
-          {{#if state.shown}}
+          {{#if shown.value}}
             <LargeCategoryListExample />
           {{/if}}
         </template>
       );
       await click(".btn");
-      state.shown = false;
+      shown.value = false;
       await settled();
 
       assert.strictEqual(

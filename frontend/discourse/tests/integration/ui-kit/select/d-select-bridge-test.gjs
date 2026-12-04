@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import { trackedObject } from "@ember/reactive/collections";
 import {
   click,
   fillIn,
@@ -178,10 +179,12 @@ module(
   }
 );
 
-class ContextState {
-  @tracked instance = { label: "First" };
-  @tracked label = "Tracked";
-  @tracked show = true;
+function contextState() {
+  return trackedObject({
+    instance: { label: "First" },
+    label: "Tracked",
+    show: true,
+  });
 }
 
 module(
@@ -282,7 +285,7 @@ module(
     });
 
     test("a new @instanceContext re-runs content customizations", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       withPluginApi((api) => {
         api.registerValueTransformer(
           "select-customizations",
@@ -316,7 +319,7 @@ module(
     });
 
     test("a content customization that reads tracked state re-runs when it changes", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       withPluginApi((api) => {
         api.registerValueTransformer(
           "select-customizations",
@@ -478,7 +481,7 @@ module(
     });
 
     test("the control does nothing once the select is destroyed", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       const onChange = sinon.spy();
       let stored;
       const items = [
@@ -609,10 +612,6 @@ class AsyncUpdateSelectionHost extends Component {
       </:selection>
     </DSelect>
   </template>
-}
-
-class AsyncUpdateVisibility {
-  @tracked show = true;
 }
 
 module(
@@ -1165,19 +1164,19 @@ module(
 
     test("an async update survives the select being unrendered mid-flight", async function (assert) {
       const gate = deferred();
-      const visibility = new AsyncUpdateVisibility();
+      const visible = tracked(true);
       const items = suggestItems(gate, ITEMS[1]);
 
       await render(
         <template>
-          {{#if visibility.show}}
+          {{#if visible.value}}
             <AsyncUpdateHost @options={{items}} @value={{1}} />
           {{/if}}
         </template>
       );
       await click("[role='combobox']");
       await duringUpdate(gate, click(optionWithText("Suggest")), async () => {
-        visibility.show = false;
+        visible.value = false;
         await waitUntil(() => !find(".d-select__trigger"));
       });
 
