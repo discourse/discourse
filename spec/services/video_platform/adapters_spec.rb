@@ -817,11 +817,12 @@ RSpec.describe VideoPlatform::Adapters do
         body: { policy: "signed" }.to_json,
       ).to_return(status: 201, body: { data: { id: "pb_signed", policy: "signed" } }.to_json)
     end
+    let(:delete_status) { 204 }
     let!(:delete_public_playback_id) do
       stub_request(
         :delete,
         "https://api.mux.com/video/v1/assets/mux_asset_1/playback-ids/pb_public",
-      ).to_return(status: 204)
+      ).to_return(status: delete_status)
     end
 
     before do
@@ -842,6 +843,23 @@ RSpec.describe VideoPlatform::Adapters do
         external_playback_id: "pb_signed",
         manifest_path: "https://stream.mux.com/pb_signed.m3u8",
       )
+    end
+
+    context "when Mux does not remove the public playback id" do
+      let(:delete_status) { 503 }
+
+      it "fails, as the video can still be played by anyone" do
+        expect { sync_security }.to raise_error(StandardError, /Mux API error: HTTP 503/)
+      end
+    end
+
+    context "when the public playback id is already gone" do
+      let(:delete_status) { 404 }
+
+      it "moves on to the signed one" do
+        expect(sync_security).to eq(true)
+        expect(asset.reload.external_playback_id).to eq("pb_signed")
+      end
     end
 
     context "when the video already has a signed playback id" do
@@ -1013,6 +1031,25 @@ RSpec.describe VideoPlatform::Adapters do
 
       expect(delete_remote).to eq(true)
       expect(delete_asset).to have_been_requested
+    end
+
+    it "fails when the upload can neither be cancelled nor looked up, as a video may exist" do
+      stub_request(:put, "https://api.mux.com/video/v1/uploads/mux_up_1/cancel").to_return(
+        status: 503,
+      )
+      stub_request(:get, "https://api.mux.com/video/v1/uploads/mux_up_1").to_return(status: 503)
+
+      expect { delete_remote }.to raise_error(StandardError, /Mux API error: HTTP 503/)
+    end
+
+    it "has nothing left to delete when Mux no longer has the upload" do
+      stub_request(:put, "https://api.mux.com/video/v1/uploads/mux_up_1/cancel").to_return(
+        status: 404,
+      )
+      stub_request(:get, "https://api.mux.com/video/v1/uploads/mux_up_1").to_return(status: 404)
+
+      expect(delete_remote).to eq(true)
+      expect(delete_asset).not_to have_been_requested
     end
 
     context "when the video is already known" do

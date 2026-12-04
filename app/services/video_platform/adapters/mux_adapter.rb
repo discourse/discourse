@@ -337,7 +337,11 @@ module VideoPlatform
         return if cancelled.is_a?(Net::HTTPSuccess)
 
         resp = api_request(method: :get, path: "/video/v1/uploads/#{upload_id}")
-        JSON.parse(resp.body).dig("data", "asset_id") if resp.is_a?(Net::HTTPSuccess)
+        return if resp.code.to_i == 404
+        # With no answer, a video may have been made from the upload and still be kept.
+        raise StandardError, "Mux API error: HTTP #{resp.code}" if !resp.is_a?(Net::HTTPSuccess)
+
+        JSON.parse(resp.body).dig("data", "asset_id")
       end
 
       # A playback id only answers requests made the way its policy says: signed ones for
@@ -355,7 +359,11 @@ module VideoPlatform
             ).dig("data", "id")
 
         (others + matching.drop(1)).each do |entry|
-          api_request(method: :delete, path: "#{playback_ids_path}/#{entry["id"]}")
+          resp = api_request(method: :delete, path: "#{playback_ids_path}/#{entry["id"]}")
+          next if resp.is_a?(Net::HTTPSuccess) || resp.code.to_i == 404
+
+          # A playback id left in place goes on playing the video the way its policy allows.
+          raise StandardError, "Mux API error: HTTP #{resp.code}"
         end
 
         playback_id
