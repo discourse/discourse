@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UserProfileAvatar from "discourse/components/user-profile-avatar";
+import DTooltip from "discourse/float-kit/components/d-tooltip";
 import formatUsername from "discourse/helpers/format-username";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
@@ -312,6 +313,60 @@ export default class UserProfileSidebar extends Component {
             class="user-profile-sidebar__background"
             style={{this.user.profileBackgroundUrl}}
           ></div>
+        {{/if}}
+        {{#if (or this.user.suspended this.user.silenced)}}
+          <div class="user-profile-sidebar__status">
+            {{#if this.user.suspended}}
+              <DTooltip
+                class="user-profile-sidebar__status-icon --suspended"
+                @icon="ban"
+              >
+                <:content>
+                  <div class="user-profile-sidebar__status-content">
+                    {{#if this.user.suspendedForever}}
+                      <div>{{i18n "user.suspended_permanently"}}</div>
+                    {{else}}
+                      <div>{{i18n
+                          "user.suspended_notice"
+                          date=this.user.suspendedTillDate
+                        }}</div>
+                    {{/if}}
+                    {{#if this.user.suspend_reason}}
+                      <div>
+                        <span>{{i18n "user.suspended_reason"}}</span>
+                        <span>{{trustHTML this.user.suspend_reason}}</span>
+                      </div>
+                    {{/if}}
+                  </div>
+                </:content>
+              </DTooltip>
+            {{/if}}
+            {{#if this.user.silenced}}
+              <DTooltip
+                class="user-profile-sidebar__status-icon --silenced"
+                @icon="microphone-slash"
+              >
+                <:content>
+                  <div class="user-profile-sidebar__status-content">
+                    {{#if this.user.silencedForever}}
+                      <div>{{i18n "user.silenced_permanently"}}</div>
+                    {{else}}
+                      <div>{{i18n
+                          "user.silenced_notice"
+                          date=this.user.silencedTillDate
+                        }}</div>
+                    {{/if}}
+                    {{#if this.user.silence_reason}}
+                      <div>
+                        <span>{{i18n "user.silenced_reason"}}</span>
+                        <span>{{trustHTML this.user.silence_reason}}</span>
+                      </div>
+                    {{/if}}
+                  </div>
+                </:content>
+              </DTooltip>
+            {{/if}}
+          </div>
         {{/if}}
         <UserProfileAvatar @user={{this.user}} />
         {{#if @showAdminButton}}

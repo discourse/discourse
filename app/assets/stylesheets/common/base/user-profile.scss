@@ -77,10 +77,31 @@
   }
 
   &__background {
+    grid-row: 1;
     height: 7rem;
     border-radius: var(--d-border-radius-large);
     background-size: cover;
     background-position: center;
+  }
+
+  &__status {
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    display: flex;
+    gap: var(--space-1);
+
+    .--has-background & {
+      margin: var(--space-2);
+    }
+  }
+
+  &__status-icon {
+    padding: var(--space-2);
+    border-radius: var(--d-border-radius-pill);
+    background: var(--secondary);
+    color: var(--danger);
+    line-height: 1;
   }
 
   &__name {
