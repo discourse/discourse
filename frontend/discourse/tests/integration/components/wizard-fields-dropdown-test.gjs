@@ -387,6 +387,31 @@ module(
         assert.strictEqual(field.value, "large");
       });
 
+      for (const id of ["color_scheme", "body_font", "homepage_style"]) {
+        test(`the ${id} field is a plain select`, async function (assert) {
+          const field = new Field({
+            type: "dropdown",
+            id,
+            label: "Look",
+            value: "latest",
+            choices: [
+              new Choice({ id: "latest", label: "Latest" }),
+              new Choice({ id: "hot", label: "Hot", description: "Busy" }),
+            ],
+          });
+
+          await render(<template><WizardField @field={{field}} /></template>);
+
+          const select = ".wizard-container__dropdown";
+          assert.dom(".select-kit").doesNotExist();
+          assert.dSelect(select).hasLabel("Latest");
+
+          await dSelect(select).select("hot");
+
+          assert.strictEqual(field.value, "hot");
+        });
+      }
+
       test("picks the default language from the site's locales", async function (assert) {
         this.siteSettings.available_locales = [
           {

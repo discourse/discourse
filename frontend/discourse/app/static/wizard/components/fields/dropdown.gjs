@@ -101,17 +101,12 @@ export default class Dropdown extends Component {
     }
   }
 
-  /** Under the flag, a field with no picker of its own gets the new select. */
-  get usesNewSelect() {
-    return (
-      this.siteSettings.enable_new_select_controls &&
-      this.component === ComboBox
-    );
-  }
-
   /** Under the flag, the site's language is picked from its locales. */
   get usesLocaleSelect() {
-    return this.usesNewSelect && this.args.field.id === "default_locale";
+    return (
+      this.siteSettings.enable_new_select_controls &&
+      this.args.field.id === "default_locale"
+    );
   }
 
   keyPress(event) {
@@ -134,7 +129,7 @@ export default class Dropdown extends Component {
         @texts={{hash ariaLabel=@field.label}}
         @value={{@field.value}}
       />
-    {{else if this.usesNewSelect}}
+    {{else if this.siteSettings.enable_new_select_controls}}
       <DSelect
         class="wizard-container__dropdown"
         @descriptionField="description"
