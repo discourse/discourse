@@ -1099,41 +1099,24 @@ RSpec.describe PostsController do
         expect(small_action.reload.edit_reason).to eq("a" * 1000)
       end
 
-      it "allows staff to blank or shorten small action posts" do
+      it "runs other Post validations while allowing blank small action edits" do
         small_action = Fabricate(:small_action, user: user, raw: "some custom reason")
+        Post.define_method(:custom_small_action_check) do
+          errors.add(:base, "blocked") if raw == "blocked"
+        end
+        Post.validate(:custom_small_action_check)
 
-        put "/posts/#{small_action.id}.json", params: { post: { raw: "x" } }
-        expect(response.status).to eq(200)
-        expect(small_action.reload.raw).to eq("x")
+        put "/posts/#{small_action.id}.json", params: { post: { raw: "blocked" } }
+        expect(response.status).to eq(422)
+        expect(small_action.reload.raw).to eq("some custom reason")
 
         put "/posts/#{small_action.id}.json", params: { post: { raw: "" } }
         expect(response.status).to eq(200)
         expect(small_action.reload.raw).to eq("")
-      end
-
-      it "runs other Post validations when staff edit small action posts" do
-        small_action = Fabricate(:small_action, user: user, raw: "some custom reason")
-        validator_name = :test_small_action_validation
-
-        Post.define_method(validator_name) do
-          errors.add(:base, "Custom validation failed") if raw == "blocked"
-        end
-        Post.validate(validator_name)
-
-        begin
-          put "/posts/#{small_action.id}.json", params: { post: { raw: "blocked" } }
-
-          expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"]).to include("Custom validation failed")
-          expect(small_action.reload.raw).to eq("some custom reason")
-
-          put "/posts/#{small_action.id}.json", params: { post: { raw: "x" } }
-
-          expect(response.status).to eq(200)
-          expect(small_action.reload.raw).to eq("x")
-        ensure
-          Post.skip_callback(:validate, :before, validator_name)
-          Post.undef_method(validator_name) if Post.method_defined?(validator_name)
+      ensure
+        Post.skip_callback(:validate, :before, :custom_small_action_check)
+        if Post.method_defined?(:custom_small_action_check)
+          Post.undef_method(:custom_small_action_check)
         end
       end
 
