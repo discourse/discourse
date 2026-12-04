@@ -5,6 +5,7 @@ module Jobs
     CHUNK_SIZE = 1024
     CHUNK_OVERLAP = 64
     MAX_FRAGMENTS = 100_000
+    LOCK_TTL = 1.hour
 
     # TODO(roman): Add a way to automatically recover from errors, resulting in unindexed uploads.
     def execute(args)
@@ -12,6 +13,11 @@ module Jobs
       return unless target_type = args[:target_type]
       return unless target_id = args[:target_id]
       return unless target = target_type.constantize.find_by(id: target_id)
+
+      # Concurrent digests of the same upload would both see no fragments and chunk it twice.
+      lock_key = "discourse_ai_digest_rag_upload:#{target_type}:#{target_id}:#{upload.id}"
+      lock_token = SecureRandom.hex
+      return if !Discourse.redis.set(lock_key, lock_token, nx: true, ex: LOCK_TTL.to_i)
 
       vector_rep = DiscourseAi::Embeddings::Vector.instance
 
@@ -67,6 +73,8 @@ module Jobs
       end
       raise
     ensure
+      # The lock may have expired and been taken by another digest.
+      Discourse.redis.del(lock_key) if lock_token && Discourse.redis.get(lock_key) == lock_token
       @file&.close
     end
 

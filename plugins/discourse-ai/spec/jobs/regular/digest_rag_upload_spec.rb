@@ -208,5 +208,41 @@ describe Jobs::DigestRagUpload do
 
       expect(updated_count).to eq(previous_count)
     end
+
+    it "skips an upload that is already being digested for the same target" do
+      lock_key = "discourse_ai_digest_rag_upload:AiAgent:#{agent.id}:#{upload.id}"
+      Discourse.redis.set(lock_key, "1", ex: 60)
+      Fabricate(:rag_document_fragment, upload: upload, target: agent)
+
+      expect {
+        job.execute(upload_id: upload.id, target_id: agent.id, target_type: agent.class.to_s)
+      }.not_to change(Jobs::GenerateRagEmbeddings.jobs, :size)
+    ensure
+      Discourse.redis.del(lock_key)
+    end
+
+    it "releases the lock when digesting fails" do
+      SiteSetting.ai_rag_images_enabled = false
+
+      expect {
+        job.execute(upload_id: image_upload.id, target_id: agent.id, target_type: agent.class.to_s)
+      }.to raise_error(Discourse::InvalidAccess)
+
+      expect(
+        Discourse.redis.exists?(
+          "discourse_ai_digest_rag_upload:AiAgent:#{agent.id}:#{image_upload.id}",
+        ),
+      ).to eq(false)
+    end
+
+    it "releases the lock after digesting" do
+      Fabricate(:rag_document_fragment, upload: upload, target: agent)
+
+      job.execute(upload_id: upload.id, target_id: agent.id, target_type: agent.class.to_s)
+
+      expect(
+        Discourse.redis.exists?("discourse_ai_digest_rag_upload:AiAgent:#{agent.id}:#{upload.id}"),
+      ).to eq(false)
+    end
   end
 end
