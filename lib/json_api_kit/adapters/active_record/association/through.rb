@@ -14,6 +14,8 @@ module JsonApiKit
 
           def related_scope = scope.where(related_key => joins.select(join_related_key))
 
+          def unique_per_owner? = false
+
           private
 
           attr_reader :join_scope, :join_owner_key, :join_related_key

@@ -55,7 +55,9 @@ module JsonApiKit
       @fieldsets = fieldsets
     end
 
-    def to_h = @to_h ||= { data:, included:, links: }
+    def to_h
+      @to_h ||= links.then { it.empty? ? { data:, included: } : { data:, included:, links: it } }
+    end
 
     def status = "200"
 

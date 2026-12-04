@@ -35,7 +35,7 @@ module JsonApiKit
         end
       end
 
-      def links = { self: urls.for(record).to_s }
+      def links = record.addressable? ? { self: urls.for(record).to_s } : {}
     end
   end
 end

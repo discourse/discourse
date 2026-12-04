@@ -62,4 +62,8 @@ RSpec.describe JsonApiKit::Adapters::ActiveRecord::Association::Through do
       end
     end
   end
+
+  describe "#unique_per_owner?" do
+    it { is_expected.not_to be_unique_per_owner }
+  end
 end

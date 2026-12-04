@@ -14,7 +14,7 @@ module JsonApiKit
       end
 
       def headers(status: self.status)
-        return {} unless Rack::Utils.status_code(status) == 201
+        return {} unless Rack::Utils.status_code(status) == 201 && query.record.addressable?
         { "Location" => urls.for(query.record).to_s }
       end
 
@@ -23,6 +23,8 @@ module JsonApiKit
       def primary_records = [query.record]
 
       def data = ResourceObject.new(contents.primary.sole, client:, fieldsets:).to_h
+
+      def links = query.record.addressable? ? super : {}
     end
   end
 end
