@@ -164,6 +164,46 @@ RSpec.describe PostVoting::CommentsController do
       )
     end
 
+    it "does not notify the author who can no longer see the topic" do
+      author = answer.user
+      author.update!(last_seen_at: Time.zone.now)
+      Fabricate(:bound_push_subscription, user: author)
+
+      group.add(user)
+      category.set_permissions(group => :full)
+      category.save!
+      topic.update!(title: "Restricted: Initech contract signed for 2 million")
+
+      sign_in(author)
+      get "/t/#{topic.id}.json"
+      expect(response.status).to eq(404)
+      sign_in(user)
+      push_jobs_count = Jobs::DeliverPushNotification.jobs.size
+      comments_count = answer.post_voting_comments.count
+
+      alert_messages =
+        MessageBus.track_publish("/notification-alert/#{author.id}") do
+          post "/post_voting/comments.json", params: { post_id: answer.id, raw: "a comment" }
+        end
+
+      expect(response.status).to eq(200)
+      expect(answer.reload.post_voting_comments.count).to eq(comments_count + 1)
+      expect(author.notifications.count).to eq(0)
+      expect(alert_messages).to be_empty
+      expect(Jobs::DeliverPushNotification.jobs.size).to eq(push_jobs_count)
+    end
+
+    it "still creates the comment when the post author no longer exists" do
+      Post.where(id: answer.id).update_all(user_id: nil)
+      answer.reload
+
+      expect do
+        post "/post_voting/comments.json", params: { post_id: answer.id, raw: "a comment" }
+      end.to change { answer.post_voting_comments.count }.by(1)
+
+      expect(response.status).to eq(200)
+    end
+
     it "returns the right response after creating a new comment" do
       expect do
         post "/post_voting/comments.json",
