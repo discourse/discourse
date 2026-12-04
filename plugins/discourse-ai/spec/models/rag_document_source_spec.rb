@@ -37,6 +37,34 @@ RSpec.describe RagDocumentSource do
     expect(accepted).to be_empty
   end
 
+  describe "#promote_pending_upload!" do
+    it "references the promoted upload without dropping the target's other uploads" do
+      manual_upload = Fabricate(:upload)
+      old_upload = Fabricate(:upload)
+      pending_upload = Fabricate(:upload)
+      UploadReference.ensure_exist!(target: agent, upload_ids: [manual_upload.id, old_upload.id])
+      manual_fragment = Fabricate(:rag_document_fragment, target: agent, upload: manual_upload)
+      old_fragment = Fabricate(:rag_document_fragment, target: agent, upload: old_upload)
+      source =
+        described_class.create!(
+          target: agent,
+          url: "https://example.com/docs",
+          upload: old_upload,
+          pending_upload: pending_upload,
+        )
+
+      source.promote_pending_upload!(pending_upload)
+
+      expect(source.reload).to have_attributes(upload_id: pending_upload.id, pending_upload_id: nil)
+      expect(UploadReference.where(target: agent).pluck(:upload_id)).to contain_exactly(
+        manual_upload.id,
+        pending_upload.id,
+      )
+      expect(RagDocumentFragment.exists?(manual_fragment.id)).to eq(true)
+      expect(RagDocumentFragment.exists?(old_fragment.id)).to eq(false)
+    end
+  end
+
   it "removes active and pending indexed content when the source is deleted" do
     upload = Fabricate(:upload)
     pending_upload = Fabricate(:upload)

@@ -29,13 +29,22 @@ class RagDocumentFragment < ActiveRecord::Base
       return if target.blank?
       return if !DiscourseAi::Embeddings.enabled?
 
+      # URL source uploads stay unreferenced until indexed, so they're never in the saved list.
+      pending_upload_ids =
+        RagDocumentSource.where(target:).where.not(pending_upload_id: nil).pluck(:pending_upload_id)
+
+      RagDocumentFragment
+        .where(target: target)
+        .where.not(upload_id: upload_ids.to_a + pending_upload_ids)
+        .destroy_all
+
       if upload_ids.blank?
-        RagDocumentFragment.where(target: target).destroy_all
         UploadReference.where(target: target).destroy_all
       else
-        RagDocumentFragment.where(target: target).where.not(upload_id: upload_ids).destroy_all
         link_target_and_uploads(target, upload_ids)
       end
+
+      digest_unfragmented_uploads(target, pending_upload_ids)
     end
 
     def indexing_status(agent, uploads)
@@ -152,6 +161,21 @@ class RagDocumentFragment < ActiveRecord::Base
     end
 
     private
+
+    def digest_unfragmented_uploads(target, upload_ids)
+      return if upload_ids.empty?
+
+      fragmented_ids = where(target:, upload_id: upload_ids).distinct.pluck(:upload_id)
+
+      (upload_ids - fragmented_ids).each do |upload_id|
+        Jobs.enqueue(
+          :digest_rag_upload,
+          target_id: target.id,
+          target_type: target.class.to_s,
+          upload_id: upload_id,
+        )
+      end
+    end
 
     def ranked_fragment_ids(
       query_vector,

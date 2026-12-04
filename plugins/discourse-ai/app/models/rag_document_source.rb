@@ -53,7 +53,7 @@ class RagDocumentSource < ActiveRecord::Base
       return if pending_upload_id != upload.id
 
       old_upload_id = upload_id
-      UploadReference.ensure_exist!(upload_ids: [upload.id], target:)
+      UploadReference.find_or_create_by!(upload:, target:)
       update_columns(
         upload_id: upload.id,
         pending_upload_id: nil,
