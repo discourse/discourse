@@ -742,6 +742,13 @@ module DiscourseTagging
   def self.visible_tags(guardian)
     return Tag.all if guardian&.is_admin?
 
+    visible_tags_for_groups(
+      group_ids: permitted_group_ids_query(guardian),
+      category_ids: (guardian || Guardian.new).allowed_category_ids,
+    )
+  end
+
+  def self.visible_tags_for_groups(group_ids:, category_ids:)
     permitted =
       Tag
         .where.not(id: TagGroupMembership.joins(tag_group: :tag_group_permissions).select(:tag_id))
@@ -750,12 +757,12 @@ module DiscourseTagging
             id:
               TagGroupPermission
                 .joins(tag_group: :tag_group_memberships)
-                .where(group_id: permitted_group_ids_query(guardian))
+                .where(group_id: group_ids)
                 .select("tag_group_memberships.tag_id"),
           ),
         )
 
-    filter_visible_in_accessible_categories(permitted, guardian)
+    filter_visible_in_accessible_categories(permitted, category_ids:)
   end
 
   def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
@@ -779,11 +786,11 @@ module DiscourseTagging
     visible_tags(guardian).where(id: ids).pluck(:id).to_set
   end
 
-  def self.filter_visible_in_accessible_categories(query, guardian = nil)
+  def self.filter_visible_in_accessible_categories(query, guardian = nil, category_ids: nil)
     guardian ||= Guardian.new
     return query if guardian.is_admin?
 
-    query.where(<<~SQL, ids: guardian.allowed_category_ids)
+    query.where(<<~SQL, ids: category_ids || guardian.allowed_category_ids)
       tags.id NOT IN (
         SELECT tag_id FROM category_tags
         UNION
