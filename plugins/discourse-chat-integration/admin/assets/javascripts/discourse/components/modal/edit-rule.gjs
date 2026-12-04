@@ -9,7 +9,9 @@ import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import TagChooser from "discourse/select-kit/components/tag-chooser";
 import DModal from "discourse/ui-kit/d-modal";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { i18n } from "discourse-i18n";
 import getTagName from "../../lib/utilities.js";
@@ -130,11 +132,24 @@ export default class EditRule extends Component {
             as |field|
           >
             <field.Control>
-              <ComboBox
-                @content={{@model.rule.available_types}}
-                @onChange={{this.onTypeChange}}
-                @value={{this.type}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="rule-type"
+                  @clearMode="never"
+                  @onChange={{this.onTypeChange}}
+                  @options={{@model.rule.available_types}}
+                  @texts={{hash ariaLabel=field.title}}
+                  @value={{this.type}}
+                  @variant="static"
+                />
+              {{else}}
+                <ComboBox
+                  @content={{@model.rule.available_types}}
+                  @onChange={{this.onTypeChange}}
+                  @value={{this.type}}
+                />
+              {{/if}}
             </field.Control>
           </form.Field>
 
@@ -148,11 +163,25 @@ export default class EditRule extends Component {
             as |field|
           >
             <field.Control>
-              <ComboBox
-                @content={{@model.rule.available_filters}}
-                @onChange={{this.onFilterChange}}
-                @value={{this.filter}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="rule-filter-chooser"
+                  @clearMode="never"
+                  @iconField="icon"
+                  @onChange={{this.onFilterChange}}
+                  @options={{@model.rule.available_filters}}
+                  @texts={{hash ariaLabel=field.title}}
+                  @value={{this.filter}}
+                  @variant="static"
+                />
+              {{else}}
+                <ComboBox
+                  @content={{@model.rule.available_filters}}
+                  @onChange={{this.onFilterChange}}
+                  @value={{this.filter}}
+                />
+              {{/if}}
             </field.Control>
           </form.Field>
 
@@ -200,13 +229,27 @@ export default class EditRule extends Component {
               as |field|
             >
               <field.Control>
-                <ComboBox
-                  @content={{@model.groups}}
-                  @onChange={{this.onGroupChange}}
-                  @options={{hash none="chat_integration.choose_group"}}
-                  @value={{this.group_id}}
-                  @valueProperty="id"
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelectGroup
+                    class="rule-group"
+                    @onChange={{this.onGroupChange}}
+                    @options={{@model.groups}}
+                    @texts={{hash
+                      ariaLabel=field.title
+                      placeholder=(i18n "chat_integration.choose_group")
+                    }}
+                    @value={{this.group_id}}
+                  />
+                {{else}}
+                  <ComboBox
+                    @content={{@model.groups}}
+                    @onChange={{this.onGroupChange}}
+                    @options={{hash none="chat_integration.choose_group"}}
+                    @value={{this.group_id}}
+                    @valueProperty="id"
+                  />
+                {{/if}}
               </field.Control>
             </form.Field>
           {{/if}}
