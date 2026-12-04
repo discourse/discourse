@@ -239,6 +239,7 @@ export default {
         (event) => modifyComposerSelection(event, "code"),
         {
           global: true,
+          context: (event) => isChatComposer(event.target),
           help: {
             category: "chat",
             name: "chat.keyboard_shortcuts.composer_code",
