@@ -54,7 +54,9 @@
     appearance: none;
   }
 
-  input:not(:focus)::-webkit-calendar-picker-indicator {
+  // :focus stops matching once Tab reaches the picker button, and hiding the
+  // focused button drops focus to <body> without a blur
+  input:not(:focus-within)::-webkit-calendar-picker-indicator {
     display: none;
   }
 
