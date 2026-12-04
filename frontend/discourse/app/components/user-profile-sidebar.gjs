@@ -186,18 +186,26 @@ export default class UserProfileSidebar extends Component {
 
   get featuredTopicReplies() {
     const count = Math.max(this.user.featured_topic.posts_count - 1, 0);
-    return i18n("user.profile_sidebar.featured_topic_replies", {
-      count,
-      formatted_number: I18n.toNumber(count, { precision: 0 }),
-    });
+    const formatted = I18n.toNumber(count, { precision: 0 });
+    return {
+      value: formatted,
+      label: i18n("user.profile_sidebar.featured_topic_replies", {
+        count,
+        formatted_number: formatted,
+      }),
+    };
   }
 
   get featuredTopicLikes() {
     const count = this.user.featured_topic.like_count;
-    return i18n("user.profile_sidebar.featured_topic_likes", {
-      count,
-      formatted_number: I18n.toNumber(count, { precision: 0 }),
-    });
+    const formatted = I18n.toNumber(count, { precision: 0 });
+    return {
+      value: formatted,
+      label: i18n("user.profile_sidebar.featured_topic_likes", {
+        count,
+        formatted_number: formatted,
+      }),
+    };
   }
 
   get shownGroups() {
@@ -545,6 +553,7 @@ export default class UserProfileSidebar extends Component {
         <section class="user-profile-sidebar__featured-topic">
           <h3>{{i18n "user.featured_topic"}}</h3>
           <LinkTo
+            class="user-profile-sidebar__featured-topic-link"
             @models={{array
               this.user.featured_topic.slug
               this.user.featured_topic.id
@@ -557,9 +566,22 @@ export default class UserProfileSidebar extends Component {
             {{#if this.featuredTopicCategory}}
               {{dCategoryLink this.featuredTopicCategory}}
             {{/if}}
-            <span>{{this.featuredTopicReplies}}</span>
-            <span class="dot-separator"></span>
-            <span>{{this.featuredTopicLikes}}</span>
+            <span
+              class="user-profile-sidebar__featured-topic-count"
+              title={{this.featuredTopicReplies.label}}
+            >
+              {{dIcon "comment" aria-label=this.featuredTopicReplies.label}}
+              <span
+                aria-hidden="true"
+              >{{this.featuredTopicReplies.value}}</span>
+            </span>
+            <span
+              class="user-profile-sidebar__featured-topic-count --likes"
+              title={{this.featuredTopicLikes.label}}
+            >
+              {{dIcon "heart" aria-label=this.featuredTopicLikes.label}}
+              <span aria-hidden="true">{{this.featuredTopicLikes.value}}</span>
+            </span>
           </div>
         </section>
       {{/if}}
@@ -604,7 +626,7 @@ export default class UserProfileSidebar extends Component {
       {{#if this.user.filteredGroups.length}}
         <section class="user-profile-sidebar__groups">
           <h3>{{i18n "groups.title" count=this.user.filteredGroups.length}}</h3>
-          <ul>
+          <ul class="user-profile-sidebar__groups-list">
             {{#each this.shownGroups as |group|}}
               <li>
                 <LinkTo
