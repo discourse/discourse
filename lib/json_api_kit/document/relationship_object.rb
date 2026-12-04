@@ -26,23 +26,18 @@ module JsonApiKit
       end
 
       def links
-        return {} unless owner.addressable?
-        { self: relationship_url.to_s, related: related_url.to_s }.merge(page_links)
+        RecordAddress.for(owner, urls:).relationship_links(
+          name,
+          parameters: link_parameters,
+          pages:,
+        )
       end
-
-      def relationship_url = owner_url.relationship(name, parameters: link_parameters)
-
-      def related_url = owner_url.related(name, parameters: link_parameters)
 
       def link_parameters
         @link_parameters ||= {
           filter: filtering.transform_keys { it.member_name(glossary) },
         }.compact_blank
       end
-
-      def owner_url = @owner_url ||= urls.for(owner)
-
-      def page_links = PageLinks.new(relationship_url, pages).to_h
     end
   end
 end
