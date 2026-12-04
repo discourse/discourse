@@ -112,6 +112,52 @@
   }
 }
 
+.admin-user__details > .display-row {
+  @include viewport.from(md) {
+    display: grid;
+    grid-template-columns: minmax(8em, 18%) min(35%, 22em) minmax(0, 1fr);
+    column-gap: var(--space-3);
+    padding-inline: var(--space-3);
+
+    &::before,
+    &::after {
+      content: none;
+    }
+
+    > :is(.field, .value, .controls) {
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      margin-inline: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.admin-user__trust-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-1);
+
+  .change-trust-level-dropdown {
+    width: max-content;
+    min-width: min(8em, 100%);
+    max-width: 100%;
+  }
+}
+
+.admin-user__trust-level-state,
+.admin-user__permission-help {
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+}
+
+.admin-user__permission-help {
+  margin-block-start: var(--space-1);
+}
+
 .admin-users {
   input {
     margin-bottom: 0;

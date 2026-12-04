@@ -12,6 +12,9 @@ sv:
           descriptions:
             assign:
               assign: "Tilldela eller ta bort tilldelningen av ämnen eller inlägg."
+      site_settings:
+        categories:
+          discourse_assign: "Discourse Assign"
   js:
     filters:
       unassigned:

@@ -347,7 +347,7 @@ export default class KeyboardShortcutLib extends Service {
 
       const originalCallback = callback;
       callback = function (...args) {
-        if (contextTest()) {
+        if (contextTest(...args)) {
           return originalCallback(...args);
         }
         if (previousCallback) {

@@ -235,7 +235,7 @@ describe TopicLocalizationsController do
   end
 
   context "with author localization" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_topic) { Fabricate(:topic, user: author) }
     fab!(:other_user, :user)
 

@@ -11,6 +11,7 @@ import {
   SEARCH_TYPE_DEFAULT,
   SEARCH_TYPE_USERS,
 } from "discourse/controllers/full-page-search";
+import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance, selectDate } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -691,6 +692,118 @@ acceptance("Search - Full Page", function (needs) {
       .exists("returning to topic/posts shows filters");
     assert.dom(".fps-tag-item").doesNotExist("has no tag results");
   });
+
+  test("search for categories/tags with a filter", async function (assert) {
+    let lookupTerm;
+    pretender.get("/tags/filter/search", (request) => {
+      lookupTerm = request.queryParams.q;
+      return response({
+        results: [{ id: 1, name: "monkey", slug: "monkey", count: 1 }],
+      });
+    });
+
+    await visit("/search?q=%23bug%20monkey&search_type=categories_tags");
+
+    assert.strictEqual(lookupTerm, "monkey", "looks up only the name");
+    assert.dom(".fps-tag-item").hasText("monkey", "shows the matching tag");
+    assert.dom(".search-container").doesNotIncludeText("No results found");
+  });
+
+  test("search for a category with a colon in its name", async function (assert) {
+    Site.current().updateCategory({
+      id: 107,
+      name: "re:invent",
+      slug: "reinvent",
+    });
+    pretender.get("/tags/filter/search", () => response({ results: [] }));
+
+    await visit("/search?q=re%3Ainvent&search_type=categories_tags");
+
+    assert
+      .dom(".fps-category-item")
+      .includesText("re:invent", "shows the matching category");
+    assert
+      .dom(".search-container")
+      .doesNotIncludeText("No results found", "does not show the empty state");
+  });
+
+  test("search for categories/tags with only a filter", async function (assert) {
+    let requests = 0;
+    pretender.get("/tags/filter/search", () => {
+      requests++;
+      return response({ results: [] });
+    });
+
+    await visit("/search?q=%23bug&search_type=categories_tags");
+
+    assert.strictEqual(requests, 0, "does not request tags without a name");
+    assert.dom(".fps-tag-item").doesNotExist("shows no tags");
+    assert.dom(".search-container").includesText("No results found");
+  });
+
+  for (const [query, expectedId, expectedTerm] of [
+    ["#franchise Franchise Board", 103, "Franchise Board"],
+    ["#other Franchise Board", 105, "Franchise Board"],
+    ["categories:101 Franchise Board", 103, "Franchise Board"],
+    ["#franchise-hub:board Franchise", 103, "Franchise"],
+    ["#nope Franchise Board", null, "Franchise Board"],
+    ["#=franchise Franchise Board", null, "Franchise Board"],
+  ]) {
+    test(`categories/tags category scope: ${query}`, async function (assert) {
+      for (const category of [
+        { id: 101, slug: "franchise", name: "Franchise" },
+        {
+          id: 102,
+          slug: "franchise-hub",
+          name: "Franchise Hub",
+          parent_category_id: 101,
+        },
+        {
+          id: 103,
+          slug: "board",
+          name: "Franchise Board Discussion",
+          parent_category_id: 102,
+        },
+        { id: 104, slug: "other", name: "Other" },
+        {
+          id: 105,
+          slug: "board",
+          name: "Franchise Board Discussion",
+          parent_category_id: 104,
+        },
+        { id: 106, slug: "elite", name: "Elite" },
+      ]) {
+        Site.current().updateCategory(category);
+      }
+      let lookupTerm;
+      pretender.get("/tags/filter/search", (request) => {
+        lookupTerm = request.queryParams.q;
+        return response({ results: [] });
+      });
+
+      await visit(
+        `/search?q=${encodeURIComponent(query)}&search_type=categories_tags`
+      );
+
+      assert.strictEqual(
+        lookupTerm,
+        expectedTerm,
+        "tag lookup uses the stripped name"
+      );
+      if (expectedId) {
+        assert
+          .dom(".fps-category-item")
+          .exists({ count: 1 }, "only one category matches");
+        assert
+          .dom(`.fps-category-item[href$="/${expectedId}"]`)
+          .exists("the matching category belongs to the selected subtree");
+      } else {
+        assert
+          .dom(".fps-category-item")
+          .doesNotExist("no category matches the scope");
+      }
+    });
+  }
 
   test("the field can be cleared without leaving the page", async function (assert) {
     await visit("/search?q=dev");

@@ -29,6 +29,7 @@ module Boards
     policy :can_write
     model :card
     policy :can_see_card_topic
+    policy :notes_within_length_limit
     model :column
     step :capture_original_state
 
@@ -55,9 +56,17 @@ module Boards
       !card.topic? || card.topic.blank? || guardian.can_see?(card.topic)
     end
 
+    # Notes are always sent with an edit, so only new notes are held to the limit,
+    # letting cards with older, longer notes still have other fields edited.
+    def notes_within_length_limit(card:, params:)
+      params.notes.nil? || params.notes == card.notes ||
+        params.notes.to_s.length <= Card::MAX_NOTES_LENGTH
+    end
+
     def capture_original_state(card:)
       context[:original_column_id] = card.column_id
       context[:adopted_floater_id] = nil
+      context[:notes_changed] = false
     end
 
     def fetch_column(board:, card:, params:)
@@ -127,6 +136,9 @@ module Boards
         card.title = params.title || card.title
         card.inline_onebox_data = nil if param_provided?(raw, "title")
         card.notes = raw.key?("notes") ? raw["notes"] : card.notes
+        # Placement may save the card before the final save, hiding this from saved_change_to_notes?.
+        context[:notes_changed] = card.notes_changed?
+        card.notes_editor_id = guardian.user.id if context[:notes_changed]
         if raw.key?("tag_ids") || raw.key?("tag_names")
           card.tag_ids = resolve_all_tag_ids(params.tag_ids, params.tag_names, guardian)
         end

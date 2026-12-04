@@ -181,6 +181,63 @@ RSpec.describe DiscourseDataExplorer::AdminAssistant::CreateQuery do
       DiscourseDataExplorer::AdminAssistant::GenerateQuery,
     )
   end
+
+  describe "explaining unavailable query creation" do
+    def system_prompt
+      DiscourseAi::Agents::AdminAssistant.new.craft_prompt(context).system_message_text
+    end
+
+    before { DiscourseDataExplorer::AdminAssistant::Capability.unstub(:status) }
+
+    it "tells the model when a site policy denies query creation" do
+      DiscourseAi::Agents::AdminAssistantAccess.stubs(:check).returns(
+        DiscourseAi::Agents::AdminAssistantAccess::Result.new(
+          allowed: false,
+          message: "Upgrade to create queries.",
+        ),
+      )
+
+      expect(system_prompt).to include(
+        "Data Explorer query creation is not available",
+        "Upgrade to create queries.",
+      )
+    end
+
+    it "names the setting when AI query generation is turned off" do
+      SiteSetting.data_explorer_ai_queries_enabled = false
+
+      expect(system_prompt).to include(
+        "Data Explorer query creation is not available",
+        "data_explorer_ai_queries_enabled",
+      )
+    end
+
+    it "explains when the Data Explorer plugin itself is disabled" do
+      SiteSetting.data_explorer_enabled = false
+
+      expect(system_prompt).to include(
+        "Data Explorer query creation is not available",
+        "site settings are turned off: `data_explorer_enabled`",
+      )
+    end
+
+    it "names the setting even when the site locale has an older translation" do
+      SiteSetting.data_explorer_ai_queries_enabled = false
+
+      I18n.with_locale(:pl_PL) do
+        expect(system_prompt).to include(
+          I18n.t("discourse_data_explorer.admin_assistant.availability.generation_disabled"),
+          "data_explorer_ai_queries_enabled",
+        )
+      end
+    end
+
+    it "says nothing when query creation is available" do
+      DiscourseDataExplorer::AdminAssistant::Capability.stubs(:public_status).returns(:available)
+
+      expect(system_prompt).not_to include("Data Explorer query creation is not available")
+    end
+  end
 end
 
 RSpec.describe DiscourseDataExplorer::AdminAssistant::GenerateQuery do

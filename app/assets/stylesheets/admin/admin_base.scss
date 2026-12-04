@@ -998,14 +998,24 @@ $mobile-breakpoint: 700px;
   background-color: var(--secondary);
   margin-left: 0;
   border-left: solid 1px var(--content-border-color);
-  padding: 30px 0 0 30px;
   width: 82%;
   box-sizing: border-box;
 
   @include viewport.until(sm) {
     width: 100%;
     border: none;
-    padding: 30px 20px;
+  }
+}
+
+.admin-nav ~ .admin-detail {
+  // so that only admin settings with a sidebar get the required extra padding, and non-sidebar pages are left alone
+  @include viewport.from(sm) {
+    padding-left: var(--space-8);
+  }
+
+  // only applies on all site settings page afaik
+  @include viewport.until(sm) {
+    padding-left: var(--space-4);
   }
 }
 

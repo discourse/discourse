@@ -75,7 +75,7 @@ class Post < ActiveRecord::Base
   validates :edit_reason, length: { maximum: MAX_EDIT_REASON_LENGTH }
 
   before_save :ensure_edit_reason_length
-
+  before_create :enforce_interactive_bot_post_limits
   after_commit :index_search
 
   # We can pass several creating options to a post via attributes
@@ -92,6 +92,7 @@ class Post < ActiveRecord::Base
   NOTICE = "notice"
 
   SHORT_POST_CHARS = 1200
+  WORD_PATTERN = /[[:word:]]+/
 
   register_custom_field_type(MISSING_UPLOADS, :json)
   register_custom_field_type(MISSING_UPLOADS_IGNORED, :boolean)
@@ -227,6 +228,10 @@ class Post < ActiveRecord::Base
     )
   end
 
+  def self.count_words(raw)
+    raw.scan(WORD_PATTERN).size
+  end
+
   def self.find_by_detail(key, value)
     includes(:post_details).find_by(post_details: { key: key, value: value })
   end
@@ -245,6 +250,10 @@ class Post < ActiveRecord::Base
 
   def add_detail(key, value, extra = nil)
     post_details.build(key: key, value: value, extra: extra)
+  end
+
+  def default_rate_limiter
+    super unless user&.interactive_bot?
   end
 
   def limit_posts_per_day
@@ -425,10 +434,16 @@ class Post < ActiveRecord::Base
     new_cooked
   end
 
-  def onebox_allowed?(url, onebox, doc)
+  def cook_localization(raw, localizer_id)
+    post_analyzer.cook(raw, cooking_options || {}) do |url, onebox, doc|
+      onebox_allowed?(url, onebox, doc, extra_writer_id: localizer_id)
+    end
+  end
+
+  def onebox_allowed?(url, onebox, doc, extra_writer_id: nil)
     return true if !PostAnalyzer.unvalidated_media?(onebox, url)
 
-    limit = unvalidated_media_limit
+    limit = unvalidated_media_limit(extra_writer_id)
     limit.nil? || PostAnalyzer.embedded_media_count(doc) < limit
   end
 
@@ -1293,7 +1308,28 @@ class Post < ActiveRecord::Base
     PrettyText.extract_mentions(Nokogiri::HTML5.fragment(cooked))
   end
 
+  def embedded_media_limit(writer)
+    return if writer.staff?
+    return 0 if !writer.guardian.can_embed_media?
+    return 0 if !writer.in_any_groups?(SiteSetting.skip_review_media_groups_map)
+
+    SiteSetting.newuser_max_embedded_media if writer.trust_level == TrustLevel[0]
+  end
+
   private
+
+  def enforce_interactive_bot_post_limits
+    return unless user&.interactive_bot? && !user.staff?
+
+    # Keep the bot throttled even when validations are skipped or its posts are deleted.
+    RateLimiter.new(user, "create_interactive_bot_post", 1, 1.second).performed!
+    RateLimiter.new(
+      user,
+      "interactive_bot_posts_per_day",
+      SiteSetting.max_interactive_bot_posts_per_day,
+      1.day,
+    ).performed!
+  end
 
   def restore_topic_excerpts
     topic.update_excerpt(excerpt_for_topic)
@@ -1309,18 +1345,10 @@ class Post < ActiveRecord::Base
     topic.topic_allowed_users.pluck(:user_id)
   end
 
-  def unvalidated_media_limit
-    writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id)]
+  def unvalidated_media_limit(extra_writer_id)
+    writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id), extra_writer_id]
 
     User.where(id: writer_ids).filter_map { |writer| embedded_media_limit(writer) }.min
-  end
-
-  def embedded_media_limit(writer)
-    return if writer.staff?
-    return 0 if !writer.guardian.can_embed_media?
-    return 0 if !writer.in_any_groups?(SiteSetting.skip_review_media_groups_map)
-
-    SiteSetting.newuser_max_embedded_media if writer.trust_level == TrustLevel[0]
   end
 
   def ensure_edit_reason_length

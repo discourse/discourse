@@ -10,6 +10,17 @@ bg:
       site_settings:
         categories:
           chat: Чат
+        sections:
+          chat_general: "Основни"
+        units:
+          messages:
+            one: "Съобщение"
+            other: "съобщения"
+        chat_preferred_index:
+          channels: "Канали"
+        chat_archive_destination_topic_status:
+          open: "Отвори"
+          closed: "Затворена"
   js:
     admin:
       site_settings:
