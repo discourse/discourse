@@ -120,6 +120,16 @@ module PageObjects
       end
 
       def has_selected_activity_category_with_parent?(category)
+        if SiteSetting.enable_new_select_controls
+          # The field shows two chips and folds the rest, so look at the open list's held rows.
+          return(
+            has_css?(
+              ".d-select__panel [role='option'][aria-selected='true'][data-value='#{category.id}'] " \
+                "#{parent_then_child_badges(category)}",
+            )
+          )
+        end
+
         has_css?(
           "#{ACTIVITY_CATEGORY_FILTER} #{category_choice_class(ACTIVITY_CATEGORY_FILTER)}[data-value='#{category.id}'] " \
             "#{parent_then_child_badges(category)}",

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Category Localizations" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:category) do
     Fabricate(

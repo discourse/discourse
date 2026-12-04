@@ -89,11 +89,11 @@ the flag off. The last three were the AI concepts views' filter, scope and metri
   check. `DSelect` has no form input of its own, so moving them needs an engine change first.
 - **The primitives themselves:** `DNativeSelect` and FormKit's native select control.
 
-## System specs that only know the old control: 37
+## System specs pinned to the old control: 35
 
-With the flag forced on, these fail because they look for the old control's markup or use its page
-object. The pages themselves render the new select. They pass with the flag off. Give each one a
-flag branch, or pin it with `with_select_controls(false)`, before the flag becomes the default.
+The final check with the flag forced on found these driving the old control without a pin. They now
+start with `with_select_controls(false)` and go away with the legacy branches. The new selects on
+those pages are covered by JavaScript tests.
 
 - `plugins/chat/spec/system/admin/translated_setting_options_spec.rb`
 - `plugins/chat/spec/system/transcript_spec.rb`
@@ -107,8 +107,6 @@ flag branch, or pin it with `with_select_controls(false)`, before the flag becom
 - `plugins/live/spec/system/voice_settings_spec.rb`
 - `spec/system/admin_api_keys_spec.rb`
 - `spec/system/admin_customize_themes_spec.rb`
-- `spec/system/admin_dashboard_redesign/engagement_section_spec.rb`
-- `spec/system/admin_onboarding_banner_spec.rb`
 - `spec/system/admin_site_setting_category_spec.rb`
 - `spec/system/admin_site_setting_group_spec.rb`
 - `spec/system/admin_site_setting_requires_confirmation_spec.rb`

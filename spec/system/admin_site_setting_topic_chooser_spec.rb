@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Admin Site Setting Topic Selector Component" do
+  with_select_controls(false)
+
   let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
   let(:banner) { PageObjects::Components::DFloatingControlBar.new }
 

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Bulk convert PMs to public topics" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:category)
   fab!(:pm) { Fabricate(:private_message_topic, recipient: admin) }

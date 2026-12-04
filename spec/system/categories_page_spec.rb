@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Categories Page" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:category)
   fab!(:subcategory) { Fabricate(:category, parent_category: category) }
