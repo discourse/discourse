@@ -216,7 +216,6 @@ export default class EditSlowMode extends Component {
               @onChange={{this.setSlowModeDuration}}
               @options={{this.slowModes}}
               @value={{this.selectedSlowMode}}
-              @variant="static"
             />
           {{else}}
             <ComboBox

@@ -110,7 +110,6 @@ export default class SummarizeAggregations extends Component {
               @labelField="label"
               @options={{this.aggregationOptions}}
               @valueField="value"
-              @variant="static"
             />
           </row.object.Field>
 
