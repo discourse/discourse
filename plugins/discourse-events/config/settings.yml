@@ -141,15 +141,6 @@ discourse_events:
     type: category
     default: ""
     client: true
-  enable_events_category_type_setup:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,staff"
-      learn_more_url: "https://meta.discourse.org/t/-/401309"
-      requires_plugin_enabled: false
   enable_improved_event_reminders:
     default: false
     hidden: true

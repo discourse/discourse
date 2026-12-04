@@ -1799,7 +1799,6 @@ RSpec.describe CategoriesController do
           end
 
           before do
-            SiteSetting.enable_simplified_category_creation = true
             plugin = Plugin::Instance.new
             plugin.stubs(:humanized_name).returns("Test")
             Discourse.plugins_by_name["discourse-test-plugin"] = plugin
