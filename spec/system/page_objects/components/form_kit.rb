@@ -172,7 +172,15 @@ module PageObjects
           picker.expand
           picker.select_icon(value)
         when "d-select", "d-select-multi"
-          d_select.select_value(value)
+          if component["data-control-type"] == "custom"
+            # A custom field's options are picked by name, as with its old renderer.
+            picker = d_select
+            picker.search(value)
+            picker.select_name(value)
+            picker.close
+          else
+            d_select.select_value(value)
+          end
         when "multi-select"
           if component["data-control-type"] == "select"
             # A select field's options are data, picked by value as on its other renderers.
