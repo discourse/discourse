@@ -22,16 +22,7 @@ module JsonApiKit
               end
           end
 
-          def sideload_scope
-            target_scope =
-              if association.unique_per_owner?
-                Scoping::Unpaged.new(association.related_scope)
-              else
-                association.to_scoping
-              end
-
-            Scoping::ToOne.new(target_scope, association:)
-          end
+          def sideload_scope = Scoping::ToOne.new(association.to_scoping, association:)
 
           def pair(records) = association.pair(records).transform_values { it.first(1) }
         end

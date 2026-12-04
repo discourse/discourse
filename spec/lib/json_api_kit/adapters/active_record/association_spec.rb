@@ -146,17 +146,19 @@ RSpec.describe JsonApiKit::Adapters::ActiveRecord::Association do
     end
   end
 
-  describe "#unique_per_owner?" do
+  describe "#to_scoping" do
+    subject(:scoping) { association.to_scoping }
+
     context "when the related key is the target primary key" do
       let(:name) { :user }
 
-      it { is_expected.to be_unique_per_owner }
+      it { is_expected.to be_a(JsonApiKit::Adapters::ActiveRecord::Scoping::Unpaged) }
     end
 
     context "when the related key is a foreign key on the target" do
       let(:name) { :posts }
 
-      it { is_expected.not_to be_unique_per_owner }
+      it { is_expected.to be_a(JsonApiKit::Adapters::ActiveRecord::Scoping::PerOwner) }
     end
   end
 end

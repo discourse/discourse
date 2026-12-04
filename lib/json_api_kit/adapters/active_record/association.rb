@@ -14,9 +14,10 @@ module JsonApiKit
 
         def related_scope = scope.where(related_key => owner_values)
 
-        def to_scoping = Scoping::PerOwner.new(related_scope, owner_key: related_key)
-
-        def unique_per_owner? = related_key.to_s == scope.model.primary_key
+        def to_scoping
+          return Scoping::Unpaged.new(related_scope) if unique_per_owner?
+          Scoping::PerOwner.new(related_scope, owner_key: related_key)
+        end
 
         def pair(related_records)
           pair_groups(GroupedRecords.new(related_records.group_by { related_value(it) }))
@@ -25,6 +26,8 @@ module JsonApiKit
         private
 
         attr_reader :scope, :owner_records, :owner_key, :related_key, :owner_key_type
+
+        def unique_per_owner? = related_key.to_s == scope.model.primary_key
 
         def pair_groups(groups)
           owner_records.to_h { [it, groups.for(owner_value(it))] }

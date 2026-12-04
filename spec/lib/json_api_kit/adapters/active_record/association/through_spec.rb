@@ -63,7 +63,9 @@ RSpec.describe JsonApiKit::Adapters::ActiveRecord::Association::Through do
     end
   end
 
-  describe "#unique_per_owner?" do
-    it { is_expected.not_to be_unique_per_owner }
+  describe "#to_scoping" do
+    subject(:scoping) { association.to_scoping }
+
+    it { is_expected.to be_a(JsonApiKit::Adapters::ActiveRecord::Scoping::PerOwner) }
   end
 end

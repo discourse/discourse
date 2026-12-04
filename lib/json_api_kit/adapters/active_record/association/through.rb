@@ -14,7 +14,7 @@ module JsonApiKit
 
           def related_scope = scope.where(related_key => joins.select(join_related_key))
 
-          def unique_per_owner? = false
+          def to_scoping = Scoping::PerOwner.new(related_scope, owner_key: related_key)
 
           private
 
