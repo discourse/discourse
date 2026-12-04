@@ -1,5 +1,7 @@
 import { click, currentURL, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import loadAccessibleName from "discourse/lib/load-accessible-name";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
@@ -255,7 +257,7 @@ acceptance("Cakeday", function (needs) {
 });
 
 acceptance("Cakeday | all month picker", function (needs) {
-  let requestedMonths;
+  let accessibleName, requestedMonths;
 
   needs.user();
   needs.settings({
@@ -263,7 +265,8 @@ acceptance("Cakeday | all month picker", function (needs) {
     cakeday_birthday_enabled: true,
   });
 
-  needs.hooks.beforeEach(() => {
+  needs.hooks.beforeEach(async () => {
+    accessibleName = await loadAccessibleName();
     requestedMonths = [];
   });
 
@@ -321,5 +324,41 @@ acceptance("Cakeday | all month picker", function (needs) {
       "3",
       "requests the anniversaries of the picked month"
     );
+  });
+
+  test("picking a month in all birthdays with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/cakeday/birthdays/all?month=1");
+
+    assert.dom(".cakeday-months .select-kit").doesNotExist();
+    assert.dSelect(".cakeday-month").hasLabel("January");
+    assert.strictEqual(
+      accessibleName(document.querySelector(".cakeday-month [role=combobox]")),
+      i18n("birthdays.month.title"),
+      "the heading names the select"
+    );
+
+    await dSelect(".cakeday-month").select(3);
+
+    assert.true(currentURL().includes("month=3"));
+    assert.strictEqual(requestedMonths.at(-1), "3");
+  });
+
+  test("picking a month in all anniversaries with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    await visit("/cakeday/anniversaries/all?month=1");
+
+    assert.dom(".cakeday-months .select-kit").doesNotExist();
+    assert.dSelect(".cakeday-month").hasLabel("January");
+    assert.strictEqual(
+      accessibleName(document.querySelector(".cakeday-month [role=combobox]")),
+      i18n("anniversaries.month.title"),
+      "the heading names the select"
+    );
+
+    await dSelect(".cakeday-month").select(3);
+
+    assert.true(currentURL().includes("month=3"));
+    assert.strictEqual(requestedMonths.at(-1), "3");
   });
 });
