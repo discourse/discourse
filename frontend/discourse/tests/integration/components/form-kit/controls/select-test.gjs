@@ -605,6 +605,11 @@ module(
       );
 
       await dSelect(selectRoot()).remove(2);
+      assert.strictEqual(
+        triggerText(),
+        i18n("d_select.add_placeholder"),
+        "an empty field asks for more, as every multi-select does"
+      );
       await formKit().submit();
 
       assert.deepEqual(data.foo, []);

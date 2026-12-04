@@ -71,10 +71,6 @@ export default class FKControlSelect extends FKBaseControl {
     return this.optional && this.namesNone && this.clearMode === "keyboard";
   }
 
-  get placeholder() {
-    return this.args.nonePlaceholder ?? i18n("select_placeholder");
-  }
-
   get nonePlaceholder() {
     return (
       this.args.nonePlaceholder ??
@@ -302,7 +298,7 @@ export default class FKControlSelect extends FKBaseControl {
         @noneOption={{this.noneOption}}
         @onChange={{this.handleChange}}
         @options={{this.options}}
-        @texts={{hash noneLabel=@nonePlaceholder placeholder=this.placeholder}}
+        @texts={{hash noneLabel=@nonePlaceholder placeholder=@nonePlaceholder}}
         @value={{this.value}}
         @valueField={{this.valueField}}
         @variant={{@variant}}
