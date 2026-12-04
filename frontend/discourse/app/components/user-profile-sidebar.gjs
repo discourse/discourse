@@ -9,11 +9,13 @@ import formatUsername from "discourse/helpers/format-username";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
 import { prioritizeNameInUx } from "discourse/lib/settings";
+import Category from "discourse/models/category";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
 import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import DHtmlWithLinks from "discourse/ui-kit/d-html-with-links";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
+import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import I18n, { i18n } from "discourse-i18n";
@@ -154,6 +156,26 @@ export default class UserProfileSidebar extends Component {
       this.user.featured_topic &&
       this.siteSettings.allow_featured_topic_on_user_profiles
     );
+  }
+
+  get featuredTopicCategory() {
+    return Category.findById(this.user.featured_topic.category_id);
+  }
+
+  get featuredTopicReplies() {
+    const count = Math.max(this.user.featured_topic.posts_count - 1, 0);
+    return i18n("user.profile_sidebar.featured_topic_replies", {
+      count,
+      formatted_number: I18n.toNumber(count, { precision: 0 }),
+    });
+  }
+
+  get featuredTopicLikes() {
+    const count = this.user.featured_topic.like_count;
+    return i18n("user.profile_sidebar.featured_topic_likes", {
+      count,
+      formatted_number: I18n.toNumber(count, { precision: 0 }),
+    });
   }
 
   get shownGroups() {
@@ -433,6 +455,14 @@ export default class UserProfileSidebar extends Component {
           >{{dReplaceEmoji
               (trustHTML this.user.featured_topic.fancy_title)
             }}</LinkTo>
+          <div class="user-profile-sidebar__featured-topic-meta">
+            {{#if this.featuredTopicCategory}}
+              {{dCategoryLink this.featuredTopicCategory}}
+            {{/if}}
+            <span>{{this.featuredTopicReplies}}</span>
+            <span class="dot-separator"></span>
+            <span>{{this.featuredTopicLikes}}</span>
+          </div>
         </section>
       {{/if}}
 

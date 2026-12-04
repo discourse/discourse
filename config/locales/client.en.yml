@@ -1848,6 +1848,12 @@ en:
         visits_per_reply: "About 1 every %{formatted_number} visits"
         likes_per_post: "Likes per post"
         more_groups: "+%{count} more"
+        featured_topic_replies:
+          one: "%{formatted_number} reply"
+          other: "%{formatted_number} replies"
+        featured_topic_likes:
+          one: "%{formatted_number} like"
+          other: "%{formatted_number} likes"
       private_message_user: "Message %{username}"
       private_messages: "Messages"
       filter_posts_in_topic:

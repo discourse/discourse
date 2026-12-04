@@ -108,6 +108,16 @@
     }
   }
 
+  &__featured-topic-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-1);
+    color: var(--token-color-text-subtlest);
+    font-size: var(--font-down-1-rem);
+  }
+
   &__staff-counters {
     display: flex;
     flex-direction: column;

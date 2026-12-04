@@ -315,6 +315,9 @@ export interface UserFields {
     title: string;
     slug: string;
     fancy_title?: string;
+    posts_count?: number;
+    category_id?: number;
+    like_count?: number;
   } | null;
   featured_user_badge_ids?: number[];
   featured_user_badges?: UserBadge[];
