@@ -54,6 +54,7 @@ class NotificationsTrackingTrigger extends Component {
         (if this.showFullTitle "btn-icon-text" "no-text")
       }}
       title={{this.tooltip}}
+      type="button"
       ...attributes
     >
       {{dIcon @selectedLevel.icon}}

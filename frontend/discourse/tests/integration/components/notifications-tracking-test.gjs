@@ -1,6 +1,8 @@
 import { hash } from "@ember/helper";
+import { on } from "@ember/modifier";
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import NotificationsTracking from "discourse/components/notifications-tracking";
 import TopicNotificationsTracking from "discourse/components/topic-notifications-tracking";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -98,5 +100,41 @@ module("Integration | Component | TopicTracking - Mobile", function (hooks) {
     await render(<template><TopicNotificationsTracking /></template>);
 
     assert.dom(".notifications-tracking-btn__caret").doesNotExist();
+  });
+});
+
+module("Integration | Component | NotificationsTracking", function (hooks) {
+  setupRenderingTest(hooks);
+
+  test("opens and picks inside a form without submitting it", async function (assert) {
+    let submits = 0;
+    const picked = [];
+    const onSubmit = (event) => {
+      event.preventDefault();
+      submits++;
+    };
+    const onChange = (levelId) => picked.push(levelId);
+
+    await render(
+      <template>
+        <form {{on "submit" onSubmit}}>
+          <NotificationsTracking
+            @levelId={{1}}
+            @onChange={{onChange}}
+            @prefix="groups.notifications"
+          />
+        </form>
+      </template>
+    );
+
+    await click(".notifications-tracking-trigger");
+
+    assert.dom(".notifications-tracking-content").exists("the menu opens");
+    assert.strictEqual(submits, 0, "opening doesn't submit the form");
+
+    await click(".notifications-tracking-content [data-level-id='2']");
+
+    assert.deepEqual(picked, [2]);
+    assert.strictEqual(submits, 0, "picking doesn't submit the form");
   });
 });
