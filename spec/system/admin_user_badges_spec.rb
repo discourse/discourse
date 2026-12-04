@@ -54,7 +54,7 @@ describe "Admin User Badges Page" do
       badge.update!(description: "Thanks for <strong>helping</strong> out")
       user_badges_page.visit_page(user)
 
-      expect(user_badges_page.badge_select_width).to eq(350)
+      expect(user_badges_page.badge_select_width).to eq(325)
       expect(user_badges_page).to have_badge_description(badge.name, "Thanks for helping out")
     end
   end

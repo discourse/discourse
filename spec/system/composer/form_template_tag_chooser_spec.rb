@@ -91,6 +91,8 @@ describe "Composer Form Template" do
 end
 
 describe "Composer Form Template with uppercase tag names" do
+  with_select_controls(false)
+
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:tag1) { Fabricate(:tag, name: "High") }
   fab!(:tag2) { Fabricate(:tag, name: "Low") }
