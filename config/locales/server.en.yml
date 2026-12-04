@@ -62,6 +62,8 @@ en:
   on_another_topic: "On another topic"
 
   topic_category_changed: "From %{from} to %{to}"
+  topic_category_changed_from: "From %{from}"
+  topic_category_changed_to: "To %{to}"
   topic_tag_changed:
     added_and_removed: "Added %{added} and removed %{removed}"
     added: "Added %{added}"
