@@ -200,10 +200,15 @@ module VideoPlatform
         resp.is_a?(Net::HTTPSuccess) || resp.code.to_i == 404
       end
 
+      # The original is only served by a library set to play videos before they are encoded.
       def fetch_backup_source_url(asset)
         guid = asset.external_asset_id
         return nil if guid.blank? || cdn_hostname.blank?
         cdn_url(guid, "original")
+      end
+
+      def backup_source_headers
+        site_referer
       end
 
       # Token authentication is a setting of the whole library, so its key being here means

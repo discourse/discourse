@@ -146,6 +146,45 @@ RSpec.describe VideoPlatform do
         expect_not_enqueued_with(job: :backup_video_source)
       end
     end
+
+    context "when the provider only serves files to requests that name the site" do
+      fab!(:asset) do
+        SiteSetting.authorized_extensions = "mp4"
+        provider =
+          Fabricate(
+            :video_provider,
+            adapter: "bunny_stream",
+            backup_to_store: true,
+            config: {
+              "library_id" => "42",
+              "cdn_hostname" => "vz-abc.b-cdn.net",
+            },
+            credentials: {
+              api_key: "bunny_api",
+              token_auth_key: "bunny_tok",
+            },
+          )
+        Fabricate(
+          :direct_video_asset,
+          video_provider: provider,
+          state: :ready,
+          external_asset_id: "bunny-guid-1",
+        )
+      end
+
+      it "names the site when it downloads the original" do
+        stub_request(:get, %r{\Ahttps://vz-abc\.b-cdn\.net/.+/bunny-guid-1/original\z}).with(
+          headers: {
+            "Referer" => "#{Discourse.base_url}/",
+          },
+        ).to_return(status: 200, body: "original video bytes")
+
+        execute
+
+        expect(asset.reload.source_backed_up_at).to be_present
+        expect(asset.upload.reload).to have_attributes(filesize: 20, url: be_present)
+      end
+    end
   end
 
   describe Jobs::EnforceVideoRetention do

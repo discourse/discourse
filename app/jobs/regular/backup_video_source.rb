@@ -24,7 +24,8 @@ module Jobs
       tempfile = Tempfile.new(["video-backup-#{asset.token}", ".mp4"])
       tempfile.binmode
 
-      bytes_written = stream_download(backup_url, tempfile)
+      bytes_written =
+        stream_download(backup_url, tempfile, asset.adapter_instance.backup_source_headers)
       return if bytes_written <= 0
 
       tempfile.rewind
@@ -73,7 +74,7 @@ module Jobs
       )
     end
 
-    def stream_download(url, io)
+    def stream_download(url, io, headers)
       uri = URI.parse(url)
       bytes = 0
       FinalDestination::HTTP.start(
@@ -83,7 +84,7 @@ module Jobs
         open_timeout: 15,
         read_timeout: 300,
       ) do |http|
-        req = FinalDestination::HTTP::Get.new(uri.request_uri)
+        req = FinalDestination::HTTP::Get.new(uri.request_uri, headers)
         http.request(req) do |resp|
           unless resp.is_a?(Net::HTTPSuccess)
             raise StandardError, "Backup download failed with HTTP #{resp.code}"

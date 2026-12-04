@@ -105,6 +105,10 @@ module VideoPlatform
         nil
       end
 
+      def backup_source_headers
+        {}
+      end
+
       def test_connection
         { ok: true, message: "OK", capabilities: self.class.capabilities }
       end
