@@ -15,14 +15,9 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
-import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import { i18n } from "discourse-i18n";
-
-/** Names a group the filter doesn't list, such as an automatic one held by the URL. */
-function unlistedGroup(name) {
-  return { id: name, name };
-}
 
 export default <template>
   {{#if @controller.model.canLoadMore}}
@@ -89,16 +84,13 @@ export default <template>
               {{#if @controller.showGroupFilter}}
                 {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                 {{#if @controller.siteSettings.enable_new_select_controls}}
-                  <DSelect
+                  <DSelectGroup
                     class="directory-group-selector"
-                    @createUnresolvedRecord={{unlistedGroup}}
+                    @emit="names"
                     @noneOption={{true}}
-                    @onChange={{@controller.groupChanged}}
-                    @options={{@controller.groupOptions}}
-                    @texts={{hash
-                      ariaLabel=(i18n "select_group.group")
-                      noneLabel=(i18n "directory.group.all")
-                    }}
+                    @onChange={{@controller.filterByGroup}}
+                    @options={{@controller.filterGroups}}
+                    @texts={{hash noneLabel=(i18n "directory.group.all")}}
                     @value={{@controller.group}}
                   />
                 {{else}}
