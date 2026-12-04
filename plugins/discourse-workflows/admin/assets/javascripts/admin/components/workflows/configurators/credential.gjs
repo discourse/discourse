@@ -133,7 +133,7 @@ export default class Credential extends Component {
           <OptionsSelect
             @field={{@field}}
             @labelledBy={{if @label this.labelId}}
-            @none="discourse_workflows.credentials.select_type"
+            @none="discourse_workflows.credentials.select_credential"
             @onChange={{this.handleChange}}
             @options={{this.options}}
             @resolveValues={{this.resolveCredential}}

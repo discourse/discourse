@@ -41,7 +41,7 @@ module("Integration | Component | Workflows | Credential", function (hooks) {
     const input = `${SELECT} [role='combobox']`;
     const label = document.querySelector(input).getAttribute("aria-labelledby");
     assert.dom(`#${label}`).hasText("Sign in with");
-    assert.dom(input).hasAttribute("placeholder", "Select type");
+    assert.dom(input).hasAttribute("placeholder", "Select a credential");
     assert.dom(".btn").hasText("Set up credential");
 
     await dSelect(SELECT).select("6");
