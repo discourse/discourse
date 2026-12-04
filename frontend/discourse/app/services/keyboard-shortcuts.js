@@ -979,9 +979,11 @@ export default class KeyboardShortcutLib extends Service {
     }
     articles = Array.from(articles);
 
-    let selected = articles.find((element) =>
-      element.classList.contains("selected")
-    );
+    // The item holding focus comes first, whatever was selected or last
+    // viewed, so the keys always move on from where the user is.
+    let selected =
+      articles.find((element) => element.contains(document.activeElement)) ||
+      articles.find((element) => element.classList.contains("selected"));
     if (!selected) {
       selected = articles.find(
         (element) => element.dataset.isLastViewedTopic === "true"
