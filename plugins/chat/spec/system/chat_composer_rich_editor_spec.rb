@@ -46,7 +46,35 @@ RSpec.describe "Chat composer rich editor" do
 
     expect(channel_page.composer).to have_markdown_editor
     channel_page.open_action_menu
-    expect(page).to have_no_css(".chat-composer-dropdown__action-btn.toggle-editor")
+    expect(page).to have_css(".chat-composer-dropdown__item")
+    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-editor")
+    expect(page).to have_no_css(".chat-composer-dropdown__list .toggle-formatting")
+  end
+
+  it "lists the formatting bar shortcut only while the upcoming change is on" do
+    formatting_bar =
+      I18n.t(
+        "js.keyboard_shortcuts_help.chat.keyboard_shortcuts.composer_formatting_bar",
+        shortcut: "",
+      )
+    # typed into the page, so the composer must not hold focus
+    open_shortcuts_help = -> do
+      expect(page).to have_css(".chat-composer__input")
+      page.execute_script("document.activeElement.blur()")
+      page.send_keys("?")
+    end
+
+    chat_page.visit_channel(channel_1)
+    open_shortcuts_help.call
+
+    expect(page).to have_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
+
+    SiteSetting.enable_composer_picker_and_rich_chat = false
+    chat_page.visit_channel(channel_1)
+    open_shortcuts_help.call
+
+    expect(page).to have_css(".keyboard-shortcuts-modal")
+    expect(page).to have_no_css(".keyboard-shortcuts-modal", text: formatting_bar.strip)
   end
 
   it "uses the editor the user prefers" do
@@ -83,6 +111,34 @@ RSpec.describe "Chat composer rich editor" do
         UserOption.composition_mode_types[:rich],
       )
     end
+  end
+
+  it "keeps focus in the open menu after switching editors from it" do
+    current_user.user_option.update!(composition_mode: UserOption.composition_mode_types[:markdown])
+    chat_page.visit_channel(channel_1)
+    channel_page.composer.open_dropdown
+    find(".chat-composer-dropdown__toggle.toggle-editor .d-toggle-switch__checkbox-slider").click
+
+    expect(channel_page.composer).to have_rich_editor
+
+    # a bounded wait, since the focus would move a moment after the switch
+    stolen = page.evaluate_async_script(<<~JS)
+      const done = arguments[0];
+      const started = Date.now();
+      const poll = () => {
+        if (document.activeElement?.closest(".chat-composer__input")) {
+          return done(true);
+        }
+        if (Date.now() - started > 1500) return done(false);
+        setTimeout(poll, 50);
+      };
+      poll();
+    JS
+    expect(stolen).to eq(false)
+
+    page.send_keys(:escape)
+
+    expect(page).to have_no_css(".chat-composer-dropdown__list")
   end
 
   it "switches editors with the keyboard shortcut" do
@@ -169,6 +225,16 @@ RSpec.describe "Chat composer rich editor" do
 
     expect(channel_page.messages).to have_message(text: "bold text")
     expect(page).to have_css(".chat-message-text strong", text: "bold")
+  end
+
+  it "starts a list on a line added with Shift+Enter" do
+    chat_page.visit_channel(channel_1)
+    channel_page.composer.input.send_keys("intro", %i[shift enter], "- first")
+    channel_page.composer.enter_shortcut
+    channel_page.composer.input.send_keys("second")
+
+    expect(channel_page.composer.component).to have_css("li", count: 2)
+    expect(channel_page.composer).to have_value("intro\n\n* first\n* second")
   end
 
   it "keeps markup chat doesn't render as plain text" do
