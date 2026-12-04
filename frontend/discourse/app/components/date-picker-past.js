@@ -4,8 +4,8 @@ export default class DatePickerPast extends DDatePicker {
   _opts() {
     return {
       defaultDate:
-        moment(this.defaultDate, "YYYY-MM-DD").toDate() || new Date(),
-      setDefaultDate: !!this.defaultDate,
+        moment(this.args.defaultDate, "YYYY-MM-DD").toDate() || new Date(),
+      setDefaultDate: !!this.args.defaultDate,
       maxDate: new Date(),
     };
   }

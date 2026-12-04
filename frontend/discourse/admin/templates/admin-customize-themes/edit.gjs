@@ -1,3 +1,4 @@
+import { fn } from "@ember/helper";
 import AdminThemeEditor from "discourse/admin/components/admin-theme-editor";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
@@ -14,6 +15,7 @@ export default <template>
         @goBack={{@controller.goBack}}
         @maximized={{@controller.maximized}}
         @save={{@controller.save}}
+        @setMaximized={{fn (mut @controller.maximized)}}
         @showRouteName={{@controller.showRouteName}}
         @theme={{@controller.model}}
       />
