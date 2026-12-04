@@ -21,6 +21,19 @@ function _landFocus(owner, fromFilters) {
     return;
   }
 
+  // Coming back, return to the link that was used to leave, wherever it is.
+  const historyStore = owner.lookup("service:history-store");
+  const lastHref = historyStore.isPoppedState && historyStore.get("lastHref");
+  if (lastHref) {
+    const link = [...document.querySelectorAll("#main-outlet a[href]")].find(
+      (element) => element.getAttribute("href") === lastHref
+    );
+    if (link) {
+      link.focus();
+      return;
+    }
+  }
+
   // The categories page's own list comes before the topics beside it.
   if (document.querySelector(CATEGORY_LIST)) {
     document.querySelector(CATEGORY_LIST).focus();
@@ -99,6 +112,15 @@ export default {
 
     router.on("routeWillChange", () => {
       focusedBeforeTransition = document.activeElement;
+
+      // Remembered with the page being left, for Back to return to.
+      const link = focusedBeforeTransition?.closest("#main-outlet a[href]");
+      if (movedByKeyboard && link) {
+        owner
+          .lookup("service:history-store")
+          .set("lastHref", link.getAttribute("href"));
+      }
+
       movedFromFilters = !!focusedBeforeTransition?.closest(
         ".navigation-container"
       );
