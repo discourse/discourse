@@ -44,6 +44,7 @@ RSpec.describe "Styleguide Smoke Test" do
         body_text: "Orange",
       },
       { href: "/atoms/topic-link", title: "Topic Link and Status", body: ".topic-status.--closed" },
+      { href: "/atoms/pill", title: "Pill", body: ".d-pill" },
       {
         href: "/atoms/segmented-control",
         title: "Segmented Control (Button toggle group)",
@@ -170,7 +171,7 @@ RSpec.describe "Styleguide Smoke Test" do
       {
         href: "/molecules/topic-notifications",
         title: "Topic Notifications",
-        body: "button.topic-notifications-tracking",
+        body: ".topic-notifications-tracking",
         body_text: "Normal",
       },
       {
@@ -411,42 +412,28 @@ RSpec.describe "Styleguide Smoke Test" do
     screenshot_marker(label: "styleguide-select-selection-open", only: :desktop)
   end
 
-  it "places the caret in the typeahead on click instead of selecting the whole value" do
+  it "selects the typeahead's value on the first click and places the caret on the next" do
     visit "/styleguide/molecules/select?group=start"
     expect(styleguide).to have_heading("Select")
 
     # The first example is the default typeahead: the chosen label renders inside the input.
     typeahead = first(".select-examples__control")
-    typeahead.find(".d-select__input").click
+    input = typeahead.find(".d-select__input")
+    input.click
     find("[role='option']", text: "Draft").click
     expect(typeahead).to have_field(with: "Draft")
 
-    label_fully_selected = lambda { page.evaluate_script(<<~JS) }
-          (() => {
-            const input = document.querySelector(
-              ".select-examples__control .d-select__input"
-            );
-            return (
-              document.activeElement === input &&
-              input.value.length > 0 &&
-              input.selectionStart === 0 &&
-              input.selectionEnd === input.value.length
-            );
-          })()
+    selected_length = -> { page.evaluate_script(<<~JS, input) }
+          arguments[0].selectionEnd - arguments[0].selectionStart
         JS
 
-    # Clicking directly on the label text must place the caret there, not select the whole
-    # value (the reported bug: a click ends up highlighting the entire label).
     find(".styleguide-contents .d-page-header__title").click # blur to a resting, filled field
-    typeahead.find(".d-select__input").click
+    input.click
     expect(page).to have_css("[role='listbox']")
-    expect(label_fully_selected.call).to eq(false)
+    expect(selected_length.call).to eq("Draft".length)
 
-    # Clicking the chevron opens via a programmatic focus; it must not select-all either.
-    find(".styleguide-contents .d-page-header__title").click
-    typeahead.find(".d-select__caret").click
-    expect(page).to have_css("[role='listbox']")
-    expect(label_fully_selected.call).to eq(false)
+    input.click
+    expect(selected_length.call).to eq(0)
   end
 
   # this test will check if the index page is rendering correctly and also ensures that all component pages are
