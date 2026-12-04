@@ -18,7 +18,7 @@ function isEditableElement(element) {
 
 export default {
   name: "live-keyboard-shortcuts",
-  after: ["inject-objects", "chat-keyboard-shortcuts"],
+  after: "inject-objects",
 
   initialize() {
     withPluginApi((api) => {
