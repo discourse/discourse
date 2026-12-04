@@ -1,6 +1,7 @@
 import {
   click,
   currentURL,
+  focus,
   settled,
   triggerKeyEvent,
   visit,
@@ -52,6 +53,8 @@ acceptance("Focus after moving to a list", function (needs) {
     );
     await visit("/latest");
 
+    // Focus New first, as a keyboard user would reach it.
+    await focus("#navigation-bar a[href='/new']");
     await triggerKeyEvent(document, "keydown", "Enter");
     document.querySelector("#navigation-bar a[href='/new']").click();
     await settled();
