@@ -33,6 +33,9 @@ describe "Live stage speak queue" do
     visit("/live/r/#{room.slug}")
     click_button(I18n.t("js.live.room.join"))
     expect(page).to have_css(".live-room-page__leave")
+    # MessageBus starts polling only once the page has fully loaded, and a
+    # publish that races its first poll is held back until the next one.
+    wait_for_message_bus_subscription("/live/call-ring/#{user.id}")
   end
 
   def open_speak_queue
