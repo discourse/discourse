@@ -175,8 +175,7 @@ export default class ContentLanguagePreferencesModal extends Component {
 
   #toOptions(locales) {
     return (locales ?? []).map(({ value }) => ({
-      name: this.languageNameLookup.getLanguageName(value),
-      value,
+      ...this.languageNameLookup.findLocale(value),
       id: value,
     }));
   }
@@ -207,6 +206,10 @@ export default class ContentLanguagePreferencesModal extends Component {
           >
             <field.Control
               @options={{this.interfaceLanguageOptions}}
+              @recipe={{component
+                DSelectLocale
+                locales=this.interfaceLanguageOptions
+              }}
               @valueField="value"
             />
           </form.Field>

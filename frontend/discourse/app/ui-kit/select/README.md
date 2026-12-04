@@ -1606,19 +1606,20 @@ page that shows it elsewhere. The new palette modal does that: it draws the held
 #### Time zone recipe
 
 **`DSelectTimezone`** (kind `select-timezone`) picks a time zone. `@value` and `@onChange` use the
-zone's IANA name, such as `Europe/Lisbon`, or `null` when the field is emptied.
+zone's IANA name, such as `Europe/Lisbon`, or `null` when the field is emptied. With `@multiple`
+they use an array of names, and `@maximum` limits how many it holds.
 
 - Zones are named "City, Country", with the country the browser's locale data gives as the
   zone's own. Each row shows the zone's common name, its current time and its offset, with a
   Tomorrow or Yesterday badge when its date differs from the device's. The times refresh each
   time the list opens.
 - Only modern zone names are offered. A held legacy alias still resolves and shows.
-- Zones are grouped by region. The device's zone leads under its own heading unless it's held,
+- Zones are grouped by region. The device's zone leads under its own heading unless it's the one held,
   its region comes next, and UTC comes last. `@suggestDevice={{false}}` lists it like any other,
   for a zone that is somebody else's.
 - A search matches the city, the country, the zone's name and its common name, word by word, and
   offsets such as "utc-3" or "+5:30". "gmt" also finds UTC.
-- The closed field shows the offset beside the name.
+- The closed field shows the offset beside the name. A chip shows only the name.
 
 The picker is named "Time zone" unless the caller's texts name it. Until cleanup it defaults
 `@legacyKind` to `timezone-input`.

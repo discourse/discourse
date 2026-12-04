@@ -214,8 +214,7 @@ const RECIPES = [
     name: "DSelectTimezone",
     component: DSelectTimezone,
     legacyKind: true,
-    single: true,
-    value: () => "Europe/Lisbon",
+    values: () => ["Europe/Lisbon", "Asia/Tokyo"],
   },
   {
     name: "DSelectTopic",

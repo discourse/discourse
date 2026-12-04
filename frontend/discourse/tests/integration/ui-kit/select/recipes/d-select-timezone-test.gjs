@@ -6,6 +6,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { DSelect } from "discourse/tests/helpers/d-select-helper";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";
+import { i18n } from "discourse-i18n";
 
 /** The text of every group heading in the open list, in order. */
 function headings() {
@@ -191,6 +192,11 @@ module(
       await select.search("brasilia");
       assert.dSelect().hasOption("America/Sao_Paulo", "a zone name");
 
+      await select.search("America/Sao_Paulo");
+      assert
+        .dSelect()
+        .hasOptions(["America/Sao_Paulo"], "the name it is stored by");
+
       await select.search("+5:30");
       assert
         .dSelect()
@@ -316,6 +322,48 @@ module(
 
       assert.deepEqual(changes, ["Europe/Lisbon"]);
       assert.dSelect().hasName("Lisbon, Portugal");
+    });
+
+    test("time zones: holds several zones, up to a maximum", async function (assert) {
+      const value = tracked(["America/Sao_Paulo"]);
+      const onChange = (zones) => (value.value = zones);
+
+      await render(
+        <template>
+          <DSelectTimezone
+            @maximum={{2}}
+            @multiple={{true}}
+            @onChange={{onChange}}
+            @value={{value.value}}
+          />
+        </template>
+      );
+      const select = new DSelect();
+      await select.open();
+      await select.select("Europe/Lisbon");
+
+      assert.deepEqual(value.value, ["America/Sao_Paulo", "Europe/Lisbon"]);
+      assert.deepEqual(
+        [...document.querySelectorAll(".d-select__chip-label")].map((chip) =>
+          chip.textContent.trim()
+        ),
+        ["Sao Paulo, Brazil", "Lisbon, Portugal"],
+        "a chip names its zone"
+      );
+      assert.strictEqual(
+        headings()[0],
+        i18n("timezone_input.device"),
+        "the device's zone stays first once picked, so the open list doesn't move"
+      );
+
+      await select.search("tokyo");
+      assert
+        .dom(row("Asia/Tokyo"))
+        .hasAria("disabled", "true", "the limit is reached");
+
+      await select.remove("America/Sao_Paulo");
+      await select.remove("Europe/Lisbon");
+      assert.deepEqual(value.value, []);
     });
 
     test("time zones: the times are current each time the list opens", async function (assert) {

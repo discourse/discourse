@@ -1,6 +1,6 @@
 // The period reads as the title of the list it filters, so the field is sized to its words and
-// drawn without a box until it is hovered or focused.
-.d-select__trigger.d-select-period {
+// drawn without a box until it is hovered or focused. In a form it is a field like the others.
+.d-select__trigger.d-select-period:not(:where(.form-kit *)) {
   width: auto;
   max-width: 100%;
   height: auto;

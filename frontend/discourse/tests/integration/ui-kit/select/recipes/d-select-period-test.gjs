@@ -118,6 +118,26 @@ module(
       assert.strictEqual(readOut("weekly").description, "Nov 23 – Nov 30");
     });
 
+    test("period: a choice without a date of its own is named alone", async function (assert) {
+      await render(
+        <template>
+          <DSelectPeriod @showDates={{false}} @value="weekly" />
+        </template>
+      );
+
+      assert.strictEqual(
+        textOf(new DSelect().element().querySelector(".d-select__value")),
+        "Week"
+      );
+
+      await new DSelect().open();
+
+      assert.deepEqual(readOut("monthly"), {
+        name: "Month",
+        description: null,
+      });
+    });
+
     test("period: hands back the picked period and checks it", async function (assert) {
       const value = tracked("monthly");
       const changes = [];

@@ -188,6 +188,29 @@ module(
       });
     });
 
+    test("picks the interface language, each with its own name below", async function (assert) {
+      const noop = () => {};
+      const field = ".form-kit__field[data-name='interfaceLanguage'] .d-select";
+
+      await render(
+        <template>
+          <ContentLanguagePreferences @closeModal={{noop}} @inline={{true}} />
+        </template>
+      );
+
+      assert.dSelect(field).hasLabel("English");
+
+      await dSelect(field).open();
+
+      assert
+        .dom("[role='option'][data-value='ja'] .d-select-locale__native")
+        .hasText("日本語");
+
+      await dSelect(field).select("fr");
+
+      assert.dSelect(field).hasValue("fr");
+    });
+
     test("picks understood languages, each with its own name below", async function (assert) {
       const noop = () => {};
       const field =

@@ -238,11 +238,6 @@ export default class LocalDatesCreate extends Component {
     return moment.tz.names();
   }
 
-  @computed
-  get timezoneOptions() {
-    return this.allTimezones.map((name) => ({ id: name, name }));
-  }
-
   @computed("currentUserTimezone")
   get formattedCurrentUserTimezone() {
     return this.currentUserTimezone
@@ -624,13 +619,12 @@ export default class LocalDatesCreate extends Component {
                 <div class="controls">
                   {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                   {{#if this.siteSettings.enable_new_select_controls}}
-                    <DSelect
+                    <DSelectTimezone
                       class="timezones-input"
                       @ariaLabelledBy="local-dates-timezones-label"
                       @maximum={{5}}
                       @multiple={{true}}
                       @onChange={{this.updateTimezones}}
-                      @options={{this.timezoneOptions}}
                       @value={{this.timezones}}
                     />
                   {{else}}

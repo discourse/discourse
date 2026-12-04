@@ -6,6 +6,7 @@ import ListSetting from "discourse/select-kit/components/list-setting";
 import DButton from "discourse/ui-kit/d-button";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 const META_URL =
@@ -65,7 +66,7 @@ export default <template>
             <td>
               {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
               {{#if @controller.siteSettings.enable_new_select_controls}}
-                <DSelect
+                <DSelectGroup
                   class="group"
                   @onChange={{fn updateFilter @controller.editing "group_id"}}
                   @options={{@controller.groups}}

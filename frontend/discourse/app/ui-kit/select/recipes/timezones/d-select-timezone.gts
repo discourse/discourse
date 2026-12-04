@@ -7,7 +7,7 @@ import DPill from "discourse/ui-kit/d-pill";
 import DSelect, {
   type DSelectSignature,
 } from "discourse/ui-kit/select/d-select";
-import type { SelectRecipeArgs } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
+import type { MultiSelectRecipeArgs } from "discourse/ui-kit/select/recipes/-internals/recipe-args";
 import type {
   SelectId,
   SelectRecord,
@@ -31,20 +31,25 @@ interface DSelectTimezoneSignature {
     | "id"
     | "invalid"
     | "legacyKind"
+    | "maximum"
+    | "multiple"
     | "noneOption"
     | "texts"
     | "variant"
   > &
-    SelectRecipeArgs & {
+    MultiSelectRecipeArgs & {
       /**
        * Whether the device's zone leads the list, followed by its region. Defaults to `true`; pass
        * `false` when the zone is somebody else's.
        */
       suggestDevice?: boolean;
-      /** The held zone's IANA name, such as `Europe/Lisbon`. */
-      value?: string | null;
-      /** Receives the picked zone's IANA name, or `null` when the field is emptied. */
-      onChange?: (value: string | null) => void;
+      /** The held zone's IANA name, such as `Europe/Lisbon`, or their names when multiple. */
+      value?: string | readonly string[] | null;
+      /**
+       * Receives the picked zone's IANA name, or `null` when the field is emptied; the held names
+       * when multiple.
+       */
+      onChange?: (value: string | string[] | null) => void;
     };
   Blocks: {
     /** Replaces a zone's row content; the description line is still drawn beneath it. */
@@ -193,7 +198,7 @@ function countryZones(): string[] {
 }
 
 /**
- * Picks a time zone. Zones are named by city and country, described by their common name, show
+ * Picks a time zone, or several with `@multiple`. Zones are named by city and country, described by their common name, show
  * their offset and current time, and are grouped by region with the device's zone first.
  */
 export default class DSelectTimezone extends Component<DSelectTimezoneSignature> {
@@ -238,7 +243,10 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
     return this.args.legacyKind ?? "timezone-input";
   }
 
-  /** The device's zone, offered first unless it is held or not suggested. */
+  /**
+   * The device's zone, offered first unless it is the one held or isn't suggested. With several
+   * zones it stays first once picked, so the open list doesn't move.
+   */
   get #deviceZone(): string | undefined {
     if (this.args.suggestDevice === false) {
       return undefined;
@@ -266,7 +274,7 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
     // with a digit or a sign reads offsets, or "utc" would match every zone through "utc-3"…
     return fold(term)
       .replace(/\b(gmt|utc)\s+(?=[+-])/g, "$1")
-      .split(/[\s,]+/)
+      .split(/[\s,_]+/)
       .every(
         (word) =>
           search.includes(word) ||
@@ -276,7 +284,7 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
 
   @action
   onChange(value: SelectValue) {
-    this.args.onChange?.(typeof value === "string" ? value : null);
+    this.args.onChange?.(value as string | string[] | null);
   }
 
   @action
@@ -381,6 +389,9 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
       @kind="select-timezone"
       @kindTexts={{this.kindTexts}}
       @legacyKind={{this.legacyKind}}
+      @lockedValues={{@lockedValues}}
+      @maximum={{@maximum}}
+      @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @onShow={{this.refreshTimes}}
@@ -412,6 +423,8 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
       <:selection as |option config|>
         {{#if (has-block "selection")}}
           {{yield option config to="selection"}}
+        {{else if @multiple}}
+          {{option.label}}
         {{else}}
           <span class="d-select-timezone__selection">
             <span class="d-select-timezone__place">{{option.label}}</span>

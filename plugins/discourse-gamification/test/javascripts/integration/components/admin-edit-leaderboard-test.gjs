@@ -171,13 +171,16 @@ module(
 
       const field = ".form-kit__field[data-name='default_period'] .d-select";
       assert
-        .dSelect(field)
-        .hasLabel(i18n("gamification.leaderboard.period.weekly"));
+        .dom(`${field} .d-select__value`)
+        .hasText(
+          i18n("filters.top.this_week"),
+          "named as the leaderboard's own picker names it, without dates"
+        );
 
-      await dSelect(field).select(0);
+      await dSelect(field).select("all");
       assert
-        .dSelect(field)
-        .hasLabel(i18n("gamification.leaderboard.period.all_time"));
+        .dom(`${field} .d-select__value`)
+        .hasText(i18n("filters.top.all_time"));
       await form().submit();
 
       assert.strictEqual(savedData.get("default_period"), "0");

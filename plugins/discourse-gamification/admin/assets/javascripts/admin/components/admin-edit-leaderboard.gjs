@@ -16,8 +16,8 @@ import CategorySelector from "discourse/select-kit/components/category-selector"
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import { i18n } from "discourse-i18n";
-import { LEADERBOARD_PERIODS } from "discourse/plugins/discourse-gamification/discourse/components/gamification-leaderboard";
 import PeriodInput from "discourse/plugins/discourse-gamification/discourse/components/period-input";
 
 const SCORABLE_KEYS = [
@@ -38,6 +38,17 @@ const SCORABLE_KEYS = [
   "chat_reaction_received",
 ];
 
+/** The periods a leaderboard can start on, which it stores by their position in this list. */
+const PERIODS = ["all", "yearly", "quarterly", "monthly", "weekly", "daily"];
+
+function periodAt(index) {
+  return PERIODS[index];
+}
+
+function setPeriod(set, period) {
+  set(PERIODS.indexOf(period));
+}
+
 export default class AdminEditLeaderboard extends Component {
   @service site;
   @service siteSettings;
@@ -53,14 +64,6 @@ export default class AdminEditLeaderboard extends Component {
     this.syncSelectedScorableCategories(
       this.args.leaderboard.scorableCategoryIds
     );
-  }
-
-  /** The periods, stored by their position in the list. */
-  get periods() {
-    return LEADERBOARD_PERIODS.map((period, index) => ({
-      id: index,
-      name: i18n(`gamification.leaderboard.period.${period}`),
-    }));
   }
 
   get siteGroups() {
@@ -233,14 +236,21 @@ export default class AdminEditLeaderboard extends Component {
               <form.Field
                 @name="default_period"
                 @title={{i18n "gamification.leaderboard.default_period"}}
-                @type="select"
+                @type="custom"
                 as |field|
               >
-                <field.Control
-                  @clearMode="never"
-                  @options={{this.periods}}
-                  @variant="static"
-                />
+                <field.Control>
+                  <DSelectPeriod
+                    @ariaLabelledBy={{field.labelId}}
+                    @describedBy={{field.describedBy}}
+                    @id={{field.id}}
+                    @invalid={{if field.error true false}}
+                    @onChange={{fn setPeriod field.set}}
+                    @periods={{PERIODS}}
+                    @showDates={{false}}
+                    @value={{periodAt field.value}}
+                  />
+                </field.Control>
               </form.Field>
             {{else}}
               <form.Field

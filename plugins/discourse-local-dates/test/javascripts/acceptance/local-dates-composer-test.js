@@ -267,6 +267,9 @@ acceptance(
         await timezones.select(name);
       }
       await timezones.close();
+      assert
+        .dom(".timezones-input [data-value='Europe/Paris']")
+        .includesText("Paris, France", "names zones as the main picker does");
       await click(".discourse-local-dates-create-modal .btn-primary");
 
       assert

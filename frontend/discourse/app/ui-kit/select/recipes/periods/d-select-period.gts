@@ -53,6 +53,11 @@ interface DSelectPeriodSignature {
       /** The periods offered, in order. Defaults to the site's periods. */
       periods?: readonly string[];
       /**
+       * Shows the dates each period covers. Defaults to `true`; pass `false` where the period is
+       * kept for later, such as a default, and its dates would change.
+       */
+      showDates?: boolean;
+      /**
        * Offers a Custom row after the periods. Choosing it asks for a range in a dialog, which
        * this receives; the caller then holds `custom` with the range as `startDate`/`endDate`.
        */
@@ -105,8 +110,8 @@ const PeriodLabel: TOC<{ Args: { name: string; dates: string } }> = <template>
 
 /**
  * Picks the period a list of topics or users is counted over, from the site's periods. Each
- * period is described by the dates it covers. There is always a period, so the field can't be
- * emptied.
+ * period is described by the dates it covers, unless `@showDates` is false. There is always a
+ * period, so the field can't be emptied.
  */
 export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
   @service declare modal: ModalService;
@@ -122,7 +127,7 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
   /** The offered periods, in order, then Custom when the caller takes a range. */
   @cached
   get options(): SelectOptionLike<PeriodRecord>[] {
-    const fullDay = this.args.fullDay;
+    const { fullDay, showDates = true } = this.args;
     const options: SelectOptionLike<PeriodRecord>[] = (
       this.args.periods ?? this.site.periods
     ).map((period) =>
@@ -130,7 +135,7 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
         {
           id: period,
           name: periodName(period),
-          dates: periodDateRange(period, { fullDay }),
+          dates: showDates ? periodDateRange(period, { fullDay }) : "",
         },
         { divider: period === ALL_TIME ? "after" : undefined }
       )
