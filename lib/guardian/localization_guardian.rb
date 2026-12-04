@@ -23,7 +23,7 @@ module LocalizationGuardian
     return true if @user.in_any_groups?(SiteSetting.content_localization_allowed_groups_map)
     return false if !SiteSetting.content_localization_allow_author_localization
 
-    post.user_id == @user.id
+    post.user_id == @user.id && can_edit_post?(post)
   end
 
   def can_localize_topic?(topic_or_topic_id)
@@ -37,7 +37,7 @@ module LocalizationGuardian
     return true if @user.in_any_groups?(SiteSetting.content_localization_allowed_groups_map)
     return false if !SiteSetting.content_localization_allow_author_localization
 
-    topic.user_id == @user.id
+    topic.user_id == @user.id && can_edit_topic?(topic)
   end
 
   def can_localize_tag?(tag_or_tag_id)
