@@ -205,6 +205,10 @@ module VideoPlatform
                 expires_in: PRESIGN_PUT_TTL,
                 opts: opts,
               )
+            # The signature covers the content type, which the signer leaves out of the headers
+            # it hands back, as it does the cache lifetime.
+            headers =
+              headers.merge("Content-Type" => content_type, "Cache-Control" => cache_control)
             { path: rel_path, method: "PUT", url: url, headers: headers }
           else
             local_url =

@@ -148,6 +148,36 @@ RSpec.describe VideoPlatform::Adapters do
       expect(result[:queue_depth]).to eq(2)
     end
 
+    describe "#presign_outputs" do
+      it "gives the worker every header an upload to S3 has to carry" do
+        setup_s3
+        upload = Fabricate(:video_upload, user:, skip_video_conversion: true)
+        asset =
+          VideoAsset.create!(
+            upload:,
+            video_provider: provider,
+            state: :processing,
+            storage_prefix: "videos/ab/abc123",
+          )
+
+        output =
+          provider
+            .adapter_instance
+            .presign_outputs(
+              asset,
+              files: [{ "path" => "720p/seg_0001.m4s" }],
+              callback_token: "callback_token",
+            )
+            .first
+
+        expect(output[:url]).to include("X-Amz-SignedHeaders=content-type%3Bhost")
+        expect(output[:headers]).to include(
+          "Content-Type" => "video/iso.segment",
+          "Cache-Control" => "public, max-age=31536000, immutable",
+        )
+      end
+    end
+
     describe "#archive_source_upload" do
       it "tags an original kept on S3 for the bucket's archival rule" do
         setup_s3
