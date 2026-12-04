@@ -743,14 +743,14 @@ module("Integration | ui-kit | select | DSelect options", function (hooks) {
       .exists({ count: expected.length }, "only eligible records get chips");
   });
 
-  test("noneOption: a search finds the none option by its label", async function (assert) {
+  test("noneOption: a search finds the none option by its label, and it clears a select that holds labels", async function (assert) {
     const options = [
       { id: "apple", name: "Apple" },
       { id: "banana", name: "Banana" },
     ];
     // A recipe's own matcher reads records, so it never sees the none option's label.
     const filterBy = (record, term) => record.name.toLowerCase().includes(term);
-    const held = tracked("apple");
+    const held = tracked("Apple");
     const changes = [];
     const onChange = (value) => {
       changes.push(value);
@@ -766,6 +766,7 @@ module("Integration | ui-kit | select | DSelect options", function (hooks) {
           @options={{options}}
           @texts={{hash noneLabel="Leave empty"}}
           @value={{held.value}}
+          @valueField="name"
         />
       </template>
     );
@@ -786,7 +787,12 @@ module("Integration | ui-kit | select | DSelect options", function (hooks) {
 
     await select.search("leave");
     await click("[role='option'].--none");
-    assert.deepEqual(changes, [null], "picking it clears the value");
+    assert.deepEqual(
+      changes,
+      [null],
+      "picking it clears the value instead of holding its label"
+    );
+    assert.dSelect().hasLabel("Leave empty");
   });
 
   test("noneOption and createOption expose engine flags through the option block", async function (assert) {

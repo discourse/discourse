@@ -907,10 +907,13 @@ export default class ListComposer {
         label,
         option: engineOption(
           "none",
+          // The value comes last and the label is also a setting, because a select that holds
+          // labels reads both from one field.
           Object.freeze({
-            [this.#args.valueField]: null,
             [this.#args.labelField]: label,
-          })
+            [this.#args.valueField]: null,
+          }),
+          { label }
         ),
       };
     }
