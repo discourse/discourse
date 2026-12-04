@@ -18,7 +18,12 @@ function isEditableElement(element) {
 
 export default {
   name: "live-keyboard-shortcuts",
-  after: ["inject-objects", "chat-keyboard-shortcuts"],
+  // The contextual camera shortcut wraps Chat's formatting shortcut when available.
+  after: require.has(
+    "discourse/plugins/chat/discourse/initializers/chat-keyboard-shortcuts"
+  )
+    ? ["inject-objects", "chat-keyboard-shortcuts"]
+    : "inject-objects",
 
   initialize() {
     withPluginApi((api) => {

@@ -57,7 +57,8 @@ describe "Live rooms" do
 
   context "when plugin is enabled" do
     context "as anonymous user" do
-      it "shows public rooms when access is open to everyone" do
+      it "shows public rooms when Chat is disabled and access is open to everyone" do
+        SiteSetting.chat_enabled = false
         Fabricate(:live_room, name: "Test Room", creator: admin, public: true)
 
         visit("/latest")
