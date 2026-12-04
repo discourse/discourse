@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ComposerUserSelector from "discourse/components/composer-user-selector";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -20,5 +20,23 @@ module("Integration | Component | ComposerUserSelector", function (hooks) {
     );
 
     assert.dom("#private-message-users .select-kit-header").isNotFocused();
+  });
+
+  test("leaves focus where the user moves it next with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await render(
+      <template>
+        <ComposerUserSelector @focusTarget="usernames" />
+        <input class="title" />
+      </template>
+    );
+
+    assert.dom("#private-message-users").isFocused();
+
+    await click("#private-message-users");
+    await click(".title");
+
+    assert.dom(".title").isFocused();
   });
 });
