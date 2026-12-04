@@ -197,23 +197,38 @@ describe "Creating invites with roles" do
       expect(modal).to be_open
       expect(modal).to have_no_role_toggle
     end
+
+    it "attaches the group when inviting from a group page" do
+      group.add_owner(user)
+      group_page = PageObjects::Pages::Group.new
+
+      cdp.allow_clipboard
+      group_page.visit(group)
+      group_page.invite_members
+
+      expect(modal).to be_open
+      modal.save_button.click
+      expect(modal).to have_summary
+      modal.close
+
+      user_invited_pending_page.visit(user)
+      expect(user_invited_pending_page.latest_invite).to have_group(group)
+    end
   end
 
-  context "when enable_invite_modal_with_roles is disabled" do
-    fab!(:placeholder_invite) do
-      Fabricate(:invite, invited_by: admin, email: "placeholder@example.com")
-    end
+  context "in empty state" do
+    fab!(:user_without_invites) { Fabricate(:user, groups: [group]) }
 
     before do
-      SiteSetting.enable_invite_modal_with_roles = false
-      sign_in(admin)
+      SiteSetting.invite_allowed_groups = group.id.to_s
+      sign_in(user_without_invites)
     end
 
-    it "shows the previous invite modal" do
-      open_invite_modal_for(admin)
+    it "can open the invite modal from the empty state button" do
+      user_invited_pending_page.visit(user_without_invites)
+      find(".empty-state .btn-primary").click
 
-      expect(page).to have_css(".create-invite-modal")
-      expect(page).to have_no_css(".create-invite-with-roles-modal")
+      expect(modal).to be_open
     end
   end
 end
