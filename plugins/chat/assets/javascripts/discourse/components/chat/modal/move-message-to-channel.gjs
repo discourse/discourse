@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -9,10 +10,12 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import { i18n } from "discourse-i18n";
 import ChatChannelChooser from "../../chat-channel-chooser.js";
+import ChatChannelSelect from "../../chat-channel-select.gjs";
 
 export default class ChatModalMoveMessageToChannel extends Component {
   @service chatApi;
   @service router;
+  @service siteSettings;
   @service chatChannelsManager;
 
   @tracked destinationChannelId;
@@ -85,13 +88,25 @@ export default class ChatModalMoveMessageToChannel extends Component {
           <p>{{this.instructionsText}}</p>
         {{/if}}
 
-        <ChatChannelChooser
-          class="chat-modal-move-message-to-channel__channel-chooser"
-          @content={{this.availableChannels}}
-          @nameProperty="title"
-          @onChange={{this.changeDestinationChannel}}
-          @value={{this.destinationChannelId}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <ChatChannelSelect
+            class="chat-modal-move-message-to-channel__channel-chooser"
+            @clearMode="never"
+            @onChange={{this.changeDestinationChannel}}
+            @options={{this.availableChannels}}
+            @texts={{hash ariaLabel=(i18n "chat.move_to_channel.destination")}}
+            @value={{this.destinationChannelId}}
+          />
+        {{else}}
+          <ChatChannelChooser
+            class="chat-modal-move-message-to-channel__channel-chooser"
+            @content={{this.availableChannels}}
+            @nameProperty="title"
+            @onChange={{this.changeDestinationChannel}}
+            @value={{this.destinationChannelId}}
+          />
+        {{/if}}
       </:body>
       <:footer>
         <DButton
