@@ -1,7 +1,10 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { ADMIN_SEARCH_RESULT_TYPES } from "discourse/admin/lib/constants";
-import { adminRouteValid } from "discourse/lib/admin-utilities";
+import {
+  adminRouteValid,
+  urlForUpcomingChange,
+} from "discourse/lib/admin-utilities";
 import { ajax } from "discourse/lib/ajax";
 import escapeRegExp from "discourse/lib/escape-regexp";
 import getURL from "discourse/lib/get-url";
@@ -262,9 +265,7 @@ export class UpcomingChangeLinkFormatter {
     return {
       label: this.upcomingChange.humanized_name,
       description: this.upcomingChange.description,
-      url: getURL(
-        `/admin/config/upcoming-changes?changeNamesFilter=${this.upcomingChange.setting}`
-      ),
+      url: urlForUpcomingChange(this.upcomingChange.setting),
       keywords: buildKeywords(
         this.upcomingChange.humanized_name,
         this.upcomingChange.setting
