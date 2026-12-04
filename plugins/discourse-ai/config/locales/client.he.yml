@@ -536,11 +536,18 @@ he:
         external:
           replies: "תשובות:"
           bot: "בוט"
-          read: "נקרא:"
-          reply: "להגיב:"
           access: "גישה"
           title_model: "מודל"
           status: "מצב"
+          no_groups: "ללא"
+          list_status:
+            disabled: "כבוי"
+            active: "פעיל"
+          notice:
+            no_one: "אף אחד"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "כלים"
         tool_strategies:
           all: "החלה על כל התגובות"

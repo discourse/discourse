@@ -480,11 +480,16 @@ it:
         external:
           replies: "Risposte:"
           bot: "Bot"
-          read: "Letti:"
-          reply: "Rispondi:"
           access: "Accesso"
           title_model: "Modello"
           status: "Stato"
+          no_groups: "Nessuna"
+          list_status:
+            disabled: "Disabilitati"
+            active: "Attivi"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Strumenti"
         tool_strategies:
           all: "Applica a tutte le risposte"

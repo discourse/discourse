@@ -165,6 +165,7 @@ hr:
         none: "Ništa"
       title: "čet"
       title_capitalized: "Čet"
+      chat_with_user: "Čavrljaj s %{username}"
       upload_to_channel: "Prenesi na %{title}"
       upload_to_thread: "Prenesi u nit"
       channel_status:

@@ -217,10 +217,12 @@ ko:
       ai_agent:
         external:
           replies: "댓글:"
-          read: "읽음:"
-          reply: "댓글쓰기:"
           access: "접근성"
           status: "상태"
+          no_groups: "없음"
+          list_status:
+            disabled: "비활성"
+            active: "활성화 사용자"
         name: "그룹명"
         edit: "편집"
         export: "내보내기"

@@ -2666,7 +2666,6 @@ id:
         save: "Simpan"
         cancel: "Batal"
         continue: "Lanjutkan"
-        copy_key: "Salin"
         revoke: "Cabut"
       api:
         user: "Pengguna"
@@ -3024,7 +3023,6 @@ id:
         penalty_post_none: "Tidak melakukan apapun"
         moderator: "Moderator?"
         admin: "Admin?"
-        show_admin_profile: "Admin"
         log_out: "Keluar"
         permissions: Izin
         activity: Aktifitas
@@ -3049,6 +3047,7 @@ id:
         reset_bounce_score:
           label: "Reset"
         suspend_modal_title: "Tangguhkan Pengguna"
+        trust_level_automatic: "Otomatis"
         other_matches_list:
           username: "Nama Pengguna"
           trust_level: "Level Kepercayaan"

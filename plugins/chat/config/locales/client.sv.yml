@@ -12,6 +12,10 @@ sv:
           chat: Chatt
         sections:
           chat_general: "Allmänt"
+          chat_access: "Åtkomst och behörigheter"
+          chat_messages: "Meddelanden och redigering"
+          chat_moderation: "Moderering och meddelandegränser"
+          chat_retention: "Lagring och arkivering"
         units:
           messages:
             one: "meddelande"
@@ -384,6 +388,7 @@ sv:
         ethereal: "Eterisk glasklang"
       title: "chatt"
       title_capitalized: "Chatt"
+      chat_with_user: "Chatta med %{username}"
       disabled:
         title: "Du har stängt av chatten"
         body: "Slå på chatten igen om du vill visa kanaler och meddelanden."

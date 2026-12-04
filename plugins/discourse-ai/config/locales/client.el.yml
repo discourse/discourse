@@ -308,11 +308,18 @@ el:
       ai_agent:
         external:
           replies: "Απαντήσεις:"
-          read: "Ανέγνωσε:"
-          reply: "Απάντηση:"
           access: "Πρόσβαση"
           title_model: "Μοντέλο"
           status: "Κατάσταση"
+          no_groups: "Κανένα"
+          list_status:
+            disabled: "Απενεργοποιημένος"
+            active: "Ενεργό"
+          notice:
+            no_one: "κανέναν"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         mcp_server_enabled_tools:
           one: "%{count} από %{total} εργαλείο ενεργοποιημένο"
           other: "%{count} από %{total} εργαλεία ενεργοποιημένα"

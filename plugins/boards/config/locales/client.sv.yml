@@ -119,7 +119,6 @@ sv:
         topic_reply_count:
           one: "%{count} svar"
           other: "%{count} svar"
-        topic_last_reply: "Senaste svar från %{username}"
         assign: "Tilldela"
         assign_card: "Tilldela kort"
         reassign: "Tilldela om"

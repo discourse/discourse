@@ -2000,10 +2000,6 @@ lv:
       ignored_post_placeholder: "[ignorēts]"
       pinned_reply: "Piesprausts"
     topic:
-      filter_to:
-        zero: "tēmā ziņu nav"
-        one: "%{count} ziņa tēmā"
-        other: "%{count} ziņas tēmā"
       create: "Jauna tēma"
       private_message: "Rakstīt ziņu "
       archive_message:
@@ -3245,7 +3241,6 @@ lv:
         save: "Saglabāt"
         cancel: "Atcelt"
         continue: "Turpināt"
-        copy_key: "Kopēt"
         revoke: "Atsaukt"
       api:
         generate_master: "Radīt jaunu Master API atslēgu"
@@ -3782,7 +3777,6 @@ lv:
         admin: "Administrators?"
         suspended: "Neapturēts?"
         staged: "Izveidots?"
-        show_admin_profile: "Administrators"
         show_public_profile: "Parādīt publisko profilu"
         action_logs: "Aktivitāšu saraksts"
         ip_lookup: "IP meklēšana"
@@ -3862,9 +3856,7 @@ lv:
         suspend_modal_title: "Apturētie lietotāji"
         trust_level_2_users: "Uzticības 2. līmeņa lietotāji"
         trust_level_3_requirements: "Uzticības 3. līmeņa prasības:"
-        trust_level_locked_tip: "Uzticības līmenis ir slēgts, sistēma nepaaugstinās vai nepazeminās lietotāju"
-        lock_trust_level: "Slēgt Uzticības līmeni"
-        unlock_trust_level: "Atslēgt Uzticības līmeni"
+        trust_level_automatic: "Automātiski"
         suspended_count: "Apturēts"
         other_matches_list:
           username: "Lietotājvārds"

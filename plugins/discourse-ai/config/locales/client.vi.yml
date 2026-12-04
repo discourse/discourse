@@ -322,11 +322,18 @@ vi:
       ai_agent:
         external:
           replies: "Lượt trả lời:"
-          read: "Đọc:"
-          reply: "Trả lời:"
           access: "Truy cập"
           title_model: "Mô hình"
           status: "Trạng thái"
+          no_groups: "Không"
+          list_status:
+            disabled: "Vô hiệu hóa"
+            active: "Hoạt động"
+          notice:
+            no_one: "không ai"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         name: "Tên"
         edit: "Sửa"
         export: "Xuất"

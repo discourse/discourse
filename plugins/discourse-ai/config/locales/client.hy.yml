@@ -177,10 +177,12 @@ hy:
       ai_agent:
         external:
           replies: "Պատասխաններ:"
-          read: "Կարդացել է:"
-          reply: "Պատասխանել:"
           access: "Հասանելիություն"
           status: "Ստատուս"
+          no_groups: "Ոչ մի"
+          list_status:
+            disabled: "Անջատված"
+            active: "Ակտիվ"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"

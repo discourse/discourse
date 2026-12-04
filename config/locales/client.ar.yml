@@ -4839,13 +4839,6 @@ ar:
       add_to_reply: "الإضافة إلى رد"
       added_to_reply: "تم الحفظ. ستتم إضافة المحتوى في المرة التالية التي تفتح فيها ردًا."
     topic:
-      filter_to:
-        zero: "%{count} منشور في الموضوع"
-        one: "منشور واحد (%{count}) في الموضوع"
-        two: "منشوران (%{count}) في الموضوع"
-        few: "%{count} منشورات في الموضوع"
-        many: "%{count} منشورًا في الموضوع"
-        other: "%{count} منشور في الموضوع"
       create: "موضوع جديد"
       create_shared_draft: "مسودة جديدة تمت مشاركتها"
       create_long: "إنشاء موضوع جديد"
@@ -8465,7 +8458,6 @@ ar:
         save: "حفظ"
         cancel: "إلغاء"
         continue: "متابعة"
-        copy_key: "نسخ"
         key_copied_to_clipboard: "تم نسخ مفتاح API إلى الحافظة"
         back: "العودة إلى مفاتيح API"
         revoke: "إلغاء"
@@ -8502,7 +8494,6 @@ ar:
         user_placeholder: أدخِل اسم المستخدم
         description_placeholder: ما الذي سيتم استخدام هذا المفتاح فيه؟
         save: حفظ
-        new_key: مفتاح API جديد
         revoked: تم الإلغاء
         delete: الحذف بشكلٍ دائم
         not_shown_again: لن يتم عرض هذا المفتاح مرة أخرى. تأكَّد من أخذ نسخة قبل المتابعة.
@@ -10170,7 +10161,6 @@ ar:
         admin: "مسؤول؟"
         suspended: "معلَّق؟"
         staged: "مؤقت؟"
-        show_admin_profile: "مسؤول"
         manage_user: "إدارة المستخدم"
         show_public_profile: "إظهار الملف الشخصي العام"
         action_logs: "سجلات الإجراءات"
@@ -10352,10 +10342,8 @@ ar:
         confirm_cancel_penalty: "هل تريد بالتأكيد تجاهل العقوبة؟"
         trust_level_2_users: "المستخدمون من مستوى الثقة 2."
         trust_level_3_requirements: "متطلبات مستوى الثقة 3"
-        trust_level_locked_tip: "مستوى الثقة مقفل، لن يرقِّي النظام المستخدم أو يخفض رتبته"
-        trust_level_unlocked_tip: "تم إلغاء قفل مستوى الثقة، قد يرقِّي النظام المستخدم أو يخفض رتبته"
-        lock_trust_level: "قفل مستوى الثقة"
-        unlock_trust_level: "إلغاء قفل مستوى الثقة"
+        trust_level_locked: "مغلق"
+        trust_level_automatic: "تلقائية"
         silenced_count: "مكتوم"
         suspended_count: "معلَّق"
         last_six_months: "آخر 6 أشهر"

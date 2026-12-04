@@ -2988,9 +2988,6 @@ nb_NO:
     share_target:
       new_message: "Ny melding"
     topic:
-      filter_to:
-        one: "%{count} innlegg i emnet"
-        other: "%{count} innlegg i emnet"
       create: "Nytt emne"
       create_long: "Opprett et nytt emne"
       open_draft: "Åpne utkast"
@@ -4729,7 +4726,6 @@ nb_NO:
         save: "Lagre"
         cancel: "Avbryt"
         continue: "Fortsett"
-        copy_key: "Kopier"
         revoke: "Trekk tilbake"
       api:
         generate_master: "Generer Master API-nøkkel"
@@ -5499,7 +5495,6 @@ nb_NO:
         admin: "Admin?"
         suspended: "Utestengt?"
         staged: "Arrangert?"
-        show_admin_profile: "Admin"
         show_public_profile: "Vis offentlig profil"
         action_logs: "Handlingslogger"
         ip_lookup: "IP Lookup"
@@ -5587,9 +5582,7 @@ nb_NO:
         suspend_modal_title: "Steng ute bruker"
         trust_level_2_users: "Brukere på tillitsnivå 2"
         trust_level_3_requirements: "Krav til tillitsnivå 3"
-        trust_level_locked_tip: "tillitsnivå er låst, systemet vil ikke forfremme eller degradere bruker"
-        lock_trust_level: "Lås tillitsnivå"
-        unlock_trust_level: "Lås opp tillitsnivå"
+        trust_level_automatic: "Automatisk"
         silenced_count: "Dempet"
         suspended_count: "Utestengt"
         other_matches_list:

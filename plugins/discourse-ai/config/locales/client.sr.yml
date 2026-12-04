@@ -180,9 +180,11 @@ sr:
       ai_agent:
         external:
           replies: "Odgovori:"
-          read: "Pročitano:"
-          reply: "Odgovori:"
           status: "Status"
+          no_groups: "Ništa"
+          list_status:
+            disabled: "Isključeno"
+            active: "Aktivni"
         name: "Ime foruma"
         edit: "Izmeni"
         export: "Izvoz"

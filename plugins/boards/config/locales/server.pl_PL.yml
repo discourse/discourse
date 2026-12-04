@@ -39,6 +39,11 @@ pl_PL:
       column_not_found: "Kolumna nie została znaleziona"
       column_move_out_of_bounds: "Kolumny nie można przesunąć dalej w tym kierunku"
       card_not_found: "Karta nie została znaleziona"
+      notes_too_long:
+        one: "Notatki nie mogą być dłuższe niż %{count} znak."
+        few: "Notatki nie mogą być dłuższe niż %{count} znaki."
+        many: "Notatki nie mogą być dłuższe niż %{count} znaków."
+        other: "Notatki nie mogą być dłuższe niż %{count} znaków."
       invalid_card_type: "Nieprawidłowy typ karty"
       unknown_group_ids: "Nieznane identyfikatory grup: %{group_ids}"
       unknown_category_ids: "Nieznane identyfikatory kategorii: %{category_ids}"

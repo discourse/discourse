@@ -3717,9 +3717,6 @@ pt_BR:
       new_topic: "Novo tópico"
       new_message: "Nova mensagem"
     topic:
-      filter_to:
-        one: "%{count} postagem no tópico"
-        other: "%{count} postagens no tópico"
       create: "Novo tópico"
       create_long: "Criar um novo tópico"
       create_group: "Novo tópico e rascunhos"
@@ -6465,7 +6462,6 @@ pt_BR:
         save: "Salvar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         key_copied_to_clipboard: "Chave de API copiada para a área de transferência"
         back: "Voltar para chaves de API"
         revoke: "Revogar"
@@ -6502,7 +6498,6 @@ pt_BR:
         user_placeholder: Insira o nome do(a) usuário(a)
         description_placeholder: Para que esta chave será usada?
         save: Salvar
-        new_key: Nova chave de API
         revoked: Revogado(a)
         delete: Excluir permanentemente
         not_shown_again: Esta chave não será exibida novamente. Faça uma cópia antes de continuar.
@@ -8048,7 +8043,6 @@ pt_BR:
         admin: "Administração?"
         suspended: "Suspenso(a)?"
         staged: "Encenado(a)?"
-        show_admin_profile: "Administração"
         manage_user: "Gerenciar usuário"
         show_public_profile: "Exibir perfil público"
         action_logs: "Registro de atividades"
@@ -8204,10 +8198,8 @@ pt_BR:
         confirm_cancel_penalty: "Tem certeza de que deseja descartar a penalidade?"
         trust_level_2_users: "Usuários(as) de nível de confiança 2"
         trust_level_3_requirements: "Requisitos de nível de confiança 3"
-        trust_level_locked_tip: "o nível de confiança está bloqueado, o sistema não irá promover ou rebaixará o(a) usuário(a)"
-        trust_level_unlocked_tip: "o nível de confiança está desbloqueado, o sistema poderá promover ou rebaixar o(a) usuário(a)"
-        lock_trust_level: "Bloquear nível de confiança"
-        unlock_trust_level: "Desbloquear nível de confiança"
+        trust_level_locked: "Bloqueado"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado(a)"
         suspended_count: "Suspenso(a)"
         last_six_months: "Últimos seis meses"

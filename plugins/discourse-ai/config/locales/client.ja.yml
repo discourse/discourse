@@ -585,11 +585,18 @@ ja:
         external:
           replies: "返信:"
           bot: "ボット"
-          read: "既読:"
-          reply: "返信:"
           access: "アクセス"
           title_model: "モデル"
           status: "ステータス"
+          no_groups: "なし"
+          list_status:
+            disabled: "無効"
+            active: "アクティブ"
+          notice:
+            no_one: "対象者なし"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "ツール"
         tool_strategies:
           all: "すべての返信に適用"

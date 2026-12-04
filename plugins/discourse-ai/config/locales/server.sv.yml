@@ -79,6 +79,7 @@ sv:
     enable_ai_bot_starred_conversations: "Tillåt användare att favoritmarkera AI-botkonversationer och visa dem i avsnittet Favoriter i sidopanelen."
     ai_default_llm_model: "Standardspråkmodell för AI-funktioner och agenter utan egen modell"
     ai_artifact_security: "AI-artefaktsystemet skapar IFRAME-element med körbar kod. I strikt läge krävs ett extra klick för att köra koden. I tillåtande läge körs koden direkt. Hybridläget gör att användaren kan ange data-ai-artifact-autorun för att visa den direkt. Avstängt läge inaktiverar artefaktsystemet."
+    ai_artifact_authoring_allowed_groups: "Betrodda grupper som får skapa och redigera AI-artefakter i sina egna redigerbara inlägg. Om inga grupper väljs kan bara administratörer skapa artefakter direkt. Artefaktens kod kan identifiera inloggade användare och använda artefaktlagringen med deras behörighet. Det ger inte rätt att dela artefakter separat. Ställ in {{setting:ai_artifact_security}} på strict för att kräva ett klick för förhandsvisningar i inlägg."
     ai_toxicity_enabled: "Aktivera modulen för klassificering av toxiskt innehåll."
     ai_toxicity_inference_service_api_endpoint: "URL där API:t för klassificering av toxiskt innehåll körs"
     ai_toxicity_inference_service_api_key: "API-nyckel för tjänsten som klassificerar toxiskt innehåll"
@@ -162,7 +163,6 @@ sv:
     ai_bot_show_model_name: "Visa modellnamnet på AI-botens inlägg och chattsvar."
     ai_bot_enabled_llms: "LLM:er som kan väljas för AI-botkonversationer"
     ai_bot_enable_chat_warning: "Visa en varning när en chatt via privatmeddelande startas. Kan åsidosättas genom att redigera översättningssträngen: discourse_ai.ai_bot.pm_warning"
-    ai_bot_allowed_groups: "Medlemmar i dessa grupper kan chatta med AI-botar. Agenter som tillåter privata meddelanden använder i stället sina egna tillåtna grupper. Anonyma användare kan inte använda boten; om de väljs i den här inställningen kan de bara förhandsgranska sidan för samtal med AI-botar och uppmanas att logga in för att ställa en fråga."
     ai_bot_debugging_allowed_groups: "Grupper som får se en felsökningsknapp på inlägg för att visa AI-begäran och svaret i råformat"
     ai_bot_public_sharing_allowed_groups: "Tillåt användare i dessa grupper att dela AI-botens personliga meddelanden offentligt via en unik länk. Obs: Om webbplatsen kräver inloggning krävs inloggning även för delade länkar."
     ai_bot_add_to_header: "Visa en knapp i sidhuvudet för att starta ett privatmeddelande med AI-boten"
@@ -360,6 +360,7 @@ sv:
       disclaimer: "AI-genererade observationer beskriver vilka frågor som har ställts, inte hur bra eller hjälpsamma svaren är. Förslag på uppföljningar är sådant som kan undersökas, inte bekräftade brister. Samma fråga kan förekomma under flera ämnen."
     ai_artifact:
       share_version_conflict: "Den här länken publicerar redan en annan version. Läs in sidan igen och välj Uppdatera den länkade versionen för att byta version."
+      stale_version: "Den här artefakten har en nyare version. Hämta den senaste versionen och försök igen."
       uploads_cannot_be_shared: "Det här artefaktet innehåller referenser till uppladdade filer som kan vara privata. Ta bort referenserna till filerna innan du publicerar en fristående länk."
       errors:
         max_keys_exceeded:
@@ -771,7 +772,6 @@ sv:
         details_shortened: "Detaljerna har kortats ned så att de får plats i chatten."
       agents:
         forced_default_llm_required: "Välj en standardmodell för AI innan du kräver att agenten alltid använder den."
-        interactive_bot_required: "Välj en aktiv bot med inställningen Interaktiv"
         bot_already_connected: "Den här boten är redan kopplad till en AI-agent"
         bot_user_unsupported: "Den här agenten används internt av en funktion och kan inte ha ett botkonto"
         cannot_delete_system_agent: "Systemagenter kan inte tas bort; inaktivera dem i stället"

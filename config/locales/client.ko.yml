@@ -2548,8 +2548,6 @@ ko:
       new_topic: "새 글"
       new_message: "새 메시지"
     topic:
-      filter_to:
-        other: "이 글의 댓글 %{count}개"
       create: "글쓰기"
       create_long: "새글 쓰기"
       open_draft: "초안 열기"
@@ -4267,7 +4265,6 @@ ko:
         save: "저장"
         cancel: "취소"
         continue: "계속하기"
-        copy_key: "복사"
         revoke: "취소"
         revoked: "해지"
       api:
@@ -4294,7 +4291,6 @@ ko:
         user_placeholder: 아이디 입력
         description_placeholder: 이 키의 용도가 무엇인가요?
         save: 저장
-        new_key: 새로운 API 키
         revoked: 취소됨
         not_shown_again: 이 키는 다시 표시되지 않습니다. 계속하기 전에 사본을 만드세요.
         continue: 계속
@@ -5205,7 +5201,6 @@ ko:
         admin: "관리자인가요?"
         suspended: "정지되었나요?"
         staged: "스테이징되었나요?"
-        show_admin_profile: "관리자"
         manage_user: "사용자 관리"
         show_public_profile: "공개 프로필 표시"
         action_logs: "작업 로그"
@@ -5326,9 +5321,7 @@ ko:
         confirm_cancel_penalty: "패널티를 취소할까요?"
         trust_level_2_users: "신뢰 레벨 2 사용자"
         trust_level_3_requirements: "신뢰 레벨 3 요구사항"
-        trust_level_locked_tip: "신뢰 레벨이 잠겼습니다. 시스템에서 사용자의 등급을 변경하지 않습니다"
-        lock_trust_level: "신뢰 레벨 잠금"
-        unlock_trust_level: "신뢰 레벨 잠금 해제"
+        trust_level_automatic: "자동화"
         silenced_count: "차단됨"
         suspended_count: "정지됨"
         last_six_months: "지난 6개월"

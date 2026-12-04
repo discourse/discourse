@@ -922,6 +922,8 @@ pl_PL:
     many: "Przepraszamy, nowi użytkownicy mogą wspomnieć tylko o %{count} użytkownikach w poście."
     other: "Przepraszamy, nowi użytkownicy mogą wspomnieć tylko o %{count} użytkownikach we wpisie.."
   no_embedded_media_allowed_group: "Przepraszamy, nie możesz umieszczać we wpisach obrazów, filmów ani plików audio. Zamiast tego możesz umieścić do nich link w zdaniu."
+  localization_adds_media: "Przepraszamy, tłumaczenia nie mogą obejmować obrazów, filmów ani dźwięków, których nie ma w oryginalnym wpisie."
+  edit_adds_media_needing_review: "Przepraszamy, obrazy, filmy i pliki audio dodane do wpisu wymagają sprawdzenia. Zamiast tego opublikuj je w nowej odpowiedzi."
   no_embedded_media_allowed: "Niestety, nowi użytkownicy nie mogą umieszczać we wpisach obrazów, filmów ani plików audio. Zamiast tego możesz umieścić do nich link w zdaniu."
   too_many_embedded_media:
     one: "Niestety, nowi użytkownicy mogą dodać do wpisu tylko jeden obraz, wideo lub plik audio."
@@ -948,6 +950,7 @@ pl_PL:
     other: "Niestety, w jednym wpisie możesz zamieścić tylko %{count} cytatów."
   contains_blocked_word: "Niestety, nie możesz opublikować słowa '%{word}'; jest ono niedozwolone."
   contains_blocked_words: "Przepraszamy, nie możesz tego opublikować. Niedozwolone słowa: %{words}."
+  edit_adds_words_needing_approval: "Przepraszamy, Twoja edycja zawiera słowa, które wymagają sprawdzenia. Zamiast tego opublikuj je w nowej odpowiedzi."
   spamming_host: "Przepraszamy, nie możesz umieścić linka do tej strony."
   user_is_suspended: "Zawieszeni użytkownicy nie mogą wysyłać wiadomości."
   topic_not_found: "Coś poszło nie tak. Być może temat został zamknięty lub usunięty w międzyczasie?"
@@ -1256,6 +1259,7 @@ pl_PL:
           base:
             at_least_one_granular_scope: "co najmniej jeden musi być wybrany"
             read_only_scope: "musi to być globalny zakres odczytu"
+            all_users_scope_requires_parameters: "Zakres %{scope_name} musi być ograniczony do określonych wartości dla %{parameters} , gdy klucz jest przeznaczony dla wszystkich użytkowników."
       <<: *errors
   uncategorized_category_name: "Bez kategorii"
   general_category_name: "Ogólne"
@@ -1363,6 +1367,8 @@ pl_PL:
       first_day_topics_per_day: "Doceniamy twój entuzjazm! Dla bezpieczeństwa naszej społeczności osiągnąłeś maksymalną liczbę tematów, które nowy użytkownik może stworzyć w pierwszym dniu. Poczekaj %{time_left}, a będziesz mógł utworzyć więcej tematów."
       create_topic: "Tworzysz tematy zbyt szybko. Zaczekaj %{time_left} , zanim spróbujesz ponownie."
       create_post: "Odpisujesz trochę za szybko. Zaczekaj %{time_left} , zanim spróbujesz ponownie."
+      create_interactive_bot_post: "Ten bot publikuje posty zbyt szybko. Poczekaj chwilę %{time_left} i spróbuj ponownie."
+      interactive_bot_posts_per_day: "Ten bot osiągnął dzienny limit wpisów. Odczekaj %{time_left} przed ponowną próbą."
       delete_post: "Za szybko usuwasz posty. Zaczekaj %{time_left} , zanim spróbujesz ponownie."
       public_group_membership: "Dołączasz/opuszczasz grupy zbyt często. Zaczekaj %{time_left} , zanim spróbujesz ponownie."
       topics_per_day: "Osiągnąłeś maksymalną liczbę nowych tematów dziennie. Możesz utworzyć więcej tematów w %{time_left}."
@@ -2671,6 +2677,7 @@ pl_PL:
     rate_limit_create_topic: "Po otworzeniu tematu użytkownicy muszą odczekać (n) sekund, zanim otworzą inny temat."
     rate_limit_create_post: "Po napisaniu wpisu użytkownicy muszą odczekać (n) sekund, zanim napiszą inny wpis."
     rate_limit_new_user_create_post: "Po napisaniu wpisu nowi użytkownicy muszą odczekać (n) sekund, zanim napiszą inny wpis."
+    max_interactive_bot_posts_per_day: "Maksymalna liczba wpisów, wliczając odpowiedzi i wiadomości prywatne, jaką każdy interaktywny bot może utworzyć w ciągu 24 godzin."
     max_likes_per_day: "Maksymalna liczba polubień per użytkownik per dzień"
     max_flags_per_day: "Maksymalna liczba oflagowań per użytkownik per dzień."
     max_bookmarks_per_day: "Maksymalna liczba zakładek per użytkownik per dzień."
@@ -3287,6 +3294,7 @@ pl_PL:
     update_whispers_allowed_groups_default: "Aktualizujemy domyślne ustawienie {{setting:whispers_allowed_groups}} , aby umożliwić pracownikom publikowanie szeptów. Jeśli to ustawienie zostało wcześniej zmienione, konfiguracja nie ulegnie zmianie, chyba że je zresetujesz."
     sidebar_user_navigation: "Przenosi nawigację po stronach użytkownika — profilu, aktywności, powiadomień, wiadomości, zaproszeń i preferencji — z poziomych pasków kart do dedykowanego panelu bocznego, podobnie jak w przypadku panelu administracyjnego. Na urządzeniach mobilnych panel jest dostępny z menu hamburgerowego."
     mobile_footer_navigation: "Zastępuje przycisk menu w nagłówku mobilnym paskiem kart u dołu ekranu. Nawigacja w stopce zawiera karty dla każdego obszaru witryny, przycisk menu globalnego oraz przycisk do tworzenia nowej treści. Wtyczki mogą dodawać własne pozycje menu i menu podrzędne za pomocą nowego interfejsu API."
+    mobile_footer_navigation_tabs: "Wybierz, które karty i w jakiej kolejności będą się pojawiać, gdy włączona jest opcja {{setting:mobile_footer_navigation}}. Domyślnie są to karty zarejestrowane przez witrynę i jej wtyczki. Użytkownicy widzą tylko karty sekcji, do których mają dostęp."
     enable_generated_llms_txt: "Generuje zwięzły plik /llms.txt, gdy nie przesłano pliku niestandardowego. Dokument opisuje publiczne ścieżki odnajdywania, preferowany interfejs Discourse MCP oraz odpowiedzialny dostęp agenta. Aby dostroić automatyczny dostęp, skonfiguruj {{setting:slow_down_crawler_user_agents}} i {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Obsługiwane tematy i listy tematów są obsługiwane w formacie Markdown za pośrednictwem adresów URL .md i żądań z nagłówkiem Accept: text/markdown. Zawsze obowiązują standardowe zasady widoczności i prywatności profilu."
     errors:

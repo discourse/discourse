@@ -3051,9 +3051,6 @@ sq:
       ignored_post_placeholder: "[injoruar]"
       pinned_reply: "E përzgjedhur"
     topic:
-      filter_to:
-        one: "%{count} postim në temë"
-        other: "%{count} postime në temë"
       create: "Temë e re"
       create_long: "Krijoni një temë të re"
       open_draft: "Draft i hapur"
@@ -4328,7 +4325,6 @@ sq:
         save: "Ruani"
         cancel: "Anulo"
         continue: "Vazhdoni"
-        copy_key: "Kopjo"
         revoke: "Revoko"
       api:
         generate_master: "Gjenero Master API Key"
@@ -4832,7 +4828,6 @@ sq:
         admin: "Admin?"
         suspended: "Pezulluar?"
         staged: "Staged?"
-        show_admin_profile: "Admin"
         show_public_profile: "Shfaq Profilin Publik"
         ip_lookup: "Shiko IP"
         log_out: "Shkëputu"
@@ -4900,9 +4895,7 @@ sq:
         suspend_modal_title: "Pezullo anëtarin"
         trust_level_2_users: "Përdorues me Nivel Besimi 2"
         trust_level_3_requirements: "Kërkesat për përdorues me Nivel Besimi 3"
-        trust_level_locked_tip: "trust level is locked, system will not promote or demote user"
-        lock_trust_level: "Kyç nivelin e besimit"
-        unlock_trust_level: "Çkyç nivelin e besimit"
+        trust_level_automatic: "Automatik"
         suspended_count: "Të pezulluar"
         other_matches_list:
           username: "Emri i përdoruesit"

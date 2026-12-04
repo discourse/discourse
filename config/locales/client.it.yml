@@ -3404,9 +3404,6 @@ it:
       new_topic: "Nuovo argomento"
       new_message: "Nuovo messaggio"
     topic:
-      filter_to:
-        one: "%{count} messaggio in questo argomento"
-        other: "%{count} messaggi in questo argomento"
       create: "Nuovo Argomento"
       create_long: "Crea un nuovo argomento"
       open_draft: "Apri Bozza"
@@ -5884,7 +5881,6 @@ it:
         save: "Salva"
         cancel: "Annulla"
         continue: "Continua"
-        copy_key: "Copia"
         back: "Torna alle chiavi API"
         revoke: "Revoca"
         undo_revoke: "Annulla la revoca"
@@ -5920,7 +5916,6 @@ it:
         user_placeholder: Inserisci nome utente
         description_placeholder: A cosa servirà questa chiave?
         save: Salva
-        new_key: Nuova Chiave API
         revoked: Revocata
         delete: Elimina definitivamente
         not_shown_again: Questa chiave non verrà più visualizzata. Assicurati di prenderne una copia prima di continuare.
@@ -7404,7 +7399,6 @@ it:
         admin: "Amministratore?"
         suspended: "Sospeso?"
         staged: "Temporaneo?"
-        show_admin_profile: "Amministratore"
         manage_user: "Gestisci utente"
         show_public_profile: "Mostra Profilo Pubblico"
         action_logs: "Log Azioni"
@@ -7549,10 +7543,7 @@ it:
         confirm_cancel_penalty: "Sei sicuro di voler scartare la penalità?"
         trust_level_2_users: "Utenti con livello di attendibilità 2"
         trust_level_3_requirements: "Requisiti per livello di attendibilità 3"
-        trust_level_locked_tip: "il livello di attendibilità è bloccato, il sistema non promuoverà né degraderà l'utente"
-        trust_level_unlocked_tip: "il livello di attendibilità è sbloccato, il sistema può promuovere o degradare l'utente"
-        lock_trust_level: "Blocca livello di attendibilità"
-        unlock_trust_level: "Sblocca livello di attendibilità"
+        trust_level_automatic: "Automatico"
         silenced_count: "Silenziati"
         suspended_count: "Sospesi"
         last_six_months: "Ultimi 6 mesi"

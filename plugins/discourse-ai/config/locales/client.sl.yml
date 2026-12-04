@@ -201,10 +201,12 @@ sl:
       ai_agent:
         external:
           replies: "Odgovori:"
-          read: "Prebrano:"
-          reply: "Odgovori:"
           access: "Dostopnost"
           status: "Status"
+          no_groups: "Brez"
+          list_status:
+            disabled: "Onemogočeno"
+            active: "Aktivni"
         name: "Ime"
         edit: "Uredi"
         export: "Izvozi"

@@ -4049,9 +4049,6 @@ fr:
       add_to_reply: "Ajouter à une réponse"
       added_to_reply: "Enregistré. Le contenu sera ajouté la prochaine fois que vous ouvrirez une réponse."
     topic:
-      filter_to:
-        one: "%{count} message dans le sujet"
-        other: "%{count} messages dans le sujet"
       create: "Créer un sujet"
       create_shared_draft: "Nouveau brouillon partagé"
       create_long: "Créer un nouveau sujet"
@@ -7200,7 +7197,6 @@ fr:
         save: "Enregistrer"
         cancel: "Annuler"
         continue: "Continuer"
-        copy_key: "Copie"
         key_copied_to_clipboard: "Clé API copiée dans le presse-papiers"
         back: "Retour aux clés d'API"
         revoke: "Révoquer"
@@ -7237,7 +7233,6 @@ fr:
         user_placeholder: Saisissez un nom d'utilisateur
         description_placeholder: À quoi servira cette clé ?
         save: Enregistrer
-        new_key: Nouvelle clé d'API
         revoked: Révoquée
         delete: Supprimer définitivement
         not_shown_again: Cette clé ne sera plus affichée. Assurez-vous d'en avoir fait une copie avant de continuer.
@@ -8834,7 +8829,6 @@ fr:
         admin: "Administrateur ?"
         suspended: "Suspendu ?"
         staged: "Distant ?"
-        show_admin_profile: "Administration"
         manage_user: "Gérer l'utilisateur"
         show_public_profile: "Afficher le profil public"
         action_logs: "Journaux d'actions"
@@ -8996,10 +8990,7 @@ fr:
         confirm_cancel_penalty: "Voulez-vous vraiment annuler la pénalité ?"
         trust_level_2_users: "Utilisateurs de niveau de confiance 2"
         trust_level_3_requirements: "Prérequis du niveau de confiance 3"
-        trust_level_locked_tip: "le niveau de confiance est verrouillé, le système ne changera plus le niveau de confiance de cet utilisateur"
-        trust_level_unlocked_tip: "le niveau de confiance est déverrouillé, le système peut changer le niveau de confiance de cet utilisateur"
-        lock_trust_level: "Verrouiller le niveau de confiance"
-        unlock_trust_level: "Déverrouiller le niveau de confiance"
+        trust_level_automatic: "Automatique"
         silenced_count: "En sourdine"
         suspended_count: "Suspendus"
         last_six_months: "6 derniers mois"

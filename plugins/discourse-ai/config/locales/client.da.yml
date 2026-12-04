@@ -215,11 +215,16 @@ da:
       ai_agent:
         external:
           replies: "Svar:"
-          read: "Læs:"
-          reply: "Svar:"
           access: "Adgang"
           title_model: "Model"
           status: "Status"
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Deaktiveret"
+            active: "Aktiv"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"

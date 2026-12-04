@@ -207,10 +207,12 @@ hr:
       ai_agent:
         external:
           replies: "Odgovori:"
-          read: "Pročitajte:"
-          reply: "Odgovor:"
           access: "Pristup"
           status: "Statust"
+          no_groups: "Ništa"
+          list_status:
+            disabled: "Onemogućeno"
+            active: "Aktivno"
         name: "Ime"
         edit: "Uredi"
         export: "Izvoz"

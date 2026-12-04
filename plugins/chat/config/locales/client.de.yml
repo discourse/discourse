@@ -353,6 +353,7 @@ de:
         ethereal: "Luftiges Glas"
       title: "Chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chatte mit %{username}"
       disabled:
         title: "Du hast den Chat deaktiviert"
         body: "Aktiviere ihn erneut, um Kanäle und Nachrichten anzuzeigen."

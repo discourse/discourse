@@ -2069,9 +2069,6 @@ ca:
     share_target:
       new_message: "Missatge nou"
     topic:
-      filter_to:
-        one: "%{count} publicació en el tema"
-        other: "%{count} publicacions en el tema"
       create: "Tema nou"
       open_draft: "Obre esborrany"
       private_message: "Comença un missatge"
@@ -3521,7 +3518,6 @@ ca:
         save: "Desa"
         cancel: "Cancel·la"
         continue: "Continua"
-        copy_key: "Còpia"
         revoke: "Revoca"
         revoked: "Revocat"
       api:
@@ -3543,7 +3539,6 @@ ca:
         user_placeholder: Introduïu el nom d'usuari
         description_placeholder: Per a què es farà servir aquesta clau?
         save: Desa
-        new_key: Nova clau d’API
         revoked: Revocat
         continue: Continua
         scopes:
@@ -4294,7 +4289,6 @@ ca:
         admin: "Administrador?"
         suspended: "Suspès?"
         staged: "Fictici?"
-        show_admin_profile: "Administració"
         show_public_profile: "Mostra el perfil públic"
         action_logs: "Registres d'accions (logs)"
         ip_lookup: "Cerca IP"
@@ -4380,9 +4374,7 @@ ca:
         suspend_modal_title: "Suspèn l'usuari"
         trust_level_2_users: "Usuaris de nivell de confiança 2"
         trust_level_3_requirements: "Requisits del nivell de confiança 3"
-        trust_level_locked_tip: "el nivell de confiança està blocat, el sistema no promourà o degradarà l'usuari"
-        lock_trust_level: "Bloca el nivell de confiança"
-        unlock_trust_level: "Desbloca el nivell de confiança"
+        trust_level_automatic: "Automàtic"
         silenced_count: "Silenciat"
         suspended_count: "Suspesos"
         other_matches_list:

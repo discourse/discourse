@@ -4076,9 +4076,6 @@ de:
       add_to_reply: "Zu einer Antwort hinzufügen"
       added_to_reply: "Gespeichert. Der Inhalt wird beim nächsten Öffnen einer Antwort hinzugefügt."
     topic:
-      filter_to:
-        one: "%{count} Beitrag im Thema"
-        other: "%{count} Beiträge im Thema"
       create: "Neues Thema"
       create_shared_draft: "Neuer gemeinsamer Entwurf"
       create_long: "Neues Thema erstellen"
@@ -7228,7 +7225,6 @@ de:
         save: "Speichern"
         cancel: "Abbrechen"
         continue: "Weiter"
-        copy_key: "Kopieren"
         key_copied_to_clipboard: "API-Schlüssel in die Zwischenablage kopiert"
         back: "Zurück zu API-Schlüsseln"
         revoke: "Widerrufen"
@@ -7265,7 +7261,6 @@ de:
         user_placeholder: Benutzernamen eingeben
         description_placeholder: Wofür wird dieser Schlüssel verwendet werden?
         save: Speichern
-        new_key: Neuer API-Schlüssel
         revoked: Widerrufen
         delete: Endgültig löschen
         not_shown_again: Dieser Schlüssel wird nicht noch einmal angezeigt. Stelle sicher, dass du eine Kopie hast, bevor du fortfährst.
@@ -8862,7 +8857,6 @@ de:
         admin: "Administrator?"
         suspended: "Gesperrt?"
         staged: "Vorbereitet?"
-        show_admin_profile: "Administration"
         manage_user: "Benutzer verwalten"
         show_public_profile: "Zeige öffentliches Profil"
         action_logs: "Aktionsprotokolle"
@@ -9024,10 +9018,8 @@ de:
         confirm_cancel_penalty: "Bist du sicher, dass du die Strafe verwerfen willst?"
         trust_level_2_users: "Benutzer mit Vertrauensstufe 2"
         trust_level_3_requirements: "Anforderungen für Vertrauensstufe 3"
-        trust_level_locked_tip: "Die Vertrauensstufe ist gesperrt. Das System wird den Benutzer nicht befördern oder zurückstufen."
-        trust_level_unlocked_tip: "Vertrauensstufe ist nicht gesperrt. Das System kann den Benutzer befördern oder zurückstufen."
-        lock_trust_level: "Vertrauensstufe sperren"
-        unlock_trust_level: "Vertrauensstufe entsperren"
+        trust_level_locked: "Gesperrt"
+        trust_level_automatic: "Automatisch"
         silenced_count: "Stummgeschaltet"
         suspended_count: "Gesperrt"
         last_six_months: "Letzte 6 Monate"

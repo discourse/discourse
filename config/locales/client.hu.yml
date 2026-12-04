@@ -3639,9 +3639,6 @@ hu:
       new_topic: "Új téma"
       new_message: "Új üzenet"
     topic:
-      filter_to:
-        one: "%{count} bejegyzés a témában"
-        other: "%{count} bejegyzés a témában"
       create: "Új téma"
       create_long: "Új téma létrehozása"
       create_group: "Új téma és vázlatok"
@@ -6363,7 +6360,6 @@ hu:
         save: "Mentés"
         cancel: "Mégse"
         continue: "Folytatás"
-        copy_key: "Másolás"
         key_copied_to_clipboard: "API-kulcs a vágólapra másolva"
         back: "Vissza az API-kulcsokhoz"
         revoke: "Visszavonás"
@@ -6400,7 +6396,6 @@ hu:
         user_placeholder: Felhasználónév megadása
         description_placeholder: Mire fogják használni ezt a kulcsot?
         save: Mentés
-        new_key: Új API kulcs
         revoked: Visszavonva
         delete: Végleges törlés
         not_shown_again: Ez a gomb nem jelenik meg újra. A folytatás előtt győződj meg róla, hogy készítettél egy másolatot róla.
@@ -7941,7 +7936,6 @@ hu:
         admin: "Adminisztrátor?"
         suspended: "Felfüggesztett?"
         staged: "Lépcsőzetes?"
-        show_admin_profile: "Adminisztrátor"
         manage_user: "Felhasználó kezelése"
         show_public_profile: "Publikus profil megjelenítése"
         action_logs: "Műveleti naplók"
@@ -8097,10 +8091,8 @@ hu:
         confirm_cancel_penalty: "Biztos hogy el akarja engedni a büntetést?"
         trust_level_2_users: "2. szintű bizalmi szint felhasználói"
         trust_level_3_requirements: "3. bizalmi szint követelményei"
-        trust_level_locked_tip: "A bizalom szintje zárolva van, a rendszer nem lépteti elő vagy csökkenti a felhasználót"
-        trust_level_unlocked_tip: "A bizalom szintje nincs zárolva, a rendszer előléptetheti vagy lefokozhatja a felhasználót"
-        lock_trust_level: "Bizalmi szint zárolása"
-        unlock_trust_level: "Bizalmi szint feloldása"
+        trust_level_locked: "Zárva"
+        trust_level_automatic: "Autómatikus"
         silenced_count: "Némított"
         suspended_count: "Felfüggesztett"
         last_six_months: "Elmúlt 6 hónap"

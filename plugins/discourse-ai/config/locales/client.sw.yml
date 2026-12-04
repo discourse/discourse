@@ -174,9 +174,11 @@ sw:
       ai_agent:
         external:
           replies: "Majibu:"
-          read: "Soma:"
-          reply: "Jibu:"
           access: "Kufikia"
+          no_groups: "Hakuna"
+          list_status:
+            disabled: "Imezuiwa"
+            active: "Amilifu"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"

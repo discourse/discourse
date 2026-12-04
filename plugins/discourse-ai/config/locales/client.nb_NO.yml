@@ -193,10 +193,12 @@ nb_NO:
       ai_agent:
         external:
           replies: "Svar:"
-          read: "Les:"
-          reply: "Svar:"
           access: "Tilgang"
           status: "Status"
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Deaktivert"
+            active: "Aktiv"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
