@@ -448,6 +448,37 @@ RSpec.describe VideoPlatform::Adapters do
       end
     end
 
+    describe "#poll_status" do
+      it "keeps the reason the provider gives for a video it could not encode" do
+        asset.update!(state: :processing, external_asset_id: "cf_uid_99")
+        stub_request(
+          :get,
+          "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_99",
+        ).to_return(
+          status: 200,
+          body: {
+            success: true,
+            result: {
+              uid: "cf_uid_99",
+              status: {
+                state: "error",
+                errorReasonCode: "ERR_NON_VIDEO",
+                errorReasonText: "The file was not recognized as a valid video file.",
+              },
+            },
+          }.to_json,
+        )
+
+        Jobs::PollVideoAssetStatus.new.execute(video_asset_id: asset.id, attempt: 1)
+
+        expect(asset.reload).to have_attributes(
+          state: "failed",
+          error_code: "ERR_NON_VIDEO",
+          error_message: "The file was not recognized as a valid video file.",
+        )
+      end
+    end
+
     describe "#fetch_backup_source_url" do
       let(:downloads_url) do
         "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_99/downloads"

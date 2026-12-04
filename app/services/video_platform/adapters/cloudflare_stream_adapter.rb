@@ -149,6 +149,12 @@ module VideoPlatform
         parsed = parse_cf_response!(resp)
         result = parsed["result"] || {}
         apply_cf_video_payload!(asset, result)
+        if asset.state_failed?
+          return(
+            { state: :failed, error_code: asset.error_code, error_message: asset.error_message }
+          )
+        end
+
         { state: asset.state.to_sym, progress_percent: asset.progress_percent }
       end
 
