@@ -177,10 +177,12 @@ hy:
       ai_agent:
         external:
           replies: "Պատասխաններ:"
-          read: "Կարդացել է:"
-          reply: "Պատասխանել:"
           access: "Հասանելիություն"
           status: "Ստատուս"
+          no_groups: "Ոչ մի"
+          list_status:
+            disabled: "Անջատված"
+            active: "Ակտիվ"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"
@@ -250,6 +252,14 @@ hy:
           primary: "Հիմնական"
           relevance: "Համապատասխանության"
         primary_badge: "Հիմնական"
+        hierarchy:
+          topics_count:
+            one: "%{count} թեմա"
+            other: "%{count} թեմա"
+          columns:
+            level: "Մակարդակ"
+          tree:
+            preset_label: "Ցուցադրել"
       decision_models:
         no_preset: "Ոչ մի"
         display_name: "Անուն"

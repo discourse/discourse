@@ -188,6 +188,32 @@ RSpec.describe Topic do
           end
         end
       end
+
+      describe "watched words requiring approval" do
+        before do
+          Fabricate(:watched_word, word: "approve", action: WatchedWord.actions[:require_approval])
+        end
+
+        def edit_title(to:, by:)
+          edited = Fabricate(:topic, title: "This is a perfectly ordinary title")
+          edited.title = to
+          edited.acting_user = by
+          edited.valid?
+          edited.errors[:base]
+        end
+
+        it "rejects title edits adding them" do
+          expect(edit_title(to: "Please approve this ordinary title", by: Fabricate(:user))).to eq(
+            [I18n.t(:edit_adds_words_needing_approval)],
+          )
+        end
+
+        it "accepts title edits from staff" do
+          expect(
+            edit_title(to: "Please approve this ordinary title", by: Fabricate(:moderator)),
+          ).to be_empty
+        end
+      end
     end
   end
 
@@ -3226,6 +3252,41 @@ RSpec.describe Topic do
       expect { create_post(user: user, topic_id: topic_id) }.to raise_error(
         RateLimiter::LimitExceeded,
       )
+    end
+
+    it "uses the regular topic quota for interactive bots on their first day" do
+      freeze_time
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.max_topics_per_day = 2
+
+      create_post(user: bot)
+      freeze_time 30.seconds.from_now
+      expect(create_post(user: bot)).to be_persisted
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("topics-per-day")
+      end
+    end
+
+    it "keeps first-day topic and reply caps for non-interactive bots" do
+      freeze_time
+      bot = Fabricate(:bot, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.tl1_max_replies_in_first_day = 1
+      topic = create_post(user: bot).topic
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("first-day-topics-per-day")
+      end
+
+      create_post(user: bot, topic: topic)
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot, topic: topic) }.to raise_error(
+        RateLimiter::LimitExceeded,
+      ) { |error| expect(error.type).to eq("first-day-replies-per-day") }
     end
 
     it "starts counting when the account is created" do

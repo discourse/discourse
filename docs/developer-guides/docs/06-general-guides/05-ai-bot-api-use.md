@@ -41,7 +41,7 @@ Content-Type: application/json
 | `username`            | String  | Required if `user_unique_id` is omitted | Used in case the chat PM needs to be associated with an existing user.                                          |
 | `user_unique_id`      | String  | Required if `username` is omitted       | Identifies the end-user. Creates/reuses a staged user keyed by custom field `ai-stream-conversation-unique-id`. |
 | `preferred_username`  | String  | Optional\*                              | Username for the user (if `user_unique_id` is not used).                                                        |
-| `topic_id`            | Integer | Optional                                | Continue an existing PM conversation.                                                                           |
+| `topic_id`            | Integer | Optional                                | Continue an existing PM that already includes the user and the agent's bot.                                     |
 | `custom_instructions` | String  | Optional                                | Appended into the agent prompt context.                                                                         |
 
 **Note:** You must identify the end-user by either `username` (existing Discourse user) or `user_unique_id`.

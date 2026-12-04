@@ -5,9 +5,9 @@ module DiscourseDataExplorer
     include Service::Base
 
     policy :can_destroy_query
-    model :query
 
     transaction do
+      model :query
       step :hide_query
       step :unmount_dashboard_report
     end
@@ -19,7 +19,7 @@ module DiscourseDataExplorer
     end
 
     def fetch_query(params:)
-      Query.visible.find_by(id: params.id)
+      Query.visible.lock.find_by(id: params.id)
     end
 
     def hide_query(query:)

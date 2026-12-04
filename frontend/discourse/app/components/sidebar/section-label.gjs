@@ -5,7 +5,10 @@ const SCROLL_DELAY_MS = 350;
 const PIXELS_PER_SECOND = 48;
 
 const scrollOnInteraction = modifier((label) => {
-  const link = label.closest(".sidebar-section-link");
+  const control = label.closest(
+    ".sidebar-section-link, .sidebar-section-header"
+  );
+  const row = control.closest(".sidebar-section-header-wrapper") ?? control;
   const hover = window.matchMedia("(hover: hover)");
   const motion = window.matchMedia(
     "(prefers-reduced-motion: no-preference) and (forced-colors: none)"
@@ -23,9 +26,9 @@ const scrollOnInteraction = modifier((label) => {
   }
 
   function update() {
-    const hovered = hover.matches && link.matches(":hover");
+    const hovered = hover.matches && row.matches(":hover");
 
-    if (!motion.matches || !(hovered || link.matches(":focus-visible"))) {
+    if (!motion.matches || !(hovered || control.matches(":focus-visible"))) {
       stop();
       return;
     }
@@ -58,9 +61,10 @@ const scrollOnInteraction = modifier((label) => {
     observer.observe(label.firstElementChild);
   }
 
-  for (const event of ["mouseenter", "mouseleave", "focus", "blur"]) {
-    link.addEventListener(event, update, { signal });
-  }
+  row.addEventListener("mouseenter", update, { signal });
+  row.addEventListener("mouseleave", update, { signal });
+  control.addEventListener("focus", update, { signal });
+  control.addEventListener("blur", update, { signal });
   hover.addEventListener("change", update, { signal });
   motion.addEventListener("change", update, { signal });
   update();
@@ -72,12 +76,19 @@ const scrollOnInteraction = modifier((label) => {
 
 export default <template>
   <span
-    class="sidebar-section-link-content-text"
+    class={{if
+      @heading
+      "sidebar-section-header-text"
+      "sidebar-section-link-content-text"
+    }}
     tabindex="-1"
     ...attributes
     {{dScrollEdges}}
     {{scrollOnInteraction}}
   >
-    <span class="sidebar-section-link-label">{{yield}}</span>
+    <span
+      class="sidebar-section-label__text
+        {{unless @heading 'sidebar-section-link-label'}}"
+    >{{yield}}</span>
   </span>
 </template>

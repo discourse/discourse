@@ -186,9 +186,12 @@ te:
           save: "సేవ్ చేయండి"
       ai_agent:
         external:
-          read: "చదివిన:"
           access: "యాక్సెస్"
           status: "స్థితి"
+          no_groups: "ఏదీ లేదు"
+          list_status:
+            disabled: "నిలిపివేయబడింది"
+            active: "క్రియాశీల"
         name: "పేరు"
         edit: "సవరించండి"
         export: "ఎగుమతి"
@@ -258,6 +261,14 @@ te:
         primary_badge: "ప్రాథమిక"
         promote_to_tag:
           tag_name: "ట్యాగ్ పేరు"
+        hierarchy:
+          topics_count:
+            one: "%{count} విషయం"
+            other: "%{count} విషయాలు"
+          columns:
+            level: "స్థాయి"
+          tree:
+            preset_label: "చూపండి"
       decision_models:
         no_preset: "ఏదీ లేదు"
         display_name: "పేరు"

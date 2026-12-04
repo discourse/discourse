@@ -232,6 +232,12 @@ RSpec.describe Post do
     end
   end
 
+  describe ".count_words" do
+    it "counts words using the post word-counting rules" do
+      expect(described_class.count_words("hello, world! Здравствуйте 123_456")).to eq(4)
+    end
+  end
+
   # Help us build a post with a raw body
   def post_with_body(body, user = nil)
     args = post_args.merge(raw: body)
@@ -258,6 +264,94 @@ RSpec.describe Post do
   it { is_expected.not_to allow_value((" " * SiteSetting.min_post_length) + "x").for(:raw) }
 
   it { is_expected.to rate_limit }
+
+  describe "posting rate limits" do
+    fab!(:first_post, :post)
+    fab!(:other_first_post, :post)
+
+    before do
+      freeze_time
+      RateLimiter.enable
+      SiteSetting.rate_limit_create_post = 5
+      SiteSetting.rate_limit_new_user_create_post = 30
+    end
+
+    it "allows a first-day interactive bot to post again after one second, but not immediately" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      create_post(user: bot, topic: first_post.topic)
+
+      expect { create_post(user: bot, topic: first_post.topic) }.to raise_error(
+        RateLimiter::LimitExceeded,
+      ) { |error| expect(error.available_in).to eq(1) }
+
+      freeze_time 1.second.from_now
+      expect(create_post(user: bot, topic: first_post.topic)).to be_persisted
+    end
+
+    it "also enforces the interval when creating bot replies without validations" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      create_post(user: bot, topic: first_post.topic, skip_validations: true)
+
+      expect {
+        create_post(user: bot, topic: first_post.topic, skip_validations: true)
+      }.to raise_error(RateLimiter::LimitExceeded) { |error| expect(error.available_in).to eq(1) }
+    end
+
+    it "keeps the 30-second first-day interval for humans and non-interactive bots" do
+      authors = %i[user bot].map { |fabricator| Fabricate(fabricator, trust_level: TrustLevel[1]) }
+      authors.each { |author| create_post(user: author, topic: first_post.topic) }
+
+      freeze_time 1.second.from_now
+      authors.each do |author|
+        expect { create_post(user: author, topic: first_post.topic) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        ) { |error| expect(error.available_in).to eq(29) }
+      end
+    end
+
+    context "with an interactive bot on its first day" do
+      let(:bot) { Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1]) }
+
+      it "uses the bot's daily quota instead of the first-day reply cap" do
+        SiteSetting.tl1_max_replies_in_first_day = 1
+        SiteSetting.max_interactive_bot_posts_per_day = 2
+        create_post(user: bot, topic: first_post.topic)
+        freeze_time 1.second.from_now
+        expect(create_post(user: bot, topic: first_post.topic)).to be_persisted
+
+        freeze_time 1.second.from_now
+        expect { create_post(user: bot, topic: first_post.topic) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        ) { |error| expect(error.type).to eq("interactive_bot_posts_per_day") }
+      end
+
+      it "allows consecutive and identical replies past human limits" do
+        SiteSetting.unique_posts_mins = 5
+        SiteSetting.max_consecutive_replies = 1
+        raw = "Here is the help you requested."
+
+        create_post(user: bot, topic: first_post.topic, raw: raw)
+        freeze_time 1.second.from_now
+        expect(
+          create_post(user: bot, topic: first_post.topic, raw: "Follow-up reply."),
+        ).to be_persisted
+        freeze_time 1.second.from_now
+        expect(create_post(user: bot, topic: other_first_post.topic, raw: raw)).to be_persisted
+      end
+
+      it "does not replenish the bot's daily quota when a post is destroyed" do
+        SiteSetting.max_interactive_bot_posts_per_day = 1
+        create_post(user: bot, topic: first_post.topic).destroy!
+
+        freeze_time 1.second.from_now
+        expect {
+          create_post(user: bot, topic: first_post.topic, skip_validations: true)
+        }.to raise_error(RateLimiter::LimitExceeded) do |error|
+          expect(error.type).to eq("interactive_bot_posts_per_day")
+        end
+      end
+    end
+  end
 
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   let(:topic) { Fabricate(:topic, user: user) }

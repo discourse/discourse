@@ -182,10 +182,12 @@ et:
       ai_agent:
         external:
           replies: "Vastused:"
-          read: "Loe:"
-          reply: "Vasta:"
           access: "Juurdepääs"
           status: "Staatus"
+          no_groups: "Pole"
+          list_status:
+            disabled: "Välja lülitatud"
+            active: "Aktiivne"
         name: "Nimi"
         edit: "Muuda"
         export: "Ekspordi"
@@ -249,6 +251,14 @@ et:
         topic_columns:
           topic: "Teema"
           relevance: "Asjakohasus"
+        hierarchy:
+          topics_count:
+            one: "%{count} teema"
+            other: "%{count} teemat"
+          columns:
+            level: "Tase"
+          tree:
+            preset_label: "Näita"
       decision_models:
         no_preset: "Pole"
         display_name: "Nimi"

@@ -184,10 +184,12 @@ sq:
       ai_agent:
         external:
           replies: "Përgjigjet:"
-          read: "Lexo:"
-          reply: "Përgjigju:"
           access: "Lejimi"
           status: "Status"
+          no_groups: "Asnjë"
+          list_status:
+            disabled: "E çaktivizuar"
+            active: "Aktiv"
         name: "Emri"
         edit: "Redaktoni"
         export: "Eksporto"
@@ -253,6 +255,12 @@ sq:
           primary: "Kryesor"
           relevance: "Rëndësia"
         primary_badge: "Kryesor"
+        hierarchy:
+          topics_count:
+            one: "%{count} temë"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Shfaq"
       decision_models:
         no_preset: "Asnjë"
         display_name: "Emri"

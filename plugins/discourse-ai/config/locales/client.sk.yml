@@ -476,11 +476,16 @@ sk:
         external:
           replies: "Odpovede:"
           bot: "Bot"
-          read: "Prečítaná:"
-          reply: "Odpoveď:"
           access: "Prístup"
           title_model: "Model"
           status: "Stav"
+          no_groups: "Žiadny"
+          list_status:
+            disabled: "Vypnuté"
+            active: "Aktívny"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Nástroje"
         tool_strategies:
           all: "Použiť na všetky odpovede"
@@ -659,6 +664,18 @@ sk:
         primary_badge: "Primárne"
         promote_to_tag:
           tag_name: "Názov značky"
+        views:
+          list: "Zoznam"
+        hierarchy:
+          topics_count:
+            one: "%{count} téma"
+            few: "%{count} témy"
+            many: "%{count} tém"
+            other: "%{count} tém"
+          columns:
+            level: "Úroveň"
+          tree:
+            preset_label: "Zobraziť"
       decision_models:
         no_preset: "Žiadny"
         display_name: "Meno"

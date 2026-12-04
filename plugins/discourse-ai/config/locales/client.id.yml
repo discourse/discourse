@@ -231,11 +231,13 @@ id:
       ai_agent:
         external:
           replies: "balasan:"
-          read: "Dibaca:"
-          reply: "Balas:"
           access: "Mengakses"
           title_model: "Model"
           status: "Status"
+          no_groups: "Tidak ada"
+          list_status:
+            disabled: "Dinonaktifkan"
+            active: "Aktif"
         name: "Nama"
         edit: "Ubah"
         export: "Ekspor"
@@ -296,6 +298,13 @@ id:
           topic: "Topik"
           primary: "Utama"
         primary_badge: "Utama"
+        hierarchy:
+          topics_count:
+            other: "%{count} topik"
+          columns:
+            level: "Tingkat"
+          tree:
+            preset_label: "Tunjukkan"
       decision_models:
         no_preset: "Tidak ada"
         display_name: "Nama"

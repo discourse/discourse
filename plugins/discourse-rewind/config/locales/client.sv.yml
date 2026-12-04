@@ -5,26 +5,210 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_rewind: "Discourse Rewind"
   js:
     discourse_rewind:
+      title: Rewind
+      loading: "Reticulating splines..."
+      viewing_other_user: "Du tittar på Discourse Rewind-rapporten för <strong>%{username}</strong>."
+      cannot_view_rewind: >
+        Du kan inte visa den här Discourse Rewind-rapporten. Ägaren kanske inte har delat den offentligt?<br><br> $> _<br><br>
+      preferences:
+        enable_rewind: "Aktivera Discourse Rewind. Då visas årets aktivitetssammanfattning i din profil och på din avatar."
+        share_publicly: "Dela din Discourse Rewind-sammanfattning med andra forumdeltagare. Alla forumdeltagare kan visa sammanfattningen."
+        cannot_share_when_profile_hidden: "För att dela din Rewind måste du tillåta andra att visa din offentliga profil."
+      profile_link: "Visa din Discourse Rewind för %{rewindYear}"
       share:
         toggle_label:
           private: "Privat"
-          public: "Offentligt"
+          public: "Offentlig"
+        confirm: "Granska din Rewind innan du delar den. Rapporten kan innehålla uppgifter från privata meddelanden. Du kan när som helst göra den privat igen."
+        confirm_button:
+          enable: "Gör offentlig"
+          disable: "Behåll privat"
+        enabled_success: "Din Rewind kan nu delas med andra forumdeltagare."
+        disabled_success: "Din Rewind är nu privat."
       reports:
+        activity_calendar:
+          title: Aktivitetskalender
+          cell_title:
+            visited_no_posts: "Du tittade in och läste den %{date}, men skrev inga inlägg."
+            visited_no_posts_others: "%{username} var inne och läste %{date} men skrev inga inlägg."
+            visited_with_posts:
+              one: "Du skrev %{count} inlägg den %{date}."
+              other: "Du skrev %{count} inlägg den %{date}."
+            visited_with_posts_others:
+              one: "%{username} skrev %{count} inlägg %{date}."
+              other: "%{username} skrev %{count} inlägg %{date}."
+            no_activity: "Du var inte här den %{date}."
+            no_activity_others: "%{username} var inte här %{date}."
+        top_words:
+          title: Ordanvändning
         reading_time:
           title: Lästid
+          book_comparison: "Du tillbringade <code>%{readingTime}</code> med att läsa på forumet! Det motsvarar tiden det tar att läsa <i>%{bookTitle}</i>"
+          book_comparison_others: "%{username} tillbringade <code>%{readingTime}</code> med att läsa på forumet! Det motsvarar tiden det tar att läsa <i>%{bookTitle}</i>"
+        post_used_reactions:
+          title: Mest använda reaktioner i ämnen
+          total_number: "Totalt antal reaktioner: %{count}"
+        post_received_reactions:
+          title: Mest mottagna reaktioner i ämnen
+        fbff:
+          title: Din FBFF (forumets bästa vän för alltid)
+          title_others: "%{username}s FBFF (forumets bästa vän för alltid)"
+        most_viewed_categories:
+          title:
+            one: Din mest besökta kategori
+            other: Dina %{count} mest besökta kategorier
+          title_others:
+            one: "%{username}s mest visade kategori"
+            other: "%{username}s %{count} mest visade kategorier"
+        most_viewed_tags:
+          title:
+            one: Din mest besökta tagg
+            other: Dina %{count} mest besökta taggar
+          title_others:
+            one: "%{username}s mest visade tagg"
+            other: "%{username}s %{count} mest visade taggar"
+        best_topics:
+          view_topic: Visa ämne
+          title:
+            one: Ditt bästa ämne
+            other: Dina %{count} bästa ämnen
+          title_others:
+            one: "%{username}s bästa ämne"
+            other: "%{username}s %{count} bästa ämnen"
+        best_posts:
+          view_post: Visa inlägg
+          title:
+            one: Ditt bästa inlägg
+            other: Dina %{count} bästa inlägg
+          title_others:
+            one: "%{username}s bästa inlägg"
+            other: "%{username}s %{count} bästa inlägg"
+        ai_usage:
+          total_requests: Totalt antal förfrågningar
+          total_tokens: Totalt antal token
+          success_rate: Andel lyckade
+          wake_up: "Vakna, %{username}..."
+          system_title: "AI-ANVÄNDNING UPPTÄCKT"
+          section_features: "TOPPFUNKTIONER"
+          section_models: "TOPPMODELLER"
         assignments:
+          total_assigned: Tilldelat mig
           total_assigned_others: "Tilldelad till %{username}"
+          completed: Slutförda tilldelningar
+          pending: Väntande tilldelningar
+          assigned_by_user: Tilldelat andra
+          completion_rate: Slutförandegrad
         chat_usage:
+          title: Chattaktivitet
+          bot_name: XxRewindBotxX
           author: Du
           author_others: "%{username}"
+          channel_title: "#chatt-aktivitet"
+          status_online: "● online"
+          message_1:
+            one: "Du skickade <strong>%{count}</strong> meddelande i år!"
+            other: "Du skickade <strong>%{count}</strong> meddelanden i år!"
+          reply_1: "haha, grymt B-)"
+          message_2_MF: |
+            Du skickade { dm_count, plural,
+                one {<strong>#</strong> meddelande}
+              other {<strong>#</strong> meddelanden}
+            } i privata chattar med { channel_count, plural,
+                one {<strong>#</strong> person eller grupp}
+              other {<strong>#</strong> olika personer eller grupper}
+            }.
+          reply_2: "c00lt :D"
+          message_3:
+            one: "Folk gillade dina meddelanden! Du fick <strong>%{count}</strong> gilla-markering ❤️"
+            other: "Folk gillade dina meddelanden! Du fick <strong>%{count}</strong> gilla-markeringar ❤️"
+          reply_3: "asg rawr 8-)"
+          message_4: "Dina meddelanden var i genomsnitt <strong>%{length}</strong> tecken långa"
+          message_5: "Dina favoritkanaler:"
+          dancing_baby_alt: "Dansande bebis"
         live_usage:
+          title: Telefonräkning
+          subtitle: Specifikation för röstsamtal
+          subtitle_others: "%{username}s specifikation för röstsamtal"
+          total_airtime: Total samtalstid
+          call_count:
+            one: "fördelat på %{count} samtal"
+            other: "fördelat på %{count} samtal"
+          top_contacts: De du pratade mest med
+          top_rooms: Favoritrum
+          hours:
+            one: "%{count} h"
+            other: "%{count} h"
           minutes:
             one: "%{count} min"
             other: "%{count} min"
+          amount_due: "Att betala: inget, samtalen bjuder vi på"
         invites:
+          guest_book_title: Gästbok
+          guest_book_subtitle: Dina inbjudningar till forumet
+          guest_book_subtitle_others: "%{username}s inbjudningar till forumet"
           label_invitations_sent: "Inbjudningar skickade:"
+          label_guests_joined: "Accepterade inbjudningar:"
+          label_acceptance_rate: "Accepteringsgrad:"
+          section_contributions: Bidrag från inbjudna
+          label_posts_written: "Skrivna inlägg:"
+          label_topics_started: "Startade ämnen:"
+          label_likes_given: "Gilla-markeringar:"
+          section_most_active: Mest aktiva gästen
+        new_user_interactions:
+          new_member:
+            one: "%{count} ny medlem"
+            other: "%{count} nya medlemmar"
+          contributions_helped: dina bidrag hjälpte
+          contributions_helped_others: "%{username}s bidrag hjälpte"
+        time_of_day_activity:
+          title: Daglig aktivitetsrytm
+          play_button: Spela upp din aktivitet som ljud
+          play_button_others: "Spela upp %{username}s aktivitet som ljud"
+          stop_button: Stoppa ljuduppspelningen
         writing_analysis:
+          title: Skrivanalys
+          menu_file: Arkiv
           menu_other: Övrigt
-          help_text: Tryck F1 för hjälp
+          menu_additional: Tillägg
+          menu_opening: ÖPPNA
+          help_text: Tryck på F1 för att få hjälp
+          app_name: DiscoStar Professional
+          release_info: Utgåva %{rewindYear} från CDCK
+          total_words: Totalt antal ord
+          total_posts: Totalt antal inlägg
+          avg_post_length: Genomsnittlig inläggslängd
+          readability_score_label: Läsbarhetspoäng
+          readability_level: Läsbarhetsnivå
+          readability_score:
+            over_80:
+              1: "Ernest Hemingway"
+              2: "Raymond Carver"
+              3: "Michael Crichton"
+              4: "Roald Dahl"
+            over_60:
+              1: "C.S. Lewis"
+              2: "Stephen King"
+              3: "Agatha Christie"
+              4: "George R.R. Martin"
+            over_40:
+              1: "George Orwell"
+              2: "F. Scott Fitzgerald"
+              3: "Aldous Huxley"
+              4: "Joan Didion"
+            over_20:
+              1: "Cormac McCarthy"
+              2: "William Faulkner"
+              3: "Virginia Woolf"
+              4: "Gabriel García Márquez"
+            over_0:
+              1: "James Joyce"
+              2: "Thomas Pynchon"
+              3: "David Foster Wallace"
+              4: "Fjodor Dostojevskij"
