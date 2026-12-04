@@ -63,12 +63,37 @@ RSpec.describe "Concord sidebar" do
     expect(modal).to be_open
   end
 
-  def group_chooser
-    PageObjects::Components::SelectKit.new(".form-kit__field[data-name='groupIds'] .select-kit")
+  # TODO (select-kit-replacement-cleanup): Remove the SelectKit branches after rollout.
+  def pick_group(group)
+    selector = ".form-kit__field[data-name='groupIds']"
+    if SiteSetting.enable_new_select_controls
+      chooser = PageObjects::Components::UiKit::DSelect.at("#{selector} .d-select")
+      chooser.search(group.name)
+      chooser.select_value(group.id)
+      chooser.close
+    else
+      chooser = PageObjects::Components::SelectKit.new("#{selector} .select-kit")
+      chooser.expand
+      chooser.search(group.name)
+      chooser.select_row_by_name(group.name)
+      chooser.collapse
+    end
   end
 
-  def section_chooser
-    PageObjects::Components::SelectKit.new(".form-kit__field[data-name='section'] .select-kit")
+  def pick_new_section(name)
+    selector = ".form-kit__field[data-name='section']"
+    if SiteSetting.enable_new_select_controls
+      chooser = PageObjects::Components::UiKit::DSelect.at("#{selector} .d-select")
+      chooser.search(name)
+      chooser.select_name(name)
+      expect(page).to have_css("#{selector} .d-select[data-value='#{name}']")
+    else
+      chooser = PageObjects::Components::SelectKit.new("#{selector} .select-kit")
+      chooser.expand
+      chooser.search(name)
+      chooser.select_row_by_value(name)
+      expect(page).to have_css("#{selector} .select-kit-header .name", text: name)
+    end
   end
 
   it "replaces the sidebar with one list of channels, on forum and chat pages" do
@@ -136,10 +161,7 @@ RSpec.describe "Concord sidebar" do
     form.field("type").select("forum")
     form.field("name").fill_in("secret-plans")
     form.field("isPrivate").toggle
-    group_chooser.expand
-    group_chooser.search(group.name)
-    group_chooser.select_row_by_name(group.name)
-    group_chooser.collapse
+    pick_group(group)
     screenshot("create-modal")
     submit_modal
 
@@ -155,14 +177,8 @@ RSpec.describe "Concord sidebar" do
     open_create_modal
 
     form.field("type").select("text")
-    section_chooser.expand
-    section_chooser.search("Gaming")
-    section_chooser.select_row_by_value("Gaming")
+    pick_new_section("Gaming")
     screenshot("new-section-picked")
-    expect(page).to have_css(
-      ".form-kit__field[data-name='section'] .select-kit-header .name",
-      text: "Gaming",
-    )
     form.field("name").fill_in("lfg")
     submit_modal
 
@@ -591,10 +607,7 @@ RSpec.describe "Concord sidebar" do
       open_privacy("forum-lounge")
       expect(privacy_form.field("isPrivate")).to have_value(false)
       privacy_form.field("isPrivate").toggle
-      group_chooser.expand
-      group_chooser.search(group.name)
-      group_chooser.select_row_by_name(group.name)
-      group_chooser.collapse
+      pick_group(group)
       screenshot("privacy")
       submit_modal
 
@@ -670,10 +683,7 @@ RSpec.describe "Concord sidebar" do
 
       open_privacy("text-plans")
       privacy_form.field("isPrivate").toggle
-      group_chooser.expand
-      group_chooser.search(group.name)
-      group_chooser.select_row_by_name(group.name)
-      group_chooser.collapse
+      pick_group(group)
       submit_modal
 
       expect(page).to have_no_css(".concord-channel-privacy-modal")
