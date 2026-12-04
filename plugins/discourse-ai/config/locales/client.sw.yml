@@ -38,11 +38,21 @@ sw:
             canned_reply:
               label: "Jibu"
     discourse_ai:
+      review_bulk:
+        refresh: "Rudisha Tena"
+        columns:
+          user: "Mtumiaji"
+          created: "Imetengenezwa"
       ai_decoded_transcript:
         type: "Aina"
         error: "Hitilafu"
         response: "Mwitikio"
+      post_image_captions:
+        image_descriptions:
+          apply: "Tumia"
       discourse_workflows:
+        ai_tool:
+          list_item: "Listi kitu"
         classify:
           text: "Neno"
           upload_ids: "Picha"
@@ -75,6 +85,9 @@ sw:
           enabled: "Imeruhusiwa"
         search:
           name: "Tafuta"
+        review_queue:
+          setting_groups:
+            settings: "Mipangilio"
         image_caption:
           setting_groups:
             settings: "Mipangilio"
@@ -159,6 +172,13 @@ sw:
           summary_stage: "Muhtasari"
           save: "Hifadhi"
       ai_agent:
+        external:
+          replies: "Majibu:"
+          access: "Kufikia"
+          no_groups: "Hakuna"
+          list_status:
+            disabled: "Imezuiwa"
+            active: "Amilifu"
         name: "Jina"
         edit: "Hariri"
         export: "Hamisha"
@@ -198,6 +218,32 @@ sw:
         edit: "Hariri"
         delete: "Futa"
         embedding: "Ambatanisha"
+      concepts:
+        edit: "Hariri"
+        seed:
+          refresh: "Rudisha Tena"
+        delete: "Futa"
+        columns:
+          topics: "Mada"
+          posts: "Machapisho"
+        statuses:
+          active: "Amilifu"
+        form:
+          name: "Jina"
+          description: "Maelezo"
+        shared_topics_count:
+          one: "%{count} topiki"
+          other: "%{count} Topiki"
+        tagged_topics: "Mada zilizotajwa"
+        topic_columns:
+          topic: "Mada"
+          relevance: "Umuhimu"
+        hierarchy:
+          topics_count:
+            one: "%{count} topiki"
+            other: "%{count} Topiki"
+          tree:
+            preset_label: "Onyesha"
       decision_models:
         no_preset: "Hakuna"
         display_name: "Jina"
@@ -288,6 +334,9 @@ sw:
             category: "Kikundi"
           table:
             total_count: "Jumla"
+      summarization:
+        chat:
+          panel_title: "Muhtasari"
       ai_search:
         related_replies:
           one: "%{count} jibu"

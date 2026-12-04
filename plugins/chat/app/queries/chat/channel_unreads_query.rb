@@ -13,13 +13,19 @@ module Chat
 
     ##
     # @param channel_ids [Array<Integer>] The IDs of the channels to count.
-    # @param user_id [Integer] The ID of the user to count for.
+    # @param user [User] The user to count for.
     # @param include_missing_memberships [Boolean] Whether to include channels
     #   that the user is not a member of. These counts will always be 0.
     # @param include_read [Boolean] Whether to include channels that the user
     #   is a member of where they have read all the messages. This overrides
     #   include_missing_memberships.
-    def self.call(channel_ids:, user_id:, include_missing_memberships: false, include_read: true)
+    def self.call(channel_ids:, user:, include_missing_memberships: false, include_read: true)
+      unread_mentions =
+        user
+          .notification_feed
+          .notifications(types: [::Notification.types[:chat_mention]], state: :unread)
+          .to_sql
+
       # The CTE picks the candidate channel set up front and resolves the
       # static per-channel filters (threading_enabled, muted, and
       # last_read_message_id) into columns. The three LATERAL aggregates then
@@ -51,12 +57,13 @@ module Chat
         FROM limited_channels lc
         LEFT JOIN LATERAL (
           SELECT
-            -- (1) Standalone channel messages (not in any thread).
+            -- (1) Standalone channel messages (not in any thread), plus
+            -- broadcasted thread replies
             (
               SELECT COUNT(*)
               FROM chat_messages cm
               WHERE cm.chat_channel_id = lc.chat_channel_id
-                AND cm.thread_id IS NULL
+                AND (cm.thread_id IS NULL OR cm.broadcasted)
                 AND cm.id > COALESCE(lc.last_read_message_id, 0)
                 AND cm.deleted_at IS NULL
             )
@@ -86,6 +93,7 @@ module Chat
               WHERE ct.channel_id = lc.chat_channel_id
                 AND NOT lc.threading_enabled
                 AND NOT ct.force
+                AND NOT cm.broadcasted
                 AND cm.id != ct.original_message_id
                 AND cm.id > COALESCE(lc.last_read_message_id, 0)
                 AND cm.user_id != :user_id
@@ -93,20 +101,18 @@ module Chat
         ) unread_calc ON true
         LEFT JOIN LATERAL (
           SELECT COUNT(*) AS cnt
-          FROM notifications n
-          INNER JOIN chat_messages cm ON cm.id = (n.data::json->>'chat_message_id')::bigint
+          FROM (#{unread_mentions}) notifications
+          INNER JOIN chat_messages cm ON cm.id = #{::Notification::Feed.data_id("chat_message_id")}
           LEFT JOIN chat_threads ct ON ct.id = cm.thread_id
           LEFT JOIN user_chat_thread_memberships uctm
                  ON uctm.thread_id = cm.thread_id AND uctm.user_id = :user_id
-          WHERE n.user_id = :user_id
-            AND n.notification_type = :notification_type_mention
-            AND NOT n.read
-            AND (n.data::json->>'chat_channel_id')::bigint = lc.chat_channel_id
+          WHERE #{::Notification::Feed.data_id("chat_channel_id")} = lc.chat_channel_id
             AND (
               -- Mentions on a message in the channel stream, including replies
               -- that render inline, are read via the channel's marker. Piece
               -- (3) of unread_count above draws the same line.
               ((cm.thread_id IS NULL
+                 OR cm.broadcasted
                  OR cm.id = ct.original_message_id
                  OR (NOT lc.threading_enabled AND NOT ct.force))
                 AND cm.id > COALESCE(lc.last_read_message_id, 0))
@@ -156,8 +162,7 @@ module Chat
       DB.query(
         sql,
         channel_ids: channel_ids,
-        user_id: user_id,
-        notification_type_mention: ::Notification.types[:chat_mention],
+        user_id: user.id,
         watching_level: ::Chat::UserChatThreadMembership.notification_levels[:watching],
         limit: MAX_CHANNELS,
       )

@@ -10,7 +10,7 @@
 Rails.configuration.middleware.unshift(MessageBus::Rack::Middleware)
 
 # no reason to track this in development, that is 300+ redis calls saved per
-# page view (we serve all assets out of thin in development)
+# page view (we serve assets through the application in development)
 if !Rails.env.development? || ENV["TRACK_REQUESTS"]
   require "middleware/request_tracker"
   Rails.configuration.middleware.unshift(Middleware::RequestTracker)
@@ -41,6 +41,7 @@ if Rails.env.test?
 
   class BlockRequestsMiddleware
     RSPEC_CURRENT_EXAMPLE_COOKIE_STRING = "rspec_current_example_location"
+    RESET_PAGE_PATH = "/__system_spec_reset__"
 
     cattr_accessor :current_example_location
 
@@ -60,6 +61,15 @@ if Rails.env.test?
 
     def call(env)
       request = Rack::Request.new(env)
+
+      if @@block_requests && ENV["DISCOURSE_SYSTEM_TEST_REUSE_PAGE"] == "1" && request.get? &&
+           request.path == RESET_PAGE_PATH
+        return [
+          200,
+          { "content-type" => "text/plain", "cache-control" => "no-store" },
+          ["System spec reset"]
+        ]
+      end
 
       if @@block_requests ||
            (

@@ -38,12 +38,23 @@ bs_BA:
             canned_reply:
               label: "Odgovori"
     discourse_ai:
+      review_bulk:
+        refresh: "Refresh"
+        columns:
+          user: "User"
+          created: "Stvoreno"
+          status: "Status"
       copied: "Kopirano"
       ai_decoded_transcript:
         type: "Tip"
         error: "Greška"
         response: "Odgovor"
+      post_image_captions:
+        image_descriptions:
+          apply: "Snimi"
       discourse_workflows:
+        ai_tool:
+          list_item: "Listaj predmet"
         classify:
           text: "Poruka"
           upload_ids: "Images"
@@ -78,6 +89,9 @@ bs_BA:
           enabled: "Omogućen"
         search:
           name: "Pretraži"
+        review_queue:
+          setting_groups:
+            settings: "Postavke"
         image_caption:
           setting_groups:
             settings: "Postavke"
@@ -167,6 +181,14 @@ bs_BA:
           deleted_stage: "Isbrisano"
           save: "Sačuvaj"
       ai_agent:
+        external:
+          replies: "Odgovori:"
+          access: "Pristup"
+          status: "Status"
+          no_groups: "Ništa"
+          list_status:
+            disabled: "Neomogućen"
+            active: "Active"
         name: "Ime"
         edit: "Izmijeni"
         export: "Izvoz"
@@ -210,6 +232,35 @@ bs_BA:
         edit: "Izmijeni"
         delete: "Delete"
         embedding: "Embedding"
+      concepts:
+        edit: "Izmijeni"
+        seed:
+          refresh: "Refresh"
+        delete: "Delete"
+        columns:
+          status: "Status"
+          topics: "Topics"
+          posts: "Objave"
+        statuses:
+          active: "Active"
+        form:
+          name: "Ime"
+          description: "Opis"
+          status: "Status"
+        shared_topics_count:
+          one: "%{count} tema"
+          few: "%{count} teme"
+          other: "%{count} tema"
+        topic_columns:
+          topic: "Topic"
+          relevance: "Bitnost"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} teme"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Show"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime"
@@ -302,6 +353,9 @@ bs_BA:
             category: "Kategorija"
           table:
             total_count: "Suma"
+      summarization:
+        chat:
+          panel_title: "Sažetak"
       ai_search:
         related_replies:
           one: "%{count} odgovor"

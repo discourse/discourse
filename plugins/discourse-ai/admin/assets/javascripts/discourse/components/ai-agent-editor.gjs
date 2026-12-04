@@ -34,7 +34,6 @@ import AiAgentResponseFormatEditor from "discourse/plugins/discourse-ai/discours
 import RagDocumentSources from "discourse/plugins/discourse-ai/discourse/components/rag-document-sources";
 import RagOptionsFk from "discourse/plugins/discourse-ai/discourse/components/rag-options-fk";
 import RagUploader from "discourse/plugins/discourse-ai/discourse/components/rag-uploader";
-import { toPlainObject } from "discourse/plugins/discourse-ai/discourse/lib/utilities";
 
 const TOOL_TOKEN_LOW_THRESHOLD = 2000;
 const TOOL_TOKEN_HIGH_THRESHOLD = 4000;
@@ -306,10 +305,7 @@ export default class AgentEditor extends Component {
 
   @action
   updateUploads(form, newUploads) {
-    // FormKit uses Immer proxies which cause issues when passed to upload handlers.
-    // Convert to plain objects to ensure compatibility.
-    const plainUploads = toPlainObject(newUploads);
-    form.set("rag_uploads", plainUploads);
+    form.set("rag_uploads", newUploads);
   }
 
   @action
@@ -954,33 +950,6 @@ export default class AgentEditor extends Component {
             </form.Field>
           {{/if}}
 
-          <form.Field
-            @format="large"
-            @name="subagent_ids"
-            @title={{i18n "discourse_ai.ai_agent.subagents"}}
-            @tooltip={{i18n "discourse_ai.ai_agent.subagents_help"}}
-            @type="custom"
-            as |field|
-          >
-            <field.Control>
-              <AiToolSelector
-                @content={{this.subagentCandidates field.value}}
-                @disabled={{data.system}}
-                @onChange={{field.set}}
-                @value={{field.value}}
-              />
-            </field.Control>
-          </form.Field>
-
-          {{#if data.subagent_ids.length}}
-            <p class="ai-agent-editor__subagent-summary">
-              {{i18n
-                "discourse_ai.ai_agent.subagents_summary"
-                count=data.subagent_ids.length
-              }}
-            </p>
-          {{/if}}
-
           {{#if this.allMcpServers.length}}
             <form.Field
               @format="large"
@@ -1310,6 +1279,35 @@ export default class AgentEditor extends Component {
           >
             <field.Control />
           </form.Field>
+        </form.Section>
+
+        <form.Section @title={{i18n "discourse_ai.ai_agent.subagents"}}>
+          <form.Field
+            @format="large"
+            @name="subagent_ids"
+            @title={{i18n "discourse_ai.ai_agent.subagent_selection"}}
+            @tooltip={{i18n "discourse_ai.ai_agent.subagents_help"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <AiToolSelector
+                @content={{this.subagentCandidates field.value}}
+                @disabled={{data.system}}
+                @onChange={{field.set}}
+                @value={{field.value}}
+              />
+            </field.Control>
+          </form.Field>
+
+          {{#if data.subagent_ids.length}}
+            <p class="ai-agent-editor__subagent-summary">
+              {{i18n
+                "discourse_ai.ai_agent.subagents_summary"
+                count=data.subagent_ids.length
+              }}
+            </p>
+          {{/if}}
         </form.Section>
 
         {{#if this.siteSettings.ai_embeddings_enabled}}

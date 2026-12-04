@@ -197,6 +197,26 @@ RSpec.describe Live::AdminRoomsController do
       expect(response.parsed_body["room"]["room_type"]).to eq("stage")
     end
 
+    it "broadcasts a speak requests change even when the room type is unchanged" do
+      sign_in(admin)
+      room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
+
+      messages =
+        MessageBus.track_publish(Live.room_index_channel) do
+          put "/admin/plugins/live/rooms/#{room.id}.json",
+              params: {
+                room: {
+                  speak_requests_enabled: false,
+                },
+              }
+        end
+
+      expect(response.status).to eq(200)
+      expect(messages.size).to eq(1)
+      expect(messages.first.data[:type]).to eq(:updated)
+      expect(messages.first.data[:room][:speak_requests_enabled]).to eq(false)
+    end
+
     it "keeps a stage room's type when an update rejects an unknown room_type" do
       sign_in(admin)
       room.update!(room_type: Live::Room::ROOM_TYPE_STAGE)
@@ -235,6 +255,41 @@ RSpec.describe Live::AdminRoomsController do
       room.reload
       expect(room.chat_channel_id).to eq(channel.id)
       expect(room.chat_idle_minutes).to eq(2)
+    end
+
+    it "kicks present participants who no longer qualify when the room is made private" do
+      Live::ParticipantTracker.add(room.id, user.id)
+      sign_in(admin)
+
+      messages =
+        MessageBus.track_publish(Live.room_channel(room.id)) do
+          put "/admin/plugins/live/rooms/#{room.id}.json", params: { room: { public: false } }
+        end
+
+      expect(response.status).to eq(200)
+      expect(messages.select { |m| m.data[:type] == "kicked" }.map(&:user_ids)).to eq([[user.id]])
+      expect(Live::ParticipantTracker.user_ids(room.id)).to be_empty
+    end
+
+    it "refreshes active participants' live statuses when renaming or making a room private" do
+      SiteSetting.enable_user_status = true
+      SiteSetting.live_auto_status_enabled = true
+      room.room_memberships.create!(user: user)
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::UserStatusManager.set_live_status(user, room)
+      sign_in(admin)
+
+      put "/admin/plugins/live/rooms/#{room.id}.json", params: { room: { name: "New Name" } }
+
+      expect(response.status).to eq(200)
+      expect(user.reload.user_status.description).to eq("In New Name")
+
+      put "/admin/plugins/live/rooms/#{room.id}.json", params: { room: { public: false } }
+
+      expect(response.status).to eq(200)
+      expect(user.reload.user_status.emoji).to eq("studio_microphone")
+      expect(user.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include("New Name")
     end
 
     it "returns 404 for non-existent room" do

@@ -25,13 +25,15 @@ module JsonApiKit
       end
 
       class_methods do
+        delegate :schema, to: :adapter_definition
+
+        def identifier_type = IdentifierType.new(adapter_definition.identifier_type)
+
         def model(declaration = nil)
           return resolved_model unless declaration
           @resolved_model = nil
           self.declared_model = declaration
         end
-
-        def schema = adapter.schema(self)
 
         def type(declaration = nil)
           return declared_type || inferred_type unless declaration
@@ -67,7 +69,7 @@ module JsonApiKit
         end
       end
 
-      delegate :model, :type, :namespace, to: :class
+      delegate :model, :type, :namespace, :identifier_type, to: :class
       delegate :schema, to: :adapter
     end
   end

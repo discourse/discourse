@@ -27,6 +27,8 @@ export default class AdminUserIndexController extends Controller {
 
   /** @type {number[] | null} */
   @tracked customGroupIdsBuffer = null;
+  @tracked savingBotInteractivity = false;
+  @tracked savingTrustLevelLock = false;
 
   /** @type {number | null | undefined} */
   originalPrimaryGroupId = null;
@@ -42,9 +44,18 @@ export default class AdminUserIndexController extends Controller {
   ssoLastPayload = null;
   isLoading = false;
 
+  get apiKeyQueryParams() {
+    return { username: this.model.username };
+  }
+
   @computed("model.id")
   get isBot() {
     return Number.isInteger(this.model?.id) && this.model.id <= 0;
+  }
+
+  @computed("isBot", "model.id", "currentUser.admin")
+  get canChangeBotInteractivity() {
+    return this.currentUser.admin && this.isBot && this.model.id !== -1;
   }
 
   @computed("siteSettings.enable_badges")
@@ -359,22 +370,23 @@ export default class AdminUserIndexController extends Controller {
   }
 
   @action
-  lockTrustLevel(locked) {
-    return this.model
-      .lockTrustLevel(locked)
-      .then(() => window.location.reload())
-      .catch((e) => {
-        let error;
-        if (e.jqXHR.responseJSON && e.jqXHR.responseJSON.errors) {
-          error = e.jqXHR.responseJSON.errors[0];
-        }
-        error =
-          error ||
+  async lockTrustLevel(locked) {
+    const user = this.model;
+    this.savingTrustLevelLock = true;
+    try {
+      await user.lockTrustLevel(locked);
+      await user.loadDetails({ force: true });
+      user.setOriginalTrustLevel();
+    } catch (e) {
+      this.dialog.alert(
+        e.jqXHR?.responseJSON?.errors?.[0] ||
           i18n("admin.user.trust_level_change_failed", {
             error: this._formatError(e),
-          });
-        this.dialog.alert(error);
-      });
+          })
+      );
+    } finally {
+      this.savingTrustLevelLock = false;
+    }
   }
 
   @action
@@ -545,6 +557,29 @@ export default class AdminUserIndexController extends Controller {
   @action
   showSilenceModal() {
     this.adminTools.showSilenceModal(this.model);
+  }
+
+  @action
+  async toggleBotInteractivity() {
+    if (!this.canChangeBotInteractivity || this.savingBotInteractivity) {
+      return;
+    }
+
+    const model = this.model;
+    const interactiveBot = !model.interactive_bot;
+    this.savingBotInteractivity = true;
+    try {
+      await ajax(`/admin/users/${model.id}/interactive_bot.json`, {
+        type: "PUT",
+        contentType: "application/json",
+        data: JSON.stringify({ interactive_bot: interactiveBot }),
+      });
+      model.set("interactive_bot", interactiveBot);
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.savingBotInteractivity = false;
+    }
   }
 
   @action

@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { destroy } from "@ember/destroyable";
 import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
@@ -76,10 +77,16 @@ export default class ChatComposer extends Component {
   @tracked isFocused = false;
   @tracked inProgressUploadsCount = 0;
 
+  #autocompletes = [];
+  #registeredScroller = null;
+  #textareaInteractor = null;
+
   get shouldRenderMessageDetails() {
     return (
       this.draft?.editing ||
-      (this.context === "channel" && this.draft?.inReplyTo)
+      (!!this.draft?.inReplyTo &&
+        (this.siteSettings.chat_thread_improvements ||
+          this.context === "channel"))
     );
   }
 
@@ -126,11 +133,27 @@ export default class ChatComposer extends Component {
     return !this.currentUser || this.args.disabled;
   }
 
+  get showBroadcastOption() {
+    return false;
+  }
+
+  get broadcastChecked() {
+    return false;
+  }
+
+  get broadcastOptionLabel() {
+    return "";
+  }
+
+  @action
+  toggleBroadcast() {}
+
   @action
   persistDraft() {}
 
   @action
   setupAutocomplete(textarea) {
+    this.#destroyAutocompletes();
     this.#applyUserAutocomplete(textarea);
     this.#applyEmojiAutocomplete(textarea);
     this.#applyCategoryHashtagAutocomplete(textarea);
@@ -138,7 +161,12 @@ export default class ChatComposer extends Component {
 
   @action
   setupTextareaInteractor(textarea) {
-    this.composer.textarea = new TextareaInteractor(getOwner(this), textarea);
+    if (this.#textareaInteractor) {
+      destroy(this.#textareaInteractor);
+    }
+
+    this.#textareaInteractor = new TextareaInteractor(getOwner(this), textarea);
+    this.composer.textarea = this.#textareaInteractor;
 
     if (this.site.desktopView && this.args.autofocus) {
       this.composer.focus({ ensureAtEnd: true, refreshHeight: true });
@@ -147,12 +175,14 @@ export default class ChatComposer extends Component {
 
   applyAutocomplete(textarea, options) {
     const autocompleteHandler = new TextareaAutocompleteHandler(textarea);
-    return dAutocomplete.setupAutocomplete(
+    const modifier = dAutocomplete.setupAutocomplete(
       getOwner(this),
       textarea,
       autocompleteHandler,
       options
     );
+    this.#autocompletes.push(modifier);
+    return modifier;
   }
 
   @action
@@ -197,7 +227,8 @@ export default class ChatComposer extends Component {
 
   @action
   setup() {
-    this.composer.scroller = this.args.scroller;
+    this.#registeredScroller = this.args.scroller;
+    this.composer.scroller = this.#registeredScroller;
     this.appEvents.on("chat:modify-selection", this, "modifySelection");
     this.appEvents.on(
       "chat:open-insert-link-modal",
@@ -208,6 +239,21 @@ export default class ChatComposer extends Component {
 
   @action
   teardown() {
+    this.#destroyAutocompletes();
+
+    if (this.#textareaInteractor) {
+      if (this.composer.textarea === this.#textareaInteractor) {
+        this.composer.textarea = null;
+      }
+      destroy(this.#textareaInteractor);
+      this.#textareaInteractor = null;
+    }
+
+    if (this.composer.scroller === this.#registeredScroller) {
+      this.composer.scroller = null;
+    }
+    this.#registeredScroller = null;
+
     this.appEvents.off("chat:modify-selection", this, "modifySelection");
     this.appEvents.off(
       "chat:open-insert-link-modal",
@@ -272,6 +318,7 @@ export default class ChatComposer extends Component {
       this.draft.uploads = cloneJSON(uploads);
       this.persistDraft();
     }
+    this.args.onUploadActivity?.(this.inProgressUploadsCount);
   }
 
   @action
@@ -306,7 +353,9 @@ export default class ChatComposer extends Component {
     }
 
     await this.args.onSendMessage(this.draft);
-    this.composer.textarea.refreshHeight();
+    if (!this.isDestroying) {
+      this.composer.textarea?.refreshHeight();
+    }
   }
 
   async reactingToLastMessage() {
@@ -345,7 +394,7 @@ export default class ChatComposer extends Component {
   }
 
   reportReplyingPresence() {
-    if (!this.args.channel || !this.draft) {
+    if (!this.args.channel || !this.draft || !this.presenceChannelName) {
       return;
     }
 
@@ -504,6 +553,13 @@ export default class ChatComposer extends Component {
   #addMentionedUser(userData) {
     const user = this.store.createRecord("user", userData);
     this.draft.mentionedUsers.set(user.id, user);
+  }
+
+  #destroyAutocompletes() {
+    for (const autocomplete of this.#autocompletes) {
+      destroy(autocomplete);
+    }
+    this.#autocompletes = [];
   }
 
   #applyUserAutocomplete(textarea) {
@@ -869,6 +925,17 @@ export default class ChatComposer extends Component {
             />
           {{/if}}
         </div>
+
+        {{#if this.showBroadcastOption}}
+          <label class="chat-composer__broadcast-option checkbox-label">
+            <input
+              checked={{this.broadcastChecked}}
+              type="checkbox"
+              {{on "change" this.toggleBroadcast}}
+            />
+            <span>{{this.broadcastOptionLabel}}</span>
+          </label>
+        {{/if}}
       </div>
 
       {{#if this.canAttachUploads}}
@@ -881,11 +948,13 @@ export default class ChatComposer extends Component {
         />
       {{/if}}
 
-      <div class="chat-replying-indicator-container">
-        <ChatReplyingIndicator
-          @presenceChannelName={{this.presenceChannelName}}
-        />
-      </div>
+      {{#if this.presenceChannelName}}
+        <div class="chat-replying-indicator-container">
+          <ChatReplyingIndicator
+            @presenceChannelName={{this.presenceChannelName}}
+          />
+        </div>
+      {{/if}}
     </div>
   </template>
 }

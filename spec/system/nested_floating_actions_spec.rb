@@ -17,14 +17,6 @@ RSpec.describe "Nested view floating actions" do
   describe "as admin" do
     before { sign_in(admin) }
 
-    it "shows notification button, admin menu, and reply button" do
-      nested_view.visit_nested(topic)
-      expect(nested_view).to have_floating_actions
-      expect(nested_view).to have_notification_button
-      expect(nested_view).to have_admin_menu_button
-      expect(nested_view).to have_floating_reply_button
-    end
-
     it "can change notification level" do
       nested_view.visit_nested(topic)
       nested_view.change_notification_level(3) # Watching
@@ -47,9 +39,12 @@ RSpec.describe "Nested view floating actions" do
       expect(topic.reload).not_to be_closed
     end
 
-    it "hides floating actions when composer is open" do
+    it "shows admin floating actions, hides them while composing, and restores them on close" do
       nested_view.visit_nested(topic)
       expect(nested_view).to have_floating_actions
+      expect(nested_view).to have_notification_button
+      expect(nested_view).to have_admin_menu_button
+      expect(nested_view).to have_floating_reply_button
 
       nested_view.click_floating_reply_button
       expect(composer).to be_opened

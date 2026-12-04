@@ -16,6 +16,8 @@ import { setTransient } from "discourse/lib/page-tracker";
 import PostBulkSelectHelper from "discourse/lib/post-bulk-select-helper";
 import { scrollTop } from "discourse/lib/scroll-top";
 import {
+  categoryIdsFromSearchFilters,
+  categoryTagLookupTerm,
   getSearchKey,
   isValidSearchTerm,
   logSearchLinkClick,
@@ -699,10 +701,17 @@ export default class FullPageSearchController extends Controller {
 
     switch (this.search_type) {
       case SEARCH_TYPE_CATS_TAGS:
-        const categoryTagSearch = searchCategoryTag(
-          searchTerm,
-          this.siteSettings
-        );
+        const lookupTerm = categoryTagLookupTerm(searchTerm);
+        const selectCategoryIds = lookupTerm
+          ? categoryIdsFromSearchFilters(searchTerm)
+          : null;
+        const categoryTagSearch = lookupTerm
+          ? searchCategoryTag(
+              lookupTerm,
+              this.siteSettings,
+              selectCategoryIds ? { selectCategoryIds } : {}
+            )
+          : [];
         Promise.resolve(categoryTagSearch)
           .then(async (results) => {
             const categories = results.filter((c) => Boolean(c.model));
@@ -789,6 +798,19 @@ export default class FullPageSearchController extends Controller {
   _afterTransition() {
     if (Object.keys(this.model).length === 0) {
       this.reset();
+    } else if (
+      [SEARCH_TYPE_CATS_TAGS, SEARCH_TYPE_USERS].includes(this.search_type) &&
+      !this.customSearchType &&
+      this.searchActive &&
+      !this.searching &&
+      this.model.grouped_search_result
+    ) {
+      // Back can restore cached Posts results because lastSearch is keyed by term
+      // and context, not tab. If q and search_type are unchanged, neither observer
+      // reruns the lookup. Only Posts results carry grouped_search_result, so its
+      // presence on either of these tabs means the model doesn't match the tab.
+      this.set("page", 1);
+      this._search();
     }
   }
 }

@@ -3,6 +3,7 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import SectionLabel from "./section-label.gjs";
 
 const MORE_MENU = "sidebar-more-section";
 
@@ -40,9 +41,7 @@ export default class SidebarSectionLinkButton extends Component {
           {{dIcon @icon}}
         </span>
 
-        <span class="sidebar-section-link-content-text">
-          {{@text}}
-        </span>
+        <SectionLabel>{{@text}}</SectionLabel>
       </button>
     </div>
   </template>

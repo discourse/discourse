@@ -49,9 +49,6 @@ fi:
         save: "Tallenna kanava"
         cancel: "Peruuta"
         provider: "Palveluntarjoaja"
-        channel_validation:
-          ok: "Voimassa"
-          fail: "Formaatti ei kelpaa"
       edit_rule_modal:
         cancel: Peruuta
         provider: Palveluntarjoaja

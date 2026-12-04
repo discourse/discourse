@@ -9,6 +9,7 @@ module DiscourseAi
         the context window. Tool actions in the omitted part may already have been completed;
         do not repeat them unless the user asks.
       TEXT
+      TRUNCATED_CONTENT_NOTICE = "\n[Truncated to fit the context window.]"
       PREVIOUS_SUMMARY_LABEL =
         "\nSummary from an earlier checkpoint (it does not cover messages omitted after it):\n"
 
@@ -83,50 +84,42 @@ module DiscourseAi
         end
         return :not_needed if size < capacity * @threshold / 100.0
 
-        protected_user_index ||=
-          prompt.messages.rindex { |message| message[:type] == :user && !transient_hint?(message) }
+        protected_user_index = prompt.user_request_index(protected_user_index)
         raise Error.new("missing_current_request", prompt: prompt) if !protected_user_index
 
         # Prefer complete earlier turns. Never detach provider metadata or a pending
-        # call from its batch. A completed current-turn batch can be summarized only
-        # when retaining it would prevent hard fit.
-        source = prompt.messages[1...protected_user_index]
-        tail = prompt.messages[protected_user_index..]
-        # Captured before completed current-turn evidence can move into the summary
-        # source: dropping may only cut earlier turns, never actions that already ran.
-        history = source.reject { |message| transient_hint?(message) }
-        current_turn = tail
-        if size > capacity && !fits?(prompt, [prompt.messages.first, *tail], **options)
-          pending_ids =
-            prompt.messages.filter_map { |message| message[:id] if message[:type] == :tool_call }
-          result_ids =
-            prompt.messages.filter_map { |message| message[:id] if message[:type] == :tool }
-          if prompt.messages.none? { |message|
-               message[:type] == :tool_call && message[:id].blank?
-             } && (pending_ids - result_ids).empty?
-            source += tail.reject { |message| message[:type] == :user }
-            tail = normalize_users(tail.select { |message| message[:type] == :user })
+        # call from its batch. Completed current-turn evidence is summarized only
+        # when the turn cannot fit beside the smallest checkpoint we could write.
+        history =
+          prompt.messages[1...protected_user_index].reject do |message|
+            Prompt.transient_user?(message)
           end
+        current_turn = prompt.messages[protected_user_index..]
+        source = history
+        tail = current_turn
+        if size > capacity && !fits_beside_notice?(prompt, tail, **options)
+          # Name-only exchanges can be replayed, but do not prove completion for compression.
+          if tail.none? { |message| message[:type] == :tool_call && message[:id].blank? } &&
+               ToolCallBatch.each_incomplete_index(tail).first.nil?
+            source += tail.reject { |message| message[:type] == :user }
+            tail =
+              normalize_users(
+                tail.select do |message|
+                  message[:type] == :user && !Prompt.synthetic_user?(message)
+                end,
+              )
+          end
+          # No summary can fit beside a tail that does not fit beside the notice.
+          source = [] if !fits_beside_notice?(prompt, tail, **options)
         end
-        if size > capacity && !fits?(prompt, [prompt.messages.first, *tail], **options)
-          raise Error.new("hard_overflow", prompt: prompt)
-        end
-        source = source.reject { |message| transient_hint?(message) }
-        attachments = @llm.context_attachments(source)
+
+        attachments = @llm.context_attachments(source, prompt: prompt)
         checkpoint_only =
           PromptMessagesBuilder.compression_checkpoint_index(source) == 0 &&
-            source
-              .drop(2)
-              .each_slice(2)
-              .all? do |message, acknowledgement|
-                message[:type] == :user &&
-                  Array(message[:content]).first.to_s.start_with?(
-                    "Retained historical attachments",
-                  ) && acknowledgement&.dig(:content) == RETAINED_ATTACHMENTS_ACK
-              end
+            PromptMessagesBuilder.checkpoint_end(source, 0) == source.length
         if source.empty? || checkpoint_only
           return :not_needed if size <= capacity
-          return drop_oldest_history!(prompt, history, current_turn, "hard_overflow", **options)
+          return fit_without_summary!(prompt, history, current_turn, "hard_overflow", **options)
         end
 
         begin
@@ -153,9 +146,7 @@ module DiscourseAi
             raise Error.new("summary_over_capacity", prompt: prompt)
           end
           return :cancelled if cancel_manager&.cancelled?
-          @protected_user_index = messages.length - tail.length
-          prompt.messages.replace(messages)
-          :compressed
+          commit!(prompt, candidate.messages, tail.length)
         rescue LlmQuotaUsage::QuotaExceededError, LlmCreditAllocation::CreditLimitExceeded
           raise
         rescue => error
@@ -167,44 +158,49 @@ module DiscourseAi
           end
           return :cancelled if cancel_manager&.cancelled?
           return :skipped if size <= capacity
-          drop_oldest_history!(prompt, history, current_turn, reason, **options)
+          fit_without_summary!(prompt, history, current_turn, reason, **options)
         end
       end
 
       private
 
-      # Last resort when summarizing cannot make the prompt fit. The notice is
-      # written as a checkpoint so later replies resume after the dropped history.
-      # Priority: recent turns, then the previous summary, then dropped attachments.
-      def drop_oldest_history!(prompt, history, tail, reason, **options)
-        raise Error.new(reason, prompt: prompt) if history.empty?
-
+      # Hard-overflow fallback that needs no LLM, so an agent loop can always continue.
+      # Priority: the current turn verbatim, recent turns, the previous summary, then
+      # dropped attachments. A turn that cannot fit alone is truncated; this raises
+      # only when what must stay verbatim cannot fit: the system prompt, tools, pending
+      # calls, signed reasoning and attachments. The notice is always written as a
+      # checkpoint, so later replies resume after it instead of replaying the turn.
+      def fit_without_summary!(prompt, history, turn, reason, **options)
         build =
-          lambda do |notice, start, attachments = []|
+          lambda do |notice, start, attachments, retained_turn|
             [
               prompt.messages.first,
               *checkpoint_messages(notice),
               *attachment_messages(attachments),
               *history[start..],
-              *tail,
+              *retained_turn,
             ]
           end
+        notice = HISTORY_DROPPED_NOTICE
         # Agent examples precede a restored checkpoint, so only cut after it; any
         # user message there keeps tool calls with their results.
         checkpoint_index = PromptMessagesBuilder.compression_checkpoint_index(history)
         first_cut = checkpoint_index ? checkpoint_index + 2 : 0
         starts =
-          (first_cut...history.length).select do |index|
-            history[index][:type] == :user && !transient_hint?(history[index])
-          end
+          (first_cut...history.length).select { |index| Prompt.user_request?(history[index]) }
         starts << history.length
-        start =
-          starts.bsearch do |candidate|
-            fits?(prompt, build.call(HISTORY_DROPPED_NOTICE, candidate), **options)
-          end
-        raise Error.new(reason, prompt: prompt) if start.nil?
+        start = starts.bsearch { |cut| fits?(prompt, build.call(notice, cut, [], turn), **options) }
+        if !start
+          start = history.length
+          truncated =
+            truncate_turn(turn) do |candidate|
+              fits?(prompt, build.call(notice, start, [], candidate), **options)
+            end
+          raise Error.new(reason, prompt: prompt) if !truncated
+          truncated_count = turn.zip(truncated).count { |original, kept| original != kept }
+          turn = truncated
+        end
 
-        notice = HISTORY_DROPPED_NOTICE
         if checkpoint_index
           # Unwrap an earlier drop notice so repeated drops don't nest notices.
           previous_summary =
@@ -216,23 +212,130 @@ module DiscourseAi
               .delete_prefix(PREVIOUS_SUMMARY_LABEL)
           if previous_summary.present?
             with_summary = "#{HISTORY_DROPPED_NOTICE}#{PREVIOUS_SUMMARY_LABEL}#{previous_summary}"
-            notice = with_summary if fits?(prompt, build.call(with_summary, start), **options)
+            if fits?(prompt, build.call(with_summary, start, [], turn), **options)
+              notice = with_summary
+            end
           end
         end
 
         retained = []
         @llm
-          .context_attachments(history[0...start])
+          .context_attachments(history[0...start], prompt: prompt)
           .reverse_each do |attachment|
             candidate = [attachment, *retained]
-            retained = candidate if fits?(prompt, build.call(notice, start, candidate), **options)
+            if fits?(prompt, build.call(notice, start, candidate, turn), **options)
+              retained = candidate
+            end
           end
 
         Rails.logger.warn(
-          "DiscourseAi: context_preparation reason=history_dropped original_reason=#{reason} dropped_history_messages=#{start}#{self.class.log_context(prompt)}",
+          "DiscourseAi: context_preparation reason=history_dropped original_reason=#{reason} dropped_history_messages=#{start}#{" truncated_turn_messages=#{truncated_count}" if truncated_count}#{self.class.log_context(prompt)}",
         )
-        messages = build.call(notice, start, retained)
-        @protected_user_index = messages.length - tail.length
+        commit!(
+          prompt,
+          copy_prompt(prompt, build.call(notice, start, retained, turn)).messages,
+          turn.length,
+        )
+      end
+
+      # Shrinks the turn's text under one shared cap, so the largest parts (tool
+      # results, assistant text or the request) shrink first and small ones stay whole.
+      # Unsigned reasoning of completed steps goes first; completed calls lose their
+      # arguments only if text alone cannot fit. Calls stay paired with their results
+      # and pending calls stay verbatim, so no action looks pending; signed reasoning
+      # stays because providers reject calls without it.
+      def truncate_turn(turn, &fits)
+        pending = ToolCallBatch.each_incomplete_index(turn).to_set
+        turn =
+          turn.each_with_index.map do |message, index|
+            keep =
+              pending.include?(index) ||
+                message.values_at(
+                  :thinking_provider_info,
+                  :thinking_signature,
+                  :redacted_thinking_signature,
+                ).any?(&:present?)
+            keep ? message : message.except(:thinking)
+          end
+        token_ids = {}.compare_by_identity
+        shrunk = shrink_text(turn, token_ids, &fits)
+        return shrunk if shrunk
+
+        compacted =
+          turn.each_with_index.map do |message, index|
+            next message if message[:type] != :tool_call || pending.include?(index)
+            compact_arguments(message)
+          end
+        shrink_text(compacted, token_ids, &fits) if compacted != turn
+      end
+
+      # Tracks only probes that fit, so a slightly non-monotonic size never returns an
+      # unverified turn. With no text to shrink, the single probe is the turn itself.
+      def shrink_text(turn, token_ids)
+        turn.each do |message|
+          next if !truncatable?(message)
+          Array(message[:content])
+            .grep(String)
+            .each { |text| token_ids[text] ||= @llm.tokenizer.encode(text) }
+        end
+        notice_tokens = @llm.tokenizer.size(TRUNCATED_CONTENT_NOTICE)
+
+        best = nil
+        low = 0
+        high = token_ids.values.map(&:length).max || 0
+        while low <= high
+          limit = (low + high) / 2
+          candidate = truncated_turn(turn, limit, token_ids, notice_tokens)
+          if yield(candidate)
+            best = candidate
+            low = limit + 1
+          else
+            high = limit - 1
+          end
+        end
+        best
+      end
+
+      def compact_arguments(message)
+        call = JSON.parse(message[:content])
+        return message if !call.is_a?(Hash)
+        content = call.merge("arguments" => { "omitted" => TRUNCATED_CONTENT_NOTICE.strip }).to_json
+        content.length < message[:content].length ? message.merge(content: content) : message
+      rescue JSON::ParserError, TypeError
+        message
+      end
+
+      def truncated_turn(turn, limit, token_ids, notice_tokens)
+        turn.map do |message|
+          next message if !truncatable?(message)
+
+          content = message[:content]
+          parts =
+            Array(content).map do |part|
+              # Never let the notice make a short part longer than the original.
+              next part if !part.is_a?(String) || token_ids[part].length <= limit + notice_tokens
+
+              prefix = @llm.tokenizer.decode(token_ids[part].take(limit)).to_s.scrub("")
+              "#{prefix}#{TRUNCATED_CONTENT_NOTICE}"
+            end
+          message.merge(content: content.is_a?(Array) ? parts : parts.first)
+        end
+      end
+
+      def truncatable?(message)
+        %i[tool model].include?(message[:type]) || Prompt.user_request?(message)
+      end
+
+      def fits_beside_notice?(prompt, turn, **options)
+        fits?(
+          prompt,
+          [prompt.messages.first, *checkpoint_messages(HISTORY_DROPPED_NOTICE), *turn],
+          **options,
+        )
+      end
+
+      def commit!(prompt, messages, tail_length)
+        @protected_user_index = messages.length - tail_length
         prompt.messages.replace(messages)
         :compressed
       end
@@ -288,7 +391,7 @@ module DiscourseAi
       end
 
       def summarize(source, prompt:, **options)
-        evidence = @llm.context_evidence(source)
+        evidence = @llm.context_evidence(source, prompt: prompt)
         remaining = evidence.to_json
         offset = 0
         summary = nil
@@ -362,11 +465,6 @@ module DiscourseAi
           raise Error.new("empty_summary", prompt: prompt) if summary.blank?
         end
         summary
-      end
-
-      def transient_hint?(message)
-        message[:type] == :user &&
-          DiscourseAi::Agents::Bot::TRANSIENT_TOKEN_BUDGET_HINTS.include?(message[:content])
       end
     end
   end
