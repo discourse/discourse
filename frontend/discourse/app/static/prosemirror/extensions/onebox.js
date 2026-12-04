@@ -121,6 +121,7 @@ export function isPastOneboxLimit(doc, pos, maxOneboxes) {
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["onebox"],
   nodeSpec: {
     onebox: {
       attrs: { url: {}, html: {} },

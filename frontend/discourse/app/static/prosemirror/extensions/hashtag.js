@@ -10,6 +10,7 @@ const INVALID_HASHTAGS = new Set();
 
 /** @type {RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["hashtag-autocomplete"],
   nodeSpec: {
     hashtag: {
       attrs: {

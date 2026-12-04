@@ -445,7 +445,7 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
     let command;
     if (level === 0) {
       command = setBlockType(this.schema.nodes.paragraph);
-    } else {
+    } else if (this.schema.nodes.heading) {
       command = setBlockType(this.schema.nodes.heading, { level });
     }
     command?.(this.view.state, this.view.dispatch);
@@ -464,13 +464,13 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
   emojiSelected(code: string): void {
     let index = 0;
 
-    const value = this.autocompleteHandler.getValue();
-    const match = /\B:([\p{L}\p{N}_]*)$/u.exec(value);
+    // only the text before the caret can hold the partial `:term`
+    const { $from, from, to } = this.view.state.selection;
+    const value = $from.nodeBefore?.isText ? $from.nodeBefore.text! : "";
+    const match = /\B:([\p{L}\p{N}_-]*)$/u.exec(value);
     if (match) {
       index = value.length - match.index;
     }
-
-    const { from, to } = this.view.state.selection;
 
     this.view.dispatch(
       this.view.state.tr
@@ -690,11 +690,13 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
    * Updates the toolbar state object based on the current editor active states
    */
   updateState(): void {
-    const activeHeadingLevel = [1, 2, 3, 4, 5, 6].find((headingLevel) =>
-      isNodeActive(this.view.state, this.schema.nodes.heading, {
-        level: headingLevel,
-      })
-    );
+    const activeHeadingLevel =
+      this.schema.nodes.heading &&
+      [1, 2, 3, 4, 5, 6].find((headingLevel) =>
+        isNodeActive(this.view.state, this.schema.nodes.heading!, {
+          level: headingLevel,
+        })
+      );
 
     Object.assign(this.state, {
       inBold: hasMark(this.view.state, this.schema.marks.strong),
