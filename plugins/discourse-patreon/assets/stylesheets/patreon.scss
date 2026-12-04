@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .admin-detail #patreon {
   .new-filter input.channel {
     margin-bottom: 0;
@@ -34,5 +36,12 @@
 
   span.close {
     float: right;
+  }
+}
+
+// On a phone the group would squeeze the rewards, whose chips need an even share of the row.
+#patreon .new-filter td:has(> .rewards.d-select__trigger) {
+  @include viewport.until(sm) {
+    width: 45%;
   }
 }
