@@ -1888,6 +1888,7 @@ en:
         mute_option_title: "You will not receive any notifications, personal messages, or chat direct messages from this user."
         normal_option: "Normal"
         notification_level_for_user: "Notifications from %{username}: %{level}"
+        notifications_from_user: "Notifications from %{username}"
         normal_option_title: "You will be notified if this user replies to you, quotes you, or mentions you."
       notification_schedule:
         title: "Notification schedule"
