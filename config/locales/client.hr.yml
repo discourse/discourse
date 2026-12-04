@@ -3575,10 +3575,6 @@ hr:
       new_topic: "Nova tema"
       new_message: "Nova poruka"
     topic:
-      filter_to:
-        one: "%{count} objava u temi"
-        few: "%{count} objava u temi"
-        other: "%{count} objave u temi"
       create: "Nova tema"
       create_long: "Stvori novu temu"
       open_draft: "Otvori skicu"
@@ -6022,7 +6018,6 @@ hr:
         save: "Spremi"
         cancel: "Odustani"
         continue: "Nastavi"
-        copy_key: "Kopija"
         revoke: "Povuci"
         undo_revoke: "Poništi opoziv"
         revoked: "Opoziv"
@@ -6057,7 +6052,6 @@ hr:
         user_placeholder: Unesite korisničko ime
         description_placeholder: Za što će se koristiti ovaj ključ?
         save: Spremi
-        new_key: Novi API ključ
         revoked: Opoziv
         delete: Trajno brisanje
         not_shown_again: Ovaj ključ se više neće prikazati. Provjerite jeste li uzeti kopiju prije nastavka.
@@ -7147,7 +7141,6 @@ hr:
         admin: "Administrator?"
         suspended: "Suspendiran?"
         staged: "Priređen?"
-        show_admin_profile: "Administrator"
         manage_user: "Upravljanje korisnikom"
         show_public_profile: "Prikaži javni profil"
         action_logs: "Logovi akcija"
@@ -7297,10 +7290,7 @@ hr:
         confirm_cancel_penalty: "Jeste li sigurni da želite odbaciti kaznu?"
         trust_level_2_users: "Korisnici na razini povjerenja 2"
         trust_level_3_requirements: "Predispozicije za razinu povjerenja 3"
-        trust_level_locked_tip: "razina povjerenja zaključana, sistem neće promovirati ili demotirati korisnika"
-        trust_level_unlocked_tip: "razina povjerenja odključana, sistem će promovirati ili demotirati korisnika"
-        lock_trust_level: "Zaključaj razinu povjerenja"
-        unlock_trust_level: "Odključaj razinu povjerenja"
+        trust_level_automatic: "Automatska"
         silenced_count: "Utišano"
         suspended_count: "Suspendirani"
         last_six_months: "Posljednjih 6 mjeseci"

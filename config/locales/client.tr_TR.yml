@@ -3799,9 +3799,6 @@ tr_TR:
       new_topic: "Yeni konu"
       new_message: "Yeni İleti"
     topic:
-      filter_to:
-        one: "Konuda %{count} gönderi"
-        other: "Konuda %{count} gönderi"
       create: "Yeni Konu"
       create_long: "Yeni bir konu oluşturun"
       create_group: "Yeni konu ve taslaklar"
@@ -6590,7 +6587,6 @@ tr_TR:
         save: "Kaydet"
         cancel: "İptal et"
         continue: "Devam et"
-        copy_key: "Kopyala"
         key_copied_to_clipboard: "API anahtarı panoya kopyalandı"
         back: "API anahtarlarına geri dön"
         revoke: "Geri çek"
@@ -6627,7 +6623,6 @@ tr_TR:
         user_placeholder: Kullanıcı adı girin
         description_placeholder: Bu anahtar ne için kullanılacak?
         save: Kaydet
-        new_key: Yeni API Anahtarı
         revoked: İptal edildi
         delete: Kalıcı olarak sil
         not_shown_again: Bu tuş tekrar gösterilmeyecek. Devam etmeden önce bir kopyasını aldığınızdan emin olun.
@@ -8175,7 +8170,6 @@ tr_TR:
         admin: "Yönetici mi?"
         suspended: "Askıya mı alındı?"
         staged: "Aşamalı mı?"
-        show_admin_profile: "Yönetici"
         manage_user: "Kullanıcıyı yönet"
         show_public_profile: "Herkese Açık Profili Göster"
         action_logs: "Eylem Günlükleri"
@@ -8331,10 +8325,8 @@ tr_TR:
         confirm_cancel_penalty: "Cezayı iptal etmek istediğinizden emin misiniz?"
         trust_level_2_users: "Güven Seviyesi 2 Olan Kullanıcılar"
         trust_level_3_requirements: "Güven Seviyesi 3 Gereklilikleri"
-        trust_level_locked_tip: "güven seviyesi kilitli, sistem kullanıcıyı seviyesini artırmayacak veya düşürmeyecek"
-        trust_level_unlocked_tip: "güven seviyesinin kilidi açıldı, sistem kullanıcı seviyesini artırabilir veya düşürebilir"
-        lock_trust_level: "Güven Seviyesini Kilitle"
-        unlock_trust_level: "Güven Seviyesinin Kilidini Aç"
+        trust_level_locked: "Kilitli"
+        trust_level_automatic: "Otomatik"
         silenced_count: "Susturuldu"
         suspended_count: "Askıya Alındı"
         last_six_months: "Son 6 ay"

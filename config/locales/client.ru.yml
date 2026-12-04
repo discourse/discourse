@@ -4045,11 +4045,6 @@ ru:
       new_topic: "Новая тема"
       new_message: "Личное сообщение"
     topic:
-      filter_to:
-        one: "%{count} сообщение в теме"
-        few: "%{count} сообщения в теме"
-        many: "%{count} сообщений в теме"
-        other: "%{count} сообщения в теме"
       create: "Создать тему"
       create_shared_draft: "Новый общий черновик"
       create_long: "Создать новую тему"
@@ -6966,7 +6961,6 @@ ru:
         save: "Сохранить"
         cancel: "Отменить"
         continue: "Продолжить"
-        copy_key: "Копировать"
         key_copied_to_clipboard: "Ключ API скопирован в буфер обмена"
         back: "Назад к ключам API"
         revoke: "Отозвать"
@@ -7003,7 +6997,6 @@ ru:
         user_placeholder: Введите имя пользователя
         description_placeholder: Для чего будет использоваться этот ключ?
         save: Сохранить
-        new_key: Новый API-ключ
         revoked: Отозван
         delete: Удалить навсегда
         not_shown_again: Этот ключ больше не будет отображаться. Прежде чем продолжить, обязательно сохраните его копию.
@@ -8585,7 +8578,6 @@ ru:
         admin: "Администратор?"
         suspended: "Заблокирован?"
         staged: "Имитация?"
-        show_admin_profile: "Администратор"
         manage_user: "Управление пользователем"
         show_public_profile: "Показать публичный профиль"
         action_logs: "Журналы действий"
@@ -8746,10 +8738,8 @@ ru:
         confirm_cancel_penalty: "Действительно закрыть окно без сохранения введённой информации?"
         trust_level_2_users: "Пользователи с уровнем доверия 2"
         trust_level_3_requirements: "Требования для уровня доверия 3"
-        trust_level_locked_tip: "Уровень доверия заблокирован, система не сможет изменять уровень доверия пользователя"
-        trust_level_unlocked_tip: "уровень доверия разблокирован, система может изменять уровень доверия пользователя"
-        lock_trust_level: "Заблокировать изменение уровня доверия"
-        unlock_trust_level: "Разблокировать изменение уровня доверия"
+        trust_level_locked: "Заблокировано"
+        trust_level_automatic: "Автоматическая"
         silenced_count: "Замороженные"
         suspended_count: "Заблокированные"
         last_six_months: "За последние 6 месяцев"

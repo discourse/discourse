@@ -165,10 +165,12 @@ be:
       ai_agent:
         external:
           replies: "Адказы:"
-          read: "Прачытана:"
-          reply: "Адказваць:"
           access: "Доступ"
           status: "Статус"
+          no_groups: "Няма"
+          list_status:
+            disabled: "Адключаныя"
+            active: "Актыўныя"
         name: "Назва"
         edit: "Рэдагаваць"
         export: "Экспарт"

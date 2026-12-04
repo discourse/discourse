@@ -187,10 +187,12 @@ bg:
       ai_agent:
         external:
           replies: "Отговори:"
-          read: "Прочети:"
-          reply: "Отговорете:"
           access: "Достъп"
           status: "Статус"
+          no_groups: "Без"
+          list_status:
+            disabled: "Деактивирани"
+            active: "Активни"
         name: "Име"
         edit: "Редактирай"
         export: "Експорт "

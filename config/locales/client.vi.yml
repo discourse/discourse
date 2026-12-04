@@ -3416,8 +3416,6 @@ vi:
       new_topic: "Chủ đề mới"
       new_message: "Tin nhắn mới"
     topic:
-      filter_to:
-        other: "%{count} tút trong chủ đề"
       create: "Chủ đề Mới"
       create_long: "Tạo một chủ đề mới"
       open_draft: "Đăng bài"
@@ -6034,7 +6032,6 @@ vi:
         save: "Lưu lại"
         cancel: "Hủy"
         continue: "Tiếp tục"
-        copy_key: "Sao chép"
         back: "Quay lại khóa API"
         revoke: "Thu hồi"
         undo_revoke: "Thu hồi lệnh hủy bỏ"
@@ -6070,7 +6067,6 @@ vi:
         user_placeholder: Điền tên đăng nhập
         description_placeholder: Khóa này sẽ được sử dụng để làm gì?
         save: Lưu
-        new_key: Khóa API mới
         revoked: Đã thu hồi
         delete: Xóa vĩnh viễn
         not_shown_again: Khóa này sẽ không được hiển thị lại. Đảm bảo bạn chụp một bản sao trước khi tiếp tục.
@@ -7605,7 +7601,6 @@ vi:
         admin: "Quản trị?"
         suspended: "Đình chỉ?"
         staged: "Đóng thế?"
-        show_admin_profile: "Quản trị"
         manage_user: "Quản lý thành viên"
         show_public_profile: "Hiển thị hồ sơ công khai"
         action_logs: "Nhật ký hành động"
@@ -7761,10 +7756,8 @@ vi:
         confirm_cancel_penalty: "Bạn có chắc chắn muốn loại bỏ hình phạt không?"
         trust_level_2_users: "Người dùng Độ tin cậy 2"
         trust_level_3_requirements: "Yêu cầu Độ tin cậy 3"
-        trust_level_locked_tip: "độ tin cậy đang khóa, hệ thống sẽ không thể thăng hoặc giáng chức người dùng"
-        trust_level_unlocked_tip: "Độ tin cậy đã được mở khóa, hệ thống có thể thăng hoặc giáng cấp người dùng."
-        lock_trust_level: "Khóa Độ tin cậy"
-        unlock_trust_level: "Mở khóa Độ tin cậy"
+        trust_level_locked: "Đã khóa"
+        trust_level_automatic: "Tự động"
         silenced_count: "Đã hạn chế"
         suspended_count: "Đã đình chỉ"
         last_six_months: "6 tháng qua"

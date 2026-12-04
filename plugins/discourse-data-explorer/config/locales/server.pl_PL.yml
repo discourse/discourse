@@ -39,6 +39,7 @@ pl_PL:
       draft_used: "Ten projekt zapytania został już użyty lub jest zapisywany. Wygeneruj nowy projekt."
       generation_failed: "Nie udało się wygenerować zapytania. Spróbuj ponownie lub doprecyzuj swoje żądanie."
       creation_failed: "Nie udało się zapisać zapytania. Nie utworzono żadnego zapytania."
+      unavailable_prompt: "Tworzenie zapytań w Eksploratorze danych nie jest dostępne w tej rozmowie. Powód: %{reason} Gdy administrator poprosi Cię o utworzenie zapytania w Eksploratorze danych, podaj mu ten powód. Nie mów tylko, że brakuje Ci narzędzia i nie odsyłaj go do Eksploratora danych bez wyjaśnienia."
       availability:
         available: "Tworzenie zapytań w Eksploratorze danych jest dostępne. Zapisanie wymaga wyraźnej zgody."
         restricted: "Tworzenie zapytań w Eksploratorze danych jest niedostępne na tej stronie."

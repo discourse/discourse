@@ -238,11 +238,16 @@ fa_IR:
       ai_agent:
         external:
           replies: "پاسخ‌ها:"
-          read: "خواندن:"
-          reply: "پاسخ:"
           access: "دسترسی"
           title_model: "مدل"
           status: "وضعیت"
+          no_groups: "هیچ‌کدام"
+          list_status:
+            disabled: "ازکاراندازی"
+            active: "فعال"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         name: "نام"
         edit: "ویرایش"
         export: "خروجی گرفتن"

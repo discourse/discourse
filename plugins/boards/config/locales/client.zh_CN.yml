@@ -114,7 +114,6 @@ zh_CN:
         topic_load_error: "无法加载主题内容"
         topic_reply_count:
           other: "%{count} 条回复"
-        topic_last_reply: "最后由 %{username}"
         assign: "指定"
         assign_card: "分配卡片"
         reassign: "重新分配"

@@ -636,11 +636,18 @@ es:
         external:
           replies: "Respuestas:"
           bot: "Bot"
-          read: "Leer:"
-          reply: "Responder:"
           access: "Acceso"
           title_model: "Modelo"
           status: "Estado"
+          no_groups: "Ninguna"
+          list_status:
+            disabled: "Desactivado"
+            active: "Activo"
+          notice:
+            no_one: "nadie"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Herramientas"
         mcp_servers: "Servidores MCP"
         mcp_server_tools_help: "Los servidores MCP seleccionados exponen todas sus herramientas por defecto. Limítalas por agente para reducir el uso de tokens y mantener centrada la elección de herramientas."

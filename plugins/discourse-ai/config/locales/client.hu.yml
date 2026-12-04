@@ -232,10 +232,17 @@ hu:
       ai_agent:
         external:
           replies: "Válaszok:"
-          read: "Olvasott:"
-          reply: "Válasz:"
           access: "Hozzáférés"
           status: "Állapot"
+          no_groups: "Egyik sem"
+          list_status:
+            disabled: "Kikapcsolva"
+            active: "Aktív"
+          notice:
+            no_one: "senki"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         name: "Név"
         edit: "Szerkesztés"
         export: "Exportálás"

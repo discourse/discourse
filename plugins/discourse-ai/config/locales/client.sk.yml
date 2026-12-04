@@ -476,11 +476,16 @@ sk:
         external:
           replies: "Odpovede:"
           bot: "Bot"
-          read: "Prečítaná:"
-          reply: "Odpoveď:"
           access: "Prístup"
           title_model: "Model"
           status: "Stav"
+          no_groups: "Žiadny"
+          list_status:
+            disabled: "Vypnuté"
+            active: "Aktívny"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Nástroje"
         tool_strategies:
           all: "Použiť na všetky odpovede"

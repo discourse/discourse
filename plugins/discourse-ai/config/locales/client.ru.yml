@@ -618,11 +618,18 @@ ru:
         external:
           replies: "Ответы:"
           bot: "Бот"
-          read: "Прочитанные:"
-          reply: "Ответ:"
           access: "Доступ"
           title_model: "Модель"
           status: "Статус"
+          no_groups: "Нет"
+          list_status:
+            disabled: "Отключен"
+            active: "Активна"
+          notice:
+            no_one: "никто"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Инструменты"
         mcp_servers: "Серверы MCP"
         mcp_server_tools_help: "На некоторых серверах MCP по умолчанию доступны все инструменты. Настройте их доступность для каждого агента отдельно, чтобы уменьшить расход токенов и обеспечить более целенаправленный выбор инструментов."

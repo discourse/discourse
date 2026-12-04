@@ -190,10 +190,12 @@ ca:
       ai_agent:
         external:
           replies: "Respostes:"
-          read: "Llegit:"
-          reply: "Respon:"
           access: "Accés"
           status: "Estat"
+          no_groups: "Cap"
+          list_status:
+            disabled: "Desactivat"
+            active: "Actiu"
         name: "Nom"
         edit: "Edita"
         export: "Exporta"

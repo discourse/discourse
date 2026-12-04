@@ -2691,10 +2691,6 @@ ro:
       new_topic: "Subiect nou"
       new_message: "Mesaj nou"
     topic:
-      filter_to:
-        one: "O postare în subiect"
-        few: "%{count} postări în subiect"
-        other: "%{count} de postări în subiect"
       create: "Subiect nou"
       create_long: "Creează un subiect nou"
       open_draft: "Deschide schiță"
@@ -4488,7 +4484,6 @@ ro:
         save: "Salvează"
         cancel: "Anulează"
         continue: "Continuă"
-        copy_key: "Copiază"
         back: "Înapoi la chei API"
         revoke: "Revocă"
         undo_revoke: "Anulează revocare"
@@ -5395,7 +5390,6 @@ ro:
         admin: "Admin?"
         suspended: "Suspendat?"
         staged: "În așteptare?"
-        show_admin_profile: "Admin"
         show_public_profile: "Arată profilul public"
         ip_lookup: "Căutare IP"
         log_out: "Ieșire"
@@ -5502,9 +5496,8 @@ ro:
         suspend_modal_title: "Suspendă utilizator"
         trust_level_2_users: "utilizatori de nivel de încredere 2 "
         trust_level_3_requirements: "Cerințe pentru nivelul 3 de încredere"
-        trust_level_locked_tip: "Nivelul de încredere este blocat, sistemul nu va promova sau retrograda utilizatorii"
-        lock_trust_level: "Blochează nivelul de încredere"
-        unlock_trust_level: "Deblochează nivelul de încredere"
+        trust_level_locked: "Blocat"
+        trust_level_automatic: "Automat"
         suspended_count: "Suspendați"
         other_matches_list:
           username: "Nume utilizator"

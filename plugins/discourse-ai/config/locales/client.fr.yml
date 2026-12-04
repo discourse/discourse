@@ -730,11 +730,18 @@ fr:
         external:
           replies: "Réponses:"
           bot: "Robot"
-          read: "Lus:"
-          reply: "Réponse:"
           access: "Accès"
           title_model: "Modèle"
           status: "Statut"
+          no_groups: "Jamais"
+          list_status:
+            disabled: "Désactivées"
+            active: "Actif"
+          notice:
+            no_one: "personne"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Outils"
         native_tools_help: "Les outils natifs du fournisseur, tels que la recherche Web ou la récupération de pages, apparaissent lorsque l'option « Toujours utiliser le modèle de langage par défaut » est activée et que le modèle de langage par défaut sélectionné les prend en charge."
         mcp_servers: "Serveurs MCP"

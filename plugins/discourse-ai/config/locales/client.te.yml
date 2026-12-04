@@ -186,9 +186,12 @@ te:
           save: "సేవ్ చేయండి"
       ai_agent:
         external:
-          read: "చదివిన:"
           access: "యాక్సెస్"
           status: "స్థితి"
+          no_groups: "ఏదీ లేదు"
+          list_status:
+            disabled: "నిలిపివేయబడింది"
+            active: "క్రియాశీల"
         name: "పేరు"
         edit: "సవరించండి"
         export: "ఎగుమతి"

@@ -4137,8 +4137,6 @@ zh_CN:
       add_to_reply: "添加到回复中"
       added_to_reply: "已保存。下次打开回复时，将自动添加该内容。"
     topic:
-      filter_to:
-        other: "话题中的 %{count} 个帖子"
       create: "新建话题"
       create_shared_draft: "新建共享草稿"
       create_long: "创建新话题"
@@ -7593,7 +7591,6 @@ zh_CN:
         save: "保存"
         cancel: "取消"
         continue: "继续"
-        copy_key: "复制"
         key_copied_to_clipboard: "API 密钥已复制到剪贴板"
         back: "返回到 API 密钥"
         revoke: "撤销"
@@ -7630,7 +7627,6 @@ zh_CN:
         user_placeholder: 输入用户名
         description_placeholder: 此密钥将被如何使用？
         save: 保存
-        new_key: 新建 API 密钥
         revoked: 已撤消
         delete: 永久删除
         not_shown_again: 此密钥将不会再显示。在继续之前，请务必进行备份。
@@ -9248,7 +9244,6 @@ zh_CN:
         admin: "管理员？"
         suspended: "已封禁？"
         staged: "暂存？"
-        show_admin_profile: "管理员"
         manage_user: "管理用户"
         show_public_profile: "显示公开个人资料"
         action_logs: "操作日志"
@@ -9406,10 +9401,8 @@ zh_CN:
         confirm_cancel_penalty: "确定要舍弃惩罚吗？"
         trust_level_2_users: "信任级别 2 用户"
         trust_level_3_requirements: "信任级别 3 要求"
-        trust_level_locked_tip: "信任级别已被锁定，系统将不会升降用户的信任级别"
-        trust_level_unlocked_tip: "信任级别已被解锁，系统可能会升降用户的信任级别"
-        lock_trust_level: "锁定信任级别"
-        unlock_trust_level: "解锁信任级别"
+        trust_level_locked: "已锁定"
+        trust_level_automatic: "自动"
         silenced_count: "被禁言"
         suspended_count: "被封禁"
         last_six_months: "过去 6 个月"

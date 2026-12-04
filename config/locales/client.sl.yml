@@ -2464,11 +2464,6 @@ sl:
     share_target:
       new_message: "Novo ZS"
     topic:
-      filter_to:
-        one: "%{count} prispevek v temi"
-        two: "%{count} prispevka v temi"
-        few: "%{count} prispevki v temi"
-        other: "%{count} prispevkov v temi"
       create: "Nova tema"
       open_draft: "Odpri osnutek"
       private_message: "Novo zasebno sporočilo"
@@ -4151,7 +4146,6 @@ sl:
         save: "Shrani"
         cancel: "Prekliči"
         continue: "Nadaljuj"
-        copy_key: "Kopiraj"
         revoke: "Odstrani"
         revoked: "Preklican"
       api:
@@ -4720,7 +4714,6 @@ sl:
         admin: "Admin?"
         suspended: "Suspendiran?"
         staged: "Prirejen?"
-        show_admin_profile: "Admin"
         show_public_profile: "Pokaži javni profil"
         action_logs: "Dnevnik akcij"
         ip_lookup: "Poizvedba IP"
@@ -4792,9 +4785,7 @@ sl:
         suspend_modal_title: "Suspendiraj uporabnika"
         trust_level_2_users: "Uporabniki na nivoju zaupanja 2"
         trust_level_3_requirements: "Zahteve za nivo zaupanja 3"
-        trust_level_locked_tip: "nivo zaupanja je zaklenjen, sistem ne bo spreminjal nivo zaupanja uporabnika"
-        lock_trust_level: "Zakleni nivo zaupanja"
-        unlock_trust_level: "Odkleni nivo zaupanja"
+        trust_level_automatic: "Samodejno"
         silenced_count: "Utišani"
         suspended_count: "Suspendirani"
         other_matches_list:

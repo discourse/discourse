@@ -16,6 +16,7 @@ sv:
               check_access: "Tillåter en extern bot att kontrollera om en användare får använda botens agent"
               update_agents: "Tillåter uppdatering av AI-agenter"
               manage_artifacts: "Tillåter hantering av AI-artefakter (lista, visa, skapa, uppdatera, ta bort)"
+              author_artifacts: "Tillåter användaren att skapa, läsa och redigera sina egna AI-artefakter. Användaren måste också ha behörighet att skapa artefakter."
       site_settings:
         categories:
           discourse_ai: "Discourse AI"
@@ -1108,9 +1109,7 @@ sv:
           existing_bot: "Använd en befintlig bot"
           new_bot: "Skapa en ny bot"
           bot_user: "Botkonto"
-          bot_unavailable: "Den länkade boten saknas, är inaktiv eller är inte längre interaktiv."
           choose_bot: "Välj en bot…"
-          picker_hint: "Endast interaktiva botar visas."
           manage_bots: "Hantera botar"
           has_api_key: "API-nyckel finns"
           no_api_key: "API-nyckel saknas"
@@ -1118,11 +1117,6 @@ sv:
           used_by: "Används av %{name}"
           api_key_last_used: "API-nyckeln användes senast: %{time}"
           description_help: "Visas i agentväljaren."
-          listen: "Lyssna efter:"
-          read: "Läs:"
-          check_access: "Kontrollera åtkomst:"
-          typing: "Visa skrivindikator:"
-          reply: "Svar:"
           access: "Tillgång"
           access_description: "Styr vem som ser agenten. Det går fortfarande att skicka meddelanden direkt till din bot, så kontrollera åtkomsten där om det är viktigt."
           titles: "Samtalstitlar"
@@ -1131,6 +1125,16 @@ sv:
           status: "Status"
           disconnect: "Koppla bort boten"
           disconnect_confirm: "Koppla bort den här boten? Användarkontot och API-nycklarna behålls."
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Inaktiverad"
+            needs_setup: "Behöver konfigureras"
+            active: "Aktiv"
+          notice:
+            no_one: "ingen"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         automatic_image_tools: "Använder automatiskt alla aktiverade bildgenereringsverktyg"
         no_image_tools: "Inga aktiverade bildgenereringsverktyg."
         new_bot_option:

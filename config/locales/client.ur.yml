@@ -4024,9 +4024,6 @@ ur:
       new_message: "نیا پیغام"
       add_to_reply: "جواب میں شامل کریں"
     topic:
-      filter_to:
-        one: "موضوع میں %{count} پوسٹ"
-        other: "ٹاپک میں %{count} پوسٹس"
       create: "نیا موضوع"
       create_shared_draft: "نیا مشترکہ مسودہ"
       create_long: "ایک نیا موضوع بنائیں"
@@ -6663,7 +6660,7 @@ ur:
             trust_level_pipeline:
               title: "فعالیت کے درجات کا کھاتہ"
               trust_levels:
-                "0": "نوارد"
+                "0": "نووارد"
                 "1": "آشنا"
                 "2": "معتمد"
                 "3": "معتبر"
@@ -6990,7 +6987,6 @@ ur:
         save: "محفوظ کریں"
         cancel: "منسوخ"
         continue: "جاری رکھی"
-        copy_key: "کاپی"
         back: "اے پی آئی کلیدیں پر واپس جائیں"
         revoke: "منسوخ کریں"
         undo_revoke: "منسوخی واپس لیں"
@@ -7026,7 +7022,6 @@ ur:
         user_placeholder: رکن نام درج کریں۔
         description_placeholder: اس چابی کو کس کام کے لیے استعمال کیا جائے گا؟
         save: محفوظ کریں
-        new_key: نئی API چابی
         revoked: منسوخ
         delete: مستقل طور پر حذف کریں
         not_shown_again: یہ چابی دوبارہ نہیں دکھائی جائے گی۔ یقینی بنائیں کہ آپ جاری رکھنے سے پہلے ایک کاپی کرلیں۔
@@ -8427,7 +8422,6 @@ ur:
         admin: "منتظم؟"
         suspended: "معطل کردہ؟"
         staged: "عارضی؟"
-        show_admin_profile: "منتظم"
         manage_user: "صارف کا نظم کریں"
         show_public_profile: "پبلک پروفائل دکھائیں"
         action_logs: "عوامل کے لاگز"
@@ -8573,10 +8567,7 @@ ur:
         confirm_cancel_penalty: "کیا آپ واقعی جرمانہ رد کرنا چاہتے ہیں؟"
         trust_level_2_users: "فعالیت کے درجہ 2 پہ اراکین"
         trust_level_3_requirements: "فعالیت کے درجہ 3 تقاضے"
-        trust_level_locked_tip: "فعالیت کا درجہ مقفل ہے، سسٹم رکن کو فروغ یا تنزلی نہیں کرے گا"
-        trust_level_unlocked_tip: "فعالیت کا درجہ غیر مقفل ہے، سسٹم رکن کو فروغ یا تنزلی کر سکتا ہے۔"
-        lock_trust_level: "فعالیت کا درجہ بند"
-        unlock_trust_level: "فعالیت کا درجہ کھولیں"
+        trust_level_automatic: "خود کار طریقے سے"
         silenced_count: "خاموش"
         suspended_count: "معطل کردہ"
         last_six_months: "گزشتہ 6 ماہ"

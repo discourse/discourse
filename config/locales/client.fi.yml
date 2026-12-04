@@ -3406,9 +3406,6 @@ fi:
       new_topic: "Uusi ketju"
       new_message: "Uusi viesti"
     topic:
-      filter_to:
-        one: "%{count} viesti ketjussa"
-        other: "%{count} viestiä ketjussa"
       create: "Uusi ketju"
       create_long: "Aloita uusi ketju"
       open_draft: "Avaa luonnos"
@@ -5885,7 +5882,6 @@ fi:
         save: "Tallenna"
         cancel: "Peruuta"
         continue: "Jatka"
-        copy_key: "Kopioi"
         back: "Takaisin API-avaimiin"
         revoke: "Peru"
         undo_revoke: "Kumoa peruminen"
@@ -5921,7 +5917,6 @@ fi:
         user_placeholder: Anna käyttäjätunnus
         description_placeholder: Mitä tällä avaimella voi tehdä?
         save: Tallenna
-        new_key: Uusi API-avain
         revoked: Peruttu
         delete: Poista pysyvästi
         not_shown_again: Tätä avainta ei näytetä uudelleen. Kopioi se ennen jatkamista.
@@ -7412,7 +7407,6 @@ fi:
         admin: "Ylläpitäjä?"
         suspended: "Hyllytetty?"
         staged: "Esikäyttäjä?"
-        show_admin_profile: "Ylläpito"
         manage_user: "Hallitse käyttäjää"
         show_public_profile: "Näytä julkinen profiili"
         action_logs: "Toimintaloki"
@@ -7557,10 +7551,7 @@ fi:
         confirm_cancel_penalty: "Oletko varma, että haluat pyyhkiä rangaistuksen?"
         trust_level_2_users: "Käyttäjät luottamustasolla 2"
         trust_level_3_requirements: "Luottamustason 3 vaatimukset"
-        trust_level_locked_tip: "luottamustaso on lukittu, järjestelmä ei ylennä tai alenna käyttäjää"
-        trust_level_unlocked_tip: "luottamustason lukitus on poistettu, järjestelmä voi ylentää tai alentaa käyttäjän"
-        lock_trust_level: "Lukitse luottamustaso"
-        unlock_trust_level: "Poista luottamustason lukitus"
+        trust_level_automatic: "Automaattiset"
         silenced_count: "Hiljennetty"
         suspended_count: "Hyllytetyt"
         last_six_months: "Viimeiset 6 kuukautta"

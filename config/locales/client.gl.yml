@@ -2227,9 +2227,6 @@ gl:
     share_target:
       new_message: "Nova mensaxe"
     topic:
-      filter_to:
-        one: "%{count} publicación no tema"
-        other: "%{count} publicacións no tema"
       create: "Novo tema"
       open_draft: "Abrir borrador"
       private_message: "Iniciar unha mensaxe"
@@ -3853,7 +3850,6 @@ gl:
         save: "Gardar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         revoke: "Revogar"
         revoked: "Revogada"
       api:
@@ -3877,7 +3873,6 @@ gl:
         user_placeholder: Escribe un nome de usuario
         description_placeholder: Para que se usa esta chave?
         save: Gardar
-        new_key: Nova clave API
         revoked: Revogada
         not_shown_again: Esta clave non se amosará de novo. Asegúrese de ter unha copia antes de continuar.
         continue: Continuar
@@ -4735,7 +4730,6 @@ gl:
         admin: "Administrador?"
         suspended: "Suspendido?"
         staged: "Transitorio?"
-        show_admin_profile: "Administración"
         show_public_profile: "Amosar o perfil público"
         action_logs: "Rexistros de accións"
         ip_lookup: "Busca de IP"
@@ -4845,9 +4839,7 @@ gl:
         confirm_cancel_penalty: "Confirma que quere eliminar a penalización?"
         trust_level_2_users: "Usuarios con nivel 2 de confianza"
         trust_level_3_requirements: "Requirimentos para o nivel de confianza 3"
-        trust_level_locked_tip: "o nivel de confianza está bloqueado, o sistema non promocionará nin rebaixará o usuario"
-        lock_trust_level: "Bloquear o nivel de confianza"
-        unlock_trust_level: "Desbloquear o nivel de confianza"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado"
         suspended_count: "Suspendido"
         other_matches_list:

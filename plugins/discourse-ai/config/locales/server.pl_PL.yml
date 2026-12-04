@@ -81,6 +81,7 @@ pl_PL:
     enable_ai_bot_starred_conversations: "Zezwól użytkownikom na wyróżnianie rozmów botów AI i wyświetlanie ich w sekcji oznaczonej gwiazdką na pasku bocznym."
     ai_default_llm_model: "Domyślny model języka dla funkcji i agentów AI, który nie określa własnego"
     ai_artifact_security: "System artefaktów AI generuje ramki IFRAME z kodem, który można uruchomić. Tryb ścisły wymusza dodatkowe kliknięcie, aby uruchomić kod. Tryb łagodny uruchamia kod natychmiast. Tryb hybrydowy pozwala użytkownikowi na podanie danych w trybie artefakt-sztuczna inteligencja-autorun, aby wyświetlić je natychmiast. Tryb wyłączony wyłącza system artefaktów."
+    ai_artifact_authoring_allowed_groups: "Zaufane grupy, które mogą tworzyć i edytować artefakty AI we własnych wpisch z możliwością edycji. Jeśli nie wybrano żadnych grup, tylko administratorzy mogą publikować treści bezpośrednio. Kod artefaktu może rozpoznawać zalogowanych użytkowników i korzystać z pamięci artefaktów w ich imieniu. Nie daje to jednak samodzielnych uprawnień do udostępniania. Ustaw opcję „ {{setting:ai_artifact_security}} ” na „strict”, żeby podgląd w poście wymagał kliknięcia."
     ai_toxicity_enabled: "Włącz moduł toksyczności."
     ai_toxicity_inference_service_api_endpoint: "Adres URL, pod którym działa interfejs API modułu toksyczności"
     ai_toxicity_inference_service_api_key: "Klucz dla API toksyczności"
@@ -164,7 +165,7 @@ pl_PL:
     ai_bot_show_model_name: "Pokaż nazwę modelu w postach bota AI i odpowiedziach czatu."
     ai_bot_enabled_llms: "Dostępne do wyboru LLM-y do rozmów z botami AI"
     ai_bot_enable_chat_warning: "Wyświetl ostrzeżenie po zainicjowaniu czatu PW. Można to pominąć, edytując ciąg tłumaczenia: discourse_ai.ai_bot.pm_warning"
-    ai_bot_allowed_groups: "Członkowie tych grup mogą prowadzić rozmowy z botami AI. Agenci, którzy zezwalają na wiadomości prywatne, korzystają z własnych, dozwolonych grup. Użytkownicy anonimowi nie mogą korzystać z bota; po dodaniu tego ustawienia mogą jedynie przeglądać stronę rozmów z botem AI i są proszeni o zalogowanie się w celu zadania pytania."
+    ai_bot_allowed_groups: "Członkowie tych grup mogą rozpoczynać rozmowy ze strony rozmów AI, jeśli należą również do jednej z dozwolonych grup agenta. To ustawienie nie ma wpływu na wzmianki, wiadomości prywatne ani czaty poza tą stroną. Użytkownicy anonimowi nie mogą korzystać z bota; po dodaniu tego ustawienia mogą jedynie przeglądać stronę rozmów bota AI i są proszeni o zalogowanie się w celu zadania pytania."
     ai_bot_debugging_allowed_groups: "Zezwól tym grupom na wyświetlanie przycisku debugowania w postach, który wyświetla surowe żądanie i odpowiedź AI"
     ai_bot_public_sharing_allowed_groups: "Zezwól tym grupom na udostępnianie osobistych wiadomości AI publicznie za pośrednictwem unikalnego, publicznie dostępnego linku. Uwaga: jeśli Twoja witryna wymaga logowania, udostępnianie również będzie wymagało logowania."
     ai_bot_add_to_header: "Wyświetl przycisk w nagłówku, aby rozpocząć wiadomość prywatną z botem AI"
@@ -362,6 +363,7 @@ pl_PL:
       disclaimer: "Obserwacje generowane przez sztuczną inteligencję opisują zadane pytania, a nie jakość czy przydatność odpowiedzi. Sugerowane działania następcze to możliwości zbadania tematu, a nie potwierdzone luki. Pytania mogą dotyczyć wielu przedmiotów."
     ai_artifact:
       share_version_conflict: "Ten link publikuje już inną wersję. Odśwież i wybierz „Aktualizuj przypiętą wersję”, aby ją zmienić."
+      stale_version: "Ten artefakt ma nowszą wersję. Pobierz najnowszą wersję i spróbuj ponownie."
       uploads_cannot_be_shared: "Ten artefakt odwołuje się do przesłanych plików, które mogą być prywatne. Usuń odniesienia do przesłanych plików przed opublikowaniem samodzielnego linku."
       errors:
         max_keys_exceeded:
@@ -572,6 +574,9 @@ pl_PL:
       decision_reason: "Model decyzyjny ocenił ten wpis jako %{probability}% prawdopodobieństwa, że jest spamem."
       decision_refused: "Model decyzyjny nie odpowiedział, więc wpis nie został oznaczony."
     ai_bot:
+      admin_assistant_access:
+        settings_off: "Te ustawienia witryny są wyłączone: %{settings}."
+        upcoming_changes_off: "Te nadchodzące zmiany są wyłączone: %{settings}. Włącz je na stronie „Nadchodzące zmiany”, a nie w ustawieniach witryny."
       sources:
         historical: "AI Discourse"
         spam_detection: "Wykrywanie spamu"
@@ -781,8 +786,9 @@ pl_PL:
         details_shortened: "Szczegóły zostały skrócone, aby pasowały do czatu."
       agents:
         forced_default_llm_required: "Wybierz domyślny model języka, zanim zaczniesz wymagać od agenta, aby zawsze go używał."
-        interactive_bot_required: "Wybierz aktywnego interaktywnego bota"
+        interactive_bot_required: "Wybierz aktywnego, interaktywnego bota bez uprawnień personelu"
         bot_already_connected: "Ten bot jest już połączony z agentem"
+        api_key_description: "Zewnętrzny agent AI: %{name}"
         bot_user_unsupported: "Ten agent jest używany wewnętrznie przez funkcję i nie może mieć użytkownika bota"
         cannot_delete_system_agent: "Nie można usunąć agentów systemowych, zamiast tego należy je wyłączyć"
         cannot_edit_system_agent: "Można zmienić tylko nazwy agentów systemowych, nie można edytować narzędzi ani komunikatów systemowych, zamiast tego należy je wyłączyć i utworzyć kopię"
@@ -1069,6 +1075,7 @@ pl_PL:
         search_discourse_navigation: "Przeszukiwanie nawigacji witryny"
         read_site_setting: "Odczytaj ustawienia witryny"
         list_upcoming_changes: "Wyświetl nadchodzące zmiany"
+        list_mcp_activity: "Wyświetl aktywność swojego agenta AI"
         change_site_setting: "Zmień ustawienia witryny"
         generate_appearance_change: "Budowanie palet"
         save_appearance_change: "Zapisz zmianę wyglądu"
@@ -1144,6 +1151,7 @@ pl_PL:
         search_discourse_navigation: "Znajdź zweryfikowane linki do dostępnych stron w tej witrynie"
         read_site_setting: "Odczytaj aktualną wartość ustawienia witryny"
         list_upcoming_changes: "Wyświetl listę dostępnych nadchodzących zmian i stan ich wdrożenia"
+        list_mcp_activity: "Wypisz agentów AI, z którymi nawiązałeś połączenie przez MCP, i wypisz, co ostatnio zrobili"
         change_site_setting: "Zmień wartość ustawienia witryny"
         generate_appearance_change: "Twórz czytelne palety i wybieraj czcionki z kolorów marki lub strony internetowej"
         save_appearance_change: "Zapisz palety lub nowy motyw bez ich aktywacji"
@@ -1265,6 +1273,11 @@ pl_PL:
           other: "Znaleziono %{count} miejsc docelowych"
         read_site_setting: "Ustawienia witryny do odczytania %{setting_name}"
         list_upcoming_changes: "Lista nadchodzących zmian"
+        list_mcp_activity:
+          one: "Wyświetlanie aktywności agenta AI z ostatniego dnia"
+          few: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
+          many: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
+          other: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
         change_site_setting: "Zmiana ustawień witryny %{setting_name} na '%{value}'"
         generate_appearance_change: "Zbudowane palety"
         list_appearance_changes: "Wymienione zmiany w wyglądzie"
@@ -1509,6 +1522,9 @@ pl_PL:
           invalid_value: "Nieprawidłowa wartość: %{error}"
           failed: "Nie udało się zmienić ustawień witryny."
         success: "Ustawienie witryny %{setting_name} zostało zmienione na „%{value}”."
+      list_mcp_activity:
+        errors:
+          not_allowed: "Tylko administratorzy mogą przeglądać aktywność agentów AI."
       list_upcoming_changes:
         errors:
           not_allowed: "Tylko administratorzy mogą przeglądać nadchodzące zmiany."

@@ -425,11 +425,15 @@ lt:
       ai_agent:
         external:
           replies: "Atsakymai:"
-          read: "Skaitykite:"
-          reply: "Atsakyti:"
           access: "Prieiga"
           title_model: "Modelis"
           status: "Statusas"
+          no_groups: "Nėra"
+          list_status:
+            disabled: "Išjungta"
+            active: "Aktyvus"
+          notice:
+            no_one: "niekas"
         name: "Vardas"
         edit: "Redaguoti"
         export: "Eksportuoti"

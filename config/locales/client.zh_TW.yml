@@ -3988,8 +3988,6 @@ zh_TW:
       add_to_reply: "新增至回覆"
       added_to_reply: "已儲存。下次開啟回覆時，將會加入此內容。"
     topic:
-      filter_to:
-        other: "本話題中的 %{count} 帖"
       create: "新話題"
       create_shared_draft: "新的共享草稿"
       create_long: "開啟新話題"
@@ -7234,7 +7232,6 @@ zh_TW:
         save: "保存"
         cancel: "取消"
         continue: "繼續"
-        copy_key: "複製"
         key_copied_to_clipboard: "API 金鑰已複製到剪貼簿"
         back: "返回 API 金鑰"
         revoke: "撤回"
@@ -7271,7 +7268,6 @@ zh_TW:
         user_placeholder: 輸入使用者名稱
         description_placeholder: 這個密鑰將用於什麼？
         save: 儲存
-        new_key: 新的 API 金鑰
         revoked: 已撤銷
         delete: 永久刪除
         not_shown_again: 此按鍵將不會再顯示。繼續之前，請務必複製一份。
@@ -8853,7 +8849,6 @@ zh_TW:
         admin: "管理員？"
         suspended: "已停權?"
         staged: "暫存？"
-        show_admin_profile: "管理員"
         manage_user: "管理使用者"
         show_public_profile: "顯示公開的基本資料"
         action_logs: "操作紀錄"
@@ -9010,10 +9005,8 @@ zh_TW:
         confirm_cancel_penalty: "您確定要放棄懲罰嗎？"
         trust_level_2_users: "信任等級 2 使用者"
         trust_level_3_requirements: "信任等級 3 之條件"
-        trust_level_locked_tip: "信任等級鎖定，系統將不會升級或降級使用者。"
-        trust_level_unlocked_tip: "信任等級已解鎖，系統可升級或降級使用者"
-        lock_trust_level: "鎖住信任等級"
-        unlock_trust_level: "解鎖信任等級"
+        trust_level_locked: "已鎖定"
+        trust_level_automatic: "自動建立"
         silenced_count: "被靜音"
         suspended_count: "被停權的"
         last_six_months: "過去 6 個月"

@@ -810,11 +810,18 @@ ar:
         external:
           replies: "الردود:"
           bot: "روبوت"
-          read: "وقت القراءة:"
-          reply: "الرد:"
           access: "الوصول"
           title_model: "النموذج"
           status: "الحالة"
+          no_groups: "لا يوجد"
+          list_status:
+            disabled: "متوقفة"
+            active: "نشطة"
+          notice:
+            no_one: "لا أحد"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "الأدوات"
         native_tools_help: "تظهر الأدوات الأصلية لمقدِّم الخدمة، مثل البحث على الويب أو جلب الصفحة، عند تمكين \"استخدام نموذج اللغة الافتراضي دائمًا\" وعندما يدعم نموذج اللغة الافتراضي المحدَّد هذه الأدوات."
         mcp_servers: "خوادم MCP"

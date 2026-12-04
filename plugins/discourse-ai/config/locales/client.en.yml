@@ -1277,6 +1277,7 @@ en:
         native_tools_help: "Provider-native tools, such as web search or page fetch, appear when \"Always use default language model\" is enabled and the selected default language model supports them."
         mcp_servers: "MCP servers"
         subagents: "Subagents"
+        subagent_selection: "Agents to delegate to"
         subagents_help: "Allow this agent to delegate tasks to selected agents. A spawn tool is added only when at least one selected agent is available."
         subagents_summary:
           one: "This agent can delegate to %{count} agent."

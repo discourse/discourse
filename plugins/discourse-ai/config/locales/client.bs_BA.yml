@@ -183,10 +183,12 @@ bs_BA:
       ai_agent:
         external:
           replies: "Odgovori:"
-          read: "Čitao:"
-          reply: "Odgovori:"
           access: "Pristup"
           status: "Status"
+          no_groups: "Ništa"
+          list_status:
+            disabled: "Neomogućen"
+            active: "Active"
         name: "Ime"
         edit: "Izmijeni"
         export: "Izvoz"

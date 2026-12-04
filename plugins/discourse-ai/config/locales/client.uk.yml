@@ -1156,11 +1156,19 @@ uk:
         external:
           replies: "Відповіді:"
           bot: "Бот"
-          read: "Прочитані:"
-          reply: "Відповідь:"
           access: "Доступ"
           title_model: "Модель"
           status: "Статус"
+          no_groups: "Немає"
+          list_status:
+            disabled: "Вимкнено"
+            needs_setup: "Потрібне налаштування"
+            active: "Активний"
+          notice:
+            no_one: "ніхто"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         automatic_image_tools: "Автоматично використовує всі ввімкнені інструменти створення зображень"
         no_image_tools: "Немає ввімкнених інструментів для створення зображень."
         new_bot_option:

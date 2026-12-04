@@ -640,11 +640,18 @@ tr_TR:
         external:
           replies: "Yanıtlar:"
           bot: "Bot"
-          read: "Okundu:"
-          reply: "Yanıtla:"
           access: "Erişim"
           title_model: "Model"
           status: "Durum"
+          no_groups: "Hiçbiri"
+          list_status:
+            disabled: "Devre Dışı"
+            active: "Aktif"
+          notice:
+            no_one: "hiç kimse"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Araçlar"
         mcp_servers: "MCP sunucuları"
         mcp_server_tools_help: "Seçilen MCP sunucuları, varsayılan olarak tüm araçlarını kullanıma sunar. Jeton kullanımını azaltmak ve araç seçimini odaklı tutmak için bunları aracı başına daraltın."

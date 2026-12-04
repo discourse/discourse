@@ -189,10 +189,12 @@ gl:
       ai_agent:
         external:
           replies: "Réplicas:"
-          read: "Lidas:"
-          reply: "Responder:"
           access: "Acceso"
           status: "Estado"
+          no_groups: "Ningunha"
+          list_status:
+            disabled: "Desactivado"
+            active: "Activo"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"

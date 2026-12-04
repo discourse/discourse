@@ -2905,9 +2905,6 @@ da:
       new_topic: "Nyt emne"
       new_message: "Ny meddelelse"
     topic:
-      filter_to:
-        one: "%{count} indlæg i emnet"
-        other: "%{count} indlæg i emnet"
       create: "Nyt emne"
       create_long: "Opret et nyt emne"
       open_draft: "Åbn kladde"
@@ -4864,7 +4861,6 @@ da:
         save: "Gem"
         cancel: "Annuller"
         continue: "Fortsæt"
-        copy_key: "Kopier"
         back: "Tilbage til API-nøgler"
         revoke: "Tilbagekald"
         revoked: "Tilbagekaldt"
@@ -4892,7 +4888,6 @@ da:
         user_placeholder: Indtast brugernavn
         description_placeholder: Hvad skal denne nøgle bruges til?
         save: Gem
-        new_key: Ny API-nøgle
         revoked: Tilbagekaldt
         not_shown_again: Denne nøgle vil ikke blive vist igen. Sørg for at tage en kopi før du fortsætter.
         continue: Fortsæt
@@ -5983,7 +5978,6 @@ da:
         admin: "Admin?"
         suspended: "Suspenderet?"
         staged: "Forhåndsoprettet?"
-        show_admin_profile: "Admin"
         manage_user: "Administrer bruger"
         show_public_profile: "Vis offentlig profil"
         action_logs: "Aktivitetslog"
@@ -6106,9 +6100,7 @@ da:
         confirm_cancel_penalty: "Er du sikker på, at du vil kassere straffen?"
         trust_level_2_users: "Tillids niveau 2 brugere"
         trust_level_3_requirements: "Fortrolighedsniveau 3 påkrævet"
-        trust_level_locked_tip: "tillidsniveau er låst, systemet kan ikke forfremme eller degradere bruger"
-        lock_trust_level: "Lås tillidsniveau"
-        unlock_trust_level: "Lås tillidsniveau op"
+        trust_level_automatic: "Automatisk"
         silenced_count: "Mådeholdt (silenced)"
         suspended_count: "Suspenderet"
         last_six_months: "Seneste 6 måneder"

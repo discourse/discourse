@@ -3636,11 +3636,6 @@ sk:
       new_topic: "Nová téma"
       new_message: "Nová správa"
     topic:
-      filter_to:
-        one: "%{count} príspevok k téme"
-        few: "%{count} príspevky k téme"
-        many: "%{count} príspevkov k téme"
-        other: "%{count} príspevkov k téme"
       create: "Nová téma"
       create_long: "Vytvorte novú tému"
       open_draft: "Otvoriť koncept"
@@ -6298,7 +6293,6 @@ sk:
         save: "Uložiť"
         cancel: "Zrušiť"
         continue: "Pokračovať"
-        copy_key: "Kopírovať"
         back: "Späť na kľúče API"
         revoke: "Zrušiť"
         undo_revoke: "Zrušenie odvolania"
@@ -6334,7 +6328,6 @@ sk:
         user_placeholder: Zadajte používateľské meno
         description_placeholder: Na čo sa bude tento kľúč používať?
         save: Uložiť
-        new_key: Nový kľúč API
         revoked: Odvolané
         delete: Natrvalo odstrániť
         not_shown_again: Tento kľúč sa už nezobrazí. Pred pokračovaním sa uistite, že ste si urobili kópiu.
@@ -7845,7 +7838,6 @@ sk:
         admin: "Admin?"
         suspended: "Odobrate práva?"
         staged: "Dočasný?"
-        show_admin_profile: "Admin"
         manage_user: "Správa používateľa"
         show_public_profile: "Ukázať verejný profil"
         action_logs: "Denníky akcií"
@@ -7998,10 +7990,7 @@ sk:
         confirm_cancel_penalty: "Ste si istý, že chcete trest zrušiť?"
         trust_level_2_users: "Používatelia na stupni dôvery 2"
         trust_level_3_requirements: "Požiadavky pre 3 stupeň dôvery"
-        trust_level_locked_tip: "stupeň dôvery je zamknutý, systém používateľovi stupeň nezvýši ani nezníži "
-        trust_level_unlocked_tip: "úroveň dôvery je odomknutá, systém môže používateľa povýšiť alebo degradovať."
-        lock_trust_level: "Zamknúť stupeň dôvery"
-        unlock_trust_level: "Odomknúť stupeň dôvery"
+        trust_level_automatic: "Automaticky"
         silenced_count: "Umlčané"
         suspended_count: "Odobrate práva"
         last_six_months: "Posledných 6 mesiacov"

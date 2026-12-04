@@ -300,6 +300,7 @@ ug:
         none: "يوق"
       title: "سۆھبەت"
       title_capitalized: "سۆھبەت"
+      chat_with_user: "%{username} بىلەن سۆھبەت"
       upload: "ھۆججەت يۈكلە"
       upload_to_channel: "%{title} غا يۈكلە"
       upload_to_thread: "تېمىغا يۈكلە"

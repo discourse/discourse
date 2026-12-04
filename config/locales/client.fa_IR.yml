@@ -3174,9 +3174,6 @@ fa_IR:
     share_target:
       new_message: "پیام جدید"
     topic:
-      filter_to:
-        one: "%{count} نوشته در این موضوع وجود دارد"
-        other: "%{count} نوشته در این موضوع وجود دارد"
       create: "موضوع جدید"
       create_long: "یک موضوع جدید ایجاد کنید"
       open_draft: "بازکردن پیشنویس"
@@ -5372,7 +5369,6 @@ fa_IR:
         save: "ذخیره"
         cancel: "انصراف"
         continue: "ادامه"
-        copy_key: "کپی"
         back: "بازگشت به کلیدهای API"
         revoke: "ابطال"
         undo_revoke: "لغو ابطال"
@@ -5408,7 +5404,6 @@ fa_IR:
         user_placeholder: نام کاربری را وارد کنید
         description_placeholder: این کلید برای چه مواردی استفاده خواهد شد؟
         save: ذخیره
-        new_key: کلید API جدید
         revoked: ابطال شد
         delete: حذف دائمی
         not_shown_again: این کلید دیگر نمایش داده نمی شود. قبل از ادامه، حتما رونوشت بردارید.
@@ -6728,7 +6723,6 @@ fa_IR:
         admin: "مدیر ارشد؟"
         suspended: "تعلیق شد؟"
         staged: "کاربر خودکار؟"
-        show_admin_profile: "مدیر ارشد"
         manage_user: "مدیریت کاربر"
         show_public_profile: "نمایش نمایه عمومی"
         action_logs: "گزارش گار"
@@ -6847,10 +6841,7 @@ fa_IR:
         suspend_modal_title: "کاربر تعلیق شده"
         trust_level_2_users: "کاربران سطح اعتماد 2"
         trust_level_3_requirements: "موارد مورد نیاز برای سطح اعتماد 3"
-        trust_level_locked_tip: "سطح اعتماد بسته شده است. سیستم قادر به ترفیع/تنزل درجه‌ی کاربر نیست."
-        trust_level_unlocked_tip: "سطح اعتماد باز است، سیستم ممکن است کاربر را ارتقا یا تنزل دهد"
-        lock_trust_level: "قفل سطح اعتماد"
-        unlock_trust_level: "باز کردن سطح اعتماد"
+        trust_level_automatic: "خودکار"
         silenced_count: "ساکت شده"
         suspended_count: "تعلیق شد "
         last_six_months: "۶ ماه گذشته"

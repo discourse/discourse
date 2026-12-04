@@ -231,11 +231,13 @@ id:
       ai_agent:
         external:
           replies: "balasan:"
-          read: "Dibaca:"
-          reply: "Balas:"
           access: "Mengakses"
           title_model: "Model"
           status: "Status"
+          no_groups: "Tidak ada"
+          list_status:
+            disabled: "Dinonaktifkan"
+            active: "Aktif"
         name: "Nama"
         edit: "Ubah"
         export: "Ekspor"

@@ -347,6 +347,7 @@ zh_TW:
         ethereal: "空靈的玻璃"
       title: "聊天"
       title_capitalized: "聊天"
+      chat_with_user: "與 %{username} 聊天"
       disabled:
         title: "您已禁用聊天"
         body: "重新打開它，即可查看頻道和消息。"
