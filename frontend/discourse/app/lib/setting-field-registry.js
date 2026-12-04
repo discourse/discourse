@@ -80,7 +80,6 @@ registerSettingFieldType("radio-group", {
   renderer: RadioGroupControl,
 });
 registerSettingFieldType("checkbox-group", {
-  ...ROW,
   type: "custom",
   renderer: CheckboxGroupControl,
 });
@@ -154,7 +153,6 @@ registerSettingFieldType("bool", {
   renderer: BoolControl,
 });
 registerSettingFieldType("decimal", {
-  ...ROW,
   type: "input-number",
   renderer: DecimalControl,
 });
