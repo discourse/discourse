@@ -26,6 +26,14 @@ module PageObjects
       end
 
       def select_locale(locale_short_name)
+        if SiteSetting.enable_new_select_controls
+          return(
+            PageObjects::Components::UiKit::DSelect.at(".locale-search").select_value(
+              locale_short_name,
+            )
+          )
+        end
+
         locale_selector = PageObjects::Components::SelectKit.new(".locale-search")
         locale_selector.expand
         locale_selector.select_row_by_value(locale_short_name)
@@ -34,6 +42,8 @@ module PageObjects
 
       def select_theme(theme)
         expand_filters
+        return theme_select.select_value(theme.id) if SiteSetting.enable_new_select_controls
+
         selector = PageObjects::Components::SelectKit.new(".theme-search")
         selector.expand
         selector.select_row_by_value(theme.id)
@@ -44,23 +54,31 @@ module PageObjects
 
       def open_theme_filter
         expand_filters
+        return theme_select.open if SiteSetting.enable_new_select_controls
+
         PageObjects::Components::SelectKit.new(".theme-search").expand
       end
 
       def has_theme_option?(theme, disabled: false)
-        row = ".theme-search .select-kit-row[data-value='#{theme.id}']"
-        return false unless has_css?("#{row} .site-text-theme-row__name", exact_text: theme.name)
-        unless has_css?("#{row} .site-text-theme-row__badge.--id", exact_text: "##{theme.id}")
-          return false
+        if SiteSetting.enable_new_select_controls
+          row = "[role='option'][data-value='#{theme.id}']"
+          name = "#{row} .site-text-theme-option__name"
+          id = "#{row} .site-text-theme-option__id"
+          badge = "#{row} .site-text-theme-option__disabled"
+        else
+          row = ".theme-search .select-kit-row[data-value='#{theme.id}']"
+          name = "#{row} .site-text-theme-row__name"
+          id = "#{row} .site-text-theme-row__badge.--id"
+          badge = "#{row} .site-text-theme-row__badge.--disabled"
         end
 
+        return false unless has_css?(name, exact_text: theme.name)
+        return false unless has_css?(id, exact_text: "##{theme.id}")
+
         if disabled
-          has_css?(
-            "#{row} .site-text-theme-row__badge.--disabled",
-            exact_text: I18n.t("admin_js.admin.site_text.theme_disabled"),
-          )
+          has_css?(badge, exact_text: I18n.t("admin_js.admin.site_text.theme_disabled"))
         else
-          has_no_css?("#{row} .site-text-theme-row__badge.--disabled")
+          has_no_css?(badge)
         end
       end
 
@@ -69,6 +87,10 @@ module PageObjects
       end
 
       def has_selected_theme?(theme)
+        if SiteSetting.enable_new_select_controls
+          return theme_select.has_selected_name?("#{theme.name} ##{theme.id}")
+        end
+
         has_css?(
           ".d-filter-controls__dropdowns .theme-search .select-kit-header",
           text: "#{theme.name} ##{theme.id}",
@@ -76,6 +98,12 @@ module PageObjects
       end
 
       def has_all_site_texts_selected?
+        if SiteSetting.enable_new_select_controls
+          return(
+            find(".theme-search").has_field?(with: I18n.t("admin_js.admin.site_text.all_themes"))
+          )
+        end
+
         has_css?(
           ".theme-search .select-kit-header",
           text: I18n.t("admin_js.admin.site_text.all_themes"),
@@ -134,6 +162,12 @@ module PageObjects
 
       def click_replace_text_button
         click_button(I18n.t("admin_js.admin.reseed.action.label"))
+      end
+
+      private
+
+      def theme_select
+        PageObjects::Components::UiKit::DSelect.at(".theme-search")
       end
     end
   end

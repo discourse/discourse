@@ -1,8 +1,10 @@
 import { click, currentURL, fillIn, find, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import loadAccessibleName from "discourse/lib/load-accessible-name";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Site Texts", function (needs) {
   needs.user();
@@ -360,5 +362,83 @@ acceptance("Admin - Site Texts | new select controls", function (needs) {
       currentURL(),
       "/admin/customize/site_texts?locale=fr&q=Test"
     );
+  });
+
+  test("searches the texts of the theme picked", async function (assert) {
+    const requested = [];
+    pretender.get("/admin/customize/site_texts", (request) => {
+      requested.push(request.queryParams.theme_id);
+      return response({
+        site_texts: [],
+        extras: {
+          themes: [
+            { id: 7, name: "Midnight", enabled: true },
+            { id: 12, name: "Midnight", enabled: false },
+          ],
+        },
+      });
+    });
+
+    await visit("/admin/customize/site_texts?q=Test");
+    await click(".d-filter-controls__toggle-filters");
+
+    const select = dSelect(".theme-search");
+    assert
+      .dom(".theme-search [role='combobox']")
+      .hasAria("labelledby", "site-text-theme-label");
+    assert
+      .dSelect(".theme-search")
+      .hasLabel(i18n("admin.site_text.all_themes"));
+
+    await select.open();
+    assert
+      .dom("[role='option'].--none")
+      .hasText(i18n("admin.site_text.all_themes"), "the none row has no id");
+    assert
+      .dom("[role='option'][data-value='7'] .site-text-theme-option__disabled")
+      .doesNotExist("an enabled theme has no badge");
+    assert
+      .dom("[role='option'][data-value='12'] .site-text-theme-option__disabled")
+      .hasText(i18n("admin.site_text.theme_disabled"));
+    assert
+      .dom("[role='option'][data-value='12'] .site-text-theme-option__id")
+      .hasText("#12");
+
+    const accessibleName = await loadAccessibleName();
+    assert.strictEqual(
+      accessibleName(
+        document.querySelector("[role='option'][data-value='12']")
+      ),
+      "Midnight Disabled ID 12",
+      "a screen reader hears what the number is"
+    );
+
+    await select.select(12);
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/site_texts?q=Test&theme_id=12"
+    );
+    assert.strictEqual(requested.at(-1), "12");
+    assert.dSelect(".theme-search").hasLabel("Midnight #12");
+
+    await select.open();
+    await click("[role='option'].--none");
+    assert.strictEqual(currentURL(), "/admin/customize/site_texts?q=Test");
+    assert
+      .dSelect(".theme-search")
+      .hasLabel(i18n("admin.site_text.all_themes"));
+  });
+
+  test("shows the theme the address filters by", async function (assert) {
+    pretender.get("/admin/customize/site_texts", () =>
+      response({
+        site_texts: [],
+        extras: { themes: [{ id: 7, name: "Midnight", enabled: true }] },
+      })
+    );
+
+    await visit("/admin/customize/site_texts?theme_id=7");
+
+    assert.dSelect(".theme-search").hasLabel("Midnight #7");
   });
 });

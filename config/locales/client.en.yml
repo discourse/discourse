@@ -10723,6 +10723,7 @@ en:
         theme: "Theme or component"
         all_themes: "All site texts"
         theme_disabled: "Disabled"
+        theme_id: "ID %{id}"
         usable_keys: "Translation keys"
         manage_translations: "Manage translations"
         filters: "Filters"
