@@ -56,9 +56,7 @@ module("Integration | Component | AiExternalAgentConnect", function (hooks) {
       .dom("[role='option'][data-value='21'] img.avatar")
       .exists("the row shows the bot's avatar");
     assert
-      .dom(
-        "[role='option'][data-value='22'] .ai-external-agent-connect__candidate-status"
-      )
+      .dom("[role='option'][data-value='22'] .d-select__option-description")
       .includesText("Gig guide", "the row says which agent uses the bot");
     assert.dSelect(BOT).hasDisabledOption(22);
 

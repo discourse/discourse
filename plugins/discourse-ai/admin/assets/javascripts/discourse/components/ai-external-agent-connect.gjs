@@ -92,10 +92,13 @@ export default class AiExternalAgentConnect extends Component {
     }));
   }
 
-  /** The bots, with those that already belong to an agent disabled. */
+  /** The bots and the state of their keys, with those that already belong to an agent disabled. */
   get botOptions() {
     return this.botCandidates.map((bot) =>
-      selectOption(bot, { disabled: bot.disabled })
+      selectOption(bot, {
+        description: bot.keyStatus,
+        disabled: bot.disabled,
+      })
     );
   }
 
@@ -256,6 +259,7 @@ export default class AiExternalAgentConnect extends Component {
                     @ariaLabelledBy={{field.labelId}}
                     @ariaRequired={{field.required}}
                     @clearMode="never"
+                    @contentClass="ai-external-agent-connect__bots"
                     @describedBy={{field.describedBy}}
                     @id={{field.id}}
                     @invalid={{if field.error true false}}
@@ -269,10 +273,7 @@ export default class AiExternalAgentConnect extends Component {
                       {{#if option.record.avatar_template}}
                         {{dAvatar option.record imageSize="tiny"}}
                       {{/if}}
-                      <span class="name">{{option.label}}</span>
-                      <span class="ai-external-agent-connect__candidate-status">
-                        {{option.record.keyStatus}}
-                      </span>
+                      {{option.label}}
                     </:option>
                   </DSelect>
                 {{else}}
