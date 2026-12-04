@@ -5,6 +5,7 @@ import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import withEventValue from "discourse/helpers/with-event-value";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
@@ -12,11 +13,20 @@ import { resettableTracked } from "discourse/lib/tracked-tools";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 const DEFAULT_GROUP = "default";
 
+/** A group's name as the select's record. */
+function groupRecord(group) {
+  const name = group.trim();
+  return { id: name, name };
+}
+
 export default class EmojiUploader extends Component {
+  @service siteSettings;
+
   @tracked name;
   @tracked group = DEFAULT_GROUP;
 
@@ -54,6 +64,10 @@ export default class EmojiUploader extends Component {
       this.name = null;
     },
   });
+
+  get groupOptions() {
+    return this.newEmojiGroups.map(groupRecord);
+  }
 
   get buttonLabel() {
     if (this.uppyUpload.uploading) {
@@ -101,21 +115,43 @@ export default class EmojiUploader extends Component {
       <div
         class="form-kit__container form-kit__field form-kit__field-input-combo-box"
       >
-        <label class="form-kit__container-title">
+        <label
+          class="form-kit__container-title"
+          id="emoji-group-selector-label"
+        >
           {{i18n "admin.emoji.group"}}
         </label>
         <div class="form-kit__container-content --large">
           <div class="form-kit__control-input-wrapper">
-            <ComboBox
-              @content={{this.newEmojiGroups}}
-              @id="emoji-group-selector"
-              @name="group"
-              @nameProperty={{null}}
-              @onChange={{this.createEmojiGroup}}
-              @options={{hash allowAny=true}}
-              @value={{this.group}}
-              @valueProperty={{null}}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                @allowCreate={{true}}
+                @ariaLabelledBy="emoji-group-selector-label"
+                @clearMode="never"
+                @createOption={{groupRecord}}
+                @id="emoji-group-selector"
+                @onChange={{this.createEmojiGroup}}
+                @options={{this.groupOptions}}
+                @texts={{hash
+                  searchPlaceholder=(i18n
+                    "select_kit.filter_placeholder_with_any"
+                  )
+                }}
+                @value={{this.group}}
+              />
+            {{else}}
+              <ComboBox
+                @content={{this.newEmojiGroups}}
+                @id="emoji-group-selector"
+                @name="group"
+                @nameProperty={{null}}
+                @onChange={{this.createEmojiGroup}}
+                @options={{hash allowAny=true}}
+                @value={{this.group}}
+                @valueProperty={{null}}
+              />
+            {{/if}}
           </div>
         </div>
       </div>
