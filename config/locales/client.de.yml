@@ -868,26 +868,6 @@ de:
         enable_plugins: "Plug-ins aktivieren"
         delete_confirm: "Bist du sicher, dass du alle Elemente aus der Warteschlange zur Überprüfung löschen willst, die von deaktivierten Plug-ins erstellt wurden?"
         ignore_success: "Alle Elemente in der Warteschlange zur Überprüfung, die von deaktivierten Plug-ins erstellt wurden, wurden gelöscht."
-      explain:
-        why: "erkläre, warum dieses Element in der Warteschlange gelandet ist"
-        title: "Scoring für das zu überprüfende Element"
-        formula: "Formel"
-        subtotal: "Zwischensumme"
-        total: "Gesamt"
-        min_score_visibility: "Minimaler Score für Sichtbarkeit"
-        score_to_hide: "Score, um den Beitrag zu verbergen"
-        take_action_bonus:
-          name: "Maßnahme ergriffen"
-          title: "Wenn ein Team-Mitglied entscheidet, eine Maßnahme zu ergreifen, erhält die Meldung einen Bonus."
-        user_accuracy_bonus:
-          name: "Benutzer-Genauigkeit"
-          title: "Benutzer, deren Meldungen in der Vergangenheit zugestimmt wurde, erhalten einen Bonus."
-        trust_level_bonus:
-          name: "Vertrauensstufe"
-          title: "Meldungen, die von Benutzern höherer Vertrauensstufen erstellt wurden, haben einen höheren Score."
-        type_bonus:
-          name: "Bonustyp"
-          title: "Bestimmte Meldungs-Typen können vom Team mit einem Bonus ausgestattet werden, damit sie höher priorisiert sind."
       revise_and_reject_post:
         title: "Überarbeiten"
         reason: "Grund"
@@ -951,19 +931,6 @@ de:
           reason_placeholder: "Grund …"
           confirm_button: "Entfernen bestätigen"
           cancel_button: "Abbrechen"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (der letzten Meldung)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (der letzten %{count} Meldungen)"
-        agreed:
-          one: "%{count} % zugestimmt"
-          other: "%{count} % zugestimmt"
-        disagreed:
-          one: "%{count} % abgelehnt"
-          other: "%{count} % abgelehnt"
-        ignored:
-          one: "%{count} % ignoriert"
-          other: "%{count} % ignoriert"
       topics:
         topic: "Thema"
         reviewable_count: "Anzahl"
@@ -1053,6 +1020,8 @@ de:
         approve_post: "Diesen Beitrag genehmigen?"
         approve_topic: "Dieses Thema genehmigen?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Gemeldeter Beitrag"
           flagged_by: "Gemeldet von"
@@ -1198,6 +1167,8 @@ de:
       this_weekend: "Dieses Wochenende"
       start_of_next_business_week: "Montag"
       start_of_next_business_week_alt: "Am kommenden Montag"
+      start_of_next_business_week_saturday: "Samstag"
+      start_of_next_business_week_sunday: "Sonntag"
       next_week: "Nächste Woche"
       two_weeks: "Zwei Wochen"
       next_month: "Nächsten Monat"
@@ -1698,7 +1669,6 @@ de:
         perm_default: "Benachrichtigungen aktivieren"
         perm_denied_btn: "Berechtigung verweigert"
         perm_denied_expl: "Du hast das Anzeigen von Benachrichtigungen verboten. Aktiviere die Benachrichtigungen über deine Browser-Einstellungen."
-        disable: "Benachrichtigungen deaktivieren"
         enable: "Benachrichtigungen aktivieren"
         enable_failed: "Benachrichtigungen konnten nicht aktiviert werden. Dein Browser hat die Anfrage blockiert oder der Push-Service ist nicht verfügbar."
         each_browser_note: "Hinweis: Du musst diese Einstellung in jedem Browser, den du verwendest, ändern. Alle Benachrichtigungen werden unabhängig von dieser Einstellung deaktiviert, wenn du die Benachrichtigungen im Benutzermenü pausierst."
@@ -2084,7 +2054,6 @@ de:
         never_used: "Nie verwendet"
         not_allowed_error: "Bei der Registrierung des Passkeys wurde entweder das Zeitlimit überschritten, der Vorgang wurde abgebrochen oder er ist nicht zulässig."
         already_added_error: "Du hast diesen Passkey bereits registriert. Du musst ihn nicht erneut registrieren."
-        confirm_button: "oder einen Passkey verwenden"
       change_about:
         title: "„Über mich“ ändern"
         error: "Beim Ändern dieses Wertes ist ein Fehler aufgetreten."
@@ -2474,12 +2443,17 @@ de:
         title: "Zugriff bestätigen"
         incorrect_password: "Das eingegebene Passwort ist falsch."
         incorrect_passkey: "Der Passkey ist falsch."
+        incorrect_code: "Dieser Code ist falsch oder abgelaufen. Fordere einen neuen Code an und versuche es erneut."
         logged_in_as: "Du bist angemeldet als: "
         forgot_password: "Passwort vergessen?"
         password_reset_email_sent: "E-Mail zum Zurücksetzen des Passworts gesendet."
         cannot_send_password_reset_email: "E-Mail zum Zurücksetzen des Passworts konnte nicht gesendet werden."
         instructions: "Bitte bestätige deine Identität, um diese Aktion abzuschließen."
         fine_print: "Wir bitten dich, deine Identität zu bestätigen, da dies eine potenziell sensible Aktion ist. Wenn du dich einmal authentifiziert hast, wirst du erst nach ein paar Stunden Inaktivität wieder aufgefordert, dich erneut zu authentifizieren."
+        confirm_code: "Bestätigen"
+        resend_code: "Code erneut senden"
+        resend_code_countdown: "Code erneut senden (%{count} Sek.)"
+        code_resent: "Wir haben einen neuen Code gesendet."
       password:
         title: "Passwort"
         too_short:
@@ -2839,7 +2813,6 @@ de:
       use_password_instead: "Stattdessen mit Passwort anmelden"
       email_me_code: "Einmaligen Anmeldecode per E-Mail senden"
       signup_title: "Erstelle dein Konto"
-      signup_instructions: "Gib deine E-Mail-Adresse ein, um dieser Community beizutreten. Wir schicken dir einen Bestätigungscode, und dann kann es losgehen!"
       user_fields_title: "Fast geschafft"
       user_fields_instructions: "Nur noch ein paar Details, um die Einrichtung deines Kontos abzuschließen."
       account_ready_continue: "Weiter"
@@ -3895,8 +3868,6 @@ de:
         convert_to_public_topic: "Öffentliche Themen erstellen"
         convert_to_private_message: "Persönliche Nachrichten erstellen"
         notification_level: "Benachrichtigungsstufe aktualisieren"
-        change_notification_level: "Benachrichtigungsstufe ändern"
-        choose_new_category: "Neue Kategorie für die gewählten Themen:"
         selected_count:
           one: "%{count} ausgewählt"
           other: "%{count} ausgewählt"
@@ -4105,9 +4076,6 @@ de:
       add_to_reply: "Zu einer Antwort hinzufügen"
       added_to_reply: "Gespeichert. Der Inhalt wird beim nächsten Öffnen einer Antwort hinzugefügt."
     topic:
-      filter_to:
-        one: "%{count} Beitrag im Thema"
-        other: "%{count} Beiträge im Thema"
       create: "Neues Thema"
       create_shared_draft: "Neuer gemeinsamer Entwurf"
       create_long: "Neues Thema erstellen"
@@ -5209,6 +5177,8 @@ de:
         left:
           one: "%{count} übrig"
           other: "%{count} übrig"
+    flagging_profile:
+      action: "Melden"
     flagging_topic:
       title: "Danke für deine Mithilfe!"
       action: "Thema melden"
@@ -7255,7 +7225,6 @@ de:
         save: "Speichern"
         cancel: "Abbrechen"
         continue: "Weiter"
-        copy_key: "Kopieren"
         key_copied_to_clipboard: "API-Schlüssel in die Zwischenablage kopiert"
         back: "Zurück zu API-Schlüsseln"
         revoke: "Widerrufen"
@@ -7292,7 +7261,6 @@ de:
         user_placeholder: Benutzernamen eingeben
         description_placeholder: Wofür wird dieser Schlüssel verwendet werden?
         save: Speichern
-        new_key: Neuer API-Schlüssel
         revoked: Widerrufen
         delete: Endgültig löschen
         not_shown_again: Dieser Schlüssel wird nicht noch einmal angezeigt. Stelle sicher, dass du eine Kopie hast, bevor du fortfährst.
@@ -7685,22 +7653,17 @@ de:
             title: "Mehr Optionen"
         themes_and_components:
           breadcrumb_title: "Anpassen"
-          install: "Installieren"
           theme_site_settings:
             title: "Theme-spezifische Website-Einstellungen"
             description: "Einstellungen, die es Themes ermöglichen, mehr Kontrolle über das gesamte Website-Erlebnis zu haben, indem sie eine kleine Teilmenge der wichtigsten Website-Einstellungen überschreiben."
           themes:
             title: "Themes"
             description: "Website-weite Themes, die das Gesamtbild deiner Website für alle Benutzer verändern."
-            themes_intro: "Installiere ein neues Theme, um loszulegen, oder erstelle dein eigenes von Grund auf mit diesen Ressourcen."
-            new_theme: "Neues Theme"
             back: "Zurück zu Themes"
             install: "Installieren"
           components:
             title: "Komponenten"
             description: "Anpassungen, die Oberflächenelemente deines Forumsdesigns verändern oder zusätzliche Frontend-Funktionen hinzufügen"
-            components_intro: "Installiere eine neue Komponente, um loszulegen, oder erstelle deine eigene mithilfe dieser Ressourcen von Grund auf."
-            new_component: "Neue Komponente"
             back: "Zurück zu Komponenten"
             install: "Installieren"
             name: "Name"
@@ -7896,9 +7859,6 @@ de:
         install: "Installieren"
         delete: "Löschen"
         delete_confirm: 'Möchtest du wirklich „%{theme_name}“ löschen?'
-        bulk_delete: "Bist du sicher?"
-        bulk_themes_delete_confirm: "Dadurch werden die folgenden Themes deinstalliert und sie können von den Benutzern deiner Website nicht mehr verwendet werden:"
-        bulk_components_delete_confirm: "Dadurch werden die folgenden Komponenten deinstalliert und sie können von den Benutzern deiner Website nicht mehr verwendet werden:"
         color: "Farbe"
         opacity: "Transparenz"
         copy: "Duplizieren"
@@ -7940,9 +7900,6 @@ de:
           themes_intro_new: "Installiere ein neues Theme, um loszulegen, oder erstelle dein eigenes von Grund auf mit diesen Ressourcen."
           components_intro_new: "Installiere eine neue Komponente, um loszulegen, oder erstelle deine eigene mithilfe dieser Ressourcen von Grund auf."
           themes_intro_img_alt: "Neuer Theme-Platzhalter"
-          beginners_guide_title: "Leitfaden für Einsteiger zur Verwendung von Discourse-Themes"
-          developers_guide_title: "Entwickler-Leitfaden für Discourse-Themes"
-          browse_themes: "Community-Themes durchsuchen"
           install_more_themes: "Weitere Themes installieren"
           install_more_themes_description: "Stöbere in den beliebten Community-Themes oder installiere eines aus einer Datei oder einem Git-Repository."
           customize_desc: "Anpassen:"
@@ -8009,16 +7966,9 @@ de:
             one: "%{count} ausgewählt"
             other: "%{count} ausgewählt"
           cancel: "Abbrechen"
-          broken_theme_tooltip: "Dieses Theme hat fehlerhaftes CSS, HTML oder YAML."
           broken_theme: "Defektes Theme deaktivieren"
-          disabled_component_tooltip: "Diese Komponente wurde deaktiviert"
-          default_theme_tooltip: "Dieses Theme ist das Standardtheme der Website."
           updates_available_tooltip: "Updates sind verfügbar für dieses Theme"
           update_available: "Update erforderlich"
-          and_x_more:
-            one: "und %{count} mehr."
-            other: "und %{count} mehr."
-          collapse: Zuklappen
           uploads: "Uploads"
           no_uploads: "Du kannst Medieninhalte hochladen, die zu deinem Theme gehören, wie etwa Schriftarten und Bilder."
           add_upload: "Upload hinzufügen"
@@ -8907,7 +8857,6 @@ de:
         admin: "Administrator?"
         suspended: "Gesperrt?"
         staged: "Vorbereitet?"
-        show_admin_profile: "Administration"
         manage_user: "Benutzer verwalten"
         show_public_profile: "Zeige öffentliches Profil"
         action_logs: "Aktionsprotokolle"
@@ -9069,10 +9018,8 @@ de:
         confirm_cancel_penalty: "Bist du sicher, dass du die Strafe verwerfen willst?"
         trust_level_2_users: "Benutzer mit Vertrauensstufe 2"
         trust_level_3_requirements: "Anforderungen für Vertrauensstufe 3"
-        trust_level_locked_tip: "Die Vertrauensstufe ist gesperrt. Das System wird den Benutzer nicht befördern oder zurückstufen."
-        trust_level_unlocked_tip: "Vertrauensstufe ist nicht gesperrt. Das System kann den Benutzer befördern oder zurückstufen."
-        lock_trust_level: "Vertrauensstufe sperren"
-        unlock_trust_level: "Vertrauensstufe entsperren"
+        trust_level_locked: "Gesperrt"
+        trust_level_automatic: "Automatisch"
         silenced_count: "Stummgeschaltet"
         suspended_count: "Gesperrt"
         last_six_months: "Letzte 6 Monate"
@@ -9248,6 +9195,39 @@ de:
             label: "Emoji hinzufügen"
         nav_title: "Einstellungen"
         no_results: "Keine Ergebnisse gefunden."
+        sections:
+          ungrouped: "Sonstiges"
+        units:
+          days:
+            one: "Tag"
+            other: "Tage"
+          hours:
+            one: "Stunde"
+            other: "Stunden"
+          minutes:
+            one: "Minute"
+            other: "Minuten"
+          months:
+            one: "Monat"
+            other: "Monate"
+          percent:
+            one: "prozent"
+            other: "prozent"
+          posts:
+            one: "Beitrag"
+            other: "Beiträgen"
+          seconds:
+            one: "zweiten"
+            other: "sekunden"
+          tags:
+            one: "schlagwort"
+            other: "Schlagwörter"
+          topics:
+            one: "Thema"
+            other: "Themen"
+          users:
+            one: "Benutzer"
+            other: "Benutzer"
         more_site_setting_results:
           one: "Es gibt mehr als %{count} Ergebnis. Bitte verfeinere deine Suche oder wähle eine Kategorie."
           other: "Es gibt mehr als %{count} Ergebnisse. Bitte verfeinere deine Suche oder wähle eine Kategorie."

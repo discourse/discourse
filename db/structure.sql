@@ -526,7 +526,9 @@ CREATE TABLE public.ai_agents (
     compression_threshold integer DEFAULT 80 NOT NULL,
     require_approval boolean DEFAULT false NOT NULL,
     thinking_effort character varying,
-    subagent_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL
+    subagent_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL,
+    external_bot boolean DEFAULT false NOT NULL,
+    title_llm_model_id bigint
 );
 
 
@@ -5270,7 +5272,9 @@ CREATE TABLE public.discourse_kanban_boards (
     archived boolean DEFAULT false NOT NULL,
     archived_at timestamp(6) without time zone,
     archived_by_id bigint,
-    original_slug character varying
+    original_slug character varying,
+    description_raw text,
+    description_cooked text
 );
 
 
@@ -5350,7 +5354,10 @@ CREATE TABLE public.discourse_kanban_cards (
     assigned_to_type character varying,
     tag_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
     column_changed_at timestamp(6) without time zone NOT NULL,
-    inline_onebox_data jsonb
+    inline_onebox_data jsonb,
+    cooked_notes text,
+    baked_version integer,
+    notes_author_id integer
 );
 
 
@@ -21695,6 +21702,13 @@ CREATE UNIQUE INDEX index_ai_agents_on_name ON public.ai_agents USING btree (nam
 
 
 --
+-- Name: index_ai_agents_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ai_agents_on_user_id ON public.ai_agents USING btree (user_id) WHERE external_bot;
+
+
+--
 -- Name: index_ai_api_audit_logs_on_created_at_and_feature_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27169,9 +27183,19 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261204190448'),
+('20261203171737'),
+('20261203073329'),
+('20261203035243'),
+('20261203032303'),
+('20261202062723'),
+('20261202061636'),
+('20261202014227'),
+('20261201194744'),
+('20261130232309'),
 ('20261127183845'),
 ('20261127042422'),
 ('20261126120000'),
+('20261125230128'),
 ('20261125161827'),
 ('20261124234323'),
 ('20261124183231'),

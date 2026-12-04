@@ -71,6 +71,10 @@ function compensateHeightChange(scroller, captured) {
 }
 
 export async function scrollListToBottom(list) {
+  if (!list) {
+    return;
+  }
+
   await new Promise((resolve) => {
     list.scrollTo({ top: 0, behavior: "auto" });
     next(resolve);
@@ -78,6 +82,10 @@ export async function scrollListToBottom(list) {
 }
 
 export async function scrollListToTop(list) {
+  if (!list) {
+    return;
+  }
+
   await new Promise((resolve) => {
     list.scrollTo({ top: -list.scrollHeight, behavior: "auto" });
     next(resolve);
@@ -89,7 +97,7 @@ export function scrollListToMessage(
   message,
   opts = { highlight: false, position: "start", autoExpand: false }
 ) {
-  if (!message) {
+  if (!list || !message) {
     return;
   }
 

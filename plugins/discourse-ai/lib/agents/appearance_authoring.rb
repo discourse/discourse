@@ -109,14 +109,30 @@ module DiscourseAi
       end
       private_class_method :access
 
-      # Core themes the administrator can make the default theme: the ones the
-      # site has, isn't using, and lets them change.
-      def self.core_themes(user)
+      MAX_LISTED_THEMES = 10
+
+      # Themes the administrator can make the default theme: the ones the site
+      # has, isn't using, and lets them change, core themes first. New themes
+      # that never went live, and versions a newer one replaced, are left out:
+      # nobody chose the first, and revert_appearance_change switches back to
+      # the second.
+      def self.site_themes(user)
+        new_themes = AppearanceChange.where(kind: :theme)
+        drafts = new_themes.drafts.where.not(theme_id: nil).select(:theme_id)
+        replaced =
+          new_themes
+            .where.not(activated_at: nil)
+            .where.not(replaces_theme_id: nil)
+            .select(:replaces_theme_id)
         Theme
-          .where(id: AppearanceChange::InstallTheme::CORE_THEMES.values, component: false)
-          .order(id: :desc)
+          .where(component: false)
+          .where.not(id: drafts)
+          .where.not(id: replaced)
+          .includes(:remote_theme)
           .reject(&:default?)
           .select { user.guardian.can_edit_theme?(it) }
+          .sort_by { [it.id.negative? ? it.id : 1, it.name.downcase] }
+          .first(MAX_LISTED_THEMES)
       end
 
       # What the administrator can change about the site's appearance right
@@ -142,6 +158,7 @@ module DiscourseAi
           #{intro}
           #{lines.join("\n")}
           When the administrator asks for help with appearance or what you can do, offer only the available options above. Mention an unavailable one only when they ask for it, and then give its reason.
+          When they ask about themes, or want a new look without asking for a specific change, offer the themes listed above first, before colors, fonts or styles: one short numbered list, the site's themes then the ready-made ones, each with its name, a few words about its look and its preview link, and ask them to reply with a number or name. Say which theme is current without listing it as a choice. Never show theme ids. Once they pick one, call install_popular_theme. Offer colors, fonts and styles after that, for finer changes. When they ask for a specific change, such as new colors, make that change instead.
         TEXT
       end
 
@@ -172,20 +189,50 @@ module DiscourseAi
       private_class_method :style_line
 
       def self.theme_lines(user)
+        current = Theme.find_default
         lines = []
-        core = core_themes(user).map(&:name)
-        if core.present?
-          lines << "- Core themes: can switch the site to #{core.join(" or ")} with install_popular_theme."
+        lines << "- Current theme: #{current.name}." if current
+
+        themes = site_themes(user)
+        if themes.present?
+          lines << "- Themes this site has, which install_popular_theme can switch to with theme_id:"
+          lines.concat(themes.map { site_theme_line(it) })
         end
 
         if (refusal = denial(user:, phase: :generation, new_theme: true))
           lines << "- Ready-made themes: installing them isn't available: #{refusal}"
         else
-          lines << "- Ready-made themes: can install the ones install_popular_theme offers."
+          installed = Theme.where(component: false).joins(:remote_theme).pluck(:remote_url)
+          ready_made =
+            PopularThemes.themes.reject do |entry|
+              installed.any? { PopularThemes.find_by_remote_url(it)&.dig(:id) == entry[:id] }
+            end
+          if ready_made.present?
+            lines << "- Ready-made themes install_popular_theme can install with theme:"
+            lines.concat(ready_made.map { ready_made_line(it) })
+          end
         end
         lines
       end
       private_class_method :theme_lines
+
+      def self.site_theme_line(theme)
+        core_key = Theme::CORE_THEMES.key(theme.id)
+        description_key = DesignWizard::Themes.definition_for(theme)&.dig(:description_key)
+        description =
+          Tools::InstallPopularTheme::CORE_THEME_DESCRIPTIONS[core_key] ||
+            PopularThemes.description_for(theme.remote_theme&.remote_url) ||
+            (I18n.t(description_key) if description_key)
+        preview_url = "#{Discourse.base_url}/?#{{ preview_theme_id: theme.id }.to_query}"
+        "  - #{theme.name} (theme_id #{theme.id}).#{" #{description}" if description.present?} Preview: #{preview_url}"
+      end
+      private_class_method :site_theme_line
+
+      def self.ready_made_line(entry)
+        preview = " Preview: #{entry[:preview_url]}" if entry[:preview_url]
+        "  - #{entry[:name]} (theme #{entry[:id]}). #{entry[:description]}#{preview}"
+      end
+      private_class_method :ready_made_line
 
       def self.mcp_line(user)
         if (refusal = McpThemeAccess.denial(user:, phase: :generation))

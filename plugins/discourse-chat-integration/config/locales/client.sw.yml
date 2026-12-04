@@ -47,9 +47,6 @@ sw:
         save: "Hifadhi Chaneli"
         cancel: "Batili"
         provider: "Mkimu"
-        channel_validation:
-          ok: "Sahihi"
-          fail: "Umbiza Batili"
       edit_rule_modal:
         cancel: Batili
         provider: Mkimu

@@ -17,15 +17,20 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
     end
   end
 
-  def build_tool(theme)
-    described_class.new({ theme: }, bot_user: Discourse.system_user, llm: nil, context:)
+  def build_tool(theme, **parameters)
+    described_class.new(
+      { theme:, **parameters }.compact,
+      bot_user: Discourse.system_user,
+      llm: nil,
+      context:,
+    )
   end
 
-  def build_reviewable(theme = "mint")
+  def build_reviewable(theme = "mint", **parameters)
     action =
       AiToolAction.create!(
         tool_name: described_class.name,
-        tool_parameters: build_tool(theme).parameters_for_approval,
+        tool_parameters: build_tool(theme, **parameters).parameters_for_approval,
         ai_agent:,
         bot_user_id: Discourse.system_user.id,
       )
@@ -54,7 +59,7 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
   end
 
   it "offers only full themes from the popular list" do
-    parameter = described_class.signature[:parameters].sole
+    parameter = described_class.signature[:parameters].find { it[:name] == "theme" }
 
     expect(parameter[:enum]).to include("graceful", "mint")
     expect(parameter[:enum]).not_to include("brand_header", "concord")
@@ -246,7 +251,7 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
     end
 
     it "offers the core themes" do
-      parameter = described_class.signature[:parameters].sole
+      parameter = described_class.signature[:parameters].find { it[:name] == "theme" }
 
       expect(parameter[:enum]).to include("foundation", "horizon")
       expect(described_class.signature[:description]).to include("- horizon: Horizon.")
@@ -283,6 +288,78 @@ RSpec.describe DiscourseAi::Agents::Tools::InstallPopularTheme do
       Theme.where(id: horizon.id).delete_all
 
       expect(build_tool("horizon").validation_error).to eq(error(:not_popular))
+    end
+  end
+
+  context "with a theme the site has, by id" do
+    fab!(:site_theme) { Fabricate(:theme, name: "Our theme") }
+
+    let(:tool) { build_tool(nil, theme_id: site_theme.id) }
+    let(:plugin) { Plugin::Instance.new }
+    let(:modifier) do
+      proc do |decision, request|
+        decision.deny!("No new themes here.") if request.feature == :theme_authoring
+        decision
+      end
+    end
+
+    before { plugin.register_modifier(:admin_assistant_feature_access, &modifier) }
+
+    after do
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin,
+        :admin_assistant_feature_access,
+        &modifier
+      )
+    end
+
+    it "switches to it without installing anything, even when new themes aren't allowed" do
+      expect(tool.validation_error).to be_nil
+      expect(tool.approval_title).to eq("Use theme: Our theme")
+
+      result = approve_as(other_admin, build_reviewable(nil, theme_id: site_theme.id))
+
+      appearance_change = AppearanceChange.last
+      expect(RemoteTheme).not_to have_received(:import_theme)
+      expect(appearance_change).to have_attributes(kind: "existing_theme", theme: site_theme)
+      expect(result).to include(status: "success", appearance_change_id: appearance_change.id)
+    end
+
+    it "uses the id over a theme name given with it" do
+      tool = build_tool("mint", theme_id: site_theme.id)
+
+      expect(tool.approval_title).to eq("Use theme: Our theme")
+    end
+
+    it "only switches to the theme that was approved" do
+      other_theme = Fabricate(:theme)
+      reviewable = build_reviewable(nil, theme_id: other_theme.id)
+
+      expect(approve_as(other_admin, reviewable)).to eq(error(:approval_required))
+      expect(AppearanceChange.count).to eq(0)
+    end
+
+    it "refuses a theme the site doesn't have, or a component" do
+      component = Fabricate(:theme, component: true)
+
+      expect(build_tool(nil, theme_id: site_theme.id + 1000).validation_error).to eq(
+        error(:theme_not_found),
+      )
+      expect(build_tool(nil, theme_id: component.id).validation_error).to eq(
+        error(:theme_not_found),
+      )
+    end
+
+    it "refuses a theme the administrator can't make the default" do
+      allow_any_instance_of(Guardian).to receive(:can_edit_theme?).and_return(false)
+
+      expect(tool.validation_error).to eq(error(:theme_not_selectable))
+    end
+
+    it "says when it's already the default theme" do
+      site_theme.set_default!
+
+      expect(tool.validation_error).to eq(error(:already_default, name: "Our theme"))
     end
   end
 

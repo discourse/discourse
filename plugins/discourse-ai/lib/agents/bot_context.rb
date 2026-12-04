@@ -47,9 +47,13 @@ module DiscourseAi
                     :protected_message_count,
                     :history_snapshot,
                     :partial_raw_context,
+                    :whisper_reply,
                     # Called with (tool, progress) whenever a tool reports progress, even when
                     # skip_show_thinking hides the placeholders that would otherwise show it.
-                    :tool_progress_callback
+                    :tool_progress_callback,
+                    # Called with the tool just before it runs, even when skip_show_thinking
+                    # hides the placeholder that would otherwise announce it.
+                    :tool_started_callback
       def initialize(
         post: nil,
         topic: nil,

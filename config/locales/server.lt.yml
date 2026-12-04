@@ -1336,7 +1336,6 @@ lt:
     disabled: "uždrausta"
     display_local_time_in_user_card: "Rodyti vietinį laiką pagal vartotojo laiko juostą, kai atidaroma vartotojo kortelė."
     censored_words: "Žodžiai, kurie bus automatiškai pakeisti &#9632;&#9632;&#9632;&#9632;"
-    allow_user_locale: "Leisti vartotojams pasirinkti savo kalbos sąsajos pageidavimus"
     support_mixed_text_direction: "Palaikykite įvairias teksto kryptis iš kairės į dešinę ir iš dešinės į kairę"
     max_post_length: "Didžiausias leistinas įrašo ilgis simboliais"
     show_topic_featured_link_in_digest: "Rodyti temos nuorodą santraukos el. laiške."

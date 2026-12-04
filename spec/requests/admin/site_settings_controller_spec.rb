@@ -28,6 +28,30 @@ RSpec.describe Admin::SiteSettingsController do
         ).to be_nil
       end
 
+      it "returns the mobile footer tabs setting with its experimental dependency" do
+        setting_name = "mobile_footer_navigation_tabs"
+        SiteSetting.mobile_footer_navigation = true
+        group = Fabricate(:group)
+        Fabricate(:site_setting_group, name: "mobile_footer_navigation", group_ids: group.id.to_s)
+        expect(UpcomingChanges.enabled_for_user?(:mobile_footer_navigation, admin)).to eq(false)
+
+        get "/admin/site_settings.json"
+        setting =
+          response.parsed_body["site_settings"].find { |row| row["setting"] == setting_name }
+        expect(setting).to include(
+          "list_type" => "mobile_footer_tabs",
+          "primary_area" => "navigation",
+          "depends_on" => ["mobile_footer_navigation"],
+          "depends_on_values" => {
+            "mobile_footer_navigation" => ["true"],
+          },
+          "depends_behavior" => "hidden",
+          "depends_on_upcoming_change_values" => {
+            "mobile_footer_navigation" => true,
+          },
+        )
+      end
+
       it "does not return settings from non-configurable plugins" do
         SiteSetting::SAMPLE_TEST_PLUGIN.stubs(:configurable?).returns(false)
 
@@ -275,6 +299,52 @@ RSpec.describe Admin::SiteSettingsController do
 
     context "when logged in as an admin" do
       before { sign_in(admin) }
+
+      it "rejects content translation languages outside the allowed interface languages" do
+        SiteSetting.allowed_user_locales = "fr"
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "ja",
+            }
+
+        expect(response.status).to eq(422)
+        expect(SiteSetting.content_localization_supported_locales).to eq("")
+        expect(response.parsed_body["errors"].first).to include("ja", "allowed_user_locales")
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "en|fr",
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.content_localization_supported_locales).to eq("en|fr")
+      end
+
+      it "keeps translation targets allowed until they are removed" do
+        SiteSetting.allowed_user_locales = "fr|ja"
+        SiteSetting.content_localization_supported_locales = "ja"
+
+        put "/admin/site_settings/allowed_user_locales.json", params: { allowed_user_locales: "fr" }
+
+        expect(response.status).to eq(422)
+        expect(SiteSetting.allowed_user_locales).to eq("fr|ja")
+        expect(SiteSetting.content_localization_supported_locales).to eq("ja")
+        expect(response.parsed_body["errors"].first).to include(
+          "ja",
+          "content_localization_supported_locales",
+        )
+
+        put "/admin/site_settings/content_localization_supported_locales.json",
+            params: {
+              content_localization_supported_locales: "",
+            }
+        expect(response.status).to eq(204)
+
+        put "/admin/site_settings/allowed_user_locales.json", params: { allowed_user_locales: "" }
+        expect(response.status).to eq(204)
+        expect(SiteSetting.allowed_user_locales).to eq("")
+      end
 
       it "sets the value when the param is present" do
         put "/admin/site_settings/title.json", params: { title: "hello" }

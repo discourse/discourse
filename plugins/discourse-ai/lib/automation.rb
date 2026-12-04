@@ -137,7 +137,7 @@ module DiscourseAi
     end
 
     def self.available_agent_choices(require_user: true, require_default_llm: true)
-      relation = AiAgent.includes(:user)
+      relation = AiAgent.with_llm_replies.includes(:user)
       relation = relation.where.not(user_id: nil) if require_user
       relation = relation.where.not(default_llm: nil) if require_default_llm
       relation.map do |agent|

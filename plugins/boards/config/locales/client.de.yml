@@ -44,6 +44,7 @@ de:
           other: "Eigentümer"
       manage:
         name: "Name"
+        board_description: "Beschreibung"
         slug: "Sprechender Name für URL"
         constraint_categories: "Kategorien"
         constraint_tags: "Schlagwörter"

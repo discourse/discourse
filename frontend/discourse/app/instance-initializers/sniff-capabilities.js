@@ -16,5 +16,9 @@ export default {
     if (caps.isIOS) {
       html.classList.add("ios-device");
     }
+
+    if (caps.isChromeOS) {
+      html.classList.add("chromeos-device");
+    }
   },
 };

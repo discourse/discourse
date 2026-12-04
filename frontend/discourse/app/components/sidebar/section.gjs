@@ -7,6 +7,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
+import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { bind } from "discourse/lib/decorators";
@@ -26,8 +27,21 @@ import dDragAndDropTarget from "discourse/ui-kit/modifiers/d-drag-and-drop-targe
 import dDragDwell from "discourse/ui-kit/modifiers/d-drag-dwell";
 import { i18n } from "discourse-i18n";
 import SectionHeader from "./section-header.gjs";
+import SectionLabel from "./section-label.gjs";
+
+// A header action can open a menu rendered outside the sidebar.
+const reflectExpandedMenu = modifier((button, [menus]) => {
+  for (const menu of menus) {
+    if (menu.expanded && menu.triggerElement === button) {
+      button.setAttribute("aria-expanded", "true");
+      return;
+    }
+  }
+  button.removeAttribute("aria-expanded");
+});
 
 export default class SidebarSection extends Component {
+  @service menu;
   @service router;
   @service sidebarState;
 
@@ -369,9 +383,7 @@ export default class SidebarSection extends Component {
                 </span>
               {{/if}}
 
-              <span class="sidebar-section-header-text">
-                {{@headerLinkText}}
-              </span>
+              <SectionLabel @heading={{true}}>{{@headerLinkText}}</SectionLabel>
 
               {{#if @indicatePublic}}
                 <DTooltip
@@ -397,6 +409,7 @@ export default class SidebarSection extends Component {
                   disabled={{headerAction.disabled}}
                   title={{headerAction.title}}
                   type="button"
+                  {{reflectExpandedMenu this.menu.registeredMenus}}
                   {{on "click" headerAction.action}}
                 >
                   {{dIcon (or headerAction.icon @headerActionsIcon)}}

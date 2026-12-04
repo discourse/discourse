@@ -1696,6 +1696,18 @@ RSpec.describe Search do
         expect(result(Fabricate(:user)).posts).not_to be_present
         expect(result(admin).posts).to be_present
       end
+
+      it "excludes topics whose category was deleted" do
+        category = Fabricate(:private_category, group: Fabricate(:group))
+        topic.update!(category: category)
+        category.destroy!
+
+        member_of_another_category = Fabricate(:user)
+        Fabricate(:private_category, group: Fabricate(:group, users: [member_of_another_category]))
+
+        expect(result(nil).posts).to be_empty
+        expect(result(member_of_another_category).posts).to be_empty
+      end
     end
   end
 

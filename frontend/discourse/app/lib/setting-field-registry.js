@@ -23,9 +23,7 @@ import TopicControl from "discourse/components/setting-field/topic";
 
 const REGISTRY = {};
 
-const ROW = { format: "large", labelFormat: "full" };
-const INLINE = { format: "full" };
-export const CUSTOM_CONTROL = { ...ROW, type: "custom" };
+export const CUSTOM_CONTROL = { type: "custom" };
 
 export function registerSettingFieldType(type, entry) {
   REGISTRY[type] = entry;
@@ -66,22 +64,18 @@ function typeKeyFor({ type, subtype, list_type }) {
   return "default";
 }
 
-registerSettingFieldType("default", { ...ROW, type: "input" });
+registerSettingFieldType("default", { type: "input" });
 registerSettingFieldType("textarea", {
-  ...ROW,
   type: "textarea",
 });
 registerSettingFieldType("email", {
-  ...ROW,
   type: "input-email",
 });
-registerSettingFieldType("date", { ...ROW, type: "input-date" });
+registerSettingFieldType("date", { type: "input-date" });
 registerSettingFieldType("password", {
-  ...ROW,
   type: "password",
 });
 registerSettingFieldType("radio-group", {
-  ...ROW,
   type: "radio-group",
   renderer: RadioGroupControl,
 });
@@ -91,22 +85,18 @@ registerSettingFieldType("checkbox-group", {
   renderer: CheckboxGroupControl,
 });
 registerSettingFieldType("enum", {
-  ...ROW,
   type: "select",
   renderer: EnumControl,
 });
 registerSettingFieldType("locale_enum", {
-  ...ROW,
   type: "select",
   renderer: LocaleEnumControl,
 });
 registerSettingFieldType("icon", {
-  ...ROW,
   type: "icon",
   renderer: IconControl,
 });
 registerSettingFieldType("color", {
-  ...ROW,
   type: "color",
   renderer: ColorControl,
 });
@@ -159,7 +149,6 @@ registerSettingFieldType("datetime", {
   renderer: DatetimeControl,
 });
 registerSettingFieldType("bool", {
-  ...INLINE,
   type: "checkbox",
   includeDescription: false,
   renderer: BoolControl,
@@ -170,12 +159,10 @@ registerSettingFieldType("decimal", {
   renderer: DecimalControl,
 });
 registerSettingFieldType("integer", {
-  ...INLINE,
   type: "input-number",
   renderer: IntegerControl,
 });
 registerSettingFieldType("duration", {
-  ...INLINE,
   type: "custom",
   renderer: DurationControl,
 });

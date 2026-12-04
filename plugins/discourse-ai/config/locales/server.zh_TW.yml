@@ -129,7 +129,6 @@ zh_TW:
     ai_admin_dashboard_highlights_category_scope: "選擇 AI 重點摘要可使用的分類。包含與排除選項使用 {{setting:ai_admin_dashboard_highlights_categories}}。私人訊息一律排除。"
     ai_admin_dashboard_highlights_categories: "當 AI 重點摘要的分類範圍設為<strong>包含</strong>或<strong>排除</strong>時所使用的分類。"
     ai_summarization_enabled: "啟用摘要功能"
-    ai_summarization_agent: "摘要功能使用的代理程式"
     ai_pm_summarization_allowed_groups: "允許在私人訊息中建立及查看摘要的群組。"
     ai_summary_gists_enabled: "自動為主題中的最新回覆產生簡短摘要"
     ai_summary_gists_agent: "用於產生簡短主題摘要的代理程式。摘要產生一律使用內建的 final-summary 工具；代理程式上設定的其他工具和結構化回應格式將被忽略。"
@@ -444,8 +443,6 @@ zh_TW:
           text_color: "文字顏色"
         approve_label: "是"
         reject_label: "否"
-        category_access_levels:
-          readonly: "觀看"
         approved: "已由 @%{username} 核准。"
         rejected: "已由 @%{username} 拒絕。"
         failed: "無法完成此動作：%{error}"

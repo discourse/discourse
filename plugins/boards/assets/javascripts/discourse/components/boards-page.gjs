@@ -150,6 +150,12 @@ export default class BoardsPage extends Component {
                   </div>
                 {{/if}}
 
+                {{#if board.description_excerpt}}
+                  <p class="discourse-boards-board-card__description">
+                    {{board.description_excerpt}}
+                  </p>
+                {{/if}}
+
                 <div class="discourse-boards-board-card__columns">
                   {{#if board.columns.length}}
                     {{#each board.columns as |column|}}

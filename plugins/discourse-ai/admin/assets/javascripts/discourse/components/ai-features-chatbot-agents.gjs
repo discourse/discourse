@@ -42,28 +42,38 @@ export default class AiFeaturesChatbotAgents extends Component {
 
   @action
   toggleLabel(agent) {
-    return i18n("discourse_ai.features.chatbot.toggle", { name: agent.name });
+    return i18n(
+      agent.external_bot
+        ? "discourse_ai.features.chatbot.toggle_external"
+        : "discourse_ai.features.chatbot.toggle",
+      { name: agent.name }
+    );
   }
 
   @action
-  isSaving(agent) {
-    return this._pendingAgentIds.has(agent.id);
+  isDisabled(agent) {
+    return (
+      (this.args.disabled && !agent.external_bot) ||
+      this._pendingAgentIds.has(agent.id)
+    );
   }
 
   @action
   async toggle(agent) {
-    if (this.args.disabled || this.isSaving(agent)) {
+    if (this.isDisabled(agent)) {
       return;
     }
 
     const hasPlaces = PLACES.some(([key]) => agent[key]);
-    const attributes = Object.fromEntries(
-      PLACES.map(([key, attribute]) => [
-        attribute,
-        !agent.chatbot &&
-          (hasPlaces ? agent[key] : key === "personal_messages"),
-      ])
-    );
+    const attributes = agent.external_bot
+      ? { enabled: !agent.chatbot }
+      : Object.fromEntries(
+          PLACES.map(([key, attribute]) => [
+            attribute,
+            !agent.chatbot &&
+              (hasPlaces ? agent[key] : key === "personal_messages"),
+          ])
+        );
 
     this._pendingAgentIds = new Set([...this._pendingAgentIds, agent.id]);
     try {
@@ -103,7 +113,7 @@ export default class AiFeaturesChatbotAgents extends Component {
         </tr>
       </thead>
       <tbody class="d-table__body">
-        {{#each @agents as |agent|}}
+        {{#each @agents key="id" as |agent|}}
           <tr
             class="d-table__row ai-features-chatbot-agents__row
               {{unless agent.chatbot '--off'}}"
@@ -114,7 +124,11 @@ export default class AiFeaturesChatbotAgents extends Component {
             >
               <LinkTo
                 @model={{agent.id}}
-                @route="adminPlugins.show.discourse-ai-agents.edit"
+                @route={{if
+                  agent.external_bot
+                  "adminPlugins.show.discourse-ai-agents.external-edit"
+                  "adminPlugins.show.discourse-ai-agents.edit"
+                }}
               >{{agent.name}}</LinkTo>
             </td>
             <td
@@ -147,7 +161,9 @@ export default class AiFeaturesChatbotAgents extends Component {
               <div class="d-table__mobile-label">
                 {{i18n "discourse_ai.features.table.llm"}}
               </div>
-              {{#if agent.llm}}
+              {{#if agent.external_bot}}
+                {{i18n "discourse_ai.features.chatbot.external_llm"}}
+              {{else if agent.llm}}
                 <LinkTo
                   @model={{agent.llm.id}}
                   @route="adminPlugins.show.discourse-ai-llms.edit"
@@ -167,7 +183,7 @@ export default class AiFeaturesChatbotAgents extends Component {
               <DToggleSwitch
                 aria-label={{this.toggleLabel agent}}
                 class="ai-features-chatbot-agents__switch"
-                disabled={{if @disabled true (this.isSaving agent)}}
+                disabled={{this.isDisabled agent}}
                 @state={{agent.chatbot}}
                 {{on "click" (fn this.toggle agent)}}
               />

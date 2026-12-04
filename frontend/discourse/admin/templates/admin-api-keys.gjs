@@ -1,3 +1,4 @@
+import { hash } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
@@ -18,7 +19,11 @@ export default <template>
       />
     </:breadcrumbs>
     <:actions as |actions|>
-      <actions.Primary @label="admin.api_keys.add" @route="adminApiKeys.new" />
+      <actions.Primary
+        @label="admin.api_keys.add"
+        @route="adminApiKeys.new"
+        @routeModels={{hash queryParams=@controller.newKeyQueryParams}}
+      />
     </:actions>
     <:tabs>
       <DNavItem

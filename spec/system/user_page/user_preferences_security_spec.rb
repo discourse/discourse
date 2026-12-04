@@ -200,6 +200,38 @@ describe "User preferences | Security" do
       expect(page).to have_css(".totp .new-totp")
     end
 
+    it "chains 2FA challenge after email code confirmation for a passwordless user with 2FA" do
+      Jobs.run_immediately!
+      SiteSetting.enable_local_logins_via_email = true
+      passwordless_user = Fabricate(:user, password: nil, email: "passwordless-2fa@user.com")
+      passwordless_user.activate
+      second_factor = Fabricate(:user_second_factor_totp, user: passwordless_user)
+      sign_in(passwordless_user)
+
+      confirm_session_modal =
+        user_preferences_security_page.visit(passwordless_user).click_manage_2fa_authentication
+
+      confirm_session_modal.click_email_code
+      expect(page).to have_css(".confirm-session .d-otp-input")
+
+      mail = ActionMailer::Base.deliveries.last
+      code = mail.subject[/(\d{6})/, 1]
+
+      confirm_session_modal.submit_email_code(code)
+
+      expect(page).to have_current_path("/session/2fa", ignore_query: true)
+      expect(page).to have_text(I18n.t("second_factor_auth.actions.confirm_session.description"))
+
+      find(".second-factor-token-input").fill_in(with: second_factor.totp_object.now)
+      find("button[type=submit]").click
+
+      expect(page).to have_current_path(
+        "/u/#{passwordless_user.username}/preferences/second-factor",
+      )
+      expect(page).to have_css(".totp .second-factor-item")
+      expect(page).to have_css(".totp .new-totp")
+    end
+
     it "skips the confirm session modal when the user recently logged in" do
       visit("/")
       user_menu.sign_out
