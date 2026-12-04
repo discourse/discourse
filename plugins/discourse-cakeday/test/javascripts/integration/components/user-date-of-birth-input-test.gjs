@@ -72,4 +72,66 @@ module("Integration | Component | UserDateOfBirthInput", function (hooks) {
       "holds no date while a part is missing"
     );
   });
+
+  test("offers only the days of the picked month", async function (assert) {
+    this.siteSettings.cakeday_birthday_enabled = true;
+    const model = EmberObject.create({ birthdate: "1904-01-31" });
+
+    await render(
+      <template><UserDateOfBirthInput @model={{model}} /></template>
+    );
+
+    const month = selectKit(".controls .combo-box:first-child");
+    const day = selectKit(".controls .combo-box:last-child");
+
+    await month.expand();
+    await month.selectRowByValue(6);
+    assert.strictEqual(model.date_of_birth, "", "June has no 31st");
+    assert.strictEqual(day.header().value(), null, "so no day is held");
+
+    await day.expand();
+    assert.strictEqual(day.rows().length, 30);
+    await day.selectRowByValue("30");
+    assert.strictEqual(model.date_of_birth, "1904-6-30");
+
+    await month.expand();
+    await month.selectRowByValue(2);
+    await day.expand();
+    assert.strictEqual(day.rows().length, 29, "February has its leap day");
+  });
+
+  test("the new select controls offer only the days of the picked month", async function (assert) {
+    this.siteSettings.cakeday_birthday_enabled = true;
+    this.siteSettings.enable_new_select_controls = true;
+    const model = EmberObject.create({ birthdate: "1904-01-31" });
+
+    await render(
+      <template><UserDateOfBirthInput @model={{model}} /></template>
+    );
+
+    const month = dSelect(".date-of-birth-month");
+    const day = dSelect(".date-of-birth-day");
+
+    await month.select(6);
+    assert.strictEqual(model.date_of_birth, "", "June has no 31st");
+    assert.dSelect(".date-of-birth-day").hasNoSelection("so no day is held");
+
+    await day.select("30");
+    assert.strictEqual(model.date_of_birth, "1904-6-30");
+
+    await month.select(2);
+    await day.search("3");
+    assert
+      .dSelect(".date-of-birth-day")
+      .hasOptions(["3", "13", "23"], "February has no 30th or 31st");
+    await day.search("29");
+    await day.select("29");
+    assert.strictEqual(model.date_of_birth, "1904-2-29", "the leap day");
+
+    await month.clear();
+    await day.search("31");
+    assert
+      .dSelect(".date-of-birth-day")
+      .hasOptions(["31"], "every day without a month");
+  });
 });

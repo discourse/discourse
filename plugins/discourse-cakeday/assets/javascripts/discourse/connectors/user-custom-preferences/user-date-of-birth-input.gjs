@@ -7,6 +7,9 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
+/** Birthdays are stored in this year. It is a leap year, so it has a February 29. */
+const BIRTH_YEAR = 1904;
+
 export default class UserDateOfBirthInput extends Component {
   @service siteSettings;
 
@@ -17,8 +20,6 @@ export default class UserDateOfBirthInput extends Component {
   @tracked day = null;
 
   months = moment.months().map((name, index) => ({ name, value: index + 1 }));
-  days = [...Array(31).keys()].map((d) => (d + 1).toString());
-  dayOptions = this.days.map((day) => ({ id: day, name: day }));
 
   constructor() {
     super(...arguments);
@@ -31,9 +32,24 @@ export default class UserDateOfBirthInput extends Component {
     }
   }
 
+  /** The days of the picked month, or every day until there is one. */
+  get days() {
+    const count = this.month
+      ? moment({ year: BIRTH_YEAR, month: this.month - 1 }).daysInMonth()
+      : 31;
+    return [...Array(count).keys()].map((d) => (d + 1).toString());
+  }
+
+  get dayOptions() {
+    return this.days.map((day) => ({ id: day, name: day }));
+  }
+
   @action
   changeMonth(month) {
     this.month = month;
+    if (!this.days.includes(this.day)) {
+      this.day = null;
+    }
     this.#updateBirthdate();
   }
 
@@ -48,7 +64,7 @@ export default class UserDateOfBirthInput extends Component {
     // request to the server is called `date_of_birth`
     this.args.model.set(
       "date_of_birth",
-      this.month && this.day ? `1904-${this.month}-${this.day}` : ""
+      this.month && this.day ? `${BIRTH_YEAR}-${this.month}-${this.day}` : ""
     );
   }
 
