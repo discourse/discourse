@@ -1605,7 +1605,8 @@ zone's IANA name, such as `Europe/Lisbon`, or `null` when the field is emptied.
   time the list opens.
 - Only modern zone names are offered. A held legacy alias still resolves and shows.
 - Zones are grouped by region. The device's zone leads under its own heading unless it's held,
-  its region comes next, and UTC comes last.
+  its region comes next, and UTC comes last. `@suggestDevice={{false}}` lists it like any other,
+  for a zone that is somebody else's.
 - A search matches the city, the country, the zone's name and its common name, word by word, and
   offsets such as "utc-3" or "+5:30". "gmt" also finds UTC.
 - The closed field shows the offset beside the name.

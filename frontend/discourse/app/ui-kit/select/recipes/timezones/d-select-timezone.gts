@@ -36,6 +36,11 @@ interface DSelectTimezoneSignature {
     | "variant"
   > &
     SelectRecipeArgs & {
+      /**
+       * Whether the device's zone leads the list, followed by its region. Defaults to `true`; pass
+       * `false` when the zone is somebody else's.
+       */
+      suggestDevice?: boolean;
       /** The held zone's IANA name, such as `Europe/Lisbon`. */
       value?: string | null;
       /** Receives the picked zone's IANA name, or `null` when the field is emptied. */
@@ -233,8 +238,11 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
     return this.args.legacyKind ?? "timezone-input";
   }
 
-  /** The device's zone, offered first unless it is held. */
+  /** The device's zone, offered first unless it is held or not suggested. */
   get #deviceZone(): string | undefined {
+    if (this.args.suggestDevice === false) {
+      return undefined;
+    }
     const zone = moment.tz.guess(true);
     return zone && zone !== this.args.value ? zone : undefined;
   }

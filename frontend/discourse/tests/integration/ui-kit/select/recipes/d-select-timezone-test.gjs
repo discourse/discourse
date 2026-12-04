@@ -122,6 +122,25 @@ module(
       );
     });
 
+    test("time zones: lists the device's zone like any other when it isn't suggested", async function (assert) {
+      await render(
+        <template><DSelectTimezone @suggestDevice={{false}} /></template>
+      );
+      const select = new DSelect();
+      await select.open();
+
+      assert.deepEqual(
+        headings().slice(0, 2),
+        ["Africa", "Americas"],
+        "neither the device's zone nor its region comes first"
+      );
+
+      await select.search("lisbon");
+
+      assert.dSelect().hasOptions(["Europe/Lisbon"]);
+      assert.deepEqual(headings(), ["Europe"], "it can still be found");
+    });
+
     test("time zones: lists UTC last, under its own heading", async function (assert) {
       await render(<template><DSelectTimezone /></template>);
       await new DSelect().open();

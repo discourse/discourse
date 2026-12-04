@@ -278,6 +278,18 @@ acceptance(
 
       assert.dSelect(TIMEZONE_FIELD).hasName("Lisbon, Portugal");
     });
+
+    test("doesn't suggest the viewer's zone on another user's profile", async function (assert) {
+      await visit("/u/charlie/preferences/profile");
+      await dSelect(TIMEZONE_FIELD).open();
+
+      assert
+        .dom(".d-select__group-header")
+        .exists("the zones are listed by region");
+      assert
+        .dom(".d-select__panel")
+        .doesNotIncludeText(i18n("timezone_input.device"));
+    });
   }
 );
 

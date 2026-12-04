@@ -59,6 +59,7 @@ export default <template>
           @ariaLabelledBy="user-timezone-label"
           @identifier="user-timezone"
           @onChange={{fn (mut @controller.model.user_option.timezone)}}
+          @suggestDevice={{if @controller.model.isCurrent true false}}
           @value={{@controller.model.user_option.timezone}}
         />
       {{else}}
