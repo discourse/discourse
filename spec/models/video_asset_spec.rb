@@ -72,6 +72,43 @@ RSpec.describe VideoAsset do
     end
   end
 
+  describe "#public_manifest_url" do
+    let(:asset) do
+      Fabricate(
+        :video_asset,
+        video_provider: provider,
+        state: :ready,
+        storage_prefix: "videos/ab/abc123",
+        manifest_path: "hls/master.m3u8",
+      )
+    end
+
+    before { setup_s3 }
+
+    it "is where the store keeps the manifest" do
+      expect(asset.public_manifest_url).to eq(
+        "#{Discourse.store.absolute_base_url}/videos/ab/abc123/hls/master.m3u8",
+      )
+    end
+
+    it "is under the folder of the bucket that the site was given" do
+      SiteSetting.s3_upload_bucket = "s3-upload-bucket/site1"
+
+      expect(asset.public_manifest_url).to eq(
+        "#{Discourse.store.absolute_base_url}/site1/videos/ab/abc123/hls/master.m3u8",
+      )
+    end
+
+    it "is on the CDN in front of that folder" do
+      SiteSetting.s3_upload_bucket = "s3-upload-bucket/site1"
+      SiteSetting.s3_cdn_url = "https://cdn.example.com"
+
+      expect(asset.public_manifest_url).to eq(
+        "https://cdn.example.com/videos/ab/abc123/hls/master.m3u8",
+      )
+    end
+  end
+
   describe "MessageBus security scoping" do
     it "publishes publicly for public videos and scopes to allowed users for private PM videos" do
       public_upload =

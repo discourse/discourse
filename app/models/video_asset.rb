@@ -73,8 +73,9 @@ class VideoAsset < ActiveRecord::Base
     return nil if full_path.blank?
 
     if Discourse.store.external?
-      url = File.join(Discourse.store.absolute_base_url, full_path)
-      Discourse.store.cdn_url(url)
+      # A site given a folder of its bucket keeps every file under it.
+      key = File.join(*[Discourse.store.s3_bucket_folder_path, full_path].compact)
+      Discourse.store.cdn_url(File.join(Discourse.store.absolute_base_url, key))
     else
       path_with_slash = full_path.start_with?("/") ? full_path : "/#{full_path}"
       UrlHelper.local_cdn_url("#{Discourse.base_path}#{path_with_slash}")
