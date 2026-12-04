@@ -122,6 +122,11 @@ export default class FKControlSelect extends FKBaseControl {
     );
   }
 
+  /** A held value outside the list is its own label where values can be typed. */
+  get createUnresolvedRecord() {
+    return this.args.allowCreate ? this.typedRecord : undefined;
+  }
+
   get value() {
     const value = this.args.field.value;
     if (this.args.multiple) {
@@ -145,6 +150,12 @@ export default class FKControlSelect extends FKBaseControl {
       }
     );
     return { Option };
+  }
+
+  @action
+  typedRecord(value) {
+    const text = String(value).trim();
+    return { [this.valueField]: text, [this.labelField]: text };
   }
 
   @action
@@ -252,6 +263,8 @@ export default class FKControlSelect extends FKBaseControl {
         @ariaLabelledBy={{@field.labelId}}
         @ariaRequired={{if @field.required true false}}
         @clearMode={{this.clearMode}}
+        @createOption={{this.typedRecord}}
+        @createUnresolvedRecord={{this.createUnresolvedRecord}}
         @describedBy={{@field.describedBy}}
         @descriptionField={{@descriptionField}}
         @disabled={{@field.disabled}}

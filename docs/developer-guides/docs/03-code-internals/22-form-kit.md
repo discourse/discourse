@@ -1120,6 +1120,8 @@ How a DSelect clears its value, as for `DSelect`. It defaults to `"keyboard"` fo
 
 `@iconField`, `@descriptionField`, `@groupBy`, `@load`, `@allowCreate` and `@extraOptions` are passed to `DSelect`, as are options with settings other than `disabled` and an `@options` function. A field that uses any of them renders `DSelect` whatever the setting says, because the native fallback can't show them.
 
+With `@allowCreate`, a typed value is stored as it was typed, without the spaces around it, and a held value that isn't in the list is shown as its own label.
+
 ### @recipe
 
 A curried `DSelect` recipe, for values a recipe knows how to list, such as locales. The field passes its contract to the recipe: the id, label and description ids, the required, invalid and disabled states, `@multiple`, the none option, `@clearMode`, the value and `@onChange`. These always win over arguments curried on the recipe. Curry the recipe's texts instead of passing `@nonePlaceholder`, which raises an error in development.

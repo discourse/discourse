@@ -578,6 +578,69 @@ module(
 
       assert.deepEqual(data.foo, []);
     });
+
+    test("@allowCreate stores a typed value and shows it when held", async function (assert) {
+      let data = { foo: "zulu", bar: ["a"] };
+      const mutateData = (x) => (data = x);
+
+      await render(
+        <template>
+          <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
+              <field.Control
+                @allowCreate={{true}}
+                @labelField="label"
+                @options={{LETTERS}}
+                @valueField="value"
+              />
+            </form.Field>
+            <form.Field @name="bar" @title="Bar" @type="select" as |field|>
+              <field.Control
+                @allowCreate={{true}}
+                @labelField="label"
+                @multiple={{true}}
+                @options={{LETTERS}}
+                @valueField="value"
+              />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dSelect(selectRoot())
+        .hasLabel("zulu", "a held value outside the list is its own label");
+
+      await dSelect(selectRoot()).search(" yankee ");
+      await click("[role='option'].--create");
+      assert.dSelect(selectRoot()).hasLabel("yankee");
+
+      await dSelect(selectRoot("bar")).search("xray");
+      await click("[role='option'].--create");
+      await dSelect(selectRoot("bar")).close();
+      await formKit().submit();
+
+      assert.strictEqual(data.foo, "yankee");
+      assert.deepEqual(data.bar, ["a", "xray"]);
+    });
+
+    test("a held value outside the list stays unknown without @allowCreate", async function (assert) {
+      const data = { foo: "zulu" };
+
+      await render(
+        <template>
+          <Form @data={{data}} as |form|>
+            <form.Field @name="foo" @title="Foo" @type="select" as |field|>
+              <field.Control @options={{FRUITS}} />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert
+        .dSelect(selectRoot())
+        .hasLabel(i18n("d_select.unresolved_value", { value: "zulu" }));
+    });
   }
 );
 
