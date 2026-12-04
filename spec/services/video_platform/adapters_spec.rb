@@ -973,6 +973,26 @@ RSpec.describe VideoPlatform::Adapters do
 
         expect(asset.reload).to have_attributes(state: "failed", duration_ms: 75_000)
       end
+
+      it "names the site when it fetches the poster, as a library can ask of every request" do
+        SiteSetting.video_max_duration_seconds = 600
+        poster =
+          stub_request(
+            :get,
+            %r{\Ahttps://vz-abc\.b-cdn\.net/.+/bunny-guid-1/thumbnail\.jpg\z},
+          ).with(headers: { "Referer" => "#{Discourse.base_url}/" }).to_return(
+            status: 200,
+            body: File.binread(file_from_fixtures("logo.jpg")),
+            headers: {
+              "Content-Type" => "image/jpeg",
+            },
+          )
+
+        provider.adapter_instance.poll_status(asset)
+
+        expect(poster).to have_been_requested
+        expect(asset.reload.poster_upload).to be_present
+      end
     end
 
     describe "#submit" do

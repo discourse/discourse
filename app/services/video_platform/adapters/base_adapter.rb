@@ -336,9 +336,9 @@ module VideoPlatform
         import_poster_bytes(asset, bytes: bytes, filename: "poster_#{asset.token}#{ext}")
       end
 
-      def import_poster_from_url(asset, url)
+      def import_poster_from_url(asset, url, headers: {})
         return nil if url.blank?
-        resp = http_request(method: :get, url: url)
+        resp = http_request(method: :get, url: url, headers: headers)
         return nil unless resp.is_a?(Net::HTTPSuccess) && resp.body.present?
 
         ext =

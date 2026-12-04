@@ -171,7 +171,7 @@ module VideoPlatform
           )
           if !was_ready
             if !asset.secure? && cdn_hostname.present?
-              import_poster_from_url(asset, cdn_url(guid, "thumbnail.jpg"))
+              import_poster_from_url(asset, cdn_url(guid, "thumbnail.jpg"), headers: site_referer)
             end
             asset.record_encode_usage!
             if provider.backup_to_store? && asset.source_backed_up_at.nil?
@@ -363,6 +363,12 @@ module VideoPlatform
 
         "https://#{cdn_hostname}/bcdn_token=#{token}&expires=#{expires}" \
           "&token_path=#{CGI.escape(token_path)}/#{guid}/#{file}"
+      end
+
+      # A library can turn away requests that name no page they come from. A browser playing
+      # a video names the site; so does the site when it fetches a file for itself.
+      def site_referer
+        { "Referer" => "#{Discourse.base_url}/" }
       end
 
       def api_request(method:, path:, body: nil, timeout: DEFAULT_HTTP_TIMEOUT)
