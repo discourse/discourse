@@ -137,6 +137,42 @@ RSpec.describe VideoPlatform do
       end
     end
 
+    context "when the provider sends the download on to another address" do
+      let(:master) { { status: "ready", url: "https://master.mux.com/mux_asset_1/master.mp4" } }
+
+      it "follows it to the file" do
+        stub_request(:get, "https://master.mux.com/mux_asset_1/master.mp4").to_return(
+          status: 302,
+          headers: {
+            "Location" => "/mux_asset_1/dl/master.mp4?s=signature",
+          },
+        )
+        stub_request(
+          :get,
+          "https://master.mux.com/mux_asset_1/dl/master.mp4?s=signature",
+        ).to_return(status: 200, body: "original video bytes")
+
+        execute
+
+        expect(asset.reload.source_backed_up_at).to be_present
+        expect(asset.upload.reload).to have_attributes(filesize: 20, url: be_present)
+      end
+
+      it "stores nothing when it is only ever sent on" do
+        stub_request(:get, "https://master.mux.com/mux_asset_1/master.mp4").to_return(
+          status: 302,
+          headers: {
+            "Location" => "https://master.mux.com/mux_asset_1/master.mp4",
+          },
+        )
+
+        execute
+
+        expect(asset.reload.source_backed_up_at).to be_nil
+        expect(asset.upload.reload.url).to be_blank
+      end
+    end
+
     context "when the original never became ready" do
       let(:attempt) { described_class::MAX_WAITS_FOR_SOURCE }
 

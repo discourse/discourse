@@ -9,6 +9,7 @@ module Jobs
     sidekiq_options queue: "low", concurrency: 2
 
     MAX_WAITS_FOR_SOURCE = 8
+    MAX_REDIRECTS = 3
 
     def execute(args)
       asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
@@ -74,9 +75,14 @@ module Jobs
       )
     end
 
-    def stream_download(url, io, headers)
+    def stream_download(url, io, headers, redirects_left: MAX_REDIRECTS)
       uri = URI.parse(url)
+      if !FinalDestination.new(url).validate_uri
+        raise StandardError, "Backup download from a disallowed address"
+      end
+
       bytes = 0
+      redirected_to = nil
       FinalDestination::HTTP.start(
         uri.host,
         uri.port,
@@ -86,17 +92,28 @@ module Jobs
       ) do |http|
         req = FinalDestination::HTTP::Get.new(uri.request_uri, headers)
         http.request(req) do |resp|
-          unless resp.is_a?(Net::HTTPSuccess)
+          if resp.is_a?(Net::HTTPRedirection) && resp["Location"].present?
+            redirected_to = URI.join(url, resp["Location"])
+          elsif !resp.is_a?(Net::HTTPSuccess)
             raise StandardError, "Backup download failed with HTTP #{resp.code}"
-          end
-
-          resp.read_body do |chunk|
-            io.write(chunk)
-            bytes += chunk.bytesize
+          else
+            resp.read_body do |chunk|
+              io.write(chunk)
+              bytes += chunk.bytesize
+            end
           end
         end
       end
-      bytes
+      return bytes if redirected_to.nil?
+
+      raise StandardError, "Backup download was redirected too many times" if redirects_left <= 0
+      stream_download(
+        redirected_to.to_s,
+        io,
+        # What the provider's host asks for is not sent on to another one.
+        redirected_to.host == uri.host ? headers : {},
+        redirects_left: redirects_left - 1,
+      )
     end
   end
 end
