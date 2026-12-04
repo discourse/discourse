@@ -9,6 +9,17 @@ RSpec.describe Jobs::RetryEventRegistrationReports do
     SiteSetting.discourse_post_event_enabled = true
   end
 
+  it "requeues a withdrawal that was not reported" do
+    Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
+    submission.update!(withdrawn_at: 1.hour.ago)
+    Jobs::ReportEventRegistrations.clear
+
+    described_class.new.execute({})
+    Jobs::ReportEventRegistrations.drain
+
+    expect(submission.reload.withdrawal_post_id).to be_present
+  end
+
   shared_examples "reports after restoration" do
     it "skips scheduled and already-queued reports until the source is restored" do
       record.trash!(Discourse.system_user)

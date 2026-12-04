@@ -35,7 +35,7 @@ module Admin::DiscourseEvents
           .select(
             "discourse_post_event_events.id, discourse_post_event_events.name, discourse_post_event_events.registration_topic_id",
             "discourse_post_event_events.registration_form->>'title' AS form_title",
-            "COUNT(discourse_event_registrations.id) AS submission_count, MAX(discourse_event_registrations.created_at) AS latest_submission_at",
+            "COUNT(DISTINCT discourse_event_registrations.user_id) FILTER (WHERE discourse_event_registrations.withdrawn_at IS NULL) AS submission_count, MAX(discourse_event_registrations.created_at) AS latest_submission_at",
           )
           .order(
             Arel.sql("latest_submission_at DESC NULLS LAST, discourse_post_event_events.id DESC"),

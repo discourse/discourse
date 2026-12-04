@@ -6,13 +6,20 @@ en:
     invalid: "Check your answer to %{label}."
     report_title: "Registrations for %{event}"
     submission_erased: "This registration was removed because the member’s account was deleted or anonymized."
-    report_body: |
-      Event: %{event}
-      Form: %{form}
-      Member: %{username}
-      Submitted at: %{submitted_at}
-      Occurrence: %{occurrence}
-      RSVP: %{rsvp_scope}
+    report:
+      summary: "Registrations for %{event} appear below as replies."
+      registered: "Registered"
+      withdrawn: "Withdrawn"
+      withdrawn_at: "Withdrawn"
+      intro: "%{username} registered for %{event}."
+      occurrence: "Event date"
+      rsvp_scope: "RSVP"
+      form: "Form"
+      submitted_at: "Submitted"
+      question: "Question"
+      answer: "Answer"
+      "yes": "Yes"
+      "no": "No"
     recurring: "This and future events"
     single: "This event"
   category_types:

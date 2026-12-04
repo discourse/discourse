@@ -12,6 +12,10 @@ en:
           calendar_event_updated: "Calendar event is updated"
           calendar_event_destroyed: "Calendar event is destroyed"
   js:
+    action_codes:
+      event_registration_withdrawn: "%{who} withdrew their <a href='%{path}'>registration</a> %{when}"
+      event_registration_withdrawn_unlinked: "%{who} withdrew their registration %{when}"
+      event_registration_withdrawal_erased: "A registration was withdrawn %{when}"
     event_registration:
       select: "Registration form"
       none: "Do not track registration"
@@ -541,6 +545,7 @@ en:
           this_event: "This event"
           this_and_following: "This event and all following events"
           leave_event: "Leave event"
+          register: "Register"
           status:
             going: "Going"
             not_going: "Not going"

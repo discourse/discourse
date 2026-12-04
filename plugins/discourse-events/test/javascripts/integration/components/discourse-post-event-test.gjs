@@ -74,6 +74,43 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
       .doesNotExist();
   });
 
+  test("asks attendees to register when the event has a registration form", async function (assert) {
+    const attrs = {
+      can_update_attendance: true,
+      stats: { going: 0, interested: 0, invited: 0, not_going: 0 },
+    };
+    const form = { fields: [{ id: "a", type: "text", label: "Diet" }] };
+
+    const event = buildEvent({ ...attrs, registration_form: form });
+    await render(<template><DiscoursePostEvent @event={{event}} /></template>);
+    assert.dom(".going-button").hasText("Register");
+    assert.dom(".going-button .d-icon-pencil").exists();
+
+    const goingEvent = buildEvent({
+      ...attrs,
+      registration_form: form,
+      watching_invitee: { id: 1, status: "going", user: { id: 1 } },
+    });
+    await render(
+      <template><DiscoursePostEvent @event={{goingEvent}} /></template>
+    );
+    assert
+      .dom(".going-button")
+      .hasText("Going", "registered attendees see they are going");
+    assert.dom(".going-button .d-icon-check").exists();
+
+    const accountOnlyEvent = buildEvent({
+      ...attrs,
+      registration_form: { builtin: "account", fields: [] },
+    });
+    await render(
+      <template><DiscoursePostEvent @event={{accountOnlyEvent}} /></template>
+    );
+    assert
+      .dom(".going-button")
+      .hasText("Going", "an account-only requirement has no form to fill in");
+  });
+
   test("read-only mode neither fetches details nor subscribes to updates", async function (assert) {
     let fetched = 0;
     getOwner(this).unregister("service:discourse-post-event-api");

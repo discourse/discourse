@@ -7,7 +7,7 @@ import DButton from "discourse/ui-kit/d-button";
 import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
 import { i18n } from "discourse-i18n";
 import AttributesMenu from "./attributes-menu.gjs";
-import FieldMenu from "./field-menu.gjs";
+import FieldActions from "./field-actions.gjs";
 
 const FieldHeader = <template>
   {{#if @onSetRequired}}
@@ -32,34 +32,34 @@ const FieldHeader = <template>
       }}
     />
   {{/if}}
-  <div class="form-definition-editor__field-menus">
-    {{#if (or @onSetRequired (has-block))}}
-      <AttributesMenu
-        class="btn-small form-definition-editor__attributes"
-        @inline={{@inlineMenus}}
-        @label={{i18n "form_definition.attributes"}}
-        @title={{i18n "form_definition.field_attributes" label=@label}}
-        as |Attribute|
-      >
-        {{#if @onSetRequired}}
-          <Attribute
-            data-field-attribute="required"
-            @active={{or @required false}}
-            @label={{i18n "form_definition.required"}}
-            @onToggle={{fn @onSetRequired (not @required)}}
-          />
-        {{/if}}
-        {{yield Attribute}}
-      </AttributesMenu>
-    {{/if}}
-    <FieldMenu
-      @inlineMenus={{@inlineMenus}}
-      @label={{@label}}
-      @onMoveDown={{@onMoveDown}}
-      @onMoveUp={{@onMoveUp}}
-      @onRemove={{@onRemove}}
-    />
-  </div>
+  <FieldActions
+    @label={{@label}}
+    @onMoveDown={{@onMoveDown}}
+    @onMoveUp={{@onMoveUp}}
+    @onRemove={{@onRemove}}
+  />
+</template>;
+
+const FieldAttributes = <template>
+  {{#if (or @onSetRequired (has-block))}}
+    <AttributesMenu
+      class="form-definition-editor__attributes"
+      @inline={{@inlineMenus}}
+      @label={{i18n "form_definition.attributes"}}
+      @title={{i18n "form_definition.field_attributes" label=@label}}
+      as |Attribute|
+    >
+      {{#if @onSetRequired}}
+        <Attribute
+          data-field-attribute="required"
+          @active={{or @required false}}
+          @label={{i18n "form_definition.required"}}
+          @onToggle={{fn @onSetRequired (not @required)}}
+        />
+      {{/if}}
+      {{yield Attribute}}
+    </AttributesMenu>
+  {{/if}}
 </template>;
 
 export default class FieldList extends Component {
@@ -108,7 +108,7 @@ export default class FieldList extends Component {
         total: rows.length,
       })
     );
-    this.#focusFieldMenu(destination);
+    this.#focusFieldAction(destination, offset < 0 ? "up" : "down");
   }
 
   @action
@@ -119,7 +119,7 @@ export default class FieldList extends Component {
     this.a11y.announce(
       i18n("reorder.removed", { label: this.args.labelFor(row.field) })
     );
-    this.#focusFieldMenu(Math.min(index, rows.length - 1));
+    this.#focusFieldAction(Math.min(index, rows.length - 1), "remove");
   }
 
   #setRows(rows) {
@@ -127,11 +127,18 @@ export default class FieldList extends Component {
     this.args.onChange(rows.map((row) => row.field));
   }
 
-  #focusFieldMenu(index) {
+  #focusFieldAction(index, preferred) {
     next(() => {
-      const card = document.getElementById(this.listId)?.children[index];
+      const actions = document
+        .getElementById(this.listId)
+        ?.children[
+          index
+        ]?.querySelector(".form-definition-editor__field-actions");
       const button =
-        card?.querySelector(".form-definition-editor__field-menu") ??
+        actions?.querySelector(
+          `[data-field-action="${preferred}"]:not(:disabled)`
+        ) ??
+        actions?.querySelector("button:not(:disabled)") ??
         document.getElementById(this.addId);
       button?.focus();
     });
@@ -153,6 +160,11 @@ export default class FieldList extends Component {
               onRemove=(if
                 (gt @fields.length (or @minimum 0)) (fn this.remove index)
               )
+            )
+            (component
+              FieldAttributes
+              label=(@labelFor row.field)
+              inlineMenus=@inlineMenus
             )
           }}
         </li>

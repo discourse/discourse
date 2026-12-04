@@ -5187,7 +5187,9 @@ CREATE TABLE public.discourse_event_registrations (
     answers jsonb NOT NULL,
     report_post_id bigint,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    withdrawn_at timestamp(6) without time zone,
+    withdrawal_post_id bigint
 );
 
 
@@ -21455,6 +21457,13 @@ CREATE UNIQUE INDEX idx_unique_sidebar_section_links ON public.sidebar_section_l
 
 
 --
+-- Name: idx_unreported_event_registration_withdrawals; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_unreported_event_registration_withdrawals ON public.discourse_event_registrations USING btree (event_id) WHERE ((withdrawn_at IS NOT NULL) AND (withdrawal_post_id IS NULL));
+
+
+--
 -- Name: idx_unreported_event_registrations; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27159,6 +27168,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261204190448'),
 ('20261127183845'),
 ('20261127042422'),
 ('20261126120000'),

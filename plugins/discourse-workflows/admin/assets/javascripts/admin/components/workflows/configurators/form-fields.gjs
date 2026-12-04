@@ -160,17 +160,7 @@ class WorkflowFormField extends Component {
             (fn @form.set (concat path ".required"))
           }}
           @required={{@field.required}}
-          as |Attribute|
-        >
-          {{#each this.optionalAttributes key="name" as |property|}}
-            <Attribute
-              data-field-attribute={{property.name}}
-              @active={{this.isActive property}}
-              @label={{propertyLabel @nodeDefinition property.name}}
-              @onToggle={{fn this.toggle property}}
-            />
-          {{/each}}
-        </@Header>
+        />
         {{#each @properties key="name" as |property|}}
           {{#if (or property.required (this.isActive property))}}
             {{#if (eq property.type "fixed_collection")}}
@@ -192,6 +182,23 @@ class WorkflowFormField extends Component {
             {{/if}}
           {{/if}}
         {{/each}}
+        <@Attributes
+          @onSetRequired={{if
+            this.canSetRequired
+            (fn @form.set (concat path ".required"))
+          }}
+          @required={{@field.required}}
+          as |Attribute|
+        >
+          {{#each this.optionalAttributes key="name" as |property|}}
+            <Attribute
+              data-field-attribute={{property.name}}
+              @active={{this.isActive property}}
+              @label={{propertyLabel @nodeDefinition property.name}}
+              @onToggle={{fn this.toggle property}}
+            />
+          {{/each}}
+        </@Attributes>
       </@form.Object>
     {{/each}}
   </template>
@@ -233,9 +240,10 @@ export default class FormFields extends Component {
         @labelFor={{fieldLabel}}
         @newField={{fn emptyFixedCollectionItem this.group}}
         @onChange={{this.setFields}}
-        as |field index Header|
+        as |field index Header Attributes|
       >
         <WorkflowFormField
+          @Attributes={{Attributes}}
           @field={{field}}
           @Field={{component
             Field

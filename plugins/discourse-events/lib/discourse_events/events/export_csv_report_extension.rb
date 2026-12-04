@@ -38,6 +38,7 @@ module DiscourseEvents
             :created_at,
             :occurrence_starts_at,
             :recurring,
+            :withdrawn_at,
             *identity,
           )
         rows.find_each do |row|
@@ -50,6 +51,7 @@ module DiscourseEvents
               row.created_at.utc.iso8601,
               row.occurrence_starts_at.utc.iso8601,
               row.recurring,
+              row.withdrawn_at&.utc&.iso8601,
               *values,
             ].map { |value| safe_registration_cell(value) }
           )
@@ -59,7 +61,8 @@ module DiscourseEvents
       def get_header(entity)
         if entity == "event_registrations"
           return(
-            registration_identity_columns + %w[submitted_at occurrence_starts_at recurring] +
+            registration_identity_columns +
+              %w[submitted_at occurrence_starts_at recurring withdrawn_at] +
               registration_columns.values.map { |label| safe_registration_cell(label) }
           )
         end

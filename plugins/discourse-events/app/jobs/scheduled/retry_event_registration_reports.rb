@@ -7,7 +7,12 @@ module Jobs
     def execute(_args)
       return unless SiteSetting.discourse_events_enabled && SiteSetting.discourse_post_event_enabled
 
-      pending = DiscourseEvents::Events::Registration.unreported.where(created_at: ..5.minutes.ago)
+      registrations = DiscourseEvents::Events::Registration
+      pending =
+        registrations
+          .unreported
+          .where(created_at: ..5.minutes.ago)
+          .or(registrations.pending_withdrawal.where(withdrawn_at: ..5.minutes.ago))
       DiscourseEvents::Events::Event
         .visible
         .joins(post: :topic)

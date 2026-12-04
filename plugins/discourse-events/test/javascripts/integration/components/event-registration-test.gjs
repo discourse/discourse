@@ -85,10 +85,13 @@ module("Integration | Component | Event registration", function (hooks) {
       </template>
     );
     const card = ".form-definition-editor__question";
-    const firstMenu = `${card}:first-child .form-definition-editor__field-menu`;
-    const lastMenu = `${card}:last-child .form-definition-editor__field-menu`;
+    const actions = ".form-definition-editor__field-actions";
     const up = '[data-field-action="up"]';
     const down = '[data-field-action="down"]';
+    const firstUp = `${card}:first-child ${up}`;
+    const firstDown = `${card}:first-child ${down}`;
+    const lastUp = `${card}:last-child ${up}`;
+    const lastDown = `${card}:last-child ${down}`;
     assert
       .dom(`${card} [data-name]`)
       .hasAttribute("data-name", "fields.0.type");
@@ -96,34 +99,37 @@ module("Integration | Component | Event registration", function (hooks) {
       .dom('[data-name="fields.0.type"] + [data-name="fields.0.label"] label')
       .hasText("Label");
     assert
-      .dom(firstMenu)
-      .hasAttribute("aria-label", "Actions for Meal")
-      .hasClass("btn-small", "the field actions use a small button");
+      .dom(`${card}:first-child ${actions}`)
+      .hasAttribute("aria-label", "Actions for Meal");
+    assert
+      .dom(firstDown)
+      .hasClass("no-text", "the field actions are icon-only")
+      .hasAttribute("title", "Move down")
+      .hasClass("btn-small", "the field actions use small buttons");
     const badge = ".form-definition-editor__requirement";
     assert.dom(`${card}:first-child ${badge}`).hasText("Required");
     assert.dom(`${card}:last-child ${badge}`).hasText("Optional");
     assert.dom(`${card}[draggable="true"]`).doesNotExist();
     await fillIn('[data-name="fields.0.label"] input', "Meal preference");
-    await click(firstMenu);
-    assert.dom(up).isDisabled();
-    await click(down);
+    assert.dom(firstUp).isDisabled();
+    await click(firstDown);
     assert
       .dom('[data-name="fields.1.label"] input')
       .hasValue("Meal preference");
     assert.dom('[name="fields.0.placeholder"]').hasValue("0");
-    assert.dom(lastMenu).isFocused();
+    assert.dom(lastDown).isDisabled();
+    assert
+      .dom(lastUp)
+      .isFocused("focus moves to the other arrow once one is disabled");
     assert
       .dom(`${card}:last-child ${badge}`)
       .hasText("Required", "the badge moves with its field");
-    await click(lastMenu);
-    assert.dom(down).isDisabled();
-    await click(up);
+    await click(lastUp);
     assert
       .dom('[data-name="fields.0.label"] input')
       .hasValue("Meal preference");
-    assert.dom(firstMenu).isFocused();
-    await click(firstMenu);
-    await click(down);
+    assert.dom(firstDown).isFocused();
+    await click(firstDown);
     await fillIn(
       '[data-name="fields.1.choices.0.label"] input',
       "Vegetarian meal"
@@ -153,13 +159,10 @@ module("Integration | Component | Event registration", function (hooks) {
     await click(add);
     assert.dom(question).exists({ count: 2 });
     assert.dom(add).hasText("Add field");
-    const menu = `${question} .form-definition-editor__field-menu`;
-    const remove = '[data-field-action="remove"]';
-    await click(menu);
-    assert.dom(remove).hasText("Delete field");
+    const remove = `${question} [data-field-action="remove"]`;
+    assert.dom(remove).hasAttribute("title", "Delete field");
     await click(remove);
-    assert.dom(menu).isFocused();
-    await click(menu);
+    assert.dom(remove).isFocused();
     assert.dom('[data-field-action="up"]').doesNotExist();
     await click(remove);
     assert.dom(add).isFocused();
@@ -213,8 +216,7 @@ module("Integration | Component | Event registration", function (hooks) {
       </template>
     );
 
-    const menu =
-      ".form-definition-editor__field-menus .form-definition-editor__attributes";
+    const menu = ".form-definition-editor__attributes";
     const placeholder = '[name="fields.0.placeholder"]';
     const placeholderOption = '[data-field-attribute="placeholder"]';
     const requiredOption = '[data-field-attribute="required"]';
@@ -228,7 +230,7 @@ module("Integration | Component | Event registration", function (hooks) {
       .dom(menu)
       .hasAttribute("aria-label", "Edit attributes for Guests")
       .hasText("Attributes")
-      .hasClass("btn-small", "the attributes menu uses a small button");
+      .doesNotHaveClass("btn-small", "the attributes menu uses a default size");
     assert
       .dom(`${menu} .d-icon-chevron-down`)
       .exists("a chevron identifies the attributes dropdown");
@@ -355,7 +357,7 @@ module("Integration | Component | Event registration", function (hooks) {
     assert.dom(`${card} .form-definition-editor__requirement`).doesNotExist();
     assert.dom('[name="fields.1.content"]').hasValue("Bring lunch.");
     assert
-      .dom(`${card} .form-definition-editor__field-menu`)
+      .dom(`${card} .form-definition-editor__field-actions`)
       .hasAttribute("aria-label", "Actions for Display text “Bring lunch.”");
     const firstLine = "a".repeat(254) + "🎉";
     await fillIn(
@@ -370,8 +372,7 @@ module("Integration | Component | Event registration", function (hooks) {
     await type.select("display_text");
     const content = "Bring lunch.\nMeet outside <b>Hall A</b>.";
     await fillIn('[name="fields.1.content"]', content);
-    await click(`${card} .form-definition-editor__field-menu`);
-    await click('[data-field-action="up"]');
+    await click(`${card} [data-field-action="up"]`);
     await click('button[type="submit"]');
     assert.deepEqual(saved.fields[0], {
       id: "note",

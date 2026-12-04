@@ -25,7 +25,11 @@ RSpec.describe "Event registration account cleanup" do
     SiteSetting.discourse_events_enabled = false
     UserAnonymizer.make_anonymous(member, admin)
     later = Fabricate(:event_registration, event:, member:, created_at: 1.minute.from_now)
+    Jobs::ReportEventRegistrations.clear
     Jobs::EraseEventRegistrations.drain
+    expect(Jobs::ReportEventRegistrations.jobs.map { |job| job["args"].first["event_id"] }).to eq(
+      [event.id],
+    )
     expect(event.registrations).to contain_exactly(other, later)
     expect(report.reload.raw).to eq(redacted)
     expect(report.cooked).to include(redacted)
@@ -39,7 +43,7 @@ RSpec.describe "Event registration account cleanup" do
     expect(other_post.topic_id).to eq(report.topic_id)
     SiteSetting.discourse_events_enabled = true
     Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
-    expect(report.topic.posts.count).to eq(3)
+    expect(report.topic.posts.count).to eq(4)
   end
 
   it "recovers a missed erasure after bulk deletion and keeps the host’s replies" do

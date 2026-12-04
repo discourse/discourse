@@ -5,12 +5,17 @@ module DiscourseEvents
     class Registration < ActiveRecord::Base
       self.table_name = "discourse_event_registrations"
       REPORT_USER_FIELD = "event_registration_report_user_id"
+      SUMMARY_FIELD = "event_registration_summary"
+      TEXT_TRIGGERS = %w[@ # :].freeze
+      WORD_JOINER = "\u2060"
 
       class InvalidSubmission < StandardError
       end
 
       belongs_to :event
       scope :unreported, -> { where(report_post_id: nil) }
+      scope :active, -> { where(withdrawn_at: nil) }
+      scope :pending_withdrawal, -> { where.not(withdrawn_at: nil).where(withdrawal_post_id: nil) }
       after_create_commit :enqueue_report
 
       def self.record_attendance!(event:, user:, acting_user:, params:)
@@ -61,6 +66,60 @@ module DiscourseEvents
         raise InvalidSubmission, I18n.t("event_registration.required")
       end
 
+      def self.withdraw!(event_id:, user_id:)
+        return if user_id.blank?
+        withdrawn = active.where(event_id:, user_id:).update_all(withdrawn_at: Time.current)
+        DB.after_commit { enqueue_report_for(event_id) } if withdrawn > 0
+      end
+
+      def self.enqueue_report_for(event_id)
+        Jobs.enqueue(:report_event_registrations, event_id:)
+      rescue StandardError => e
+        # The change has committed. The scheduled job will retry the pending report.
+        Discourse.warn_exception(
+          e,
+          message: "Could not enqueue the registration report for event #{event_id}",
+        )
+      end
+
+      def self.summary_body(event)
+        # Count people: a member submits again when they change their RSVP scope.
+        registered = event.registrations.active.distinct.count(:user_id)
+        withdrawn =
+          event
+            .registrations
+            .where.not(withdrawn_at: nil)
+            .where.not(user_id: event.registrations.active.select(:user_id))
+            .distinct
+            .count(:user_id)
+        [
+          I18n.t(
+            "event_registration.report.summary",
+            event: "[#{escape_markdown(event.post.topic.title)}](#{event.post.url})",
+          ),
+          [
+            (
+              if (title = event.registration_form&.dig("title")).present?
+                "**#{I18n.t("event_registration.report.form")}:** #{escape_markdown(title)}"
+              end
+            ),
+            "**#{I18n.t("event_registration.report.registered")}:** #{registered}",
+            ("**#{I18n.t("event_registration.report.withdrawn")}:** #{withdrawn}" if withdrawn > 0),
+          ].compact.join("\n"),
+        ].join("\n\n")
+      end
+
+      # Member and host text must render literally. Backslashes stop links, images, HTML and
+      # table breaks, but mentions, hashtags and emoji cook regardless, so a word joiner breaks those.
+      def self.escape_markdown(text)
+        text
+          .to_s
+          .squish
+          .gsub(/[!-\/:-@\[-`{-~]/) do |character|
+            "\\#{character}#{WORD_JOINER if TEXT_TRIGGERS.include?(character)}"
+          end
+      end
+
       def self.occurrence(event, data)
         return event.starts_at if data["occurrence"].blank?
         requested = Time.iso8601(data["occurrence"])
@@ -92,31 +151,76 @@ module DiscourseEvents
       end
 
       def report_body
-        metadata =
+        topic = event.post.topic
+        intro =
           I18n.t(
-            "event_registration.report_body",
-            event: event.post.topic.title,
-            form: definition["title"],
-            username:,
-            submitted_at: created_at.utc.iso8601,
-            occurrence: occurrence_starts_at.utc.iso8601,
-            rsvp_scope:
-              I18n.t(recurring ? "event_registration.recurring" : "event_registration.single"),
+            "event_registration.report.intro",
+            username: "@#{username}",
+            event: "[#{escape_markdown(topic.title)}](#{event.post.url})",
           )
-        rows = answer_fields.map { |field| "#{field["label"]}: #{display_answer(field)}" }
-        (metadata.lines(chomp: true) + rows).join("\n").lines.map { |line| "    #{line}" }.join
+        details = {
+          occurrence: report_time(occurrence_starts_at, event.timezone, date_only: event.all_day),
+        }
+        if event.recurrence.present?
+          details[:rsvp_scope] = I18n.t(
+            recurring ? "event_registration.recurring" : "event_registration.single",
+          )
+        end
+        # The summary names the event's current form, so only an older form needs naming here.
+        if definition["title"].present? &&
+             definition["title"] != event.registration_form&.dig("title")
+          details[:form] = escape_markdown(definition["title"])
+        end
+        details[:submitted_at] = report_time(created_at, "UTC")
+        details =
+          details.map { |key, value| "**#{I18n.t("event_registration.report.#{key}")}:** #{value}" }
+        [intro, details.join("\n"), answers_table].compact.join("\n\n")
+      end
+
+      def withdrawn_note
+        "**#{I18n.t("event_registration.report.withdrawn_at")}:** #{report_time(withdrawn_at, "UTC")}"
       end
 
       private
 
+      def answers_table
+        fields = answer_fields
+        return if fields.empty?
+        header = [
+          "| #{I18n.t("event_registration.report.question")} | #{I18n.t("event_registration.report.answer")} |",
+          "| --- | --- |",
+        ]
+        rows =
+          fields.map do |field|
+            "| #{escape_markdown(field["label"])} | #{report_answer(display_answer(field))} |"
+          end
+        (header + rows).join("\n")
+      end
+
+      def report_answer(value)
+        if value.in?([true, false])
+          return I18n.t("event_registration.report.#{value ? "yes" : "no"}")
+        end
+        lines = value.to_s.lines.map { |line| escape_markdown(line.strip) }.reject(&:empty?)
+        lines.empty? ? "—" : lines.join("<br>")
+      end
+
+      def report_time(time, timezone, date_only: false)
+        local = time.in_time_zone(ActiveSupport::TimeZone[timezone.presence || "UTC"] || "UTC")
+        unless SiteSetting.discourse_local_dates_enabled
+          return I18n.l(local, format: :date_only) if date_only
+          return "#{I18n.l(local, format: :long).squish} #{local.strftime("%Z")}"
+        end
+        clock = date_only ? "" : " time=#{local.strftime("%H:%M:%S")}"
+        "[date=#{local.strftime("%Y-%m-%d")}#{clock} timezone=\"#{local.time_zone.tzinfo.name}\"]"
+      end
+
+      def escape_markdown(text)
+        self.class.escape_markdown(text)
+      end
+
       def enqueue_report
-        Jobs.enqueue(:report_event_registrations, event_id:)
-      rescue StandardError => e
-        # The RSVP has committed. The scheduled job will retry the pending report.
-        Discourse.warn_exception(
-          e,
-          message: "Could not enqueue the registration report for event #{event_id}",
-        )
+        self.class.enqueue_report_for(event_id)
       end
     end
   end
@@ -134,15 +238,18 @@ end
 #  recurring            :boolean          not null
 #  submission_key       :uuid             not null
 #  username             :string           not null
+#  withdrawn_at         :datetime
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
 #  event_id             :bigint           not null
 #  report_post_id       :bigint
 #  user_id              :integer          not null
+#  withdrawal_post_id   :bigint
 #
 # Indexes
 #
 #  idx_on_event_id_user_id_submission_key_d4b3cd1ae8  (event_id,user_id,submission_key) UNIQUE
+#  idx_unreported_event_registration_withdrawals      (event_id) WHERE ((withdrawn_at IS NOT NULL) AND (withdrawal_post_id IS NULL))
 #  idx_unreported_event_registrations                 (event_id) WHERE (report_post_id IS NULL)
 #  index_discourse_event_registrations_on_user_id     (user_id)
 #

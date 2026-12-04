@@ -29,12 +29,13 @@ export default <template>
       @minimum={{@minimumFields}}
       @newField={{fn newField @fieldTypes}}
       @onChange={{fn form.set "fields"}}
-      as |question index Header|
+      as |question index Header Attributes|
     >
       {{#each (array index) as |formIndex|}}
         {{#let (concat "fields." formIndex) as |path|}}
           <form.Object @name={{path}} as |editor|>
             <FormQuestionEditor
+              @Attributes={{Attributes}}
               @editor={{editor}}
               @fieldTypes={{@fieldTypes}}
               @form={{form}}

@@ -588,6 +588,7 @@ module DiscourseEvents
         pruned = invitees.where.not(user_id: fetch_users.select(:id))
         pruned_user_ids = pruned.pluck(:user_id)
         pruned.delete_all
+        Registration.withdraw!(event_id: id, user_id: pruned_user_ids)
         Invitee.reset_topic_tracking!(user_ids: pruned_user_ids, topic_id: post.topic_id)
         unfollow_livestream_chat(pruned_user_ids)
       end

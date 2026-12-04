@@ -28,6 +28,7 @@ module DiscourseEvents
       before_save :clear_recurring_unless_going
       after_destroy :reset_topic_tracking!
       after_commit :sync_chat_channel_members
+      after_commit :withdraw_registrations, on: %i[update destroy]
 
       def self.statuses
         @statuses ||= Enum.new(going: 0, interested: 1, not_going: 2)
@@ -139,6 +140,13 @@ module DiscourseEvents
           topic.id,
           notification_level: TopicUser.notification_levels[tracking],
         )
+      end
+
+      def withdraw_registrations
+        going = Invitee.statuses[:going]
+        was_going = destroyed? ? status == going : status_previously_was == going
+        return if !was_going || (!destroyed? && going?)
+        Registration.withdraw!(event_id: post_id, user_id:)
       end
 
       def clear_recurring_unless_going

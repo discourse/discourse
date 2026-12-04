@@ -124,7 +124,6 @@ module("Integration | Component | workflows property engine", function (hooks) {
 
     const api = await renderEngine(this, { withFormApi: true });
     const cards = ".form-definition-editor__question";
-    const menu = ".form-definition-editor__field-menu";
     const add = ".form-definition-editor__add";
     assert.deepEqual(
       api.get("form_fields"),
@@ -139,13 +138,12 @@ module("Integration | Component | workflows property engine", function (hooks) {
       .exists("a blank optional attribute can be opened");
 
     await click(add);
-    await click(`${cards}:first-child ${menu}`);
-    await click('[data-field-action="down"]');
+    await click(`${cards}:first-child [data-field-action="down"]`);
     assert
       .dom('[name="form_fields.values.1.description"]')
       .exists("the open attribute follows the moved field");
     assert
-      .dom(`${cards}:last-child ${menu}`)
+      .dom(`${cards}:last-child [data-field-action="up"]`)
       .isFocused("focus follows the moved field");
     assert.deepEqual(
       api.get("form_fields.values")[1],
@@ -156,8 +154,7 @@ module("Integration | Component | workflows property engine", function (hooks) {
       "changing one choice preserves the remaining values and the output key"
     );
 
-    await click(`${cards}:first-child ${menu}`);
-    await click('[data-field-action="remove"]');
+    await click(`${cards}:first-child [data-field-action="remove"]`);
     assert
       .dom(cards)
       .exists({ count: 1 }, "removing a field keeps its neighbor");

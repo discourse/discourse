@@ -174,11 +174,9 @@ acceptance("Events | Admin registration forms", function (needs) {
       .includesText(i18n("event_registration.library.needs_answer_field"));
     assert.strictEqual(saved, undefined);
     await formKit().field("fields.0.type").select("text");
-    await click(".form-definition-editor__field-menu");
     assert
       .dom('[data-field-action="remove"]')
       .isDisabled("the last field cannot be deleted");
-    await click(".form-definition-editor__field-menu");
     await fillIn('[name="fields.0.label"]', "Parking pass");
     const attributesMenu = ".form-definition-editor__attributes";
     const descriptionOption = '[data-field-attribute="description"]';

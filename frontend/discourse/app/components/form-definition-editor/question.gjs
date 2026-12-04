@@ -66,23 +66,7 @@ export default class FormQuestionEditor extends Component {
       <@Header
         @onSetRequired={{fn @form.set (concat @path ".required")}}
         @required={{@question.required}}
-        as |Attribute|
-      >
-        <Attribute
-          data-field-attribute="description"
-          @active={{hasAttribute @question "description"}}
-          @label={{i18n "form_definition.description"}}
-          @onToggle={{fn this.toggleTextAttribute "description"}}
-        />
-        {{#if (hasPlaceholder @question.type)}}
-          <Attribute
-            data-field-attribute="placeholder"
-            @active={{hasAttribute @question "placeholder"}}
-            @label={{i18n "form_definition.placeholder"}}
-            @onToggle={{fn this.toggleTextAttribute "placeholder"}}
-          />
-        {{/if}}
-      </@Header>
+      />
     {{/if}}
     <@editor.Field
       @format="full"
@@ -177,5 +161,27 @@ export default class FormQuestionEditor extends Component {
         </@form.Object>
       </ChoiceList>
     {{/if}}
+    {{#unless (eq @question.type "display_text")}}
+      <@Attributes
+        @onSetRequired={{fn @form.set (concat @path ".required")}}
+        @required={{@question.required}}
+        as |Attribute|
+      >
+        <Attribute
+          data-field-attribute="description"
+          @active={{hasAttribute @question "description"}}
+          @label={{i18n "form_definition.description"}}
+          @onToggle={{fn this.toggleTextAttribute "description"}}
+        />
+        {{#if (hasPlaceholder @question.type)}}
+          <Attribute
+            data-field-attribute="placeholder"
+            @active={{hasAttribute @question "placeholder"}}
+            @label={{i18n "form_definition.placeholder"}}
+            @onToggle={{fn this.toggleTextAttribute "placeholder"}}
+          />
+        {{/if}}
+      </@Attributes>
+    {{/unless}}
   </template>
 }

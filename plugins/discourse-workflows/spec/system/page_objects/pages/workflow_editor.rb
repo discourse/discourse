@@ -120,10 +120,9 @@ module PageObjects
 
         def move_form_field_up(label)
           actions = I18n.t("js.form_definition.field_actions", label:)
-          find(".form-definition-editor__field-menu") do |button|
-            button["aria-label"] == actions
-          end.click
-          find("[data-field-action='up']").click
+          find(".form-definition-editor__field-actions") do |group|
+            group["aria-label"] == actions
+          end.find("[data-field-action='up']").click
           self
         end
 
@@ -165,8 +164,8 @@ module PageObjects
         def has_first_form_field?(label)
           actions = I18n.t("js.form_definition.field_actions", label:)
           page.has_css?(
-            ".form-definition-editor__question:first-child .form-definition-editor__field-menu",
-          ) { |button| button["aria-label"] == actions }
+            ".form-definition-editor__question:first-child .form-definition-editor__field-actions",
+          ) { |group| group["aria-label"] == actions }
         end
 
         def add_data_table_column(name)
