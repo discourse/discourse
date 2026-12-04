@@ -629,6 +629,44 @@ RSpec.describe UploadsController do
       end
     end
 
+    describe "a video hosted by its provider" do
+      fab!(:upload) do
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(:direct_video_asset, state: :ready).upload
+      end
+      fab!(:private_message_post)
+      fab!(:public_post, :post)
+
+      before do
+        sign_in(user)
+        UploadReference.create!(upload:, target: private_message_post)
+      end
+
+      it "leads to a post that shows it" do
+        UploadReference.create!(upload:, target: public_post)
+
+        get upload.short_path
+
+        expect(response).to redirect_to("/p/#{public_post.id}")
+      end
+
+      it "leads to a post only its participants see for one of them" do
+        enable_secure_uploads
+        upload.update_columns(secure: true, access_control_post_id: private_message_post.id)
+        sign_in(private_message_post.user)
+
+        get "#{upload.short_path}?dl=1"
+
+        expect(response).to redirect_to("/p/#{private_message_post.id}")
+      end
+
+      it "is not found by a user who sees none of the posts showing it" do
+        get upload.short_path
+
+        expect(response.status).to eq(404)
+      end
+    end
+
     describe "s3 store" do
       let(:upload) { Fabricate(:upload_s3) }
 
@@ -1014,6 +1052,27 @@ RSpec.describe UploadsController do
       result = response.parsed_body
       expect(result[0]["url"]).to eq(upload.url)
       expect(result[0]["short_path"]).to eq(upload.short_path)
+    end
+
+    it "tells how a video that is transcoded or hosted elsewhere plays" do
+      sign_in(user)
+      SiteSetting.authorized_extensions = "mp4"
+      video_asset = Fabricate(:direct_video_asset, state: :ready)
+      upload = video_asset.upload
+
+      post "/uploads/lookup-urls.json", params: { short_urls: [upload.short_url] }
+
+      expect(response.parsed_body).to contain_exactly(
+        a_hash_including(
+          "url" => upload.short_path,
+          "video_asset" =>
+            a_hash_including(
+              "token" => video_asset.token,
+              "state" => "ready",
+              "original_playable" => false,
+            ),
+        ),
+      )
     end
 
     it "rejects batches over the limit" do

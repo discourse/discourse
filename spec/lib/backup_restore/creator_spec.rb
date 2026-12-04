@@ -182,6 +182,21 @@ describe BackupRestore::Creator do
           expect(file1_stat.ino).to eq(file3_stat.ino)
         end
 
+        it "does not look for the file of an upload that never had one" do
+          Fabricate(:upload, url: "")
+          store = FileStore::S3Store.new
+          store.define_singleton_method(:download_file) do |_upload, _filename, **_options|
+            raise "No such key"
+          end
+          FileStore::S3Store.stubs(:new).returns(store)
+
+          archive_remote_uploads
+
+          expect(creator.instance_variable_get(:@logs).join).not_to include(
+            "Failed to download file",
+          )
+        end
+
         it "continues downloading other uploads when a file is missing from S3" do
           missing = Fabricate(:upload, url: "//bucket.s3.amazonaws.com/original/1X/missing.png")
           Fabricate(:upload, url: "//bucket.s3.amazonaws.com/original/1X/present.png")

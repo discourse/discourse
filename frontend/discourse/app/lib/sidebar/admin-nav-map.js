@@ -641,6 +641,15 @@ export const ADMIN_NAV_MAP = [
         settings_category: "files",
       },
       {
+        name: "admin_video",
+        route: "adminConfig.video.index",
+        label: "admin.config.video.title",
+        description: "admin.config.video.header_description",
+        icon: "video",
+        settings_area: "video",
+        multi_tabbed: true,
+      },
+      {
         name: "admin_search",
         route: "adminConfig.search.settings",
         label: "admin.config.search.title",

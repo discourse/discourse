@@ -46,7 +46,12 @@ module Chat
         chat_message: [
           :revisions,
           :bookmarks,
-          { uploads: { optimized_videos: :optimized_upload } },
+          {
+            uploads: [
+              { optimized_videos: :optimized_upload },
+              { video_asset: %i[poster_upload video_provider video_tracks] },
+            ],
+          },
           { chat_channel: :chatable },
           :thread,
           { user: user_includes },

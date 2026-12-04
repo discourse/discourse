@@ -7,8 +7,14 @@ module Jobs
     sidekiq_options queue: "low"
 
     def execute(args)
-      return if !Discourse.store.external?
       return if !args.key?(:upload_ids)
+
+      VideoAsset
+        .where(upload_id: args[:upload_ids])
+        .pluck(:id)
+        .each { |id| Jobs.enqueue(:sync_video_asset_security, video_asset_id: id) }
+
+      return if !Discourse.store.external?
 
       Upload
         .includes(:optimized_images)

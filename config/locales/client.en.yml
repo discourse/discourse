@@ -6161,6 +6161,24 @@ en:
     cannot_render_video: This video cannot be rendered because your browser does not support the codec.
     invalid_video_url: This video cannot be played because the URL is invalid or unavailable.
     play_video: Play video
+    video_platform:
+      processing_video: "Processing video… %{progress}%"
+      processing_original: "Playing the original while a streaming version is prepared… %{progress}%"
+      processing_failed: "Video processing failed. Please try re-uploading the video."
+      playback_error: "Unable to start video playback."
+      quality: "Video quality"
+      quality_auto: "Auto"
+      quality_level: "Level %{number}"
+      resolution: "%{height}p"
+      playback_rate: "%{rate}×"
+      playback_speed: "Playback speed"
+      captions: "Toggle captions"
+      loop_mode: "Toggle loop (GIF mode)"
+      copy_timestamp: "Copy link at current time"
+      timestamp_copied: "Copied timestamp link (%{time})"
+      picture_in_picture: "Picture-in-Picture"
+      download_video: "Download video"
+      scrub_preview: "Scrub video preview"
 
     keyboard_shortcuts_help:
       search_label: "Search shortcuts"
@@ -7121,6 +7139,161 @@ en:
         developer:
           title: "Developer"
           header_description: "Developer settings to control safe mode and other advanced features"
+        video:
+          title: "Video"
+          header_description: "Configure video transcoding and streaming providers, source retention policies, and playback settings."
+          add_provider: "Add provider"
+          edit_provider: "Edit video provider"
+          back: "Back to video providers"
+          empty: "No video providers configured yet."
+          saved: "Video provider saved."
+          deleted: "Video provider deleted."
+          default_updated: "Default video provider updated."
+          test_failed: "Connection test failed."
+          confirm_delete: 'Delete video provider "%{name}"?'
+          tabs:
+            providers: "Providers"
+          stats:
+            total: "Total videos"
+            ready: "Ready"
+            processing: "Processing"
+            failed: "Failed"
+          columns:
+            provider: "Provider"
+            adapter: "Service"
+            retention: "Original files"
+            assets: "Videos"
+          storage_modes:
+            discourse_store: "Stored with this site's uploads"
+            provider_managed: "Stored by the service"
+          retention:
+            keep_forever: "Kept"
+            archive_after_days:
+              one: "Archived after %{count} day"
+              other: "Archived after %{count} days"
+            delete_after_days:
+              one: "Deleted after %{count} day"
+              other: "Deleted after %{count} days"
+          badges:
+            default: "Default"
+            seeded: "Managed hosting"
+          actions:
+            test: "Test"
+            set_default: "Set default"
+            edit: "Edit"
+            delete: "Delete"
+          adapters:
+            remote_transcoder: "Self-hosted transcoder"
+            aws_mediaconvert: "AWS Elemental MediaConvert"
+            mux: "Mux"
+            cloudflare_stream: "Cloudflare Stream"
+            bunny_stream: "Bunny Stream"
+          form:
+            name: "Provider name"
+            adapter: "Service"
+            storage_modes:
+              discourse_store: "This service transcodes videos. They are stored with this site's uploads."
+              provider_managed: "This service stores and delivers videos. People upload to it directly."
+            enabled: "Enabled"
+            is_default: "Use for new uploads"
+            provider_config: "Configuration"
+            credentials: "Credentials"
+            leave_blank_to_keep: "Leave blank to keep the stored value."
+            lifecycle: "Storage and usage"
+            source_retention_policy: "Original files"
+            retention_policies:
+              keep_forever: "Keep"
+              archive_after_days: "Move to archive storage after a number of days"
+              delete_after_days: "Delete after a number of days"
+            source_retention_days: "Days to keep original files"
+            backup_to_store: "Copy original files into this site's uploads storage"
+            monthly_encoded_minutes: "Monthly encoding allowance"
+            monthly_encoded_minutes_description: "Minutes of video this provider may encode each month. Use 0 for no limit."
+            config_fields:
+              worker_url:
+                title: "Worker URL"
+                description: "Address of the transcoder worker."
+              callback_base_url:
+                title: "Callback URL"
+                description: "Address the worker uses to reach this site. Leave blank to use the site's own address."
+              max_height:
+                title: "Maximum height"
+                description: "Height in pixels of the largest version produced."
+              crf:
+                title: "Constant rate factor"
+                description: "Lower values give better quality and larger files."
+              video_codecs:
+                title: "Video codecs"
+                description: "Separate codecs with commas."
+              fallback_mp4_enabled:
+                title: "Produce a single-file MP4 for players without adaptive streaming"
+              storyboard_enabled:
+                title: "Produce preview thumbnails for the seek bar"
+              role_arn:
+                title: "IAM role ARN"
+                description: "Role the service assumes to read and write the uploads bucket."
+              region:
+                title: "Region"
+                description: "Leave blank to use the region of the uploads bucket."
+              endpoint:
+                title: "API endpoint"
+                description: "Leave blank to use the default endpoint."
+              queue_arn:
+                title: "Queue ARN"
+                description: "Leave blank to use the default queue."
+              dash_enabled:
+                title: "Produce DASH manifests"
+              video_quality:
+                title: "Video quality"
+                choices:
+                  basic: "Basic"
+                  plus: "Plus"
+                  premium: "Premium"
+              signing_key_id:
+                title: "Signing key ID"
+                description: "Needed to play videos from secure uploads."
+              cors_origin:
+                title: "Upload origin"
+                description: "Leave blank to use the site's own address."
+              account_id:
+                title: "Account ID"
+              customer_subdomain:
+                title: "Customer subdomain"
+              max_duration_seconds:
+                title: "Maximum duration in seconds"
+              library_id:
+                title: "Library ID"
+              cdn_hostname:
+                title: "CDN hostname"
+            credential_fields:
+              shared_secret:
+                title: "Shared secret"
+                description: "The same secret the worker is started with."
+              access_key_id:
+                title: "Access key ID"
+              secret_access_key:
+                title: "Secret access key"
+              webhook_secret:
+                title: "Webhook secret"
+              token_id:
+                title: "Token ID"
+              token_secret:
+                title: "Token secret"
+              signing_private_key:
+                title: "Signing private key"
+              api_token:
+                title: "API token"
+              signing_key_pem:
+                title: "Signing key"
+                description: "The key's PEM, as the API returned it or decoded."
+              api_key:
+                title: "API key"
+              token_auth_key:
+                title: "URL token authentication key"
+                description: "The key of the library's pull zone, not the one for embedded players. Needed to play videos from secure uploads."
+              read_only_api_key:
+                title: "Read-only API key"
+                description: "The library signs its webhooks with this key. Without it, they are turned away and the site asks for each video's progress instead."
         mcp:
           title: "MCP server"
           header_description: "Configure MCP access, primitives, OAuth clients, authorizations, and activity."

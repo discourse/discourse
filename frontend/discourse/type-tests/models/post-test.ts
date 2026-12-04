@@ -9,6 +9,7 @@ import type {
 import Post, {
   _addTrackedPostProperty,
   clearAddedTrackedPostProperties,
+  type PostVideoAsset,
 } from "discourse/models/post";
 import type RestModel from "discourse/models/rest";
 import Topic, { TopicBasicUser } from "discourse/models/topic";
@@ -235,6 +236,19 @@ expectTypeOf(post.locale).toEqualTypeOf<string | null | undefined>();
 expectTypeOf(post.is_localized).toEqualTypeOf<boolean | undefined>();
 expectTypeOf(post.post_localizations_count).toEqualTypeOf<number | undefined>();
 expectTypeOf(post.can_localize_post).toEqualTypeOf<boolean | undefined>();
+
+/* Only posts that embed a transcoded video carry these. */
+
+expectTypeOf(post.video_assets).toEqualTypeOf<PostVideoAsset[] | undefined>();
+declare const videoAsset: PostVideoAsset;
+expectTypeOf(videoAsset.manifest_url).toEqualTypeOf<
+  string | null | undefined
+>();
+expectTypeOf(videoAsset.poster_url).toEqualTypeOf<string | null>();
+expectTypeOf(videoAsset.original_playable).toEqualTypeOf<boolean>();
+expectTypeOf(videoAsset.tracks?.[0]?.url).toEqualTypeOf<
+  string | null | undefined
+>();
 
 /* Client-only state. */
 

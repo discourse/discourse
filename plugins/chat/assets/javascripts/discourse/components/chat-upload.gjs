@@ -4,6 +4,7 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import DiscourseVideoPlayer from "discourse/components/discourse-video-player";
 import { getURLWithCDN } from "discourse/lib/get-url";
 import { isAudio, isImage, isVideo } from "discourse/lib/uploads";
 
@@ -112,9 +113,22 @@ export default class ChatUpload extends Component {
         {{on "load" this.imageLoaded}}
       />
     {{else if (eq this.type this.VIDEO_TYPE)}}
-      <video class="chat-video-upload" controls height="150" preload="metadata">
-        <source src={{this.videoSourceUrl}} />
-      </video>
+      {{#if @upload.video_asset}}
+        <DiscourseVideoPlayer
+          @asset={{@upload.video_asset}}
+          @compact={{true}}
+          @fallbackUrl={{this.videoSourceUrl}}
+        />
+      {{else}}
+        <video
+          class="chat-video-upload"
+          controls
+          height="150"
+          preload="metadata"
+        >
+          <source src={{this.videoSourceUrl}} />
+        </video>
+      {{/if}}
     {{else if (eq this.type this.AUDIO_TYPE)}}
       <audio class="chat-audio-upload" controls preload="metadata">
         <source src={{this.audioSourceUrl}} />

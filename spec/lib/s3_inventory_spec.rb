@@ -127,6 +127,15 @@ RSpec.describe S3Inventory do
       )
     end
 
+    it "does not look for an upload that never had a file in the store" do
+      upload = Fabricate(:upload, url: "", updated_at: 2.days.ago)
+
+      output = capture_stdout { inventory.backfill_etags_and_list_missing }
+
+      expect(output).to include("#{missing_count} of #{inventory_count} uploads are missing")
+      expect(upload.reload.verification_status).to eq(Upload.verification_statuses[:unchecked])
+    end
+
     it "does not affect the updated_at date of uploads" do
       upload_1_updated = @upload_1.updated_at
       upload_2_updated = @upload_2.updated_at

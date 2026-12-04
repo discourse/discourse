@@ -11,6 +11,10 @@ import LockOn from "discourse/lib/lock-on";
 import offsetCalculator from "discourse/lib/offset-calculator";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { defaultHomepage } from "discourse/lib/utilities";
+import {
+  linkedVideoAnchor,
+  videoLinkFromParams,
+} from "discourse/lib/video-link";
 import Category from "discourse/models/category";
 import Session from "discourse/models/session";
 import Site from "discourse/models/site";
@@ -479,6 +483,15 @@ class DiscourseURL extends EmberObject {
           opts.cancelFilter = true;
         }
 
+        const videoLink = videoLinkFromParams(
+          Number(newTopicId),
+          Number(newMatches[3]) || 1,
+          searchParamsFromPath(path)
+        );
+        this.container
+          .lookup("service:video-playback-coordinator")
+          .followLink(videoLink);
+
         postStream.refresh(opts).then(() => {
           const closest = postStream.closestPostNumberFor(opts.nearPost || 1);
           topicController.setProperties({
@@ -494,7 +507,10 @@ class DiscourseURL extends EmberObject {
             jumpEnd: routeOpts.jumpEnd,
           };
 
-          jumpOpts.anchor = routeOpts.anchor ?? /#(.+)$/.exec(path)?.[1];
+          jumpOpts.anchor =
+            routeOpts.anchor ??
+            /#(.+)$/.exec(path)?.[1] ??
+            linkedVideoAnchor(postStream.postForPostNumber(closest), videoLink);
 
           this.jumpToPost(closest, jumpOpts);
         });

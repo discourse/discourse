@@ -61,6 +61,7 @@ class SiteSerializer < ApplicationSerializer
     :permanent_upcoming_change_names,
     :access_control,
     :category_types,
+    :video_platform,
   )
 
   has_many :archetypes, embed: :objects, serializer: ArchetypeSerializer
@@ -355,6 +356,17 @@ class SiteSerializer < ApplicationSerializer
 
   def markdown_additional_options
     Site.markdown_additional_options
+  end
+
+  def video_platform
+    provider = VideoProvider.active_for_ingest
+    {
+      enabled: SiteSetting.video_platform_enabled?,
+      direct_upload_enabled: provider&.storage_mode_provider_managed? || false,
+      default_provider_storage_mode: provider&.storage_mode,
+      max_duration_seconds: SiteSetting.video_max_duration_seconds,
+      allow_original_download: SiteSetting.video_allow_original_download?,
+    }
   end
 
   def hashtag_configurations
