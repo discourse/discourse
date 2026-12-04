@@ -6763,7 +6763,14 @@ en:
         member: "member"
         regular: "regular"
         leader: "leader"
+      titles:
+        newuser: "New user"
+        basic: "Basic user"
+        member: "Member"
+        regular: "Regular"
+        leader: "Leader"
       detailed_name: "%{level}: %{name}"
+      level: "Level %{level}"
 
     pick_files_button:
       unsupported_file_picked: "You have picked an unsupported file. Supported file types – %{types}."
