@@ -77,6 +77,35 @@ RSpec.describe VideoPlatform do
     end
   end
 
+  describe Jobs::DeleteVideoAssetStorage do
+    subject(:execute) do
+      described_class.new.execute(video_provider_id: provider.id, external_asset_id: "mux_asset_1")
+    end
+
+    fab!(:provider, :direct_video_provider)
+
+    let(:provider_status) { 204 }
+    let!(:delete_video) do
+      stub_request(:delete, "https://api.mux.com/video/v1/assets/mux_asset_1").to_return(
+        status: provider_status,
+      )
+    end
+
+    it "removes the video its provider keeps" do
+      execute
+
+      expect(delete_video).to have_been_requested
+    end
+
+    context "when the provider does not remove it" do
+      let(:provider_status) { 503 }
+
+      it "fails, so that it is tried again" do
+        expect { execute }.to raise_error(described_class::DeleteFailed)
+      end
+    end
+  end
+
   describe Jobs::BackupVideoSource do
     subject(:execute) { described_class.new.execute(video_asset_id: asset.id, attempt:) }
 
