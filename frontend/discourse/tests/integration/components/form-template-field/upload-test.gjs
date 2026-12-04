@@ -66,11 +66,16 @@ module(
         assert.dom(".form-template-field__uploaded-files").doesNotExist();
       }
 
+      alert.resetHistory();
       await triggerEvent("input[type=file]", "change", {
         files: [createFile("DxDiag.TXT", "text/plain")],
       });
       await waitFor(".form-template-field__uploaded-files li");
       assert.deepEqual(requests, ["DxDiag.TXT"]);
+      assert.true(
+        alert.notCalled,
+        "the accepted DxDiag file produces no alert"
+      );
     });
 
     test("shows why uploads are unavailable when no configured extension is allowed", async function (assert) {
@@ -127,6 +132,23 @@ module(
         ),
         "the error describes both requirements"
       );
+    });
+
+    test("shows the unavailable message for an unrestricted field when the site disables uploads", async function (assert) {
+      this.siteSettings.authorized_extensions = "";
+      this.siteSettings.authorized_extensions_for_staff = "";
+
+      await render(
+        <template><FormUpload @id="report" @onChange={{noop}} /></template>
+      );
+
+      assert.dom("input[type=file]").doesNotExist("the picker is hidden");
+      assert
+        .dom(".form-template-field__upload-unavailable")
+        .hasText(
+          i18n("post.errors.no_uploads_authorized"),
+          "the field explains why"
+        );
     });
 
     test("renders a picker when the field has no attributes", async function (assert) {

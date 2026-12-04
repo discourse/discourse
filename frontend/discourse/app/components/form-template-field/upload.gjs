@@ -12,6 +12,7 @@ import {
 import {
   authorizedExtensions,
   authorizesAllExtensions,
+  authorizesOneOrMoreExtensions,
   isAudio,
   isAuthorizedFile,
   isImage,
@@ -21,6 +22,21 @@ import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import DPickFilesButton from "discourse/ui-kit/d-pick-files-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+
+function matchesFieldType(file, types) {
+  const name = file.name.toLowerCase();
+  const mime = file.type.toLowerCase();
+
+  return types.some((type) => {
+    if (type.startsWith(".")) {
+      return name.endsWith(type);
+    }
+    if (type.endsWith("/*")) {
+      return mime.startsWith(type.slice(0, -1));
+    }
+    return mime === type;
+  });
+}
 
 export default class FormTemplateFieldUpload extends Component {
   @service appEvents;
@@ -60,6 +76,12 @@ export default class FormTemplateFieldUpload extends Component {
   }
 
   get fieldTypes() {
+    if (
+      !authorizesOneOrMoreExtensions(this.currentUser?.staff, this.siteSettings)
+    ) {
+      return [];
+    }
+
     const configured = this.args.attributes?.file_types;
     if (!configured) {
       return null;
@@ -74,12 +96,6 @@ export default class FormTemplateFieldUpload extends Component {
       return null;
     }
 
-    if (
-      !authorizesAllExtensions(this.currentUser.staff, this.siteSettings) &&
-      !authorizedExtensions(this.currentUser.staff, this.siteSettings).length
-    ) {
-      return [];
-    }
     return types.filter(
       (type) => !type.startsWith(".") || this.siteAllowsFile(type)
     );
@@ -123,17 +139,7 @@ export default class FormTemplateFieldUpload extends Component {
       return true;
     }
 
-    const name = file.name.toLowerCase();
-    const mime = file.type.toLowerCase();
-    if (
-      this.siteAllowsFile(name) &&
-      types.some((type) =>
-        type.startsWith(".")
-          ? name.endsWith(type)
-          : type === mime ||
-            (type.endsWith("/*") && mime.startsWith(type.slice(0, -1)))
-      )
-    ) {
+    if (this.siteAllowsFile(file.name) && matchesFieldType(file, types)) {
       return true;
     }
 
