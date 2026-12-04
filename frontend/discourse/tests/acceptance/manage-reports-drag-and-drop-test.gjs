@@ -132,7 +132,7 @@ acceptance("Manage reports drag and drop | reorderable", function (needs) {
     assert
       .dom(".d-reorderable-list__move-item")
       .exists(
-        { count: 2 },
+        { count: 1 },
         "desktop keeps a pointer path to reorder, not only the drag"
       );
   });

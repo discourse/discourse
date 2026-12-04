@@ -36,15 +36,21 @@ RSpec.describe "Admin AI agent configuration" do
     agent = Fabricate(:ai_agent)
     agent_editor_page.visit_edit(agent)
     agent_editor_page.select_tool("SearchUploadedDocuments")
-    agent_editor_page.select_tool("SearchUploadedDocuments", forced: true)
-    form.field("forced_tool_count").select(-1)
+    agent_editor_page.select_forced_tools("SearchUploadedDocuments", strategy: -1)
     form.submit
 
     expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
     agent_editor_page.visit_edit(agent)
 
     expect(agent_editor_page).to have_forced_tool("Search Uploaded Documents")
-    expect(form.field("forced_tool_count")).to have_value("-1")
+    expect(agent_editor_page).to have_forced_tool_strategy("Apply to all replies")
+
+    agent_editor_page.deselect_tool("SearchUploadedDocuments")
+    expect(agent_editor_page).to have_no_forced_tools
+    form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+    agent_editor_page.visit_edit(agent)
+    expect(agent_editor_page).to have_no_forced_tools
   end
 
   context "with the new select controls" do
@@ -80,13 +86,10 @@ RSpec.describe "Admin AI agent configuration" do
     form.field("description").fill_in("I am a test agent")
     form.field("system_prompt").fill_in("You are a helpful bot")
 
-    PageObjects::Components::AiSelect.within("#control-tools").pick_value("Read", "ListCategories")
-    PageObjects::Components::AiSelect.within("#control-forcedTools").pick_value(
-      "ListCategories",
-      "Read",
-    )
+    agent_editor_page.select_tools("Read", "ListCategories")
+    expect(agent_editor_page).to have_selected_tool("Categories")
 
-    form.field("forced_tool_count").select(1)
+    agent_editor_page.select_forced_tools("ListCategories", "Read", strategy: 1)
 
     form.submit
 
@@ -109,8 +112,16 @@ RSpec.describe "Admin AI agent configuration" do
 
     visit "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/edit"
 
-    expect(page).to have_selector("input[name='toolOptions.Read.read_private']", visible: :all)
-    expect(page).not_to have_selector("input[name='toolOptions.Read.got_deleted']", visible: :all)
+    agent_editor_page.open_tools.configure_tool("Read")
+    expect(page).not_to have_selector("input[name='toolOptions.Read.got_deleted']")
+    agent_editor_page.tool_options_form.field("toolOptions.Read.read_private").check
+    agent_editor_page.apply_tools
+    form.submit
+    expect(page).to have_content(I18n.t("js.discourse_ai.ai_agent.saved"))
+
+    visit "/admin/plugins/discourse-ai/ai-agents/#{agent_id}/edit"
+    agent_editor_page.open_tools.configure_tool("Read")
+    expect(agent_editor_page.tool_options_form.field("toolOptions.Read.read_private")).to be_checked
   end
 
   it "saves and reloads selected subagents" do

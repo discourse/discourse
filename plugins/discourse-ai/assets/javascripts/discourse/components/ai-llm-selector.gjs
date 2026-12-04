@@ -5,9 +5,16 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
-/** Picks a language model. `@field` is the form field it sits in, which names and describes it. */
+/**
+ * Picks a language model. `@field` is the form field it sits in, which names and describes it.
+ * `@noneLabel` is the key of the text for no model.
+ */
 export default class AiLlmSelector extends Component {
   @service siteSettings;
+
+  get noneLabel() {
+    return this.args.noneLabel ?? "discourse_ai.ai_agent.no_llm_selected";
+  }
 
   <template>
     {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
@@ -23,7 +30,7 @@ export default class AiLlmSelector extends Component {
         @noneOption={{not @field.required}}
         @onChange={{@onChange}}
         @options={{@llms}}
-        @texts={{hash noneLabel=(i18n "discourse_ai.ai_agent.no_llm_selected")}}
+        @texts={{hash noneLabel=(i18n this.noneLabel)}}
         @value={{@value}}
       />
     {{else}}
@@ -31,10 +38,7 @@ export default class AiLlmSelector extends Component {
         ...attributes
         @content={{@llms}}
         @onChange={{@onChange}}
-        @options={{hash
-          filterable=true
-          none="discourse_ai.ai_agent.no_llm_selected"
-        }}
+        @options={{hash filterable=true none=this.noneLabel}}
         @value={{@value}}
       />
     {{/if}}
