@@ -29,7 +29,6 @@ export default class TextListField extends BaseField {
                 addMorePlaceholder=(i18n
                   "discourse_automation.fields.text_list.add_more_placeholder"
                 )
-                noResults=(i18n "discourse_automation.fields.text_list.empty")
               }}
               @value={{@field.metadata.value}}
             />

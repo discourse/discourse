@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { array, hash } from "@ember/helper";
+import { trackedObject } from "@ember/reactive/collections";
 import {
   click,
   fillIn,
@@ -28,15 +29,17 @@ const INITIAL_ITEMS = [
 ];
 const EMPTY_ITEMS = [];
 
-class TestState {
-  @tracked items = INITIAL_ITEMS;
-  @tracked valueRecords = undefined;
-  @tracked valueItemsMulti = undefined;
-  @tracked value = 1;
-  @tracked multiple = false;
-  @tracked minChars;
-  @tracked allowCreate = false;
-  @tracked labelField = "title";
+function testState() {
+  return trackedObject({
+    items: INITIAL_ITEMS,
+    valueRecords: undefined,
+    valueItemsMulti: undefined,
+    value: 1,
+    multiple: false,
+    minChars: undefined,
+    allowCreate: false,
+    labelField: "title",
+  });
 }
 
 function optionLabels() {
@@ -47,7 +50,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
   setupRenderingTest(hooks);
 
   test("a plain reactive @options array updates an open client list", async function (assert) {
-    const state = new TestState();
+    const state = testState();
 
     await render(
       <template>
@@ -76,7 +79,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
   });
 
   test("changing @options restarts a debounced list", async function (assert) {
-    const state = new TestState();
+    const state = testState();
 
     await render(
       <template>
@@ -108,7 +111,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
   test("@options replacements after a debounced re-filter each restart the list", async function (assert) {
     // A re-filter runs the source from the debounce timer, outside autotracking, so only
     // loadContext's own dependency on the effective items can restart the list afterwards.
-    const state = new TestState();
+    const state = testState();
 
     await render(
       <template>
@@ -147,7 +150,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
   });
 
   test("late @valueRecords data refreshes every desktop selection surface", async function (assert) {
-    const state = new TestState();
+    const state = testState();
     state.value = 2;
 
     await render(
@@ -218,7 +221,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
 
   test("late @valueRecords data refreshes the mobile selection surface", async function (assert) {
     forceMobile();
-    const state = new TestState();
+    const state = testState();
     state.value = 2;
 
     await render(
@@ -244,7 +247,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
   });
 
   test("@multiple changes selection shape and the default close behavior", async function (assert) {
-    const state = new TestState();
+    const state = testState();
     const onChange = (value) => {
       state.value = value;
     };
@@ -289,7 +292,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
   });
 
   test("raising @minChars closes the list gate for the current query", async function (assert) {
-    const state = new TestState();
+    const state = testState();
 
     await render(
       <template>
@@ -318,7 +321,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
   });
 
   test("@allowCreate toggles the create row for the current filter", async function (assert) {
-    const state = new TestState();
+    const state = testState();
     const createOption = (filter) => ({
       id: filter,
       name: filter,
@@ -345,7 +348,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
     assert
       .dom("[role='option'].--create")
       .hasText(
-        "Create “dragonfruit”",
+        "Add “dragonfruit”",
         "enabling creation adds the current proposal"
       );
 
@@ -391,7 +394,7 @@ module("Integration | ui-kit | select | DSelect reactivity", function (hooks) {
   });
 
   test("static engine fields remain static by contract", async function (assert) {
-    const state = new TestState();
+    const state = testState();
     state.items = [{ id: 1, name: "Apple", title: "Pomme" }];
 
     await render(
@@ -432,9 +435,11 @@ function rowsFor(context) {
   ];
 }
 
-class ContextState {
-  @tracked categoryId = 1;
-  @tracked tick = 0;
+function contextState() {
+  return trackedObject({
+    categoryId: 1,
+    tick: 0,
+  });
 }
 
 module(
@@ -443,7 +448,7 @@ module(
     setupRenderingTest(hooks);
 
     test("the loader receives the load context", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       const load = sinon.spy((filter, opts) => rowsFor(opts.context));
 
       await render(
@@ -470,7 +475,7 @@ module(
     });
 
     test("a context change while closed re-queries on the next open", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       const load = sinon.spy((filter, opts) => rowsFor(opts.context));
 
       await render(
@@ -502,7 +507,7 @@ module(
     });
 
     test("an equal context with a new identity reuses the settled list", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       const load = sinon.spy((filter, opts) => rowsFor(opts.context));
 
       class EqualContextHost extends Component {
@@ -539,7 +544,7 @@ module(
     });
 
     test("a context change while open re-queries the open list", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       const load = sinon.spy((filter, opts) => rowsFor(opts.context));
 
       await render(
@@ -644,7 +649,7 @@ module(
     });
 
     test("a context reload does not retry an unavailable chip", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       const load = (filter, opts) => rowsFor(opts.context);
       const resolveValues = sinon.spy(() => []);
 
@@ -675,7 +680,7 @@ module(
     });
 
     test("a context change does not supersede an in-flight update", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       const gate = deferred();
       const onChange = sinon.spy();
       const contexts = [];
@@ -737,7 +742,7 @@ module(
 
     test("a context reload while open announces the new list", async function (assert) {
       disableClearA11yAnnouncementsInTests();
-      const state = new ContextState();
+      const state = contextState();
       const load = (filter, opts) =>
         opts.context.categoryId === 1
           ? rowsFor(opts.context)
@@ -871,7 +876,7 @@ module(
     });
 
     test("the static root holds Enter during a context reload", async function (assert) {
-      const state = new ContextState();
+      const state = contextState();
       const pending = deferred();
       const onChange = sinon.spy();
       const contexts = [];

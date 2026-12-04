@@ -4,6 +4,7 @@ import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import DSelect from "discourse/ui-kit/select/d-select";
+import { renderSelectText } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 const TOKEN_SEPARATOR = "|";
@@ -65,11 +66,11 @@ export default class SelectHostList extends Component {
       }}
       @value={{@hosts}}
     >
-      <:empty as |state|>
+      <:empty as |state config|>
         {{#if state.query}}
           {{i18n "admin.site_settings.host_list.not_allowed"}}
         {{else}}
-          {{i18n "admin.site_settings.host_list.empty"}}
+          {{renderSelectText config "typeHint" (hash creates=true)}}
         {{/if}}
       </:empty>
     </DSelect>

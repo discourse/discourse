@@ -666,6 +666,7 @@
 .d-select__empty,
 .d-select__min-chars,
 .d-select__narrow,
+.d-select__type-hint,
 .d-select__limit,
 .d-select__error {
   padding: 0.75em;
@@ -673,7 +674,8 @@
 }
 
 // Sits below the scrolling listbox, so it needs its own separation from the last row.
-.d-select__narrow {
+.d-select__narrow,
+.d-select__type-hint {
   border-top: 1px solid var(--primary-low);
 }
 

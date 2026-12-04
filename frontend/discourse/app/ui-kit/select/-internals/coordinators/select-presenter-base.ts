@@ -20,6 +20,8 @@ export interface OptionsPresenter {
   readonly wrapsNavigation?: boolean;
   /** Whether the list has no search field, so a typed letter moves to an option starting with it. */
   readonly isStatic?: boolean;
+  /** What typing is for, while nothing is typed; empty when there is nothing to say. */
+  typeHint(filter?: string): string;
   /** Whether activation is blocked. */
   readonly isLocked: boolean;
   /** Field used for fallback row labels. */
@@ -92,6 +94,11 @@ export default class SelectPresenterBase {
     return this.isDisabled || this.isReadonly;
   }
 
+  /** Whether there is no search field. */
+  get isStatic(): boolean {
+    return false;
+  }
+
   /** A source error offers a retry action unless a consumer opts out. */
   get retryable(): boolean {
     return this.#getArgs().retryable ?? true;
@@ -146,6 +153,14 @@ export default class SelectPresenterBase {
   /** The text shown while nothing is held. */
   get placeholder(): string {
     return this.#engine.text("placeholder");
+  }
+
+  /** What typing is for. Nothing at the limit, where a new value could not be taken. */
+  @bind
+  typeHint(filter?: string): string {
+    return filter || this.isStatic || this.#engine.atMaximum
+      ? ""
+      : this.#engine.text("typeHint", { creates: this.#engine.creates });
   }
 
   /**

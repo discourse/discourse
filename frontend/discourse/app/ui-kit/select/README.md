@@ -248,10 +248,15 @@ Comparing keys normalizes numeric and string ids. The typed text matching an opt
 alone does not block creation; `@allowCreate` can impose additional rules.
 
 `@createOption(filter, config)` returns the record the create option stands for, or that record
-wrapped with settings. Name the record by its value text, without a "Create" prefix: the engine
-makes it the create option and renders `d_select.create_item` ("Create “%{label}”") around that label. The `data-name`
-hook remains the record's label, and a consumer `:option` block overrides the option's
-content.
+wrapped with settings. Name the record by its value text, without an "Add" prefix: the engine
+makes it the create option, draws a plus icon and renders `d_select.create_item`
+("Add “%{label}”") around that label. An `icon` setting replaces the plus. The `data-name` hook
+remains the record's label, and a consumer `:option` block overrides the option's content.
+
+Until something is typed, the list says that it takes new values (the `typeHint` text). A single
+select also lists its held value when no source has it, so what was added is still there when the
+list reopens. A paging source adds it once its last option has loaded. This needs
+`@createOption` to return the held value's own key when it is given that value.
 
 ## Choosing a variant
 
@@ -663,7 +668,8 @@ unknown key silently.
 | `loadError` | `d_select.load_error` | | Error box. Required |
 | `retry` | `d_select.retry` | | Retry button. Required |
 | `unresolvedValue` | `d_select.unresolved_value` | `value` | A held id no source resolved. Required |
-| `createOption` | `d_select.create_item` | `label` | The create option. Required |
+| `createOption` | `d_select.create_item` "Add “…”" | `label` | The create option. Required |
+| `typeHint` | `d_select.type_to_add` "Type to add a new one" with `@allowCreate`, otherwise none | `creates` | What typing is for, while nothing is typed: below the options, or in an empty list in place of `noResults`. Announced once per opening. Not shown at `@maximum`, below `@minChars` or with the `static` variant |
 | `clear` / `clearAll` | `d_select.clear` / `d_select.clear_all` | | Clear control, single / multiple. Required |
 | `chipsLabel` / `stripLabel` | `d_select.selected_items` / `d_select.selected_items_list` | | Chip list / selection strip. Required |
 | `removeSelected` | `d_select.remove_item` | `item` | Touch remove buttons. Required |
@@ -1436,8 +1442,9 @@ The people family has two recipes, one per data source:
   - `@exclude` lists usernames and group names never offered, in any case.
     `@excludeCurrentUser` adds the current user. `@includeStaged` includes staged users.
   - `@topicId` or `@categoryId` scope the search, and list that topic's or category's users
-    before anything is typed. Otherwise a search starts at the first character, unless the
-    call site passes `@extraOptions`, which are listed on open and then above the matches.
+    before anything is typed. Otherwise a search starts at the first character, and until then
+    the list says "Type to search for users" (the `typeHint` text), below the call site's
+    `@extraOptions` when it passes any.
   - `@searchParams` adds search parameters: camelCase keys are sent snake_cased, and unset
     keys are not sent. Customizations override it as the `searchParams` config key; the value is
     replaced, not merged, so an extension spreads `current.searchParams`.

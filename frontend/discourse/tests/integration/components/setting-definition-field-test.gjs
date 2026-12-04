@@ -1381,8 +1381,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert
       .dom(".d-select__empty")
       .hasText(
-        i18n("admin.site_settings.host_list.empty"),
-        "the open list says it holds no hosts, without repeating the prompt"
+        i18n("d_select.type_to_add"),
+        "the open list says what typing is for"
       );
 
     await dSelect("[data-name='my_hosts'] .d-select").search("*.x.com");
@@ -1598,6 +1598,11 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       </template>
     );
 
+    await dSelect("[data-name='my_list'] .d-select").open();
+    assert
+      .dom(".d-select__type-hint")
+      .doesNotExist("the list doesn't ask for new values");
+
     await dSelect("[data-name='my_list'] .d-select").search("custom");
     assert
       .dom("[role='option'].--create")
@@ -1691,8 +1696,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert
       .dom(".d-select__empty")
       .hasText(
-        i18n("admin.site_settings.compact_list.empty"),
-        "the open list says it holds no values, without repeating the prompt"
+        i18n("d_select.type_to_add"),
+        "the open list says what typing is for"
       );
     await dSelect(control).close();
 

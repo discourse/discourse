@@ -355,6 +355,9 @@ module(
         );
 
         await click(".allowed .d-select__trigger");
+        assert
+          .dom(".d-select__type-hint")
+          .hasText(i18n("d_select.type_to_add"), "the list says it takes more");
         await fillIn(".allowed [role='combobox']", "newtag");
         assert
           .dom("[role='option'].--create")
@@ -366,6 +369,7 @@ module(
         );
 
         await click(".default .d-select__trigger");
+        assert.dom(".d-select__type-hint").doesNotExist();
         await fillIn(".default [role='combobox']", "newtag");
         assert
           .dom("[role='option'].--create")
@@ -378,6 +382,9 @@ module(
 
         site.set("can_create_tag", false);
         await click(".allowed .d-select__trigger");
+        assert
+          .dom(".d-select__type-hint")
+          .doesNotExist("this user can't create tags");
         await fillIn(".allowed [role='combobox']", "othertag");
         assert
           .dom("[role='option'].--create")
@@ -757,7 +764,7 @@ module(
         await click(".d-select__trigger");
         await fillIn("[role='combobox']", "newtag");
 
-        assert.dom("[role='option'].--create").hasText("Create “newtag”");
+        assert.dom("[role='option'].--create").hasText("Add “newtag”");
         await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
 
         assert.deepEqual(onChange.lastCall.args[0], [
@@ -1169,10 +1176,7 @@ module(
         await select.search("fresh!");
         assert
           .dom("[role='option'].--create")
-          .hasText(
-            "Create “fresh”",
-            "a distinct cleaned name remains creatable"
-          );
+          .hasText("Add “fresh”", "a distinct cleaned name remains creatable");
       });
 
       test("blocked names ignore case and disabled reasons remain visible", async function (assert) {
@@ -1604,7 +1608,7 @@ module(
           .exists("a listed tag draws as a tag whatever its data says");
         assert
           .dom("[role='option'].--create")
-          .hasText("Create “fre”", "the create row draws the create text");
+          .hasText("Add “fre”", "the create row draws the create text");
       });
 
       test("at a zero tag cap the field keeps its prompt", async function (assert) {

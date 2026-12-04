@@ -113,6 +113,7 @@ module("Unit | ui-kit | select | texts", function (hooks) {
         ...Object.keys(LOCALES),
         "caption",
         "noResults",
+        "typeHint",
         "compactCount",
         "moreChips",
         "noneLabel",
@@ -150,6 +151,7 @@ module("Unit | ui-kit | select | texts", function (hooks) {
       selectedOfResults: "2 of them selected",
       noneOfResultsSelected: "none of them selected",
       noResults: "No results for “b”",
+      typeHint: "",
     })) {
       assert.strictEqual(
         renderSelectText(options, key, VALUES),
@@ -208,6 +210,7 @@ module("Unit | ui-kit | select | texts", function (hooks) {
       const keys = [
         ...Object.keys(LOCALES),
         "noResults",
+        "typeHint",
         "compactCount",
         "moreChips",
         "noneLabel",

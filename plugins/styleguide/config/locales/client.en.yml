@@ -537,7 +537,7 @@ en:
               try_this: "Type a tag that does not exist yet, such as “architecture”, and choose the create row."
               placeholder: "Choose tags"
               search_placeholder: "Search or create a tag"
-              create: "Create “%{tag}”"
+              create: "Add “%{tag}”"
             notifications:
               title: "Choose a notification level"
               description: "Each level needs a sentence to be chosen correctly, so the list is two lines per row; the icon is how the choice is recognized again in the trigger. One row is disabled and one is an action that runs without changing the selection."

@@ -2749,7 +2749,7 @@ module(
       assert
         .dom("[role='option'].--create")
         .exists("the synthetic create row replaces the raw empty state")
-        .hasText("Create “dragonfruit”", "the row names the proposed value");
+        .hasText("Add “dragonfruit”", "the row names the proposed value");
       assert
         .dom(".d-select__empty")
         .doesNotExist("the final list is not treated as empty");
@@ -4965,6 +4965,8 @@ function deferredLoad() {
 /** A create item named only by the typed text; the engine supplies the "Create" wording. */
 const createTyped = (filter) => ({ id: filter, name: filter });
 
+const EMPTY = [];
+
 /** A create item whose id can never collide with a source row's id. */
 const createKeyed = (filter) => ({
   id: `new:${filter}`,
@@ -5028,7 +5030,7 @@ module(
       );
     });
 
-    test("the create row says Create once, then the typed text", async function (assert) {
+    test("the create row has a plus icon, says Add once, then the typed text", async function (assert) {
       await render(
         <template>
           <DSelect
@@ -5041,9 +5043,160 @@ module(
       await fillIn("[role='combobox']", "dragonfruit");
 
       const text = find("[role='option'].--create").textContent.trim();
-      assert.true(/^Create\b/.test(text), `starts with Create: ${text}`);
+      assert.true(/^Add\b/.test(text), `starts with Add: ${text}`);
       assert.true(text.includes("dragonfruit"), "names the typed text");
-      assert.strictEqual(text.match(/Create/g).length, 1, "says Create once");
+      assert.strictEqual(text.match(/Add/g).length, 1, "says Add once");
+      assert
+        .dom("[role='option'].--create .d-icon-plus.d-select__option-icon")
+        .exists({ count: 1 });
+    });
+
+    test("a list that takes new values says so until something is typed", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createKeyed}}
+            @options={{ITEMS}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+
+      assert
+        .dom("[role='listbox']")
+        .doesNotIncludeText(i18n("d_select.type_to_add"));
+      assert
+        .dom(".d-select__type-hint")
+        .hasText(i18n("d_select.type_to_add"), "below the options");
+
+      await fillIn("[role='combobox']", "ap");
+      assert.dom(".d-select__type-hint").doesNotExist();
+    });
+
+    test("an empty list that takes new values asks for one instead of finding nothing", async function (assert) {
+      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createKeyed}}
+            @options={{EMPTY}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+
+      assert.dom(".d-select__empty").hasText(i18n("d_select.type_to_add"));
+      assert.dom(".d-select__type-hint").doesNotExist("it is said once");
+      assert.true(
+        announce.calledWith(i18n("d_select.type_to_add")),
+        "and spoken"
+      );
+    });
+
+    test("nothing asks for typing at the limit or without a search field", async function (assert) {
+      const held = [1];
+      await render(
+        <template>
+          <DSelect
+            class="full"
+            @allowCreate={{true}}
+            @createOption={{createKeyed}}
+            @maximum={{1}}
+            @multiple={{true}}
+            @options={{ITEMS}}
+            @value={{held}}
+          />
+          <DSelect
+            class="static"
+            @allowCreate={{true}}
+            @createOption={{createKeyed}}
+            @options={{ITEMS}}
+            @variant="static"
+          />
+          <DSelect class="plain" @options={{ITEMS}} />
+        </template>
+      );
+
+      for (const name of ["full", "static", "plain"]) {
+        await dSelect(`.${name}`).open();
+        assert.dom("[role='option']").exists(name);
+        assert.dom(".d-select__type-hint").doesNotExist(name);
+        await dSelect(`.${name}`).close();
+      }
+    });
+
+    test("a held value no source lists is listed as the selected option", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createTyped}}
+            @options={{ITEMS}}
+            @value="Night rides"
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+
+      const options = findAll("[role='option']");
+      assert.strictEqual(options.length, ITEMS.length + 1);
+      assert
+        .dom(options[0])
+        .hasText("Night rides")
+        .hasAttribute("aria-selected", "true")
+        .hasAttribute("aria-setsize", String(ITEMS.length + 1))
+        .doesNotHaveClass("--create", "it is no longer an offer");
+
+      await fillIn("[role='combobox']", ITEMS[0].name);
+      assert
+        .dom("[role='option'][data-value='Night rides']")
+        .doesNotExist("a search lists what it finds");
+    });
+
+    test("a held value is not added to a list that still has pages to load", async function (assert) {
+      const load = () => ({ options: ITEMS, total: ITEMS.length + 1 });
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createTyped}}
+            @load={{load}}
+            @resolveValue={{createTyped}}
+            @value="Night rides"
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+
+      assert.dom("[role='option']").exists({ count: ITEMS.length });
+      assert
+        .dom("[role='option'][data-value='Night rides']")
+        .doesNotExist("a later page may list it");
+    });
+
+    test("a held value a source lists keeps its place", async function (assert) {
+      const items = [
+        { id: "Day rides", name: "Day rides" },
+        { id: "Night rides", name: "Night rides" },
+      ];
+      await render(
+        <template>
+          <DSelect
+            @allowCreate={{true}}
+            @createOption={{createTyped}}
+            @options={{items}}
+            @value="Night rides"
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+
+      assert.deepEqual(
+        findAll("[role='option']").map((option) => option.dataset.value),
+        ["Day rides", "Night rides"]
+      );
     });
 
     test("a number id does not block creating the same text", async function (assert) {

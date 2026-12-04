@@ -201,6 +201,11 @@ module("Integration | Component | ValueList", function (hooks) {
     );
 
     const add = ".value-list .d-select";
+    await dSelect(add).open();
+    assert
+      .dom(".d-select__type-hint")
+      .doesNotExist("the list doesn't ask for new values");
+
     await dSelect(add).search("zed");
     assert
       .dom("[role='option'].--create")
@@ -362,7 +367,7 @@ module("Integration | Component | ValueList", function (hooks) {
     assert
       .dom(".d-select__empty")
       .hasText(
-        i18n("admin.site_settings.compact_list.placeholder"),
+        i18n("d_select.type_to_add"),
         "with every choice held, it asks for a typed value"
       );
   });

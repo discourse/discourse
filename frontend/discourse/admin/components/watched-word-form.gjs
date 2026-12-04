@@ -14,6 +14,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
+import { renderSelectText } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 /** The longest word the server stores; see `WatchedWord`'s length validation. */
@@ -232,13 +233,13 @@ export default class WatchedWordForm extends Component {
             @texts={{hash placeholder=(i18n this.placeholderKey)}}
             @value={{this.words}}
           >
-            <:empty as |state|>
+            <:empty as |state config|>
               {{#if (isTooLong state.query)}}
                 {{i18n "admin.watched_words.form.too_long" max=MAX_WORD_LENGTH}}
               {{else if (this.existsAlready state.query)}}
                 {{i18n "admin.watched_words.form.exists"}}
               {{else}}
-                {{i18n "admin.watched_words.form.empty"}}
+                {{renderSelectText config "typeHint" (hash creates=true)}}
               {{/if}}
             </:empty>
           </DSelect>

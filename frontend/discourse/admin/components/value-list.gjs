@@ -174,7 +174,7 @@ export default class ValueList extends Component {
   /** A typed value is taken only when any is allowed, and never with the list's delimiter in it. */
   @action
   allowCreate(value) {
-    return this.allowAny && !this.holdsDelimiter(value);
+    return !this.holdsDelimiter(value);
   }
 
   @action
@@ -338,7 +338,7 @@ export default class ValueList extends Component {
       {{#if (hasItems @choices)}}
         {{#if this.canAdd}}
           <DSelect
-            @allowCreate={{this.allowCreate}}
+            @allowCreate={{if this.allowAny this.allowCreate}}
             @createOption={{valueRecord}}
             @disabled={{@disabled}}
             @onChange={{this.selectChoice}}
@@ -359,7 +359,7 @@ export default class ValueList extends Component {
                   }}
                 {{/if}}
               {{else}}
-                {{i18n "admin.site_settings.compact_list.placeholder"}}
+                {{renderSelectText config "typeHint" (hash creates=true)}}
               {{/if}}
             </:empty>
           </DSelect>

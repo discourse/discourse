@@ -3651,6 +3651,8 @@ en:
       group_type: "Group"
       email_type: "Email"
       unknown_type: "Not found"
+      type_to_search: "Type to search for users"
+      type_to_search_with_groups: "Type to search for users or groups"
 
     select_group:
       group: "Group"
@@ -3676,7 +3678,8 @@ en:
       unresolved: "Topic #%{id}"
 
     d_select:
-      create_item: "Create “%{label}”"
+      create_item: "Add “%{label}”"
+      type_to_add: "Type to add a new one"
       placeholder: "Select…"
       add_placeholder: "Add…"
       search_placeholder: "Search…"
@@ -8638,7 +8641,6 @@ en:
             email_domains:
               placeholder: "Type a domain to add it"
               add_more_placeholder: "Add another…"
-              empty: "No domains yet"
               not_allowed: "Domains can't contain |"
             primary_group: "Automatically set as primary group"
           alert:
@@ -10122,7 +10124,6 @@ en:
           html_label: "HTML"
           html_description: "Outputs HTML in the replacement"
           words_or_phrases: "words or phrases"
-          empty: "No words or phrases yet"
           too_long: "Words can't be longer than %{max} characters"
         test:
           button_label: "Test"
@@ -10877,14 +10878,12 @@ en:
         compact_list:
           placeholder: "Type a value to add it"
           add_more_placeholder: "Add another…"
-          empty: "No values yet"
           not_allowed: "Values can't contain |"
         value_list:
           not_a_choice: "No choice matches “%{value}”. This setting only takes its listed choices."
         host_list:
           placeholder: "Type a host to add it"
           add_more_placeholder: "Add another host…"
-          empty: "No hosts yet"
           not_allowed: "Hosts can't contain *, ? or |"
         uploaded_image_list:
           label: "Edit list"

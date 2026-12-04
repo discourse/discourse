@@ -378,6 +378,17 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
                     </div>
                   {{/if}}
                 {{/let}}
+              {{else}}
+                {{#let (@presenter.typeHint content.filter) as |hint|}}
+                  {{#if hint}}
+                    <div
+                      class="d-select__type-hint"
+                      {{didInsert @announcer.announceTypeHint}}
+                    >
+                      {{hint}}
+                    </div>
+                  {{/if}}
+                {{/let}}
               {{/if}}
             {{else if (or content.filter (not @hideEmptyQuery))}}
               {{! Recorded here too, not only on the list: a query that found nothing is a
@@ -395,9 +406,13 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
               {{! Not a live region: the text names the query, so a live role would speak
             every keystroke's change ahead of the announcement, which reports the settled
             query. An empty text keeps the element, because it still records the row count
-            and replaces a held result count. }}
+            and replaces a held result count. Before anything is typed, what typing is
+            for says more than that nothing was found. }}
               {{#let
-                (@engine.text "noResults" (hash query=content.filter))
+                (or
+                  (@presenter.typeHint content.filter)
+                  (@engine.text "noResults" (hash query=content.filter))
+                )
                 as |noResults|
               }}
                 <div

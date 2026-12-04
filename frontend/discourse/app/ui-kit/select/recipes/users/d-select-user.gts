@@ -37,6 +37,7 @@ import {
   type SelectTexts,
   type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
+import { i18n } from "discourse-i18n";
 
 /** Which groups the picker offers, as the server's include flags. */
 type UserPickerGroups = "visible" | "mentionable" | "messageable";
@@ -191,6 +192,15 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
         groups: !!this.args.includeGroups,
         emails: !!this.args.emails,
       }),
+    // A scope or a loader lists users before anything is typed; the user search doesn't.
+    typeHint: () => {
+      if (this.args.load || this.args.topicId || this.args.categoryId) {
+        return "";
+      }
+      return this.args.includeGroups
+        ? i18n("select_user.type_to_search_with_groups")
+        : i18n("select_user.type_to_search");
+    },
   };
 
   constructor(owner: Owner, args: DSelectUserSignature["Args"]) {

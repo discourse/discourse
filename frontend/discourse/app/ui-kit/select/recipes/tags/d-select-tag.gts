@@ -149,6 +149,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       context.multiple && this.maximum !== 1
         ? i18n("tagging.tags")
         : i18n("tagging.tag"),
+    typeHint: () => (this.#creationAllowed ? null : ""),
   };
 
   /**

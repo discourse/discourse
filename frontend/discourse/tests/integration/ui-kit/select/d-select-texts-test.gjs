@@ -301,6 +301,11 @@ const SCENARIOS = {
   },
   create: { allowCreate: true, createOption: (name) => ({ id: name, name }) },
   error: { load: () => Promise.reject(new Error("load failed")) },
+  createEmpty: {
+    allowCreate: true,
+    createOption: (name) => ({ id: name, name }),
+    options: [],
+  },
   maxLoaded: { load: () => ({ options: ITEMS, total: 30 }), maxLoaded: 3 },
   resultsCount: { variant: "button" },
   filteredMulti: { multiple: true, value: [2] },
@@ -862,6 +867,14 @@ const USES = [
   spoken("stillLoading", "pending Enter announcement", "stillLoading"),
   spoken("loadingMore", "page loading announcement", "reveal"),
   spoken("loadingComplete", "page completion announcement", "reveal"),
+  drawn("typeHint", "below the options", "create", ".d-select__type-hint", {
+    open: true,
+  }),
+  spoken("typeHint", "typing hint announcement", "create", { open: true }),
+  drawn("typeHint", "empty list", "createEmpty", ".d-select__empty", {
+    open: true,
+    emptyFallback: () => i18n("d_select.no_results"),
+  }),
   drawn("createOption", "create row", "create", "[role='option'].--create", {
     action: "create",
   }),
@@ -1109,6 +1122,7 @@ function assertUse(assert, row, expected, announce) {
         }),
         noneOfResultsSelected: i18n("d_select.none_of_results_selected"),
         maxLoaded: i18n("d_select.filter_to_narrow"),
+        typeHint: i18n("d_select.type_to_add"),
         stillLoading: i18n("d_select.still_loading"),
         loadingMore: i18n("d_select.loading_more"),
         loadingComplete: i18n("d_select.loading_complete"),
@@ -1194,6 +1208,10 @@ function assertUse(assert, row, expected, announce) {
         "the input references its non-empty hint"
       );
     }
+  } else if (row.emptyFallback) {
+    assert
+      .dom(row.selector)
+      .hasText(row.emptyFallback(), "it falls back to the empty state's text");
   } else if (row.keepEmpty) {
     assert
       .dom(row.selector)
@@ -1323,6 +1341,7 @@ function assertValues(assert, row, calls) {
       },
       selectedOfResults: { count: 1 },
       noResults: { query: "Pear" },
+      typeHint: { creates: true },
       createOption: { label: "Pear" },
       compactCount: { count: 2 },
       moreChips: { count: 2 },

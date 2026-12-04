@@ -45,7 +45,6 @@ en:
         text_list:
           placeholder: "Type a value to add it"
           add_more_placeholder: "Add another…"
-          empty: "No values yet"
         key_value:
           label_without_count: "Configure"
           label_with_count:

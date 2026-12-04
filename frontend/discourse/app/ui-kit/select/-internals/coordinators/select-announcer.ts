@@ -114,8 +114,11 @@ export default class SelectAnnouncer {
   // The last keep-typing "characters remaining" announced, so a repeat isn't re-read.
   #lastAnnouncedRemaining: number | null = null;
 
-  /** The keep-typing hint waiting for typing to settle. */
-  #minCharsTimer?: ReturnType<typeof discourseLater>;
+  /** The hint waiting for typing, or what opening says, to settle. */
+  #hintTimer?: ReturnType<typeof discourseLater>;
+
+  // Once per open session: it says the same each time the query is emptied.
+  #typeHintAnnounced = false;
 
   // Keyed on the query, not a flag: the hint unmounts and remounts as the window grows, and
   // only a new query should re-read it.
@@ -369,24 +372,28 @@ export default class SelectAnnouncer {
    */
   @action
   announceMinChars(element: HTMLElement): void {
-    this.#cancelMinChars();
-    if (!this.#canReport()) {
-      return;
-    }
-
-    this.#minCharsTimer = discourseLater(() => {
-      this.#minCharsTimer = undefined;
-      if (!element.isConnected || !this.#canReport()) {
-        return;
-      }
-
+    this.#scheduleHint(element, () => {
       const remaining = this.#engine.remainingMinChars;
       if (remaining === this.#lastAnnouncedRemaining) {
         return;
       }
       this.#lastAnnouncedRemaining = remaining;
       this.#say(this.#engine.text("minChars", { count: remaining }));
-    }, RESULT_REPORT_DELAY);
+    });
+  }
+
+  /**
+   * Politely announces what typing is for, once per open session and after what opening itself
+   * says. An empty list speaks the same text as its empty state instead.
+   */
+  @action
+  announceTypeHint(element: HTMLElement): void {
+    this.#scheduleHint(element, () => {
+      if (!this.#typeHintAnnounced) {
+        this.#typeHintAnnounced = true;
+        this.#say(element.textContent?.trim() ?? "");
+      }
+    });
   }
 
   /**
@@ -471,6 +478,7 @@ export default class SelectAnnouncer {
     // Keyed on the query, and closing resets the query to "" — so without this the next open
     // compares "" against "" and the hint stays silent for the rest of the component's life.
     this.#narrowAnnouncedFor = null;
+    this.#typeHintAnnounced = false;
     // A "loading more" interrupted by a close otherwise leaves its debt standing, and the next
     // open's first pending→settled transition pays it as a completion nobody started.
     this.#cancelReveal();
@@ -610,7 +618,7 @@ export default class SelectAnnouncer {
   cancelPending(): void {
     this.#cancelPendingCount();
     this.#cancelReveal();
-    this.#cancelMinChars();
+    this.#cancelHint();
     cancel(this.#updateTimer);
     this.#updateTimer = undefined;
     for (const timer of this.#suppressionTimers) {
@@ -691,9 +699,24 @@ export default class SelectAnnouncer {
     this.#suppressionTimers.add(timer);
   }
 
-  #cancelMinChars(): void {
-    cancel(this.#minCharsTimer);
-    this.#minCharsTimer = undefined;
+  #cancelHint(): void {
+    cancel(this.#hintTimer);
+    this.#hintTimer = undefined;
+  }
+
+  /** Reports a hint once things settle, unless it has gone by then. A newer hint replaces it. */
+  #scheduleHint(element: HTMLElement, report: () => void): void {
+    this.#cancelHint();
+    if (!this.#canReport()) {
+      return;
+    }
+
+    this.#hintTimer = discourseLater(() => {
+      this.#hintTimer = undefined;
+      if (element.isConnected && this.#canReport()) {
+        report();
+      }
+    }, RESULT_REPORT_DELAY);
   }
 
   #cancelPendingCount(): void {

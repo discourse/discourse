@@ -49,7 +49,7 @@ module PageObjects
       def create_tag(name)
         find("#{TAGS} .d-select__trigger").click
         find("#{panel("tags")} .d-select__filter").fill_in(with: name)
-        find("#{panel("tags")} [role='option']", text: "Create “#{name}”").click
+        find("#{panel("tags")} [role='option']", text: "Add “#{name}”").click
       end
 
       def has_selected_tag?(name)

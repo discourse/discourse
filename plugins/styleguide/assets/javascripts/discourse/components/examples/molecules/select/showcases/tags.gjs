@@ -81,7 +81,9 @@ export default class TagsSelectExample extends Component {
     >
       <:option as |option|>
         <span class="select-examples__row select-examples__row--glyph">
-          {{dIcon (if option.create "plus" "tag")}}
+          {{#unless option.create}}
+            {{dIcon "tag"}}
+          {{/unless}}
           <span class="select-examples__primary">
             {{#if option.create}}
               {{i18n

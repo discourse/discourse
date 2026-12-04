@@ -180,6 +180,12 @@ module(
       assert
         .dom(".d-select__min-chars")
         .doesNotExist("no keep-typing hint: any term searches");
+      assert
+        .dom(".d-select__empty")
+        .hasText(
+          i18n("select_user.type_to_search"),
+          "nothing was searched yet"
+        );
 
       await select.close();
       topicId.value = 12;
@@ -187,6 +193,7 @@ module(
 
       assert.deepEqual(requests, [{ term: "", topic_id: "12", limit: "6" }]);
       assert.true(optionValues().length > 0, "the topic's users are listed");
+      assert.dom(".d-select__type-hint").doesNotExist();
     });
 
     test("names the control by what it offers", async function (assert) {
@@ -737,16 +744,25 @@ module(
       const special = () => [{ id: "author", name: "Topic author" }];
 
       await render(
-        <template><DSelectUser @extraOptions={{special}} /></template>
+        <template>
+          <DSelectUser @extraOptions={{special}} @includeGroups="visible" />
+        </template>
       );
       const select = new DSelect();
       await select.open();
 
       assert.deepEqual(optionValues(), ["author"]);
       assert.deepEqual(requests, [], "an empty query sends nothing");
+      assert
+        .dom(".d-select__type-hint")
+        .hasText(
+          i18n("select_user.type_to_search_with_groups"),
+          "they aren't the only choices"
+        );
 
       await select.search("bo");
       assert.deepEqual(optionValues(), ["author", "bob"]);
+      assert.dom(".d-select__type-hint").doesNotExist();
     });
 
     module("with a call-site loader", function () {
@@ -796,6 +812,7 @@ module(
           MANY_GROUPS.map((group) => group.name),
           "every row the loader answers is listed"
         );
+        assert.dom(".d-select__type-hint").doesNotExist();
         assert
           .dom(".d-group-option .d-icon-users", optionNamed("g1"))
           .exists("a group row is drawn as one");

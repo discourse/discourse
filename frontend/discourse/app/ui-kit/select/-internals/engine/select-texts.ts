@@ -128,7 +128,8 @@ export type SelectCoreTextKey =
   | keyof typeof LOCALE_KEYS
   | "caption"
   | "placeholder"
-  | "noResults";
+  | "noResults"
+  | "typeHint";
 
 /** The texts a call site can set on a select: the engine's own. */
 export type SelectCoreTexts = SelectTexts<SelectCoreTextKey>;
@@ -148,6 +149,8 @@ export const DEFAULT_SELECT_TEXTS: Readonly<
       ? i18n("d_select.no_results_for", { query })
       : i18n("d_select.no_results");
   },
+  typeHint: (values: SelectTextValues) =>
+    values.creates ? i18n("d_select.type_to_add") : "",
   ...(Object.fromEntries(
     Object.entries(LOCALE_KEYS).map(([name, key]) => [
       name,

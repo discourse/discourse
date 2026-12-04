@@ -190,7 +190,10 @@ export default class ListComposer {
     const byOption = new Map<SelectOption, SelectResolvedOption>();
     const originals = new Map<SelectOption, SelectOption>();
     const before = this.#byKey(loaded);
-    const rawExtra = this.#wrapExtras(this.#snapshot());
+    const rawExtra = [
+      ...this.#wrapExtras(this.#snapshot()),
+      ...this.#heldCreated(before, filter),
+    ];
     // A source option an extra replaces never reaches a row, so it never claims the key's resolved option.
     const resolvedOf = this.#unlessShadowed(rawExtra, this.#resolvedOptionFor);
     options = options.map((option) => {
@@ -763,6 +766,34 @@ export default class ListComposer {
           });
     byOption.set(acting, resolved);
     return acting;
+  }
+
+  /**
+   * The held value a create-enabled single select lists although no source has it, so what was
+   * added is still there when the list reopens. A multi-select draws its held values as chips. It
+   * waits for a paging source's last option, which may still be it.
+   */
+  #heldCreated(
+    listed: ReadonlyMap<string, SelectOption>,
+    filter: string
+  ): SelectOption[] {
+    const { allowCreate, createOption, multiple, config } = this.#args;
+    if (
+      filter ||
+      multiple ||
+      !allowCreate ||
+      !createOption ||
+      this.#canGrow()
+    ) {
+      return [];
+    }
+    const value = this.#getValue() as SelectId;
+    const key = this.#args.valueKey(value);
+    if (key == null || listed.has(key)) {
+      return [];
+    }
+    const built = this.#args.wrapEntry(createOption(String(value), config));
+    return this.#keyOf(built) === key ? [built] : [];
   }
 
   #createOption(options: SelectOption[], filter: string): SelectOption | null {

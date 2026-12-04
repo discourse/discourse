@@ -667,7 +667,7 @@ export interface SelectEngineInit {
 
   /**
    * `(filter, config) => record` producing the record the create option stands for. Name it by
-   * its value text; the engine makes it the create option and supplies the "Create" wording.
+   * its value text; the engine makes it the create option and supplies the "Add" wording.
    */
   createOption?: (filter: string, config: SelectConfig) => SelectOptionLike;
 
@@ -1433,6 +1433,11 @@ export default class SelectEngine {
    */
   get serverQueryPending(): boolean {
     return this.#source.queryPending();
+  }
+
+  /** Whether the select offers to create what is typed. A dynamic gate may still refuse a query. */
+  get creates(): boolean {
+    return !!this.#args.allowCreate && !!this.#args.createOption;
   }
 
   /** Whether a held id is locked, matching by key; an unheld id never is. */

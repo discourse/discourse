@@ -74,7 +74,7 @@ export default class SelectStringList extends Component {
 
   @action
   allowCreate(value) {
-    return Boolean(this.args.allowAny) && !value.includes(TOKEN_SEPARATOR);
+    return !value.includes(TOKEN_SEPARATOR);
   }
 
   @action
@@ -90,7 +90,7 @@ export default class SelectStringList extends Component {
   <template>
     <DSelect
       class="select-string-list"
-      @allowCreate={{this.allowCreate}}
+      @allowCreate={{if @allowAny this.allowCreate}}
       @createOption={{typedRecord}}
       @disabled={{@disabled}}
       @lockedValues={{this.lockedValues}}
@@ -113,7 +113,7 @@ export default class SelectStringList extends Component {
           {{#if state.query}}
             {{i18n "admin.site_settings.compact_list.not_allowed"}}
           {{else}}
-            {{i18n "admin.site_settings.compact_list.empty"}}
+            {{renderSelectText config "typeHint" (hash creates=true)}}
           {{/if}}
         {{else}}
           {{renderSelectText config "noResults" (hash query=state.query)}}

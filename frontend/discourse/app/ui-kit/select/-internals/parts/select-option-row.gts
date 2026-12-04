@@ -150,7 +150,7 @@ const SelectOptionRow: TemplateOnlyComponent<SelectOptionRowSignature> =
                   (and option.flags.groupFooter @hasGroupFooterBlock)
                 )
               )
-              option.resolved.icon
+              (or option.resolved.icon (if option.flags.create "plus"))
             }}
             @limitId={{@limitId}}
             @locked={{@presenter.isLocked}}
