@@ -5518,6 +5518,38 @@ RSpec.describe PostsController do
         expect(like_summary["count"]).to eq(1)
       end
     end
+
+    context "with anonymous caching" do
+      before do
+        global_setting :anon_cache_store_threshold, 2
+        Middleware::AnonymousCache.enable_anon_cache
+        Middleware::AnonymousCache.clear_all_cache!
+      end
+
+      after { Middleware::AnonymousCache.clear_all_cache! }
+
+      it "keeps responses rendered for XHR requests out of the page-load cache" do
+        public_post
+
+        # `ActionDispatch::Request#xhr?`, which decides how the response is rendered,
+        # matches "XMLHttpRequest" anywhere in the header, not just as a whole value.
+        xhr_header = { "HTTP_X_REQUESTED_WITH" => "not-XMLHttpRequest" }
+
+        2.times { get "/posts", headers: xhr_header }
+
+        expect(response.media_type).to eq("application/rss+xml")
+        expect(response.headers["X-Discourse-Cached"]).to eq("store")
+
+        get "/posts", headers: xhr_header
+        expect(response.headers["X-Discourse-Cached"]).to eq("true")
+
+        get "/posts"
+
+        expect(response.status).to eq(200)
+        expect(response.media_type).to eq("text/html")
+        expect(response.headers).not_to include("X-Discourse-Cached")
+      end
+    end
   end
 
   describe "#cooked" do
