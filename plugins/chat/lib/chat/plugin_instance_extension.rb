@@ -13,6 +13,8 @@ module Chat
     module ChatPluginApiExtensions
       def self.enable_markdown_feature(name)
         DiscoursePluginRegistry.chat_markdown_features << name
+        # the client's list is built before later plugins register theirs
+        Site.markdown_additional_options.dig("chat", :limited_pretty_text_features)&.push(name.to_s)
       end
     end
   end
