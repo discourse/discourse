@@ -1,4 +1,4 @@
-import { render, settled, waitFor } from "@ember/test-helpers";
+import { find, render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import PostStreamViewportTracker, {
   disableCloaking,
@@ -182,6 +182,65 @@ module(
       assert
         .dom(postSelector(post2, { cloaked: true }))
         .exists("post 2 is still cloaked");
+    });
+
+    test("does not cloak posts hidden with display: none and preserves already-cloaked heights", async function (assert) {
+      const [post1, , post3, post4] = this.posts;
+
+      find('[data-post-number="3"]').style.display = "none";
+      this.moveInsideCloakingArea(post3, false);
+      this.moveInsideCloakingArea(post4, false);
+      await waitFor(postSelector(post4, { cloaked: true }));
+      await settled();
+
+      assert
+        .dom(postSelector(post3, { cloaked: false }))
+        .hasAttribute(
+          "style",
+          "display: none;",
+          "hidden post 3 stays rendered without a 0px placeholder"
+        );
+      assert
+        .dom(postSelector(post1, { cloaked: true }))
+        .hasAttribute(
+          "style",
+          /height:[1-9][\d.]*px/,
+          "post 1 keeps its non-zero cloaked height"
+        );
+    });
+
+    test("does not cloak zero-height collapsed posts", async function (assert) {
+      const [, , post3, post4] = this.posts;
+
+      const post3Element = find('[data-post-number="3"]');
+      post3Element.style.height = "0px";
+      post3Element.style.overflow = "hidden";
+
+      this.moveInsideCloakingArea(post3, false);
+      this.moveInsideCloakingArea(post4, false);
+      await waitFor(postSelector(post4, { cloaked: true }));
+      await settled();
+
+      assert
+        .dom(postSelector(post3, { cloaked: false }))
+        .exists("zero-height collapsed post 3 is not cloaked");
+    });
+
+    test("uncloaks a sub-pixel cloaked post when it is fully intersecting", async function (assert) {
+      const [post1] = this.posts;
+
+      this.tracker.trackCloakedPosts({
+        target: find('[data-post-number="1"]'),
+        isIntersecting: true,
+        intersectionRatio: 1,
+        intersectionRect: { height: 0.9 },
+      });
+      await waitFor(postSelector(post1, { cloaked: false }));
+      await settled();
+
+      assert
+        .dom(postSelector(post1, { cloaked: false }))
+        .exists("sub-pixel cloaked post 1 uncloaks when fully intersecting");
     });
   }
 );

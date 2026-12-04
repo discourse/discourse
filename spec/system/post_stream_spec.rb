@@ -80,21 +80,26 @@ describe "Post stream" do
   context "when the post stream is hidden and shown again" do
     fab!(:topic)
     fab!(:first_post) { Fabricate(:post, topic: topic, raw: "The first post of the topic") }
+    fab!(:second_post) { Fabricate(:post, topic: topic, raw: "The second post of the topic") }
 
     before { sign_in(user) }
 
     it "keeps the posts rendered while the post stream is hidden" do
       visit(topic.relative_url)
       expect(page).to have_css("#post_1 .cooked", text: "The first post of the topic")
+      expect(page).to have_css("#post_2 .cooked", text: "The second post of the topic")
 
+      page.execute_script('document.documentElement.style.zoom = "0.9"')
       page.execute_script('document.querySelector("#main-outlet").style.display = "none"')
       wait_for_timeout
 
       expect(page).to have_no_css("#post_1.post-stream--cloaked", visible: :all)
+      expect(page).to have_no_css("#post_2.post-stream--cloaked", visible: :all)
 
       page.execute_script('document.querySelector("#main-outlet").style.display = ""')
 
       expect(page).to have_css("#post_1 .cooked", text: "The first post of the topic")
+      expect(page).to have_css("#post_2 .cooked", text: "The second post of the topic")
     end
   end
 

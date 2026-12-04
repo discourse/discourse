@@ -604,12 +604,14 @@ export default class PostStreamViewportTracker {
     const postNumber = post.post_number;
 
     if (isIntersecting) {
-      // Uncloaks a post if either: 1) it has a significant portion (UNCLOAKING_HYSTERESIS_RATIO)
-      // visible and at least 1px height intersection, or 2) it intersects by at least
-      // UNCLOAKING_HYSTERESIS_THRESHOLD_PX pixels height-wise. This dual-condition hysteresis
+      // Uncloaks a post if either: 1) it is fully intersecting the cloaking area,
+      // 2) it has a significant portion (UNCLOAKING_HYSTERESIS_RATIO) visible and at
+      // least 1px height intersection, or 3) it intersects by at least
+      // UNCLOAKING_HYSTERESIS_THRESHOLD_PX pixels height-wise. This hysteresis
       // prevents rapid cloaking/uncloaking causing layout shifts and flickering when posts are near visibility
       // thresholds.
       if (
+        intersectionRatio === 1 ||
         (intersectionRect.height >= 1 &&
           intersectionRatio >= UNCLOAKING_HYSTERESIS_RATIO) ||
         intersectionRect.height >= UNCLOAKING_HYSTERESIS_THRESHOLD_PX
@@ -618,11 +620,6 @@ export default class PostStreamViewportTracker {
         this.#uncloakedPostNumbers.add(postNumber);
         this.#cloakedPostsData.delete(post.id);
       }
-    } else if (!target.getClientRects().length) {
-      // A post without a box (its row or an ancestor is `display: none`) has no position or
-      // height. Recording its 0px height would leave a placeholder that can stay cloaked after
-      // it's shown again.
-      this.#uncloakedPostNumbers.delete(postNumber);
     } else {
       // entering the cloaking area
       this.#uncloakedPostNumbers.delete(postNumber);
@@ -632,17 +629,22 @@ export default class PostStreamViewportTracker {
       // `element.offsetHeight` returns an integer, which causes rounding error issues in the post tracking
       // `getBoundingClientRect()` also ensures that the padding/border were considered.
       // Since the measured height includes them, the box-model needs to be border-box.
-      const style =
-        `height:${target.getBoundingClientRect().height}px !important;` +
-        `margin:${getComputedStyle(target).margin} !important;` +
-        "box-sizing: border-box !important;";
+      const { height } = target.getBoundingClientRect();
 
-      // keeping the same object while the size is unchanged prevents the post from being rerendered
-      if (this.#cloakedPostsData.get(post.id)?.style.toString() !== style) {
-        this.#cloakedPostsData.set(
-          post.id,
-          Object.freeze({ active: true, style: trustHTML(style) })
-        );
+      // Skip recording a 0px placeholder for hidden or collapsed posts so they stay rendered.
+      if (height > 0) {
+        const style =
+          `height:${height}px !important;` +
+          `margin:${getComputedStyle(target).margin} !important;` +
+          "box-sizing: border-box !important;";
+
+        // keeping the same object while the size is unchanged prevents the post from being rerendered
+        if (this.#cloakedPostsData.get(post.id)?.style.toString() !== style) {
+          this.#cloakedPostsData.set(
+            post.id,
+            Object.freeze({ active: true, style: trustHTML(style) })
+          );
+        }
       }
     }
 
