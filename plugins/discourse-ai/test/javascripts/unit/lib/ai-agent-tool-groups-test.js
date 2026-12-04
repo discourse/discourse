@@ -11,6 +11,9 @@ module("Unit | Lib | ai-agent-tool-groups", function () {
         { id: "ListCategories", name: "Categories" },
         { id: "Search", name: "Search" },
         { id: "Read", name: "Read" },
+        { id: "CreateWorkflow", name: "Create Workflow" },
+        { id: "GenerateWorkflow", name: "Generate Workflow" },
+        { id: "WorkflowNodeCatalog", name: "Workflow Node Catalog" },
       ]);
 
       assert.deepEqual(
@@ -18,6 +21,10 @@ module("Unit | Lib | ai-agent-tool-groups", function () {
         [
           ["content", ["Search", "Read"]],
           ["categories_tags", ["ListCategories"]],
+          [
+            "workflows",
+            ["CreateWorkflow", "GenerateWorkflow", "WorkflowNodeCatalog"],
+          ],
         ]
       );
     } finally {

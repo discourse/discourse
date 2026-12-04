@@ -87,6 +87,13 @@ export default class AiAgentToolCost extends Component {
             "discourse_ai.ai_agent.tool_summary.context_estimate"
             tokens=this.formattedTokenCount
           }}
+          {{#if this.includesAdditionalTools}}
+            ·
+            {{i18n
+              "discourse_ai.ai_agent.tool_count_value"
+              count=this.toolCount
+            }}
+          {{/if}}
           {{#if this.warning}}
             <span class="ai-agent-tool-cost__warning-title">
               {{i18n this.warning.title}}
@@ -103,12 +110,6 @@ export default class AiAgentToolCost extends Component {
             >{{dIcon "caret-up"}}</span>
           </span>
         </summary>
-        {{#if this.includesAdditionalTools}}
-          <p>{{i18n
-              "discourse_ai.ai_agent.tool_count_value"
-              count=this.toolCount
-            }}</p>
-        {{/if}}
         {{#if this.warning}}
           <p class="ai-agent-tool-cost__warning">{{i18n this.warning.body}}</p>
         {{/if}}

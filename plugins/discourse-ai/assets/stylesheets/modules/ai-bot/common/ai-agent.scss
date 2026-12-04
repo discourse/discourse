@@ -895,6 +895,7 @@
 }
 
 .ai-agent-tool-cost__warning-title {
+  display: inline-block;
   color: var(--primary-high);
   margin-inline-start: var(--space-2);
 }
