@@ -1,20 +1,16 @@
 name: Pull Request Labeler
 
-on:
-  - pull_request_target
+# Only triggers labeler-apply.yml, which labels the PR from the default branch.
+# Renaming this workflow breaks that trigger.
 
-permissions:
-  contents: read
-  pull-requests: write
-  issues: write # Needed for labeler to add labels to PRs: https://github.com/orgs/community/discussions/156181
+on:
+  - pull_request
+
+permissions: {}
 
 jobs:
-  triage:
-    if: github.actor != 'discourse-translator-bot'
+  trigger:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/labeler@v7
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          sync-labels: true
+      - run: "true"
