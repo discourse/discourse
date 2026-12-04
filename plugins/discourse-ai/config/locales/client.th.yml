@@ -165,10 +165,12 @@ th:
       ai_agent:
         external:
           replies: "ตอบ:"
-          read: "อ่าน:"
-          reply: "ตอบ:"
           access: "การเข้าถึง"
           status: "สถานะ"
+          no_groups: "ไม่มี"
+          list_status:
+            disabled: "ปิดใช้งานแล้ว"
+            active: "ใช้งานอยู่"
         name: "ชื่อ"
         edit: "แก้ไข"
         export: "ส่งออก"

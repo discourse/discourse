@@ -3221,7 +3221,6 @@ sr:
         save: "Sačuvaj"
         cancel: "Odustani"
         continue: "Nastavi"
-        copy_key: "Kopija"
         revoke: "Povuci"
       api:
         generate_master: "Generiši glavni API ključ"
@@ -3650,7 +3649,6 @@ sr:
         moderator: "Moderator?"
         admin: "Administrator?"
         suspended: "Suspendovan?"
-        show_admin_profile: "Administrator"
         show_public_profile: "Pokaži javni profil"
         ip_lookup: "IP Pregled"
         log_out: "Odjava"
@@ -3719,9 +3717,7 @@ sr:
         suspend_modal_title: "Suspenduj Korisnika"
         trust_level_2_users: "Korisnici Na Nivou Poverenja 2"
         trust_level_3_requirements: "Predispozicije Za Nivo Poverenja 3"
-        trust_level_locked_tip: "Nivo poverenja zaključan, sistem neće unapređivati ili skidati korisnika"
-        lock_trust_level: "Zaključaj Nivo Poverenja"
-        unlock_trust_level: "Odključaj Nivo Poverenja"
+        trust_level_automatic: "Automatska"
         suspended_count: "Suspendovani"
         other_matches_list:
           username: "Korisničko Ime"

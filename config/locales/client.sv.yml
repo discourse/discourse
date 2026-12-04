@@ -614,7 +614,6 @@ sv:
         copy_prompt: "Kopiera instruktionen"
         prompt_copied: "Instruktionen har kopierats"
         safety_note: "Klistra aldrig in ett lösenord eller en token i chatten. Du kan när som helst koppla från agenter under MCP-appar i <a href='%{preferences_url}'>säkerhetsinställningarna</a>."
-        hide: "Dölj den här fliken"
         connected: "Din AI-agent är ansluten. Fortsätt chatta med den."
         show_prompt: "Visa instruktionen"
         hide_prompt: "Dölj instruktionen"
@@ -1320,7 +1319,9 @@ sv:
       start_of_next_business_week: "Måndag"
       start_of_next_business_week_alt: "Nästa måndag"
       start_of_next_business_week_saturday: "lördag"
+      start_of_next_business_week_saturday_alt: "Nästa lördag"
       start_of_next_business_week_sunday: "söndag"
+      start_of_next_business_week_sunday_alt: "Nästa söndag"
       next_week: "Nästa vecka"
       two_weeks: "Två veckor"
       next_month: "Nästa månad"
@@ -4414,9 +4415,6 @@ sv:
       add_to_reply: "Lägg till i ett svar"
       added_to_reply: "Sparat. Innehållet läggs till nästa gång du öppnar ett svar."
     topic:
-      filter_to:
-        one: "%{count} inlägg i ämnet"
-        other: "%{count} inlägg i ämnet"
       create: "Nytt ämne"
       create_shared_draft: "Nytt delat utkast"
       create_long: "Skapa ett nytt ämne"
@@ -8040,7 +8038,6 @@ sv:
         save: "Spara"
         cancel: "Avbryt"
         continue: "Fortsätt"
-        copy_key: "Kopiera"
         key_copied_to_clipboard: "API-nyckeln har kopierats till urklipp"
         back: "Tillbaka till API-nycklar"
         revoke: "Upphäv"
@@ -8077,7 +8074,6 @@ sv:
         user_placeholder: Ange användarnamn
         description_placeholder: Vad används denna nyckel till?
         save: Spara
-        new_key: Ny API-nyckel
         revoked: Upphävd
         delete: Radera permanent
         not_shown_again: Denna nyckel kommer inte att visas igen. Försäkra dig om att du har tagit en kopia innan du fortsätter.
@@ -9632,7 +9628,6 @@ sv:
           help: "Botar är användarkonton som inte kan logga in och som används för integrationer och automatiserade inlägg."
           interactive_bot: "Interaktiv"
           interactive_column: "Interaktiv?"
-          interactive_bot_description: "Meddela boten om omnämnanden i forumet, direkta svar och personliga meddelanden som riktas till den. Om chatt är aktiverat visas boten också i listan där man väljer mottagare för direktmeddelanden."
           generate_api_key: "Generera API-nyckel"
           generate_api_key_description: "Det behövs bara för externa tjänster som agerar som den här boten. Discourse-insticksmoduler behöver ingen API-nyckel."
           scope_mode_description: "Nyckeln har bara den här botens behörigheter."
@@ -9737,7 +9732,6 @@ sv:
         admin: "Administratör?"
         suspended: "Avstängd?"
         staged: "Arrangerad?"
-        show_admin_profile: "Administratör"
         manage_user: "Hantera användare"
         show_public_profile: "Visa offentlig profil"
         action_logs: "Åtgärdslogg"
@@ -9900,10 +9894,8 @@ sv:
         confirm_cancel_penalty: "Är du säker på att du vill ångra bestraffningen?"
         trust_level_2_users: "Användare med förtroendenivå 2"
         trust_level_3_requirements: "Krav för förtroendenivå 3"
-        trust_level_locked_tip: "förtroendenivå är låst, systemet kommer ej att befordra eller degradera användare"
-        trust_level_unlocked_tip: "förtroendenivån är olåst, systemet kan befordra eller degradera användare"
-        lock_trust_level: "Lås förtroendenivå"
-        unlock_trust_level: "Lås upp förtroendenivå"
+        trust_level_locked: "Låst"
+        trust_level_automatic: "Automatisk"
         silenced_count: "Tystad"
         suspended_count: "Avstängd"
         last_six_months: "Senaste 6 månaderna"
@@ -10109,12 +10101,24 @@ sv:
         sections:
           ungrouped: "Övrigt"
         units:
+          characters:
+            one: "tecken"
+            other: "tecken"
           days:
             one: "dag"
             other: "dagar"
           hours:
             one: "timme"
             other: "timmar"
+          megapixels:
+            one: "megapixel"
+            other: "megapixlar"
+          mentions:
+            one: "omnämnande"
+            other: "omnämningar"
+          milliseconds:
+            one: "millisekund"
+            other: "millisekunder"
           minutes:
             one: "minut"
             other: "minuter"

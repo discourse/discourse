@@ -3923,11 +3923,6 @@ cs:
       new_topic: "Nové téma"
       new_message: "Nová zpráva"
     topic:
-      filter_to:
-        one: "%{count} příspěvek v tématu"
-        few: "%{count} příspěvky v tématu"
-        many: "%{count} příspěvků v tématu"
-        other: "%{count} příspěvků v tématu"
       create: "Nové téma"
       create_long: "Vytvořit nové téma"
       open_draft: "Otevřít koncept"
@@ -6807,7 +6802,6 @@ cs:
         save: "Uložit"
         cancel: "Zrušit"
         continue: "Pokračovat"
-        copy_key: "Kopírovat"
         back: "Zpět na klíče API"
         revoke: "Odvolat"
         undo_revoke: "Zrušit odvolání"
@@ -6843,7 +6837,6 @@ cs:
         user_placeholder: Zadejte uživatelské jméno
         description_placeholder: Na co bude tento klíč použit?
         save: Uložit
-        new_key: Nový API klíč
         revoked: Zrušeno
         delete: Trvale odstranit
         not_shown_again: Tento klíč se již zobrazí. Než budete pokračovat, ujistěte se, že jste si pořídili kopii.
@@ -8419,7 +8412,6 @@ cs:
         admin: "Administrátor?"
         suspended: "Pozastaven/a?"
         staged: "Předběžný?"
-        show_admin_profile: "Administrace"
         manage_user: "Spravovat uživatele"
         show_public_profile: "Zobrazit veřejný profil"
         action_logs: "Protokoly akcí"
@@ -8585,10 +8577,8 @@ cs:
         confirm_cancel_penalty: "Opravdu chcete zrušit tuto penalizaci?"
         trust_level_2_users: "Uživatelé s úrovní důvěry 2"
         trust_level_3_requirements: "Požadavky pro úroveň důvěry 3"
-        trust_level_locked_tip: "úroveň důvěry je uzamčena, systém nebude povyšovat ani degradovat uživatele"
-        trust_level_unlocked_tip: "úroveň důvěry odemčena, systém může povyšovat nebo degradovat uživatele"
-        lock_trust_level: "Zamknout úroveň důvěry"
-        unlock_trust_level: "Odemknout úroveň důvěry"
+        trust_level_locked: "Uzamčeno"
+        trust_level_automatic: "Automatické"
         silenced_count: "Ztišení"
         suspended_count: "Pozastavení"
         last_six_months: "Posledních 6 měsíců"

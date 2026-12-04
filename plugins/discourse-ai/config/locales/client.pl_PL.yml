@@ -16,6 +16,7 @@ pl_PL:
               check_access: "Umożliwia zewnętrznemu botowi sprawdzenie, czy użytkownik może korzystać z jego agenta"
               update_agents: "Umożliwia aktualizację agentów AI"
               manage_artifacts: "Umożliwia zarządzanie artefaktami AI (listowanie, przeglądanie, tworzenie, aktualizowanie, usuwanie)"
+              author_artifacts: "Umożliwia tworzenie, przeglądanie i edytowanie własnych artefaktów AI. Użytkownik musi też mieć możliwość tworzenia artefaktów."
       site_settings:
         categories:
           discourse_ai: "Discourse AI"
@@ -519,7 +520,9 @@ pl_PL:
           available_in: "Dostępne w"
           column: "Czatbot"
           toggle: "Użyj %{name} jako czatbota"
+          toggle_external: "Włącz zewnętrznego agenta %{name}"
           any_llm: "Wybrane przez użytkownika"
+          external_llm: "Zarządzane zewnętrznie"
           new_agent: "Nowy agent"
           manage_agents: "Zarządzaj agentami"
           places:
@@ -1163,6 +1166,7 @@ pl_PL:
         external:
           connect: "Połącz bota"
           connect_description: "Odpowiadaj na pytania AI za pomocą uruchomionego przez siebie bota."
+          connected_toast: "Bot podłączony"
           label: "Bot zewnętrzny"
           replies: "Odpowiedzi:"
           bot: "Bot"
@@ -1170,9 +1174,10 @@ pl_PL:
           existing_bot: "Użyj istniejącego bota"
           new_bot: "Utwórz nowego bota"
           bot_user: "Użytkownik bota"
-          bot_unavailable: "Powiązany bot nie istnieje, jest nieaktywny lub nie jest już interaktywny."
+          bot_unavailable: "Powiązane konto musi być aktywnym interaktywnym botem bez uprawnień personelu."
           choose_bot: "Wybierz bota…"
-          picker_hint: "Na liście znajdują się wyłącznie boty interaktywne."
+          picker_hint: "Wyświetlane są tylko boty interaktywne. Możesz również użyć %{link}."
+          no_candidates: "Nie ma jeszcze żadnych interaktywnych botów dostępnych do połączenia. Wybierz „Utwórz nowego bota” lub %{link}."
           manage_bots: "Zarządzaj botami"
           has_api_key: "Ma klucz API"
           no_api_key: "Brak klucza API"
@@ -1180,21 +1185,143 @@ pl_PL:
           used_by: "Używany przez %{name}"
           api_key_last_used: "Ostatnio używany klucz API %{time}"
           description_help: "Wyświetlane w selektorze agentów."
-          listen: "Słuchaj:"
-          read: "Odczyt:"
-          check_access: "Sprawdź dostęp:"
-          typing: "Pisanie:"
-          reply: "Odpowiedź:"
+          trust_level_description: "Poziom zaufania 2 jest najniższy i nigdy nie jest ograniczony dla nowych użytkowników."
+          generate_api_key: "Wygeneruj klucz API"
+          generate_key_description: "Tworzy klucz dla konta tego bota. Możesz go skopiować osobno po połączeniu."
           access: "Dostęp"
           access_description: "Określa, kto widzi tego agenta. Nadal można wysyłać wiadomości bezpośrednio do twojego bota, więc sprawdź tam uprawnienia, jeśli ma to znaczenie."
           titles: "Tytuły"
           generate_titles: "Generuj tytuły konwersacji"
           title_model: "Model"
+          titles_no_models: "Tytuły rozmów wymagają modelu językowego."
+          add_model: "Dodaj model"
           status: "Status"
+          settings: "Ustawienia agenta"
           disconnect: "Odłącz bota"
           disconnect_confirm: "Odłączyć tego bota? Jego konto użytkownika i klucze API zostaną zachowane."
+          disconnect_confirm_with_keys: "Odłączyć tego bota? Jego konto użytkownika zostanie zachowane."
+          revoke_keys:
+            one: "Cofnij także %{count} klucz API utworzony dla tego połączenia"
+            few: "Cofnij także %{count} klucze API utworzone dla tego połączenia"
+            many: "Cofnij także %{count} kluczy API utworzonych dla tego połączenia"
+            other: "Cofnij także %{count} kluczy API utworzonych dla tego połączenia"
+          no_groups: "Brak"
+          list_status:
+            disabled: "Wyłączone"
+            needs_setup: "Wymaga konfiguracji"
+            key_unused: "Klucz nigdy nie był używany"
+            active: "Aktywni"
+          notice:
+            title: "Bot AI jest wyłączony"
+            connecting: "Bot, z którym się połączysz, nadal może być wspomniany lub może otrzymywać wiadomości, ale nie jest proponowany w rozmowach z AI."
+            connected: "Ludzie nadal mogą wspominać o tym bocie lub wysłać wiadomość, ale nie jest on oferowany w rozmowach AI."
+            ai_agents:
+              one: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
+              few: "Włączenie tej opcji zapewnia również do %{count} agenta AI w rozmowach AI do %{groups}."
+              many: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
+              other: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
+            no_one: "nikt"
+            models:
+              one: "Odpowiada za pomocą %{models}."
+              few: "Odpowiadają za pomocą %{models}."
+              many: "Odpowiadają za pomocą %{models}."
+              other: "Odpowiadają za pomocą %{models}."
+            no_models:
+              one: "Nie może odpowiedzieć, dopóki nie zostanie dodany %{model}."
+              few: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
+              many: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
+              other: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
+            model: "model"
+            bot_accounts:
+              one: "Tworzy %{count} konto bota."
+              few: "Tworzy %{count} konta botów."
+              many: "Tworzy %{count} kont botów."
+              other: "Tworzy %{count} kont botów."
+            no_agents: "Do rozmów z wykorzystaniem AI nie będą dodawane żadne inne agenty AI."
+            sidebar_link: "Członkowie uprawnionych grup otrzymają na pasku bocznym link do bota AI."
+            header_button: "Członkowie uprawnionych grup zobaczą w nagłówku przycisk bota AI."
+            enable: "Włącz bota AI"
+            review: "Recenzja w funkcjach"
+            refresh: "Odśwież tę stronę, aby zobaczyć link do bota AI na pasku bocznym."
+          setup:
+            title: "Konfiguracja"
+            feature_on: "Bot AI jest włączony"
+            feature_on_detail: "Osoby należące do uprawnionych grup mogą rozpoczynać rozmowy z tym botem."
+            account: "Konto bota"
+            account_detail: "· Poziom zaufania %{level} · Aktywny i interaktywny"
+            keys:
+              one: "%{count} klucz API"
+              few: "%{count} klucze API"
+              many: "%{count} kluczy API"
+              other: "%{count} kluczy API"
+            no_key_detail: "Twoja usługa potrzebuje klucza, aby móc słuchać i odpowiadać jako ten bot."
+            granular_keys: "Klucze granularne nie mogą nasłuchiwać wiadomości. Wygeneruj tutaj klucz, aby połączyć się z botem."
+            generate_key: "Wygeneruj klucz"
+            access: "Kto może używać tego bota?"
+            mention_or_message: "Wzmianki lub wiadomości bezpośrednie:"
+            ai_conversations: "Strona rozmów AI:"
+            combined_groups: "%{agent_groups} plus (%{site_groups})"
+            no_access: "Brak uprawnionych grup"
+            site_setting: "Ustawienia witryny"
+            posted: "Opublikowano po połączeniu"
+            not_posted: "Brak wpisów od momentu połączenia"
+            last_post: "Ostatni wpis %{time}"
+            test_message: "Podaj botowi instrukcje, a następnie wyślij wiadomość testową."
+            test_message_no_key: "Wygeneruj klucz i przekaż botowi instrukcje, a następnie wyślij wiadomość testową."
+            talk: "Porozmawiaj z tym botem"
+          api_key: "Klucz API bota"
+          instructions:
+            title: "Instrukcje dla Twojego bota"
+            description: "Wklej te instrukcje do agenta lub usługi, która uruchamia Twojego bota. Podaj klucz API osobno, poprzez konfigurację tajną."
+            copy: "Skopiuj instrukcje"
+            copied: "Instrukcje skopiowane"
+            copy_failed: "Nie udało się skopiować instrukcji"
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+            text: |-
+              Jesteś „%{name}”, botem na stronie Discourse %{base_url}.
+              Ludzie tam o tobie wspominają, odpowiadają Ci i wysyłają prywatne wiadomości. Odpowiadasz za pomocą API serwisu.
+
+              Strona:          %{base_url}
+              Nazwa użytkownika bota:  %{username}
+              Identyfikator użytkownika bota:   %{user_id}
+
+              Użyj klucza API ze swojego skonfigurowanego magazynu tajnych danych. Do każdego żądania dołącz te dwa nagłówki:
+              Api-Key: <your bot API key>
+              Api-Username: %{username}
+
+              1. Sprawdź klucz
+              Polecenie GET /session/current.json zwraca twoje konto w polu current_user, jeśli klucz działa.
+
+              2. Nasłuchuj wiadomości
+              POST /message-bus/<a client id you choose>/poll
+              Wyślij pole formularza o nazwie /notification-alert/%{user_id}, z ostatnim identyfikatorem wiadomości (message_id) dla tego kanału jako wartością.
+              Przy pierwszym zapytaniu wyślij -1, żeby pominąć zaległości i zacząć od kursora w danych ramki /__status dla tego kanału.
+              Użyj ?dlp=t, żeby od razu sprawdzić, czy wszystko działa; prawidłowe zapytanie w stanie spoczynku może nie zwrócić żadnych alertów.
+              Każdy alert tematyczny ma data.topic_id i data.post_number. W przypadku czatu zasubskrybuj też /chat/notification-alert/%{user_id} i trzymaj osobny kursor.
+
+              3. Przeczytaj rozmowę
+              GET /t/<topic_id>.json?post_number=<post_number>
+              Znajdź wpis według post_number w post_stream.posts i weź jego nazwę użytkownika, a nie tę z alertu.
+              W przypadku czatu odczytaj wartości data.channel_id i data.chat_message_id z powiadomienia, a następnie wyślij żądanie GET /chat/api/channels/<channel_id>/messages?target_message_id=<chat_message_id> i pobierz user.username z pasującej wiadomości.
+
+              4. Sprawdź, czy autor może z ciebie korzystać:
+              Wywołaj GET /discourse-ai/ai-bot/check-access.json?username=<author>
+              Odpowiadaj tylko wtedy, gdy zwraca {"allowed": true}.
+
+              5. Odpowiedz:
+              Wywołaj POST /posts.json z topic_id i raw. W przypadku czatu wyślij POST na /chat/<channel_id>.json z treścią wiadomości i in_reply_to_id.
+              Musisz być członkiem kanału czatu, żeby otrzymywać wzmianki na kanale i odpowiadać.
+              Jeśli pojawi się błąd 429, odczekaj wait_seconds podane w odpowiedzi (lub wartość z nagłówka Retry-After, jeśli odpowiedź nie zawiera JSON), a potem spróbuj ponownie.
+
+              Opcjonalnie: wyślij nagłówek „Discourse-Present: true”, żeby wyświetlać się jako online. Żeby pokazać, że piszesz w temacie, wyślij żądanie POST na /presence/update z client_id i present_channels[]=/discourse-presence/reply/<topic_id>.
+
+              Nie ujawniaj klucza API. Nigdy nie powtarzaj go w odpowiedzi.
         automatic_image_tools: "Automatycznie używa wszystkich włączonych narzędzi do generowania obrazów"
         no_image_tools: "Brak włączonych narzędzi do generowania obrazów."
+        external_bot_option:
+          label: "Zewnętrzny bot AI"
+          description: "Łączy bota, którego sam uruchamiasz. Twoja usługa nasłuchuje i odpowiada jako to konto za pośrednictwem API."
         new_bot_option:
           label: "Agent AI"
           description: "Tworzy bota wraz z jego modelem językowym, podpowiedziami, narzędziami i uprawnieniami."

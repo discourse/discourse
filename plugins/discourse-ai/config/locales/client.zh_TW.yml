@@ -777,11 +777,18 @@ zh_TW:
         external:
           replies: "回覆:"
           bot: "機器人"
-          read: "已讀:"
-          reply: "回復:"
           access: "訪問"
           title_model: "模型"
           status: "狀態"
+          no_groups: "無"
+          list_status:
+            disabled: "已停用"
+            active: "啟用"
+          notice:
+            no_one: "沒有人"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "工具"
         native_tools_help: "啟用“始終使用默認語言模型”且所選默認語言模型支持提供商原生工具時，這些工具（例如網絡搜尋或頁面獲取）將顯示。"
         mcp_servers: "MCP 服務器"

@@ -3729,9 +3729,6 @@ es:
       new_topic: "Nuevo tema"
       new_message: "Nuevo mensaje"
     topic:
-      filter_to:
-        one: "%{count} publicación en el tema"
-        other: "%{count} publicaciones en el tema"
       create: "Nuevo tema"
       create_long: "Crear un nuevo tema"
       create_group: "Nuevo tema y borradores"
@@ -6494,7 +6491,6 @@ es:
         save: "Guardar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         key_copied_to_clipboard: "Clave API copiada al portapapeles"
         back: "Volver a Claves API"
         revoke: "Revocar"
@@ -6531,7 +6527,6 @@ es:
         user_placeholder: Introducir nombre de usuario
         description_placeholder: '¿Para qué se usará esta clave?'
         save: Guardar
-        new_key: Nueva clave de API
         revoked: Revocada
         delete: Eliminar permanentemente
         not_shown_again: Esta clave no se volverá a mostrar. Asegúrate de copiarla correctamente antes de continuar.
@@ -8076,7 +8071,6 @@ es:
         admin: "¿Administrador?"
         suspended: "¿Suspendido?"
         staged: "¿Temporal?"
-        show_admin_profile: "Administrador"
         manage_user: "Administrar usuario"
         show_public_profile: "Ver perfil público"
         action_logs: "Registros de acciones"
@@ -8232,10 +8226,8 @@ es:
         confirm_cancel_penalty: "¿Seguro que quieres descartar la falta?"
         trust_level_2_users: "Usuarios con nivel de confianza 2"
         trust_level_3_requirements: "Requisitos para el nivel de confianza 3"
-        trust_level_locked_tip: "el nivel de confianza está bloqueado, el sistema no promoverá o degradará al usuario."
-        trust_level_unlocked_tip: "el nivel de confianza está desbloqueado, el sistema puede promover o degradar al usuario"
-        lock_trust_level: "Bloquear el nivel de confianza"
-        unlock_trust_level: "Desbloquear el nivel de confianza"
+        trust_level_locked: "Bloqueado"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado"
         suspended_count: "Suspendido"
         last_six_months: "Últimos 6 meses"

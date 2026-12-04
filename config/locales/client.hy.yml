@@ -2662,9 +2662,6 @@ hy:
     share_target:
       new_message: "Նոր հաղորդագրություն"
     topic:
-      filter_to:
-        one: "%{count} հրապարակում թեմայում"
-        other: "%{count} գրառում թեմայում"
       create: "Նոր Թեմա"
       open_draft: "Բացել Սևագիրը"
       private_message: "Սկսել հաղորդագրություն"
@@ -4231,7 +4228,6 @@ hy:
         save: "Պահպանել"
         cancel: "Չեղարկել"
         continue: "Շարունակել"
-        copy_key: "Կրկնօրինակել"
         revoke: "Հետ կանչել"
         revoked: "Հետկանչված"
       api:
@@ -4254,7 +4250,6 @@ hy:
         user_placeholder: Մուտքագրեք օգտանունը
         description_placeholder: 'Ինչի՞ համար է օգտագործվելու այս բանալին:'
         save: Պահպանել
-        new_key: Նոր API Key
         revoked: Հետկանչված
         not_shown_again: 'Այս բանալին՝ էլ երբեք չի ցուցադրվի: Համոզվեք, որ պատճենահանել եք՝ նախքան շարունակելը:'
         continue: Շարունակել
@@ -5050,7 +5045,6 @@ hy:
         admin: "Ադմի՞ն"
         suspended: "Սառեցվա՞ծ"
         staged: "Աստիճանավորվա՞ծ"
-        show_admin_profile: "Ադմին"
         show_public_profile: "Ցուցադրել Հանրային Պրոֆիլը"
         action_logs: "Գործողությունների Գրառումները"
         ip_lookup: "IP-ի Որոնում"
@@ -5159,9 +5153,7 @@ hy:
         confirm_cancel_penalty: "Դուք համոզվա՞ծ եք, որ ցանկանում եք հրաժարվել Ձեր մուտքագրած ինֆորմացիայից՝ առանց այն պահելու:"
         trust_level_2_users: "Վստահության 2-րդ Մակարդակի Օգտատերեր"
         trust_level_3_requirements: "Վստահության 3 Մակարդակի Պահանջներ"
-        trust_level_locked_tip: "վստահության մակարդակը արգելափակված է, համակարգը չի խթանի կամ խանգարի օգտատիրոջը"
-        lock_trust_level: "Արգելափակել Վստահության Մակարդակը"
-        unlock_trust_level: "Արգելաբացել Վստահության Մակարդակը"
+        trust_level_automatic: "Ավտոմատ"
         silenced_count: "Լռեցված"
         suspended_count: "Սառեցված"
         other_matches_list:

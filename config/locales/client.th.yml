@@ -1804,8 +1804,6 @@ th:
     share_target:
       new_message: "ข้อความใหม่"
     topic:
-      filter_to:
-        other: " %{count} โพสต์ในกระทู้"
       create: "กระทู้ใหม่"
       open_draft: "เปิดแบบร่าง"
       private_message: "เริ่มข้อความ"
@@ -2985,7 +2983,6 @@ th:
         save: "บันทึก"
         cancel: "ยกเลิก"
         continue: "ดำเนินการต่อ"
-        copy_key: "คัดลอก"
         revoke: "เอาออก"
       api:
         user: "ผู้ใช้"
@@ -3444,7 +3441,6 @@ th:
         moderator: "ผู้ดูแลระบบใช่ไหม"
         admin: "แอดมินใช่ไหม"
         suspended: "ระงับการใช้งานหรือไม่"
-        show_admin_profile: "แอดมิน"
         show_public_profile: "แสดงโปรไฟล์สาธารณะ"
         ip_lookup: "ค้นหา IP"
         log_out: "ออกจากระบบ"
@@ -3483,9 +3479,7 @@ th:
         trust_level_change_failed: "มีความผิดพลาดขณะกำลังเปลี่ยนระดับความไว้ใจของผู้ใช้"
         trust_level_2_users: "ระดับความไว้ใจ 2 ผู้ใช้"
         trust_level_3_requirements: "ระดับความไว้ใจ 3 ความต้องการ"
-        trust_level_locked_tip: "ระดับความไว้ใจถูกล็อกไว้ระบบจะไม่ปรับระดับความไว้ใจของผู้ใช้ขึ้นหรือลง"
-        lock_trust_level: "ล็อกระดับความไว้ใจ"
-        unlock_trust_level: "ปลดล็อกระดับความไว้ใจ"
+        trust_level_automatic: "อัตโนมัติ"
         suspended_count: "ระงับการใช้งาน"
         other_matches_list:
           username: "ชื่อผู้ใช้"

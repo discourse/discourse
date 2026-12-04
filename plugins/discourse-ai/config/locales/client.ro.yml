@@ -239,10 +239,14 @@ ro:
       ai_agent:
         external:
           replies: "Răspunsuri:"
-          read: "Citit:"
-          reply: "Răspunde:"
           access: "Acces"
           status: "Stare"
+          no_groups: "Nimic"
+          list_status:
+            disabled: "Dezactivate"
+            active: "Activă"
+          notice:
+            no_one: "nimeni"
         name: "Nume"
         edit: "Editează"
         export: "Exportă"

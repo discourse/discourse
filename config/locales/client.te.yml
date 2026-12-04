@@ -2781,9 +2781,6 @@ te:
       ignored_post_placeholder: "[విస్మరించబడిన]"
       pinned_reply: "పిన్ చేయబడింది"
     topic:
-      filter_to:
-        one: "విషయంలో %{count} పోస్ట్"
-        other: "విషయంలో %{count} పోస్ట్‌లు"
       create: "కొత్త విషయం"
       create_long: "కొత్త విషయం సృష్టించండి"
       open_draft: "చిత్తుప్రతి తెరవండి"
@@ -4725,7 +4722,6 @@ te:
         save: "సేవ్ చేయండి"
         cancel: "రద్దుచేయండి"
         continue: "కొనసాగించండి"
-        copy_key: "నకలు"
         revoke: "ఉపసంహరించుకోండి"
         revoked: "రద్దు చేయబడింది"
       api:
@@ -4752,7 +4748,6 @@ te:
         user_placeholder: సభ్యనామం నమోదు చేయండి
         description_placeholder: ఈ కీ దేనికి ఉపయోగించబడుతుంది?
         save: సేవ్ చేయండి
-        new_key: కొత్త API కీ
         revoked: రద్దు చేయబడింది
         not_shown_again: ఈ కీ మళ్లీ ప్రదర్శించబడదు. కొనసాగించడానికి ముందు మీరు కాపీని తీసుకున్నారని నిర్ధారించుకోండి.
         continue: కొనసాగించండి
@@ -5871,7 +5866,6 @@ te:
         admin: "నిర్వాహకుడా?"
         suspended: "సస్పెండయ్యాడా? "
         staged: "తాత్కాలిక?"
-        show_admin_profile: "అడ్మిన్"
         manage_user: "సభ్యుని నిర్వహించండి"
         show_public_profile: "పబ్లిక్ ప్రొఫైల్‌ను చూపండి"
         action_logs: "యాక్షన్ లాగ్‌లు"
@@ -6000,10 +5994,7 @@ te:
         confirm_cancel_penalty: "మీరు ఖచ్చితంగా పెనాల్టీని విస్మరించాలనుకుంటున్నారా?"
         trust_level_2_users: "నమ్మకం స్థాయి 2 సభ్యులు"
         trust_level_3_requirements: "నమ్మకపు స్థాయి 3 అవసరాలు"
-        trust_level_locked_tip: "నమ్మకపు స్థాయి బంధింపబడిఉంది, వ్యవస్థ వినియోగదారుని ప్రోత్సాహించలేదు లేదా స్థాయి తగ్గించలేదు"
-        trust_level_unlocked_tip: "విశ్వసనీయ స్థాయి అన్‌లాక్ చేయబడింది, సిస్టమ్ సభ్యుని ప్రోత్సహించవచ్చు లేదా తగ్గించవచ్చు"
-        lock_trust_level: "నమ్మకపు స్థాయి ని బంధించు"
-        unlock_trust_level: "నమ్మకపు స్థాయిని వదిలేయి"
+        trust_level_automatic: "స్వీయంగా"
         silenced_count: "మౌనం వహించినవాళ్ళు"
         suspended_count: "సస్పెడయ్యాడు"
         last_six_months: "గత 6 నెలలు"

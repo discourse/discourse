@@ -3929,10 +3929,6 @@ he:
       new_topic: "נושא חדש"
       new_message: "הודעה חדשה"
     topic:
-      filter_to:
-        one: "פוסט אחד בנושא"
-        two: "%{count} פוסטים בנושא"
-        other: "%{count} פוסטים בנושא"
       create: "נושא חדש"
       create_shared_draft: "טיוטה משותפת חדשה"
       create_long: "יצירת נושא חדש"
@@ -6766,7 +6762,6 @@ he:
         save: "שמירה"
         cancel: "ביטול"
         continue: "המשך"
-        copy_key: "העתקה"
         key_copied_to_clipboard: "מפתח ה־API הועתק ללוח הגזירים"
         back: "חזרה למפתחות API"
         revoke: "שלול"
@@ -6803,7 +6798,6 @@ he:
         user_placeholder: נא להקליד שם משתמש
         description_placeholder: למה ישמש המפתח הזה?
         save: שמירה
-        new_key: מפתח API חדש
         revoked: נשל
         delete: מחיקה לצמיתות
         not_shown_again: המפתח הזה לא יוצג עוד. נא לוודא שהעתקת אותו לפני המשך הפעילות שלך.
@@ -8347,7 +8341,6 @@ he:
         admin: "מנהל ראשי?"
         suspended: "מושעה?"
         staged: "מבוים?"
-        show_admin_profile: "מנהל ראשי"
         manage_user: "ניהול משתמש"
         show_public_profile: "הצג פרופיל פומבי"
         action_logs: "יומני פעולות"
@@ -8498,10 +8491,8 @@ he:
         confirm_cancel_penalty: "להתעלם מהעונש?"
         trust_level_2_users: "משתמשים בדרגת אמון 2"
         trust_level_3_requirements: "דרישות דרגת אמון 3"
-        trust_level_locked_tip: "רמות האמון נעולה, המערכת לא תקדם או או תנמיך משתמשים"
-        trust_level_unlocked_tip: "דרגת האמון אינה נעולה, המערכת עלולה לקדם או להנמיך דרגות של משתמשים"
-        lock_trust_level: "נעילת דרגת אמון"
-        unlock_trust_level: "שחרור דרגת אמון מנעילה"
+        trust_level_locked: "נעול"
+        trust_level_automatic: "אוטומטי"
         silenced_count: "מושתק"
         suspended_count: "מושעה"
         last_six_months: "חצי השנה האחרונה"

@@ -127,7 +127,6 @@ uk:
           few: "%{count} відповіді"
           many: "%{count} відповідей"
           other: "%{count} відповідь"
-        topic_last_reply: "Остання версія %{username}"
         assign: "Призначити"
         assign_card: "Призначити картку"
         reassign: "Перепризначити"

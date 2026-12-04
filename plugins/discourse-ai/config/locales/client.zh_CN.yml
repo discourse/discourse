@@ -950,11 +950,19 @@ zh_CN:
         external:
           replies: "回复:"
           bot: "机器人"
-          read: "已读:"
-          reply: "回复:"
           access: "访问权限"
           title_model: "模型"
           status: "状态"
+          no_groups: "无"
+          list_status:
+            disabled: "已禁用"
+            needs_setup: "需要设置"
+            active: "有效"
+          notice:
+            no_one: "没有人"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         new_bot_option:
           label: "AI 智能体"
           description: "创建机器人及其语言模型、提示、工具和权限。"

@@ -31,6 +31,7 @@ sv:
     chat_editing_grace_period_max_diff_low_trust: "Maximalt antal teckenändringar som tillåts i nådefristen för chattredigering. Om fler ändras visas den (redigerade) taggen vid chattmeddelandet (förtroendenivå 0 och 1)."
     chat_editing_grace_period_max_diff_high_trust: "Maximalt antal teckenändringar som tillåts i nådefristen för chattredigering. Om fler ändras visas den (redigerade) taggen vid chattmeddelandet (minst förtroendenivå 2)."
     chat_preferred_index: "Förvald flik när /chat öppnas."
+    allow_chat_in_anonymous_mode: "Tillåt användare i anonymt läge att använda chatten."
     errors:
       chat_default_channel: "Standardchattkanalen måste vara en offentlig kanal."
       direct_message_enabled_groups_invalid: "Du måste ange minst en grupp för den här inställningen. Om du inte vill att någon förutom personal ska skicka direktmeddelanden, välj personalgrupp."

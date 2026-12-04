@@ -4713,11 +4713,6 @@ lt:
       add_to_reply: "Pridėti prie atsakymo"
       added_to_reply: "Išsaugota. Turinys bus pridėtas kitą kartą atidarius atsakymą."
     topic:
-      filter_to:
-        one: "temoje %{count} įrašas"
-        few: "temoje %{count} įrašai"
-        many: "temoje %{count} įrašų"
-        other: "temoje %{count} įrašai"
       create: "Nauja Tema"
       create_shared_draft: "Naujas bendrinamas juodraštis"
       create_long: "Sukurti naują temą"
@@ -8567,7 +8562,6 @@ lt:
         save: "Išsaugoti"
         cancel: "Atšaukti"
         continue: "Tęsti"
-        copy_key: "Kopijuoti"
         revoke: "Pašalinti"
         revoked: "Atšauktas"
       api:
@@ -8593,7 +8587,6 @@ lt:
         user_placeholder: Įveskite vartotojo vardą
         description_placeholder: Kam bus naudojamas šis raktas?
         save: Saugoti
-        new_key: Naujas API raktas
         revoked: Atšauktas
         not_shown_again: Šis raktas daugiau nebus rodomas. Prieš tęsdami būtinai nukopijuokite.
         continue: Tęsti
@@ -9421,7 +9414,6 @@ lt:
         admin: "Administratorius?"
         suspended: "Sustabdytas?"
         staged: "Inscenizuotas?"
-        show_admin_profile: "Administravimas"
         show_public_profile: "Rodyti viešą profilį"
         action_logs: "Veiksmų įrašai"
         ip_lookup: "IP Peržiūra"
@@ -9526,9 +9518,8 @@ lt:
         suspend_modal_title: "Sustabdyti vartotoją"
         trust_level_2_users: "Vartotojai su 2 Pasitikėjimo Statusu "
         trust_level_3_requirements: "3 pasitikėjimo lygio reikalavimai"
-        trust_level_locked_tip: "pasitikėjimo statusas užrakintas, sistema nereklamuos ir nežemins vartotojo"
-        lock_trust_level: "Užrakinti pasitikėjimo lygį"
-        unlock_trust_level: "Atrakinti pasitikėjimo lygį"
+        trust_level_locked: "Užrakinta"
+        trust_level_automatic: "Automatinis"
         silenced_count: "Nutildytas"
         suspended_count: "Suspenduotas"
         last_six_months: "Paskutiniai 6 mėnesiai"

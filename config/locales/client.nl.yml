@@ -3773,9 +3773,6 @@ nl:
       new_topic: "Nieuw topic"
       new_message: "Nieuw bericht"
     topic:
-      filter_to:
-        one: "%{count} bericht in topic"
-        other: "%{count} berichten in topic"
       create: "Nieuw topic"
       create_long: "Maak een nieuw topic"
       create_group: "Nieuw topic en nieuwe concepten"
@@ -6564,7 +6561,6 @@ nl:
         save: "Opslaan"
         cancel: "Annuleren"
         continue: "Doorgaan"
-        copy_key: "Kopiëren"
         key_copied_to_clipboard: "API-sleutel gekopieerd naar klembord"
         back: "Terug naar API-sleutels"
         revoke: "Intrekken"
@@ -6601,7 +6597,6 @@ nl:
         user_placeholder: Voer gebruikersnaam in
         description_placeholder: Waar wordt deze sleutel voor gebruikt?
         save: Opslaan
-        new_key: Nieuwe API-sleutel
         revoked: Ingetrokken
         delete: Permanent verwijderen
         not_shown_again: Deze sleutel wordt niet meer weergegeven. Zorg dat je een kopie maakt voordat je verder gaat.
@@ -8149,7 +8144,6 @@ nl:
         admin: "Beheerder?"
         suspended: "Geschorst?"
         staged: "Gefaseerd?"
-        show_admin_profile: "Beheerder"
         manage_user: "Gebruiker beheren"
         show_public_profile: "Openbaar profiel weergeven"
         action_logs: "Actielogs"
@@ -8305,10 +8299,8 @@ nl:
         confirm_cancel_penalty: "Weet je zeker dat je de straf wilt wissen?"
         trust_level_2_users: "Gebruikers met vertrouwensniveau 2"
         trust_level_3_requirements: "Vereisten voor vertrouwensniveau 3"
-        trust_level_locked_tip: "vertrouwensniveau is vergrendeld; het systeem promoveert en degradeert geen gebruikers"
-        trust_level_unlocked_tip: "vertrouwensniveau is ontgrendeld; het systeem kan gebruikers promoveren en degraderen"
-        lock_trust_level: "Vertrouwensniveau vergrendelen"
-        unlock_trust_level: "Vertrouwensniveau ontgrendelen"
+        trust_level_locked: "Vergrendeld"
+        trust_level_automatic: "Automatisch"
         silenced_count: "Gedempt"
         suspended_count: "Geschorst"
         last_six_months: "Afgelopen 6 maanden"

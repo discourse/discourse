@@ -247,6 +247,7 @@ fi:
         none: "Ei mitään"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chat-keskustelu käyttäjän %{username} kanssa"
       upload: "Liitä tiedosto"
       upload_to_channel: "Lähetä kanavalle %{title}"
       upload_to_thread: "Lähetä ketjuun"

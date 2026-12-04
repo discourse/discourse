@@ -732,11 +732,18 @@ de:
         external:
           replies: "Antworten:"
           bot: "Bot"
-          read: "Gelesen:"
-          reply: "Antworten:"
           access: "Zugriff"
           title_model: "Modell"
           status: "Status"
+          no_groups: "Keine Erfassung"
+          list_status:
+            disabled: "Deaktiviert"
+            active: "Aktiv"
+          notice:
+            no_one: "niemand"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Tools"
         native_tools_help: "Anbietereigene Tools wie die Websuche oder das Abrufen von Seiten werden angezeigt, wenn „Immer das Standard-Sprachmodell verwenden“ aktiviert ist und das ausgewählte Standard-Sprachmodell diese unterstützt."
         mcp_servers: "MCP-Server"

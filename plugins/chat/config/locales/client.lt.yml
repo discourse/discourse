@@ -395,6 +395,7 @@ lt:
         ethereal: "Varpeliai"
       title: "pokalbis"
       title_capitalized: "Pokalbis"
+      chat_with_user: "Pokalbis su %{username}"
       disabled:
         title: "Išjungėte pokalbių langą"
         body: "Įjunkite jį vėl, kad galėtumėte peržiūrėti kanalus ir pranešimus."

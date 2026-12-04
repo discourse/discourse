@@ -186,10 +186,12 @@ lv:
       ai_agent:
         external:
           replies: "Atbildes:"
-          read: "Lasīts:"
-          reply: "Atbilde:"
           access: "Piekļuve"
           status: "Statuss"
+          no_groups: "Nav"
+          list_status:
+            disabled: "Atslēgt"
+            active: "Aktīvs"
         name: "Vārds"
         edit: "Labot"
         export: "Eksportēt"

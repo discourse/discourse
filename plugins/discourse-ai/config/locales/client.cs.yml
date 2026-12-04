@@ -258,11 +258,18 @@ cs:
       ai_agent:
         external:
           replies: "Odpovědi:"
-          read: "Čas čtení:"
-          reply: "Odpověď:"
           access: "Přístup"
           title_model: "Model"
           status: "Stav"
+          no_groups: "Žádný"
+          list_status:
+            disabled: "Vypnuto"
+            active: "Aktivní"
+          notice:
+            no_one: "nikdo"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         name: "Jméno"
         edit: "Upravit"
         export: "Export"

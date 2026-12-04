@@ -343,6 +343,7 @@ pt_BR:
         none: "Nenhum"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Conversar com %{username}"
       upload: "Anexar arquivo"
       upload_to_channel: "Enviar para %{title}"
       upload_to_thread: "Enviar para linha de discussão"

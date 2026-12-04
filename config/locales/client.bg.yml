@@ -3804,7 +3804,6 @@ bg:
         save: "Запази "
         cancel: "Прекрати"
         continue: "Напред"
-        copy_key: "Копирай"
         revoke: "Анулирай"
       api:
         generate_master: "Генерирай главен API ключ"
@@ -4374,7 +4373,6 @@ bg:
         admin: "Админ? "
         suspended: "Отстранен? "
         staged: "Поставен?"
-        show_admin_profile: "Админ"
         show_public_profile: "Покажи публичния профил "
         ip_lookup: "IP търсене "
         log_out: "Изход "
@@ -4445,9 +4443,7 @@ bg:
         suspend_modal_title: "Отстрани потребител"
         trust_level_2_users: "Потребители с Ниво на доверие 2"
         trust_level_3_requirements: "Изисквания за Ниво на доверие 3"
-        trust_level_locked_tip: "Нивото на доверие е заключено, системата не може да насърчава или понижава потребителя "
-        lock_trust_level: "Заключете системата с нива на доверие"
-        unlock_trust_level: "Отклчете системата с нива"
+        trust_level_automatic: "Автоматично"
         suspended_count: "Отстранени"
         other_matches_list:
           username: "Потребителско име"

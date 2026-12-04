@@ -676,11 +676,11 @@ pl_PL:
       agent:
         tab: "Z agentem AI"
         intro: "Wklej ten monit do swojego agenta AI. Połączy się z tą stroną, zapyta o Twoje preferencje i wyświetli plan przed wprowadzeniem jakichkolwiek zmian."
+        restart_note: "Niektórzy agenci nawiązują nowe połączenie dopiero po ponownym uruchomieniu. Jeśli Twój agent nie może znaleźć narzędzi tej witryny po zalogowaniu, uruchom ją ponownie lub rozpocznij nowy czat i wklej ponownie monit."
         prompt: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Połącz się z jej serwerem MCP pod adresem %{mcp_url} (instrukcje: %{instructions_url}), a następnie wywołaj discourse_get_setup_guide i pokaż mi plan przed wprowadzeniem jakichkolwiek zmian."
         copy_prompt: "Kopiuj monit"
         prompt_copied: "Skopiowano monit"
         safety_note: "Nigdy nie wklejaj hasła ani tokena do czatu. Możesz w dowolnym momencie rozłączyć agentów w sekcji Aplikacje MCP w <a href='%{preferences_url}'>preferencjach bezpieczeństwa</a>."
-        hide: "Ukryj tę kartę"
         connected: "Twój agent AI jest połączony. Kontynuuj na czacie."
         show_prompt: "Pokaż monit"
         hide_prompt: "Ukryj monit"
@@ -1902,7 +1902,14 @@ pl_PL:
         rate_limit_error: "Archiwa konta można pobrać raz dziennie, spróbuj ponownie jutro."
       new_private_message: "Nowa wiadomość"
       private_message: "Wiadomość"
+      private_message_user: "Wiadomość %{username}"
       private_messages: "Wiadomości"
+      filter_posts_in_topic:
+        one: "Pokaż %{count} wpis użytkownika %{username} w tym temacie"
+        few: "Pokaż %{count} wpisy użytkownika %{username} w tym temacie"
+        many: "Pokaż %{count} wpisów użytkownika %{username} w tym temacie"
+        other: "Pokaż %{count} wpisów użytkownika %{username} w tym temacie"
+      delete_user: "Usuń %{username}"
       upcoming_changes:
         title: "Nadchodzące zmiany"
         for_user:
@@ -1935,6 +1942,7 @@ pl_PL:
         mute_option: "Wyciszenie"
         mute_option_title: "Nie będziesz otrzymywać żadnych powiadomień, prywatnych wiadomości ani bezpośrednich wiadomości na czacie od tego użytkownika."
         normal_option: "Normalny"
+        notification_level_for_user: "Powiadomienia od %{username}: %{level}"
         normal_option_title: "Zostaniesz powiadomiony, jeśli ten użytkownik odpowie ci, zacytuje lub o tobie wspomni."
       notification_schedule:
         title: "Harmonogram powiadomień"
@@ -4842,11 +4850,6 @@ pl_PL:
       add_to_reply: "Dodaj do odpowiedzi"
       added_to_reply: "Zapisano. Treść zostanie dodana przy następnym otwarciu odpowiedzi."
     topic:
-      filter_to:
-        one: "%{count} post w temacie"
-        few: "%{count} posty w temacie"
-        many: "%{count} postów w temacie"
-        other: "%{count} postów w temacie"
       create: "Nowy temat"
       create_shared_draft: "Nowy udostępniony szkic"
       create_long: "Utwórz nowy temat"
@@ -6086,6 +6089,7 @@ pl_PL:
           other: "%{count} pozostało"
     flagging_profile:
       action: "Oflaguj"
+      flag_user: "Oflaguj %{username}"
       anonymous_description: 'Aby zgłosić nielegalną treść na tym profilu, wyślij wiadomość e-mail na adres <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
       by_you:
         spam: "Oflagowałeś ten profil jako spam, moderatorzy zostali powiadomieni."
@@ -8746,14 +8750,19 @@ pl_PL:
         save: "Zapisz"
         cancel: "Anuluj"
         continue: "Kontynuuj"
-        copy_key: "Kopiuj"
+        copy_key: "Kopiuj klucz API"
         key_copied_to_clipboard: "Klucz API skopiowano do schowka"
+        key_copy_failed: "Nie udało się skopiować klucza API"
         back: "Powrót do kluczy API"
         revoke: "Odbierz"
         undo_revoke: "Anuluj cofnięcie"
         revoked: "Unieważniono"
         delete: Usuń bezpowrotnie
         no_api_keys: "Nie masz jeszcze żadnych kluczy API."
+        filtered_by_username: "Wyświetlanie kluczy API dla %{username}"
+        show_all: "Pokaż wszystkie klucze"
+        no_keys_for_user: "Brak kluczy API dla tego konta."
+        load_more: "Załaduj więcej kluczy"
       api:
         generate_master: "Generuj główny klucz API"
         none: "Nie ma teraz aktywnych kluczy API."
@@ -8783,7 +8792,7 @@ pl_PL:
         user_placeholder: Wprowadź nazwę użytkownika
         description_placeholder: Do czego będzie używany ten klucz?
         save: Zapisz
-        new_key: Nowy klucz API
+        new_key: Nowy klucz
         revoked: Unieważniono
         delete: Usuń bezpowrotnie
         not_shown_again: Ten klucz nie będzie ponownie wyświetlany. Upewnij się, że wykonałeś/łaś kopię, zanim przejdziesz dalej.
@@ -8821,6 +8830,8 @@ pl_PL:
               delete: Usuń wpis.
               recover: Odzyskaj wpis.
               list: Lista najnowszych postów i postów prywatnych. Obsługiwany jest również RSS.
+            private_messages:
+              list: Wyświetlaj osobiste wiadomości w skrzynce odbiorczej użytkownika, na listach wysłanych, nowych, nieprzeczytanych i archiwalnych. Klucze dla wszystkich użytkowników muszą być ograniczone do konkretnych nazw użytkowników.
             revisions:
               read: "Pobierz najnowszą lub określoną wersję."
               modify: "Ukryj, pokaż, usuń z listy, wypisz ponownie lub przywróć wersje."
@@ -10374,7 +10385,7 @@ pl_PL:
           help: "Boty to konta użytkowników, które nie mogą się logować w celu integracji i automatycznego publikowania."
           interactive_bot: "Interaktywny"
           interactive_column: "Interaktywny?"
-          interactive_bot_description: "Powiadamiaj tego bota o wzmiankach na forum, bezpośrednich odpowiedziach i wiadomościach prywatnych do niego adresowanych. Gdy czat jest włączony, wyświetlaj go również w selektorze wiadomości bezpośrednich."
+          interactive_bot_description: "Powiadom bota o wzmiankach, odpowiedziach i prywatnych wiadomościach. Dodaj je do selektora wiadomości prywatnych w czacie."
           generate_api_key: "Wygeneruj klucz API"
           generate_api_key_description: "Potrzebne tylko dla usług zewnętrznych, które działają jako ten bot. Wtyczki Discourse nie wymagają tego."
           scope_mode_description: "Klucz ma uprawnienia wyłącznie tego bota."
@@ -10483,7 +10494,7 @@ pl_PL:
         admin: "Administrator?"
         suspended: "Zawieszony?"
         staged: "Etapowy?"
-        show_admin_profile: "Administrator"
+        show_admin_profile_for_user: "Strona administracyjna dla %{username}"
         manage_user: "Zarządzaj użytkownikiem"
         show_public_profile: "Pokaż profil publiczny"
         action_logs: "Logi akcji"
@@ -10656,10 +10667,12 @@ pl_PL:
         confirm_cancel_penalty: "Na pewno chcesz odrzucić listę przewinień?"
         trust_level_2_users: "Użytkownicy o 2. poziomie zaufania"
         trust_level_3_requirements: "Wymagania 3. poziomu zaufania"
-        trust_level_locked_tip: "poziom zaufania jest zablokowany, system nie będzie awansować lub degradować tego użytkownika"
-        trust_level_unlocked_tip: "poziom zaufania jest odblokowany, system może awansować lub degradować tego użytkownika"
-        lock_trust_level: "Zablokuj poziom zaufania"
-        unlock_trust_level: "Odblokuj poziom zaufania"
+        trust_level_locked: "Zablokowany"
+        trust_level_automatic: "Automatyczne"
+        trust_level_locked_tip: "Automatyczne awanse i degradacje są wyłączone."
+        trust_level_unlocked_tip: "Discourse może automatycznie awansować lub zdegradować tego użytkownika."
+        lock_trust_level: "Zablokuj poziom"
+        unlock_trust_level: "Odblokuj poziom"
         silenced_count: "Wyciszony"
         suspended_count: "Zawieszeni"
         last_six_months: "Ostatnie 6 miesięcy"

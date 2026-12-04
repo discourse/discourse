@@ -284,11 +284,13 @@ pt:
         external:
           replies: "Respostas:"
           bot: "Robô"
-          read: "Lidos:"
-          reply: "Responder:"
           access: "Acesso"
           title_model: "Modelo"
           status: "Estado"
+          no_groups: "Nenhuma"
+          list_status:
+            disabled: "Desativado"
+            active: "Ativo"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"

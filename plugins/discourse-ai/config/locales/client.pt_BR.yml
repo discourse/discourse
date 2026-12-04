@@ -600,11 +600,18 @@ pt_BR:
         external:
           replies: "Respostas:"
           bot: "Bot"
-          read: "Lido:"
-          reply: "Responder:"
           access: "Acesso"
           title_model: "Modelo"
           status: "Status"
+          no_groups: "Nenhum"
+          list_status:
+            disabled: "Desativados"
+            active: "Ativo(a)"
+          notice:
+            no_one: "ninguém"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Ferramentas"
         tool_strategies:
           all: "Aplicar a todas as respostas"

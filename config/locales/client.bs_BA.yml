@@ -2060,10 +2060,6 @@ bs_BA:
     share_target:
       new_message: "Nova poruka"
     topic:
-      filter_to:
-        one: "%{count} objava u temi"
-        few: "%{count} objave u temi"
-        other: "%{count} objava u temi"
       create: "Nova tema"
       open_draft: "Otvori skicu"
       private_message: "Piši poruku"
@@ -3563,7 +3559,6 @@ bs_BA:
         save: "Save"
         cancel: "Odustani"
         continue: "Nastavi"
-        copy_key: "Copy"
         revoke: "Revoke"
       api:
         generate_master: "Generate Master API Key"
@@ -4324,7 +4319,6 @@ bs_BA:
         admin: "Admin?"
         suspended: "Suspended?"
         staged: "Staged?"
-        show_admin_profile: "Admin"
         show_public_profile: "Show Public Profile"
         action_logs: "Logovi akcija"
         ip_lookup: "IP Lookup"
@@ -4403,9 +4397,7 @@ bs_BA:
         suspend_modal_title: "Suspend User"
         trust_level_2_users: "Trust Level 2 Users"
         trust_level_3_requirements: "Trust Level 3 Requirements"
-        trust_level_locked_tip: "trust level is locked, system will not promote or demote user"
-        lock_trust_level: "Lock Trust Level"
-        unlock_trust_level: "Unlock Trust Level"
+        trust_level_automatic: "Automatsko"
         silenced_count: "Stišano"
         suspended_count: "Suspended"
         other_matches_list:

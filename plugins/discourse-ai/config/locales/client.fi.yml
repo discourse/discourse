@@ -480,11 +480,16 @@ fi:
         external:
           replies: "Vastaukset:"
           bot: "Botti"
-          read: "Luetut:"
-          reply: "Vastaa:"
           access: "Käyttöoikeudet"
           title_model: "Malli"
           status: "Tila"
+          no_groups: "Ei valittu"
+          list_status:
+            disabled: "Pois käytöstä"
+            active: "Aktiivinen"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Työkalut"
         tool_strategies:
           all: "Käytä kaikkiin vastauksiin"

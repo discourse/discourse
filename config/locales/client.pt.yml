@@ -3286,9 +3286,6 @@ pt:
       new_topic: "Novo tópico"
       new_message: "Nova mensagem"
     topic:
-      filter_to:
-        one: "%{count} publicação no tópico"
-        other: "%{count} publicações no tópico"
       create: "Novo Tópico"
       create_long: "Criar um novo tópico"
       open_draft: "Abrir Rascunho"
@@ -5059,7 +5056,6 @@ pt:
         save: "Guardar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         revoke: "Revogar"
         revoked: "Revogado"
       api:
@@ -5082,7 +5078,6 @@ pt:
         user_placeholder: Digite o nome de usuário
         description_placeholder: Para que essa chave será usada?
         save: Guardar
-        new_key: Nova Chave de API
         revoked: Revogado
         not_shown_again: Esta chave não será exibida novamente. Certifique-se de tirar uma cópia antes de continuar.
         continue: Continuar
@@ -5815,7 +5810,6 @@ pt:
         admin: "Administração?"
         suspended: "Suspendido?"
         staged: "Temporário?"
-        show_admin_profile: "Administração"
         show_public_profile: "Mostrar Perfil Público"
         ip_lookup: "Pesquisa de IP"
         log_out: "Sair"
@@ -5902,9 +5896,7 @@ pt:
         suspend_modal_title: "Utilizador Suspenso"
         trust_level_2_users: "Utilizadores no Nível de Confiança 2"
         trust_level_3_requirements: "Requisitos do Nível de Confiança 3"
-        trust_level_locked_tip: "o Nível de Confiança está bloqueado, o sistema não irá promover ou despromover o utilizador"
-        lock_trust_level: "Bloquear Nível de Confiança"
-        unlock_trust_level: "Desbloquear Nível de Confiança"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado"
         suspended_count: "Suspenso"
         other_matches_list:

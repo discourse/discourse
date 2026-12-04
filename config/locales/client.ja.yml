@@ -3382,8 +3382,6 @@ ja:
       new_topic: "新規トピック"
       new_message: "新規メッセージ"
     topic:
-      filter_to:
-        other: "トピックの %{count} 件の投稿"
       create: "新規トピック"
       create_long: "新しいトピックを作成します"
       open_draft: "下書きを開く"
@@ -5965,7 +5963,6 @@ ja:
         save: "保存"
         cancel: "キャンセル"
         continue: "続行"
-        copy_key: "コピー"
         back: "API キーに戻る"
         revoke: "取り消す"
         undo_revoke: "取り消しを元に戻す"
@@ -6001,7 +5998,6 @@ ja:
         user_placeholder: ユーザー名を入力
         description_placeholder: このキーは何に使用されますか？
         save: 保存
-        new_key: 新しい API キー
         revoked: 取り消し済み
         delete: 永久に削除
         not_shown_again: このキーは二度と表示されません。続行する前に必ずコピーしてください。
@@ -7519,7 +7515,6 @@ ja:
         admin: "管理者？"
         suspended: "凍結？"
         staged: "ステージング？"
-        show_admin_profile: "管理者"
         manage_user: "ユーザーの管理"
         show_public_profile: "公開プロファイルを表示"
         action_logs: "操作ログ"
@@ -7670,10 +7665,8 @@ ja:
         confirm_cancel_penalty: "ペナルティを消去してもよろしいですか？"
         trust_level_2_users: "信頼レベル 2 のユーザー"
         trust_level_3_requirements: "信頼レベル 3 の要件"
-        trust_level_locked_tip: "信頼レベルはロックされています。システムがユーザーを昇格または降格することはありません"
-        trust_level_unlocked_tip: "信頼レベルのロックが解除されているため、システムがユーザーを昇格または降格することができます"
-        lock_trust_level: "信頼レベルをロック"
-        unlock_trust_level: "信頼レベルをロック解除"
+        trust_level_locked: "ロック済み"
+        trust_level_automatic: "自動作成"
         silenced_count: "投稿禁止"
         suspended_count: "凍結"
         last_six_months: "過去 6 か月"

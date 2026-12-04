@@ -353,6 +353,7 @@ fr:
         ethereal: "Verre éthéré"
       title: "discussion"
       title_capitalized: "Discussion"
+      chat_with_user: "Discuter avec %{username}"
       disabled:
         title: "Vous avez désactivé le chat."
         body: "Réactivez-le pour afficher les canaux et les messages."
