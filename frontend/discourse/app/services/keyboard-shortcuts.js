@@ -135,6 +135,8 @@ const DEFAULT_BINDINGS = {
   "command+up": { handler: "goToFirstPost", anonymous: true },
   j: { handler: "selectDown", anonymous: true },
   k: { handler: "selectUp", anonymous: true },
+  down: { handler: "selectDownFromItem", anonymous: true },
+  up: { handler: "selectUpFromItem", anonymous: true },
   // we use this odd routing here vs a postAction: cause like
   // has an animation so the widget handles that
   // TODO: teach controller how to trigger the widget animation
@@ -506,6 +508,33 @@ export default class KeyboardShortcutLib extends Service {
     this._moveSelection({ direction: -1, scrollWithinPosts: true });
   }
 
+  /**
+   * Down does what j does while focus is on an item j and k move between.
+   * Anywhere else the arrow keeps its own job, such as scrolling the page.
+   *
+   * @returns {false|undefined} false when handled, to stop the page scrolling
+   */
+  selectDownFromItem() {
+    if (!this.#itemHasFocus()) {
+      return;
+    }
+    this.selectDown();
+    return false;
+  }
+
+  /**
+   * Up does what k does while focus is on an item j and k move between.
+   *
+   * @returns {false|undefined} false when handled, to stop the page scrolling
+   */
+  selectUpFromItem() {
+    if (!this.#itemHasFocus()) {
+      return;
+    }
+    this.selectUp();
+    return false;
+  }
+
   bulkSelectItem() {
     const elem = document.querySelector(
       ".selected input.bulk-select, .selected .select-post"
@@ -750,6 +779,16 @@ export default class KeyboardShortcutLib extends Service {
     if (capabilities.isAppWebview) {
       window.history.forward();
     }
+  }
+
+  #itemHasFocus() {
+    const active = document.activeElement;
+    const articles = this._findArticles();
+    return (
+      !!active &&
+      !!articles &&
+      Array.from(articles).some((article) => article.contains(active))
+    );
   }
 
   _bookmarkCurrentTopic(event) {
