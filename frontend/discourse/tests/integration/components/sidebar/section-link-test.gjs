@@ -1,4 +1,5 @@
 import { tracked } from "@glimmer/tracking";
+import { hash } from "@ember/helper";
 import {
   click,
   find,
@@ -599,5 +600,40 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
       scroller.scrollTop > 0,
       "explicit expansion reveals the link again"
     );
+  });
+
+  test("only the link whose query matches is the current page", async function (assert) {
+    // The router ignores query params unless given them, as Ember's does.
+    sinon
+      .stub(this.owner.lookup("service:router"), "isActive")
+      .callsFake((route, ...rest) => {
+        const filter = rest.at(-1)?.queryParams?.filter;
+        return (
+          route === "adminSiteSettingsCategory" &&
+          (filter === undefined || filter === "default_navigation_menu_tags")
+        );
+      });
+
+    const template = <template>
+      <SectionLink
+        @linkName="configure-categories"
+        @query={{hash filter="default_navigation_menu_categories"}}
+        @route="adminSiteSettingsCategory"
+      />
+      <SectionLink
+        @linkName="configure-tags"
+        @query={{hash filter="default_navigation_menu_tags"}}
+        @route="adminSiteSettingsCategory"
+      />
+    </template>;
+
+    await render(template);
+
+    assert
+      .dom('[data-link-name="configure-tags"]')
+      .hasAttribute("aria-current", "page", "the matching link is current");
+    assert
+      .dom('[data-link-name="configure-categories"]')
+      .doesNotHaveAttribute("aria-current", "the other link is not");
   });
 });

@@ -20,6 +20,7 @@ export default class SidebarCommonAllCategoriesSectionLink extends Component {
       @linkName="all-categories"
       @prefixType="icon"
       @prefixValue="sidebar.all_categories"
+      @role="treeitem"
       @route="discovery.categories"
       @scrollIntoView={{this.scrollIntoView}}
     />

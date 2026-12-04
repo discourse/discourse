@@ -114,6 +114,7 @@ export default class SidebarUserTagsSection extends Component {
           @prefixColor={{sectionLink.prefixColor}}
           @prefixType={{sectionLink.prefixType}}
           @prefixValue={{sectionLink.prefixValue}}
+          @role="treeitem"
           @route={{sectionLink.route}}
           @scrollIntoView={{and
             @scrollActiveLinkIntoView
@@ -138,6 +139,7 @@ export default class SidebarUserTagsSection extends Component {
           @prefixType="icon"
           @prefixValue="wrench"
           @query={{hash filter="default_navigation_menu_tags"}}
+          @role="treeitem"
           @route="adminSiteSettingsCategory"
         />
       {{/if}}
