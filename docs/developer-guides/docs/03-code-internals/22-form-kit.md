@@ -1106,19 +1106,23 @@ Holds several values. The field stores an array of the options' own values, and 
 
 ### @includeNone
 
-By default, a single select offers a "none" option when the field is blank or when the field is not marked `required`. Override this with `@includeNone`. Picking none stores `null`.
+Whether a single select can be left with no value, which stores `null`. By default it can when the field is not marked `required`. Pass `@includeNone={{false}}` for a field that always holds a value.
+
+`DSelect` then shows a clear button, or a "none" option when `@nonePlaceholder` names it. The native fallback always offers the "none" option, also while a required field is blank.
 
 ### @nonePlaceholder
 
-The label of the none option, and the placeholder of a blank field.
+Names what having no value means, such as "Site default" or "No reminder". It is an option in the list, and the text of a blank field.
+
+Leave it out when there is nothing to name: the field then reads "Select…" and has a clear button. To keep a text that only says nothing is chosen, such as "No section", add `@clearMode="button"`. The text is then only a placeholder.
 
 ### @clearMode
 
-How a DSelect clears its value, as for `DSelect`. It defaults to `"keyboard"` for a multiple field or one that offers none, and to `"never"` otherwise.
+How a DSelect clears its value, as for `DSelect`. It defaults to `"button"` for an optional single field without a "none" option, to `"keyboard"` for one that has it and for a multiple field, and to `"never"` for a field that must hold a value.
 
 ### Arguments only DSelect supports
 
-`@iconField`, `@descriptionField`, `@groupBy`, `@load`, `@allowCreate` and `@extraOptions` are passed to `DSelect`, as are options with settings other than `disabled` and an `@options` function. A field that uses any of them renders `DSelect` whatever the setting says, because the native fallback can't show them.
+`@iconField`, `@descriptionField`, `@groupBy`, `@load`, `@allowCreate` and `@extraOptions` are passed to `DSelect`, as are options with settings other than `disabled` and `divider`, and an `@options` function. A field that uses any of them renders `DSelect` whatever the setting says, because the native fallback can't show them.
 
 With `@allowCreate`, a typed value is stored as it was typed, without the spaces around it, and a held value that isn't in the list is shown as its own label.
 

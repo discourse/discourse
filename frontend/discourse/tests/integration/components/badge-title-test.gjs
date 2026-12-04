@@ -85,13 +85,10 @@ module("Integration | Component | BadgeTitle", function (hooks) {
       await new DSelect().open();
 
       assert.deepEqual(
-        findAll("[role='option']:not(.--none)").map((row) => row.dataset.value),
+        findAll("[role='option']").map((row) => row.dataset.value),
         ["102", "103"],
         "the badges are listed by badge, without the page's none placeholder"
       );
-      assert
-        .dom("[role='option'].--none")
-        .exists({ count: 1 }, "None is offered once");
       assert
         .dom("[role='option'][data-value='103'] img")
         .hasAttribute("src", "/images/pictured.png");
@@ -103,7 +100,7 @@ module("Integration | Component | BadgeTitle", function (hooks) {
       assert.strictEqual(this.currentUser.title, "Pictured");
     });
 
-    test("starts on the current title, and None clears it", async function (assert) {
+    test("starts on the current title, and can be cleared", async function (assert) {
       this.currentUser.set("title", "Test");
       const selectableUserBadges = titleBadges();
 
@@ -115,8 +112,7 @@ module("Integration | Component | BadgeTitle", function (hooks) {
 
       assert.dom(".d-select__trigger").includesText("Test");
 
-      await new DSelect().open();
-      await click("[role='option'].--none");
+      await new DSelect().clear();
       await click(".badge-title .btn-primary");
 
       assert.deepEqual(saved, ["0"]);

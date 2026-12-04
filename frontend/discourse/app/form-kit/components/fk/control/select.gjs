@@ -14,6 +14,9 @@ import DSelect from "discourse/ui-kit/select/d-select";
 import { recordOf, selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
+/** The option settings a native select can draw, or leave out without losing anything. */
+const NATIVE_SETTINGS = ["disabled", "divider"];
+
 export default class FKControlSelect extends FKBaseControl {
   static controlType = "select";
 
@@ -41,15 +44,35 @@ export default class FKControlSelect extends FKBaseControl {
     );
   }
 
-  get clearMode() {
+  /** Whether a single field may be left with no value. */
+  get optional() {
     return (
-      this.args.clearMode ??
-      (this.args.multiple || this.includeNone ? "keyboard" : "never")
+      !this.args.multiple &&
+      Boolean(this.args.includeNone ?? !this.args.field.required)
     );
   }
 
+  /** Whether leaving the field empty is a choice with a name, so the list offers it. */
+  get namesNone() {
+    return this.args.nonePlaceholder != null || this.args.includeNone === true;
+  }
+
+  get clearMode() {
+    if (this.args.clearMode) {
+      return this.args.clearMode;
+    }
+    if (this.optional && !this.namesNone) {
+      return "button";
+    }
+    return this.args.multiple || this.optional ? "keyboard" : "never";
+  }
+
   get noneOption() {
-    return this.includeNone && this.clearMode !== "never";
+    return this.optional && this.namesNone && this.clearMode === "keyboard";
+  }
+
+  get placeholder() {
+    return this.args.nonePlaceholder ?? i18n("select_placeholder");
   }
 
   get nonePlaceholder() {
@@ -105,7 +128,7 @@ export default class FKControlSelect extends FKBaseControl {
       !!args.extraOptions?.length ||
       this.options.some((entry) =>
         Object.keys(selectOption(entry).settings).some(
-          (key) => key !== "disabled"
+          (key) => !NATIVE_SETTINGS.includes(key)
         )
       )
     );
@@ -279,10 +302,7 @@ export default class FKControlSelect extends FKBaseControl {
         @noneOption={{this.noneOption}}
         @onChange={{this.handleChange}}
         @options={{this.options}}
-        @texts={{hash
-          noneLabel=this.nonePlaceholder
-          placeholder=this.nonePlaceholder
-        }}
+        @texts={{hash noneLabel=@nonePlaceholder placeholder=this.placeholder}}
         @value={{this.value}}
         @valueField={{this.valueField}}
         @variant={{@variant}}

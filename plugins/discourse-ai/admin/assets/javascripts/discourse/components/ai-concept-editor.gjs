@@ -466,15 +466,17 @@ export default class AiConceptEditor extends Component {
                 {{#if this.siteSettings.enable_new_select_controls}}
                   <AiConceptSelect
                     @ariaLabelledBy={{field.labelId}}
+                    @clearMode="button"
                     @describedBy={{field.describedBy}}
                     @excludeId={{this.concept.id}}
                     @id={{field.id}}
                     @invalid={{if field.error true false}}
-                    @noneOption={{true}}
                     @onChange={{field.set}}
                     @selectedConcept={{this.initialParent}}
                     @texts={{hash
-                      noneLabel=(i18n "discourse_ai.concepts.form.parent_none")
+                      placeholder=(i18n
+                        "discourse_ai.concepts.form.parent_none"
+                      )
                     }}
                     @value={{field.value}}
                   />

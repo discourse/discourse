@@ -98,11 +98,11 @@ export default class BadgeTitle extends Component {
             {{#if this.siteSettings.enable_new_select_controls}}
               <DSelectBadge
                 @ariaLabelledBy="badge-title-heading"
+                @clearMode="button"
                 @identifier="badge-title"
-                @noneOption={{true}}
                 @onChange={{this.selectTitleBadge}}
                 @options={{this.titleBadges}}
-                @texts={{hash noneLabel=(i18n "badges.none")}}
+                @texts={{hash placeholder=(i18n "badges.none")}}
                 @value={{this.selectedTitleBadgeId}}
               />
             {{else}}

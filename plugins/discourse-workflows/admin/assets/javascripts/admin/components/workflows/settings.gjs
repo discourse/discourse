@@ -112,13 +112,13 @@ export default class WorkflowSettings extends Component {
           {{#if this.siteSettings.enable_new_select_controls}}
             <DSelect
               @ariaLabelledBy={{field.labelId}}
+              @clearMode="button"
               @describedBy={{field.describedBy}}
               @id={{field.id}}
               @load={{this.loadErrorWorkflows}}
-              @noneOption={{true}}
               @onChange={{field.set}}
               @texts={{hash
-                noneLabel=(i18n
+                placeholder=(i18n
                   "discourse_workflows.settings.error_workflow_none"
                 )
               }}

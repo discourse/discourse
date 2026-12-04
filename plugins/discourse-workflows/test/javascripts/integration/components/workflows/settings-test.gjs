@@ -1,4 +1,4 @@
-import { click, render, waitFor } from "@ember/test-helpers";
+import { render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -101,10 +101,7 @@ module(
 
       assert.dom(".d-select__empty").includesText("zzz");
 
-      await dSelect(field).open();
-      await dSelect(field).search("");
-      await waitFor("[role='option'].--none");
-      await click("[role='option'].--none");
+      await dSelect(field).clear();
 
       assert.false(this.saves.at(-1).includes("error_workflow_id]=3"));
     });

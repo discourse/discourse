@@ -112,11 +112,15 @@ export default class AiDefaultLlmSelector extends Component {
         {{#if this.siteSettings.enable_new_select_controls}}
           <DSelect
             @ariaLabelledBy="ai-default-llm-title"
+            @clearMode="button"
             @disabled={{or this.isLoading this.isSaving}}
-            @noneOption={{not this.isLoading}}
             @onChange={{this.onChange}}
             @options={{this.llmModels}}
-            @texts={{hash noneLabel=(i18n "discourse_ai.llm_selector.none")}}
+            @texts={{hash
+              placeholder=(unless
+                this.isLoading (i18n "discourse_ai.llm_selector.none")
+              )
+            }}
             @value={{this.heldModel}}
           />
         {{else}}

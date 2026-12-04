@@ -1,9 +1,10 @@
-import { click, render, settled, waitFor } from "@ember/test-helpers";
+import { render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 import AiDefaultLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-default-llm-selector";
 
 module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
@@ -207,11 +208,12 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
 
     assert.dSelect(selector).hasLabel("Claude");
 
-    await dSelect(selector).open();
-    await click("[role='option'].--none");
+    await dSelect(selector).clear();
 
     assert.deepEqual(saved, ["2", ""], "none is saved as an empty setting");
-    assert.dSelect(selector).hasLabel("None");
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", "None");
   });
 
   test("doesn't claim there is no model while the setting loads", async function (assert) {
@@ -224,11 +226,15 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
     await waitFor(selector);
 
     assert.dSelect(selector).isDisabled();
-    assert.dom(`${selector} [role='combobox']`).hasValue("");
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("select_placeholder"));
 
     setting.resolve(response({ site_settings: [{ value: "" }] }));
     await rendered;
 
-    assert.dSelect(selector).hasLabel("None");
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", "None");
   });
 });

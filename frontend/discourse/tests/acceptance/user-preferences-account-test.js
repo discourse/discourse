@@ -441,7 +441,9 @@ acceptance("User Preferences - Account", function (needs) {
         document.querySelector(".pref-flair .control-label").id,
         "the field's label names it"
       );
-    assert.dSelect(FLAIR).hasLabel(i18n("user.flair.none"));
+    assert
+      .dom(`${FLAIR} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("user.flair.none"));
 
     const flair = dSelect(FLAIR);
     await flair.open();
@@ -472,15 +474,10 @@ acceptance("User Preferences - Account", function (needs) {
 
     assert.strictEqual(savedUserData.flair_group_id, "44", "saves the flair");
 
-    await flair.open();
-    await flair.selectByIndex(0);
+    await flair.clear();
     await click(".save-changes");
 
-    assert.strictEqual(
-      savedUserData.flair_group_id,
-      "",
-      "the none option clears the flair"
-    );
+    assert.strictEqual(savedUserData.flair_group_id, "", "clears the flair");
   });
 
   test("saves the selected primary group", async function (assert) {
@@ -549,8 +546,12 @@ acceptance("User Preferences - Account", function (needs) {
     assert
       .dom(`${PRIMARY_GROUP} [role='combobox']`)
       .hasAria("labelledby", "user-primary-group-label");
-    assert.dSelect(TITLE).hasLabel(i18n("user.title.none"));
-    assert.dSelect(PRIMARY_GROUP).hasLabel(i18n("user.primary_group.none"));
+    assert
+      .dom(`${TITLE} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("user.title.none"));
+    assert
+      .dom(`${PRIMARY_GROUP} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("user.primary_group.none"));
 
     await dSelect(TITLE).select("Ubuntu fan");
     await dSelect(PRIMARY_GROUP).open();
@@ -565,6 +566,17 @@ acceptance("User Preferences - Account", function (needs) {
       savedUserData.primary_group_id,
       "47",
       "saves the primary group"
+    );
+
+    await dSelect(TITLE).clear();
+    await dSelect(PRIMARY_GROUP).clear();
+    await click(".save-changes");
+
+    assert.strictEqual(savedUserData.title, "", "clears the title");
+    assert.strictEqual(
+      savedUserData.primary_group_id,
+      "",
+      "clears the primary group"
     );
   });
 });

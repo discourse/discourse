@@ -334,10 +334,10 @@ export default <template>
         {{#if @controller.siteSettings.enable_new_select_controls}}
           <DSelect
             @ariaLabelledBy="user-title-label"
-            @noneOption={{true}}
+            @clearMode="button"
             @onChange={{fn (mut @controller.newTitleInput)}}
             @options={{@controller.model.availableTitles}}
-            @texts={{hash noneLabel=(i18n "user.title.none")}}
+            @texts={{hash placeholder=(i18n "user.title.none")}}
             @value={{@controller.newTitleInput}}
           />
         {{else}}
@@ -366,11 +366,11 @@ export default <template>
           <DSelect
             class="flair-chooser"
             @ariaLabelledBy="user-flair-label"
+            @clearMode="button"
             @identifier="flair-chooser"
-            @noneOption={{true}}
             @onChange={{fn (mut @controller.newFlairGroupId)}}
             @options={{@controller.model.availableFlairs}}
-            @texts={{hash noneLabel=(i18n "user.flair.none")}}
+            @texts={{hash placeholder=(i18n "user.flair.none")}}
             @value={{@controller.newFlairGroupId}}
           >
             <:option as |option|>
@@ -432,10 +432,10 @@ export default <template>
         {{#if @controller.siteSettings.enable_new_select_controls}}
           <DSelectGroup
             @ariaLabelledBy="user-primary-group-label"
-            @noneOption={{true}}
+            @clearMode="button"
             @onChange={{fn updatePrimaryGroup @controller}}
             @options={{@controller.model.filteredGroups}}
-            @texts={{hash noneLabel=(i18n "user.primary_group.none")}}
+            @texts={{hash placeholder=(i18n "user.primary_group.none")}}
             @value={{@controller.newPrimaryGroupInput}}
           />
         {{else}}

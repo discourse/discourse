@@ -245,7 +245,7 @@ module PageObjects
 
       def select_none
         if control_type == "d-select"
-          d_select.select_none
+          component.has_css?(".d-select__clear", wait: 0) ? d_select.clear : d_select.select_none
         else
           select(PageObjects::Components::DNativeSelect::NO_VALUE_OPTION)
         end

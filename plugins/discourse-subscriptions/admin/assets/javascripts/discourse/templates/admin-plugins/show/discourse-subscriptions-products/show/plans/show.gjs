@@ -55,12 +55,14 @@ export default <template>
         <DSelectGroup
           class="plan-group"
           @ariaLabelledBy="plan-group-label"
+          @clearMode="button"
           @emit="names"
-          @noneOption={{true}}
           @onChange={{fn (mut @controller.model.plan.metadata.group_name)}}
           @options={{@controller.model.groups}}
           @texts={{hash
-            noneLabel=(i18n "discourse_subscriptions.admin.plans.plan.no_group")
+            placeholder=(i18n
+              "discourse_subscriptions.admin.plans.plan.no_group"
+            )
           }}
           @value={{@controller.heldGroupName}}
         />

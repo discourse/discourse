@@ -10,9 +10,9 @@ function keyOf(value) {
 
 /**
  * Picks an enum setting's value from a typeahead of its `{ value, name }` choices. A held value
- * that is no longer a choice is listed as itself, so it is never replaced unseen. `@offersNone`
- * adds a none option and `@clearable` a clear button, both reporting `null`; any other pick reports
- * the choice's own value, keeping its type.
+ * that is no longer a choice is listed as itself, so it is never replaced unseen. `@clearable`
+ * adds a clear button, which reports `null`; a pick reports the choice's own value, keeping its
+ * type. `@placeholder` says what a blank setting means.
  */
 export default class SelectEnum extends Component {
   /** Each choice's own value by its key, to report a pick in the type the setting stores. */
@@ -59,10 +59,9 @@ export default class SelectEnum extends Component {
       class="select-enum"
       @clearMode={{if @clearable "button"}}
       @disabled={{@disabled}}
-      @noneOption={{@offersNone}}
       @onChange={{this.onChange}}
       @options={{this.records}}
-      @texts={{hash ariaLabel=@ariaLabel}}
+      @texts={{hash ariaLabel=@ariaLabel placeholder=@placeholder}}
       @value={{this.heldKey}}
     />
   </template>

@@ -63,20 +63,15 @@ export default class SettingFieldEnum extends Component {
   }
 
   /**
-   * Whether the picker offers a clear button: the setting's default is blank, so the server takes a
-   * blank value, and blank isn't already a choice to pick or offered through a none option.
+   * Whether the picker has a clear button: the setting takes a blank value, or isn't required, and
+   * blank isn't one of its choices. A blank default shows that the server takes a blank value.
    */
   get clearable() {
     return (
-      this.args.definition.default === "" &&
-      !this.offersNone &&
+      (this.args.definition.default === "" ||
+        (this.includeNone ?? !this.args.definition.required)) &&
       !this.choices.some((choice) => choice.value === "")
     );
-  }
-
-  /** Whether the picker offers a none option; a field that isn't required may be left blank. */
-  get offersNone() {
-    return this.includeNone ?? !this.args.definition.required;
   }
 
   get selectedValue() {
@@ -92,8 +87,8 @@ export default class SettingFieldEnum extends Component {
           @choices={{this.choices}}
           @clearable={{this.clearable}}
           @disabled={{@field.disabled}}
-          @offersNone={{this.offersNone}}
           @onChange={{@field.set}}
+          @placeholder={{if this.includeNone (i18n "admin.settings.none")}}
           @value={{@field.value}}
         />
       </@field.Control>

@@ -73,7 +73,7 @@ module PageObjects
 
       def pick_none
         open
-        @new_controls ? @driver.select_none : @driver.select_row_by_index(0)
+        @new_controls ? @driver.clear : @driver.select_row_by_index(0)
       end
 
       def value

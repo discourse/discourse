@@ -23,6 +23,7 @@ import DButton from "discourse/ui-kit/d-button";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 import AiAgentCollapsableExample from "discourse/plugins/discourse-ai/discourse/components/ai-agent-example";
 import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-llm-selector";
@@ -112,10 +113,15 @@ export default class AgentEditor extends Component {
       "high",
       "xhigh",
       "max",
-    ].map((id) => ({
-      id,
-      name: i18n(`discourse_ai.ai_agent.thinking_effort_options.${id}`),
-    }));
+    ].map((id) =>
+      selectOption(
+        {
+          id,
+          name: i18n(`discourse_ai.ai_agent.thinking_effort_options.${id}`),
+        },
+        id === "default" ? { divider: "after" } : undefined
+      )
+    );
   }
 
   get forcedToolStrategies() {

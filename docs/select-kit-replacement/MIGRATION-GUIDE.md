@@ -221,7 +221,9 @@ default to `"id"` and `"name"`. Name the select with `@texts.ariaLabel` or `@ari
 - **Value types.** `DNativeSelect` reports a string. `DSelect` reports the option's own value, so
   a numeric id stays a number.
 - **None.** `DNativeSelect` lists a none row unless `@includeNone={{false}}`. `DSelect` lists one
-  only with `@noneOption={{true}}`; pass `@clearMode="never"` when the value can't be cleared.
+  only with `@noneOption={{true}}`, for a none that names a real choice such as "All" or "Site
+  default". A none that only says nothing is chosen becomes the placeholder, with
+  `@clearMode="button"`; pass `@clearMode="never"` when the value can't be cleared.
 - **Variant.** `DSelect` is a typeahead by default. Pass `@variant="static"` for a fixed list of
   fewer than 10; keep the typeahead for longer lists and lists built from the site's data.
 - **Width.** A static `DSelect` sizes to the picked label, where a native select keeps its

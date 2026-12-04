@@ -1,6 +1,6 @@
 import EmberObject from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
@@ -38,15 +38,17 @@ module("Integration | Template | subscription admin plan", function (hooks) {
 
     assert.dom(".select-kit").doesNotExist();
     assert
-      .dSelect(".plan-group")
-      .hasLabel(i18n("discourse_subscriptions.admin.plans.plan.no_group"));
+      .dom(".plan-group [role='combobox']")
+      .hasAttribute(
+        "placeholder",
+        i18n("discourse_subscriptions.admin.plans.plan.no_group")
+      );
 
     await dSelect(".plan-group").select("night_riders");
     assert.strictEqual(plan.metadata.group_name, "night_riders");
     assert.dSelect(".plan-group").hasLabel("Night riders");
 
-    await dSelect(".plan-group").open();
-    await click("[role='option'].--none");
+    await dSelect(".plan-group").clear();
     assert.strictEqual(plan.metadata.group_name, null);
   });
 

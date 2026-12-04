@@ -278,6 +278,7 @@ export default class UpsertCategorySecurity extends Component {
                     >
                       <field.Control
                         class="available-groups"
+                        @clearMode="never"
                         @nonePlaceholder={{i18n "category.security_add_group"}}
                         @options={{this.availableGroups}}
                       />

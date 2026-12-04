@@ -39,7 +39,7 @@ export default class Region extends Component {
         {{#if this.siteSettings.enable_new_select_controls}}
           <SelectRegion
             @ariaLabelledBy="user-holidays-region-label"
-            @noneOption={{true}}
+            @clearMode="button"
             @onChange={{this.onChange}}
             @value={{@outletArgs.model.custom_fields.holidays-region}}
           />

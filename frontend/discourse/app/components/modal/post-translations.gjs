@@ -238,6 +238,7 @@ export default class PostTranslationsModal extends Component {
               >
                 <div class="post-translations-modal__language-control">
                   <field.Control
+                    @clearMode="button"
                     @includeNone={{true}}
                     @labelField="label"
                     @nonePlaceholder={{i18n
@@ -303,6 +304,7 @@ export default class PostTranslationsModal extends Component {
             >
               <div class="post-translations-modal__language-control">
                 <field.Control
+                  @clearMode="button"
                   @includeNone={{true}}
                   @labelField="label"
                   @nonePlaceholder={{i18n

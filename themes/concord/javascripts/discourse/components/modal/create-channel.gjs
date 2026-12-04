@@ -178,6 +178,7 @@ export default class CreateChannelModal extends Component {
               >
                 <field.Control
                   @allowCreate={{true}}
+                  @clearMode="button"
                   @nonePlaceholder={{i18n
                     (themePrefix "create_channel.no_section")
                   }}

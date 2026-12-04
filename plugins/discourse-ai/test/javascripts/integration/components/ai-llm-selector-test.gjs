@@ -58,13 +58,39 @@ module("Integration | Component | AiLlmSelector", function (hooks) {
     await formKit().submit();
     assert.strictEqual(data.llm, 2);
 
-    await dSelect(LLM).open();
+    await dSelect(LLM).clear();
     assert
-      .dom("[role='option'].--none")
-      .hasText(i18n("discourse_ai.ai_agent.no_llm_selected"));
-    await click("[role='option'].--none");
+      .dom(`${LLM} [role='combobox']`)
+      .hasAttribute(
+        "placeholder",
+        i18n("discourse_ai.ai_agent.no_llm_selected")
+      );
     await formKit().submit();
     assert.strictEqual(data.llm, null);
+  });
+
+  test("a text of its own for no model is a choice in the list", async function (assert) {
+    let picked;
+    const pick = (value) => (picked = value);
+
+    await render(
+      <template>
+        <AiLlmSelector
+          class="writer"
+          @llms={{LLMS}}
+          @noneLabel="discourse_ai.ai_agent.use_parent_llm"
+          @onChange={{pick}}
+          @value={{1}}
+        />
+      </template>
+    );
+
+    await dSelect(".writer").open();
+    assert
+      .dom("[role='option'].--none")
+      .hasText(i18n("discourse_ai.ai_agent.use_parent_llm"));
+    await click("[role='option'].--none");
+    assert.strictEqual(picked, null);
   });
 
   test("a required model can't be emptied", async function (assert) {

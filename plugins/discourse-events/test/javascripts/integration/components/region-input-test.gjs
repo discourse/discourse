@@ -54,7 +54,7 @@ module(
       this.siteSettings.enable_new_select_controls = true;
     });
 
-    test("is named by its caption, offers None first and stores the picked region", async function (assert) {
+    test("is named by its caption, stores the picked region and can be emptied", async function (assert) {
       const model = EmberObject.create({ custom_fields: {} });
 
       await render(
@@ -68,10 +68,7 @@ module(
       await dSelect(".region-input").open();
 
       assert
-        .dom(".d-select__option.--none")
-        .hasText(i18n("discourse_events.region.none"));
-      assert
-        .dom(".d-select__content [role='option']:not(.--none)")
+        .dom(".d-select__content [role='option']")
         .hasText(
           i18n("discourse_events.region.names.ar"),
           "regions are sorted by name"
@@ -80,6 +77,10 @@ module(
       await dSelect(".region-input").select("ca");
 
       assert.strictEqual(model.custom_fields["holidays-region"], "ca");
+
+      await dSelect(".region-input").clear();
+
+      assert.strictEqual(model.custom_fields["holidays-region"], null);
     });
   }
 );

@@ -287,11 +287,11 @@ export default class AiSpam extends Component {
               <DSelect
                 class="ai-spam__llm-selector"
                 @ariaLabelledBy="ai-spam-llm-label"
-                @noneOption={{true}}
+                @clearMode="button"
                 @onChange={{this.updateLLM}}
                 @options={{this.availableLLMs}}
                 @texts={{hash
-                  noneLabel=(i18n "discourse_ai.spam.no_llm_selected")
+                  placeholder=(i18n "discourse_ai.spam.no_llm_selected")
                 }}
                 @value={{this.selectedLLM}}
               />
@@ -326,12 +326,12 @@ export default class AiSpam extends Component {
             {{#if this.siteSettings.enable_new_select_controls}}
               <DSelect
                 class="ai-spam__decision-model-selector"
-                @noneOption={{true}}
+                @clearMode="button"
                 @onChange={{this.updateDecisionModel}}
                 @options={{this.availableDecisionModels}}
                 @texts={{hash
                   ariaLabel=(i18n "discourse_ai.spam.select_decision_model")
-                  noneLabel=(i18n
+                  placeholder=(i18n
                     "discourse_ai.spam.no_decision_model_selected"
                   )
                 }}

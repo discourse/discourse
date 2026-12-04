@@ -193,7 +193,11 @@ export default class AiArtifactOptionsModal extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @options={{this.policyOptions}} @variant="static" />
+          <field.Control
+            @clearMode="never"
+            @options={{this.policyOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field
@@ -215,7 +219,11 @@ export default class AiArtifactOptionsModal extends Component {
           @type="select"
           as |field|
         >
-          <field.Control @options={{this.policyOptions}} @variant="static" />
+          <field.Control
+            @clearMode="never"
+            @options={{this.policyOptions}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Actions>

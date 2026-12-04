@@ -85,12 +85,14 @@ module("Integration | Concord | channel modals", function (hooks) {
         <CreateChannelModal @closeModal={{noop}} @model={{model}} />
       </template>
     );
-    await dSelect(SECTION).open();
-    await click("[role='option'].--none");
+    await dSelect(SECTION).clear();
 
     assert
-      .dSelect(SECTION)
-      .hasLabel(i18n(themePrefix("create_channel.no_section")));
+      .dom(`${SECTION} [role='combobox']`)
+      .hasAttribute(
+        "placeholder",
+        i18n(themePrefix("create_channel.no_section"))
+      );
   });
 
   test("offers only the groups a channel's parent allows", async function (assert) {

@@ -382,13 +382,17 @@ class Field {
     }
   }
 
-  /** Picks a select field's none option, whichever control renders it. */
+  /** Leaves a select field with no value: through its clear button, or its none option. */
   async selectNone() {
     switch (this.resolvedControlType) {
       case "select":
         await this.select(NO_VALUE_OPTION);
         break;
       case "d-select": {
+        if (this.dSelectElement.querySelector(".d-select__clear")) {
+          await this.dSelectControl.clear();
+          break;
+        }
         await this.dSelectControl.open();
         const dom = new DSelectDOM(this.dSelectElement);
         const none = dom

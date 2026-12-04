@@ -7,13 +7,25 @@ import { i18n } from "discourse-i18n";
 
 /**
  * Picks a language model. `@field` is the form field it sits in, which names and describes it.
- * `@noneLabel` is the key of the text for no model.
+ * `@noneLabel` is the key of the text that says what is used without a model. It is a choice in the
+ * list; without it, an optional field has a clear button.
  */
 export default class AiLlmSelector extends Component {
   @service siteSettings;
 
+  get clearMode() {
+    if (this.args.field?.required) {
+      return "never";
+    }
+    return this.offersNone ? "keyboard" : "button";
+  }
+
   get noneLabel() {
     return this.args.noneLabel ?? "discourse_ai.ai_agent.no_llm_selected";
+  }
+
+  get offersNone() {
+    return Boolean(this.args.noneLabel) && !this.args.field?.required;
   }
 
   <template>
@@ -23,14 +35,17 @@ export default class AiLlmSelector extends Component {
         ...attributes
         @ariaLabelledBy={{@field.labelId}}
         @ariaRequired={{if @field.required true false}}
-        @clearMode={{if @field.required "never"}}
+        @clearMode={{this.clearMode}}
         @describedBy={{@field.describedBy}}
         @id={{@field.id}}
         @invalid={{if @field.error true false}}
-        @noneOption={{not @field.required}}
+        @noneOption={{this.offersNone}}
         @onChange={{@onChange}}
         @options={{@llms}}
-        @texts={{hash noneLabel=(i18n this.noneLabel)}}
+        @texts={{hash
+          noneLabel=(i18n this.noneLabel)
+          placeholder=(i18n this.noneLabel)
+        }}
         @value={{@value}}
       />
     {{else}}

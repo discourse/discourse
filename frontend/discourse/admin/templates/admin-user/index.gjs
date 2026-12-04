@@ -869,10 +869,10 @@ export default <template>
             {{#if @controller.siteSettings.enable_new_select_controls}}
               <DSelectGroup
                 @ariaLabelledBy="admin-user-primary-group-label"
-                @noneOption={{true}}
+                @clearMode="button"
                 @onChange={{fn (mut @controller.model.primary_group_id)}}
                 @options={{@controller.model.customGroups}}
-                @texts={{hash noneLabel=(i18n "admin.groups.no_primary")}}
+                @texts={{hash placeholder=(i18n "admin.groups.no_primary")}}
                 @value={{@controller.model.primary_group_id}}
               />
             {{else}}

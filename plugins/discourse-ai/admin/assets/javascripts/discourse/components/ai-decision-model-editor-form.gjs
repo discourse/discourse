@@ -191,6 +191,7 @@ export default class AiDecisionModelEditorForm extends Component {
           as |field|
         >
           <field.Control
+            @clearMode="button"
             @labelField="display_name"
             @nonePlaceholder={{i18n "discourse_ai.decision_models.no_preset"}}
             @options={{this.presets}}

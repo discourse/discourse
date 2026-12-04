@@ -281,8 +281,16 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       });
     });
     pretender.put("/admin/plugins/discourse-ai/ai-concepts/2.json", (req) => {
-      saved.push(JSON.parse(req.requestBody).ai_concept.parent_id);
-      return response({ ai_concept: { id: 2, name: "Kubernetes" } });
+      const { parent_id } = JSON.parse(req.requestBody).ai_concept;
+      saved.push(parent_id);
+      return response({
+        ai_concept: {
+          id: 2,
+          name: "Kubernetes",
+          parent_id,
+          parent_name: parent_id && "Zebra",
+        },
+      });
     });
     const model = {
       isNew: false,
@@ -330,9 +338,7 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
 
     assert.strictEqual(saved.at(-1), 300);
 
-    await dSelect(parent).open();
-    await waitFor("[role='option'].--none");
-    await click("[role='option'].--none");
+    await dSelect(parent).clear();
     await click(".ai-concept-editor__form button[type='submit']");
 
     assert.strictEqual(saved.at(-1), null);

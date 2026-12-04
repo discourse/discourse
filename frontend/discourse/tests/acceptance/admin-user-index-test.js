@@ -739,8 +739,10 @@ acceptance("Admin - User Index - new select controls", function (needs) {
       .dom(".admin-user__primary-group .ok")
       .doesNotExist("nothing left to save");
 
-    await dSelect(select).open();
-    await click("[role='option'].--none");
+    await dSelect(select).clear();
+    assert
+      .dom(`${select} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("admin.groups.no_primary"));
     await click(".admin-user__primary-group .ok");
     assert.strictEqual(savedPrimaryGroup, "", "no primary group is saved");
   });

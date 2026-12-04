@@ -1251,9 +1251,11 @@ Selection (`d-select.gts`, `-internals/engine/list-composer.ts`):
 - `@noneOption` adds the single-select "none" option, worded by the `noneLabel` text. Choosing none
   and choosing nothing are the same value, so while nothing is chosen the field shows that label as
   its value instead of the `placeholder` text. A search finds it by that label, ignoring case;
-  a matcher given in `@filterBy` reads records only, so it never decides. A field that should prompt for a choice leaves the
-  none option out, and uses `@clearMode="button"` to show a clear control. `@maximum` and `@minimum` cap the selection
-  and announce the limit.
+  a matcher given in `@filterBy` reads records only, so it never decides. `@maximum` and
+  `@minimum` cap the selection and announce the limit.
+- Offer a none option only when it names a real choice, such as "All themes", "Site default" or
+  "Does not repeat". When it would only say that nothing is chosen ("None", "No group"), leave it
+  out, give that text as the `placeholder`, and use `@clearMode="button"`.
 - `@clearMode` says how the value can be emptied. `"keyboard"`, the default, lets Backspace and
   Delete empty a single selection from an empty query, and Backspace remove the last chip.
   `"button"` adds a clear control. `"never"` is for a single value the field must always hold,

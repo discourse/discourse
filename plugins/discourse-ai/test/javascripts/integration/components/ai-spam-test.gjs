@@ -62,8 +62,7 @@ module("Integration | Component | AiSpam", function (hooks) {
     assert.strictEqual(saved.decision_model_id, "7");
     assert.strictEqual(saved.ai_agent_id, "4");
 
-    await dSelect(LLM).open();
-    await click("[role='option'].--none");
+    await dSelect(LLM).clear();
 
     assert.dom(AGENT).doesNotExist("the agent needs a language model");
 

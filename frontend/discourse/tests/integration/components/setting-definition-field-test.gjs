@@ -1891,7 +1891,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dom(".value-probe").hasText("b", "stores the value");
   });
 
-  test("enum offers none only when the setting allows a blank value, with the new select controls", async function (assert) {
+  test("enum can only be cleared when the setting allows a blank value, with the new select controls", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
 
     await render(
@@ -1939,28 +1939,25 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       </template>
     );
 
-    await dSelect("[data-name='without_none'] .d-select").open();
     assert
-      .dom("[role='option'].--none")
+      .dom("[data-name='without_none'] .d-select__clear")
       .doesNotExist(
         "a setting that doesn't allow a blank value can't be cleared"
       );
-    await dSelect("[data-name='without_none'] .d-select").close();
-
-    await dSelect("[data-name='no_allows_none_key'] .d-select").open();
     assert
-      .dom("[role='option'].--none")
+      .dom("[data-name='no_allows_none_key'] .d-select__clear")
       .exists(
         "definitions without allows_none keep the optional-field default"
       );
-    await dSelect("[data-name='no_allows_none_key'] .d-select").close();
 
-    await dSelect("[data-name='with_none'] .d-select").open();
+    const select = "[data-name='with_none'] .d-select";
+    await dSelect(select).open();
+    assert.dSelect(select).hasOptions(["a", "b"], "blank isn't an option");
+    await dSelect(select).clear();
+    assert.dom(".value-probe").hasText("", "clearing stores no value");
     assert
-      .dom("[role='option']")
-      .exists({ count: 3 }, "none plus the two choices, never a blank row");
-    await click("[role='option'].--none");
-    assert.dom(".value-probe").hasText("", "none clears the value");
+      .dom(`${select} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("admin.settings.none"));
   });
 
   test("enum holds a named choice stored as a blank value, with the new select controls", async function (assert) {

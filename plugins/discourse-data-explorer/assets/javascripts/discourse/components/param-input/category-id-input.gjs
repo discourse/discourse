@@ -23,16 +23,16 @@ export default class CategoryIdInput extends Component {
         <DSelectCategory
           class="category-chooser"
           name={{@info.identifier}}
+          @clearMode="button"
           @describedBy={{@field.describedBy}}
           @disabled={{@field.disabled}}
           @emit="ids"
           @invalid={{if @field.error true false}}
-          @noneOption={{true}}
           @onChange={{@field.set}}
           @permission="create"
           @texts={{hash
             ariaLabel=@field.title
-            noneLabel=(i18n "category.none")
+            placeholder=(i18n "category.none")
           }}
           @value={{this.data.value}}
         />

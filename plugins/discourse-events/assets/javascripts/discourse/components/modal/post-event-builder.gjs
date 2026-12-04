@@ -1148,17 +1148,12 @@ export default class PostEventBuilder extends Component {
                     {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
                     {{#if this.siteSettings.enable_new_select_controls}}
                       <DSelectTimezone
+                        @clearMode="button"
                         @describedBy={{field.describedBy}}
                         @id={{field.id}}
                         @identifier="post-event-timezone"
                         @invalid={{if field.error true false}}
-                        @noneOption={{true}}
                         @onChange={{field.set}}
-                        @texts={{hash
-                          noneLabel=(i18n
-                            "discourse_post_event.builder_modal.timezone.remove_timezone"
-                          )
-                        }}
                         @value={{field.value}}
                       />
                     {{else}}
@@ -1308,6 +1303,12 @@ export default class PostEventBuilder extends Component {
                   as |field|
                 >
                   <field.Control
+                    @nonePlaceholder={{if
+                      this.siteSettings.enable_new_select_controls
+                      (i18n
+                        "discourse_post_event.builder_modal.recurrence.none"
+                      )
+                    }}
                     @options={{this.availableRecurrences}}
                     @variant="static"
                   />

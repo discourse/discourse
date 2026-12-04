@@ -405,6 +405,7 @@ export default class BoardsBoardSettings extends Component {
                 as |field|
               >
                 <field.Control
+                  @clearMode="never"
                   @options={{CARD_STYLE_OPTIONS}}
                   @variant="static"
                 />

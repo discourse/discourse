@@ -9,8 +9,8 @@ import { HOLIDAY_REGIONS } from "../lib/regions.js";
  *
  * Args:
  * - `@value`: the held region code.
- * - `@onChange`: called with the picked region code, or `null` for the none option.
- * - `@noneOption`: whether to offer "None" first, for a field that can be left without a region.
+ * - `@onChange`: called with the picked region code, or `null` once emptied.
+ * - `@clearMode`: "button" for a field that can be left without a region.
  * - `@ariaLabelledBy`: the id of the field's label; without one, the select is named "Region".
  */
 export default class SelectRegion extends Component {
@@ -24,12 +24,11 @@ export default class SelectRegion extends Component {
       class="timezone-input region-input"
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
-      @noneOption={{@noneOption}}
+      @clearMode={{@clearMode}}
       @onChange={{@onChange}}
       @options={{this.regions}}
       @texts={{hash
         ariaLabel=(i18n "discourse_events.region.title")
-        noneLabel=(i18n "discourse_events.region.none")
         placeholder=(i18n "discourse_events.region.select_region")
       }}
       @value={{@value}}

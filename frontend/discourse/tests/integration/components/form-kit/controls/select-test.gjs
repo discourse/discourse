@@ -198,7 +198,7 @@ module(
     for (const newControls of [false, true]) {
       const mode = newControls ? "new controls" : "old controls";
 
-      test(`offers none by the field's none rule, ${mode}`, async function (assert) {
+      test(`offers a worded none by the field's none rule, ${mode}`, async function (assert) {
         this.siteSettings.enable_new_select_controls = newControls;
         const offersNone = async () =>
           (await formKit().field("foo").options()).includes(NO_VALUE_OPTION);
@@ -213,13 +213,17 @@ module(
                 @validation="required"
                 as |field|
               >
-                <field.Control @options={{FRUITS}} />
+                <field.Control @nonePlaceholder="Any" @options={{FRUITS}} />
               </form.Field>
             </Form>
           </template>
         );
 
-        assert.true(await offersNone(), "a blank required field offers none");
+        assert.strictEqual(
+          await offersNone(),
+          !newControls,
+          "only a blank native select needs the row, to show that nothing is picked"
+        );
 
         await render(
           <template>
@@ -231,7 +235,7 @@ module(
                 @validation="required"
                 as |field|
               >
-                <field.Control @options={{FRUITS}} />
+                <field.Control @nonePlaceholder="Any" @options={{FRUITS}} />
               </form.Field>
             </Form>
           </template>
@@ -246,7 +250,7 @@ module(
           <template>
             <Form @data={{hash foo=1}} as |form|>
               <form.Field @name="foo" @title="Foo" @type="select" as |field|>
-                <field.Control @options={{FRUITS}} />
+                <field.Control @nonePlaceholder="Any" @options={{FRUITS}} />
               </form.Field>
             </Form>
           </template>
@@ -258,7 +262,11 @@ module(
           <template>
             <Form @data={{hash foo=1}} as |form|>
               <form.Field @name="foo" @title="Foo" @type="select" as |field|>
-                <field.Control @includeNone={{false}} @options={{FRUITS}} />
+                <field.Control
+                  @includeNone={{false}}
+                  @nonePlaceholder="Any"
+                  @options={{FRUITS}}
+                />
               </form.Field>
             </Form>
           </template>
@@ -391,7 +399,7 @@ module(
       assert.dSelect(selectRoot()).hasName("Any");
     });
 
-    test("offers none on an optional field and submits null for it", async function (assert) {
+    test("an optional field that names no none has a clear button and submits null for it", async function (assert) {
       let data = { foo: 2 };
       const mutateData = (x) => (data = x);
 
@@ -406,21 +414,17 @@ module(
       );
 
       await dSelect(selectRoot()).open();
-      assert
-        .dom(noneRow())
-        .hasText(
-          i18n("none_placeholder"),
-          "named as the native select names it"
-        );
+      assert.dom(noneRow()).doesNotExist("no row stands for nothing");
 
-      await click(noneRow());
+      await dSelect(selectRoot()).clear();
+      assert.strictEqual(triggerText(), i18n("select_placeholder"));
       await formKit().submit();
 
       assert.true(Object.hasOwn(data, "foo"), "the key is kept");
       assert.strictEqual(data.foo, null);
     });
 
-    test("offers no none option on a required field that holds a value", async function (assert) {
+    test("a required field that holds a value can't be emptied", async function (assert) {
       await render(
         <template>
           <Form @data={{hash foo=2}} as |form|>
@@ -437,11 +441,12 @@ module(
         </template>
       );
 
+      assert.dom(".d-select__clear").doesNotExist();
       await dSelect(selectRoot()).open();
       assert.dom(noneRow()).doesNotExist();
     });
 
-    test("offers none on a required field while it is blank, reading Select…", async function (assert) {
+    test("a blank required field asks for a choice", async function (assert) {
       await render(
         <template>
           <Form as |form|>
@@ -461,10 +466,10 @@ module(
       assert.strictEqual(triggerText(), i18n("select_placeholder"));
 
       await dSelect(selectRoot()).open();
-      assert.dom(noneRow()).exists();
+      assert.dom(noneRow()).doesNotExist();
     });
 
-    test("@includeNone=false offers no none option on an optional field", async function (assert) {
+    test("@includeNone=false keeps an optional field's value", async function (assert) {
       await render(
         <template>
           <Form @data={{hash foo=2}} as |form|>
@@ -475,6 +480,7 @@ module(
         </template>
       );
 
+      assert.dom(".d-select__clear").doesNotExist();
       await dSelect(selectRoot()).open();
       assert.dom(noneRow()).doesNotExist();
     });
@@ -494,9 +500,34 @@ module(
       );
 
       assert.strictEqual(triggerText("bar"), "Default");
+      assert
+        .dom(".d-select__clear")
+        .doesNotExist("none is a choice in the list, not an empty field");
 
       await dSelect(selectRoot()).open();
       assert.dom(noneRow()).hasText("Default");
+    });
+
+    test("@clearMode=button makes @nonePlaceholder a placeholder only", async function (assert) {
+      await render(
+        <template>
+          <Form @data={{hash foo=2}} as |form|>
+            <form.Field @name="foo" @title="Fruit" @type="select" as |field|>
+              <field.Control
+                @clearMode="button"
+                @nonePlaceholder="Pick a fruit"
+                @options={{FRUITS}}
+              />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      await dSelect(selectRoot()).open();
+      assert.dom(noneRow()).doesNotExist();
+
+      await dSelect(selectRoot()).clear();
+      assert.strictEqual(triggerText(), "Pick a fruit");
     });
 
     test("@variant=static draws a static select", async function (assert) {
@@ -906,6 +937,25 @@ module(
       assert.dom(selectRoot()).doesNotExist();
     });
 
+    test("a divider doesn't change which control is drawn", async function (assert) {
+      const options = [
+        selectOption({ id: 1, name: "Mango" }, { divider: "after" }),
+        { id: 2, name: "Kiwi" },
+      ];
+
+      await render(
+        <template>
+          <Form as |form|>
+            <form.Field @name="foo" @title="Fruit" @type="select" as |field|>
+              <field.Control @options={{options}} />
+            </form.Field>
+          </Form>
+        </template>
+      );
+
+      assert.dom(fieldOf().querySelector("select")).exists();
+    });
+
     test("a hidden title still names the native select", async function (assert) {
       await render(
         <template>
@@ -1096,12 +1146,13 @@ module(
       assert.dom(noneRow()).doesNotExist();
     });
 
-    test("texts curried on the recipe are kept", async function (assert) {
+    test("a recipe field offers none when asked, worded by its curried texts", async function (assert) {
       await render(
         <template>
           <Form @data={{hash foo="fr"}} as |form|>
             <form.Field @name="foo" @title="Language" @type="select" as |field|>
               <field.Control
+                @includeNone={{true}}
                 @recipe={{component
                   DSelectLocale
                   texts=(hash noneLabel="Site default")
@@ -1307,7 +1358,7 @@ module(
         assert.strictEqual(data.foo, 2);
       });
 
-      test(`selectNone() picks the none option, ${mode}`, async function (assert) {
+      test(`selectNone() leaves the field with no value, ${mode}`, async function (assert) {
         this.siteSettings.enable_new_select_controls = newControls;
         let data = { foo: 1 };
         const mutateData = (x) => (data = x);
@@ -1328,14 +1379,14 @@ module(
         assert.strictEqual(data.foo, null);
       });
 
-      test(`options() lists the none option and the options' values, ${mode}`, async function (assert) {
+      test(`options() lists a worded none and the options' values, ${mode}`, async function (assert) {
         this.siteSettings.enable_new_select_controls = newControls;
 
         await render(
           <template>
             <Form @data={{hash foo=1}} as |form|>
               <form.Field @name="foo" @title="Fruit" @type="select" as |field|>
-                <field.Control @options={{FRUITS}} />
+                <field.Control @nonePlaceholder="Any" @options={{FRUITS}} />
               </form.Field>
             </Form>
           </template>
