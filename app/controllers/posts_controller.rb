@@ -250,10 +250,11 @@ class PostsController < ApplicationController
       end
     end
 
-    # We don't need to validate edits to small action posts by staff
+    # Skip PostValidator so staff can blank or shorten small-action posts,
+    # while keeping other Post validations active to match creation.
     opts = {}
     if post.post_type == Post.types[:small_action] && current_user.staff?
-      opts[:skip_validations] = true
+      post.skip_validation = true
     end
 
     if params.key?(:bypass_bump) || params[:post]&.key?(:bypass_bump)
