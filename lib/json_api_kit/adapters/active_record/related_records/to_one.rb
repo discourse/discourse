@@ -10,16 +10,16 @@ module JsonApiKit
           private
 
           def association
-            return super if owner_resource.adapter.is_a?(Adapters::ActiveRecord)
-
             @association ||=
-              Association.new(
-                scope: resource.model.all,
-                owner_records: owners,
-                owner_key: relationship.parameter_name,
-                related_key: resource.schema.primary_key,
-                owner_key_type: resource.identifier_type,
-              )
+              owner_resource.association_for(relationship, owners) do
+                Association.new(
+                  scope: resource.model.all,
+                  owner_records: owners,
+                  owner_key: relationship.parameter_name,
+                  related_key: resource.schema.primary_key,
+                  owner_key_type: resource.identifier_type,
+                )
+              end
           end
 
           def sideload_scope
