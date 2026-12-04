@@ -6606,6 +6606,30 @@ RSpec.describe UsersController do
       end
     end
 
+    it "returns localized category names in summary for the reader's locale" do
+      SiteSetting.content_localization_enabled = true
+      owner = Fabricate(:user, locale: "en")
+      japanese_reader = Fabricate(:user, locale: "ja")
+      english_reader = Fabricate(:user, locale: "en")
+      category = Fabricate(:category, locale: "en")
+      localization = CategoryLocalization.create!(category:, locale: "ja", name: "日本語名")
+      topic = Fabricate(:topic, category:, user: owner)
+      Fabricate(:post, topic:, user: owner)
+      owner.user_stat.update!(post_count: 1)
+
+      sign_in(japanese_reader)
+      get "/u/#{owner.username}/summary.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["user_summary"]["top_categories"][0]["name"]).to eq(
+        localization.name,
+      )
+
+      sign_in(english_reader)
+      get "/u/#{owner.username}/summary.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["user_summary"]["top_categories"][0]["name"]).to eq(category.name)
+    end
+
     context "when content localization enabled" do
       fab!(:topic) { Fabricate(:topic, user:, locale: "en") }
       fab!(:es_localization) { Fabricate(:topic_localization, topic:, locale: "es") }
