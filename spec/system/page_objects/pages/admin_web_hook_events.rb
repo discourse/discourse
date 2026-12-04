@@ -8,20 +8,18 @@ module PageObjects
         self
       end
 
-      def click_filter_all
-        find(".select-kit-header", text: "All Events").click
-      end
+      def filter_by_status(status)
+        if SiteSetting.enable_new_select_controls
+          return(
+            PageObjects::Components::UiKit::DSelect.at(".delivery-status-filters").select_value(
+              status,
+            )
+          )
+        end
 
-      def open_filter(current_option)
-        find(".select-kit-header", text: current_option).click
-      end
-
-      def click_filter_delivered
-        find(".select-kit-row", text: "Delivered").click
-      end
-
-      def click_filter_failed
-        find(".select-kit-row", text: "Failed").click
+        status_filter = PageObjects::Components::SelectKit.new(".delivery-status-filters")
+        status_filter.expand
+        status_filter.select_row_by_value(status)
       end
 
       def has_web_hook_event?(id)

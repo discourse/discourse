@@ -3,6 +3,8 @@ import { module, test } from "qunit";
 import ScreenedIpAddressForm from "discourse/admin/components/screened-ip-address-form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | ScreenedIpAddressForm", function (hooks) {
   setupRenderingTest(hooks);
@@ -34,5 +36,29 @@ module("Integration | Component | ScreenedIpAddressForm", function (hooks) {
     );
     assert.dom(".ip-address-input").hasValue("", "clears the input");
     assert.dom(".ip-address-input").isFocused("focuses the input again");
+  });
+
+  test("picks the action, with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const select = ".screened-ip-address-form .d-select";
+    let saved;
+    pretender.post("/admin/logs/screened_ip_addresses.json", (request) => {
+      saved = new URLSearchParams(request.requestBody).get("action_name");
+      return response({ screened_ip_address: { id: 1 } });
+    });
+    const noop = () => {};
+
+    await render(
+      <template><ScreenedIpAddressForm @action={{noop}} /></template>
+    );
+
+    assert.dSelect(select).hasValue("block");
+    assert.dom(select).hasAria("label", i18n("admin.logs.action"));
+
+    await dSelect(select).select("do_nothing");
+    await fillIn(".ip-address-input", "1.2.3.4");
+    await click(".screened-ip-address-form .btn-default");
+
+    assert.strictEqual(saved, "do_nothing");
   });
 });

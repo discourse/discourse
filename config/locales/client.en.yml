@@ -8936,6 +8936,7 @@ en:
           timestamp: "Created"
           completion: "Completion Time"
           actions: "Actions"
+          filter_by_status: "Filter by status"
           filter_status:
             all: "All Events"
             successful: "Delivered"
