@@ -111,6 +111,7 @@ module("Unit | ui-kit | select | texts", function (hooks) {
       Object.keys(DEFAULT_SELECT_TEXTS).sort(),
       [
         ...Object.keys(LOCALES),
+        "caption",
         "noResults",
         "compactCount",
         "moreChips",
