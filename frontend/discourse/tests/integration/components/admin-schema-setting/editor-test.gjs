@@ -813,6 +813,64 @@ module(
       assert.strictEqual(requiredEnumSelector.header().value(), "awesome");
     });
 
+    test("input fields of type enum with the new controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      const choices = ["nice", "cool", "awesome"];
+      const setting = objectsSetting({
+        objects_schema: {
+          name: "something",
+          properties: {
+            enum_field: { type: "enum", choices },
+            required_enum_field: {
+              type: "enum",
+              default: "awesome",
+              required: true,
+              choices,
+            },
+          },
+        },
+        value: [
+          { required_enum_field: "awesome" },
+          { required_enum_field: "cool" },
+        ],
+      });
+
+      await renderEditor(setting);
+
+      const optional = `${inputFields.fields.enum_field.selector} .d-select`;
+      const required = `${inputFields.fields.required_enum_field.selector} .d-select`;
+
+      assert.dSelect(optional).hasNoSelection();
+      assert
+        .dom(`${optional} [role='combobox']`)
+        .hasAria("label", "enum_field");
+      assert.dom(`${required} [role='combobox']`).hasAria("required", "true");
+
+      await new DSelect(optional).select("cool");
+      assert.dSelect(optional).hasValue("cool");
+      await new DSelect(optional).clear();
+      assert.dSelect(optional).hasNoSelection("optional enums can be cleared");
+
+      assert.dSelect(required).hasLabel("awesome");
+      assert
+        .dom(`${required} .d-select__clear`)
+        .doesNotExist("required enums can't be cleared");
+      await new DSelect(required).select("nice");
+
+      await click(tree.nodes[1].element);
+      assert.dSelect(required).hasLabel("cool");
+      await click(tree.nodes[0].element);
+      assert.dSelect(required).hasLabel("nice");
+
+      const [first] = await captureSavedValue(this.owner);
+      assert.strictEqual(first.required_enum_field, "nice");
+      assert.strictEqual(
+        first.enum_field,
+        null,
+        "the cleared enum saves as null"
+      );
+    });
+
     test("input fields of type icon", async function (assert) {
       pretender.get("/svg-sprite/picker-search", () =>
         response({
