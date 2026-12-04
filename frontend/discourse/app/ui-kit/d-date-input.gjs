@@ -148,6 +148,7 @@ export default class DDateInput extends Component {
     };
     picker.setDate = (date) => {
       picker.value = date ? moment(date).format("YYYY-MM-DD") : null;
+      this._toggleHasValueClass(picker.value);
     };
     picker.setMinDate = (date) => {
       const min = date ? moment(date).format("YYYY-MM-DD") : "";
