@@ -58,6 +58,17 @@ module JsonApiKitAdapterSpec
     attribute :title
     has_many :notes, resource: NoteResource
   end
+
+  Summary = Data.define(:id, :topic_id, :text)
+
+  class SummaryResource < JsonApiKit::Resource
+    adapter JsonApiKit::Adapter
+    addressable false
+    type :summaries
+
+    attribute :text
+    has_one :topic, resource: TopicResource
+  end
 end
 
 RSpec.describe "JSON:API with a test adapter for plain Ruby objects" do
@@ -151,6 +162,112 @@ RSpec.describe "JSON:API with a test adapter for plain Ruby objects" do
       expect(document.fetch(:included)).to contain_exactly(
         a_hash_including(type: "notes", id: "first", attributes: { "text" => "A note" }),
       )
+    end
+
+    context "when a plain-object resource includes an ActiveRecord to-one relationship" do
+      subject(:document) do
+        JsonApiKit::Document.from(summary) { { resource: instance, input:, client: } }.to_h
+      end
+
+      let(:resource) { JsonApiKitAdapterSpec::SummaryResource }
+      let(:instance) { resource.new(guardian:, edition:) }
+      let(:input) do
+        JsonApiKit::Request::Input::Individual.new(
+          { include: "topic" },
+          resource: instance,
+          edition:,
+        )
+      end
+      let(:summary) { JsonApiKitAdapterSpec::Summary.new(id: "s-1", topic_id:, text: "Brief") }
+      let(:topic_id) { topic.id }
+
+      it "includes the ActiveRecord target without resource or relationship links",
+         :aggregate_failures do
+        expect(document).not_to have_key(:links)
+        expect(document.fetch(:data)).not_to have_key(:links)
+        expect(document.dig(:data, :relationships, "topic")).to eq(
+          data: {
+            type: "topics",
+            id: topic.id.to_s,
+          },
+        )
+        expect(document.fetch(:included)).to contain_exactly(
+          a_hash_including(
+            type: "topics",
+            id: topic.id.to_s,
+            attributes: {
+              "title" => topic.title,
+            },
+          ),
+        )
+      end
+
+      context "when the target resource has a nullable default sort" do
+        let(:sorted_topic_resource) do
+          Class.new(JsonApiKitAdapterSpec::TopicResource) do
+            sort :deleted_at
+            default_sort deleted_at: :desc
+          end
+        end
+        let(:resource) do
+          target = sorted_topic_resource
+
+          Class.new(JsonApiKit::Resource) do
+            adapter JsonApiKit::Adapter
+            addressable false
+            type :summaries
+
+            attribute :text
+            has_one :topic, resource: target
+          end
+        end
+
+        it "includes the ActiveRecord target" do
+          expect(document.fetch(:included)).to contain_exactly(
+            a_hash_including(
+              type: "topics",
+              id: topic.id.to_s,
+              attributes: {
+                "title" => topic.title,
+              },
+            ),
+          )
+        end
+      end
+
+      context "when the foreign key is a string" do
+        let(:topic_id) { topic.id.to_s }
+
+        it "includes the matching ActiveRecord target", :aggregate_failures do
+          expect(document.dig(:data, :relationships, "topic")).to eq(
+            data: {
+              type: "topics",
+              id: topic.id.to_s,
+            },
+          )
+          expect(document.fetch(:included)).to contain_exactly(
+            a_hash_including(type: "topics", id: topic.id.to_s),
+          )
+        end
+      end
+
+      context "when the foreign key cannot be cast to the target identifier type" do
+        let(:topic_id) { "not-an-id" }
+
+        it "renders null linkage without included records", :aggregate_failures do
+          expect(document.dig(:data, :relationships, "topic")).to eq(data: nil)
+          expect(document.fetch(:included)).to be_empty
+        end
+      end
+
+      context "when the foreign key is nil" do
+        let(:topic_id) { nil }
+
+        it "renders null linkage without included records", :aggregate_failures do
+          expect(document.dig(:data, :relationships, "topic")).to eq(data: nil)
+          expect(document.fetch(:included)).to be_empty
+        end
+      end
     end
   end
 end
