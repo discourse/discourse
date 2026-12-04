@@ -21,6 +21,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DDateInput from "discourse/ui-kit/d-date-input";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
@@ -943,40 +944,68 @@ export default class SearchAdvancedOptions extends Component {
             {{/if}}
 
             <div class="control-group advanced-search-topics-posts">
-              <label class="control-label">
+              <label class="control-label" id="search-in-options-label">
                 {{i18n "search.advanced.filters.label"}}
               </label>
               <div class="controls">
-                <MultiSelect
-                  @content={{this.inOptions}}
-                  @id="search-in-options"
-                  @onChange={{this.onChangeSearchTermForIn}}
-                  @options={{hash
-                    headerAriaLabel=(i18n "search.advanced.filters.label")
-                  }}
-                  @value={{this.searchedTerms.in}}
-                  @valueProperty="value"
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    @ariaLabelledBy="search-in-options-label"
+                    @id="search-in-options"
+                    @multiple={{true}}
+                    @onChange={{this.onChangeSearchTermForIn}}
+                    @options={{this.inOptions}}
+                    @value={{this.searchedTerms.in}}
+                    @valueField="value"
+                  />
+                {{else}}
+                  <MultiSelect
+                    @content={{this.inOptions}}
+                    @id="search-in-options"
+                    @onChange={{this.onChangeSearchTermForIn}}
+                    @options={{hash
+                      headerAriaLabel=(i18n "search.advanced.filters.label")
+                    }}
+                    @value={{this.searchedTerms.in}}
+                    @valueProperty="value"
+                  />
+                {{/if}}
               </div>
             </div>
 
             <div class="control-group advanced-search-topic-status">
-              <label class="control-label">
+              <label class="control-label" id="search-status-options-label">
                 {{i18n "search.advanced.statuses.label"}}
               </label>
               <div class="controls">
-                <ComboBox
-                  @content={{this.statusOptions}}
-                  @id="search-status-options"
-                  @onChange={{this.onChangeSearchTermForStatus}}
-                  @options={{hash
-                    none="user.locale.any"
-                    headerAriaLabel=(i18n "search.advanced.statuses.label")
-                    clearable=true
-                  }}
-                  @value={{this.searchedTerms.status}}
-                  @valueProperty="value"
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    @ariaLabelledBy="search-status-options-label"
+                    @id="search-status-options"
+                    @noneOption={{true}}
+                    @onChange={{this.onChangeSearchTermForStatus}}
+                    @options={{this.statusOptions}}
+                    @texts={{hash noneLabel=(i18n "user.locale.any")}}
+                    @value={{this.searchedTerms.status}}
+                    @valueField="value"
+                    @variant="static"
+                  />
+                {{else}}
+                  <ComboBox
+                    @content={{this.statusOptions}}
+                    @id="search-status-options"
+                    @onChange={{this.onChangeSearchTermForStatus}}
+                    @options={{hash
+                      none="user.locale.any"
+                      headerAriaLabel=(i18n "search.advanced.statuses.label")
+                      clearable=true
+                    }}
+                    @value={{this.searchedTerms.status}}
+                    @valueProperty="value"
+                  />
+                {{/if}}
               </div>
             </div>
 
@@ -1017,17 +1046,31 @@ export default class SearchAdvancedOptions extends Component {
             </div>
 
             <div class="control-group advanced-search-posted-date">
-              <label class="control-label">{{i18n
+              <label class="control-label" id="search-post-time-label">{{i18n
                   "search.advanced.post.time.label"
                 }}</label>
               <div class="controls inline-form">
-                <ComboBox
-                  @content={{this.postTimeOptions}}
-                  @id="postTime"
-                  @onChange={{this.onChangeWhenTime}}
-                  @value={{this.searchedTerms.time.when}}
-                  @valueProperty="value"
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    @ariaLabelledBy="search-post-time-label"
+                    @clearMode="never"
+                    @id="postTime"
+                    @onChange={{this.onChangeWhenTime}}
+                    @options={{this.postTimeOptions}}
+                    @value={{this.searchedTerms.time.when}}
+                    @valueField="value"
+                    @variant="static"
+                  />
+                {{else}}
+                  <ComboBox
+                    @content={{this.postTimeOptions}}
+                    @id="postTime"
+                    @onChange={{this.onChangeWhenTime}}
+                    @value={{this.searchedTerms.time.when}}
+                    @valueProperty="value"
+                  />
+                {{/if}}
                 <DDateInput
                   aria-label={{i18n "search.advanced.post.time.aria_label"}}
                   @date={{this.searchedTerms.time.days}}
