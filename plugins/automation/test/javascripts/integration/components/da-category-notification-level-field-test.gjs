@@ -32,5 +32,33 @@ module(
 
       assert.strictEqual(this.field.metadata.value, 2);
     });
+
+    test("set value with the new select controls", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      this.field = new AutomationFabricators(getOwner(this)).field({
+        component: "category_notification_level",
+      });
+
+      await render(
+        <template>
+          <AutomationField
+            @automation={{this.automation}}
+            @field={{this.field}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".category-notification-level-field [role='combobox']")
+        .hasAria("label", /^(?!Notification level)/, "is named by its field");
+
+      await notificationsTracking().selectLevelId(1);
+
+      assert.strictEqual(
+        this.field.metadata.value,
+        1,
+        "the normal level can be picked while nothing is set"
+      );
+    });
   }
 );

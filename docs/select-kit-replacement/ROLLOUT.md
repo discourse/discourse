@@ -241,8 +241,9 @@ Applied to the ambiguous consumers:
     exists in core, its plugins or the outside repositories (`rg -uu`, checked 2026-11-30). A
     content step's `icon` setting, or `api.replaceIcon` on the `d-watching` family, covers what it
     offered. The `notifications-tracking-description` transformer stays: discourse-solved uses it.
-  - Open when the work starts: whether `DSelect`'s mobile sheet shows a heading in place of
-    `DMenu`'s `@title`, and how the topic footer's icon-only trigger looks with `@iconOnly`.
+  - Done 2026-12-04. The phone's sheet has no heading, as the old one had none in view. The topic
+    footer's trigger shows only its icon on small screens, through `@iconOnly`, so its name still
+    says the level. Group settings render the same component behind the flag until #47107 lands.
 
 ## Waves
 

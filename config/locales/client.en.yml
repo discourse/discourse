@@ -3655,6 +3655,9 @@ en:
       language: "Language"
       languages: "Languages"
 
+    select_notification_level:
+      level: "Notification level"
+
     select_permission:
       permission: "Permission"
 

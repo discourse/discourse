@@ -63,10 +63,7 @@ module PageObjects
       end
 
       def select_default_notification_level(level)
-        select_kit =
-          PageObjects::Components::SelectKit.new(".groups-form-default-notification-level")
-        select_kit.expand
-        select_kit.select_row_by_value(level)
+        select_level(".groups-form-default-notification-level", level)
       end
 
       def select_visibility_level(level)

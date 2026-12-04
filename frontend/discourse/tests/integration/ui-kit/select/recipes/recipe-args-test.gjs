@@ -20,6 +20,7 @@ import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";
 import DSelectFormTemplate from "discourse/ui-kit/select/recipes/form-templates/d-select-form-template";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import DSelectNotificationLevel from "discourse/ui-kit/select/recipes/notification-levels/d-select-notification-level";
 import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import DSelectPermission from "discourse/ui-kit/select/recipes/permissions/d-select-permission";
 import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
@@ -142,6 +143,19 @@ const RECIPES = [
     name: "DSelectLocale",
     component: DSelectLocale,
     values: () => ["en", "fr"],
+  },
+  {
+    name: "DSelectNotificationLevel",
+    component: DSelectNotificationLevel,
+    single: true,
+    holdsNone: false,
+    data: {
+      options: [
+        { id: 3, name: "Watching", icon: "d-watching" },
+        { id: 1, name: "Normal", icon: "d-regular" },
+      ],
+    },
+    value: () => 3,
   },
   {
     name: "DSelectPeriod",

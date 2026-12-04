@@ -226,3 +226,28 @@ default to `"id"` and `"name"`. Name the select with `@texts.ariaLabel` or `@ari
   fewer than 10; keep the typeahead for longer lists and lists built from the site's data.
 - **Width.** A static `DSelect` sizes to the picked label, where a native select keeps its
   longest option's width. Give it a width or a minimum width where a row must not shift.
+
+## `NotificationsTracking` renders `DSelect` behind the flag
+
+With `enable_new_select_controls` on, the notification level pickers of topics, categories, tags,
+group messages and chat threads are a `DSelect` instead of a `DMenu` of buttons. The component, its
+arguments and `onChange` stay the same. The `DSelectNotificationLevel` recipe draws them
+(`frontend/discourse/app/ui-kit/select/recipes/notification-levels`).
+
+### What keeps working
+
+- On the trigger: `.notifications-tracking-trigger`, `.notifications-tracking-trigger-btn`, the
+  context's class (`.topic-notifications-tracking` and the others), `data-level-id`,
+  `data-level-name` and `title`.
+- On the list: `.notifications-tracking-content`.
+- The `notifications-tracking-description` transformer.
+
+### What changes
+
+- The trigger is no longer a `.btn`. Style it through the classes above.
+- The rows are options. `.notifications-tracking-btn`, its `__icons`, `__texts`, `__label` and
+  `__description` elements and its `-selected` class are gone. Use `.d-select__option`,
+  `.d-select__option-icon`, `.d-select__option-description` and `.--selected` under
+  `.d-select__content.--kind-select-notification-level`. A row's level is its `data-value`.
+- The `notifications-tracking-icons` outlet isn't rendered. Use `api.replaceIcon` on the level's
+  icon, or a content step with an `icon` setting.

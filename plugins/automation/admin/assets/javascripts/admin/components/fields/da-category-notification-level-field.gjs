@@ -1,3 +1,4 @@
+import { hash } from "@ember/helper";
 import CategoryNotificationsTracking from "discourse/components/category-notifications-tracking";
 import BaseField from "./da-base-field.gjs";
 import DAFieldDescription from "./da-field-description.gjs";
@@ -13,6 +14,7 @@ export default class CategoryNotificationLevelField extends BaseField {
           <CategoryNotificationsTracking
             @levelId={{@field.metadata.value}}
             @onChange={{this.mutValue}}
+            @texts={{hash ariaLabel=@label}}
           />
 
           <DAFieldDescription @description={{@description}} />

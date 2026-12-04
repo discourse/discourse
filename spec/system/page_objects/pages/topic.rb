@@ -434,8 +434,10 @@ module PageObjects
         @private_message_map_component.is_visible?
       end
 
-      def click_notifications_button
-        find(".topic-notifications-button .notifications-tracking-trigger").click
+      def notifications_button
+        PageObjects::Components::NotificationsTracking.new(
+          ".topic-notifications-button .notifications-tracking-trigger",
+        )
       end
 
       def click_admin_menu_button
@@ -444,8 +446,7 @@ module PageObjects
       end
 
       def watch_topic
-        click_notifications_button
-        find('.notifications-tracking-btn[data-level-name="watching"]').click
+        notifications_button.toggle.select_level_name("watching")
       end
 
       def close_topic
