@@ -399,8 +399,7 @@ export default class CompactEventEditor extends Component {
       this.formattedEndDate,
       event.target.value || "00:00"
     );
-    // browsers emit a change as each segment is typed; clamping a partial hour
-    // rewrites the field mid-typing, so the clamp waits for blur
+    // change can fire after the first hour digit, so clamp on blur instead
     this.#reconcileReminders(oldConfig);
     this.#emitChange();
   }
