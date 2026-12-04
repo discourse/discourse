@@ -212,6 +212,21 @@ module("Integration | Component | AssignUserForm", function (hooks) {
       assert.strictEqual(model.group_name, null);
     });
 
+    test("opens the list only when nobody is assigned", async function (assert) {
+      await this.renderForm(
+        trackedObject({ targetId: 42, targetType: "Post" })
+      );
+
+      assert.dSelect(ASSIGNEE).isOpen();
+      assert.dom(ASSIGNEE).isFocused();
+
+      await this.renderForm(
+        trackedObject({ username: "ada", targetId: 42, targetType: "Post" })
+      );
+
+      assert.dSelect(ASSIGNEE).isClosed();
+    });
+
     for (const modifier of ["metaKey", "ctrlKey"]) {
       test(`${modifier}+Enter submits from the assignee and the status`, async function (assert) {
         this.siteSettings.enable_assign_status = true;

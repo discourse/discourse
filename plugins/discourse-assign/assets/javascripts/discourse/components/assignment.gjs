@@ -132,6 +132,7 @@ export default class Assignment extends Component {
             targetType=this.targetType
           }}
           @onChange={{this.pickAssignee}}
+          @openOn={{if this.assigneeIsEmpty "insert"}}
           @showStatus={{true}}
           @value={{this.assignee}}
           {{on "keydown" this.handleKeydown capture=true}}
