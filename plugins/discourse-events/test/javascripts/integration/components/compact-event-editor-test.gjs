@@ -276,7 +276,7 @@ module("Integration | Component | CompactEventEditor", function (hooks) {
     let lastState = null;
     await renderEditor(stateWith(), (state) => (lastState = state));
 
-    // Chrome emits a change per typed segment, so "1030" arrives as 01:00, 10:00, 10:03, 10:30
+    // a change fires per typed segment, so "1030" arrives as 01:00, 10:00, 10:03, 10:30
     const endTimeInput = findAll(".composer-event__time-input")[1];
     await fillIn(endTimeInput, "01:00");
 
