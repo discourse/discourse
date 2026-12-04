@@ -2,7 +2,7 @@
 
 Drag-and-drop wireframe for the Discourse UI, built on the Blocks system. Lets permitted users compose Block Outlet layouts without writing code, with the resulting layouts persisted as theme fields.
 
-This plugin is **experimental** and shipping in phases. See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and phased rollout.
+This plugin is **experimental** and shipping in phases. See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and phased rollout. Open work is tracked in [`docs/TODO.md`](docs/TODO.md).
 
 ## Status
 
