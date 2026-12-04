@@ -1,4 +1,7 @@
+import { iconHTML } from "discourse/lib/icon-library";
 import { i18n } from "discourse-i18n";
+
+const validatedFields = new WeakSet();
 
 export function getFormTemplateObject(form) {
   const formData = new FormData(form);
@@ -65,43 +68,98 @@ export default function prepareFormTemplateData(
   return formattedOutput.join("\n\n");
 }
 
+function _errorId(field) {
+  // Keep the escaped name a single token in the space-separated aria-describedby list.
+  const escapedName = field.name.replace(
+    /[^a-zA-Z0-9-]/gu,
+    (character) => `_${character.codePointAt(0).toString(16)}_`
+  );
+  return field.id
+    ? `${field.id}-error`
+    : `form-template-field-error-${escapedName}`;
+}
+
+function _describedBy(field) {
+  return (field.getAttribute("aria-describedby") || "")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function _clearError(field) {
+  field
+    .closest(".form-template-field")
+    ?.querySelector(".form-template-field__error")
+    ?.remove();
+  field.setAttribute("aria-invalid", false);
+  const errorId = _errorId(field);
+  const remaining = _describedBy(field).filter((id) => id !== errorId);
+  if (remaining.length) {
+    field.setAttribute("aria-describedby", remaining.join(" "));
+  } else {
+    field.removeAttribute("aria-describedby");
+  }
+}
+
 function _validateFormTemplateData(form) {
   const fields = Array.from(form.elements);
 
   fields.forEach((field) => {
-    field.setAttribute("aria-invalid", false);
+    if (!field.closest(".form-template-field") || !field.name) {
+      return;
+    }
 
-    const errorBox = document.createElement("div");
-    errorBox.classList.add("form-template-field__error", "popup-tip");
-    const errorId = field.id + "-error";
+    if (field.validity.valid) {
+      _clearError(field);
+    }
+
+    if (validatedFields.has(field)) {
+      return;
+    }
+
+    validatedFields.add(field);
 
     field.addEventListener("invalid", () => {
+      const container = field.closest(".form-template-field");
+      if (!container || !field.name) {
+        return;
+      }
+
+      let errorBox = container.querySelector(".form-template-field__error");
+      if (!errorBox) {
+        errorBox = document.createElement("p");
+        errorBox.classList.add(
+          "form-kit__errors",
+          "form-template-field__error"
+        );
+        errorBox.setAttribute("aria-live", "assertive");
+        container.append(errorBox);
+      }
+
+      const errorId = _errorId(field);
+      errorBox.id = errorId;
       field.setAttribute("aria-invalid", true);
-      errorBox.classList.add("bad");
-      errorBox.setAttribute("id", errorId);
-      field.setAttribute("aria-describedby", errorId);
+      field.setAttribute(
+        "aria-describedby",
+        [...new Set([..._describedBy(field), errorId])].join(" ")
+      );
 
-      if (!field.nextElementSibling) {
-        field.insertAdjacentElement("afterend", errorBox);
+      const span = document.createElement("span");
+      span.innerHTML = iconHTML("triangle-exclamation");
+      const message = document.createTextNode("");
+      _showErrorMessage(field, message);
+      span.append(" ", message);
+      errorBox.replaceChildren(span);
+    });
+
+    const validate = () => {
+      if (field.checkValidity()) {
+        _clearError(field);
       }
+    };
 
-      _showErrorMessage(field, errorBox);
-    });
-
-    // Mark the field as valid as changed:
-    field.addEventListener("input", () => {
-      const valid = field.checkValidity();
-      if (valid) {
-        field.setAttribute("aria-invalid", false);
-        errorBox.classList.remove("bad");
-
-        errorBox.textContent = "";
-      }
-    });
-
-    field.addEventListener("blur", () => {
-      field.checkValidity();
-    });
+    field.addEventListener("input", validate);
+    field.addEventListener("change", validate);
+    field.addEventListener("blur", validate);
   });
 }
 
