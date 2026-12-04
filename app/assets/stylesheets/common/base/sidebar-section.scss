@@ -112,7 +112,7 @@
     font-size: var(--font-down-2-rem);
     color: var(--d-sidebar-header-color);
     font-weight: var(--d-sidebar-header-font-weight);
-    text-transform: uppercase;
+    text-transform: var(--d-sidebar-header-text-transform);
     letter-spacing: 0.05em;
     gap: var(--d-sidebar-section-link-prefix-margin-right);
 
