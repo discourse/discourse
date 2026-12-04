@@ -6,6 +6,7 @@ import {
   metaModifier,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("composer", function (needs) {
   needs.user();
@@ -237,6 +238,66 @@ acceptance(
       assert
         .dom(".preview .discourse-local-date")
         .includesText("Macau", "outputs a preview date in selected timezone");
+    });
+
+    test("writes the recurrence and the extra time zones into the markup", async function (assert) {
+      await visit("/");
+      await click("#create-topic");
+      await dSelect(".category-chooser").select(2);
+      await click(".toolbar-menu__options-trigger");
+      await click("[data-name='local-dates']");
+      await click(".advanced-mode-btn");
+
+      assert.dom(".advanced-options .select-kit").doesNotExist();
+      assert
+        .dSelect(".recurrence-input")
+        .hasLabel(i18n("discourse_local_dates.create.form.recurring_none"));
+      assert
+        .dom(".recurrence-input")
+        .hasAria("labelledby", /local-dates-recurrence-label/);
+      assert
+        .dom(".timezones-input [role='combobox']")
+        .hasAria("labelledby", /local-dates-timezones-label/);
+
+      await dSelect(".recurrence-input").select("2.weeks");
+
+      const timezones = dSelect(".timezones-input");
+      for (const name of ["Europe/Paris", "America/Los_Angeles"]) {
+        await timezones.search(name);
+        await timezones.select(name);
+      }
+      await timezones.close();
+      await click(".discourse-local-dates-create-modal .btn-primary");
+
+      assert
+        .dom(".d-editor-input")
+        .hasValue(
+          / timezones=Europe\/Paris\|America\/Los_Angeles recurring=2\.weeks\]/
+        );
+    });
+
+    test("holds at most five extra time zones", async function (assert) {
+      await visit("/");
+      await click("#create-topic");
+      await click(".toolbar-menu__options-trigger");
+      await click("[data-name='local-dates']");
+      await click(".advanced-mode-btn");
+
+      const timezones = dSelect(".timezones-input");
+      for (const name of [
+        "Europe/Paris",
+        "Europe/Rome",
+        "Europe/Madrid",
+        "Europe/Lisbon",
+        "Europe/Vienna",
+      ]) {
+        await timezones.search(name);
+        await timezones.select(name);
+      }
+      await timezones.search("Europe/Berlin");
+
+      assert.dom(".timezones-input .d-select__chip").exists({ count: 5 });
+      assert.dSelect(".timezones-input").hasDisabledOption("Europe/Berlin");
     });
   }
 );
