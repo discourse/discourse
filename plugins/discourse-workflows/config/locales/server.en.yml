@@ -141,6 +141,7 @@ en:
         create_failed: "Failed to create topic."
         bump_failed: "Failed to bump topic."
         invalid_filter: "Invalid topic filter: %{fragments}."
+        invalid_visibility: "Invalid topic visibility '%{visibility}'. Use 'unlisted' or 'listed'."
       post:
         topic_closed_or_archived: "Cannot create a post in a closed or archived topic."
         whisper_not_allowed: "%{username} cannot whisper. Check the whispers allowed groups site setting."

@@ -4,7 +4,8 @@ module DiscourseWorkflows
   module Nodes
     module Topic
       class V1 < NodeType
-        OPERATIONS = %w[create get list close archive bump set_custom_fields].freeze
+        OPERATIONS = %w[create get list close archive set_visibility bump set_custom_fields].freeze
+        VISIBILITIES = %w[unlisted listed].freeze
         MAX_LIMIT = 100
         DEFAULT_LIMIT = 30
 
@@ -81,7 +82,18 @@ module DiscourseWorkflows
               required: true,
               display_options: {
                 show: {
-                  operation: %w[get close archive bump set_custom_fields],
+                  operation: %w[get close archive set_visibility bump set_custom_fields],
+                },
+              },
+            },
+            visibility: {
+              type: :options,
+              required: true,
+              options: VISIBILITIES,
+              default: "unlisted",
+              display_options: {
+                show: {
+                  operation: ["set_visibility"],
                 },
               },
             },
@@ -253,6 +265,8 @@ module DiscourseWorkflows
                   exec_ctx.get_node_parameter("operation", item_index, default: "create"),
                 "topic_id" => exec_ctx.get_node_parameter("topic_id", item_index),
                 "silent" => exec_ctx.get_node_parameter("silent", item_index, default: false),
+                "visibility" =>
+                  exec_ctx.get_node_parameter("visibility", item_index, default: "unlisted"),
                 "title" => exec_ctx.get_node_parameter("title", item_index),
                 "raw" => exec_ctx.get_node_parameter("raw", item_index),
                 "category_id" => exec_ctx.get_node_parameter("category_id", item_index),
@@ -286,6 +300,8 @@ module DiscourseWorkflows
             wrap(close_topic(exec_ctx, config, item_index))
           when "archive"
             wrap(archive_topic(exec_ctx, config, item_index))
+          when "set_visibility"
+            wrap(set_topic_visibility(exec_ctx, config, item_index))
           when "bump"
             wrap(bump_topic(exec_ctx, config, item_index))
           when "set_custom_fields"
@@ -399,6 +415,32 @@ module DiscourseWorkflows
           guardian.ensure_can_archive_topic!(topic)
 
           topic.update_status("archived", true, actor)
+
+          topic.reload
+          serialize_topic_with_post(topic, guardian)
+        end
+
+        def set_topic_visibility(exec_ctx, config, item_index)
+          visibility = config["visibility"].to_s
+          if VISIBILITIES.exclude?(visibility)
+            raise_node_error!(
+              I18n.t("discourse_workflows.errors.topic.invalid_visibility", visibility:),
+            )
+          end
+
+          topic = ::Topic.find(config["topic_id"])
+          actor = exec_ctx.actor_from_parameter("actor_username", item_index)
+          guardian = actor.guardian
+          guardian.ensure_can_toggle_topic_visibility!(topic)
+
+          listed = visibility == "listed"
+          topic.update_status(
+            "visible",
+            listed,
+            actor,
+            visibility_reason_id:
+              ::Topic.visibility_reasons[listed ? :manually_relisted : :manually_unlisted],
+          )
 
           topic.reload
           serialize_topic_with_post(topic, guardian)
