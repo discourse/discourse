@@ -99,7 +99,15 @@ class VideosController < ApplicationController
         duration_ms: duration_ms,
       )
 
-    session = provider.adapter_instance.create_direct_upload(upload: upload, asset: asset)
+    session =
+      begin
+        provider.adapter_instance.create_direct_upload(upload: upload, asset: asset)
+      rescue StandardError => e
+        # The browser has nowhere to send the file, so nothing is kept of the upload.
+        upload.destroy!
+        Discourse.warn_exception(e, message: "Video provider refused an upload")
+        return render_json_error(I18n.t("video_platform.errors.provider_unavailable"), status: 502)
+      end
 
     render json: {
              upload_id: upload.id,

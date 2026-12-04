@@ -269,6 +269,23 @@ RSpec.describe VideosController do
       expect(response.parsed_body.dig("video_asset", "state")).to eq("queued")
     end
 
+    it "keeps nothing of an upload the provider would not take" do
+      sign_in(user)
+      stub_request(:post, "https://api.mux.com/video/v1/uploads").to_return(
+        status: 400,
+        body: { error: { type: "invalid_parameters", messages: ["Plan limit reached"] } }.to_json,
+      )
+
+      expect {
+        post "/videos/direct-uploads.json", params: { filename: "demo.mov", filesize: 1024 }
+      }.not_to change { [Upload.count, VideoAsset.count] }
+
+      expect(response.status).to eq(502)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("video_platform.errors.provider_unavailable"),
+      )
+    end
+
     context "when the site uses secure uploads" do
       let!(:create_upload) do
         stub_request(:post, "https://api.mux.com/video/v1/uploads").to_return(
