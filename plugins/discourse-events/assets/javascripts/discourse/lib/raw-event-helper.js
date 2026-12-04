@@ -1,5 +1,6 @@
 import { camelize } from "@ember/string";
 import { buildBBCodeAttrs, parseBBCodeTag } from "discourse/lib/text";
+import { ACCOUNT_ONLY, accountOnlyForm } from "./registration-forms.js";
 
 let lastSetting;
 let lastHosts;
@@ -325,6 +326,25 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
     params.allowedGroups = (event.rawInvitees || []).join(",");
   }
 
+  if (event.registrationFormId && event.status !== "standalone") {
+    params.registrationFormId = String(event.registrationFormId);
+  } else if (event.registrationForm && event.status !== "standalone") {
+    params.registrationForm =
+      event.registrationForm.builtin === ACCOUNT_ONLY
+        ? ACCOUNT_ONLY
+        : encodeURIComponent(JSON.stringify(event.registrationForm)).replaceAll(
+            "'",
+            "%27"
+          );
+  }
+
+  const hasForm =
+    params.registrationFormId ||
+    (params.registrationForm && params.registrationForm !== ACCOUNT_ONLY);
+  if (hasForm && event.registrationNotify === false) {
+    params.registrationNotify = "false";
+  }
+
   const hosts = (event.hosts || [])
     .map((host) => (typeof host === "string" ? host : host?.username))
     .filter(Boolean);
@@ -466,6 +486,9 @@ export function defaultEventState() {
     closed: false,
     customFields: {},
     hosts: null,
+    registrationForm: null,
+    registrationFormId: null,
+    registrationNotify: true,
   };
 }
 
@@ -508,7 +531,26 @@ export function parseEventAttrs(
     closed: attrs.closed === "true",
     customFields,
     hosts: attrs.hosts || null,
+    registrationForm: decodeRegistrationForm(attrs.registrationForm),
+    registrationFormId: attrs.registrationFormId
+      ? Number(attrs.registrationFormId)
+      : null,
+    registrationNotify: attrs.registrationNotify !== "false",
   };
+}
+
+function decodeRegistrationForm(value) {
+  if (value === ACCOUNT_ONLY) {
+    return accountOnlyForm();
+  }
+  if (!value) {
+    return null;
+  }
+  try {
+    return JSON.parse(decodeURIComponent(value));
+  } catch {
+    return null;
+  }
 }
 
 export function stateToEventInput(state) {
@@ -533,6 +575,9 @@ export function stateToEventInput(state) {
     reminders: state.reminders,
     imageUpload: state.image ? { url: state.image } : null,
     customFields: state.customFields,
+    registrationForm: state.registrationForm,
+    registrationFormId: state.registrationFormId,
+    registrationNotify: state.registrationNotify,
     hosts: state.hosts ? state.hosts.split(",") : [],
   };
 }

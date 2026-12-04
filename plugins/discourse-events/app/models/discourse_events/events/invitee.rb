@@ -28,6 +28,7 @@ module DiscourseEvents
       before_save :clear_recurring_unless_going
       after_destroy :reset_topic_tracking!
       after_commit :sync_chat_channel_members
+      after_commit :withdraw_registrations, on: %i[update destroy]
 
       def self.statuses
         @statuses ||= Enum.new(going: 0, interested: 1, not_going: 2)
@@ -42,7 +43,9 @@ module DiscourseEvents
         end
 
         invitee = create!(post_id:, user_id:, status: statuses[status], recurring:)
-        invitee.publish_attendance_change!(acting_user:)
+        ActiveRecord.after_all_transactions_commit do
+          invitee.publish_attendance_change!(acting_user:)
+        end
         invitee
       rescue ActiveRecord::RecordNotUnique
         # multiple attendances may be created concurrently — return the winning row
@@ -57,7 +60,7 @@ module DiscourseEvents
         end
 
         update!(status: self.class.statuses[status], recurring:)
-        publish_attendance_change!(acting_user:)
+        ActiveRecord.after_all_transactions_commit { publish_attendance_change!(acting_user:) }
         self
       end
 
@@ -137,6 +140,13 @@ module DiscourseEvents
           topic.id,
           notification_level: TopicUser.notification_levels[tracking],
         )
+      end
+
+      def withdraw_registrations
+        going = Invitee.statuses[:going]
+        was_going = destroyed? ? status == going : status_previously_was == going
+        return if !was_going || (!destroyed? && going?)
+        Registration.withdraw!(event_id: post_id, user_id:)
       end
 
       def clear_recurring_unless_going

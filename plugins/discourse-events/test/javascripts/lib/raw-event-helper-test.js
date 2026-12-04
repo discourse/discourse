@@ -84,6 +84,34 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
     );
   });
 
+  test("buildParams writes registrationNotify only to turn notifications off for a form", function (assert) {
+    const build = (event) =>
+      buildParams(
+        "2026-09-30T20:15:00",
+        null,
+        { timezone: "UTC", status: "public", ...event },
+        { discourse_post_event_allowed_custom_fields: "" }
+      ).registrationNotify;
+
+    assert.strictEqual(
+      build({ registrationFormId: 3, registrationNotify: false }),
+      "false"
+    );
+    assert.strictEqual(
+      build({ registrationFormId: 3, registrationNotify: true }),
+      undefined
+    );
+    assert.strictEqual(
+      build({ registrationForm: { builtin: "account", fields: [] } }),
+      undefined,
+      "notifying without a form is the account-only registration itself"
+    );
+    assert.false(
+      parseEventAttrs({ registrationNotify: "false" }).registrationNotify
+    );
+    assert.true(parseEventAttrs({}).registrationNotify);
+  });
+
   test("removeEvent", function (assert) {
     assert.strictEqual(
       removeEvent('[event start="2024-01-01"]\nDescription\n[/event]'),

@@ -25,6 +25,9 @@ module DiscourseEvents
         :"all-day",
         :image,
         :hosts,
+        :"registration-form",
+        :"registration-form-id",
+        :"registration-notify",
         :recording,
       ]
 
