@@ -170,6 +170,10 @@ module DiscourseAi
           end
 
           appearance_change = result[:appearance_change]
+          # the change runs as the approver, but stays the requester's to revise
+          if appearance_change.user_id != draft[:user_id]
+            appearance_change.update!(user_id: draft[:user_id])
+          end
           replaced = discard_revised_change
           AppearanceAuthoring::Draft.complete_after_transaction(
             draft_token,
@@ -217,9 +221,12 @@ module DiscourseAi
           return if change.nil?
 
           AppearanceChange.transaction(requires_new: true) do
-            change = AppearanceChange.drafts.lock.find_by(id: change.id)
-            next if change.nil? || change.activation_pending?
-            next if AppearanceAuthoring.activation_requested?(change)
+            change = AppearanceChange.drafts.includes(:theme).lock.find_by(id: change.id)
+            requester = User.find_by(id: draft[:user_id])
+            # checked again now it's locked, since it may have changed since
+            # the approval card was shown
+            next if change.nil? || requester.nil?
+            next if !AppearanceAuthoring.revisable?(change, user: requester)
             change.discard!
             change
           end

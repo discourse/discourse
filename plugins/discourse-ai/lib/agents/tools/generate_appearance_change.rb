@@ -119,7 +119,8 @@ module DiscourseAi
               user: context.user,
               phase: :generation,
               new_theme: new_theme?,
-              styles: style_request.present?,
+              # a revision carries its preview's styles over
+              styles: style_request.present? || revised_draft&.styled? || false,
               new_component: horizon_parent.present?,
               # a revision carries its preview's palettes over
               new_palettes: horizon_parent.present? && (colors_requested? || revised_palettes?),
@@ -133,19 +134,20 @@ module DiscourseAi
 
           brand = colors[:brand_color]
           # styles alone, or a revision that keeps its preview's colors, don't
-          # need a brand color
-          if brand.nil? && !((style_request.present? || revised_draft) && design.nil?)
+          # need a brand color, but a new accent or header color is built
+          # around one
+          keeps_colors =
+            (style_request.present? || revised_draft) && design.nil? &&
+              colors.except(:brand_color).empty?
+          if brand.nil? && !keeps_colors
             return brand_color_question(design) if !confident_brand?(design)
             brand = design.brand
           end
 
           # a component, or palettes, can only be revised on the theme they
-          # were made for
+          # were made for, while the site still uses it
           if (revised_draft&.kind_component? && horizon_parent.nil?) ||
-               (
-                 revised_draft&.kind_palettes? && horizon_parent &&
-                   revised_draft.theme_id != horizon_parent.id
-               )
+               (revised_draft&.kind_palettes? && revised_draft.theme_id != Theme.find_default&.id)
             refuse(I18n.t("discourse_ai.appearance_authoring.not_revisable"))
           end
 
@@ -359,9 +361,10 @@ module DiscourseAi
         end
 
         # What new styles build on: the administrator's own preview being
-        # revised, or else the live theme the assistant made.
+        # revised, or else the live theme the assistant made. A palettes
+        # preview has no styles of its own, so it builds on the live theme's.
         def style_base
-          revised_draft || edited_change
+          (revised_draft if !revised_draft&.kind_palettes?) || edited_change
         end
 
         # The administrator's own saved preview, not live yet, that they asked

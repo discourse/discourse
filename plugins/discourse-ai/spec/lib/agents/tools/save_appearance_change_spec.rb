@@ -112,7 +112,7 @@ RSpec.describe DiscourseAi::Agents::Tools::SaveAppearanceChange do
       kind: "palettes",
       name: "Acme",
       theme: Theme.foundation_theme,
-      user: other_admin,
+      user: admin,
       site_settings: {
         "heading_font" => "lora",
       },
@@ -139,7 +139,8 @@ RSpec.describe DiscourseAi::Agents::Tools::SaveAppearanceChange do
     reviewable = build_reviewable
 
     expect { reviewable.perform(other_admin, :approve) }.to change { AppearanceChange.count }.by(1)
-    expect(AppearanceChange.last.user).to eq(other_admin)
+    # the requester's, so they can keep adjusting it
+    expect(AppearanceChange.last.user).to eq(admin)
   end
 
   context "with a new theme" do
@@ -309,6 +310,24 @@ RSpec.describe DiscourseAi::Agents::Tools::SaveAppearanceChange do
             name: "Acme",
           ),
         )
+      end
+
+      it "keeps the saved change the requester's when another administrator approves it" do
+        approve_as(other_admin, build_reviewable)
+
+        expect(AppearanceChange.last.user).to eq(admin)
+      end
+
+      it "keeps the earlier preview once someone edits its palettes by hand" do
+        reviewable = build_reviewable
+        expect(tool.approval_changes.map { it[:label] }).to include("Earlier preview")
+        freeze_time 1.minute.from_now
+        earlier.light_color_scheme.update!(name: "Hand edited")
+
+        result = approve_as(other_admin, reviewable)
+
+        expect(result).not_to have_key(:replaced_draft)
+        expect(AppearanceChange.where(id: earlier.id)).to exist
       end
 
       it "removes the earlier preview's theme and palettes once the new one is saved" do

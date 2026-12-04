@@ -457,8 +457,13 @@ module DiscourseAi
       # approval to make it live is waiting.
       def self.revisable?(change, user:)
         change.draft? && !change.activation_pending? && change.theme_unchanged? &&
-          change.palettes_exist? && user.guardian.can_edit_theme?(change.theme) &&
-          !activation_requested?(change)
+          change.palettes_exist? && palettes_unchanged?(change) &&
+          user.guardian.can_edit_theme?(change.theme) && !activation_requested?(change)
+      end
+
+      # The palettes a preview created, which nobody edited since it was saved.
+      def self.palettes_unchanged?(change)
+        change.palettes.none? { |palette| palette.updated_at > change.created_at }
       end
 
       def self.activation_requested?(change)

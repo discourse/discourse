@@ -593,6 +593,42 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
         expect(draft(result)).not_to have_key(:replaces_theme_id)
       end
 
+      it "builds on the live theme's styles when styles are added to a palettes preview" do
+        palettes = ColorSchemes::Action::BuildFromBrand.call(brand: "2b8a3e")
+        palettes_preview =
+          AppearanceChange::DraftPalettes.call(
+            params: {
+              name: "Green",
+              theme_id: live_change.theme_id,
+              light_colors: palettes.light,
+              dark_colors: palettes.dark,
+            },
+            guardian: admin.guardian,
+          )[
+            :appearance_change
+          ]
+
+        result = nil
+        DiscourseAi::Completions::Llm.with_prepared_responses([styles_answer]) do |_, _, prompts|
+          result =
+            described_class.new(
+              { name: "Green", styles: "Bigger titles", revises_change_id: palettes_preview.id },
+              bot_user: Discourse.system_user,
+              llm:,
+              context:,
+            ).invoke
+          request = prompts.first.messages.find { |message| message[:type] == :user }
+          expect(request[:content]).to include('{"variables":{"--d-border-radius":"8px"}}')
+        end
+
+        expect(draft(result)).to include(
+          kind: "theme",
+          replaces_theme_id: live_change.theme_id,
+          revises_change_id: palettes_preview.id,
+        )
+        expect(draft(result)[:light_colors]["tertiary"]).to eq(palettes.light["tertiary"])
+      end
+
       it "makes a separate theme once someone has edited the live one by hand" do
         live_change.theme.set_field(target: :common, name: :scss, value: "body { color: red; }")
         live_change.theme.save!
@@ -771,6 +807,54 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
         )
       end
 
+      it "asks for the brand color to change only the accent or header color" do
+        brand_required = I18n.t("discourse_ai.appearance_authoring.brand_color_required")
+
+        expect(
+          invoke(name: "Acme", header_color: "#112233", revises_change_id: preview.id)[:error],
+        ).to eq(brand_required)
+        expect(
+          invoke_with_styles(name: "Acme", styles: "Rounder", accent_color: "#112233")[:error],
+        ).to eq(brand_required)
+      end
+
+      it "doesn't carry styles over once the site can't have them" do
+        plugin = Plugin::Instance.new
+        modifier = access_modifier(:style_authoring, "No styles here.")
+        plugin.register_modifier(:admin_assistant_feature_access, &modifier)
+
+        result = invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: preview.id)
+
+        expect(result).to eq(status: "error", error: "No styles here.")
+      ensure
+        DiscoursePluginRegistry.unregister_modifier(
+          plugin,
+          :admin_assistant_feature_access,
+          &modifier
+        )
+      end
+
+      it "doesn't revise palettes for a theme the site no longer uses" do
+        palettes_preview =
+          AppearanceChange::DraftPalettes.call(
+            params: {
+              name: "Acme",
+              theme_id: Theme.foundation_theme.id,
+              light_colors: preview_palettes.light,
+              dark_colors: preview_palettes.dark,
+            },
+            guardian: admin.guardian,
+          )[
+            :appearance_change
+          ]
+        Theme.find(preview.theme_id).set_default!
+
+        result =
+          invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: palettes_preview.id)
+
+        expect(result[:error]).to eq(I18n.t("discourse_ai.appearance_authoring.not_revisable"))
+      end
+
       it "keeps a separate theme separate on a site using Horizon" do
         SystemThemesManager.sync_theme!("horizon")
         Theme.horizon_theme.set_default!
@@ -815,6 +899,15 @@ RSpec.describe DiscourseAi::Agents::Tools::GenerateAppearanceChange do
         expect(
           invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: preview.id)[:error],
         ).to eq(not_revisable)
+      end
+
+      it "doesn't revise a preview whose palettes someone edited by hand" do
+        freeze_time 1.minute.from_now
+        preview.dark_color_scheme.update!(name: "Hand edited")
+
+        expect(
+          invoke(name: "Acme", brand_color: "#e8590c", revises_change_id: preview.id)[:error],
+        ).to eq(I18n.t("discourse_ai.appearance_authoring.not_revisable"))
       end
 
       it "doesn't revise a preview waiting for approval to go live" do
