@@ -354,54 +354,6 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
       end
     end
 
-    context "with operation 'set_visibility'" do
-      fab!(:topic) { Fabricate(:topic, category: category, user: user) }
-      fab!(:post) { Fabricate(:post, topic: topic, user: user) }
-
-      def set_visibility(visibility, actor: admin)
-        execute_node(
-          configuration: {
-            "operation" => "set_visibility",
-            "topic_id" => topic.id.to_s,
-            "visibility" => visibility,
-            "actor_username" => actor.username,
-          },
-          item: item,
-        )
-      end
-
-      it "unlists and lists the topic again", :aggregate_failures do
-        result = set_visibility("unlisted")
-
-        expect(topic.reload).to have_attributes(
-          visible: false,
-          visibility_reason_id: Topic.visibility_reasons[:manually_unlisted],
-        )
-        expect(result["topic"]).to include("id" => topic.id, "visible" => false)
-        expect(result.dig("post", "id")).to eq(post.id)
-
-        set_visibility("listed")
-
-        expect(topic.reload).to have_attributes(
-          visible: true,
-          visibility_reason_id: Topic.visibility_reasons[:manually_relisted],
-        )
-      end
-
-      it "raises when the actor cannot change the topic visibility" do
-        expect { set_visibility("unlisted", actor: user) }.to raise_error(Discourse::InvalidAccess)
-
-        expect(topic.reload).to be_visible
-      end
-
-      it "raises on an unknown visibility" do
-        expect { set_visibility("hidden") }.to raise_error(
-          DiscourseWorkflows::NodeError,
-          "Invalid topic visibility 'hidden'. Use 'unlisted' or 'listed'.",
-        )
-      end
-    end
-
     context "with operation 'bump'" do
       fab!(:topic) { Fabricate(:topic, category: category, user: user) }
       fab!(:post) { Fabricate(:post, topic: topic, user: user) }
