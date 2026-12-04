@@ -3167,6 +3167,7 @@ sv:
       uncategorized_category_missing: '''allow uncategorized topics'' kan inte aktiveras eftersom kategorin "Okategoriserade" inte längre finns.'
       invalid_search_ranking_weights: "Värdet är ogiltigt för webbplatsinställningen search_ranking_weights. Exempel: '{0.1,0.2,0.3,1.0}'. Observera att maximalt värde för varje vikt är 1,0."
       content_localization_locale_limit: "Antalet språkvarianter som stöds får inte överstiga %{max}."
+      content_localization_language_switcher_requirements: "Språkväxlaren kräver minst ett språk i både {{setting:allow_user_locale}} och {{setting:content_localization_supported_locales}} för att kunna aktiveras. {{settings:content_localization_language_switcher,allow_user_locale,content_localization_supported_locales|All required settings}}"
       content_localization_crawler_param_requirements: "Du måste först aktivera ”Ange språk via parameter” innan du aktiverar den här inställningen."
       mediaconvert_role_arn_required: "ARN för AWS IAM-rollen krävs för videokonvertering med AWS MediaConvert."
       mediaconvert_output_subdirectory_required: "Undermapp för MediaConvert-utdata krävs."
