@@ -93,17 +93,21 @@ class Admin::ApiController < Admin::AdminController
     validate_read_only_scopes!
 
     api_key = ApiKey.new(api_key_params)
+    api_key.created_by = current_user
+    api_key.api_key_scopes =
+      ApiKeyScope.build_from_params(
+        params.require(:key)[:scopes].to_a.map { it.try(:to_unsafe_h) || it },
+      )
+    api_key.scope_mode = params.dig(:key, :scope_mode)
+    if username = params.require(:key).permit(:username)[:username].presence
+      api_key.user = User.find_by_username(username)
+      raise Discourse::NotFound unless api_key.user
+    end
+
+    # The admin UI does not request JSON explicitly, so render validation errors directly.
+    return render_json_error(api_key) if !api_key.valid?
+
     ApiKey.transaction do
-      api_key.created_by = current_user
-      api_key.api_key_scopes =
-        ApiKeyScope.build_from_params(
-          params.require(:key)[:scopes].to_a.map { it.try(:to_unsafe_h) || it },
-        )
-      api_key.scope_mode = params.dig(:key, :scope_mode)
-      if username = params.require(:key).permit(:username)[:username].presence
-        api_key.user = User.find_by_username(username)
-        raise Discourse::NotFound unless api_key.user
-      end
       api_key.save!
       log_api_key(api_key, UserHistory.actions[:api_key_create], changes: api_key.saved_changes)
     end

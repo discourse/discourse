@@ -1223,6 +1223,7 @@ en:
           base:
             at_least_one_granular_scope: "at least one must be selected"
             read_only_scope: "must be the global read scope"
+            all_users_scope_requires_parameters: "The %{scope_name} scope must be restricted to specific values for %{parameters} when the key is for all users."
 
   uncategorized_category_name: "Uncategorized"
 

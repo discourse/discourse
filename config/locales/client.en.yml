@@ -8546,6 +8546,8 @@ en:
               delete: Delete a post.
               recover: Recover a post.
               list: List latest posts and private posts. RSS is also supported.
+            private_messages:
+              list: List personal messages in a user's inbox, sent, new, unread, and archive lists. Keys for all users must be restricted to specific usernames.
             revisions:
               read: "Get the latest or a specific revision."
               modify: "Hide, show, unlist, relist, or revert revisions."
