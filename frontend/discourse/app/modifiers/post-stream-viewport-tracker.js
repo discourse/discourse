@@ -5,6 +5,7 @@ import { modifier } from "ember-modifier";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { isTesting } from "discourse/lib/environment";
+import { validateOneboxHeights } from "discourse/lib/post-cooked-html-decorators/onebox-heights";
 import DiscourseURL from "discourse/lib/url";
 
 /**
@@ -1049,6 +1050,7 @@ export default class PostStreamViewportTracker {
    * @returns {void}
    */
   #updateCloakingStates() {
+    const updates = [];
     for (const element of this.#observedPostElements) {
       const post = elementsToPost.get(element);
       const state = post && this.#cloakingStates.get(post);
@@ -1059,9 +1061,16 @@ export default class PostStreamViewportTracker {
 
       const data = this.#computeCloakingData(post);
       if (state.data !== data) {
-        state.data = data;
+        if (state.data.active && !data.active) {
+          validateOneboxHeights(element);
+        }
+        updates.push({ state, data });
       }
     }
+
+    updates.forEach(({ state, data }) => {
+      state.data = data;
+    });
   }
 
   /**
