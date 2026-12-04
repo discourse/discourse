@@ -224,26 +224,48 @@ export default class PostEventBulkInvite extends Component {
                   </field.Control>
                 </collection.Field>
 
-                <collection.Field
-                  @name="attendance"
-                  @showTitle={{false}}
-                  @title={{i18n
-                    "discourse_post_event.bulk_invite_modal.attendance_label"
-                  }}
-                  @type="custom"
-                  as |field|
-                >
-                  <field.Control>
-                    <ComboBox
-                      class="bulk-invite-attendance"
-                      @content={{this.bulkInviteStatuses}}
-                      @nameProperty="name"
-                      @onChange={{field.set}}
-                      @value={{field.value}}
-                      @valueProperty="name"
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <collection.Field
+                    class="bulk-invite-attendance"
+                    @name="attendance"
+                    @showTitle={{false}}
+                    @title={{i18n
+                      "discourse_post_event.bulk_invite_modal.attendance_label"
+                    }}
+                    @type="select"
+                    as |field|
+                  >
+                    <field.Control
+                      @clearMode="never"
+                      @labelField="label"
+                      @options={{this.bulkInviteStatuses}}
+                      @valueField="name"
+                      @variant="static"
                     />
-                  </field.Control>
-                </collection.Field>
+                  </collection.Field>
+                {{else}}
+                  <collection.Field
+                    @name="attendance"
+                    @showTitle={{false}}
+                    @title={{i18n
+                      "discourse_post_event.bulk_invite_modal.attendance_label"
+                    }}
+                    @type="custom"
+                    as |field|
+                  >
+                    <field.Control>
+                      <ComboBox
+                        class="bulk-invite-attendance"
+                        @content={{this.bulkInviteStatuses}}
+                        @nameProperty="name"
+                        @onChange={{field.set}}
+                        @value={{field.value}}
+                        @valueProperty="name"
+                      />
+                    </field.Control>
+                  </collection.Field>
+                {{/if}}
 
                 <form.Button
                   class="remove-bulk-invite"
