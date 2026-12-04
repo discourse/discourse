@@ -1,4 +1,4 @@
-import { hash } from "@ember/helper";
+import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import DatePickerPast from "discourse/components/date-picker-past";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -21,7 +21,11 @@ export default <template>
       <div class="controls">
         <div class="inline-form">
           <label for="last-seen">{{i18n "admin.email.last_seen_user"}}</label>
-          <DatePickerPast @id="last-seen" @value={{@controller.lastSeen}} />
+          <DatePickerPast
+            id="last-seen"
+            @onSelect={{fn (mut @controller.lastSeen)}}
+            @value={{@controller.lastSeen}}
+          />
           <label>{{i18n "admin.email.user"}}:</label>
           <EmailGroupUserChooser
             @onChange={{@controller.updateUsername}}

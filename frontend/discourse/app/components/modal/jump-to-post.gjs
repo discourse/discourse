@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
+import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
@@ -75,6 +76,7 @@ export default class JumpToPost extends Component {
               class="date-input"
               id="post-date"
               @defaultDate="YYYY-MM-DD"
+              @onSelect={{fn (mut this.postDate)}}
               @value={{this.postDate}}
             />
           </div>
