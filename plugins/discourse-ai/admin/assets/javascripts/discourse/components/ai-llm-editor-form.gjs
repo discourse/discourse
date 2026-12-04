@@ -434,6 +434,7 @@ export default class AiLlmEditorForm extends Component {
         >
           <field.Control>
             <AiSecretSelector
+              @field={{field}}
               @onChange={{field.set}}
               @secrets={{this.availableSecrets}}
               @value={{data.ai_secret_id}}
@@ -471,6 +472,7 @@ export default class AiLlmEditorForm extends Component {
                   {{else if (eq params.type "secret")}}
                     <field.Control>
                       <AiSecretSelector
+                        @field={{field}}
                         @onChange={{field.set}}
                         @secrets={{this.availableSecrets}}
                         @value={{field.value}}
@@ -593,6 +595,7 @@ export default class AiLlmEditorForm extends Component {
             <field.Control>
               <AiLlmSelector
                 class="ai-llm-editor__vision-model-selector"
+                @field={{field}}
                 @llms={{this.nativeVisionModels}}
                 @onChange={{field.set}}
                 @value={{field.value}}
@@ -721,6 +724,7 @@ export default class AiLlmEditorForm extends Component {
                     <field.Control>
                       <DurationSelector
                         class="ai-llm-quotas__duration"
+                        @field={{field}}
                         @onChange={{field.set}}
                         @value={{collectionData.duration_seconds}}
                       />

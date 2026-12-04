@@ -337,6 +337,7 @@ export default class AiExternalAgentEditor extends Component {
               >
                 <field.Control>
                   <AiLlmSelector
+                    @field={{field}}
                     @llms={{@model.agents.resultSetMeta.llms}}
                     @onChange={{field.set}}
                     @value={{field.value}}

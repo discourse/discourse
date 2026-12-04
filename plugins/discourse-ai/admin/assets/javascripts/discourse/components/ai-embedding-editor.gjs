@@ -434,6 +434,7 @@ export default class AiEmbeddingEditor extends Component {
         >
           <field.Control>
             <AiSecretSelector
+              @field={{field}}
               @onChange={{field.set}}
               @secrets={{this.availableSecrets}}
               @value={{data.ai_secret_id}}
@@ -573,6 +574,7 @@ export default class AiEmbeddingEditor extends Component {
                     {{else if (eq params.type "secret")}}
                       <field.Control>
                         <AiSecretSelector
+                          @field={{field}}
                           @onChange={{field.set}}
                           @secrets={{this.availableSecrets}}
                           @value={{field.value}}

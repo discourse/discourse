@@ -462,6 +462,7 @@ export default class AiToolEditorForm extends Component {
               >
                 <field.Control>
                   <AiSecretSelector
+                    @field={{field}}
                     @onChange={{field.set}}
                     @secrets={{this.secretOptions}}
                     @value={{field.value}}

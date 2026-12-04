@@ -170,6 +170,7 @@ export default class AiLlmQuotaModal extends Component {
           >
             <field.Control>
               <DurationSelector
+                @field={{field}}
                 @onChange={{field.set}}
                 @value={{data.duration_seconds}}
               />

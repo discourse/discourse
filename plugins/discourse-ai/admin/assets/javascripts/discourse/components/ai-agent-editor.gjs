@@ -44,6 +44,11 @@ const TOOL_COUNT_BAR_MAX = 7;
 
 import AiAutomaticImageTools from "./ai-automatic-image-tools.gjs";
 
+/** Names a held tool this site doesn't offer, as the list of selected tools does. */
+function unavailableTool(id) {
+  return { id, name: id };
+}
+
 export default class AgentEditor extends Component {
   @service router;
   @service site;
@@ -782,6 +787,7 @@ export default class AgentEditor extends Component {
           <field.Control>
             <AiLlmSelector
               class="ai-agent-editor__llms"
+              @field={{field}}
               @llms={{@agents.resultSetMeta.llms}}
               @onChange={{fn this.onDefaultLlmChange form data}}
               @value={{field.value}}
@@ -954,7 +960,9 @@ export default class AgentEditor extends Component {
               <field.Control>
                 <AiToolSelector
                   @content={{this.availableTools data}}
+                  @createUnresolvedRecord={{unavailableTool}}
                   @disabled={{data.system}}
+                  @field={{field}}
                   @onChange={{fn this.updateToolNames form data}}
                   @value={{field.value}}
                 />
@@ -974,6 +982,7 @@ export default class AgentEditor extends Component {
               <AiToolSelector
                 @content={{this.subagentCandidates field.value}}
                 @disabled={{data.system}}
+                @field={{field}}
                 @onChange={{field.set}}
                 @value={{field.value}}
               />
@@ -1001,6 +1010,7 @@ export default class AgentEditor extends Component {
                 <AiToolSelector
                   @content={{this.allMcpServers}}
                   @disabled={{data.system}}
+                  @field={{field}}
                   @onChange={{fn this.updateMcpServerIds form data}}
                   @value={{field.value}}
                 />
@@ -1240,7 +1250,9 @@ export default class AgentEditor extends Component {
               <field.Control>
                 <AiToolSelector
                   @content={{this.availableForcedTools data.tools}}
+                  @createUnresolvedRecord={{unavailableTool}}
                   @disabled={{data.system}}
+                  @field={{field}}
                   @onChange={{field.set}}
                   @value={{field.value}}
                 />

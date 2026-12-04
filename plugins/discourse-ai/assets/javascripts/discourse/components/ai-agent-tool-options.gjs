@@ -103,6 +103,7 @@ export default class AiAgentToolOptions extends Component {
                           <field.Control>
                             <AiLlmSelector
                               class="ai-agent-tool-option-editor__llms"
+                              @field={{field}}
                               @llms={{@llms}}
                               @onChange={{field.set}}
                               @value={{field.value}}

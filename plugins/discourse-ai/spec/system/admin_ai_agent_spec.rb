@@ -44,7 +44,7 @@ RSpec.describe "Admin AI agent configuration" do
     agent_editor_page.visit_edit(agent)
 
     expect(agent_editor_page).to have_forced_tool("Search Uploaded Documents")
-    expect(page).to have_select("Forced tool strategy", selected: "Apply to all replies")
+    expect(form.field("forced_tool_count")).to have_value("-1")
   end
 
   context "with the new select controls" do
@@ -80,17 +80,11 @@ RSpec.describe "Admin AI agent configuration" do
     form.field("description").fill_in("I am a test agent")
     form.field("system_prompt").fill_in("You are a helpful bot")
 
-    tool_selector = PageObjects::Components::SelectKit.new("#control-tools .select-kit")
-    tool_selector.expand
-    tool_selector.select_row_by_value("Read")
-    tool_selector.select_row_by_value("ListCategories")
-    tool_selector.collapse
-
-    tool_selector = PageObjects::Components::SelectKit.new("#control-forcedTools .select-kit")
-    tool_selector.expand
-    tool_selector.select_row_by_value("ListCategories")
-    tool_selector.select_row_by_value("Read")
-    tool_selector.collapse
+    PageObjects::Components::AiSelect.within("#control-tools").pick_value("Read", "ListCategories")
+    PageObjects::Components::AiSelect.within("#control-forcedTools").pick_value(
+      "ListCategories",
+      "Read",
+    )
 
     form.field("forced_tool_count").select(1)
 

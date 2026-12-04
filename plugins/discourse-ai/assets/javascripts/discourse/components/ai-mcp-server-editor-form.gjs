@@ -396,6 +396,7 @@ export default class AiMcpServerEditorForm extends Component {
         >
           <field.Control>
             <AiSecretSelector
+              @field={{field}}
               @onChange={{field.set}}
               @secrets={{@secrets}}
               @value={{field.value}}
@@ -462,6 +463,7 @@ export default class AiMcpServerEditorForm extends Component {
           >
             <field.Control>
               <AiSecretSelector
+                @field={{field}}
                 @onChange={{field.set}}
                 @secrets={{@secrets}}
                 @value={{field.value}}

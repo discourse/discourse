@@ -257,6 +257,7 @@ export default class AiDecisionModelEditorForm extends Component {
       >
         <field.Control>
           <AiSecretSelector
+            @field={{field}}
             @onChange={{field.set}}
             @secrets={{this.secrets}}
             @value={{field.value}}
