@@ -2,6 +2,7 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import DfpCategorySettingForm from "discourse/plugins/discourse-adplugin/admin/components/dfp-category-setting-form";
 
@@ -72,6 +73,49 @@ module("Integration | Component | DfpCategorySettingForm", function (hooks) {
       ["adminPlugins.show.dfpSettings.index"],
       "navigates back to the list only after the save succeeds"
     );
+  });
+
+  test("saves the category picked with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    let saved;
+    pretender.put(
+      "/admin/plugins/pluginad/dfp_category_settings/1",
+      (request) => {
+        saved = new URLSearchParams(request.requestBody).get("category_id");
+        return response({ dfp_category_setting: this.model.setting });
+      }
+    );
+
+    await render(
+      <template><DfpCategorySettingForm @model={{this.model}} /></template>
+    );
+
+    const category = "[data-name='category_id'] .d-select";
+    assert.dom(".select-kit").doesNotExist();
+    assert.dSelect(category).hasValue(3);
+
+    await dSelect(category).open();
+    assert.dom("[role='option'].--none").doesNotExist("a category is required");
+
+    await dSelect(category).select(1);
+    await formKit().submit();
+
+    assert.strictEqual(saved, "1");
+  });
+
+  test("a new configuration asks for a category with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.model.setting = {};
+
+    await render(
+      <template><DfpCategorySettingForm @model={{this.model}} /></template>
+    );
+
+    const category = "[data-name='category_id'] .d-select";
+    assert.dSelect(category).hasNoSelection();
+
+    await dSelect(category).open();
+    assert.dom("[role='option'].--none").doesNotExist("none can't be saved");
   });
 
   test("keeps the edits and stays on the form when the save fails", async function (assert) {

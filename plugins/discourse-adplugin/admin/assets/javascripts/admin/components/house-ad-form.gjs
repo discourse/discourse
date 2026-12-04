@@ -11,6 +11,7 @@ import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
+import { HOUSE_AD_ROUTES } from "../lib/house-ad-routes.js";
 import HouseAdsRouteSelector from "./house-ads-route-selector.gjs";
 import Preview from "./modal/preview.gjs";
 
@@ -243,23 +244,44 @@ export default class HouseAdForm extends Component {
       </form.Field>
 
       {{#if this.routesEnabled}}
-        <form.Field
-          @description={{i18n
-            "admin.adplugin.house_ads.route_chooser_description"
-          }}
-          @format="large"
-          @name="routes"
-          @title={{i18n "admin.adplugin.house_ads.routes"}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
-            <HouseAdsRouteSelector
-              @onChange={{field.set}}
-              @value={{field.value}}
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <form.Field
+            @description={{i18n
+              "admin.adplugin.house_ads.route_chooser_description"
+            }}
+            @format="large"
+            @name="routes"
+            @title={{i18n "admin.adplugin.house_ads.routes"}}
+            @type="select"
+            as |field|
+          >
+            <field.Control
+              class="route-selector"
+              @multiple={{true}}
+              @options={{HOUSE_AD_ROUTES}}
+              @variant="static"
             />
-          </field.Control>
-        </form.Field>
+          </form.Field>
+        {{else}}
+          <form.Field
+            @description={{i18n
+              "admin.adplugin.house_ads.route_chooser_description"
+            }}
+            @format="large"
+            @name="routes"
+            @title={{i18n "admin.adplugin.house_ads.routes"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <HouseAdsRouteSelector
+                @onChange={{field.set}}
+                @value={{field.value}}
+              />
+            </field.Control>
+          </form.Field>
+        {{/if}}
       {{/if}}
 
       <form.Field

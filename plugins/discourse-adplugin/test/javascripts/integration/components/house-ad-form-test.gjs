@@ -55,6 +55,44 @@ module("Integration | Component | HouseAdForm", function (hooks) {
     assert.deepEqual(body["group_ids[]"], ["10", "11"]);
   });
 
+  test("with the new select controls, saves the picked routes", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    this.siteSettings.ad_plugin_routes_enabled = true;
+    let body;
+    pretender.put(
+      "/admin/plugins/discourse-adplugin/house-ads/3",
+      (request) => {
+        body = parsePostData(request.requestBody);
+        return response({ house_ad: { id: 3 } });
+      }
+    );
+    const model = {
+      id: 3,
+      name: "Ad",
+      html: "<p>Ad</p>",
+      categories: [],
+      groups: [],
+      routes: ["discovery.latest"],
+    };
+    const houseAds = [model];
+
+    await render(
+      <template>
+        <HouseAdForm @houseAds={{houseAds}} @model={{model}} />
+      </template>
+    );
+
+    assert.dom(".select-kit").doesNotExist();
+    await dSelect(".route-selector").select("discovery.categories");
+    await dSelect(".route-selector").close();
+    await formKit().submit();
+
+    assert.deepEqual(body["routes[]"], [
+      "discovery.latest",
+      "discovery.categories",
+    ]);
+  });
+
   test("with the new select controls, the categories picker is described by the field's description", async function (assert) {
     this.siteSettings.enable_new_select_controls = true;
     const model = {
