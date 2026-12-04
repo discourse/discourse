@@ -248,9 +248,9 @@ module("Integration | Component | AiConceptsHierarchy", function (hooks) {
 
       await render(<template><AiConceptsHierarchy @view="tree" /></template>);
 
+      assert.dSelect(preset).hasValue("all");
       assert
         .dSelect(preset)
-        .hasValue("all")
         .hasLabel(
           i18n("discourse_ai.concepts.hierarchy.tree.presets.all", { count: 6 })
         );

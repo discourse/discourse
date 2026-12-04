@@ -141,12 +141,12 @@ describe "Admin leaderboards" do
 
       included = PageObjects::Components::UiKit::DSelect.at("#leaderboard-edit__included-groups")
       included.search("admins")
-      included.select_name("admins")
+      included.select_value(Group::AUTO_GROUPS[:admins])
       included.close
 
       excluded = PageObjects::Components::UiKit::DSelect.at("#leaderboard-edit__excluded-groups")
       excluded.search("trust_level_0")
-      excluded.select_name("trust_level_0")
+      excluded.select_value(Group::AUTO_GROUPS[:trust_level_0])
       excluded.close
 
       admin_leaderboard_page.full_form.submit

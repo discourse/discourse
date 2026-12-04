@@ -257,7 +257,7 @@ describe "Admin About Config Area Page" do
       it "can saves its fields to their corresponding site settings" do
         config_area.visit
 
-        config_area.group_listing_section.groups_input.select(extra_group_3.id.to_s)
+        config_area.group_listing_section.groups_input.select("extra3")
         config_area.group_listing_section.initial_members_input.fill_in("3")
         config_area.group_listing_section.order_input.select("alphabetically")
         config_area.group_listing_section.show_description_input.uncheck

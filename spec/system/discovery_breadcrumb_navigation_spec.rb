@@ -121,7 +121,9 @@ describe "Navigating with breadcrumbs" do
       visit("/c/#{category3.slug}/#{category3.id}/none")
       expect(discovery.topic_list).to have_topics(count: 2)
 
-      expect(discovery.subcategory_drop).to have_selected_name("no subcategories")
+      expect(discovery.subcategory_drop).to have_selected_name(
+        I18n.t("js.categories.no_subcategories"),
+      )
       discovery.tag_drop.select_name(tag.name)
 
       expect(page).to have_current_path(

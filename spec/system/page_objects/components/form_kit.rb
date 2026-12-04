@@ -32,7 +32,7 @@ module PageObjects
       def value
         case control_type
         when "input", /input-/, "password"
-          component.find("input").value
+          own_input.value
         when "color"
           component.find("input[type='text']").value
         when "icon"
@@ -153,7 +153,7 @@ module PageObjects
       def fill_in(value)
         case control_type
         when "input", /input-/, "password"
-          component.find("input").fill_in(with: value)
+          own_input.fill_in(with: value)
         when "color"
           component.find("input[type='text']").fill_in(with: value)
         when "textarea", "composer"
@@ -311,6 +311,11 @@ module PageObjects
       end
 
       private
+
+      # A field can also hold a select, which has a text input of its own.
+      def own_input
+        component.find(".form-kit__control-input, .form-kit__control-password")
+      end
 
       def d_select
         select_id = Capybara::Selector::CSS.escape(component.find(".d-select")["data-select-id"])

@@ -69,8 +69,10 @@ describe "UiKit | DSelect page regressions" do
 
     expect(tags.chip_labels).to eq(%w[theming accessibility])
 
-    tags.trigger.click
+    # The middle of the field can be a chip's remove button, so aim at the padding in its corner.
+    tags.trigger.click(x: 4, y: 4)
     sleep 0.6
+    expect(tags.trigger["aria-expanded"] || tags.input["aria-expanded"]).to eq("true")
     expect(tags.chip_labels).to eq(%w[theming accessibility])
 
     tags.press(:escape)

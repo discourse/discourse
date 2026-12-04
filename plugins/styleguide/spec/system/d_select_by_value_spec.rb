@@ -155,7 +155,7 @@ describe "UiKit | DSelect page object by value" do
       expect(form.field("locale")).to have_value("fr")
 
       expect(form.field("locales")).to have_value("en")
-      form.field("locales").select("de")
+      form.field("locales").select("Deutsch")
       expect(form.field("locales")).to have_value("en,de")
     end
   end
