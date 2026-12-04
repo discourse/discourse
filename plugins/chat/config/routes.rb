@@ -19,6 +19,7 @@ Chat::Engine.routes.draw do
     put "/channels/:channel_id/status" => "channels_status#update"
     get "/channels/:channel_id/messages" => "channel_messages#index"
     get "/search" => "search#index"
+    post "/message-oneboxes" => "message_oneboxes#create"
     put "/channels/:channel_id/messages/:message_id" => "channel_messages#update"
     post "/channels/:channel_id/messages/moves" => "channels_messages_moves#create"
     delete "/channels/:channel_id/messages/:message_id/streaming" =>
