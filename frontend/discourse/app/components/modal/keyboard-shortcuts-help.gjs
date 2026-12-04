@@ -193,6 +193,11 @@ export default class KeyboardShortcutsHelp extends Component {
             keys2: ["j"],
             shortcutsDelimiter: "slash",
           }),
+          up_down_arrows: buildShortcut("navigation.up_down", {
+            keys1: ["up"],
+            keys2: ["down"],
+            shortcutsDelimiter: "slash",
+          }),
           open: buildShortcut("navigation.open", {
             keys1: ["o"],
             keys2: [ENTER],
