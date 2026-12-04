@@ -85,7 +85,6 @@ export default class InterfaceColorSelector extends Component {
         @identifier="interface-color-selector"
         @onChange={{this.changeMode}}
         @options={{this.modeOptions}}
-        @selectedIcon="check"
         @showCaret={{false}}
         @texts={{hash
           ariaLabel=(i18n "sidebar.footer.interface_color_selector.title")

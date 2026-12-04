@@ -378,6 +378,7 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
       @onShow={{this.refreshTimes}}
       @options={{this.options}}
       @resolveValues={{this.resolveValues}}
+      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @variant={{@variant}}

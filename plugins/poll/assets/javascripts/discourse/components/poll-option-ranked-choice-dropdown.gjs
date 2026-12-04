@@ -69,7 +69,6 @@ export default class PollOptionsDropdownComponent extends Component {
         @contentClass="ranked-choice-poll-option__rank-content"
         @onChange={{this.changeRank}}
         @options={{this.rankOptions}}
-        @selectedIcon="check"
         @value={{@rank}}
         @variant="static"
       />

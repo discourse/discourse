@@ -18,7 +18,6 @@ export default class DefaultsSelectExample extends Component {
       @labelField="name"
       @onChange={{this.onChange}}
       @options={{ACTIVITY_FILTERS}}
-      @selectedIcon="check"
       @value={{this.value}}
     />
   </template>

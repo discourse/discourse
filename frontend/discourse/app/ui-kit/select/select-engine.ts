@@ -1157,6 +1157,33 @@ export default class SelectEngine {
     return this.#args.noneLabel;
   }
 
+  /**
+   * Whether the options keep a column for the marker of the held ones. A multi-select always
+   * does. A single select does while it holds a value or its none option, because an empty
+   * column would only indent the options.
+   */
+  get showsSelectionMarkers(): boolean {
+    const disabled = this.#args.presentationArgs.selectedIcon === false;
+    assert(
+      "DSelect: `@selectedIcon={{false}}` is for single selects. A multi-select needs its " +
+        "markers to show which options are held.",
+      !disabled || !this.multiple
+    );
+    if (this.#args.hideSelected) {
+      return false;
+    }
+    return (
+      this.multiple ||
+      (!disabled && (this.hasValue || this.heldNoneLabel !== null))
+    );
+  }
+
+  /** The icon marking held options. A multi-select without one draws checkboxes instead. */
+  get selectedIcon(): string | null {
+    const icon = this.#args.presentationArgs.selectedIcon;
+    return icon || (this.multiple ? null : "check");
+  }
+
   /** Whether any non-null id in the normalized selection currently resolves as unresolved. */
   get hasUnresolvedSelection(): boolean {
     const value = this.value;

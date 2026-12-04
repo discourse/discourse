@@ -211,11 +211,11 @@ export interface DSelectSignature {
      */
     loadingStatus?: boolean;
     /**
-     * Icon marking the selected option(s) in the list. Multi-select always shows it (defaulting
-     * to a check); single-select renders it only when this arg is set, so an ordinary
-     * single-select has no icon column.
+     * Icon marking the held options. A single select shows a check by default, with room for it
+     * only while it holds a value or its none option, and `false` leaves it without a marker. A
+     * multi-select draws a checkbox on every option by default, and `false` asserts there.
      */
-    selectedIcon?: string;
+    selectedIcon?: string | false | null;
     /**
      * The trigger style. `"typeahead"` (default) makes the trigger itself a
      * `role="combobox"` input; `"button"` keeps a button trigger with the filter in the
@@ -1001,7 +1001,6 @@ export default class DSelect extends Component<DSelectSignature> {
             @hasSelectionBlock={{has-block "selection"}}
             @hasSkeletonBlock={{has-block "skeleton"}}
             @hasUnresolvedBlock={{has-block "unresolved"}}
-            @hideSelectionMarker={{@hideSelected}}
             @hintRole="status"
             @label={{this.presenter.ariaLabelText}}
             @labelledBy={{this.presenter.ariaLabelledBy}}
@@ -1026,7 +1025,6 @@ export default class DSelect extends Component<DSelectSignature> {
               this.presenter.isDesktopTypeahead
               this.interaction.focusInput
             }}
-            @selectedIcon={{@selectedIcon}}
             @showSelectionStrip={{this.interaction.showSelectionStrip}}
             @state={{hash
               filter=this.engine.filter

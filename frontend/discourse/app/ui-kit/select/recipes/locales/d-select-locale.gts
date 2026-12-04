@@ -140,6 +140,7 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
       @noneOption={{@noneOption}}
       @onChange={{@onChange}}
       @options={{this.locales}}
+      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{this.value}}
       @valueField="value"

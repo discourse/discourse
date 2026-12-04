@@ -29,10 +29,6 @@ interface WindowedOptionListSignature {
     listboxId: string;
     /** Stable id of the panel's selection-limit message. */
     limitId?: string;
-    /** Icon marking selected rows. */
-    selectedIcon?: string;
-    /** Omits the selection marker, for a list that never shows a held row. */
-    hideSelectionMarker?: boolean;
     /** Whether the select accepts multiple values. */
     multiple?: boolean;
     /** Accessible label for the listbox. */
@@ -145,17 +141,14 @@ const WindowedOptionList: TemplateOnlyComponent<WindowedOptionListSignature> =
           @hasGroupHeaderBlock={{@hasGroupHeaderBlock}}
           @hasOptionBlock={{@hasOptionBlock}}
           @hasSkeletonBlock={{@hasSkeletonBlock}}
-          @hideSelectionMarker={{@hideSelectionMarker}}
           @index={{row.index}}
           @items={{@items}}
           @limitId={{@limitId}}
           @listbox={{@listbox}}
           @measure={{row.measure}}
-          @multiple={{@multiple}}
           @onOptionMousedown={{@onOptionMousedown}}
           @place={{place}}
           @presenter={{@presenter}}
-          @selectedIcon={{@selectedIcon}}
         >
           <:option as |option|>
             {{~yield option to="option"~}}

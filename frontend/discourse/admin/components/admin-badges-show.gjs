@@ -495,7 +495,6 @@ export default class AdminBadgesShow extends Component {
                   @invalid={{if field.error true false}}
                   @onChange={{field.set}}
                   @options={{this.badgeGroupings}}
-                  @selectedIcon="check"
                   @texts={{hash ariaLabel=field.title}}
                   @value={{field.value}}
                   @variant="static"

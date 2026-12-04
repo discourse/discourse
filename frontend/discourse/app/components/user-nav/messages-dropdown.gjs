@@ -62,7 +62,6 @@ export default class MessagesDropdown extends Component {
         @labelField="label"
         @onChange={{@onChange}}
         @options={{@content}}
-        @selectedIcon="check"
         @texts={{hash ariaLabel=(i18n "user.messages.inboxes")}}
         @value={{@value}}
         @valueField="id"

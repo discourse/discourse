@@ -82,7 +82,6 @@ export default class AiGistToggle extends Component {
           @iconOnly={{true}}
           @onChange={{this.changeLayout}}
           @options={{this.layoutOptions}}
-          @selectedIcon="check"
           @showCaret={{false}}
           @texts={{hash ariaLabel=(i18n "discourse_ai.layout.label")}}
           @value={{this.currentButton.id}}

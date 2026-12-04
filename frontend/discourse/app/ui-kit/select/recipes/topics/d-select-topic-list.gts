@@ -168,6 +168,7 @@ export default class DSelectTopicList extends Component<DSelectTopicListSignatur
       @multiple={{@multiple}}
       @onChange={{this.onChange}}
       @resolveValues={{findHeldTopics}}
+      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @valueRecords={{this.valueRecords}}

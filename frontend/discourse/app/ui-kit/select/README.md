@@ -735,7 +735,7 @@ Named blocks control what the component renders: `:option`, `:selection`, `:sele
 
 **Supply a block only when an argument cannot express the content.** `@labelField` picks the
 field to display, `@iconField` (or an option's `icon` setting) draws a glyph before each option
-and held value, `@selectedIcon` marks the chosen option, `@icon` puts a glyph in the trigger,
+and held value, `@selectedIcon` changes the mark beside the chosen option, `@icon` puts a glyph in the trigger,
 and `@texts` rewords the empty state (`noResults`). The select draws an option's icon itself, before
 any block's content, so a block never draws it again. A block that reproduces one of those is not
 neutral: it costs behaviour (see `:selection` below) and it costs the reader a reason to look.
@@ -1165,8 +1165,8 @@ meant to live in `ui-kit/select/recipes/`. Recipes in this directory are the dom
 exception to the kit's domain-free primitives. A recipe:
 
 - sets `@kind`, and passes `@kindContext` with its raw state;
-- forwards the call site's `@identifier`, `@instanceContext` and `@onChange`, and its
-  `:option`, `:selection` and `:footer` blocks. A recipe that can hold several values also
+- forwards the call site's `@identifier`, `@instanceContext`, `@selectedIcon` and `@onChange`, and
+  its `:option`, `:selection` and `:footer` blocks. A recipe that can hold several values also
   forwards `@lockedValues`, in the keys its select holds (tag recipes take names). Its signature
   extends `SelectRecipeArgs` or `MultiSelectRecipeArgs` from `recipes/-internals/recipe-args.ts`,
   and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect.
@@ -1717,8 +1717,10 @@ by mechanism.
     "Remove" action. Both remain options in the same listbox and take part in keyboard
     navigation. Use `:footer` for content outside the listbox.
   - `divider: "before"` or `"after"` for a rule beside an option.
-- Selected-option indicator (`@selectedIcon`): shown always in multi-select (default check) and, in
-  single-select, when the arg is set.
+- Selected-option indicator: a multi-select draws a checkbox on every option. A single select shows
+  a check beside the held option, with room for it only while it holds a value or its none option.
+  `@selectedIcon` names another icon, and `@selectedIcon={{false}}` leaves a single select without
+  a marker (it asserts in development on a multi-select).
 - Trigger variants (`@variant`: typeahead / button / static); a leading `@icon`; a label-less
   icon-only trigger on the button/static variants (`@iconOnly`, which needs `@icon` and a resolved
   `ariaLabel` text, and is ignored with a warning without either; its accessible name is that text

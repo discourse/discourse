@@ -446,6 +446,7 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
       @onChange={{this.onChange}}
       @onClose={{@onClose}}
       @resolveValues={{this.resolveValues}}
+      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedIds}}

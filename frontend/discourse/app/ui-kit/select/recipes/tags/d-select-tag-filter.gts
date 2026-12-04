@@ -401,6 +401,7 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
       @multiple={{@multiple}}
       @onChange={{this.onChange}}
       @searchIcon="magnifying-glass"
+      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selection}}

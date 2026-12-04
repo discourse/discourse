@@ -19,10 +19,6 @@ interface SelectOptionContentSignature {
   Args: {
     engine: SelectEngine;
     descriptor: SelectRow;
-    multiple?: boolean;
-    selectedIcon?: string;
-    /** Omits the selection marker, for a list that never shows a held row. */
-    hideSelectionMarker?: boolean;
     /** The resolved option's icon, drawn before its content; omitted when a group block draws the row. */
     icon?: string;
     /** Additional descriptions, such as the option's group header. */
@@ -187,19 +183,22 @@ export default class SelectOptionContent extends Component<SelectOptionContentSi
 
         A consumer-supplied glyph keeps the show-when-selected behaviour — there is no unselected
         counterpart to pair it with. }}
-        {{#if @hideSelectionMarker}}
-          {{! A list that leaves held rows out would only ever show the unselected state. }}
-        {{else if @descriptor.flags.action}}
+        {{#if @descriptor.flags.action}}
           {{! An action row never becomes a value, so a marker would claim a state it cannot have. }}
-        {{else if @selectedIcon}}
-          {{dIcon @selectedIcon class="d-select__option-selected-icon"}}
-        {{else if @multiple}}
-          {{! The hollow square pair reads as a checkbox, and the solid variant is absent from
-          the icon sprite. }}
-          {{dIcon
-            (if @descriptor.flags.selected "far-square-check" "far-square")
-            class="d-select__option-selected-icon --checkbox"
-          }}
+        {{else if @engine.showsSelectionMarkers}}
+          {{#if @engine.selectedIcon}}
+            {{dIcon
+              @engine.selectedIcon
+              class="d-select__option-selected-icon"
+            }}
+          {{else}}
+            {{! The hollow square pair reads as a checkbox, and the solid variant is absent from
+            the icon sprite. }}
+            {{dIcon
+              (if @descriptor.flags.selected "far-square-check" "far-square")
+              class="d-select__option-selected-icon --checkbox"
+            }}
+          {{/if}}
         {{/if}}
         {{#if @icon}}
           {{dIcon @icon class="d-select__option-icon"}}

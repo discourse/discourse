@@ -122,6 +122,7 @@ const DSelectBadge: TemplateOnlyComponent<DSelectBadgeSignature> = <template>
     @noneOption={{@noneOption}}
     @onChange={{emitBadgeId @onChange}}
     @options={{withDescriptions @options @descriptions}}
+    @selectedIcon={{@selectedIcon}}
     @texts={{@texts}}
     @value={{@value}}
     @variant={{@variant}}

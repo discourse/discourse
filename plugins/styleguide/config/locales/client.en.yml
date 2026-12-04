@@ -437,7 +437,7 @@ en:
             sticky_try_this: "Scroll to the end, then choose Suggest to select the first topic. Use Home to return to the top."
             sticky_action: "Suggest"
             defaults_example: "Rows without a block"
-            defaults_description: "`@labelField` picks the field to display and `@selectedIcon` marks the chosen row. Between them they cover most lists, and a block that reproduces this is pure cost: it drops the unresolved-value treatment and, on a typeahead, changes how the trigger behaves."
+            defaults_description: "`@labelField` picks the field to display, and the select marks the chosen row itself. That covers most lists, and a block that reproduces this is pure cost: it drops the unresolved-value treatment and, on a typeahead, changes how the trigger behaves."
             defaults_try_this: "Open it. Every row here is the component's own rendering, with no block involved."
             glyph_example: "Glyph rows"
             glyph_description: "The most-copied shape: a leading mark, a label, and a trailing count. Only `:option` is supplied. The trigger is a single line, so it keeps the default label rather than repeating the row."

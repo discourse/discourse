@@ -225,7 +225,7 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
       @onChange={{this.onChange}}
       @onSelect={{this.onSelect}}
       @options={{this.options}}
-      @selectedIcon="check"
+      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @variant="static"

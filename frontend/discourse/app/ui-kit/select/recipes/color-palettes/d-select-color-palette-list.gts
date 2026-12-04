@@ -73,6 +73,7 @@ export default class DSelectColorPaletteList extends Component<DSelectColorPalet
       @multiple={{false}}
       @onChange={{this.onChange}}
       @options={{this.options}}
+      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
     >

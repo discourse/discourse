@@ -125,6 +125,7 @@ export default class DSelectFormTemplate extends Component<DSelectFormTemplateSi
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @options={{this.options}}
+      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @variant={{@variant}}

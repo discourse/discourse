@@ -63,7 +63,6 @@ export default class ToolbarPopupSelect extends Component {
       @onChange={{this.change}}
       @onShow={{@onOpen}}
       @options={{this.options}}
-      @selectedIcon="check"
       @showCaret={{false}}
       @texts={{hash ariaLabel=@title}}
       @value={{@value}}

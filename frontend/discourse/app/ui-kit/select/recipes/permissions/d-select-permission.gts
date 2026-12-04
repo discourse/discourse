@@ -132,6 +132,7 @@ export default class DSelectPermission extends Component<DSelectPermissionSignat
       @kindTexts={{this.kindTexts}}
       @onChange={{this.onChange}}
       @options={{this.options}}
+      @selectedIcon={{@selectedIcon}}
       @texts={{@texts}}
       @value={{@value}}
       @variant="static"

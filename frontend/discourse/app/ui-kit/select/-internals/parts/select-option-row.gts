@@ -26,12 +26,6 @@ interface SelectOptionRowSignature {
     listbox: WindowedListCoordinator;
     /** Stable id of the panel's selection-limit message. */
     limitId?: string;
-    /** Icon marking selected rows. */
-    selectedIcon?: string;
-    /** Omits the selection marker, for a list that never shows a held row. */
-    hideSelectionMarker?: boolean;
-    /** Whether the select accepts multiple values. */
-    multiple?: boolean;
     /** Whether the consumer supplied custom option markup. */
     hasOptionBlock: boolean;
     /** Whether the consumer supplied custom placeholder-row markup. */
@@ -149,7 +143,6 @@ const SelectOptionRow: TemplateOnlyComponent<SelectOptionRowSignature> =
             @describedBy={{option.groupDescribedBy}}
             @descriptor={{option}}
             @engine={{@engine}}
-            @hideSelectionMarker={{@hideSelectionMarker}}
             @icon={{if
               (not
                 (or
@@ -161,8 +154,6 @@ const SelectOptionRow: TemplateOnlyComponent<SelectOptionRowSignature> =
             }}
             @limitId={{@limitId}}
             @locked={{@presenter.isLocked}}
-            @multiple={{@multiple}}
-            @selectedIcon={{@selectedIcon}}
             @stickyLast={{@listbox.isLastSticky @items @index}}
             {{@place}}
             {{@measure}}

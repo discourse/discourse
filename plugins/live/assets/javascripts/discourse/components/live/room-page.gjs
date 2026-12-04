@@ -1096,7 +1096,6 @@ export default class LiveRoomPage extends Component {
                           @menuItem={{true}}
                           @onChange={{this.setLayoutMode}}
                           @options={{this.layoutOptions}}
-                          @selectedIcon="check"
                           @texts={{hash caption=(i18n "live.room.layout")}}
                           @value={{this.layoutMode}}
                           @variant="static"

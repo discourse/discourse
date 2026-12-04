@@ -302,26 +302,6 @@ module(
         .dom("[role='option'][aria-selected='false']")
         .hasText("Cherry pie", "the unselected row uses the item fallback");
     });
-
-    test("the selected-option icon is customizable via @selectedIcon", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @multiple={{true}}
-            @options={{ITEMS}}
-            @selectedIcon="star"
-            @value={{array 1}}
-          />
-        </template>
-      );
-      await click(".d-select__input");
-
-      assert
-        .dom(
-          "[role='option'][aria-selected='true'] .d-select__option-selected-icon.d-icon-star"
-        )
-        .exists("the selected row uses the custom icon, not the default check");
-    });
   }
 );
 
@@ -2012,11 +1992,9 @@ module("Integration | ui-kit | select | DSelect action rows", function (hooks) {
       .exists("an ordinary row keeps its checkbox");
   });
 
-  test("action rows carry no selection marker with a custom selected icon", async function (assert) {
+  test("action rows carry no selection marker in a single-select", async function (assert) {
     await render(
-      <template>
-        <DSelect @options={{ROWS}} @selectedIcon="check" @value={{1}} />
-      </template>
+      <template><DSelect @options={{ROWS}} @value={{1}} /></template>
     );
     await click("[role='combobox']");
 

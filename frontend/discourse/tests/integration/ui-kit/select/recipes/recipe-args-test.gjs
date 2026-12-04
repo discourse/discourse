@@ -58,7 +58,8 @@ const DRACULA = {
  *   name where it holds objects); values are left unresolved where the recipe would fetch them,
  *   since a locked chip doesn't depend on its label.
  * - `field: false`: a FormKit field can't hold it (a topic-list filter, or a list with no
- *   trigger). Otherwise `value` gives one value it holds, or the first of `values`.
+ *   trigger).
+ * - `value`: one value it holds, or the first of `values`.
  * - `holdsNone: false`: it can't hold none, so it takes no none arguments.
  * - `data`: the records it lists, when the caller passes them.
  * - `legacyKind`: its call sites replaced select-kit components, so it takes `@legacyKind`. Every
@@ -93,6 +94,7 @@ const RECIPES = [
     legacyKind: true,
     single: true,
     field: false,
+    value: () => Site.current().categories[0],
   },
   {
     name: "DSelectColorPalette",
@@ -108,6 +110,7 @@ const RECIPES = [
     single: true,
     field: false,
     data: { palettes: [DRACULA] },
+    value: () => 2,
   },
   {
     name: "DSelectFont",
@@ -375,6 +378,17 @@ const PROBES = {
       .dom(".d-select__chip.--locked")
       .exists({ count: 1 }, "the locked held value can't be removed");
   },
+  async selectedIcon(assert) {
+    if (!document.querySelector("[role='option']")) {
+      await dSelect().open();
+    }
+    if (!document.querySelector("[role='option']")) {
+      await dSelect().search("e");
+    }
+    assert
+      .dom("[role='option'] .d-select__option-selected-icon.d-icon-star")
+      .exists("its icon marks the held options");
+  },
 };
 
 module(
@@ -402,12 +416,21 @@ module(
         { id: 3, name: "staff", automatic: true },
         { id: 41, name: "support" },
       ];
-      pretender.get("/u/search/users", () => response({ users: [] }));
-      pretender.get("/tags/filter/search", () => response({ results: [] }));
-      pretender.get("/tag_groups/filter/search", () =>
-        response({ results: [] })
+      pretender.get("/u/search/users", () =>
+        response({ users: [{ username: "eve", name: "Eve" }] })
       );
-      pretender.get("/search/query", () => response({ topics: [] }));
+      pretender.get("/tags/filter/search", () =>
+        response({ results: [{ id: 7, name: "elixir", text: "elixir" }] })
+      );
+      pretender.get("/tag_groups/filter/search", () =>
+        response({ results: [{ id: 8, name: "Editors" }] })
+      );
+      pretender.get("/search/query", () =>
+        response({
+          topics: [{ id: 13, title: "Evening rides" }],
+          posts: [{ id: 130, topic_id: 13 }],
+        })
+      );
       pretender.get("/topics/lookup.json", () => response({ topics: [] }));
       pretender.get("/form-templates.json", () =>
         response({ form_templates: [{ id: 1, name: "Bug report" }] })
@@ -524,8 +547,9 @@ module(
       for (const key of keys) {
         test(`${recipe.name} forwards the shared @${key}`, async function (assert) {
           const seen = watchIdentifier();
-          const value = recipe.single ? undefined : recipe.values();
-          const lockedValues = recipe.locked?.() ?? value?.slice(0, 1);
+          const value = recipe.single ? recipe.value() : recipe.values();
+          const lockedValues =
+            recipe.locked?.() ?? recipe.values?.().slice(0, 1);
           const data = recipe.data ?? {};
           const Recipe = recipe.component;
 
@@ -541,12 +565,13 @@ module(
                 @multiple={{if recipe.single false true}}
                 @options={{data.options}}
                 @palettes={{data.palettes}}
+                @selectedIcon="star"
                 @value={{value}}
               />
             </template>
           );
 
-          PROBES[key](assert, { seen });
+          await PROBES[key](assert, { seen });
         });
       }
     }

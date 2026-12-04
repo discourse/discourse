@@ -148,6 +148,7 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
       @multiple={{@multiple}}
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
+      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectionValue}}

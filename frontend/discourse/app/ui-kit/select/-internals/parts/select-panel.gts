@@ -128,16 +128,12 @@ interface SelectPanelSignature<State> {
     staticBody?: boolean;
     /** Whether the option list accepts multiple values. */
     multiple?: boolean;
-    /** Omits selection markers from result rows. */
-    hideSelectionMarker?: boolean;
     /** Accessible name for the option list. */
     label?: string;
     /** Ids of the elements naming the option list, used instead of `label`. */
     labelledBy?: string;
     /** Stable id of the rendered listbox. */
     listboxId: string;
-    /** Icon marking selected result rows. */
-    selectedIcon?: string;
     /** Explicit tab index for the option body. */
     tabIndex?: number;
     /** Whether the host supplies the item block. */
@@ -325,7 +321,6 @@ export default class SelectPanel<State> extends Component<
             @hasGroupHeaderBlock={{@hasGroupHeaderBlock}}
             @hasOptionBlock={{@hasOptionBlock}}
             @hasSkeletonBlock={{@hasSkeletonBlock}}
-            @hideSelectionMarker={{@hideSelectionMarker}}
             @items={{items}}
             @label={{@label}}
             @labelledBy={{@labelledBy}}
@@ -336,7 +331,6 @@ export default class SelectPanel<State> extends Component<
             @multiple={{@multiple}}
             @onOptionMousedown={{@onOptionMousedown}}
             @presenter={{@presenter}}
-            @selectedIcon={{@selectedIcon}}
             @tabIndex={{@tabIndex}}
           >
             <:option as |option|>

@@ -142,6 +142,8 @@ export const SELECT_CLEAR_MODES: readonly SelectClearMode[] = [
 export interface SelectPresentationArgs extends SelectPresentationConfig {
   /** Id of the caller's visible caption, which names the control instead of `texts.ariaLabel`. */
   ariaLabelledBy?: string;
+  /** Icon marking the held options, or `false` for no marker in a single select. */
+  selectedIcon?: string | false | null;
 }
 
 /** Core and declared recipe values, resolved together into an immutable snapshot. */

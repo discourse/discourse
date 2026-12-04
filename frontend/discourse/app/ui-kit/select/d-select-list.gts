@@ -164,8 +164,8 @@ interface DSelectListSignature {
     readonly?: boolean;
     /** Offers retry after a source error; defaults to true. */
     retryable?: boolean;
-    /** Icon marking selected options. */
-    selectedIcon?: string;
+    /** Icon marking the held options, or `false` for none in a single list; see `DSelect`'s. */
+    selectedIcon?: string | false | null;
   };
   Element: HTMLDivElement;
   Blocks: {
@@ -378,7 +378,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
         @hasSkeletonBlock={{false}}
         @hasUnresolvedBlock={{has-block "unresolved"}}
         @hideEmptyQuery={{true}}
-        @hideSelectionMarker={{@hideSelected}}
         @hintRole={{if this.interaction.focused "status"}}
         @label={{this.presenter.ariaLabelText}}
         @limitId={{this.limitId}}
@@ -397,7 +396,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
         @renderOptions={{this.renderOptions}}
         @reportsActive={{this.interaction.focused}}
         @resolveSelection={{this.resolveHeld}}
-        @selectedIcon={{@selectedIcon}}
         @state={{hash
           filter=this.engine.filter
           query=this.host.query

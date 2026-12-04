@@ -675,7 +675,6 @@ export default class LiveCallControls extends Component {
                     @menuItem={{true}}
                     @onChange={{this.pickNoiseSuppressionMode}}
                     @options={{this.noiseSuppressionModeOptions}}
-                    @selectedIcon="check"
                     @texts={{hash
                       caption=(i18n "live.voice_settings.noise_suppression")
                     }}

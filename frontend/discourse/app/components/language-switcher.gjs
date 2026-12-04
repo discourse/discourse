@@ -139,7 +139,6 @@ export default class LanguageSwitcher extends Component {
         @identifier="language-switcher"
         @onChange={{this.pickLocale}}
         @options={{this.content}}
-        @selectedIcon="check"
         @texts={{hash ariaLabel=(i18n "language_switcher.label")}}
         @value={{this.currentLocale}}
         @valueField="value"

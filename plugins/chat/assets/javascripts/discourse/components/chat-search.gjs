@@ -216,7 +216,6 @@ export default class ChatSearch extends Component {
             @icon="arrow-down-wide-short"
             @onChange={{this.changeSort}}
             @options={{this.sortOptions}}
-            @selectedIcon="check"
             @texts={{hash ariaLabel=(i18n "chat.search.sort_label")}}
             @value={{this.currentSort}}
             @variant="static"

@@ -32,10 +32,6 @@ interface StaticOptionListSignature {
     listboxId: string;
     /** Stable id of the panel's selection-limit message. */
     limitId?: string;
-    /** Icon marking selected rows. */
-    selectedIcon?: string;
-    /** Omits the selection marker, for a list that never shows a held row. */
-    hideSelectionMarker?: boolean;
     /** Whether the select accepts multiple values. */
     multiple?: boolean;
     /** Accessible label for the listbox. */
@@ -122,12 +118,12 @@ const StaticOptionList: TemplateOnlyComponent<StaticOptionListSignature> =
           {{! The row's own marker slot and label stay in flow but invisible, so the placeholder
             keeps the row's size and the list does not reflow under the skeleton. }}
           <li aria-hidden="true" class="d-select__option --placeholder">
-            {{#unless @hideSelectionMarker}}
+            {{#if @engine.showsSelectionMarkers}}
               {{dIcon
                 "far-square"
                 class="d-select__option-selected-icon --checkbox"
               }}
-            {{/unless}}
+            {{/if}}
             <span class="d-select__placeholder-label">
               {{~descriptor.label~}}
             </span>
@@ -141,17 +137,14 @@ const StaticOptionList: TemplateOnlyComponent<StaticOptionListSignature> =
             @hasGroupHeaderBlock={{false}}
             @hasOptionBlock={{@hasOptionBlock}}
             @hasSkeletonBlock={{false}}
-            @hideSelectionMarker={{@hideSelectionMarker}}
             @index={{index}}
             @items={{@items}}
             @limitId={{@limitId}}
             @listbox={{@listbox}}
             @measure={{inFlow}}
-            @multiple={{@multiple}}
             @onOptionMousedown={{@onOptionMousedown}}
             @place={{inFlow}}
             @presenter={{@presenter}}
-            @selectedIcon={{@selectedIcon}}
           >
             <:option as |option|>
               {{~yield option to="option"~}}

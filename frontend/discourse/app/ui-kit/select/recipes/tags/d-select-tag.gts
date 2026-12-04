@@ -594,6 +594,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       @noneOption={{@noneOption}}
       @onChange={{this.onChange}}
       @parsePaste={{this.parsePaste}}
+      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedIds}}

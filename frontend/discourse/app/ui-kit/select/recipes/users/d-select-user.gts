@@ -478,6 +478,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       @onClose={{@onClose}}
       @parsePaste={{if @multiple this.parsePaste}}
       @resolveValues={{this.resolveValues}}
+      @selectedIcon={{@selectedIcon}}
       @suppressFooter={{not (has-block "footer")}}
       @texts={{@texts}}
       @value={{this.selectedValue}}

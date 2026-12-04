@@ -35,7 +35,6 @@ export default <template>
           @identifier="notifications-filter"
           @onChange={{@controller.updateFilter}}
           @options={{@controller.filterOptions}}
-          @selectedIcon="check"
           @texts={{hash
             caption=(i18n "user.user_notifications.filters.filter_by")
           }}

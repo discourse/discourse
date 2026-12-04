@@ -70,7 +70,6 @@ export default class EmojiPicker extends Component {
         @onChange={{this.changeTone}}
         @options={{this.toneOptions}}
         @placement="bottom-end"
-        @selectedIcon="check"
         @showCaret={{false}}
         @texts={{hash ariaLabel=(i18n "emoji_picker.skin_tone")}}
         @value={{this.emojiStore.diversity}}

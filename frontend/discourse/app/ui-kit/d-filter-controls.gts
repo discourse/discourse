@@ -877,7 +877,6 @@ export default class DFilterControls<T = unknown> extends Component<
                   @onChange={{this.changeSort}}
                   @options={{this.sortOptions}}
                   @placement="bottom-end"
-                  @selectedIcon="check"
                   @texts={{hash ariaLabel=(i18n "filter_controls.sort_label")}}
                   @value={{this.sort}}
                   @valueField="value"

@@ -107,7 +107,6 @@ export default class SelectLiveDevice extends Component {
       @menuItem={{@menuItem}}
       @onChange={{@onChange}}
       @resolveValue={{this.resolve}}
-      @selectedIcon="check"
       @skeletonCount={{3}}
       @texts={{hash caption=@caption}}
       @value={{@value}}
