@@ -90,7 +90,7 @@ module(
 
     test("with the new select controls, submits the picked group names", async function (assert) {
       this.siteSettings.enable_new_select_controls = true;
-      this.set("data", { groups: "admins", reminder: null, version: 1 });
+      this.data = { groups: "admins", reminder: null, version: 1 };
 
       await render(
         <template>
@@ -126,6 +126,39 @@ module(
 
       assert.strictEqual(this.submittedData.groups, "admins,team");
       assert.strictEqual(this.submittedData.addUsersToGroup, "team");
+    });
+
+    test("with the new select controls, submits the picked reminder", async function (assert) {
+      this.siteSettings.enable_new_select_controls = true;
+      this.data = { groups: "admins", reminder: null, version: 1 };
+
+      await render(
+        <template>
+          <PolicyBuilderForm
+            @data={{this.data}}
+            @onRegisterApi={{this.onRegisterApi}}
+            @onSubmit={{this.onSubmit}}
+          />
+        </template>
+      );
+
+      const field = ".form-kit__field[data-name='reminder'] .d-select";
+      const reminder = dSelect(field);
+      assert
+        .dSelect(field)
+        .hasLabel(i18n("discourse_policy.builder.reminder.no_reminder"));
+
+      await reminder.select("weekly");
+      assert
+        .dSelect(field)
+        .hasLabel(i18n("discourse_policy.builder.reminder.weekly"));
+      await this.formApi.submit();
+      assert.strictEqual(this.submittedData.reminder, "weekly");
+
+      await reminder.open();
+      await click("[role='option'].--none");
+      await this.formApi.submit();
+      assert.strictEqual(this.submittedData.reminder, null);
     });
 
     test("does not submit invalid form data", async function (assert) {
