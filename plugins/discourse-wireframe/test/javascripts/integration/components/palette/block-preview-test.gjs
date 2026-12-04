@@ -1,8 +1,10 @@
+import { on } from "@ember/modifier";
 import {
   clearRender,
   render,
   settled,
   triggerEvent,
+  triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DTooltips from "discourse/float-kit/components/d-tooltips";
@@ -128,6 +130,18 @@ module(
         second.options.data.entry.id,
         "paragraph",
         "and describes the new entry"
+      );
+
+      await clearRender();
+      let receivedEscape = false;
+      const receiveKey = (event) => {
+        receivedEscape = event.key === "Escape";
+      };
+      await render(<template><input {{on "keydown" receiveKey}} /></template>);
+      await triggerKeyEvent("input", "keydown", "Escape");
+      assert.true(
+        receivedEscape,
+        "the removed preview no longer consumes Escape"
       );
     });
 

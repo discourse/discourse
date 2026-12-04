@@ -3,6 +3,7 @@ import { on } from "@ember/modifier";
 import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import {
+  clearRender,
   click,
   find,
   render,
@@ -713,5 +714,79 @@ module("Integration | Component | FloatKit | DTooltip", function (hooks) {
       before,
       "the float element survives the move"
     );
+  });
+
+  test("re-anchoring a service tooltip releases Escape on teardown", async function (assert) {
+    let receivedEscape = false;
+    const receiveKey = () => (receivedEscape = true);
+    await render(
+      <template>
+        <DTooltips />
+        <span id="first">first</span>
+        <span id="second">second</span>
+      </template>
+    );
+    const tooltip = this.owner.lookup("service:tooltip");
+    const instance = await tooltip.show(find("#first"), { content: "first" });
+    instance.trigger = find("#second");
+    instance.options = { ...instance.options, content: "second" };
+    await settled();
+    assert.dom(".fk-d-tooltip__content").hasText("second", "content updates");
+
+    await clearRender();
+    await render(<template><input {{on "keydown" receiveKey}} /></template>);
+    await triggerKeyEvent("input", "keydown", "Escape");
+    assert.true(
+      receivedEscape,
+      "the removed tooltip no longer consumes Escape"
+    );
+  });
+
+  test("a service tooltip can toggle Escape dismissal while open", async function (assert) {
+    let receivedKeys = 0;
+    const receiveKey = () => receivedKeys++;
+    await render(
+      <template>
+        <DTooltips />
+        <input {{on "keydown" receiveKey}} />
+      </template>
+    );
+    const tooltip = this.owner.lookup("service:tooltip");
+    const instance = await tooltip.show(find("input"), {
+      content: "content",
+      closeOnEscape: false,
+    });
+
+    await triggerKeyEvent("input", "keydown", "Escape");
+    assert.strictEqual(
+      receivedKeys,
+      1,
+      "Escape reaches the input when disabled"
+    );
+    assert.dom(".fk-d-tooltip__content").exists("the tooltip remains open");
+
+    instance.options = { ...instance.options, closeOnEscape: true };
+    await settled();
+    await triggerKeyEvent("input", "keydown", "Enter");
+    assert.strictEqual(receivedKeys, 2, "other keys still reach the input");
+    instance.options = { ...instance.options, closeOnEscape: false };
+    await settled();
+    await triggerKeyEvent("input", "keydown", "Escape");
+    assert.strictEqual(
+      receivedKeys,
+      3,
+      "disabling removes the active listener"
+    );
+    assert.dom(".fk-d-tooltip__content").exists("disabling does not close it");
+
+    instance.options = { ...instance.options, closeOnEscape: true };
+    await settled();
+    await triggerKeyEvent("input", "keydown", "Escape");
+    assert
+      .dom(".fk-d-tooltip__content")
+      .doesNotExist("Escape closes it once enabled");
+    assert.strictEqual(receivedKeys, 3, "the dismissing Escape is consumed");
+    await triggerKeyEvent("input", "keydown", "Escape");
+    assert.strictEqual(receivedKeys, 4, "closing releases Escape to the input");
   });
 });
