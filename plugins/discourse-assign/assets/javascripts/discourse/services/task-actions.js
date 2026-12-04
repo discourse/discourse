@@ -25,6 +25,26 @@ export default class TaskActions extends Service {
     );
   }
 
+  /**
+   * Finds who the target can be assigned to, as the user search answers. Without a term they are
+   * the target's suggestions.
+   */
+  async searchAssignees(term, targetId, targetType = "Topic") {
+    if (term) {
+      return ajax(this.searchUrlFor(targetId, targetType), { data: { term } });
+    }
+
+    const key = this.#suggestionsKey(targetId, targetType);
+    this.#ensureSuggestions(targetId, targetType);
+    await this.#suggestionsPromisesByTarget.get(key);
+
+    const suggestions = this.#suggestionsByTarget.get(key) ?? [];
+    return {
+      users: suggestions.filter(({ username }) => username),
+      groups: suggestions.filter(({ username }) => !username),
+    };
+  }
+
   searchUrlFor(targetId, targetType = "Topic") {
     const query = new URLSearchParams(this.#targetParams(targetId, targetType));
     return query.size ? `/assign/search?${query}` : "/assign/search";
