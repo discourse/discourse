@@ -320,11 +320,11 @@ module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
     const point = dropCoordinates(target, "after");
     const touch = pressGrip("0", "#first");
     touch("pointermove", point);
-    await settleGestureFrame();
+    await settledAfterFrame();
     assert.dom(target).doesNotHaveClass("--drag-below");
     allowed = true;
     touch("pointermove", point);
-    await settleGestureFrame();
+    await settledAfterFrame();
     assert.dom(target).hasClass("--drag-below");
     allowed = false;
     touch("pointerup", point);

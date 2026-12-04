@@ -676,6 +676,11 @@
   @include viewport.from(sm) {
     inline-size: auto;
     max-inline-size: 14em;
+
+    // keeps its width whichever group is picked
+    &.d-select {
+      inline-size: var(--form-kit-medium-input);
+    }
   }
 }
 

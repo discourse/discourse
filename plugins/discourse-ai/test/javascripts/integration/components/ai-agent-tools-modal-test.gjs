@@ -8,6 +8,7 @@ import {
 import { module, test } from "qunit";
 import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import form from "discourse/tests/helpers/form-kit-helper";
 import AiAgentToolsModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-agent-tools-modal";
 
@@ -86,5 +87,44 @@ module("Integration | Component | AiAgentToolsModal", function (hooks) {
     apply.isNotDisabled();
     await strategy.select(-1);
     apply.isDisabled();
+  });
+
+  module("with the new select controls", function (selectHooks) {
+    selectHooks.beforeEach(function () {
+      this.owner.lookup("service:site-settings").enable_new_select_controls =
+        true;
+    });
+
+    test("the selected tools can be limited to a group and back", async function (assert) {
+      const tools = [
+        { id: "ListCategories", name: "Categories" },
+        { id: "custom-1", name: "Moon phase" },
+      ];
+      await render(<template><ModalContainer /></template>);
+      this.owner.lookup("service:modal").show(AiAgentToolsModal, {
+        model: {
+          ...this.model,
+          tools,
+          selection: tools.map(({ id }) => id),
+        },
+      });
+      await settled();
+      await click('[data-tools-view="selected"]');
+
+      const groups = ".ai-agent-tools-modal__review-groups";
+      const group = dSelect(groups);
+      const rows = ".ai-agent-tools-modal__selected-table tbody tr";
+      assert.dom(rows).exists({ count: 2 });
+      assert.dSelect(groups).hasLabel("All groups");
+
+      await group.open();
+      await group.selectByName("Custom tools");
+      assert.dom(rows).exists({ count: 1 });
+      assert.dom(rows).includesText("Moon phase");
+
+      await group.open();
+      await group.selectByName("All groups");
+      assert.dom(rows).exists({ count: 2 });
+    });
   });
 });
