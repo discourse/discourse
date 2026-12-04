@@ -758,7 +758,9 @@ module PageObjects
         def select_hook(hook, value)
           open_for_value
           panel = linked_panel_selector
-          selector = "#{panel} [role='option'][data-value]#{hook_selector(hook, value)}"
+          # Rows of the previous search stay until its answer replaces them, so wait for that.
+          list = "#{panel} [role='listbox']:not([aria-busy='true'])"
+          selector = "#{list} [role='option'][data-value]#{hook_selector(hook, value)}"
           page.assert_selector(panel) { option_in_windows?(panel, selector) }
           find(selector).click
           self
