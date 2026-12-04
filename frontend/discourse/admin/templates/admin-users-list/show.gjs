@@ -3,6 +3,7 @@ import { on } from "@ember/modifier";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import AdminNewBotButton from "discourse/admin/components/admin-new-bot-button";
+import AdminUserSource from "discourse/admin/components/admin-user-source";
 import { USER_ACCOUNT_TYPES } from "discourse/admin/lib/user-account-types";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -415,26 +416,11 @@ export default <template>
                       class="directory-table__value admin-users-list__source-values"
                     >
                       {{#each user.sources as |source|}}
-                        <div class="admin-users-list__source-item">
-                          {{#if source.note}}
-                            <DTooltip
-                              class="admin-users-list__source-label"
-                              @content={{source.note}}
-                              @label={{source.label}}
-                            />
-                          {{else if source.url}}
-                            <a
-                              class="admin-users-list__source-label"
-                              href={{source.url}}
-                              title={{source.label}}
-                            >{{source.label}}</a>
-                          {{else}}
-                            <span
-                              class="admin-users-list__source-label"
-                              title={{source.label}}
-                            >{{source.label}}</span>
-                          {{/if}}
-                        </div>
+                        <AdminUserSource
+                          class="admin-users-list__source-item"
+                          @labelClass="admin-users-list__source-label"
+                          @source={{source}}
+                        />
                       {{else}}
                         {{#if user.bot_creator}}
                           <div

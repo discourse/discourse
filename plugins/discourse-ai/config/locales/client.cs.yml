@@ -258,11 +258,18 @@ cs:
       ai_agent:
         external:
           replies: "Odpovědi:"
-          read: "Čas čtení:"
-          reply: "Odpověď:"
           access: "Přístup"
           title_model: "Model"
           status: "Stav"
+          no_groups: "Žádný"
+          list_status:
+            disabled: "Vypnuto"
+            active: "Aktivní"
+          notice:
+            no_one: "nikdo"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         name: "Jméno"
         edit: "Upravit"
         export: "Export"
@@ -347,6 +354,18 @@ cs:
         primary_badge: "Primární"
         promote_to_tag:
           tag_name: "Název štítku"
+        views:
+          list: "Seznam"
+        hierarchy:
+          topics_count:
+            one: "%{count} téma"
+            few: "%{count} témata"
+            many: "%{count} témat"
+            other: "%{count} témat"
+          columns:
+            level: "Úroveň"
+          tree:
+            preset_label: "Zobrazit"
       decision_models:
         no_preset: "Žádný"
         display_name: "Jméno"

@@ -1,3 +1,3 @@
-import AiExternalAgentEditor from "../../../../components/ai-external-agent-editor.gjs";
+import AiExternalAgentConnect from "../../../../components/ai-external-agent-connect.gjs";
 
-export default <template><AiExternalAgentEditor @model={{@model}} /></template>
+export default <template><AiExternalAgentConnect @model={{@model}} /></template>

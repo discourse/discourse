@@ -21,6 +21,7 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     await render(<template><DDateInput @date={{this.date}} /></template>);
 
     assert.dom(".date-picker").hasValue("2019-01-29");
+    assert.dom(".date-picker").hasAttribute("max", "9999-12-31");
   });
 
   test("prevents mutations", async function (assert) {

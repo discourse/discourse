@@ -13,5 +13,10 @@ sv:
         approved: "Godkända"
         merged: "Sammanfogad"
         closed: "Stängda"
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_github: "Discourse GitHub"
   replace_github_link:
     edit_reason: "Github-länken ersattes med en permanent länk"

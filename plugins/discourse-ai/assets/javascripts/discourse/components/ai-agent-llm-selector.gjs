@@ -15,6 +15,21 @@ const LEGACY_LLM_SELECTOR_KEY = "ai_llm_selector_id";
 const LLM_SELECTOR_KEY = "ai_llm_selector_model_id";
 const HEADING_COLLECTION = "HEADING_COLLECTION";
 
+function findByName(options, name) {
+  const slug = slugify(name);
+  return (
+    options.find((option) => option.name === name) ||
+    (slug && options.find((option) => slugify(option.name) === slug))
+  );
+}
+
+// Slugs keep the URL readable, but only resolve back when no other option shares them.
+function nameParam(options, name) {
+  const slug = name && slugify(name);
+  const shared = options.filter((option) => slugify(option.name) === slug);
+  return (shared.length < 2 && slug) || name || null;
+}
+
 const MenuHeading = <template>
   <div class="agent-llm-selector__menu-heading">
     <span>{{@collection.content.label}}</span>
@@ -212,7 +227,10 @@ export default class AiAgentLlmSelector extends Component {
       llmName = this.llmOptions.find((model) => model.id === this.llm)?.name;
     }
 
-    this.args.onSelectionChanged({ agentName, llmName });
+    this.args.onSelectionChanged({
+      agent: nameParam(this.botOptions, agentName),
+      llm: nameParam(this.llmOptions, llmName),
+    });
   }
 
   resetTargetRecipient() {
@@ -224,14 +242,8 @@ export default class AiAgentLlmSelector extends Component {
       return parseInt(this.args.agentId, 10);
     }
 
-    const agentName = this.args.agentName;
-    if (agentName) {
-      const slug = slugify(agentName);
-      const agent = this.botOptions.find(
-        (option) =>
-          option.name === agentName || (slug && slugify(option.name) === slug)
-      );
-      return agent?.id;
+    if (this.args.agentName) {
+      return findByName(this.botOptions, this.args.agentName)?.id;
     }
   }
 
@@ -242,12 +254,7 @@ export default class AiAgentLlmSelector extends Component {
 
     const llmName = this.args.llmName;
     if (llmName) {
-      const slug = slugify(llmName);
-      const llm = this.llmOptions.find(
-        (option) =>
-          option.name === llmName || (slug && slugify(option.name) === slug)
-      );
-      return llm?.id || llmName;
+      return findByName(this.llmOptions, llmName)?.id || llmName;
     }
   }
 

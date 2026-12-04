@@ -1635,6 +1635,17 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       )
     end
 
+    it "does not re-add a removed agent bot when the removal notice is posted" do
+      agent.update!(allow_personal_messages: true)
+      topic = Fabricate(:private_message_topic, user: admin, recipient: agent.user)
+      topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD] = agent.id
+      topic.save_custom_fields
+
+      topic.remove_allowed_user(admin, agent.user)
+
+      expect(topic.topic_allowed_users.exists?(user_id: agent.user_id)).to eq(false)
+    end
+
     it "does not replace conversation defaults for a per-turn agent mention" do
       forced_model = Fabricate(:llm_model, display_name: "Forced model")
       toggle_enabled_bots(bots: [claude_2, forced_model])
@@ -2380,6 +2391,16 @@ RSpec.describe DiscourseAi::AiBot::Playground do
           ),
         )
         expect(last_reply).to be_whisper
+      end
+
+      it "tells tools the reply is a whisper" do
+        expect_any_instance_of(DiscourseAi::Agents::BotContext).to receive(:whisper_reply=).with(
+          true,
+        ).and_call_original
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(["Triage done"]) do
+          playground.reply_to(topic_post, whisper: true)
+        end
       end
 
       it "whispers the reply when the history changes while replying" do

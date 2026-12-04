@@ -92,6 +92,21 @@ describe "Admin Onboarding Banner" do
     end
   end
 
+  describe "invite step" do
+    it "completes the invite step for an invite created from the invites page" do
+      Fabricate(:invite, invited_by: admin, email: "existing@example.com") # avoid the empty state
+
+      PageObjects::Pages::UserInvitedPending.new.visit(admin)
+      find(".user-invite-buttons .btn", match: :first).click
+      create_invite_modal.save_button.click
+      expect(create_invite_modal).to have_copy_button
+      create_invite_modal.close
+
+      visit("/")
+      expect(banner.step_completed?("invite_collaborators")).to eq(true)
+    end
+  end
+
   describe "select theme step" do
     let(:dark_only_palette) do
       ColorScheme.create_from_base(
@@ -363,20 +378,6 @@ describe "Admin Onboarding Banner" do
           instructions_url: "#{Discourse.base_url}/agent-setup.md",
         ),
       )
-    end
-
-    it "can be hidden for good" do
-      visit("/")
-
-      banner.tab("With an AI agent").click
-      banner.agent_panel.find(".admin-onboarding-agent__hide").click
-
-      expect(banner).to have_no_tabs
-      expect(banner.step_names).to eq(%w[select_theme create_category invite_collaborators])
-
-      visit("/")
-      expect(banner).to be_visible
-      expect(banner).to have_no_tabs
     end
 
     it "shows when an agent has connected and folds the prompt away" do

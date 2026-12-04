@@ -53,6 +53,9 @@ store
 expectTypeOf<AdminUserFields["interactive_bot"]>().toEqualTypeOf<
   boolean | undefined
 >();
+expectTypeOf<AdminUserFields["sources"]>().toEqualTypeOf<
+  { label: string; url?: string; note?: string }[] | undefined
+>();
 expectTypeOf<AdminUser["interactive_bot"]>().toEqualTypeOf<
   boolean | undefined
 >();

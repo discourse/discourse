@@ -476,9 +476,9 @@ export default class BoardsBoardViewer extends Component {
   // Column management actions
 
   @action
-  openAddColumnModal(closeMenu) {
+  async openAddColumnModal(closeMenu) {
     if (typeof closeMenu === "function") {
-      closeMenu();
+      await closeMenu();
     }
     this.modal.show(BoardsColumnSettings, {
       model: {
@@ -654,8 +654,8 @@ export default class BoardsBoardViewer extends Component {
   // Board settings actions
 
   @action
-  openArchiveModal(closeMenu) {
-    closeMenu();
+  async openArchiveModal(closeMenu) {
+    await closeMenu();
     this.modal.show(BoardsArchive, {
       model: {
         board: this.board,
@@ -677,8 +677,8 @@ export default class BoardsBoardViewer extends Component {
   }
 
   @action
-  openBoardSettings(closeMenu) {
-    closeMenu();
+  async openBoardSettings(closeMenu) {
+    await closeMenu();
     this.#openBoardSettingsModal();
   }
 
@@ -711,8 +711,8 @@ export default class BoardsBoardViewer extends Component {
   }
 
   @action
-  deleteBoard(closeMenu) {
-    closeMenu?.();
+  async deleteBoard(closeMenu) {
+    await closeMenu?.();
     this.dialog.confirm({
       message: i18n("boards.manage.confirm_delete"),
       didConfirm: async () => {

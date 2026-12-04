@@ -189,10 +189,12 @@ gl:
       ai_agent:
         external:
           replies: "Réplicas:"
-          read: "Lidas:"
-          reply: "Responder:"
           access: "Acceso"
           status: "Estado"
+          no_groups: "Ningunha"
+          list_status:
+            disabled: "Desactivado"
+            active: "Activo"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -265,6 +267,14 @@ gl:
         primary_badge: "Primario"
         promote_to_tag:
           tag_name: "Nome da etiqueta"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temas"
+          columns:
+            level: "Nivel"
+          tree:
+            preset_label: "Amosar"
       decision_models:
         no_preset: "Ningunha"
         display_name: "Nome"

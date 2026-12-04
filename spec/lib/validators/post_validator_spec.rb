@@ -58,6 +58,53 @@ RSpec.describe PostValidator do
     end
   end
 
+  describe "watched_words_approval_edit_validator" do
+    fab!(:user)
+    fab!(:watched_word) do
+      Fabricate(:watched_word, word: "approve", action: WatchedWord.actions[:require_approval])
+    end
+
+    def edit(raw, to:, by: user, topic: self.topic)
+      post = Fabricate(:post, topic:, user:, raw:)
+      post.raw = to
+      post.acting_user = by
+      validator.watched_words_approval_edit_validator(post)
+      post.errors
+    end
+
+    it "rejects edits adding watched words that need approval" do
+      expect(edit("hello world", to: "hello world approve")).to be_present
+    end
+
+    it "accepts edits keeping the existing watched words" do
+      expect(edit("hello approve", to: "hello world, Approve")).to be_empty
+    end
+
+    it "rejects edits repeating existing watched words" do
+      expect(edit("hello approve", to: "hello approve approve")).to be_present
+    end
+
+    it "rejects edits adding zero-width watched regexps" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, word: "(?=blocked)", action: WatchedWord.actions[:require_approval])
+
+      expect(edit("hello world", to: "hello blocked")).to be_present
+      expect(edit("hello approve", to: "hello approve blocked")).to be_present
+    end
+
+    it "accepts new posts, and edits from staff, bots, and in personal messages" do
+      raw = "hello world"
+      edited = "hello world approve"
+      new_post = Fabricate.build(:post, topic:, user:, raw: edited)
+      validator.watched_words_approval_edit_validator(new_post)
+
+      expect(new_post.errors).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:moderator))).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:bot))).to be_empty
+      expect(edit(raw, to: edited, topic: Fabricate(:private_message_topic))).to be_empty
+    end
+  end
+
   describe "#stripped_length" do
     it "adds an error for short raw" do
       post.raw = "abc"
@@ -394,6 +441,71 @@ RSpec.describe PostValidator do
       post.expects(:embedded_media_count).never
       validator.max_embedded_media_validator(post)
       expect(post.errors.count).to be(0)
+    end
+  end
+
+  describe "media_review_edit_validator" do
+    fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
+
+    let(:image) { "![image|690x400](/images/a.png)" }
+
+    before { SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:trust_level_4] }
+
+    def edit(raw, to:, by: user, topic: self.topic)
+      post = Fabricate(:post, topic:, user:, raw:)
+      post.raw = to
+      post.acting_user = by
+      validator.media_review_edit_validator(post)
+      post.errors
+    end
+
+    it "rejects edits adding media that needs review" do
+      expect(edit("hello world", to: "hello world #{image}")).to be_present
+      expect(
+        edit(
+          "<picture><img src='/a.png'></picture>",
+          to: "<picture><source srcset='/b.png'><img src='/a.png'></picture>",
+        ),
+      ).to be_present
+    end
+
+    it "rejects inlining a link that was never embedded" do
+      url = "https://example.com/picture"
+      Oneboxer.stubs(:cached_onebox).with(url).returns(Onebox::Engine::ImageOnebox.new(url).to_html)
+
+      expect(edit(url, to: "#{url}\n\n![](#{url})")).to be_present
+    end
+
+    it "rejects wrapping existing media in a media onebox link" do
+      edited = "<a class='onebox' href='https://example.com/new.png'><img src='/a.png'></a>"
+
+      expect(edit("<img src='/a.png'>", to: edited)).to be_present
+    end
+
+    it "rejects wrapping existing media in a media onebox link through inline elements" do
+      edited = "<a class='onebox' href='https://example.com/new.png'><b><img src='/a.png'></b></a>"
+
+      expect(edit("<img src='/a.png'>", to: edited)).to be_present
+    end
+
+    it "accepts edits keeping the existing media" do
+      raw = "hello world #{image}"
+      edited = "hello world, how are you? #{image.sub("image|690x400", "photo|345x200")}"
+
+      expect(edit(raw, to: edited)).to be_empty
+    end
+
+    it "accepts new posts, and edits from users who skip media review, staff, bots, and in personal messages" do
+      raw = "hello world"
+      edited = "hello world #{image}"
+      new_post = Fabricate.build(:post, topic:, user:, raw: edited)
+      validator.media_review_edit_validator(new_post)
+
+      expect(new_post.errors).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:trust_level_4))).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:moderator))).to be_empty
+      expect(edit(raw, to: edited, by: Fabricate(:bot))).to be_empty
+      expect(edit(raw, to: edited, topic: Fabricate(:private_message_topic))).to be_empty
     end
   end
 

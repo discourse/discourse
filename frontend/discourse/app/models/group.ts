@@ -86,7 +86,7 @@ export interface GroupFields {
   /** Editable client state, cleared after creation. */
   usernames?: string | string[] | null;
   ownerUsernames?: string | null;
-  flair_type?: "icon" | "image";
+  flair_type?: "icon" | "image" | null;
   flair_icon?: string | null;
   flair_upload_id?: number | null;
 }
@@ -114,6 +114,16 @@ export type GroupSaveAttrs = Omit<
   owner_usernames?: string | null;
 } & Partial<Record<`${NotificationLevel}_tags`, string[]>> &
   Partial<Record<`${NotificationLevel}_category_ids`, (number | undefined)[]>>;
+
+export interface GroupSaveResult {
+  success: string;
+  flair_url?: string | null;
+  flair_type?: "icon" | "image" | null;
+  flair_icon?: string | null;
+  flair_upload_id?: number | null;
+  flair_bg_color?: string | null;
+  flair_color?: string | null;
+}
 
 export interface GroupSaveOptions {
   update_existing_users?: boolean;
@@ -539,6 +549,10 @@ export default class Group extends RestModel {
   }
 
   asJSON(): GroupSaveAttrs {
+    const flairBgColor = this.flairBackgroundHexColor;
+    const flairColor = this.flairHexColor;
+    const validColor =
+      /^(?:[\da-fA-F]{3}|[\da-fA-F]{4}|[\da-fA-F]{6}|[\da-fA-F]{8})$/;
     const attrs: GroupSaveAttrs = {
       name: this.name,
       mentionable_level: this.mentionable_level,
@@ -557,10 +571,12 @@ export default class Group extends RestModel {
       email_username: this.email_username,
       email_from_alias: this.email_from_alias,
       email_password: this.email_password,
-      flair_icon: null as string | null,
-      flair_upload_id: null as number | null,
-      flair_bg_color: this.flairBackgroundHexColor,
-      flair_color: this.flairHexColor,
+      flair_bg_color: validColor.test(flairBgColor ?? "")
+        ? flairBgColor
+        : this.flair_bg_color,
+      flair_color: validColor.test(flairColor ?? "")
+        ? flairColor
+        : this.flair_color,
       bio_raw: this.bio_raw,
       public_admission: this.public_admission,
       public_exit: this.public_exit,
@@ -608,8 +624,14 @@ export default class Group extends RestModel {
 
     if (this.flair_type === "icon") {
       attrs["flair_icon"] = this.flair_icon;
+      attrs["flair_upload_id"] = null;
     } else if (this.flair_type === "image") {
-      attrs["flair_upload_id"] = this.flair_upload_id;
+      if (this.flair_icon) {
+        attrs["flair_icon"] = null;
+      }
+      if (this.flair_upload_id !== undefined) {
+        attrs["flair_upload_id"] = this.flair_upload_id;
+      }
     }
 
     if (!this.id) {
@@ -648,16 +670,31 @@ export default class Group extends RestModel {
 
   /** Preserves RestModel compatibility; redirects can resolve without a response body. */
   save(this: never, ...args: never[]): never;
-  save(opts?: GroupSaveOptions): Promise<{ success: string } | undefined>;
+  save(opts?: GroupSaveOptions): Promise<GroupSaveResult | undefined>;
+
   async save(
     opts: GroupSaveOptions = {}
-  ): Promise<{ success: string } | undefined> {
+  ): Promise<GroupSaveResult | undefined> {
     await applyModelCallbacks("group", "beforeUpdate", this, opts);
 
     const result = await ajax(`/groups/${this.id}`, {
       type: "PUT",
       data: { group: this.asJSON(), ...opts },
     });
+
+    if (result && "flair_url" in result) {
+      this.set("flair_url", result.flair_url);
+    }
+
+    if (result && "flair_type" in result) {
+      this.setProperties({
+        flair_type: result.flair_type ?? this.flair_type,
+        flair_icon: result.flair_icon,
+        flair_upload_id: result.flair_upload_id,
+        flair_bg_color: result.flair_bg_color,
+        flair_color: result.flair_color,
+      });
+    }
 
     await applyModelCallbacks("group", "afterUpdate", this, result);
     return result;
