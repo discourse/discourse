@@ -59,6 +59,8 @@
 
 .d-select__content:is(
   .--kind-select-notification-level,
+  .pinned-options-content,
+  .revision-visibility-content,
   .user-notifications-dropdown-content
 ) {
   --d-select-menu-min-width: 26em;
@@ -75,5 +77,13 @@
   .d-select__option-icon,
   .d-select__option-selected-icon {
     margin-block-start: 0.2em;
+  }
+}
+
+.d-select__content.revision-visibility-content
+  .d-select__option[data-value="delete"] {
+  &,
+  .d-icon {
+    color: var(--danger);
   }
 }

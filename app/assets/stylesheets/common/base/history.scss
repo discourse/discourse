@@ -232,7 +232,8 @@
     display: flex;
     gap: 0.5em;
 
-    button {
+    button,
+    .d-select__trigger {
       margin: 0;
       flex: 1 1 auto;
       min-width: 0;
@@ -247,7 +248,8 @@
       flex: 1 1 100%;
       flex-wrap: wrap;
 
-      button {
+      button,
+      .d-select__trigger {
         font-size: var(--font-down-1);
       }
     }

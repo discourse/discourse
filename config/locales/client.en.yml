@@ -5646,6 +5646,7 @@ en:
           label: "Unlisted"
           description: "This edit is skipped when browsing the edit history, but its content is still public."
         show_all_edits: "Show all edits"
+        visibility_label: "Visibility"
         visibility:
           listed:
             title: "Listed"
@@ -6143,6 +6144,7 @@ en:
       pinned:
         title: "Pinned"
         help: "This topic is pinned for you; it will display at the top of its category"
+      pin_label: "Topic pin"
       hot:
         title: "Hot"
       unlisted:
