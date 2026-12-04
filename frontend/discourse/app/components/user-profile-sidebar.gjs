@@ -9,6 +9,7 @@ import formatUsername from "discourse/helpers/format-username";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
 import { prioritizeNameInUx } from "discourse/lib/settings";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import Category from "discourse/models/category";
 import UserNotificationsDropdown from "discourse/select-kit/components/user-notifications-dropdown";
 import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
@@ -205,7 +206,7 @@ export default class UserProfileSidebar extends Component {
     );
     const visitsPerWeek = Math.min(stats.days_visited / weeksSinceJoined, 7);
 
-    return [
+    const rows = [
       stats.days_visited > 0 && {
         key: "visits",
         label: i18n("user.profile_sidebar.visits"),
@@ -233,6 +234,11 @@ export default class UserProfileSidebar extends Component {
         value: format(stats.likes_received / posts, 1),
       },
     ].filter(Boolean);
+
+    return applyValueTransformer("user-profile-sidebar-stats", rows, {
+      summary: stats,
+      user: this.user,
+    });
   }
 
   #visitsValue(perWeek, format) {
@@ -476,7 +482,11 @@ export default class UserProfileSidebar extends Component {
                   {{stat.label}}
                 </span>
                 <span class="user-profile-sidebar__stat-value">
-                  {{stat.value}}
+                  {{#if stat.route}}
+                    <LinkTo @route={{stat.route}}>{{stat.value}}</LinkTo>
+                  {{else}}
+                    {{stat.value}}
+                  {{/if}}
                   {{#if stat.qualifier}}
                     <span
                       class="user-profile-sidebar__stat-qualifier"
