@@ -77,3 +77,58 @@ at `52b8524c0d2`, and updated as areas are converted. Tests and generated type d
 | `plugins/styleguide/assets/javascripts/discourse/components/examples/atoms/dropdowns/dropdown-select-box.gjs:12` | `dropdown-select-box` | styleguide demos |
 | `plugins/styleguide/assets/javascripts/discourse/components/examples/atoms/dropdowns/multi-select.gjs:11` | `multi-select` | styleguide demos |
 | `plugins/styleguide/assets/javascripts/discourse/components/examples/organisms/navigation.gjs:14` | `categories-admin-dropdown` | styleguide demos |
+
+## Native selects that stay
+
+Every other native select in core, the bundled plugins and the bundled themes renders only with
+the flag off. The last three were the AI concepts views' filter, scope and metric.
+
+- **Form templates (3):** the dropdown, multi-select and tag fields
+  (`app/components/form-template-field/{dropdown,multi-select,tag-chooser}.gjs`). The composer
+  reads their values straight from the HTML form and relies on the browser's own `required`
+  check. `DSelect` has no form input of its own, so moving them needs an engine change first.
+- **The primitives themselves:** `DNativeSelect` and FormKit's native select control.
+
+## System specs that only know the old control: 37
+
+With the flag forced on, these fail because they look for the old control's markup or use its page
+object. The pages themselves render the new select. They pass with the flag off. Give each one a
+flag branch, or pin it with `with_select_controls(false)`, before the flag becomes the default.
+
+- `plugins/chat/spec/system/admin/translated_setting_options_spec.rb`
+- `plugins/chat/spec/system/transcript_spec.rb`
+- `plugins/chat/spec/system/user_notification_preferences_spec.rb`
+- `plugins/discourse-ai/spec/system/summarization/gists_toggle_spec.rb`
+- `plugins/discourse-data-explorer/spec/system/param_input_spec.rb`
+- `plugins/live/spec/system/live_rooms_spec.rb`
+- `plugins/live/spec/system/live_subtitles_spec.rb`
+- `plugins/live/spec/system/live_video_settings_spec.rb`
+- `plugins/live/spec/system/live_without_mic_spec.rb`
+- `plugins/live/spec/system/voice_settings_spec.rb`
+- `spec/system/admin_api_keys_spec.rb`
+- `spec/system/admin_customize_themes_spec.rb`
+- `spec/system/admin_dashboard_redesign/engagement_section_spec.rb`
+- `spec/system/admin_onboarding_banner_spec.rb`
+- `spec/system/admin_site_setting_category_spec.rb`
+- `spec/system/admin_site_setting_group_spec.rb`
+- `spec/system/admin_site_setting_requires_confirmation_spec.rb`
+- `spec/system/admin_site_setting_topic_chooser_spec.rb`
+- `spec/system/bulk_convert_topics_spec.rb`
+- `spec/system/categories_page_spec.rb`
+- `spec/system/category_localizations_spec.rb`
+- `spec/system/composer/default_to_subcategory_spec.rb`
+- `spec/system/discovery_list_spec.rb`
+- `spec/system/editing_sidebar_categories_navigation_spec.rb`
+- `spec/system/editing_sidebar_tags_navigation_spec.rb`
+- `spec/system/homepage_spec.rb`
+- `spec/system/interface_color_selector_spec.rb`
+- `spec/system/navigate_with_mobile_tab_bar_spec.rb`
+- `spec/system/nested_view_spec.rb`
+- `spec/system/user_page/user_notifications_spec.rb`
+- `spec/system/user_page/user_preferences_interface_spec.rb`
+- `spec/system/user_page/viewing_other_user_interface_spec.rb`
+- `spec/system/user_page/viewing_other_user_users_spec.rb`
+- `spec/system/viewing_user_private_messages_spec.rb`
+- `spec/system/wizard_spec.rb`
+- `themes/horizon/spec/system/sidebar_topic_button_spec.rb`
+- `themes/horizon/spec/system/user_color_palette_selector_spec.rb`
