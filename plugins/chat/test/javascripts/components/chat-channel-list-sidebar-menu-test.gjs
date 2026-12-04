@@ -14,6 +14,7 @@ import ModalContainer from "discourse/components/modal-container";
 import DMenus from "discourse/float-kit/components/d-menus";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { i18n } from "discourse-i18n";
 import ChatChannelListFilterMenu from "discourse/plugins/chat/discourse/components/chat-channel-list-filter-menu";
 import ChatChannelListFilterToggle from "discourse/plugins/chat/discourse/components/chat-channel-list-filter-toggle";
@@ -590,6 +591,126 @@ module(
         router.transitionTo.calledWith("chat.browse.open"),
         "the browse page opens"
       );
+    });
+  }
+);
+
+module(
+  "Integration | Component | ChatChannelListSidebarMenu - new select controls",
+  function (hooks) {
+    setupRenderingTest(hooks, { stubRouter: true });
+
+    const FILTER = '[data-menu-option-id="filterChannels"]';
+    const SORT = '[data-menu-option-id="sortChannels"]';
+    const TRIGGER = ".chat-channel-list-options-button";
+
+    hooks.beforeEach(function () {
+      this.siteSettings.enable_new_select_controls = true;
+      this.preferences = getOwner(this).lookup(
+        "service:chat-channel-list-preferences"
+      );
+    });
+
+    test("shows the held filter and sort, and describes their options", async function (assert) {
+      this.preferences.dmsFilter = "unread";
+      this.preferences.dmsSort = "priority";
+
+      await render(
+        <template>
+          <ChatChannelListSidebarMenu @data={{DMS_DATA}} />
+          <DMenus />
+        </template>
+      );
+
+      assert.dSelect(FILTER).hasValue("unread");
+      assert.dSelect(SORT).hasValue("priority");
+      assert
+        .dom(`${FILTER} .d-select__caption`)
+        .hasText(i18n("chat.channel_list.options.filter"));
+
+      await dSelect(SORT).open();
+
+      assert
+        .dom("[role='option'][data-value='priority']")
+        .doesNotIncludeText(
+          i18n("chat.channel_list.sort.priority_description"),
+          "describes the priority of channels"
+        )
+        .includesText(
+          i18n("chat.channel_list.sort.priority_description_dms"),
+          "describes the priority of direct messages"
+        );
+    });
+
+    for (const [selector, method, value] of [
+      [FILTER, "setFilter", "mentions"],
+      [SORT, "setSort", "priority"],
+    ]) {
+      test(`closes the menu and saves with ${method}`, async function (assert) {
+        const save = sinon.stub(this.preferences, method).resolves(true);
+
+        await render(
+          <template>
+            <ChatChannelListOptionsButton @section="starred" />
+            <DMenus />
+          </template>
+        );
+        await click(TRIGGER);
+
+        assert
+          .dom('.fk-d-menu[data-identifier="chat-channel-list-options-menu"]')
+          .hasAttribute("role", "dialog", "a menu can't hold a combobox");
+        await dSelect(selector).select(value);
+
+        assert.true(save.calledOnceWithExactly("starred", value));
+        assert.dom(".chat-channel-list-options-menu").doesNotExist();
+        assert.dom(TRIGGER).isFocused("focus returns to the menu's button");
+      });
+    }
+
+    test("closes the menus on mobile after a pick", async function (assert) {
+      forceMobile();
+      sinon.stub(this.preferences, "setFilter").resolves(true);
+
+      await render(
+        <template>
+          <ChatChannelListOptionsButton @section="channels" />
+          <DMenus />
+          <ModalContainer />
+        </template>
+      );
+      await click(TRIGGER);
+      await dSelect(FILTER).select("mentions");
+
+      assert.dom(".fk-d-menu-modal").doesNotExist();
+      assert.dom(TRIGGER).isFocused();
+    });
+
+    test("its actions aren't menu items outside a menu", async function (assert) {
+      await render(
+        <template>
+          <ChatChannelListSidebarMenu @data={{CHANNELS_DATA}} />
+        </template>
+      );
+
+      assert
+        .dom("[data-menu-option-id='browseChannels']")
+        .doesNotHaveAttribute("role");
+    });
+
+    test("Escape closes only the open list", async function (assert) {
+      await render(
+        <template>
+          <ChatChannelListOptionsButton @section="channels" />
+          <DMenus />
+        </template>
+      );
+      await click(TRIGGER);
+      await dSelect(FILTER).open();
+      await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+      assert.dom("[role='listbox']").doesNotExist();
+      assert.dom(".chat-channel-list-options-menu").exists();
     });
   }
 );

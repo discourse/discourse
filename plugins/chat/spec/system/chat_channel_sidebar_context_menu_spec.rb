@@ -130,11 +130,9 @@ RSpec.describe "Chat channel sidebar context menu" do
 
       chat_page.visit_channel(channel_1)
 
-      menu = chat_sidebar_page.open_notification_settings(channel_1)
+      chat_sidebar_page.open_notification_settings(channel_1)
 
-      expect(menu).to have_option(
-        ".chat-channel-sidebar-link-menu__notification-level-mention.-selected",
-      )
+      expect(chat_sidebar_page).to have_notification_level("mention")
     end
   end
 

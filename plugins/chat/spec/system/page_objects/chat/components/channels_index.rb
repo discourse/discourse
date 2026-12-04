@@ -38,6 +38,16 @@ module PageObjects
         def set_channel_sort(sort)
           menu = open_channel_list_options
           sort_trigger = menu.option('[data-menu-option-id="sortChannels"]')
+
+          # TODO (select-kit-replacement-cleanup): Drop the old submenu after rollout.
+          if SiteSetting.enable_new_select_controls
+            return(
+              PageObjects::Components::UiKit::DSelect.at(
+                "[data-menu-option-id='sortChannels']",
+              ).select_value(sort)
+            )
+          end
+
           sort_trigger.click
           submenu = PageObjects::Components::DMenu.new(sort_trigger, "chat-channel-list-sort-menu")
           submenu.option(%([data-menu-option-id="#{sort}"])).click
@@ -46,6 +56,16 @@ module PageObjects
         def set_channel_filter(filter)
           menu = open_channel_list_options
           filter_trigger = menu.option('[data-menu-option-id="filterChannels"]')
+
+          # TODO (select-kit-replacement-cleanup): Drop the old submenu after rollout.
+          if SiteSetting.enable_new_select_controls
+            return(
+              PageObjects::Components::UiKit::DSelect.at(
+                "[data-menu-option-id='filterChannels']",
+              ).select_value(filter)
+            )
+          end
+
           filter_trigger.click
           submenu =
             PageObjects::Components::DMenu.new(filter_trigger, "chat-channel-list-filter-menu")

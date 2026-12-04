@@ -39,16 +39,11 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
   rule field (PHASE-3), notification tracking (the open decision in `ROLLOUT.md`), and
   `DMultiSelect` (PHASE-1).
   - Core:
-    - ☐ Revision visibility (`components/modal/history/visibility-menu.gjs`) moves with the
-      notification-level family, last (decided 2026-12-01). The trigger shows
-      the current visibility, and a pick saves it on the server at once (`modal/history.gjs`,
-      `changeVisibility`). Its list leaves out the current value, which a `DSelect` would keep,
-      and it ends with "Delete revision" after a divider when the viewer can delete.
-    - ☐ Pinned options (`components/pinned-options.gjs`) moves with the notification-level
-      family, last (decided 2026-12-01). The trigger shows "Pinned" or "Unpinned" and the menu offers both, with
-      descriptions. A pick sets the user's own pin state for the topic
-      (`TopicUser.cleared_pinned_at`, through `Topic#clear_pin_for` and `#re_pin_for`), so it
-      belongs with the topic's notification level.
+    - ☑ Revision visibility (`components/modal/history/visibility-menu.gjs`). A static `DSelect`
+      named "Visibility". Its list keeps the current value, checked, which the old menu left out.
+      Deleting every revision is an action option at the end, after a divider.
+    - ☑ Pinned options (`components/pinned-options.gjs`). A static `DSelect` named "Topic pin". On
+      small screens `PinnedButton` asks for the icon only.
     - ☑ Color mode (`components/interface-color-selector.gjs`). A static `DSelect` that can't be
       emptied, named "Color mode", showing only the current mode's icon, with a check on the
       current one. It is named by the picked mode's label; the old name read "[missing %{mode}
@@ -137,20 +132,15 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
       and a skin tone select, and its cells are `role="button"`, so it has no listbox semantics
       at all. That is a gap of its own, not a `DSelect` port.
   - Plugins:
-    - ☐ chat: the channel list filter and sort submenus (`chat-channel-list-filter-menu.gjs`,
-      `chat-channel-list-sort-choice.gjs`), a channel's notification level
-      (`chat-channel-sidebar-context-notification-submenu.gjs`) and the search sort
+    - ☑ chat: the channel list filter and sort (`chat-channel-list-sidebar-menu.gjs`), a channel's
+      notification level (`chat-channel-sidebar-context-menu.gjs`) and the search sort
       (`chat-search.gjs`).
-      - ☐ Filter and sort, last. Their rows in the channel list's menu show the current filter
-        and sort, saved per user, so they fit `DSelect`. They already use `@contentRole="menu"`
-        with `menuitemradio` rows and `aria-checked`, so porting them gains the least. `"menu"`
-        is outside `FloatContentRole`; the `.gjs` files skip the type check, and its runtime
-        effect is unchecked.
-      - ☐ Notification level moves with the notification-level family, last (decided
-        2026-12-01). Its row in the channel's
-        context menu has a fixed label ("Notification settings"), and the submenu marks the
-        level with a `-selected` class. A pick saves at once. The mute submenu next to it lists
-        durations to mute for, which are commands, so it stays on `DMenu`.
+      - ☑ Filter and sort. Two `@menuItem` selects in the channel list's menu. A pick closes the
+        menu before it saves, as before. An element with the `menu` role can't hold a select, so
+        with the flag on the menu is a dialog and its other rows are plain buttons.
+      - ☑ Notification level. A `@menuItem` select in the channel's context menu, which now shows
+        the held level in its row. The mute submenu next to it lists durations to mute for, which
+        are commands, so it stays on `DMenu`.
       - ☑ Search sort. A static `DSelect` that can't be emptied, named "Sort by", showing the
         current sort with the filter controls' sort icon, and a check on the current one. The old
         button was named only by the current sort, "Relevance". No spec or theme targets the old
