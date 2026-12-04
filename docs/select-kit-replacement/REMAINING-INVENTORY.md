@@ -6,7 +6,8 @@ at `52b8524c0d2`, and updated as areas are converted. Tests and generated type d
 
 ## Totals
 
-- **Still select-kit with the flag on:** 30 render sites. 22 are action menus, which move last.
+- **Still select-kit with the flag on:** 30 render sites. 22 are action menus, which have a plan
+  of their own (decided 2026-12-04).
   The other 8 are styleguide demos: 3 of those same menus, and 5 demos of the old combo boxes that
   stay until cleanup, since their new versions have demos of their own.
 - **Already switched:** the other 395 of the 425 sites first inventoried render select-kit only

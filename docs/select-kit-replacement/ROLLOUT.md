@@ -218,8 +218,9 @@ Applied to the ambiguous consumers:
 - **DMenu:** the 10 `DropdownSelectBox` subclasses, user deletion
   (`frontend/discourse/app/templates/user/collapsed-info.gjs:100`,
   `frontend/discourse/admin/templates/admin-user/index.gjs:1000`), reviewable bundled actions, the
-  category and tag admin dropdowns, and bulk-select bookmarks. These still have to run
-  `modifySelectKit` callbacks registered on their identifiers, since DMenu has no bridge.
+  category and tag admin dropdowns, and bulk-select bookmarks. They moved to a plan of their own
+  (decided 2026-12-04). `modifySelectKit` callbacks registered on their identifiers are dropped,
+  since DMenu has no bridge.
 - **Per registration:** `registerTopicFooterDropdown` gets an opt-in key.
 - **The notification-level family moves last (decided 2026-12-01).** Topic, category and tag
   notifications, a group's messages, chat threads and the automation field all render through
