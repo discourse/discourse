@@ -33,6 +33,7 @@ class UserDestroyer
       Draft.where(user_id: user.id).delete_all
       @removed_reviewable_ids = Reviewable.delete_all_created_solely_by(user)
       ReviewableClaimedTopic.where(user_id: user.id).delete_all
+      ReviewableNote.where(user_id: user.id).delete_all
 
       category_topic_ids = Category.where.not(topic_id: nil).pluck(:topic_id)
 
