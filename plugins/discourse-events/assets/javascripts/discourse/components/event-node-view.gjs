@@ -34,6 +34,7 @@ const CLEARABLE_ATTRS = [
   "hosts",
   "registrationForm",
   "registrationFormId",
+  "registrationNotify",
   "recording",
 ];
 

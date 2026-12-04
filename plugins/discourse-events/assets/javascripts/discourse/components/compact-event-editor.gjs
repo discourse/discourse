@@ -64,6 +64,7 @@ export default class CompactEventEditor extends Component {
   @tracked hosts;
   @tracked registrationForm;
   @tracked registrationFormId;
+  @tracked registrationNotify = true;
   @tracked closed;
   @tracked customFields;
   @tracked linkify;
@@ -105,6 +106,7 @@ export default class CompactEventEditor extends Component {
       allowedGroups: this.allowedGroups,
       registrationForm: this.registrationForm,
       registrationFormId: this.registrationFormId,
+      registrationNotify: this.registrationNotify,
       hosts: this.hosts,
       closed: this.closed,
       customFields: this.customFields,
@@ -544,6 +546,7 @@ export default class CompactEventEditor extends Component {
       raw_invitees: this.allowedGroups?.split(",") || [],
       registration_form: this.registrationForm,
       registration_form_id: this.registrationFormId,
+      registration_notify: this.registrationNotify,
       hosts: this.hosts?.split(",").map((username) => ({ username })) || [],
       custom_fields: { ...this.customFields },
       starts_at: this.startsAt,
@@ -589,6 +592,7 @@ export default class CompactEventEditor extends Component {
             (updatedEvent.rawInvitees || []).join(",") || null;
           this.registrationForm = updatedEvent.registrationForm;
           this.registrationFormId = updatedEvent.registrationFormId;
+          this.registrationNotify = updatedEvent.registrationNotify;
           this.hosts =
             (updatedEvent.hosts || []).map((host) => host.username).join(",") ||
             null;
@@ -637,6 +641,7 @@ export default class CompactEventEditor extends Component {
     this.allowedGroups = s.allowedGroups;
     this.registrationForm = s.registrationForm;
     this.registrationFormId = s.registrationFormId;
+    this.registrationNotify = s.registrationNotify;
     this.hosts = s.hosts;
     this.closed = s.closed;
     this.customFields = { ...s.customFields };

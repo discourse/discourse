@@ -36,6 +36,7 @@ module DiscourseEvents
           host_user_ids: host_user_ids,
           registration_form:,
           registration_form_id:,
+          registration_notify:,
         }
       end
 
@@ -64,6 +65,10 @@ module DiscourseEvents
         JSON.parse(URI::DEFAULT_PARSER.unescape(encoded))
       rescue JSON::ParserError
         false
+      end
+
+      def registration_notify
+        raw_event[:"registration-notify"]&.downcase != "false"
       end
 
       def is_livestream

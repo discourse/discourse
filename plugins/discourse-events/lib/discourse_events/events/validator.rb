@@ -185,6 +185,7 @@ module DiscourseEvents
         return true unless event
         if attributes.registration_form_id == event.registration_form_id &&
              attributes.registration_form == event.registration_form &&
+             attributes.registration_notify == event.registration_notify &&
              (
                !event.registration_form && !event.registration_topic_id ||
                  extract_hosts(raw).sort == event.hosts.pluck(:username_lower).sort

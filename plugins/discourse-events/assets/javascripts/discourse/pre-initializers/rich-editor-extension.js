@@ -35,6 +35,7 @@ export const EVENT_ATTRIBUTES = {
   hosts: { default: null },
   registrationForm: { default: null },
   registrationFormId: { default: null },
+  registrationNotify: { default: null },
   recording: { default: null },
 };
 

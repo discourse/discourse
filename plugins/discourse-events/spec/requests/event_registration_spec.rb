@@ -80,6 +80,36 @@ RSpec.describe "Event registration" do
     expect(response.parsed_body["event"]["can_export_registrations"]).to be(false)
   end
 
+  it "reads the host's notification choice from the post and shows it only to hosts" do
+    admin = Fabricate(:admin)
+    form = DiscourseEvents::Events::RegistrationForm.create!(definition:)
+    event_post =
+      create_post_with_event(
+        admin,
+        %(status="public" registrationFormId="#{form.id}" registrationNotify="false"),
+        2.days.from_now,
+      )
+    expect(event_post.event.registration_notify).to be(false)
+
+    sign_in(admin)
+    get "/discourse-post-event/events/#{event_post.event.id}.json"
+    expect(response.parsed_body.dig("event", "registration_notify")).to be(false)
+    sign_in(member)
+    get "/discourse-post-event/events/#{event_post.event.id}.json"
+    expect(response.parsed_body["event"]).not_to have_key("registration_notify")
+
+    other_admin = Fabricate(:admin)
+    notify_on = event_post.raw.sub(' registrationNotify="false"', "")
+    expect(event_post.revise(other_admin, { raw: notify_on })).to be(false)
+    expect(event_post.errors.full_messages).to include(
+      I18n.t("discourse_post_event.errors.models.event.registration_hosts"),
+    )
+    expect(event_post.event.reload.registration_notify).to be(false)
+
+    event_post.reload.revise(admin, { raw: notify_on })
+    expect(event_post.event.reload.registration_notify).to be(true)
+  end
+
   it "leaves tracking off by default and reports account-only registrations to the host PM" do
     Jobs.run_immediately!
     admin = Fabricate(:admin)

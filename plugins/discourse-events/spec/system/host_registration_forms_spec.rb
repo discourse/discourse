@@ -16,20 +16,23 @@ describe "Host registration form creation" do
     create_form_from_dropdown("/discourse-post-event/registration-forms/new")
   end
 
-  it "offers account-only registration without a Preview action in the event editor" do
+  it "keeps account-only registration out of the event editor's form picker" do
     sign_in(host)
     composer = PageObjects::Components::Composer.new
     visit "/new-topic?category=#{Fabricate(:category).slug}"
     composer.fill_title("Weekend workshop")
-    composer.fill_content(%([event start="2030-06-01 10:00" status="public"]\n[/event]))
+    composer.fill_content(
+      %([event start="2030-06-01 10:00" status="public" registrationForm="account"]\n[/event]),
+    )
     picker = I18n.t("js.event_registration.select")
-    expect(composer.preview).to have_select(picker, selected: "Do not track registration")
-    composer.preview.select("Username/Email only", from: picker)
-    expect(composer).to have_value(/registrationForm=account/)
-    expect(composer.preview).to have_select(picker, selected: "Username/Email only")
+    expect(composer.preview).to have_select(
+      picker,
+      selected: "No registration form",
+      with_options: ["No registration form"],
+    )
+    expect(composer.preview).to have_no_select(picker, with_options: ["Username/Email only"])
     expect(composer.preview).to have_no_button("Preview")
-    composer.preview.select("Do not track registration", from: picker)
-    expect(page).to have_no_field(class: "d-editor-input", with: /registrationForm/)
+    expect(composer).to have_value(/registrationForm="account"/)
   end
 
   it "lists the built-in form as read-only and links its usage to the filtered submissions" do
@@ -155,13 +158,7 @@ describe "Host registration form creation" do
     page.execute_script("window.dispatchEvent(new Event('focus'))")
     expect(composer.preview).to have_select(
       picker,
-      options: [
-        "Do not track registration",
-        "Username/Email only",
-        "Site signup",
-        "Create new",
-        "Manage my forms",
-      ],
+      options: ["No registration form", "Site signup", "Create new", "Manage my forms"],
     )
   end
 

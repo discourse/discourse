@@ -20,6 +20,18 @@ RSpec.describe Jobs::RetryEventRegistrationReports do
     expect(submission.reload.withdrawal_post_id).to be_present
   end
 
+  it "settles submissions on events whose hosts turned notifications off" do
+    event.update!(registration_notify: false)
+    Jobs::ReportEventRegistrations.clear
+
+    described_class.new.execute({})
+    Jobs::ReportEventRegistrations.drain
+    described_class.new.execute({})
+
+    expect(submission.reload).to have_attributes(report_post_id: nil, report_skipped: true)
+    expect(Jobs::ReportEventRegistrations.jobs).to be_empty
+  end
+
   shared_examples "reports after restoration" do
     it "skips scheduled and already-queued reports until the source is restored" do
       record.trash!(Discourse.system_user)

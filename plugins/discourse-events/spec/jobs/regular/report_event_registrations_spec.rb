@@ -38,6 +38,32 @@ RSpec.describe Jobs::ReportEventRegistrations do
       expect(summary.raw).to include("**Withdrawn:** 1")
     end
 
+    it "records submissions without a host PM when notifications are off" do
+      event.update!(registration_notify: false)
+      registration = Fabricate(:event_registration, event:, member:)
+
+      report!
+
+      expect(event.reload.registration_topic_id).to be_nil
+      expect(registration.reload).to have_attributes(report_post_id: nil, report_skipped: true)
+    end
+
+    it "keeps an existing PM current without backfilling it when notifications are toggled" do
+      reported = Fabricate(:event_registration, event:, member:)
+      report!
+      event.update!(registration_notify: false)
+      skipped = Fabricate(:event_registration, event:)
+      reported.update!(withdrawn_at: Time.current)
+
+      report!
+      event.update!(registration_notify: true)
+      report!
+
+      expect(reported.reload.withdrawal_post_id).to be_present
+      expect(skipped.reload).to have_attributes(report_post_id: nil, report_skipped: true)
+      expect(summary.raw).to include("**Registered:** 1", "**Withdrawn:** 1")
+    end
+
     it "counts each member once in the summary" do
       Fabricate.times(2, :event_registration, event:, member:)
       report!

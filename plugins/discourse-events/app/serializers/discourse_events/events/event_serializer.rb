@@ -9,6 +9,7 @@ module DiscourseEvents
       attributes :registration_form,
                  :registration_form_id,
                  :registration_revision,
+                 :registration_notify,
                  :can_export_registrations
       attributes :hosts
       attributes :is_closed
@@ -68,6 +69,10 @@ module DiscourseEvents
 
       def include_registration_form?
         object.registration_form.present?
+      end
+
+      def include_registration_notify?
+        include_registration_form? && can_act_on_discourse_post_event
       end
 
       alias include_registration_form_id? include_registration_form?

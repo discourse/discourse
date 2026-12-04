@@ -140,6 +140,59 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     assert.strictEqual(event.registrationFormId, 3);
   });
 
+  test("notifies hosts by default only when the event has a form", async function (assert) {
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({ registration_forms: [{ id: 3, title: "Workshop signup" }] })
+    );
+    const event = eventWith();
+    await renderAdvanced(event);
+    const notify = formKit().field("registrationNotify");
+    assert.dom(registrationField + ' option[value="account"]').doesNotExist();
+    assert.false(notify.value(), "off without a form");
+
+    await notify.toggle();
+    await click(".btn-primary");
+    assert.deepEqual(
+      event.registrationForm,
+      { builtin: "account", fields: [] },
+      "notifying without a form records each Going RSVP"
+    );
+
+    await formKit().field("registrationForm").select("3");
+    assert.true(
+      formKit().field("registrationNotify").value(),
+      "on once a form is chosen"
+    );
+    await formKit().field("registrationNotify").toggle();
+    await click(".btn-primary");
+    assert.strictEqual(event.registrationFormId, 3);
+    assert.false(event.registrationNotify);
+  });
+
+  test("keeps notifications off when the host switches to another form", async function (assert) {
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({
+        registration_forms: [
+          { id: 3, title: "Workshop signup" },
+          { id: 4, title: "Dinner signup" },
+        ],
+      })
+    );
+    const event = eventWith({
+      registration_form_id: 3,
+      registration_form: { title: "Workshop signup", fields: [] },
+      registration_notify: false,
+    });
+    await renderAdvanced(event);
+    assert.false(formKit().field("registrationNotify").value());
+
+    await formKit().field("registrationForm").select("4");
+    assert.false(formKit().field("registrationNotify").value());
+    await click(".btn-primary");
+    assert.strictEqual(event.registrationFormId, 4);
+    assert.false(event.registrationNotify);
+  });
+
   test("keeps an event’s removed form selected until the host chooses another registration option", async function (assert) {
     pretender.get("/discourse-post-event/registration-forms.json", () =>
       response({ registration_forms: [] })
@@ -155,11 +208,11 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       .dom(control + ' option[value="7"]')
       .isDisabled()
       .hasText("Original signup");
-    await formKit().field("registrationForm").select("account");
-    assert.dom(control).hasValue("account");
+    await formKit().field("registrationForm").select("__NONE__");
+    assert.dom(control).hasValue("__NONE__");
     assert.dom(registrationField + " .btn-link").doesNotExist();
     await click(".btn-primary");
-    assert.strictEqual(event.registrationForm.builtin, "account");
+    assert.strictEqual(event.registrationForm, null);
     assert.strictEqual(event.registrationFormId, null);
   });
 

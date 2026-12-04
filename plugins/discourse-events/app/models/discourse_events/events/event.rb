@@ -1016,6 +1016,7 @@ end
 #  recurrence                 :string
 #  recurrence_until           :datetime
 #  registration_form          :jsonb
+#  registration_notify        :boolean          default(TRUE), not null
 #  reminders                  :string
 #  show_local_time            :boolean          default(FALSE), not null
 #  status                     :integer          default(0), not null

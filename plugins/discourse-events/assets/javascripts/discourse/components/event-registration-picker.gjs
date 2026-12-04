@@ -15,7 +15,6 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import {
   ACCOUNT_ONLY,
-  accountOnlyForm,
   canCreateRegistrationForm,
   fetchRegistrationForm,
   listRegistrationForms,
@@ -116,10 +115,17 @@ export default class EventRegistrationPicker extends Component {
     );
   }
 
-  get selectedTitle() {
-    if (this.value === ACCOUNT_ONLY) {
-      return i18n("event_registration.account_only");
+  get notice() {
+    if (this.value) {
+      return i18n("event_registration.host_notice");
     }
+    // The compact editor has no notify toggle, so say what account-only registration still does.
+    if (!this.args.form && this.args.definition?.builtin === ACCOUNT_ONLY) {
+      return i18n("event_registration.account_only_notice");
+    }
+  }
+
+  get selectedTitle() {
     if (this.unavailableSelection) {
       return (
         this.args.definition?.title ||
@@ -167,10 +173,6 @@ export default class EventRegistrationPicker extends Component {
   select(value) {
     this.#disconnectEditor?.();
     this.#disconnectEditor = null;
-    if (value === ACCOUNT_ONLY) {
-      this.args.onSelect(null, accountOnlyForm());
-      return;
-    }
     if (value === "create" || value === "manage") {
       this.#selectElement.value = this.value ?? NO_VALUE_OPTION;
       if (!this.canCreateForm) {
@@ -246,7 +248,7 @@ export default class EventRegistrationPicker extends Component {
     }}
       <Layout
         @form={{@form}}
-        @notice={{if this.value (i18n "event_registration.host_notice")}}
+        @notice={{this.notice}}
         @onSelect={{this.select}}
         @selectedTitle={{this.selectedTitle}}
         @value={{this.value}}
@@ -260,9 +262,6 @@ export default class EventRegistrationPicker extends Component {
             {{didInsert this.start}}
             as |select|
           >
-            <select.Option @value={{ACCOUNT_ONLY}}>{{i18n
-                "event_registration.account_only"
-              }}</select.Option>
             {{#if
               (and
                 @originalDefinition
@@ -300,7 +299,7 @@ export default class EventRegistrationPicker extends Component {
           </Control>
         </:select>
         <:preview>
-          {{#if (and this.value (not (eq this.value ACCOUNT_ONLY)))}}
+          {{#if this.value}}
             <DButton
               class="btn-link"
               @action={{this.preview}}

@@ -14,6 +14,11 @@ module Jobs
             .lock("FOR UPDATE OF discourse_post_event_events")
             .find_by(id: args[:event_id])
         next unless event
+        # Submissions made while notifications are off stay in the export and never reach the PM,
+        # even if notifications are turned back on later.
+        if !event.registration_notify
+          event.registrations.unreported.update_all(report_skipped: true)
+        end
         submissions = event.registrations.unreported.order(:id).lock.to_a
         withdrawals = event.registrations.pending_withdrawal.where.not(report_post_id: nil)
         topic = event.sync_registration_topic_recipients

@@ -27,6 +27,7 @@ module DiscourseEvents
         :hosts,
         :"registration-form",
         :"registration-form-id",
+        :"registration-notify",
         :recording,
       ]
 

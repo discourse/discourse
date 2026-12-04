@@ -273,6 +273,10 @@
     input {
       background: var(--primary-very-low);
     }
+
+    .event-registration-picker__select {
+      --token-color-background-input: var(--primary-very-low);
+    }
   }
 }
 

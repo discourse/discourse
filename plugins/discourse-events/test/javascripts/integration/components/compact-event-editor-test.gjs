@@ -58,6 +58,18 @@ module("Integration | Component | CompactEventEditor", function (hooks) {
     assert.strictEqual(edited.registrationFormId, null);
   });
 
+  test("explains that account-only registration still notifies hosts", async function (assert) {
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({ registration_forms: [] })
+    );
+    await renderEditor(
+      stateWith({ registrationForm: { builtin: "account", fields: [] } })
+    );
+    assert
+      .dom(".event-registration-picker__notice")
+      .hasText("Event hosts receive each Going RSVP in a personal message.");
+  });
+
   test("exposes an existing url so it can be edited", async function (assert) {
     const initialState = stateWith({ url: "https://meet.example.com/legacy" });
     await renderEditor(initialState);

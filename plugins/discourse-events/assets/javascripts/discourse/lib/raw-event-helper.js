@@ -338,6 +338,13 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
           );
   }
 
+  const hasForm =
+    params.registrationFormId ||
+    (params.registrationForm && params.registrationForm !== ACCOUNT_ONLY);
+  if (hasForm && event.registrationNotify === false) {
+    params.registrationNotify = "false";
+  }
+
   const hosts = (event.hosts || [])
     .map((host) => (typeof host === "string" ? host : host?.username))
     .filter(Boolean);
@@ -481,6 +488,7 @@ export function defaultEventState() {
     hosts: null,
     registrationForm: null,
     registrationFormId: null,
+    registrationNotify: true,
   };
 }
 
@@ -527,6 +535,7 @@ export function parseEventAttrs(
     registrationFormId: attrs.registrationFormId
       ? Number(attrs.registrationFormId)
       : null,
+    registrationNotify: attrs.registrationNotify !== "false",
   };
 }
 
@@ -568,6 +577,7 @@ export function stateToEventInput(state) {
     customFields: state.customFields,
     registrationForm: state.registrationForm,
     registrationFormId: state.registrationFormId,
+    registrationNotify: state.registrationNotify,
     hosts: state.hosts ? state.hosts.split(",") : [],
   };
 }

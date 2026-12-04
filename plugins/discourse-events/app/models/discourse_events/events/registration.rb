@@ -13,9 +13,12 @@ module DiscourseEvents
       end
 
       belongs_to :event
-      scope :unreported, -> { where(report_post_id: nil) }
+      scope :unreported, -> { where(report_post_id: nil, report_skipped: false) }
       scope :active, -> { where(withdrawn_at: nil) }
-      scope :pending_withdrawal, -> { where.not(withdrawn_at: nil).where(withdrawal_post_id: nil) }
+      scope :pending_withdrawal,
+            -> do
+              where.not(withdrawn_at: nil).where(withdrawal_post_id: nil, report_skipped: false)
+            end
       after_create_commit :enqueue_report
 
       def self.record_attendance!(event:, user:, acting_user:, params:)
@@ -236,6 +239,7 @@ end
 #  email                :string           not null
 #  occurrence_starts_at :datetime         not null
 #  recurring            :boolean          not null
+#  report_skipped       :boolean          default(FALSE), not null
 #  submission_key       :uuid             not null
 #  username             :string           not null
 #  withdrawn_at         :datetime

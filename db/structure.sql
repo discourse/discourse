@@ -5191,7 +5191,8 @@ CREATE TABLE public.discourse_event_registrations (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     withdrawn_at timestamp(6) without time zone,
-    withdrawal_post_id bigint
+    withdrawal_post_id bigint,
+    report_skipped boolean DEFAULT false NOT NULL
 );
 
 
@@ -5453,7 +5454,8 @@ CREATE TABLE public.discourse_post_event_events (
     allow_anonymous_livestream boolean DEFAULT false NOT NULL,
     registration_form jsonb,
     registration_topic_id bigint,
-    registration_form_id bigint
+    registration_form_id bigint,
+    registration_notify boolean DEFAULT true NOT NULL
 );
 
 
@@ -27182,6 +27184,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261204203428'),
+('20261204201624'),
 ('20261204190448'),
 ('20261203171737'),
 ('20261203073329'),
