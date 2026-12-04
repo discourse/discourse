@@ -4939,7 +4939,7 @@ experimental:
     client: true
     upcoming_change:
       impact: "feature,all_members"
-      status: "stable"
+      status: "permanent"
       learn_more_url: "https://meta.discourse.org/t/-/395099"
   enable_form_templates:
     client: true
@@ -5050,7 +5050,7 @@ experimental:
     hidden: true
     area: "experimental"
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "site_setting_default,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/402843"
       permanent_warning: false
@@ -5093,7 +5093,7 @@ experimental:
     hidden: true
     client: true
     upcoming_change:
-      status: "stable"
+      status: "permanent"
       impact: "feature,admins"
       learn_more_url: "https://meta.discourse.org/t/-/407727"
   update_pending_users_reminder_default:
