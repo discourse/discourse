@@ -57,6 +57,17 @@ describe "Live rooms" do
 
   context "when plugin is enabled" do
     context "as anonymous user" do
+      let(:discovery) { PageObjects::Pages::Discovery.new }
+
+      it "shows the latest topics when Chat is disabled" do
+        SiteSetting.chat_enabled = false
+        topic = Fabricate(:topic_with_op)
+
+        visit("/latest")
+
+        expect(discovery.topic_list).to have_topic(topic)
+      end
+
       it "shows public rooms when access is open to everyone" do
         Fabricate(:live_room, name: "Test Room", creator: admin, public: true)
 
