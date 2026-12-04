@@ -5,6 +5,7 @@ import { array, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
+import { trackedObject } from "@ember/reactive/collections";
 import {
   click,
   fillIn,
@@ -31,9 +32,12 @@ import {
   ITEMS,
   optionWithText,
 } from "discourse/tests/helpers/d-select-hosts";
+import DModal from "discourse/ui-kit/d-modal";
 import DSelect from "discourse/ui-kit/select/d-select";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
+
+const noop = () => {};
 
 // A controlled host that forwards the trigger-frame args (icon / caret / clear / lock).
 class FrameHost extends Component {
@@ -3953,7 +3957,6 @@ module("Integration | ui-kit | select | DSelect (none held)", function (hooks) {
 module("Integration | ui-kit | select | DSelect (menu item)", function (hooks) {
   setupRenderingTest(hooks);
 
-  const noop = () => {};
   const renderMenuItem = () =>
     render(
       <template>
@@ -4075,3 +4078,101 @@ module("Integration | ui-kit | select | DSelect (menu item)", function (hooks) {
     assert.dom(TRIGGER).isFocused("focus stays on the row");
   });
 });
+
+module(
+  "Integration | ui-kit | select | DSelect (opens on insert)",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    const FOCUSED = {
+      typeahead: ".d-select__input",
+      button: ".d-select__panel .d-select__input",
+      static: ".d-select__trigger",
+    };
+
+    for (const [variant, focused] of Object.entries(FOCUSED)) {
+      test(`${variant}: opens once, with the focus ready to pick`, async function (assert) {
+        const state = trackedObject({ value: null, openOn: "insert" });
+
+        await render(
+          <template>
+            <DSelect
+              @openOn={{state.openOn}}
+              @options={{ITEMS}}
+              @value={{state.value}}
+              @variant={{variant}}
+            />
+          </template>
+        );
+
+        assert.dSelect(".d-select").isOpen();
+        assert.dom(focused).isFocused();
+
+        await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+        assert.dSelect(".d-select").isClosed();
+
+        state.value = 1;
+        state.openOn = undefined;
+        await settled();
+        state.openOn = "insert";
+        await settled();
+
+        assert
+          .dSelect(".d-select")
+          .isClosed("a later change doesn't reopen it");
+      });
+    }
+
+    test("a locked select stays closed", async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            class="--off"
+            @disabled={{true}}
+            @openOn="insert"
+            @options={{ITEMS}}
+          />
+          <DSelect
+            class="--fixed"
+            @openOn="insert"
+            @options={{ITEMS}}
+            @readonly={{true}}
+            @value={{1}}
+          />
+        </template>
+      );
+
+      assert.dSelect(".--off").isClosed();
+      assert.dSelect(".--fixed").isClosed();
+      assert.dom(".--fixed .d-select__input").isNotFocused();
+    });
+
+    test("takes the focus from the dialog it appears in", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{noop}} @inline={{true}} @title="Assign">
+            <:body>
+              <input class="first-field" />
+              <DSelect @openOn="insert" @options={{ITEMS}} />
+            </:body>
+          </DModal>
+        </template>
+      );
+
+      assert.dSelect(".d-select").isOpen();
+      assert.dom(".d-select__input").isFocused();
+    });
+
+    test("opens as a sheet on mobile", async function (assert) {
+      forceMobile();
+
+      await render(
+        <template><DSelect @openOn="insert" @options={{ITEMS}} /></template>
+      );
+
+      assert.dom(".d-modal.fk-d-menu-modal [role='listbox']").exists();
+      assert.dom(".fk-d-menu-modal .d-select__input").isFocused();
+    });
+  }
+);

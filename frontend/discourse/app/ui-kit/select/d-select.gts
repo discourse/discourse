@@ -24,7 +24,9 @@ import DAsyncContent from "discourse/ui-kit/d-async-content";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dElement from "discourse/ui-kit/helpers/d-element";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import InteractionCoordinator from "discourse/ui-kit/select/-internals/coordinators/interaction-coordinator";
+import InteractionCoordinator, {
+  type SelectOpenOn,
+} from "discourse/ui-kit/select/-internals/coordinators/interaction-coordinator";
 import SelectHost, {
   type SelectHostArgs,
 } from "discourse/ui-kit/select/-internals/coordinators/select-host";
@@ -364,6 +366,13 @@ export interface DSelectSignature {
      * menu that opens submenus.
      */
     menuGroupIdentifier?: MenuOptions["groupIdentifier"];
+    /**
+     * When the list opens by itself, besides a press and the keyboard. `"insert"` opens it once, as
+     * the select first appears, with the focus ready to pick: for a select that is what its dialog
+     * is for. A later change neither opens nor closes it. Ignored while the select is disabled or
+     * read-only.
+     */
+    openOn?: SelectOpenOn;
     /** Called when the overlay opens; composed with the internal open handling. */
     onShow?: () => void;
     /** Called when the overlay closes; composed with the internal close handling. */
@@ -850,6 +859,7 @@ export default class DSelect extends Component<DSelectSignature> {
       {{on "mousedown" this.interaction.preventTriggerBlur}}
       {{didInsert this.interaction.registerStaticController}}
       {{didInsert this.assertDisabledIsAnArg}}
+      {{didInsert this.interaction.openOnInsert @openOn}}
     >
       <:trigger as |menuArgs|>
         {{! Resolve the raw @value (stable identity) rather than engine.value, so this

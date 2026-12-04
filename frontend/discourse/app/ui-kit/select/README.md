@@ -1730,7 +1730,8 @@ by mechanism.
   (`@caretIcon`) and caret suppression (`@showCaret={{false}}`); a trailing `@searchIcon` in a
   search field that is not the trigger (the `button` panel's field, the mobile modal's, and
   DSelectList's; never a desktop `typeahead` trigger, and `static` has no search); `@clearMode`; `@disabled` /
-  `@readonly`; overlay placement (`@placement` / `@offset`); `@onShow` / `@onClose`.
+  `@readonly`; overlay placement (`@placement` / `@offset`); `@openOn="insert"`, for a select
+  that is what its dialog is for; `@onShow` / `@onClose`.
 - Custom option and selection markup (`:option` / `:selection` blocks; on the typeahead variant the
   `:selection` block is the resting/closed display: once the menu opens the built-in input shows
   the editable label text, so it is not a live-while-editing surface. Focus selects that label,
@@ -1834,7 +1835,7 @@ by mechanism.
 - **Group-exclusive (radio) selection**: a multi-select where picking an option evicts its
   group-mates from the value. Designed, not implemented: see
   `docs/select-kit-replacement/RADIO-GROUPS-DESIGN.md`.
-- **Misc knobs**: hidden native form input; hidden-value exclusion; autofocus / open-on-render;
+- **Misc knobs**: hidden native form input; hidden-value exclusion; autofocus without opening;
   a consumer keydown boundary hook; filter icon.
 
 ### Deferred decisions

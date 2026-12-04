@@ -12,6 +12,9 @@ import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/sel
 import VariantPresenter from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
 import SelectEngine from "discourse/ui-kit/select/select-engine";
 
+/** What opens a select's list by itself. */
+export type SelectOpenOn = "insert";
+
 interface InteractionCoordinatorInit {
   engine: SelectEngine;
   presenter: VariantPresenter;
@@ -196,6 +199,24 @@ export default class InteractionCoordinator {
   @action
   registerMenu(api: DMenuInstance): void {
     this.#menu = api;
+  }
+
+  /** Opens the list as the trigger appears, once per select. */
+  @action
+  openOnInsert(
+    _trigger: HTMLElement,
+    [openOn]: [SelectOpenOn | undefined]
+  ): void {
+    if (openOn !== "insert") {
+      return;
+    }
+    // The menu registers later in this render, and a dialog around the select takes the focus.
+    schedule("afterRender", () => {
+      if (!this.#presenter.isLocked) {
+        this.focusTarget()?.focus();
+        this.#menu?.show();
+      }
+    });
   }
 
   @action

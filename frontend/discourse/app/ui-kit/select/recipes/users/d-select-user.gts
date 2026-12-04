@@ -115,6 +115,7 @@ interface DSelectUserSignature {
     | "noneOption"
     | "onClose"
     | "extraOptions"
+    | "openOn"
     | "variant"
     | MultiSelectRecipeArg
   > & {
@@ -476,6 +477,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       @normalizeKey={{caseInsensitiveKey}}
       @onChange={{this.onChange}}
       @onClose={{@onClose}}
+      @openOn={{@openOn}}
       @parsePaste={{if @multiple this.parsePaste}}
       @resolveValues={{this.resolveValues}}
       @selectedIcon={{@selectedIcon}}
