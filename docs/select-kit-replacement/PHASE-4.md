@@ -9,13 +9,17 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
 
 ### Wave 3: menu-shaped value selects and action menus
 
-- ☐ **DSelect:** the group dropdown, and value-type `DropdownSelectBox` uses (composer
-  translation selector, sidebar edit filter). The notification-level family is ported last, as a
-  recipe inside `NotificationsTracking` (decided 2026-12-01, see `ROLLOUT.md`); group settings'
-  `NotificationsButton` moves to it in #47107.
+- ☑ **DSelect:** the group dropdown, and value-type `DropdownSelectBox` uses (composer
+  translation selector, sidebar edit filter).
+  - ☑ Notification levels: the `DSelectNotificationLevel` recipe inside `NotificationsTracking`,
+    which the topic, category, tag, group and chat thread pickers share. The group form's default
+    level and the automation field use it too.
+  - ☑ The user page's normal, muted and ignored picker (`components/user-notification-level.gjs`).
+    A static, icon-only `DSelect`. "Ignored" shows as held only once its dialog is confirmed, and a
+    failed save keeps the held level.
   - ☑ Group dropdown (`components/group-navigation.gjs`). The call site configures
-    `DSelectGroup` and navigates on a pick, as the breadcrumbs do with the category filter; the
-    styleguide's group nav pills example still renders the old one. Seven theme and plugin
+    `DSelectGroup` and navigates on a pick, as the breadcrumbs do with the category filter, and so
+    does the styleguide's group nav pills example. Seven theme and plugin
     stylesheets restyle `.select-kit.combo-box.group-dropdown`, and one customer plugin records
     analytics on clicks on its `.select-kit-row`, which needs a customer port.
   - ☑ Composer translation selector (`components/composer-container.gjs`). A plain `DSelect`
@@ -32,7 +36,7 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
   (`admin/components/admin-new-bot-button.gjs`, added on `main` in #45212 and found 2026-11-24).
   Callbacks registered on their `modifySelectKit` identifiers keep running. (composer-actions is
   excluded; it is replaced independently by `composer-actions-new`.)
-- ☐ **Value pickers built on `DMenu`** (audited 2026-11-11, core and bundled plugins). Their
+- ☑ **Value pickers built on `DMenu`** (audited 2026-11-11, core and bundled plugins). Their
   trigger shows the current value and their rows choose among values, so the guideline points
   them at `DSelect`. Each one is decided on its own, and one we keep on `DMenu` is checked off
   with the reason. Already tracked elsewhere: the access control permission menu and the DSA
@@ -203,7 +207,7 @@ See [`ROLLOUT.md`](ROLLOUT.md), *DMenu or DSelect* and *Waves*. Re-sequenced 202
 
 ### Wave 4: generic value selects and native selects
 
-- ☐ `ComboBox` and `MultiSelect` with static content, period chooser, notifications filter.
+- ☑ `ComboBox` and `MultiSelect` with static content, period chooser, notifications filter.
   - ☑ Period chooser: a `DSelectPeriod` recipe (`ui-kit/select/recipes/periods`) on the Top list,
     the users directory and the gamification leaderboard (which can disable it). A static select
     named "Filter by period" that always holds a period and checks it. Each row is named by the

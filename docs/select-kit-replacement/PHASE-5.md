@@ -8,9 +8,11 @@ See [`ROLLOUT.md`](ROLLOUT.md), *Waves* and *Promotion*. Re-sequenced 2026-10-14
 
 ## Tasks
 
-- ☐ **Wave 5:** port the 20 bundled plugin subclasses (e.g. chat channel chooser,
+- ◐ **Wave 5:** port the 20 bundled plugin subclasses (e.g. chat channel chooser,
   discourse-assign, discourse-workflows, discourse-adplugin, discourse-subscriptions), the
-  remaining plugin SCSS, and the remaining customer ports.
+  remaining plugin SCSS, and the remaining customer ports. The bundled subclasses that pick a value
+  are ported. The assigned topics' action menu moves with the other menus, and the customer ports
+  are still to do.
 - ☐ **Final accessibility and screen-reader pass** over the ported controls, working through the
   "Still open" list in [`SANDBOX-A11Y-REMEDIATION.md`](SANDBOX-A11Y-REMEDIATION.md).
 - ☐ **Zero-height viewport warning.** Opening a DSelect can log "[d-virtual-list] The scroll

@@ -387,7 +387,7 @@ See [`ROLLOUT.md`](ROLLOUT.md), *Waves*. See RFC: *Selected-value resolution*. R
         first spelling it meets, so `Ops` held beside an available `ops` read as two tags).
       - patreon's rewards: a fixed list, named "Rewards".
       - the workflows tags editor: typed tags, at most 10, named "Tags".
-    - ☐ The two styleguide examples, which exist to show `ListSetting` itself.
+    - ☑ The two styleguide examples, which exist to show `ListSetting` itself.
 
     Lists of strings that can take new entries (`allowAny`), with `mandatoryValues`,
     `nameProperty` and `onChangeChoices`. Split the sites by shape before porting: group lists
