@@ -287,10 +287,10 @@ acceptance("Category Edit", function (needs) {
       .doesNotExist("replaces the legacy group choosers");
 
     const moderating = dSelect(".d-select.group-chooser");
-    await moderating.selectByName("trust_level_1");
+    await moderating.selectByName("Trust Level 1");
     await moderating.close();
     const postingReview = dSelect(".d-select.posting-review-group-chooser");
-    await postingReview.selectByName("staff");
+    await postingReview.selectByName("Staff");
     await postingReview.close();
     await click(".d-floating-control-bar .btn-primary");
 
@@ -309,7 +309,7 @@ acceptance("Category Edit", function (needs) {
     assert
       .dom("[role='option'][data-value='0']")
       .doesNotExist("everyone isn't offered");
-    await access.selectByName("staff");
+    await access.selectByName("Staff");
     await access.close();
     await click(".d-floating-control-bar .btn-primary");
 

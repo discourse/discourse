@@ -29,7 +29,7 @@ export function disabledReason(
     : undefined;
 }
 
-/** A group's full name, when it says something more than its name; groups describe themselves with it. */
+/** A group's full name, when it says something more than its name. */
 export function groupFullName(group: GroupShape): string | undefined {
   const fullName = group.full_name?.trim();
   return fullName && fullName !== group.name ? fullName : undefined;

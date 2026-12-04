@@ -1462,6 +1462,8 @@ The people family has two recipes, one per data source:
     mixes users with groups or addresses, groups get a group icon and addresses an envelope,
     and chips speak a type word after a group or an address (`groupType`, `emailType`).
 - **`DSelectGroup`** (kind `select-group`) picks from the site's groups, filtered locally.
+  A group goes by its full name, with its name on a second line, or by its name alone when the
+  full name is missing or the same. A search matches either, whatever the case or accents.
   `@value` and `@onChange` use group ids, or names with `@emit="names"`; both follow it, since a
   name and a string id can't be told apart. `@automatic={{false}}` and `@everyone={{false}}`
   leave those groups out, `@exclude` lists group ids never offered, and `@only` lists the only

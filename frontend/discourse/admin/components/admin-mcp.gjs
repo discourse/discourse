@@ -206,6 +206,7 @@ export default class AdminMcp extends Component {
       .map((group) => ({
         id: group.id.toString(),
         name: group.name,
+        full_name: group.full_name,
       }));
   }
 

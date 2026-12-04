@@ -39,17 +39,26 @@ module(
       this.owner.lookup("service:site").groups = SITE_GROUPS;
     });
 
-    test("lists the site's groups, a different full name as the description", async function (assert) {
+    test("lists the site's groups by full name, a different name as the description", async function (assert) {
       await render(<template><DSelectGroup /></template>);
       await new DSelect().open();
 
       assert.deepEqual(optionValues(), ["0", "1", "10", "11", "12"]);
       assert
-        .dom(".d-select__option-description", optionNamed("support"))
+        .dom(".d-group-option__name", optionNamed("support"))
         .hasText("Support crew");
       assert
+        .dom(".d-select__option-description", optionNamed("support"))
+        .hasText("support");
+      assert
         .dom(".d-select__option-description", optionNamed("design"))
-        .doesNotExist("a full name that repeats the name isn't shown");
+        .doesNotExist("a name that repeats the full name isn't shown");
+      assert
+        .dom(".d-group-option__name", optionNamed("sales"))
+        .hasText("sales", "a group without a full name shows its name");
+      assert
+        .dom(".d-select__option-description", optionNamed("sales"))
+        .doesNotExist();
       assert
         .dom(".d-group-option .d-icon")
         .doesNotExist("a list of only groups has no group icon");
@@ -91,13 +100,26 @@ module(
       assert.deepEqual(optionValues(), ["10"]);
     });
 
-    test("filters by name as you type", async function (assert) {
+    test("finds a group by its full name or its name, in any case and without accents", async function (assert) {
+      this.owner.lookup("service:site").groups = [
+        ...SITE_GROUPS,
+        { id: 13, name: "l10n", full_name: "Équipe de traduction" },
+      ];
+
       await render(<template><DSelectGroup /></template>);
       const select = new DSelect();
       await select.open();
-      await select.search("sup");
 
-      assert.deepEqual(optionValues(), ["10"]);
+      await select.search("CREW");
+      assert.deepEqual(optionValues(), ["10"], "by full name");
+      await select.search("l10");
+      assert.deepEqual(optionValues(), ["13"], "by name");
+      await select.search("equipe");
+      assert.deepEqual(optionValues(), ["13"], "without the accent");
+      await select.search("équipe");
+      assert.deepEqual(optionValues(), ["13"], "with the accent");
+      await select.search("sal");
+      assert.deepEqual(optionValues(), ["12"], "a group without a full name");
     });
 
     test("ids in, ids out, in single and multiple mode", async function (assert) {
@@ -121,7 +143,7 @@ module(
       );
       assert
         .dom(".d-select__trigger")
-        .includesText("support", "a numeric string selects its group");
+        .includesText("Support crew", "a numeric string selects its group");
 
       const select = new DSelect();
       await select.open();
@@ -153,7 +175,9 @@ module(
           />
         </template>
       );
-      assert.dom(".d-select__chip").includesText("support");
+      assert
+        .dom(".d-select__chip-label")
+        .hasText("Support crew", "a chip shows the full name");
 
       const select = new DSelect();
       await select.open();
@@ -194,12 +218,21 @@ module(
     });
 
     test("lists the call site's own groups instead of the site's", async function (assert) {
-      const groups = [{ id: 40, name: "partners", full_name: "Partners" }];
+      const groups = [
+        { id: 40, name: "partners", full_name: "Partners" },
+        selectOption(
+          { id: 41, name: "press", full_name: "Press" },
+          { label: "Press contacts" }
+        ),
+      ];
 
       await render(<template><DSelectGroup @options={{groups}} /></template>);
       await new DSelect().open();
 
-      assert.deepEqual(optionValues(), ["40"]);
+      assert.deepEqual(optionValues(), ["40", "41"]);
+      assert
+        .dom(".d-group-option__name", optionNamed("Press"))
+        .hasText("Press contacts", "under the labels it gives them");
     });
 
     test("@noneOption offers a first option that clears the group", async function (assert) {

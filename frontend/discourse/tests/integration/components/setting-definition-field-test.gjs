@@ -1293,8 +1293,8 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     this.siteSettings.enable_new_select_controls = true;
     const typeOf = (value) => typeof value;
     this.site.groups = [
-      { id: 0, name: "everyone" },
-      { id: 1, name: "Donuts" },
+      { id: 0, name: "everyone", full_name: "Everyone" },
+      { id: 1, name: "donuts", full_name: "Donuts" },
       { id: 2, name: "Cheese cake" },
     ];
 
@@ -1331,6 +1331,7 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
       .hasAttribute("data-name", "everyone (legacy)", "everyone is marked");
 
     await dSelect(control).select(0);
+    assert.dSelect(control).hasLabel("everyone (legacy)");
     assert
       .dom(".value-probe")
       .hasAttribute("data-value", "0", "stores the picked id")

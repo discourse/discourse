@@ -6,6 +6,7 @@ import { action } from "@ember/object";
 import type Owner from "@ember/owner";
 import { service } from "@ember/service";
 import { makeArray } from "discourse/lib/helpers";
+import { removeAccents } from "discourse/lib/utilities";
 import type Site from "discourse/models/site";
 import { assertNoRemovedTextArgs } from "discourse/ui-kit/select/-internals/engine/select-texts";
 import DSelect, {
@@ -22,6 +23,7 @@ import {
   type SelectOption,
   selectOption,
   type SelectOptionLike,
+  type SelectRecord,
   type SelectTexts,
   type SelectValue,
 } from "discourse/ui-kit/select/select-engine";
@@ -85,6 +87,19 @@ function caseInsensitiveKey(key: string): string {
   return key.toLowerCase();
 }
 
+/** Folds case and accents, so "equipe" finds "Équipe". */
+function fold(text: string): string {
+  return removeAccents(text).toLowerCase();
+}
+
+/** Finds a group by either of the names its row shows. */
+function matchesEitherName(record: SelectRecord, term: string): boolean {
+  const group = record as SelectRecord & GroupShape;
+  return [groupFullName(group), group.name].some(
+    (name) => name && fold(name).includes(fold(term))
+  );
+}
+
 /** Picks from the site's groups, filtered locally. */
 export default class DSelectGroup extends Component<DSelectGroupSignature> {
   @service declare site: Site;
@@ -103,8 +118,8 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
   }
 
   /**
-   * The caller's groups, or the site's, as they are: a group describes itself with its full
-   * name, under the caller's own settings.
+   * The caller's groups, or the site's, as they are: a group is labelled by its full name and
+   * described by its name, under the caller's own settings.
    */
   @cached
   get options(): SelectOption<GroupSource>[] {
@@ -119,12 +134,14 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
           !exclude.has(group.id!) &&
           (!only || only.has(group.id!))
       )
-      .map((option) =>
-        option.with({
-          description: groupFullName(option.record),
+      .map((option) => {
+        const fullName = groupFullName(option.record);
+        return option.with({
+          label: fullName,
+          description: fullName && option.record.name,
           ...option.settings,
-        })
-      );
+        });
+      });
   }
 
   /** Groups are held by id, or by name under `@emit="names"`. */
@@ -164,6 +181,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @extraOptions={{@extraOptions}}
+      @filterBy={{matchesEitherName}}
       @icon={{@icon}}
       @id={{@id}}
       @identifier={{@identifier}}

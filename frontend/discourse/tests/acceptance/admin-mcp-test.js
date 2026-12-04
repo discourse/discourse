@@ -1535,7 +1535,7 @@ acceptance("Admin - MCP", function (needs) {
       .dom("[role='option'][data-value='1']")
       .doesNotExist("a group that already has access isn't offered");
     assert.dom("[role='option'][data-value='2']").exists();
-    await groups.selectByName("moderators");
+    await groups.selectByName("Moderators");
     await click(".admin-mcp__access-form .btn-primary");
 
     assert.strictEqual(savedAccessRule.groupId, "2");

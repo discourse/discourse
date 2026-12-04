@@ -173,8 +173,8 @@ acceptance("Tag Groups", function (needs) {
     assert
       .dom("[role='option'][data-value='0']")
       .doesNotExist("everyone isn't offered");
-    await groups.selectByName("staff");
-    await groups.selectByName("trust_level_1");
+    await groups.selectByName("Staff");
+    await groups.selectByName("Trust Level 1");
     await groups.close();
     await click(".tag-group-content .btn.btn-primary");
 

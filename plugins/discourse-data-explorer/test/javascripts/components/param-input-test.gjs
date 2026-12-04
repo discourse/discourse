@@ -495,10 +495,10 @@ module("Component | ParamInput", function (hooks) {
     );
     const picker = (name) => dSelect(`[data-name='${name}'] .d-select`);
 
-    await picker("group_id").selectByName("trust_level_2");
+    await picker("group_id").selectByName("Trust Level 2");
     const groups = picker("group_list");
-    await groups.selectByName("trust_level_2");
-    await groups.selectByName("trust_level_3");
+    await groups.selectByName("Trust Level 2");
+    await groups.selectByName("Trust Level 3");
     await groups.close();
     const user = picker("user_id");
     await user.search("bo");

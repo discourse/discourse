@@ -199,12 +199,10 @@ See [`ROLLOUT.md`](ROLLOUT.md), *Waves*. See RFC: *Selected-value resolution*. R
   - ☑ Assign's category groups moved to `DSelectGroup` once the engine could hold values that
     can't be removed: the global groups are `@lockedValues` (2026-11-10).
   - ☑ Held names match in any case, through the engine's opt-in `normalizeKey` (2026-10-31).
-  - ☐ Make `DSelectGroup`'s search match the full name too (found 2026-11-18, deferred). Its
-    rows show the full name under the group name (`d-select-group.gts:120`), but the default
-    search matches the name only, so typing a full name finds nothing. `DSelectUser` does match
-    the full name on its second line, through the server's user search. The legacy
-    `GroupChooser` searched names only as well, so this improves on it rather than fixing a
-    regression.
+  - ☑ `DSelectGroup` shows a group's full name first, on rows, chips and the trigger, with its
+    name on the second line, and its search matches both (2026-12-03). The legacy `GroupChooser`
+    showed and searched names only. A group setting still shows "everyone (legacy)" under that
+    name alone. `DSelectUser` keeps the name first, beside usernames.
   - ☐ `addUserSearchOption` reaches only the legacy pickers; the new ones take `searchOptions`
     through a customization.
   - ☑ Boards modals: the "ResizeObserver loop" error was a test-only effect. A list rendered in

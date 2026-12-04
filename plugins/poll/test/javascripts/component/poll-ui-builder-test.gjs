@@ -362,7 +362,7 @@ module("Component | PollUiBuilder", function (hooks) {
     assert
       .dom(".d-select__option[data-name='everyone']")
       .doesNotExist("everyone is not offered");
-    await groups.selectByName("custom_group");
+    await groups.selectByName("Custom group");
     await groups.close();
     await click(".insert-poll");
 
