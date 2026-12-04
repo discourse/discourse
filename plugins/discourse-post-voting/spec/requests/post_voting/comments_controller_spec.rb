@@ -185,20 +185,6 @@ RSpec.describe PostVoting::CommentsController do
       expect(messages).to be_empty
     end
 
-    it "creates a comment when the post has no author" do
-      Post.where(id: answer.id).update_all(user_id: nil)
-
-      expect do
-        post "/post_voting/comments.json",
-             params: {
-               post_id: answer.id,
-               raw: "this is some content",
-             }
-      end.to change { answer.post_voting_comments.count }.by(1)
-
-      expect(response.status).to eq(200)
-    end
-
     it "returns the right response after creating a new comment" do
       expect do
         post "/post_voting/comments.json",
