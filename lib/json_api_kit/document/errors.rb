@@ -9,7 +9,7 @@ module JsonApiKit
 
       def status = errors.first.status
 
-      def headers(**) = {}
+      def headers(**) = errors.reduce({}) { |result, error| result.merge(error.headers) }
 
       def to_h = { errors: errors.map { ErrorObject.new(it).to_h } }
 
