@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { trackedMap } from "@ember/reactive/collections";
 import { cancel, next, type Timer } from "@ember/runloop";
 import Service from "@ember/service";
 import { isRailsTesting, isTesting } from "discourse/lib/environment";
@@ -9,6 +8,14 @@ import discourseLater from "discourse/lib/later";
 export type AnnouncementType = "polite" | "assertive";
 
 let clearAnnouncements = true;
+
+// The shortest time between two changes to the live region. Chromium sends accessibility
+// updates to screen readers in batches up to 150 ms apart (GetDeferredEventsDelay in
+// ax_object_cache_impl.cc), and a screen reader is told only the text that differs between
+// one batch and the next. Two changes inside one batch reach it as one: a clear followed by
+// the same message looks like no change, so the repeat is never read. 175 ms keeps every
+// change in a batch of its own, with a margin for timers that fire late.
+const UPDATE_SPACING = 175;
 
 /**
  * Reset announcements auto-clear functionality by enabling it.
@@ -44,18 +51,18 @@ export function disableClearA11yAnnouncementsInTests(): void {
  * Accessibility service that handles screen reader announcements and skip links.
  *
  * Key features:
- * - Makes screen reader announcements using ARIA live regions with polite/assertive modes
+ * - Makes screen reader announcements through one ARIA live region, set polite or assertive per message
  * - Manages skip links for keyboard navigation
  * - Uses tracked state for reactive announcements
- * - Automatically cleans up announcements after configurable delay
+ * - Spaces changes to the region so each one reaches the screen reader
  * - Provides both polite and assertive announcement levels
  *
  * @example
- * // Polite announcement that clears after 2 seconds
- * a11y.announce("Page loaded", "polite", 2000);
+ * // Polite announcement
+ * a11y.announce("Page loaded");
  *
- * // Assertive immediate announcement
- * a11y.announce("Error occurred", "assertive", 1000);
+ * // Assertive announcement, read before waiting polite ones
+ * a11y.announce("Error occurred", "assertive");
  */
 export default class A11y extends Service {
   /**
@@ -69,112 +76,73 @@ export default class A11y extends Service {
    */
   @tracked autoUpdatingRelativeDateRef: Date = new Date();
 
-  #state = new (class {
+  #region = new (class {
     /**
-     * Map of screen reader announcements by type
+     * The text in the live region
      */
-    #messages = trackedMap<AnnouncementType, string>();
+    @tracked text: string = "";
 
     /**
-     * How many times each region has been written, identical repeats included
+     * The politeness the live region currently has
      */
-    #writes = trackedMap<AnnouncementType, number>();
+    @tracked level: AnnouncementType = "polite";
+
+    #pending: { message: string; type: AnnouncementType } | null = null;
+    #lastChange = -Infinity;
+    #timer: Timer | null = null;
 
     /**
-     * Map of announcement clear timers by type
-     */
-    #timers = trackedMap<AnnouncementType, Timer>();
-
-    /**
-     * Sets an announcement message with auto-clearing
-     * @param type - Type of announcement
+     * Queues a message, replacing any message still waiting. An empty message clears.
      * @param message - Message to announce
-     * @param clearDelay - Delay in ms before clearing
+     * @param type - Type of announcement
      */
-    setMessage(
-      type: AnnouncementType,
-      message: string,
-      clearDelay: number
-    ): void {
-      if (message === "") {
-        this.#messages.delete(type);
-        this.#scheduleClear(type, 0);
+    push(message: string, type: AnnouncementType): void {
+      this.#pending = message === "" ? null : { message, type };
+      this.#pump();
+    }
+
+    /**
+     * Cancels the pending change
+     */
+    cancel(): void {
+      if (this.#timer) {
+        cancel(this.#timer);
+        this.#timer = null;
+      }
+    }
+
+    // Makes the next change once UPDATE_SPACING has passed since the last one. A message
+    // matching the region's text is cleared first, because a screen reader reads only
+    // text that changed. With nothing waiting, the region is cleared, so the next message,
+    // even a repeat, can be written straight away.
+    #pump(): void {
+      if (this.#timer) {
         return;
       }
 
-      this.#write(type, message, clearDelay);
-    }
-
-    /**
-     * Gets the current announcement message of specified type
-     * @param type - Type of announcement to get
-     * @returns The announcement message if exists
-     */
-    getMessage(type: AnnouncementType): string | undefined {
-      return this.#messages.get(type);
-    }
-
-    /**
-     * Gets how many times a region has been written
-     * @param type - Type of announcement
-     * @returns The number of writes, identical repeats included
-     */
-    getWriteCount(type: AnnouncementType): number {
-      return this.#writes.get(type) ?? 0;
-    }
-
-    /**
-     * Clears all pending announcement timers
-     */
-    clearTimers(): void {
-      this.#timers.forEach((timer) => {
-        if (timer) {
-          cancel(timer);
-        }
-      });
-      this.#timers.clear();
-    }
-
-    /**
-     * Writes the message into the live region and arms its clear timer
-     * @param type - Type of announcement
-     * @param message - Message to announce
-     * @param clearDelay - Delay in ms before clearing
-     */
-    #write(type: AnnouncementType, message: string, clearDelay: number): void {
-      this.#messages.set(type, message);
-      this.#writes.set(type, (this.#writes.get(type) ?? 0) + 1);
-
-      if (clearAnnouncements) {
-        this.#scheduleClear(type, clearDelay);
-      }
-    }
-
-    /**
-     * Schedule clearing of an announcement after delay
-     * @param type - Type of announcement to clear
-     * @param clearDelay - Delay in ms before clearing
-     */
-    #scheduleClear(type: AnnouncementType, clearDelay: number): void {
-      const pendingTimer = this.#timers.get(type);
-      if (pendingTimer) {
-        cancel(pendingTimer);
-        this.#timers.delete(type);
+      const pending = this.#pending;
+      if (!pending && (this.text === "" || !clearAnnouncements)) {
+        return;
       }
 
-      if (clearDelay > 0) {
-        const timer = discourseLater(() => {
-          // A clear that falls due in the same flush as a newer write runs after it even
-          // though the write cancelled it, because Backburner queues every due timer first.
-          if (this.#timers.get(type) !== timer) {
-            return;
-          }
-
-          this.#messages.delete(type);
-          this.#timers.delete(type);
-        }, clearDelay);
-        this.#timers.set(type, timer);
+      const wait = this.#lastChange + UPDATE_SPACING - Date.now();
+      if (wait > 0) {
+        this.#timer = discourseLater(() => {
+          this.#timer = null;
+          this.#pump();
+        }, wait);
+        return;
       }
+
+      if (!pending || this.text === pending.message) {
+        this.text = "";
+      } else {
+        this.level = pending.type;
+        this.text = pending.message;
+        this.#pending = null;
+      }
+      this.#lastChange = Date.now();
+      this.#pump();
     }
   })();
 
@@ -183,28 +151,42 @@ export default class A11y extends Service {
    */
   willDestroy(): void {
     super.willDestroy();
-    this.#state.clearTimers();
+    this.#region.cancel();
+  }
+
+  /**
+   * The text in the live region
+   */
+  get liveRegionText(): string {
+    return this.#region.text;
+  }
+
+  /**
+   * The politeness of the live region, set by the message it holds
+   */
+  get liveRegionLevel(): AnnouncementType {
+    return this.#region.level;
   }
 
   /**
    * Gets the current assertive announcement message
    */
   get assertiveMessage(): string | undefined {
-    return this.#state.getMessage("assertive");
+    return this.#messageOf("assertive");
   }
 
   /**
    * Gets the current polite announcement message
    */
   get politeMessage(): string | undefined {
-    return this.#state.getMessage("polite");
+    return this.#messageOf("polite");
   }
 
   /**
    * Announce a message to screen readers
    * @param message - The message to announce
    * @param type - The announcement type
-   * @param clearDelay - Delay in ms before clearing the message
+   * @param clearDelay - Accepted for existing callers; the region clears once the message has been sent
    * @throws TypeError - If message is not a string
    * @throws Error - If clearDelay is not positive or type is invalid
    */
@@ -233,26 +215,18 @@ export default class A11y extends Service {
     // Defer the tracked-state write out of the current render. `announce` is often
     // called from a render-driven data load (e.g. an async content resolution), and
     // writing tracked state synchronously during render trips Ember's
-    // backtracking-rerender assertion. `next` runs after the render completes and is
-    // awaited by `settled()`; a live region is polled asynchronously, so the one-tick
-    // delay is imperceptible.
+    // backtracking-rerender assertion.
     next(() => {
       if (this.isDestroying) {
         return;
       }
 
-      this.#state.setMessage(type, trimmed, clearDelay);
+      this.#region.push(trimmed, type);
     });
   }
 
-  /**
-   * How many times a live region has been written, identical repeats included. The live
-   * regions render each write in a new element, because VoiceOver stays silent when an
-   * element is given the text it last said, even if it was emptied in between.
-   * @param type - Type of announcement
-   * @returns The number of writes
-   */
-  liveRegionWriteCount(type: AnnouncementType): number {
-    return this.#state.getWriteCount(type);
+  #messageOf(type: AnnouncementType): string | undefined {
+    const { level, text } = this.#region;
+    return level === type && text !== "" ? text : undefined;
   }
 }

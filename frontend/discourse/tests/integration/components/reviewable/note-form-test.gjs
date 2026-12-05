@@ -166,7 +166,7 @@ module("Integration | Component | Reviewable | NoteForm", function (hooks) {
       assert
         .dom(".fk-d-default-toast.-warning")
         .exists("shows a warning toast");
-      assert.dom("#a11y-announcements-polite").hasText(
+      assert.dom("#a11y-announcements").hasText(
         i18n("review.notes.mentions_not_notified", {
           count: usernames.length,
           usernames: usernames.map((username) => `@${username}`).join(", "),
