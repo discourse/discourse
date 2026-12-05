@@ -296,7 +296,12 @@ shared_examples "login scenarios" do
 
       it "redirects when navigating to login with redirect param" do
         mock_google_auth
-        login_form.open_with_redirect("/about")
+
+        # Auto-login immediately navigates away from /login. Wait for the destination
+        # instead of having Capybara's visit helper inspect the transient Ember document.
+        page.driver.with_playwright_page do |pw_page|
+          pw_page.goto("#{page.server_url}/login?redirect=/about", waitUntil: "commit")
+        end
         expect(page).to have_current_path("/about")
       end
     end
