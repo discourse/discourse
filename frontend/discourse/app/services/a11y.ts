@@ -9,7 +9,12 @@ export type AnnouncementType = "polite" | "assertive";
 
 let clearAnnouncements = true;
 
-// Past Chromium's 150 ms batching of accessibility updates, with a margin.
+// The shortest time between two changes to the live region. Chromium sends accessibility
+// updates to screen readers in batches up to 150 ms apart (GetDeferredEventsDelay in
+// ax_object_cache_impl.cc), and a screen reader is told only the text that differs between
+// one batch and the next. Two changes inside one batch reach it as one: a clear followed by
+// the same message looks like no change, so the repeat is never read. 175 ms keeps every
+// change in a batch of its own, with a margin for timers that fire late.
 const UPDATE_SPACING = 175;
 
 /**
@@ -106,10 +111,10 @@ export default class A11y extends Service {
       }
     }
 
-    // Chromium sends accessibility updates in batches up to 150 ms apart, and a screen
-    // reader is told only the text that differs between batches. Spacing every change
-    // past that window lets each one arrive on its own: a message, then the clear that
-    // lets the same message be read again.
+    // Makes the next change once UPDATE_SPACING has passed since the last one. A message
+    // matching the region's text is cleared first, because a screen reader reads only
+    // text that changed. With nothing waiting, the region is cleared, so the next message,
+    // even a repeat, can be written straight away.
     #pump(): void {
       if (this.#timer) {
         return;
