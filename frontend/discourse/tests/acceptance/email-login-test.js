@@ -25,12 +25,11 @@ acceptance("Email login - headings and announcements", function (needs) {
     assert
       .dom(".email-login h1")
       .hasText(i18n("login.title"), "the page has a main heading");
-    assert
-      .dom("#a11y-announcements-assertive")
-      .hasText(
-        "Oops! The link you used no longer works. You can Log In now.",
-        "the error is announced as text, without its markup"
-      );
+    assert.strictEqual(
+      this.owner.lookup("service:a11y").assertiveMessage,
+      "Oops! The link you used no longer works. You can Log In now.",
+      "the error is announced as text, without its markup"
+    );
   });
 
   test("a working link has a main heading and announces nothing", async function (assert) {
@@ -46,8 +45,10 @@ acceptance("Email login - headings and announcements", function (needs) {
         i18n("email_login.confirm_title", { site_name: "" }).trim(),
         "the confirmation title is the main heading"
       );
-    assert
-      .dom("#a11y-announcements-assertive")
-      .hasNoText("nothing is announced when the link works");
+    assert.strictEqual(
+      this.owner.lookup("service:a11y").assertiveMessage,
+      undefined,
+      "nothing is announced when the link works"
+    );
   });
 });
