@@ -1321,6 +1321,10 @@ export default class ComposerService extends Service {
       if (formTemplateData) {
         this.model.set("reply", formTemplateData);
       } else {
+        this.set("lastValidatedAt", Date.now());
+        this.appEvents.trigger("composer-service:last-validated-at-updated", {
+          model: this.model,
+        });
         return;
       }
     }
