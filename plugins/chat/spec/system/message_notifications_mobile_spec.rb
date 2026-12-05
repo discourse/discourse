@@ -173,6 +173,10 @@ RSpec.describe "Message notifications - mobile", mobile: true do
             end
 
             it "reorders channels" do
+              # Empty DMs are sorted by title, not by fixture creation order.
+              user_1.update!(username: "alice")
+              user_2.update!(username: "zoe")
+
               visit("/chat/direct-messages")
 
               expect(page).to have_css(
