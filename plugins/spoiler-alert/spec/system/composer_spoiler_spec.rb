@@ -106,7 +106,13 @@ describe "Composer - ProseMirror editor - Spoiler extension" do
 
     composer.type_content("This is secret text here")
 
-    select_text_range(".ProseMirror p", 8, 6)
+    composer.rich_editor.find("p").evaluate_async_script(<<~JS)
+      const [done] = arguments;
+      const text = this.firstChild;
+      // ProseMirror updates its selection in response to selectionchange.
+      document.addEventListener("selectionchange", () => done(), { once: true });
+      window.getSelection().setBaseAndExtent(text, 8, text, 14);
+    JS
 
     page.execute_script(<<~JS)
       const appEvents = Discourse.__container__.lookup("service:app-events");
