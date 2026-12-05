@@ -5064,7 +5064,9 @@ module(
       );
       await click("[role='combobox']");
 
-      assert.dom(".d-select__type-hint").hasText(i18n("d_select.pick_or_add"));
+      assert
+        .dom(".d-select__type-hint")
+        .hasText(i18n("d_select.search_or_add"));
       assert
         .dom(".d-select__type-hint ~ * [role='listbox']")
         .exists("it comes before the options, and is not one");
@@ -5077,7 +5079,7 @@ module(
       assert.strictEqual(
         announce
           .getCalls()
-          .filter(({ args }) => args[0] === i18n("d_select.pick_or_add"))
+          .filter(({ args }) => args[0] === i18n("d_select.search_or_add"))
           .length,
         1,
         "it is spoken once per opening"
@@ -5222,25 +5224,35 @@ module(
       assert.dom("[role='option'][aria-selected='true']").doesNotExist();
     });
 
-    test("a held value is not added to a list that still has pages to load", async function (assert) {
-      const load = () => ({ options: ITEMS, total: ITEMS.length + 1 });
+    test("a held value a later page has is listed first, without loading that page", async function (assert) {
+      const requests = [];
+      const load = (_filter, { offset = 0 }) => {
+        requests.push(offset);
+        return Promise.resolve({
+          options: Array.from({ length: 50 }, (_, index) => ({
+            id: offset + index + 1,
+            name: `Ride ${offset + index + 1}`,
+          })),
+          total: 5000,
+        });
+      };
+      const resolveValue = (id) => Promise.resolve({ id, name: `Ride ${id}` });
       await render(
         <template>
           <DSelect
-            @allowCreate={{true}}
-            @createOption={{createTyped}}
             @load={{load}}
-            @resolveValue={{createTyped}}
-            @value="Night rides"
+            @resolveValue={{resolveValue}}
+            @value={{4321}}
           />
         </template>
       );
       await click("[role='combobox']");
 
-      assert.dom("[role='option']").exists({ count: ITEMS.length });
       assert
-        .dom("[role='option'][data-value='Night rides']")
-        .doesNotExist("a later page may list it");
+        .dom(findAll("[role='option']")[0])
+        .hasText("Ride 4321")
+        .hasAttribute("aria-selected", "true");
+      assert.deepEqual(requests, [0], "only the first page is asked for");
     });
 
     test("a held value a source lists keeps its place", async function (assert) {

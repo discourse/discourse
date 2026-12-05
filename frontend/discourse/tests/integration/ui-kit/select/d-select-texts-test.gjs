@@ -1122,7 +1122,7 @@ function assertUse(assert, row, expected, announce) {
         }),
         noneOfResultsSelected: i18n("d_select.none_of_results_selected"),
         maxLoaded: i18n("d_select.filter_to_narrow"),
-        typeHint: i18n("d_select.pick_or_add"),
+        typeHint: i18n("d_select.search_or_add"),
         stillLoading: i18n("d_select.still_loading"),
         loadingMore: i18n("d_select.loading_more"),
         loadingComplete: i18n("d_select.loading_complete"),

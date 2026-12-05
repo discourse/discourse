@@ -217,6 +217,40 @@ module(
       assert.false(engine.canRevealMore, "the final page ends paging");
     });
 
+    test("a held value ahead of its page keeps its row until the list closes", async function (assert) {
+      const pages = { 0: ["a", "b"], 2: ["c", "d"] };
+      const engine = createEngine({
+        load: (_filter, { offset = 0 }) => ({
+          options: pages[offset].map((id) => ({ id, name: id })),
+          total: 4,
+        }),
+        getValue: () => "c",
+        getValueRecords: () => [{ id: "c", name: "c" }],
+      });
+
+      const first = await build(engine);
+      assert.deepEqual(values(first), ["c", "a", "b"]);
+      assert.true(engine.revealMore());
+      const last = await build(engine);
+      assert.deepEqual(
+        values(last),
+        ["c", "a", "b", "d"],
+        "its page neither moves nor repeats it"
+      );
+      assert.deepEqual(
+        [first[0].setSize, last[0].setSize],
+        [4, 4],
+        "the total already counts it"
+      );
+
+      engine.listHidden();
+      assert.deepEqual(
+        values(await build(engine)),
+        ["a", "b", "c", "d"],
+        "a list that opens with it loaded shows it in its place"
+      );
+    });
+
     test("an empty query shows end alone and preserves reach-end eligibility", async function (assert) {
       const engine = createEngine({
         load: () => ({ options: [], hasMore: true }),

@@ -357,7 +357,10 @@ module(
         await click(".allowed .d-select__trigger");
         assert
           .dom(".d-select__type-hint")
-          .hasText(i18n("d_select.pick_or_add"), "the list says it takes more");
+          .hasText(
+            i18n("d_select.search_or_add"),
+            "the list says it takes more"
+          );
         await fillIn(".allowed [role='combobox']", "newtag");
         assert
           .dom("[role='option'].--create")

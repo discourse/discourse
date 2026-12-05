@@ -1670,6 +1670,7 @@ export default class SelectEngine {
   @bind
   listHidden(): void {
     this.#resolved.forgetListInputs();
+    this.#listComposer.listHidden();
   }
 
   /**

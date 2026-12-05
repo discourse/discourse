@@ -112,6 +112,9 @@ export default class ListComposer {
   #boundaryQuery?: string;
   #boundaryRows = 0;
 
+  /** The held value's key while its row leads the list, ahead of the page that has it. */
+  #heldFirstKey?: string;
+
   /** The none option, kept while its label stays the same so its row never re-renders. */
   #none?: { label: string; option: SelectOption };
 
@@ -195,7 +198,8 @@ export default class ListComposer {
     const originals = new Map<SelectOption, SelectOption>();
     const before = this.#byKey(loaded);
     const rawExtra = this.#wrapExtras(this.#snapshot());
-    rawExtra.push(...this.#heldUnlisted([...loaded, ...rawExtra], filter));
+    const heldFirst = this.#heldFirst(before, rawExtra, filter);
+    rawExtra.push(...heldFirst);
     // A source option an extra replaces never reaches a row, so it never claims the key's resolved option.
     const resolvedOf = this.#unlessShadowed(rawExtra, this.#resolvedOptionFor);
     options = options.map((option) => {
@@ -280,9 +284,16 @@ export default class ListComposer {
     const endOptions = this.#endOptions(end, rows, filter);
     rows.push(...endOptions.shown.map((option) => ({ option })));
 
+    // A total counts the held option too, so ahead of its page it isn't counted twice.
+    const alsoInTotal =
+      !hideSelected &&
+      this.#canGrow() &&
+      this.#getTotal() != null &&
+      heldFirst.some((option) => !before.has(this.#keyOf(option)!));
+
     return this.#describeList(
       this.#placeDividers(rows, sticky.length),
-      leading.length + endOptions.counted,
+      leading.length + endOptions.counted - (alsoInTotal ? 1 : 0),
       sourceCount,
       rawCount,
       create,
@@ -409,6 +420,11 @@ export default class ListComposer {
         hasValue: this.#getHasValue(),
       })
     );
+  }
+
+  /** Forgets that the held value leads the list, once no list is shown. */
+  listHidden(): void {
+    this.#heldFirstKey = undefined;
   }
 
   /**
@@ -771,31 +787,41 @@ export default class ListComposer {
   }
 
   /**
-   * The held value of a single select that nothing lists, so the list still shows it when it
-   * reopens. A multi-select draws its held values as chips. It waits for a paging source's last
-   * option, which may still be it, and leaves out a value nothing knows.
+   * The held value of a single select that nothing lists yet, so an opened list always shows it.
+   * Only its record is needed, so nothing is loaded for it. A later page that has it neither
+   * moves nor repeats its row while the list is open. A multi-select draws its held values as
+   * chips, and a value nothing knows is left out.
    */
-  #heldUnlisted(listed: SelectOption[], filter: string): SelectOption[] {
-    const { allowCreate, createOption, multiple, config } = this.#args;
+  #heldFirst(
+    loaded: ReadonlyMap<string, SelectOption>,
+    extras: readonly SelectOption[],
+    filter: string
+  ): SelectOption[] {
+    const { allowCreate, createOption, isAsync, multiple, config } = this.#args;
     const value = this.#getValue() as SelectId;
     const key = multiple ? null : this.#args.valueKey(value);
+    const leads = isAsync && key === this.#heldFirstKey;
+    this.#heldFirstKey = undefined;
     if (
       filter ||
       key == null ||
-      this.#canGrow() ||
-      listed.some((option) => this.#keyOf(option) === key)
+      (loaded.has(key) && !leads) ||
+      extras.some((option) => this.#keyOf(option) === key)
     ) {
       return [];
     }
+    let option: SelectOption | undefined;
     const record = this.#knownRecord(value);
     if (record) {
-      return [selectOption(record)];
+      option = selectOption(record);
+    } else if (allowCreate && createOption) {
+      option = this.#args.wrapEntry(createOption(String(value), config));
     }
-    if (!allowCreate || !createOption) {
+    if (!option || this.#keyOf(option) !== key) {
       return [];
     }
-    const built = this.#args.wrapEntry(createOption(String(value), config));
-    return this.#keyOf(built) === key ? [built] : [];
+    this.#heldFirstKey = key;
+    return [option];
   }
 
   #createOption(options: SelectOption[], filter: string): SelectOption | null {

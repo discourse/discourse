@@ -154,7 +154,7 @@ export const DEFAULT_SELECT_TEXTS: Readonly<
       return "";
     }
     return i18n(
-      values.listed ? "d_select.pick_or_add" : "d_select.type_to_add"
+      values.listed ? "d_select.search_or_add" : "d_select.type_to_add"
     );
   },
   ...(Object.fromEntries(

@@ -229,9 +229,9 @@ values show. Legacy content customizations run in the list view only.
 
 A single select lists its held value even when no source has it, before the source's options and
 marked as selected, so the list always shows what is chosen when it opens. A search lists only
-what it finds. A paging source adds the held value once its last option has loaded, because a later page
-may have it, and a value that nothing resolved is not listed. A multi-select shows its held values
-as chips instead.
+what it finds. The row needs only the held record, so a paging source loads nothing for it, and the
+later page that has it neither moves nor repeats it while the list is open. A value that nothing
+resolved is not listed. A multi-select shows its held values as chips instead.
 
 Default filtering matches the label before content steps run: an explicit `label` setting on
 the source's option, then `@labelField`. An explicit `@filterBy` still receives records.
@@ -690,7 +690,7 @@ unknown key silently.
 | `retry` | `d_select.retry` | | Retry button. Required |
 | `unresolvedValue` | `d_select.unresolved_value` | `value` | A held id no source resolved. Required |
 | `createOption` | `d_select.create_item` "Add “…”" | `label` | The create option. Required |
-| `typeHint` | With `@allowCreate`, `d_select.pick_or_add` "Pick one, or type a new one", or `d_select.type_to_add` "Type to add a new one" in an empty list; otherwise none | `creates`, `listed` | What typing is for, while nothing is typed: above the options (`listed` is true), or in an empty list in place of `noResults`. It is outside the listbox, which admits only options, and is announced once per opening. Not shown at `@maximum`, below `@minChars`, once `@maxLoaded` is reached or with the `static` variant |
+| `typeHint` | With `@allowCreate`, `d_select.search_or_add` "Search or add a new one", or `d_select.type_to_add` "Type to add a new one" in an empty list; otherwise none | `creates`, `listed` | What typing is for, while nothing is typed: above the options (`listed` is true), or in an empty list in place of `noResults`. It is outside the listbox, which admits only options, and is announced once per opening. Not shown at `@maximum`, below `@minChars`, once `@maxLoaded` is reached or with the `static` variant |
 | `clear` / `clearAll` | `d_select.clear` / `d_select.clear_all` | | Clear control, single / multiple. Required |
 | `chipsLabel` / `stripLabel` | `d_select.selected_items` / `d_select.selected_items_list` | | Chip list / selection strip. Required |
 | `removeSelected` | `d_select.remove_item` | `item` | Touch remove buttons. Required |

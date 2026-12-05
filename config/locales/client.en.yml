@@ -3682,7 +3682,7 @@ en:
     d_select:
       create_item: "Add “%{label}”"
       type_to_add: "Type to add a new one"
-      pick_or_add: "Pick one, or type a new one"
+      search_or_add: "Search or add a new one"
       placeholder: "Select…"
       add_placeholder: "Add…"
       search_placeholder: "Search…"
