@@ -104,9 +104,10 @@ acceptance("Automation | edit | new select controls", function (needs) {
     automation.trigger.id = null;
 
     await visit("/admin/plugins/automation/automation/1");
+    assert.dom(TRIGGER).hasText(i18n("discourse_automation.select_trigger"));
     assert
-      .dom(`${TRIGGER} [role='combobox']`)
-      .hasAttribute("placeholder", i18n("discourse_automation.select_trigger"));
+      .dom(`${TRIGGER} input[role='combobox']`)
+      .doesNotExist("a script has a handful of triggers, so none are searched");
 
     await dSelect(TRIGGER).select("recurring");
 

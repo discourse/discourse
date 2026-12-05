@@ -133,6 +133,7 @@ export default <template>
                       placeholder=(i18n "discourse_automation.select_trigger")
                     }}
                     @value={{@controller.automationForm.trigger}}
+                    @variant="static"
                   />
                 {{else}}
                   <ComboBox

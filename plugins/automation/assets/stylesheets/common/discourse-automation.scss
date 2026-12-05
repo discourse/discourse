@@ -280,9 +280,8 @@
     .d-select {
       max-width: 100%;
 
-      // Their longest names, or a few chips, need more than the other fields.
+      // The longest names, or a few chips, need more than the other fields.
       &.scriptables,
-      &.triggerables,
       &.--multiple {
         width: 100%;
         max-width: var(--form-kit-max-input);
