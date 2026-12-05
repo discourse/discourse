@@ -389,7 +389,6 @@ class TopicOgImageGenerator
           output_path: png_path,
           asset_paths: [dir],
           operation: :topic_og_render,
-          nice: 10,
         )
       else
         ImageProcessing::OutputFile.write(png_path) do |temporary_path|
