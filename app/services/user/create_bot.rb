@@ -3,6 +3,13 @@
 class User::CreateBot
   include Service::Base
 
+  def self.rate_limit!(user)
+    RateLimiter.new(user, "create-bot", 10, 1.minute, apply_limit_to_staff: true).performed!
+  end
+
+  # Callers can persist dependent records after the bot and optional key exist, before commit.
+  options { attribute :after_creation }
+
   policy :can_create_bot
   policy :site_not_archived
 
@@ -10,6 +17,7 @@ class User::CreateBot
     attribute :name, :string
     attribute :username, :string
     attribute :trust_level, :integer, default: -> { SiteSetting.default_trust_level }
+    attribute :interactive_bot, :boolean, default: false
     attribute :plugin_params, default: -> { {} }
     attribute :api_key, :hash do
       attribute :description, :string
@@ -25,6 +33,13 @@ class User::CreateBot
               if: -> { SiteSetting.full_name_requirement == "required_at_signup" }
     validates :username, presence: true
     validates :trust_level, inclusion: { in: TrustLevel.valid_range }
+
+    validate do
+      value = raw_attributes["interactive_bot"]
+      unless [true, false, 1, 0, *%w[1 0 true false on off]].any? { |allowed| allowed.eql?(value) }
+        errors.add(:interactive_bot, :inclusion)
+      end
+    end
   end
 
   # Commit the reservation before the creation transaction can hide it from other requests.
@@ -38,9 +53,14 @@ class User::CreateBot
       model :api_key, :create_api_key
       step :log_api_key_creation
     end
+    step :finish_creation
   end
 
   private
+
+  def finish_creation(options:, user:)
+    options.after_creation&.call(user, context[:api_key])
+  end
 
   def can_create_bot(guardian:)
     guardian.is_admin?
@@ -60,6 +80,7 @@ class User::CreateBot
       name: params.name,
       username: params.username,
       trust_level: params.trust_level,
+      interactive_bot: params.interactive_bot,
       email: "#{SecureRandom.hex}@does-not-exist.invalid",
       active: true,
       approved: true,

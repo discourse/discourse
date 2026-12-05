@@ -13,6 +13,7 @@ describe "Admin Flags Page" do
   before { sign_in(admin) }
 
   it "allows admin to disable, change order, create, update and delete flags" do
+    SiteSetting.enable_new_reordering_controls = false
     SiteSetting.custom_flags_limit = 4
 
     custom_flag =
@@ -88,7 +89,7 @@ describe "Admin Flags Page" do
     )
 
     # update flag
-    admin_flags_page.visit.click_edit_flag("custom_flag1")
+    admin_flags_page.click_edit_flag("custom_flag1")
 
     expect(d_page_header).to be_hidden
 
@@ -98,8 +99,10 @@ describe "Admin Flags Page" do
 
     admin_flag_form_page.fill_in_name("flag edited").click_save
 
+    expect(admin_flags_page).to have_text("flag edited")
+
     # delete flag
-    admin_flags_page.visit.click_delete_flag("custom_flag3").confirm_delete
+    admin_flags_page.click_delete_flag("custom_flag3").confirm_delete
 
     expect(admin_flags_page).to have_no_flag("custom_flag3")
 
@@ -180,7 +183,8 @@ describe "Admin Flags Page" do
     admin_flags_page.visit.click_edit_flag("custom_colliding")
     admin_flag_form_page.fill_in_description("edited description").click_save
 
-    admin_flags_page.visit.click_delete_flag("custom_colliding").confirm_delete
+    expect(page).to have_current_path("/admin/config/flags")
+    admin_flags_page.click_delete_flag("custom_colliding").confirm_delete
 
     expect(admin_flags_page).to have_no_flag("custom_colliding")
   end

@@ -7,6 +7,12 @@
 pl_PL:
   admin_js:
     admin:
+      logs:
+        staff_actions:
+          actions:
+            data_explorer_query_created: "Utwórz zapytanie Eksploratora danych"
+            data_explorer_query_updated: "Aktualizuj zapytanie Eksploratora danych"
+            data_explorer_query_deleted: "Usuń zapytanie Eksploratora danych"
       site_settings:
         categories:
           discourse_data_explorer: "Eksplorator danych Discourse"
@@ -93,6 +99,7 @@ pl_PL:
       undo: "Odrzuć zmiany"
       delete: "Usuń"
       delete_confirm: "Czy na pewno chcesz usunąć to zapytanie?"
+      delete_success: "Zapytanie usunięte"
       recover: "Cofnij usunięcie zapytania"
       dashboard:
         add: "Dodaj do pulpitu nawigacyjnego"

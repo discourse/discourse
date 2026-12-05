@@ -8,6 +8,8 @@ describe "Admin Site Setting Value Lists" do
 
   describe "reordering items in value lists" do
     context "when on non-touch devices" do
+      before { SiteSetting.enable_new_reordering_controls = false }
+
       it "hides reorder buttons by default for simple-list settings" do
         settings_page.visit("top_menu")
         expect(page).to have_css("html.discourse-no-touch")
@@ -22,6 +24,8 @@ describe "Admin Site Setting Value Lists" do
     end
 
     context "when on touch devices", mobile: true do
+      before { SiteSetting.enable_new_reordering_controls = false }
+
       it "shows reorder buttons by default for simple-list settings" do
         settings_page.visit("top_menu")
         expect(page).to have_css("html.discourse-touch")
@@ -51,12 +55,6 @@ describe "Admin Site Setting Value Lists" do
           expect(page).to have_css("html.discourse-no-touch")
           expect(settings_page).to have_reorder_handle("top_menu")
         end
-
-        it "shows the reorder handle for emoji-list settings" do
-          settings_page.visit("default_emoji_reactions")
-          expect(page).to have_css("html.discourse-no-touch")
-          expect(settings_page).to have_reorder_handle("default_emoji_reactions")
-        end
       end
 
       context "when on touch devices", mobile: true do
@@ -73,8 +71,10 @@ describe "Admin Site Setting Value Lists" do
         end
       end
 
-      it "keeps an emoji where the admin moved it" do
+      it "shows the emoji reorder handle and keeps an emoji where the admin moved it" do
         settings_page.visit("default_emoji_reactions")
+        expect(page).to have_css("html.discourse-no-touch")
+        expect(settings_page).to have_reorder_handle("default_emoji_reactions")
 
         settings_page.move_list_value_to_top("default_emoji_reactions", "tada")
         settings_page.save_setting("default_emoji_reactions")

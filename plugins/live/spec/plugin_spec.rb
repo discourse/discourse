@@ -35,3 +35,51 @@ RSpec.describe UserDestroyer do
     end
   end
 end
+
+RSpec.describe Live do
+  describe "live status visibility on site setting changes" do
+    fab!(:user)
+    fab!(:room) { Fabricate(:live_room, public: true) }
+
+    before do
+      SiteSetting.live_enabled = true
+      SiteSetting.enable_user_status = true
+      SiteSetting.live_auto_status_enabled = true
+    end
+
+    it "hides room names on active live statuses when live_allowed_groups or login_required tightens" do
+      Live::ParticipantTracker.add(room.id, user.id)
+      Live::UserStatusManager.set_live_status(user, room)
+      expect(user.reload.user_status.description).to eq("In #{room.name}")
+
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+      expect(user.reload.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+
+      SiteSetting.login_required = true
+      SiteSetting.live_allowed_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      Live::UserStatusManager.set_live_status(user, room)
+      expect(user.reload.user_status.description).to eq("In #{room.name}")
+
+      SiteSetting.login_required = false
+
+      expect(user.reload.user_status.description).to eq("In a live room")
+      expect(user.user_status.description).not_to include(room.name)
+    end
+
+    it "clears Live-owned statuses when enable_user_status is re-enabled without touching manual statuses" do
+      manual_user = Fabricate(:user)
+      Live::UserStatusManager.set_live_status(user, room)
+      manual_user.set_status!("Sleeping", "zzz")
+      expect(user.reload.user_status.description).to eq("In #{room.name}")
+
+      SiteSetting.enable_user_status = false
+      room.update!(public: false)
+      SiteSetting.enable_user_status = true
+
+      expect(user.reload.user_status).to be_nil
+      expect(manual_user.reload.user_status.description).to eq("Sleeping")
+    end
+  end
+end

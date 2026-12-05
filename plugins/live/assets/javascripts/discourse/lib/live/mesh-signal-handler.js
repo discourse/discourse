@@ -128,8 +128,6 @@ export default class MeshSignalHandler {
       return;
     }
 
-    this.#peerManager.clearPeerRestart(roomId, remoteUserId);
-
     const hadPeer = this.#peerManager.has(roomId, remoteUserId);
     if (!hadPeer && data?.type === "candidate") {
       if (this.#canEngageEarlyOffer(roomId)) {
@@ -181,7 +179,9 @@ export default class MeshSignalHandler {
         const incomingUfrag = iceUfrag(data.sdp);
         if (priorUfrag && incomingUfrag && priorUfrag !== incomingUfrag) {
           liveLog.info("[live] remote ICE restart from peer; recreating peer");
-          this.#peerManager.destroy(roomId, remoteUserId);
+          this.#peerManager.destroy(roomId, remoteUserId, {
+            keepCandidatesForUfrag: incomingUfrag,
+          });
           pc = await this.#peerManager.create(roomId, remoteUserId);
           if (!pc) {
             return;
@@ -191,10 +191,17 @@ export default class MeshSignalHandler {
 
       if (pc.signalingState === "have-local-offer") {
         if (this.#getCurrentUserId() < remoteUserId) {
-          liveLog.info(
-            "[live] glare detected, rolling back local offer for peer"
-          );
-          await pc.setLocalDescription({ type: "rollback" });
+          // Safari can leave the remote microphone muted when it answers on
+          // a connection whose own offer was rolled back, so answer on a
+          // fresh one. Candidates queued so far belong to the incoming offer.
+          liveLog.info("[live] glare detected, recreating peer to answer");
+          this.#peerManager.destroy(roomId, remoteUserId, {
+            keepPendingCandidates: true,
+          });
+          pc = await this.#peerManager.create(roomId, remoteUserId);
+          if (!pc) {
+            return;
+          }
         } else {
           liveLog.info(
             "[live] glare detected, ignoring remote offer from peer"
@@ -203,11 +210,14 @@ export default class MeshSignalHandler {
         }
       }
 
+      this.#peerManager.clearPeerRestart(roomId, remoteUserId);
+
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(data));
         const room = this.#getRoom(roomId);
         const canPublish =
           !room || participantCanSpeak(room, this.#getCurrentUserId());
+        PeerManager.alignMicTransceiverForAnswer(pc, { canPublish });
         PeerManager.alignVideoTransceiverForAnswer(pc, { canPublish });
         PeerManager.alignScreenAudioTransceiverForAnswer(pc, { canPublish });
         await this.#peerManager.flushPendingCandidates(
@@ -229,6 +239,23 @@ export default class MeshSignalHandler {
       this.#peerManager.clearOfferRetry(roomId, remoteUserId);
 
       if (pc.signalingState !== "have-local-offer") {
+        if (
+          pc.signalingState === "stable" &&
+          pc.connectionState !== "connected"
+        ) {
+          const priorUfrag = iceUfrag(pc.remoteDescription?.sdp);
+          const incomingUfrag = iceUfrag(data.sdp);
+          if (priorUfrag && incomingUfrag && priorUfrag !== incomingUfrag) {
+            liveLog.warn(
+              "[live] answer ufrag mismatch in stable state; restarting peer"
+            );
+            this.#peerManager.scheduleRestart(roomId, remoteUserId, {
+              immediate: true,
+            });
+            return;
+          }
+        }
+
         liveLog.warn(
           `[live] ignoring answer in state ${pc.signalingState} from peer`
         );
@@ -237,6 +264,7 @@ export default class MeshSignalHandler {
 
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(data));
+        this.#peerManager.clearPeerRestart(roomId, remoteUserId);
         await this.#peerManager.flushPendingCandidates(
           roomId,
           remoteUserId,

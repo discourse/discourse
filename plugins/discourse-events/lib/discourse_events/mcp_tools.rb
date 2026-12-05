@@ -4,21 +4,25 @@ module DiscourseEvents
   module McpTools
     class ListEvents
       REQUIRED_SCOPES = %w[discourse-calendar:read].freeze
+      INPUT_SCHEMA =
+        DiscourseMcp::SchemaDefinition.object(
+          limit: DiscourseMcp::SchemaDefinition.integer(minimum: 1, maximum: 100),
+        ).except(:required)
       OUTPUT_SCHEMA =
-        DiscourseMcp::OutputSchema.object(
-          events: {
-            type: "array",
-            items:
-              DiscourseMcp::OutputSchema.object(
-                id: DiscourseMcp::OutputSchema::INTEGER,
-                post_id: DiscourseMcp::OutputSchema::INTEGER,
-                topic_id: DiscourseMcp::OutputSchema::INTEGER,
-                name: DiscourseMcp::OutputSchema::STRING,
-                starts_at: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-                ends_at: DiscourseMcp::OutputSchema::STRING_OR_NULL,
-                status: DiscourseMcp::OutputSchema::ANY,
-              ),
-          },
+        DiscourseMcp::SchemaDefinition.object(
+          events:
+            DiscourseMcp::SchemaDefinition.array(
+              items:
+                DiscourseMcp::SchemaDefinition.object(
+                  id: DiscourseMcp::SchemaDefinition.integer,
+                  post_id: DiscourseMcp::SchemaDefinition.integer,
+                  topic_id: DiscourseMcp::SchemaDefinition.integer,
+                  name: DiscourseMcp::SchemaDefinition.string,
+                  starts_at: DiscourseMcp::SchemaDefinition.string(nullable: true),
+                  ends_at: DiscourseMcp::SchemaDefinition.string(nullable: true),
+                  status: DiscourseMcp::SchemaDefinition::ANY,
+                ),
+            ),
         )
 
       def self.call(arguments:, request_context:)

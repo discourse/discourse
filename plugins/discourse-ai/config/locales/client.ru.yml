@@ -64,6 +64,7 @@ ru:
         requires_ai: "Для этого нужно включить плагин ИИ"
       nodes:
         "action:ai_agent": "ИИ Агент"
+        "action:ai_tool": "Инструмент искусственного интеллекта"
       node_descriptions:
         "action:ai_agent": "Запустите агента искусственного интеллекта для обработки данных или генерации контента."
     discourse_automation:
@@ -233,6 +234,13 @@ ru:
               description: "Разрешить добавление тегов к сообщениям, созданным пользователем системы."
     discourse_ai:
       title: "AI"
+      review_bulk:
+        refresh: "Обновить"
+        columns:
+          user: "Пользователь"
+          reason: "Помечено как"
+          created: "Создан"
+          status: "Статус"
       dsa_classification:
         suggest: "Подсказки от AI"
       copied: "Скопировано"
@@ -242,11 +250,22 @@ ru:
         type: "Тип"
         error: "Ошибка"
         response: "Ответ"
+      post_image_captions:
+        image_descriptions:
+          apply: "Применить"
       discourse_workflows:
         ai_agent:
           agent_id: "Агент"
           mode: "Режим"
           select_agent: "Выберите агента..."
+        ai_tool:
+          tool_ref: "Инструмент"
+          arguments: "Аргументы"
+          list_item: "Элемент списка"
+          add_list_item: "Добавить элемент"
+        mcp_tool:
+          tool_name: "Инструмент"
+          arguments: "Аргументы"
         classify:
           text: "Текст"
           upload_ids: "Изображения"
@@ -305,7 +324,6 @@ ru:
         nav:
           enabled: "Включено"
         filters:
-          all: "Все"
           no_results: "Не найдено функций, соответствующих вашим фильтрам."
           reset: "Сбросить"
         no_automations: "Автоматизации пока нет."
@@ -319,7 +337,6 @@ ru:
             emotion: "Эмоция"
         summarization:
           name: "Cводки"
-          description: "Добавляет кнопку сводки по теме, которая позволяет посетителям получать краткое содержание темы"
           topic_summaries: "Сводки по темам"
           gists: "Краткие сводки по списку тем"
           setting_groups:
@@ -350,10 +367,8 @@ ru:
           setting_groups:
             settings: "Основные настройки"
             discord_configuration: "Настройки Discord"
-        inference:
+        concepts:
           description: "Классифицирует темы и сообщения по областям интереса/меткам."
-          match_concepts: "Соответствие концепций"
-          deduplicate_concepts: "Дедупликация понятий"
           setting_groups:
             settings: "Основные настройки"
             topic_criteria: "Критерии темы"
@@ -379,6 +394,9 @@ ru:
             enabled_features: "Включенные функции"
             automation: "Автоматизация"
             agents: "Агенты"
+        review_queue:
+          setting_groups:
+            settings: "Настроек"
         image_caption:
           setting_groups:
             settings: "Настроек"
@@ -597,6 +615,21 @@ ru:
           deleted_stage: "Удалённые"
           save: "Сохранить"
       ai_agent:
+        external:
+          replies: "Ответы:"
+          bot: "Бот"
+          access: "Доступ"
+          title_model: "Модель"
+          status: "Статус"
+          no_groups: "Нет"
+          list_status:
+            disabled: "Отключен"
+            active: "Активна"
+          notice:
+            no_one: "никто"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Инструменты"
         mcp_servers: "Серверы MCP"
         mcp_server_tools_help: "На некоторых серверах MCP по умолчанию доступны все инструменты. Настройте их доступность для каждого агента отдельно, чтобы уменьшить расход токенов и обеспечить более целенаправленный выбор инструментов."
@@ -775,6 +808,46 @@ ru:
         delete: "Удалить"
         embedding: "Встраивание"
         tool: "Инструмент"
+      concepts:
+        edit: "Изменить"
+        seed:
+          refresh: "Обновить"
+        delete: "Удалить"
+        columns:
+          status: "Статус"
+          topics: "Новые темы"
+          posts: "Записи"
+        statuses:
+          active: "Активна"
+        form:
+          name: "Название"
+          description: "Описание"
+          status: "Статус"
+        shared_topics_count:
+          one: "%{count} тема"
+          few: "%{count} тем"
+          many: "%{count} темы"
+          other: "%{count} темы"
+        tagged_topics: "Темы с тегами"
+        topic_columns:
+          topic: "Тема"
+          primary: "Основная"
+          relevance: "По соответствию"
+        primary_badge: "Основная"
+        promote_to_tag:
+          tag_name: "Имя тега"
+        views:
+          list: "Список"
+        hierarchy:
+          topics_count:
+            one: "%{count} тема"
+            few: "%{count} тем"
+            many: "%{count} темы"
+            other: "%{count} темы"
+          columns:
+            level: "Уровень"
+          tree:
+            preset_label: "Показать"
       decision_models:
         no_preset: "Нет"
         display_name: "Название"
@@ -1078,8 +1151,7 @@ ru:
         filter_standalone: "Обособленное"
       ai_bot:
         title: "AI-бот"
-        agent: "Агент:"
-        llm: "Модель:"
+        agent_menu_heading: "Агент"
         pm_warning: "Сообщения чат-бота с AI регулярно отслеживаются модераторами."
         cancel_streaming: "Прекратить отвечать"
         try_again: "Попробовать снова"
@@ -1136,9 +1208,9 @@ ru:
           mixtral-8x7B-Instruct-V0:
             "1": "Mixtral-8x7B V0.1"
         conversations:
+          tab_label: "AI"
           header: "Чем я могу помочь?"
           submit: "Задать вопрос"
-          disclaimer: "Генеративный AI может ошибаться. Проверяйте важную информацию."
           placeholder: "Задайте вопрос..."
           new: "Новый вопрос"
           min_input_length_message:
@@ -1173,9 +1245,8 @@ ru:
             total_count: "Всего"
       summarization:
         chat:
-          title: "Делать сводку сообщений"
-          description: "Выберите ниже вариант сводки разговора, отправленного в указанный период."
-          summarize: "Сводка"
+          title: "Сделать сводку с помощью AI"
+          panel_title: "Сводка"
           since:
             one: "Последний %{count} час"
             few: "Последние %{count} часа"

@@ -19,7 +19,6 @@ import {
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { customPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
-import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { isRailsTesting } from "discourse/lib/environment";
 import prepareFormTemplateData, {
@@ -29,6 +28,7 @@ import { shortDate } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import { disableImplicitInjections } from "discourse/lib/implicit-injections";
 import { wantsNewWindow } from "discourse/lib/intercept-click";
+import discourseLater from "discourse/lib/later";
 import { buildQuote } from "discourse/lib/quote";
 import { emojiUnescape } from "discourse/lib/text";
 import { applyValueTransformer } from "discourse/lib/transformer";
@@ -519,7 +519,8 @@ export default class ComposerService extends Service {
     "model.creatingTopic",
     "model.post",
     "model.action",
-    "model.reply_to_post_number"
+    "model.reply_to_post_number",
+    "siteSettings.enable_ai_content_labelling_in_composer"
   )
   get popupMenuOptions() {
     if (
@@ -557,12 +558,60 @@ export default class ComposerService extends Service {
         })
       );
 
+      if (this.siteSettings.enable_ai_content_labelling_in_composer) {
+        options.push(
+          this._setupPopupMenuOption({
+            name: "ai-content",
+            icon: "discourse-sparkles",
+            label: "composer.ai_content.menu",
+            submenu: [
+              {
+                name: "ai-content-code",
+                action: ({ insertBlock, selected }) => {
+                  const content = selected.plainText ?? selected.value;
+                  if (!content) {
+                    insertBlock("``` ai\n\n```", { moveCursorInside: true });
+                    return;
+                  }
+
+                  const fenceLength = (content.match(/`+/g) ?? []).reduce(
+                    (length, run) => Math.max(length, run.length + 1),
+                    3
+                  );
+                  const fence = "`".repeat(fenceLength);
+                  insertBlock(`${fence} ai\n${content}\n${fence}`);
+                },
+                icon: "code",
+                label: "composer.ai_content.code",
+              },
+              {
+                name: "ai-content-quote",
+                action: ({ insertBlock, selected }) => {
+                  const content =
+                    selected.value || i18n("composer.ai_content.placeholder");
+                  const quote = content
+                    .split("\n")
+                    .map((line) => (line ? `> ${line}` : ">"))
+                    .join("\n");
+                  insertBlock(`> [!AI]\n${quote}`);
+                },
+                icon: "quote-right",
+                label: "composer.ai_content.quote",
+              },
+              ...customPopupMenuOptions.filter(
+                (option) => option.menu === "ai-content"
+              ),
+            ].map((option) => this._setupPopupMenuOption({ ...option })),
+          })
+        );
+      }
+
       if (this.canOpenReplyToModal) {
         options.push(
           this._setupPopupMenuOption({
             name: "change-reply-to",
             action: this.openChangeReplyToModal,
-            icon: "share",
+            icon: "reply",
             label: "composer.change_reply_to.open_from_menu",
           })
         );
@@ -2068,7 +2117,7 @@ export default class ComposerService extends Service {
     }
 
     if (this.model.draftSaving) {
-      this._saveDraftDebounce = discourseDebounce(this, this._saveDraft, 2000);
+      this._saveDraftDebounce = discourseLater(this, this._saveDraft, 2000);
     } else {
       // This is a temporary solution to avoid losing the current form template state
       // until we have a proper draft system for these forms
@@ -2118,10 +2167,14 @@ export default class ComposerService extends Service {
       ) {
         this._saveDraft();
       } else {
-        this._saveDraftDebounce = discourseDebounce(
+        // Preserve the window for explicit save, discard, and beforeunload.
+        cancel(this._saveDraftDebounce);
+        this._saveDraftDebounce = discourseLater(
           this,
           this._saveDraft,
-          2000
+          isRailsTesting() && globalThis.__discourseSystemTestFastDraftAutosave
+            ? 100
+            : 2000
         );
       }
     }

@@ -80,7 +80,7 @@ describe "Creating invites with roles" do
       expect(invited_user.reload.admin).to eq(true)
     end
 
-    it "marks the invite step complete via the create-invite:saved event when inviting an admin" do
+    it "marks the invite step complete when inviting an admin from the banner" do
       SiteSetting.enable_site_owner_onboarding = true
       banner = PageObjects::Components::AdminOnboardingBanner.new
 

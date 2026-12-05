@@ -2,9 +2,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { cancel } from "@ember/runloop";
 import { trustHTML } from "@ember/template";
 import BackupCodes from "discourse/components/backup-codes";
-import { debounce } from "discourse/lib/decorators";
+import discourseLater from "discourse/lib/later";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSection from "discourse/ui-kit/d-conditional-loading-section";
 import DModal from "discourse/ui-kit/d-modal";
@@ -20,6 +21,13 @@ export default class SecondFactorBackupEdit extends Component {
   remainingCodes =
     this.args.model.secondFactor.second_factor_remaining_backup_codes;
   @tracked backupCodes;
+
+  #hideCopyMessageTimer;
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    cancel(this.#hideCopyMessageTimer);
+  }
 
   @action
   copyBackupCode(successful) {
@@ -61,10 +69,12 @@ export default class SecondFactorBackupEdit extends Component {
       .finally(() => (this.loading = false));
   }
 
-  @debounce(2000)
   _hideCopyMessage() {
-    this.successMessage = null;
-    this.errorMessage = null;
+    cancel(this.#hideCopyMessageTimer);
+    this.#hideCopyMessageTimer = discourseLater(() => {
+      this.successMessage = null;
+      this.errorMessage = null;
+    }, 2000);
   }
 
   <template>

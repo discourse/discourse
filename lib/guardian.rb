@@ -155,10 +155,16 @@ class Guardian
 
   def is_category_group_moderator?(category)
     return false if !category
-    return false if !category_group_moderation_allowed?
+    moderated_category_ids.include?(category.id)
+  end
+
+  EMPTY_CATEGORY_ID_SET = Set.new.freeze
+  private_constant :EMPTY_CATEGORY_ID_SET
+
+  def moderated_category_ids
+    return EMPTY_CATEGORY_ID_SET if !category_group_moderation_allowed?
 
     @moderated_category_ids ||= category_group_moderator_scope.pluck(:id).to_set
-    @moderated_category_ids.include?(category.id)
   end
 
   def is_silenced?
@@ -296,6 +302,7 @@ class Guardian
   def can_delete_reviewable_queued_post?(reviewable)
     return false if reviewable.blank?
     return false if !authenticated?
+    return false if !reviewable.pending?
     return true if is_api? && is_admin?
 
     reviewable.target_created_by_id == @user.id
@@ -661,6 +668,14 @@ class Guardian
 
   def can_see_site_contact_details?
     !SiteSetting.login_required? || authenticated?
+  end
+
+  def auth_token_id
+    request&.env&.dig(Auth::DefaultCurrentUserProvider::USER_TOKEN_KEY)&.id
+  end
+
+  def current_login_id
+    request&.env&.dig(Auth::DefaultCurrentUserProvider::BROWSER_LOGIN_ID)
   end
 
   def auth_token

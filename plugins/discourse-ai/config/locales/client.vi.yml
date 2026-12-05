@@ -97,20 +97,28 @@ vi:
             canned_reply:
               label: "Trả lời"
     discourse_ai:
+      review_bulk:
+        refresh: "Làm mới"
+        columns:
+          user: "Người dùng"
+          reason: "Báo cáo như"
+          created: "Đã tạo"
+          status: "Trạng thái"
       copied: "Đã sao chép"
       ai_decoded_transcript:
         type: "Loại"
         error: "Lỗi"
         response: "Đáp ứng"
       post_image_captions:
-        edit: "Không có tiến trình ngôn ngữ nào."
-        title: "Đã dịch %{translated}/%{total} sang %{language}"
-        description: "Chú thích"
-        save: "Lưu chú thích"
         saved: "Đã lưu chú thích hình ảnh Trí tuệ nhân tạo (AI)"
+        image_descriptions:
+          apply: "Áp dụng"
       discourse_workflows:
         ai_agent:
           mode: "Chế độ"
+        ai_tool:
+          list_item: "Danh sách các mục"
+          add_list_item: "Thêm mục"
         classify:
           text: "Văn bản"
           upload_ids: "Hình ảnh"
@@ -149,7 +157,6 @@ vi:
         nav:
           enabled: "Đã bật"
         filters:
-          all: "Tất cả"
           reset: "Cài lại"
         sentiment:
           emotion: "Cảm xúc (Emotion)"
@@ -169,6 +176,9 @@ vi:
           explain: "Giải thích"
           smart_dates: "Ngày thông minh"
           markdown_tables: "Tạo bảng Markdown"
+        review_queue:
+          setting_groups:
+            settings: "Cài đặt"
         image_caption:
           name: "Chú thích hình ảnh"
           description: "Tự động tạo chú thích Trí tuệ nhân tạo (AI) cho hình ảnh trong bình luận, hỗ trợ người đọc và các công nghệ trợ năng"
@@ -310,6 +320,20 @@ vi:
           deleted_stage: "Đã xóa"
           save: "Lưu lại"
       ai_agent:
+        external:
+          replies: "Lượt trả lời:"
+          access: "Truy cập"
+          title_model: "Mô hình"
+          status: "Trạng thái"
+          no_groups: "Không"
+          list_status:
+            disabled: "Vô hiệu hóa"
+            active: "Hoạt động"
+          notice:
+            no_one: "không ai"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         name: "Tên"
         edit: "Sửa"
         export: "Xuất"
@@ -369,6 +393,39 @@ vi:
         edit: "Sửa"
         delete: "Xóa"
         embedding: "Nhúng"
+      concepts:
+        edit: "Sửa"
+        seed:
+          refresh: "Làm mới"
+        delete: "Xóa"
+        columns:
+          status: "Trạng thái"
+          topics: "Các chủ đề"
+          posts: "Số lượng bài viết"
+        statuses:
+          all: "Tất cả trạng thái"
+          active: "Hoạt động"
+        form:
+          name: "Tên"
+          description: "Mô tả"
+          status: "Trạng thái"
+        shared_topics_count:
+          other: "%{count} chủ đề"
+        tagged_topics: "Những chủ đề được gắn thẻ"
+        topic_columns:
+          topic: "Chủ đề"
+          primary: "Chính"
+          relevance: "Độ phù hợp"
+        primary_badge: "Chính"
+        promote_to_tag:
+          tag_name: "Tên thẻ"
+        views:
+          list: "Danh sách"
+        hierarchy:
+          topics_count:
+            other: "%{count} chủ đề"
+          tree:
+            preset_label: "Xem"
       decision_models:
         no_preset: "Không"
         display_name: "Tên"
@@ -489,8 +546,7 @@ vi:
         copy_link: "Sao chép link"
         filter_all: "Tất cả"
       ai_bot:
-        agent: "Tác nhân:"
-        llm: "Mô hình (Model):"
+        agent_menu_heading: "Trợ lý AI (Agent)"
         try_again: "Thử lại"
         debug_ai_modal:
           duration_label: "Thời hạn:"
@@ -517,7 +573,7 @@ vi:
             total_count: "Tổng số"
       summarization:
         chat:
-          summarize: "Tóm tắt"
+          panel_title: "Tóm tắt"
         topic:
           title: "Tóm tắt chủ đề"
           regenerate_gists_started: "Đang tạo lại tóm tắt cho bài viết…"

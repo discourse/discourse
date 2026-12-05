@@ -5,6 +5,10 @@ describe "Manage Boards Boards" do
   fab!(:manager, :user)
   fab!(:regular_user, :user)
   fab!(:manage_group, :group)
+  fab!(:manager_membership, :group_user) do
+    Fabricate(:group_user, group: manage_group, user: manager)
+  end
+  fab!(:admin_membership, :group_user) { Fabricate(:group_user, group: manage_group, user: admin) }
   fab!(:todo_tag, :tag) { Fabricate(:tag, name: "todo") }
 
   let(:boards_page) { PageObjects::Pages::BoardsManageBoards.new }
@@ -16,8 +20,6 @@ describe "Manage Boards Boards" do
   before do
     enable_current_plugin
     SiteSetting.boards_manage_board_allowed_groups = manage_group.id.to_s
-    manage_group.add(manager)
-    manage_group.add(admin)
   end
 
   context "when user is in the manage group" do
@@ -80,7 +82,6 @@ describe "Manage Boards Boards" do
       expect(boards_page).to have_empty_state
       expect(Boards::Board.count).to eq(0)
 
-      boards_page.visit_page
       boards_page.click_new_board
       boards_page.save_board_modal
       expect(boards_page.board_settings_form.field("name")).to have_errors("Required")
@@ -93,6 +94,8 @@ describe "Manage Boards Boards" do
       boards_page.save_board_modal
 
       expect(toasts).to have_success(I18n.t("js.saved"))
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
       board_component = PageObjects::Components::BoardsBoard.new
       board_component.open_board_menu
@@ -102,8 +105,11 @@ describe "Manage Boards Boards" do
       boards_page.save_column_modal
 
       expect(toasts).to have_success(I18n.t("js.saved"))
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
-      board_component = PageObjects::Components::BoardsBoard.new
+      expect(boards_page.column_by_title("To Do")).to have_color("C97CF4")
+
       board_component.open_board_menu
       board_component.click_add_column_menu_item
       boards_page.fill_modal_column_title("Done")
@@ -205,17 +211,7 @@ describe "Manage Boards Boards" do
         expect(column.tag_id).to eq(todo_tag.id)
       end
 
-      it "can create a column using only the tag as the title" do
-        boards_page.visit_page
-        boards_page.click_board("Simple Board")
-        board_component = PageObjects::Components::BoardsBoard.new
-        board_component.open_board_menu
-        board_component.click_add_column_menu_item
-        boards_page.select_modal_column_tag(todo_tag.name)
-        boards_page.save_column_modal
-      end
-
-      it "does not allow creating a column for the same tag twice" do
+      it "uses the tag as the column title when left blank and rejects reuse of that tag" do
         boards_page.visit_page
         boards_page.click_board("Simple Board")
         board_component = PageObjects::Components::BoardsBoard.new
@@ -225,8 +221,10 @@ describe "Manage Boards Boards" do
         boards_page.save_column_modal
 
         expect(toasts).to have_success(I18n.t("js.saved"))
+        expect(boards_page).to have_column(todo_tag.name)
+        toasts.close_button.click
+        expect(toasts).to have_no_message
 
-        board_component = PageObjects::Components::BoardsBoard.new
         board_component.open_board_menu
         board_component.click_add_column_menu_item
         boards_page.select_modal_column_tag(todo_tag.name)

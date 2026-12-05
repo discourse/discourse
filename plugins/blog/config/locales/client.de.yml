@@ -17,6 +17,15 @@ de:
         desktop: Desktop
         mobile: Mobil
         save: Speichern
+        about_tab: Details
+        blog_slug: Sprechender Name für URL
+        settings_tab: Einstellungen
+        theme_tab: Theme
+        column_name: Name
+        column_category: Kategorie
+        column_status: Status
+        needs_attention: Aufmerksamkeit erforderlich
+        select_theme: Theme auswählen
         path_formats:
           custom: Benutzerdefiniert
         back_to_themes: Zurück zu Themes
@@ -41,6 +50,7 @@ de:
           title: titel
           body: body
           tags: Schlagwörter
+        settings_button: Einstellungen
       review:
         create: Link erstellen
         copy: Kopieren
@@ -57,7 +67,13 @@ de:
         edit: Bearbeiten
         status: Status
         replies: Antworten
+        title: Titel
+        page: Seite
+      all: Alle
       drafts: Entwürfe
+      pages: Seiten
       preview: Vorschau
+      article_settings:
+        kind_page: Seite
       unpublish: Veröffentlichung aufheben
       appearance_link: Erscheinungsbild

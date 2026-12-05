@@ -426,7 +426,7 @@ RSpec.describe DiscourseWorkflows::AdminAssistant::CreateWorkflow do
   it "hides tools and authoring instructions when public capability is unavailable" do
     DiscourseWorkflows::AdminAssistant::Capability.stubs(:status).returns(:unconfigured)
     context = DiscourseAi::Agents::BotContext.new(user: admin, messages: [])
-    assistant = DiscourseAi::Agents::DiscourseAdminAssistant.new
+    assistant = DiscourseAi::Agents::AdminAssistant.new
 
     expect(assistant.runtime_tools(context:)).not_to include(
       DiscourseWorkflows::AdminAssistant::GenerateWorkflow,
@@ -437,8 +437,78 @@ RSpec.describe DiscourseWorkflows::AdminAssistant::CreateWorkflow do
     )
   end
 
+  describe "explaining unavailable workflow creation" do
+    def system_prompt
+      DiscourseAi::Agents::AdminAssistant.new.craft_prompt(context).system_message_text
+    end
+
+    before { DiscourseWorkflows::AdminAssistant::Capability.unstub(:status) }
+
+    it "tells the model when a site policy denies workflow creation" do
+      DiscourseAi::Agents::AdminAssistantAccess.stubs(:check).returns(
+        DiscourseAi::Agents::AdminAssistantAccess::Result.new(
+          allowed: false,
+          message: "Upgrade to Business to create workflows.",
+        ),
+      )
+
+      expect(system_prompt).to include(
+        "Workflow creation is not available",
+        "Upgrade to Business to create workflows.",
+      )
+    end
+
+    it "names the setting when workflow authoring is turned off" do
+      SiteSetting.discourse_workflows_ai_authoring_enabled = false
+
+      expect(system_prompt).to include(
+        "Workflow creation is not available",
+        "discourse_workflows_ai_authoring_enabled",
+      )
+    end
+
+    it "explains when the Workflows plugin itself is disabled" do
+      SiteSetting.enable_discourse_workflows = false
+
+      expect(system_prompt).to include(
+        "Workflow creation is not available",
+        "upcoming changes are turned off: `enable_discourse_workflows`",
+        "Upcoming Changes page",
+      )
+    end
+
+    it "says nothing to users who cannot manage workflows" do
+      SiteSetting.discourse_workflows_ai_authoring_enabled = false
+      prompt =
+        DiscourseAi::Agents::AdminAssistant.new.craft_prompt(
+          DiscourseAi::Agents::BotContext.new(user:, messages: []),
+        )
+
+      expect(prompt.system_message_text).not_to include("Workflow creation is not available")
+    end
+
+    it "asks the site policy only once" do
+      DiscourseAi::Agents::AdminAssistantAccess
+        .expects(:check)
+        .once
+        .returns(
+          DiscourseAi::Agents::AdminAssistantAccess::Result.new(allowed: false, message: "No"),
+        )
+
+      expect(
+        DiscourseWorkflows::AdminAssistant::Capability.unavailable_explanation(admin),
+      ).to include("No")
+    end
+
+    it "says nothing when workflow creation is available" do
+      DiscourseWorkflows::AdminAssistant::Capability.stubs(:public_status).returns(:available)
+
+      expect(system_prompt).not_to include("Workflow creation is not available")
+    end
+  end
+
   it "registers both workflow tools for the admin assistant and pending replay" do
-    tools = DiscourseAi::Agents::DiscourseAdminAssistant.new.tools
+    tools = DiscourseAi::Agents::AdminAssistant.new.tools
     expect(tools).to include(DiscourseWorkflows::AdminAssistant::GenerateWorkflow, described_class)
     expect(DiscourseAi::Agents::Agent.external_tool_by_name("CreateWorkflow")).to eq(
       described_class,
@@ -447,7 +517,7 @@ RSpec.describe DiscourseWorkflows::AdminAssistant::CreateWorkflow do
       DiscourseWorkflows::AdminAssistant::GenerateWorkflow,
     )
     prompt =
-      DiscourseAi::Agents::DiscourseAdminAssistant.new.craft_prompt(
+      DiscourseAi::Agents::AdminAssistant.new.craft_prompt(
         DiscourseAi::Agents::BotContext.new(user: admin, messages: []),
       )
     expect(prompt.system_message_text).to include(
@@ -604,6 +674,29 @@ RSpec.describe DiscourseWorkflows::AdminAssistant::GenerateWorkflow do
       expect(error.allocation).to eq(allocation)
     }
     expect(DiscourseWorkflows::AiAuthoringSession.count).to eq(0)
+  end
+
+  it "is long running and reports progress while the workflow is generated" do
+    SiteSetting.discourse_workflows_ai_authoring_enabled = true
+    SiteSetting.discourse_workflows_workflow_authoring_agent = Fabricate(:ai_agent).id
+    fake_bot = double
+    allow(fake_bot).to receive(:reply).and_return([])
+    allow(DiscourseAi::Agents::Bot).to receive(:as).and_return(fake_bot)
+    allow_any_instance_of(Jobs::DiscourseWorkflows::AuthorWithAi).to receive(
+      :execute,
+    ).and_call_original
+    progress = []
+
+    tool.invoke { |message| progress << message }
+
+    expect(described_class.long_running?).to eq(true)
+    expect(progress.first(3)).to eq(
+      [
+        I18n.t("discourse_workflows.admin_assistant.generating_progress"),
+        I18n.t("discourse_workflows.ai.progress.loading_context"),
+        I18n.t("discourse_workflows.ai.progress.planning"),
+      ],
+    )
   end
 
   it "does not forward secret-bearing requests to workflow authoring" do

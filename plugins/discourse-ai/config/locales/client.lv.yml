@@ -38,12 +38,23 @@ lv:
             canned_reply:
               label: "Atbilde"
     discourse_ai:
+      review_bulk:
+        refresh: "Pārlādēt"
+        columns:
+          user: "Lietotājs"
+          created: "Radīts"
+          status: "Statuss"
       copied: "Nokopēts"
       ai_decoded_transcript:
         type: "Tips"
         error: "Kļūda..."
         response: "Atbilde"
+      post_image_captions:
+        image_descriptions:
+          apply: "Pielietot"
       discourse_workflows:
+        ai_tool:
+          list_item: "Saraksta punkts"
         classify:
           text: "Teksts"
           upload_ids: "Attēli"
@@ -73,12 +84,14 @@ lv:
         nav:
           enabled: "Ieslēgts"
         filters:
-          all: "Visi"
           reset: "Atlikt"
         sentiment:
           enabled: "Ieslēgts"
         search:
           name: "Meklēt"
+        review_queue:
+          setting_groups:
+            settings: "Iestatījumi"
         image_caption:
           setting_groups:
             settings: "Iestatījumi"
@@ -171,6 +184,14 @@ lv:
           deleted_stage: "Dzēsts"
           save: "Saglabāt"
       ai_agent:
+        external:
+          replies: "Atbildes:"
+          access: "Piekļuve"
+          status: "Statuss"
+          no_groups: "Nav"
+          list_status:
+            disabled: "Atslēgt"
+            active: "Aktīvs"
         name: "Vārds"
         edit: "Labot"
         export: "Eksportēt"
@@ -212,6 +233,37 @@ lv:
         edit: "Labot"
         delete: "Dzēst"
         embedding: "Ieguldīšana"
+      concepts:
+        edit: "Labot"
+        seed:
+          refresh: "Pārlādēt"
+        delete: "Dzēst"
+        columns:
+          status: "Statuss"
+          topics: "Tēmas"
+          posts: "Ieraksti"
+        statuses:
+          active: "Aktīvs"
+        form:
+          name: "Vārds"
+          description: "Apraksts"
+          status: "Statuss"
+        shared_topics_count:
+          zero: "%{count} tēmas"
+          one: "%{count} tēma"
+          other: "%{count} tēmas"
+        topic_columns:
+          topic: "Tēmas"
+          primary: "Primārais"
+          relevance: "Nozīmīgums"
+        primary_badge: "Primārais"
+        hierarchy:
+          topics_count:
+            zero: "%{count} tēmas"
+            one: "%{count} tēma"
+            other: "%{count} tēmas"
+          tree:
+            preset_label: "Parādīt"
       decision_models:
         no_preset: "Nav"
         display_name: "Vārds"
@@ -304,6 +356,9 @@ lv:
             category: "Sadaļa"
           table:
             total_count: "Kopā"
+      summarization:
+        chat:
+          panel_title: "Kopsavilkums"
       ai_search:
         related_replies:
           zero: "%{count} atbildes"

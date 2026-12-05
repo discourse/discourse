@@ -34,7 +34,7 @@ describe TopicLocalizationCreator do
   end
 
   context "with author localization" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_topic) { Fabricate(:topic, user: author) }
     fab!(:other_topic, :topic)
 
@@ -76,6 +76,15 @@ describe TopicLocalizationCreator do
       localization = described_class.create(topic:, locale:, title:, user:)
 
       expect(localization.excerpt).to eq("これは投稿の内容です。")
+    end
+
+    it "sets excerpt to nil when the first post is hidden" do
+      Fabricate(:post_localization, post: first_post, locale: locale)
+      first_post.update!(hidden: true)
+
+      localization = described_class.create(topic:, locale:, title:, user:)
+
+      expect(localization.excerpt).to be_nil
     end
 
     it "sets excerpt to nil when no post localization exists" do

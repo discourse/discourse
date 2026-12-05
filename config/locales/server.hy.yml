@@ -19,8 +19,8 @@ hy:
       category_not_found: "Կատեգորիան չի գտնվել"
       topic_not_found: "Թեման չի գտնվել"
     oauth:
-      deny: "Մերժել"
       approve: "Նույնականացնել"
+      cancel: "Չեղարկել"
   llms_txt:
     sections:
       optional: "Ընտրովի"
@@ -603,6 +603,7 @@ hy:
     admin_confirm:
       title: "Հաստատել Ադմինի Հաշիվը"
       grant: "Շնորհել Ադմինի Հասանելիություն"
+      cancel: "Չեղարկել"
       complete: "<b>%{target_username}</b>-ը այժմ ադմինիստրատոր է:"
       back_to: "Վերադառնալ դեպի %{title}"
   reviewable_score_types:
@@ -717,7 +718,6 @@ hy:
     otp_confirmation:
       confirm_title: Շարունակել դեպի %{site_name}
       logging_in_as: Մուտք գործել որպես %{username}
-      confirm_button: Ավարտել Մուտքը
     no_trust_level: "Ներողություն, Դուք չունեք օգտատիրոջ API -ի համար պահանջվող վստահության մակարդակը "
     generic_error: "Ներողություն, մենք չկարողացանք թողարկել օգտատիրոջ API key-եր, հնարավոր է՝ այս հատկանիշը անջատված է կայքի ադմինի կողմից:"
     scopes:
@@ -1141,7 +1141,6 @@ hy:
     disabled: "անջատված"
     censored_words: "Բառերը, որոնք ավտոմատ կերպով կփոխարինվեն &#9632;&#9632;&#9632;&#9632; -ով"
     delete_old_hidden_posts: "Ավտոմատ ջնջել ցանկացած թաքցրած գրառում, որը թաքցրած է մնում ավելի քան 30 օր:"
-    allow_user_locale: "Թույլատրել օգտատերերին ընտրել ինտերֆեյսի լեզվի իրենց սեփական նախընտրությունը"
     max_post_length: "Գրառման առավելագույն թույլատրելի երկարությունը սիմվոլներով"
     show_topic_featured_link_in_digest: "Ցուցադրել թեմային կապված հղումը դայջեսթ-նամակում:"
     min_topic_title_length: "Թեմայի վերնագրի նվազագույն թույլատրելի երկարությունը սիմվոլներով"
@@ -1496,13 +1495,14 @@ hy:
       pop3_polling_password_is_empty: "Դուք պետք է սահմանեք 'pop3 polling գաղտնաբառ' ՝ մինչ POP3 polling-ը միացնելը:"
       pop3_polling_authentication_failed: "POP3 նույնականացումը ձախողվեց: Խնդրում ենք հաստատել Ձեր pop3 տվյալները:"
       reply_by_email_address_is_empty: "Դուք պետք է սահմանեք 'պատասխան ըստ էլ. հասցի' ՝ մինչ ըստ էլ. հասցեի պատասխանը միացնելը:"
-      user_locale_not_enabled: "Դուք պետք է սկզբում միացնեք 'allow user locale' ՝ մինչև այս կարգավորումը միացնելը"
       invalid_regex: "Կարգավորումը անվավեր է կամ անթույլատրելի:"
       email_editable_enabled: "Դուք պետք է անջատեք 'email editable'մինչև այս կարգավորումը միացնելը:"
       staged_users_disabled: "Դուք պետք է սկզբում միացնեք 'staged users' ՝ մինչև այս կարգավորումը միացնելը"
       reply_by_email_disabled: "Դուք պետք է սկզբում միացնեք 'reply by email'' ՝ մինչև այս կարգավորումը միացնելը"
       enable_local_logins_disabled: "Դուք պետք է սկզբում միացնեք 'enable local logins' ՝ մինչև այս կարգավորումը միացնելը"
       invalid_hex_value: "Գույների արժեքները պետք է լինեն 6-նիշանոց տասնվեցերորդական կոդեր:"
+    keywords:
+      company_url: "վեբ կայք"
     placeholder:
       discourse_connect_provider_secrets:
         key: "www.example.com"
@@ -2340,12 +2340,6 @@ hy:
     account_suspended_forever:
       title: "Հաշիվը Սառեցված է"
       subject_template: "[%{email_prefix}] Ձեր հաշիվը սառեցվել է"
-    account_silenced:
-      title: "Հաշիվը Լռեցված է"
-      subject_template: "[%{email_prefix}] Ձեր հաշիվը լռեցված է"
-    account_silenced_forever:
-      title: "Հաշիվը Լռեցված է"
-      subject_template: "[%{email_prefix}] Ձեր հաշիվը լռեցված է"
     account_exists:
       title: "Հաշիվը արդեն գոյություն ունի"
       subject_template: "[%{email_prefix}] Հաշիվը արդեն գոյություն ունի"
@@ -2798,7 +2792,6 @@ hy:
       summer: "Ամառ"
       grey_amber: "Մոխրագույն Սաթ"
       latte: "Լատտե"
-      dark_rose: "Մուգ Վարդագույն"
   wizard:
     title: "Discourse Տեղադրում"
     step:
@@ -2873,6 +2866,10 @@ hy:
         one: "%{count} վայրկյան"
         other: "%{count} վայրկյան"
     actions:
+      answer_yes:
+        title: "Այո"
+      answer_no:
+        title: "Ոչ"
       agree:
         title: "Այո"
       agree_and_suspend:
@@ -2904,6 +2901,8 @@ hy:
       approve_post:
         title: "Այո"
         complete: "Գրառումը հաստատվել է."
+      deny_and_delete_post:
+        complete: "Գրառումը ջնջված է."
       approve_post_closed:
         title: "Այո"
         complete: "Գրառումը հաստատվել է."

@@ -225,6 +225,7 @@ require_relative "lib/discourse_events/livestream/allowed_hosts"
 require_relative "lib/discourse_events/livestream/allowed_hosts_validator"
 require_relative "lib/discourse_events/livestream/topic_extension"
 require_relative "lib/discourse_events/livestream/chat_channel_extension"
+require_relative "lib/discourse_events/livestream/category_channel_extension"
 require_relative "lib/discourse_events/livestream/zoom_url_parser"
 Dir
   .glob(File.expand_path("../lib/discourse_events/configuration/*.rb", __FILE__))
@@ -377,6 +378,7 @@ after_initialize do
     Topic.prepend(DiscourseEvents::Events::TopicExtension)
     Topic.prepend(DiscourseEvents::Livestream::TopicExtension)
     Chat::Channel.prepend(DiscourseEvents::Livestream::ChatChannelExtension)
+    Chat::CategoryChannel.prepend(DiscourseEvents::Livestream::CategoryChannelExtension)
   end
 
   add_to_serializer(:current_user, :can_create_discourse_post_event) do
@@ -1024,7 +1026,7 @@ after_initialize do
         event.can_access_livestream_chat?(nil) &&
           scope.can_preview_anonymous_public_chat_channel?(topic_chat_channel.chat_channel)
       else
-        scope.is_admin? || event.can_access_livestream_chat?(scope.user)
+        event.can_access_livestream_chat?(scope.user)
       end
     end,
   ) { object.topic.topic_chat_channel.chat_channel_id }
@@ -1070,6 +1072,16 @@ after_initialize do
 
   register_modifier(:chat_channel_fetcher_public_includes) do |includes|
     includes + [{ livestream_topic_chat_channel: { topic: { first_post: :event } } }]
+  end
+
+  register_modifier(:chat_channel_fetcher_category_channels_query) do |relation, guardian|
+    relation.where.not(
+      DiscourseEvents::Livestream::TopicChatChannel
+        .inaccessible_to(guardian.user)
+        .where("livestream_topic_chat_channels.chat_channel_id = chat_channels.id")
+        .arel
+        .exists,
+    )
   end
 
   register_modifier(:chat_channel_serializer_public_options) do |serializer_options, guardian|
@@ -1157,17 +1169,7 @@ after_initialize do
     title: "List events",
     description: "Lists upcoming events whose posts are visible to the authenticated user.",
     implementation: DiscourseEvents::McpTools::ListEvents,
-    input_schema: {
-      type: "object",
-      properties: {
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: 100,
-        },
-      },
-      additionalProperties: false,
-    },
+    input_schema: DiscourseEvents::McpTools::ListEvents::INPUT_SCHEMA,
     output_schema: DiscourseEvents::McpTools::ListEvents::OUTPUT_SCHEMA,
     required_scopes: DiscourseEvents::McpTools::ListEvents::REQUIRED_SCOPES,
     annotations: {
@@ -1177,5 +1179,6 @@ after_initialize do
     availability: -> do
       SiteSetting.discourse_events_enabled && SiteSetting.discourse_post_event_enabled
     end,
+    default_enabled: true,
   )
 end

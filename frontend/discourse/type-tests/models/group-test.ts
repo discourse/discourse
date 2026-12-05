@@ -5,6 +5,7 @@ import Group, {
   type GroupFields,
   type GroupMembersResponse,
   type GroupRequestersResponse,
+  type GroupSaveResult,
 } from "discourse/models/group";
 import type GroupHistory from "discourse/models/group-history";
 import type RestModel from "discourse/models/rest";
@@ -156,7 +157,7 @@ expectTypeOf<ModelCreateAttrsFor<"group">["name"]>().toEqualTypeOf<
   string | undefined
 >();
 expectTypeOf(group.save()).resolves.toEqualTypeOf<
-  { success: string } | undefined
+  GroupSaveResult | undefined
 >();
 expectTypeOf(group.destroy()).resolves.toEqualTypeOf<
   { success: string } | undefined

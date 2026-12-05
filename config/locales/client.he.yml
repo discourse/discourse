@@ -583,9 +583,6 @@ he:
       fonts:
         base_font: "Body"
         heading_font: "כותרות"
-      logo:
-        description: "מופיע באזור הניווט העליון של האתר, כמו גם בחלק העליון של הודעות הדוא״ל של האתר."
-        help_text: "הגודל המומלץ הוא ‎600 × 80 פיקסלים."
       homepage:
         topics: "נושאים"
         categories: "קטגוריות"
@@ -891,23 +888,6 @@ he:
         reviewable_known_source: "%{reviewableType} (מהתוסף ‚%{pluginName}’)"
         ignore_all: "התעלמות מהכול"
         enable_plugins: "הפעלת תוספים"
-      explain:
-        why: "נא להסביר למה הפריט הזה הגיע לתור"
-        formula: "נוסחה"
-        subtotal: "סכום ביניים"
-        total: "סה״כ"
-        min_score_visibility: "ניקוד מזערי כדי שיופיע"
-        score_to_hide: "ניקוד להסתרת הפוסט"
-        take_action_bonus:
-          name: "ננקטה פעולה"
-          title: "כאשר חבר סגל בוחר לנקוט בפעולה הדגל מקבל בונוס."
-        user_accuracy_bonus:
-          name: "דיוק משתמש"
-          title: "משתמשים שסימון הדגל שלהם היה מוצדק בעבר מקבלים בונוס."
-        trust_level_bonus:
-          name: "דרגת אמון"
-        type_bonus:
-          name: "בונוס סוג"
       revise_and_reject_post:
         title: "עריכת שינויים"
         reason: "סיבה"
@@ -964,23 +944,6 @@ he:
           reason_placeholder: "סיבה..."
           confirm_button: "אישור הסרה"
           cancel_button: "ביטול"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (של הסימון האחרון)"
-          two: "%{agreed}, %{disagreed}, %{ignored} (של %{count} הסימונים האחרונים)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (של %{count} הסימונים האחרונים)"
-        agreed:
-          one: "%{count}% מסכים"
-          two: "%{count}% מסכימים"
-          other: "%{count}% מסכימים"
-        disagreed:
-          one: "%{count}% חולק"
-          two: "%{count}% חולקים"
-          other: "%{count}% חולקים"
-        ignored:
-          one: "%{count}% מתעלם"
-          two: "%{count}% מתעלמים"
-          other: "%{count}% מתעלמים"
       topics:
         topic: "נושא"
         reviewable_count: "ספירה"
@@ -1072,6 +1035,8 @@ he:
         approve_post: "לאשר את הפוסט הזה?"
         approve_topic: "לאשר את הנושא הזה?"
       types:
+        reviewable_flagged_profile:
+          noun: "פרופיל"
         reviewable_flagged_post:
           title: "פוסט שסומן"
           flagged_by: "דוגל על ידי"
@@ -1223,6 +1188,8 @@ he:
       this_weekend: "בסוף שבוע זה"
       start_of_next_business_week: "יום שני"
       start_of_next_business_week_alt: "יום שני הבא"
+      start_of_next_business_week_saturday: "שבת"
+      start_of_next_business_week_sunday: "יום ראשון"
       next_week: "בשבוע הבא"
       two_weeks: "שבועיים"
       next_month: "חודש הבא"
@@ -1718,7 +1685,6 @@ he:
         perm_default: "הפעלת התראות"
         perm_denied_btn: "ההרשאה נדחתה"
         perm_denied_expl: "דחית הרשאה לקבלת התראות. יש לאפשר התראות בהגדרות הדפדפן שלך."
-        disable: "השבתת התראות"
         enable: "הפעלת התראות"
         each_browser_note: "הערה: עליך לשנות הגדרה זו בכל דפדפן שמשמש אותך. כל ההודעות יושבתו אם בחרת להשהות התראות מתפריט המשתמש, ללא קשר להגדרה זו."
         consent_prompt: "לקבל התראות חיות כשמתקבלות תגובות לפוסטים שלך?"
@@ -2079,9 +2045,6 @@ he:
         show_key_description: "הכנס ידנית"
         short_description: |
           הגנה על החשבון שלך עם קודים חד־פעמיים לאבטחה או במפתחות אבטחה פיזיים.
-        extended_description: |
-          אימות דו־שלבי מחזק את אבטחת המשתמש שלך באסימון אבטחה חד־פעמי בנוסף לסיסמה שלך. ניתן ליצור אסימונים על מכשירי <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> ו־<a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>.
-        oauth_enabled_warning: "לידיעתך, כניסות מרשתות חברתיות יושבתו לאחר הפעלת אימות דו־שלבי בחשבונך."
         use: "להשתמש ביישומון אימות"
         enforced_with_oauth_notice: "הפעולה הזאת תפעיל אימות דו־שלבי. הבקשה להשתמש בזה תופיע רק בעת כניסה עם סיסמה, לא עם שיטות אימות חיצוניות או דרך רשתות חברתיות."
         enforced_notice: "עליך להפעיל אימות דו־שלבי בטרם הגישה לאתר הזה."
@@ -2134,7 +2097,6 @@ he:
         never_used: "אף פעם לא היה בשימוש"
         not_allowed_error: "הזמן שהוקצב לתהליך רישום מפתח הגישה פג או בוטל או אסור מלכתחילה."
         already_added_error: "כבר רשמת את מפתח הגישה הזה. אין צורך לרשום אותו שוב."
-        confirm_button: "או להשתמש במפתח גישה"
       change_about:
         title: "שינוי בנוגע אליי"
         error: "ארעה שגיאה בשינוי ערך זה."
@@ -2370,6 +2332,7 @@ he:
         redeemed_tab_with_count: "נוצלו (%{count})"
         invited_via: "הזמנה"
         invited_via_link: "קישור %{key}‏ (%{count} / %{max} נוצלו)"
+        invited_via_link_without_key: "קישור (%{count} / %{max} נוצלו)"
         groups: "קבוצות"
         topic: "נושא"
         sent: "נוצרו/נשלחו לאחרונה"
@@ -2513,6 +2476,9 @@ he:
         cannot_send_password_reset_email: "לא ניתן לשלוח את הודעת איפוס הסיסמה בדוא״ל."
         instructions: "נא לאשר את הזהות שלך כדי להשלים את הפעולה הזאת."
         fine_print: "אנו מבקשים ממך לאשר את הזהות שלך כיוון שזאת פעולה שעלולה להיות רגישה. לאחר האימות, נבקש ממך לעבור אימות שוב רק כעבור כמה שעות של חוסר פעילות."
+        confirm_code: "אישור"
+        resend_code: "שליחת קוד מחדש"
+        code_resent: "שלחנו קוד חדש."
       password:
         title: "סיסמה"
         too_short:
@@ -2676,6 +2642,7 @@ he:
       no_results: "אין תוצאות"
       search: "חיפוש…"
       label: "בחירת אפשרויות"
+      remove_item: "הסרת %{name}"
     d_otp:
       screen_reader:
         one: נא למלא מספר
@@ -2935,7 +2902,6 @@ he:
       not_allowed_from_ip_address: "הכניסה מכתובת IP זו אסורה."
       admin_not_allowed_from_ip_address: "הכניסה לניהול מכתובת IP זו אסורה."
       resend_activation_email: "יש ללחוץ כאן לשליחת דואר אלקטרוני חוזר להפעלת החשבון."
-      omniauth_disallow_totp: "בחשבון שלך מופעל אימות דו־שלבי. נא להיכנס עם הססמה שלך."
       works_with: "עובד עם"
       activate_account: "הפעלת חשבון"
       resend_title: "שליחה מחדש של הודעת הפעלה בדוא״ל"
@@ -3107,6 +3073,7 @@ he:
         size_too_small: "%{provided_file_size} קטן מהגודל המזערי המותר %{min_file_size}"
     emoji_picker:
       filter_placeholder: חיפוש אחר אמוג׳י
+      no_results: "אין תוצאות"
       smileys_&_emotion: חייכנים ורגש
       people_&_body: אנשים וגוף
       animals_&_nature: חיות וטבע
@@ -3154,6 +3121,10 @@ he:
       emoji: "אמוג׳י :)"
       more_emoji: "עוד…"
       options: "אפשרויות"
+      ai_content:
+        code: "קוד"
+        quote: "ציטוט"
+        details: "פרטים"
       whisper: "לחישה"
       unlist: "לא-רשום"
       add_warning: "זוהי אזהרה רשמית."
@@ -3825,8 +3796,6 @@ he:
         actions: "מקבץ פעולות"
         move_messages_to_inbox: "העברה לדואר נכנס"
         archive_messages: "העברה לארכיון"
-        change_notification_level: "שינוי רמת ההתראות"
-        choose_new_category: "נא לבחור קטגוריה לנושאים:"
         selected_count:
           one: "%{count} נבחרו"
           two: "%{count} נבחרו"
@@ -3960,10 +3929,6 @@ he:
       new_topic: "נושא חדש"
       new_message: "הודעה חדשה"
     topic:
-      filter_to:
-        one: "פוסט אחד בנושא"
-        two: "%{count} פוסטים בנושא"
-        other: "%{count} פוסטים בנושא"
       create: "נושא חדש"
       create_shared_draft: "טיוטה משותפת חדשה"
       create_long: "יצירת נושא חדש"
@@ -4113,7 +4078,7 @@ he:
         back_description: "חיזרו לפוסט האחרון שלא-נקרא על-ידיכם"
         replies_short: "%{current} / %{total}"
       progress:
-        title: התקדמות נושא
+        title: "התקדמות נושא"
         jump_prompt: "מעבר אל…"
         jump_prompt_of:
           one: "מתוך פוסט %{count}"
@@ -4378,10 +4343,8 @@ he:
           label: "נבחרים"
           title: "הקליקו לביטול בחירת הפוסט"
         select_replies:
-          label: "בחירת +תגובות"
           title: "הוספת פוסט ואת כל התגובות שלו לבחירה"
         select_below:
-          label: "יש לבחור +להלן"
           title: "הוספת פוסט וכל מה שאחריו לבחירה"
         delete: מחק נבחרים
         cancel: בטל בחירה
@@ -4411,6 +4374,7 @@ he:
         actions: "פעולות במרוכז"
     post:
       accessible_heading: "פוסט מאת %{username} %{date}"
+      ai_generated: "בינה מלאכותית"
       heading_anchor: "קישור כותרת"
       confirm_delete: "למחוק את הפוסט הזה?"
       quote_reply: "ציטוט"
@@ -4786,6 +4750,8 @@ he:
         tag_group: "קבוצת תגיות"
       topic_featured_link_allowed: "אפשרו קישורים מומלצים בקטגוריה זו"
       delete: "מחיקת קטגוריה"
+      empty_state:
+        edit_category: "עריכת קטגוריה"
       create: "קטגוריה חדשה"
       create_long: "יצירת קטגוריה חדשה"
       type_settings_schema:
@@ -4800,7 +4766,7 @@ he:
       validations:
         icon_required: "נא לבחור סמל."
       name: "שם קטגוריה"
-      untitled: "קטגוריה ללא שם"
+      icon_search_placeholder: "חיפוש…"
       description: "תיאור"
       logo: "תמונת לוגו לקטגוריה"
       logo_dark: "תמונת לוגו של קטגוריה במצב כהה"
@@ -4808,8 +4774,6 @@ he:
       background_image: "תמונת רקע לקטגוריה"
       background_image_dark: "תמונת רקע כהה לקטגוריה"
       style: "סגנון"
-      icon: "סמל"
-      emoji: "אמוג׳י"
       background_color: "צבע"
       foreground_color: "צבע הטקסט"
       color_validations:
@@ -4817,17 +4781,10 @@ he:
         incorrect_length: "חייב להתאים לתבנית ‎#RRGGBB‎ או ‎#RGB‎"
         non_hexdecimal: "יכול להכיל תווים הקסדצימליים בלבד (0-9, A-F)"
       styles:
-        type: "סגנון"
         icon: "סמל"
         emoji: "אמוג׳י"
         square: "מרובע"
-        options:
-          square: "מרובע"
-          icon: "סמל"
-          emoji: "אמוג׳י"
       color_used: "צבע בשימוש"
-      predefined_colors: "אפשרויות צבע מוגדרות מראש"
-      color_placeholder: "כל צבע אינטרנטי"
       delete_confirm: "האם שברצונך להסיר את הקטגוריה הזו?"
       delete_error: "ארעה שגיאה במחיקת הקטגוריה."
       list: "הצגת קטגוריות"
@@ -5009,6 +4966,8 @@ he:
           one: "נותר אחד"
           two: "%{count} נותרו"
           other: "%{count} נותרו"
+    flagging_profile:
+      action: "סימון"
     flagging_topic:
       title: "תודה על שמירת התרבות בקהילה שלנו!"
       action: "סימון נושא"
@@ -5549,9 +5508,18 @@ he:
       forward: "העברה"
       share: "לשתף"
       dismiss: "דחייה"
+    mobile_tab_bar:
+      new_topic: "נושא חדש"
+      create: "יצירה"
+      more: "עוד"
+      back: "חזרה"
+      topics: "נושאים"
+      drafts:
+        one: "טיוטות (%{count})"
+        two: "טיוטות (%{count})"
+        other: "טיוטות (%{count})"
     safe_mode:
       enabled: "מצב בטוח מאופשר, כדי לצאת ממנו סיגרו את חלון הדפדפן הזה"
-    theme_preview_notice: "זאת תצוגה מקדימה של ערכת עיצוב, יש לסגור את לשונית או חלון הדפדפן כדי לחזור להגדרות האתר הרגילות."
     theme_preview_failed: "הצגה מקדימה של ערכת העיצוב נכשלה כי אינה קיימת או שאין לך הרשאה לגשת אליה."
     image_removed: "(התמונה הוסרה)"
     pause_notifications:
@@ -6794,7 +6762,6 @@ he:
         save: "שמירה"
         cancel: "ביטול"
         continue: "המשך"
-        copy_key: "העתקה"
         key_copied_to_clipboard: "מפתח ה־API הועתק ללוח הגזירים"
         back: "חזרה למפתחות API"
         revoke: "שלול"
@@ -6831,7 +6798,6 @@ he:
         user_placeholder: נא להקליד שם משתמש
         description_placeholder: למה ישמש המפתח הזה?
         save: שמירה
-        new_key: מפתח API חדש
         revoked: נשל
         delete: מחיקה לצמיתות
         not_shown_again: המפתח הזה לא יוצג עוד. נא לוודא שהעתקת אותו לפני המשך הפעילות שלך.
@@ -7158,14 +7124,6 @@ he:
           company_name: "שם"
           company_url: "אתר"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "החוק המחייב"
-          governing_law_placeholder: "מחוז, מדינה או ארץ"
-          governing_law_help: |
-            נא לציין את תחום השיפוט להליכים המשפטיים, בפרט איפה שהחברה רשומה ומתנהלת.
-          city_for_disputes: "עיר המחלוקת"
-          city_for_disputes_placeholder: "עיר"
-          city_for_disputes_help: |
-            נא לציין את העיר ליישוב סכסוכים משפטיים שקשורים בפורום הזה.
           extra_groups:
             heading: "רשימת קבוצות"
             description: "קבוצות נוספות להצגה בעמוד ‚על אודות’."
@@ -7230,22 +7188,17 @@ he:
             title: "אפשרויות נוספות"
         themes_and_components:
           breadcrumb_title: "התאמה אישית"
-          install: "התקנה"
           theme_site_settings:
             title: "הגדרות ערכת העיצוב של האתר"
             description: "הגדרות שמעניקות לערכות העיצוב שליטה טובה יותר בחוויית האתר המלאה על ידי דריסה של סדרה מצומצמת של הגדרות ליבת האתר."
           themes:
             title: "תמות"
             description: "ערכות עיצוב של האתר שמשנות את המראה והתחושה הכלליים של האתר שלך לכל המשתמשים."
-            themes_intro: "יש להתקין ערכת עיצוב חדשה כדי להתחיל או ליצור אחת משלך מאפס באמצעות המשאבים האלה."
-            new_theme: "ערכת עיצוב חדשה"
             back: "חזרה לערכות עיצוב"
             install: "התקנה"
           components:
             title: "רכיבים"
             description: "התאמות שמשנות רכיבים גלויים של עיצוב הפורום שלך, או מוסיפות תכונות חזית נוספות"
-            components_intro: "יש להתקין רכיב כדי להתחיל או ליצור אחד משלך מאפס באמצעות המשאבים האלה."
-            new_component: "רכיב חדש"
             back: "חזרה לרכיבים"
             install: "התקנה"
             name: "שם"
@@ -7438,7 +7391,6 @@ he:
         install: "התקנה"
         delete: "מחיקה"
         delete_confirm: 'למחוק את „%{theme_name}”?'
-        bulk_delete: "להמשיך?"
         color: "צבע"
         opacity: "שקיפות"
         copy: "שכפול"
@@ -7480,9 +7432,6 @@ he:
           themes_intro_new: "יש להתקין ערכת עיצוב חדשה כדי להתחיל או ליצור אחת משלך מאפס באמצעות המשאבים האלה."
           components_intro_new: "יש להתקין רכיב כדי להתחיל או ליצור אחד משלך מאפס באמצעות המשאבים האלה."
           themes_intro_img_alt: "ממלא מקום לערכת עיצוב חדשה"
-          beginners_guide_title: "המדריך למתחילים בערכות העיצוב של Discourse"
-          developers_guide_title: "המדריך למפתחי ערכות עיצוב של Discourse"
-          browse_themes: "עיון בערכות העיצוב של הקהילה"
           customize_desc: "התאמה אישית:"
           title: "ערכות עיצוב"
           description: "ערכות עיצוב הן ערכות מתרחבות שמשנות מגוון פריטי עיצוב לסגנון הפורום שלך ובדרך כלל כוללים גם יכולות מצד מנשק המשתמש."
@@ -7545,17 +7494,9 @@ he:
             two: "%{count} נבחרו"
             other: "%{count} נבחרו"
           cancel: "ביטול"
-          broken_theme_tooltip: "לערכת עיצוב זו יש שגיאות ב־CSS,‏ HTML או YAML"
           broken_theme: "השבתת ערכת עיצוב פגומה"
-          disabled_component_tooltip: "הרכיב הזה נוטרל"
-          default_theme_tooltip: "ערכת עיצוב זו מכהנת כברירת המחדל של האתר"
           updates_available_tooltip: "קיימים עדכונים לערכת עיצוב זו"
           update_available: "דורש עדכון"
-          and_x_more:
-            one: "ו־%{count} נוספות."
-            two: "ו־%{count} נוספות."
-            other: "ו־%{count} נוספות."
-          collapse: צמצום
           uploads: "העלאות"
           no_uploads: "ניתן להעלות משאבים שקשורים לערכת העיצוב שלך כגון גופנים ותמונות"
           add_upload: "הוספת העלאה"
@@ -7732,8 +7673,6 @@ he:
           title: "צבעים"
           edit: "עריכה"
           view: "תצוגה"
-          set_default_light: "הגדרה כערכת צבעים בהירה בערכת העיצוב של ברירת המחדל (%{theme})"
-          set_default_dark: "הגדרה כערכת צבעים כהה בערכת העיצוב של ברירת המחדל (%{theme})"
           set_default_success: "%{schemeName} הוגדרה כערכת ברירת מחדל עבור %{themeName}"
           saved_refreshing: "נשמרה! צבעים מרעננים…"
           from_theme: "מערכת העיצוב: %{name}"
@@ -8375,7 +8314,6 @@ he:
         silence_duration: "למשך כמה זמן יושתק המשתמש?"
         silence_reason_title: "סיבת השתקה"
         silence_reason_placeholder: "סיבת השתקה"
-        silence_message: "הודעה בדוא״ל"
         suspended_until: "(עד %{until})"
         suspend_forever: "להשעות לעד"
         cant_suspend: "אי אפשר להשעות את המשתמש הזה."
@@ -8403,7 +8341,6 @@ he:
         admin: "מנהל ראשי?"
         suspended: "מושעה?"
         staged: "מבוים?"
-        show_admin_profile: "מנהל ראשי"
         manage_user: "ניהול משתמש"
         show_public_profile: "הצג פרופיל פומבי"
         action_logs: "יומני פעולות"
@@ -8554,10 +8491,8 @@ he:
         confirm_cancel_penalty: "להתעלם מהעונש?"
         trust_level_2_users: "משתמשים בדרגת אמון 2"
         trust_level_3_requirements: "דרישות דרגת אמון 3"
-        trust_level_locked_tip: "רמות האמון נעולה, המערכת לא תקדם או או תנמיך משתמשים"
-        trust_level_unlocked_tip: "דרגת האמון אינה נעולה, המערכת עלולה לקדם או להנמיך דרגות של משתמשים"
-        lock_trust_level: "נעילת דרגת אמון"
-        unlock_trust_level: "שחרור דרגת אמון מנעילה"
+        trust_level_locked: "נעול"
+        trust_level_automatic: "אוטומטי"
         silenced_count: "מושתק"
         suspended_count: "מושעה"
         last_six_months: "חצי השנה האחרונה"
@@ -8675,6 +8610,8 @@ he:
       site_text:
         description: "אפשר להתאים כל אחד ממקטעי הטקסט בפורום שלך."
         search_label: "חיפוש"
+        preview:
+          default: "ברירת מחדל"
         theme_disabled: "כבוי"
         filters: "מסננים"
         status:
@@ -8727,6 +8664,45 @@ he:
             label: "הוספת אמוג׳י"
         nav_title: "הגדרות"
         no_results: "לא נמצאו תוצאות."
+        sections:
+          ungrouped: "אחר"
+        units:
+          days:
+            one: "יום"
+            two: "יום"
+            other: "יום"
+          hours:
+            one: "שעה"
+            two: "שעות"
+            other: "שעתיים"
+          minutes:
+            one: "דקה"
+            two: "דקות"
+            other: "דקות"
+          months:
+            one: "חודש"
+            two: "חודשיים"
+            other: "חודשים"
+          percent:
+            one: "אחוז"
+            two: "אחוז"
+            other: "אחוז"
+          posts:
+            one: "פרסום"
+            two: "פוסטים"
+            other: "פוסטים"
+          tags:
+            one: "תגית"
+            two: "תגיות"
+            other: "תגיות"
+          topics:
+            one: "נושא"
+            two: "נושאים"
+            other: "נושאים"
+          users:
+            one: "משתמש"
+            two: "משתמשים"
+            other: "משתמשים"
         more_site_setting_results:
           one: "יש למעלה מתוצאה אחת. נא למקד את החיפוש שלך."
           two: "יש למעלה משתי תוצאות. נא למקד את החיפוש שלך."
@@ -8842,7 +8818,7 @@ he:
           modal_title: קבוצות עיטורים
         granted_by: הוענק ע"י
         granted_at: הוענק ב
-        reason_help: (קישור לפוסט או לנושא)
+        reason_help: קישור לפוסט או לנושא
         save: שמור
         delete: מחיקה
         delete_confirm: למחוק את העיטור הזה?

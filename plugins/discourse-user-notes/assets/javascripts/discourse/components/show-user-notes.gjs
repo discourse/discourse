@@ -11,12 +11,27 @@ export default class ShowUserNotes extends Component {
     }
   }
 
+  get labelForUser() {
+    if (this.args.count > 0) {
+      return i18n("user_notes.show_for_user", {
+        count: Number(this.args.count),
+        username: this.args.username,
+      });
+    } else {
+      return i18n("user_notes.title_for_user", {
+        username: this.args.username,
+      });
+    }
+  }
+
   <template>
     <DButton
       class="btn-default show-user-notes-btn"
       @action={{@show}}
       @icon="pen-to-square"
-      @translatedLabel={{this.label}}
+      @translatedAriaLabel={{if @iconOnly this.labelForUser}}
+      @translatedLabel={{unless @iconOnly this.label}}
+      @translatedTitle={{if @iconOnly this.labelForUser}}
     />
   </template>
 }

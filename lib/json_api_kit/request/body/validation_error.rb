@@ -3,19 +3,15 @@
 module JsonApiKit
   class Request
     class Body
-      class ValidationError < JsonApiKit::Error
-        delegate :pointer, to: :location, private: true
+      class ValidationError < JsonApiKit::ValidationError
+        delegate :source, to: :location
 
         def initialize(error, location:)
           @location = location.nearest_existing
-          super(error.message)
+          super(error)
         end
 
-        def status = "422"
-
-        def title = "Invalid input"
-
-        def source = { pointer: }
+        def detail = error.message
 
         private
 
