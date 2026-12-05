@@ -66,6 +66,10 @@
       margin-left: 0;
     }
 
+    &:has(> .d-select.--multiple) {
+      max-width: var(--form-kit-max-input);
+    }
+
     .d-select,
     .select-kit {
       min-width: 100px;
