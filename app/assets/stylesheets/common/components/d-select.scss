@@ -443,18 +443,8 @@
     cursor: not-allowed;
   }
 
-  // Dimmed like a disabled field. A description often says why the option can't be picked, so only
-  // what is beside it dims. A locked option is held, and looks it.
-  &[aria-disabled="true"]:where(
-      :not(.--locked, :has(> .d-select__option-content))
-    ),
-  &[aria-disabled="true"]:where(
-      :not(.--locked):has(> .d-select__option-content)
-    )
-    > :where(:not(.d-select__option-content)),
-  &[aria-disabled="true"]:where(:not(.--locked))
-    > :where(.d-select__option-content)
-    > :where(:first-child) {
+  // Dimmed like a disabled field. A locked option is held, and looks it.
+  &[aria-disabled="true"]:where(:not(.--locked)) {
     opacity: 0.5;
   }
 
