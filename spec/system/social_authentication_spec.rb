@@ -265,23 +265,18 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = true
           mock_google_auth
 
-          visit("/login")
-          expect(signup_page).to be_open
-          expect(signup_page).to have_no_password_input
-          expect(signup_page).to have_valid_username
-          expect(signup_page).to have_valid_email
+          %w[/login /signup /].each do |path|
+            # The entry page can navigate away for external auth while Capybara's
+            # visit is still waiting for Ember. Wait for the resulting form instead.
+            page.driver.with_playwright_page do |browser_page|
+              browser_page.goto("#{page.server_url}#{path}", waitUntil: "commit")
+            end
 
-          visit("/signup")
-          expect(signup_page).to be_open
-          expect(signup_page).to have_no_password_input
-          expect(signup_page).to have_valid_username
-          expect(signup_page).to have_valid_email
-
-          visit("/")
-          expect(signup_page).to be_open
-          expect(signup_page).to have_no_password_input
-          expect(signup_page).to have_valid_username
-          expect(signup_page).to have_valid_email
+            expect(signup_page).to be_open
+            expect(signup_page).to have_no_password_input
+            expect(signup_page).to have_valid_username
+            expect(signup_page).to have_valid_email
+          end
 
           signup_page.click_create_account
           expect(page).to have_css(".header-dropdown-toggle.current-user")
