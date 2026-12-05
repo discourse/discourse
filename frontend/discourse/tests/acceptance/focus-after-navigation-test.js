@@ -7,6 +7,8 @@ import {
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import { cloneJSON } from "discourse/lib/object";
+import NotificationFixtures from "discourse/tests/fixtures/notification-fixtures";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -90,5 +92,65 @@ acceptance("Focus after moving to a list", function (needs) {
       "focus is on the first topic's row"
     );
     assert.dom(FIRST_TOPIC).hasClass("selected", "the row is selected");
+  });
+});
+
+acceptance("Focus when going back", function (needs) {
+  needs.user();
+
+  needs.pretender((server, helper) => {
+    server.get("/notifications", () =>
+      helper.response(cloneJSON(NotificationFixtures["/notifications"]))
+    );
+  });
+
+  const NOTIFICATIONS = "/u/eviltrout/notifications";
+  const NOTIFICATION = ".notification.liked-consolidated a";
+
+  // Tests have no browser history, so going back is a visit to the page that was
+  // left, with the history store reporting a back navigation.
+  async function goBack(owner) {
+    const historyStore = owner.lookup("service:history-store");
+    Object.defineProperty(historyStore, "isPoppedState", {
+      configurable: true,
+      get: () => true,
+    });
+    await visit(NOTIFICATIONS);
+  }
+
+  test("a keyboard user going back lands on the notification they opened", async function (assert) {
+    await visit(NOTIFICATIONS);
+    const href = document.querySelector(NOTIFICATION).getAttribute("href");
+
+    await focus(NOTIFICATION);
+    await triggerKeyEvent(document, "keydown", "Enter");
+    document.querySelector(NOTIFICATION).click();
+    await settled();
+    assert.strictEqual(currentURL(), href, "the notification was opened");
+
+    await goBack(this.owner);
+
+    assert
+      .dom(`#main-outlet a[href="${href}"]`)
+      .isFocused("focus is on the notification that was opened");
+  });
+
+  test("a mouse user going back is not moved to the notification", async function (assert) {
+    await visit(NOTIFICATIONS);
+    const href = document.querySelector(NOTIFICATION).getAttribute("href");
+
+    await click(NOTIFICATION);
+    assert.strictEqual(currentURL(), href, "the notification was opened");
+    assert.strictEqual(
+      this.owner.lookup("service:history-store").get("lastHref"),
+      undefined,
+      "a click stores no link to return to"
+    );
+
+    await goBack(this.owner);
+
+    assert
+      .dom(`#main-outlet a[href="${href}"]`)
+      .isNotFocused("focus is not moved to the notification");
   });
 });
