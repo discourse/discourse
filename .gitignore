@@ -78,6 +78,7 @@
 !/plugins/discourse-cakeday
 !/plugins/discourse-rewind
 !/plugins/discourse-workflows
+!/plugins/discourse-wireframe
 !/plugins/live
 /plugins/live/gems
 /plugins/live/public/javascripts

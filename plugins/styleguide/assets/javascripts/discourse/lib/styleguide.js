@@ -12,6 +12,7 @@ import topicLink from "../components/sections/atoms/10-topic-link-status.gjs";
 import shortcut from "../components/sections/atoms/11-shortcut.gjs";
 import designVariables from "../components/sections/atoms/12-design-variables.gjs";
 import breadCrumbs from "../components/sections/molecules/bread-crumbs.gjs";
+import carousel from "../components/sections/molecules/carousel.gjs";
 import categories from "../components/sections/molecules/categories.gjs";
 import charCounter from "../components/sections/molecules/char-counter.gjs";
 import comboButton from "../components/sections/molecules/combo-button.gjs";
@@ -112,6 +113,7 @@ const SECTIONS = [
   { component: topicTimerInfo, category: "molecules", id: "topic-timer-info" },
   { component: virtualList, category: "molecules", id: "virtual-list" },
   { component: tabs, category: "molecules", id: "tabs" },
+  { component: carousel, category: "molecules", id: "carousel" },
   {
     component: overflowControls,
     category: "molecules",

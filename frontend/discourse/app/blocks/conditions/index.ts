@@ -3,8 +3,10 @@ export { BlockCondition } from "./condition.ts";
 export type {
   ConditionContext,
   ConditionResolvedValue,
+  ConditionSimulation,
   ConditionSourceType,
   ConditionValidateFn,
+  ViewportCapabilities,
 } from "./condition.ts";
 export { blockCondition } from "./decorator.ts";
 export type { BlockConditionConfig } from "./decorator.ts";

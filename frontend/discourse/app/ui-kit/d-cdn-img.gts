@@ -34,8 +34,8 @@ export default class DCdnImg extends Component<DCdnImgSignature> {
   <template>
     {{#if @src}}
       <img
-        ...attributes
         alt=""
+        ...attributes
         height={{@height}}
         src={{this.cdnSrc}}
         style={{this.style}}
