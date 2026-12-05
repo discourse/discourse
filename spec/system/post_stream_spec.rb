@@ -137,7 +137,8 @@ describe "Post stream" do
                   continue;
                 }
 
-                const rewritten = oldValue && target.getAttribute("style");
+                const rewritten =
+                  oldValue && target.classList.contains("post-stream--cloaked");
                 window.cloakingStyleChanges[rewritten ? "rewritten" : "flipped"].push(
                   Number(target.dataset.postNumber)
                 );
