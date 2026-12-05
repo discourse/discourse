@@ -286,7 +286,11 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = false
           mock_google_auth
 
-          visit("/login")
+          # /login starts a full-page OAuth redirect. Wait for the resulting signup
+          # form instead of probing for Ember boot on the transient login page.
+          page.driver.with_playwright_page do |pw_page|
+            pw_page.goto("#{page.server.base_url}/login", waitUntil: "commit")
+          end
           expect(signup_page).to be_open
 
           visit("/")
