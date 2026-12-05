@@ -324,7 +324,15 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = true
           mock_google_auth
 
-          visit("/login")
+          if is_mobile?
+            visit("/login")
+          else
+            # Auto-signup can replace the callback document during visit's Ember boot check.
+            # Start the navigation and let the assertion wait for the signed-in page instead.
+            page.driver.with_playwright_page do |pw_page|
+              pw_page.goto("#{page.server.base_url}/login", waitUntil: "commit")
+            end
+          end
           expect(page).to have_css(".header-dropdown-toggle.current-user")
         end
       end
