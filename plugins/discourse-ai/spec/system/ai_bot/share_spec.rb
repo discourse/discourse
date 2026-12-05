@@ -118,6 +118,10 @@ RSpec.describe "Share conversation" do
     find("#post_6 .post-action-menu__share-ai").click
     find(".ai-share-modal__slider input").set("2")
     find(".ai-share-modal button.btn-primary").click
+    expect(page).to have_css(
+      ".ai-share-modal__just-copied",
+      exact_text: I18n.t("js.discourse_ai.ai_bot.conversation_shared"),
+    )
 
     clip_text = cdp.read_clipboard
     expect(clip_text).not_to eq("")
