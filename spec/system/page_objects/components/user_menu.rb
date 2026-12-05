@@ -68,7 +68,10 @@ module PageObjects
       end
 
       def click_bookmark(bookmark)
-        find("#quick-access-bookmarks .bookmark a[href='#{bookmark.bookmarkable.url}']").click
+        # Refreshing the bookmarks can replace the cached links while the menu is open.
+        locator("#quick-access-bookmarks .bookmark a[href='#{bookmark.bookmarkable.url}']").click(
+          timeout: Capybara.default_max_wait_time * 1000,
+        )
         self
       end
 
