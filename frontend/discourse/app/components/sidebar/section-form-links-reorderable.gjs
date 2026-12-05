@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import SectionFormLinkReorderable from "discourse/components/sidebar/section-form-link-reorderable";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import { bind } from "discourse/lib/decorators";
-import { eq, has } from "discourse/truth-helpers";
+import { has } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 import DReorderableListGroup from "discourse/ui-kit/d-reorderable-list-group";
@@ -26,7 +26,7 @@ export default class SidebarSectionFormLinksReorderable extends Component {
    * Applies a committed move onto the backing arrays, which hold links awaiting
    * deletion as well as visible ones.
    *
-   * @param {Object} move - The normalized move from the list.
+   * @param {import("discourse/ui-kit/d-reorderable-list/types").ReorderableMove<{ segment: string }>} move - The normalized move from the list.
    */
   @bind
   handleMove(move) {

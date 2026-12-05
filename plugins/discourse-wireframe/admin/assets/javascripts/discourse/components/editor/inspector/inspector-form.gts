@@ -8,7 +8,6 @@ import type { ArgSchema } from "discourse/blocks/types";
 import Form from "discourse/components/form";
 import type Site from "discourse/models/site";
 import type SiteSettingsService from "discourse/services/site-settings";
-import { not } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
 import InspectorField from "discourse/plugins/discourse-wireframe/discourse/components/editor/inspector/fields/inspector-field";
 import { friendlyErrorMessage } from "discourse/plugins/discourse-wireframe/discourse/lib/friendly-error-message";

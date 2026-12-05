@@ -1,9 +1,9 @@
 import type Owner from "@ember/owner";
 import Service, { service } from "@ember/service";
 import type { DropDispatch } from "discourse/plugins/discourse-wireframe/discourse/lib/drop-dispatch";
-import type WireframeBlockMutationsService from "./wireframe-block-mutations";
-import type WireframeDragOverlayService from "./wireframe-drag-overlay";
-import type WireframeGridPlacementService from "./wireframe-grid-placement";
+import type WireframeBlockMutationsService from "./wireframe-block-mutations.ts";
+import type WireframeDragOverlayService from "./wireframe-drag-overlay.ts";
+import type WireframeGridPlacementService from "./wireframe-grid-placement.ts";
 
 /**
  * The single chokepoint that turns a completed drop into a layout mutation.

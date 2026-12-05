@@ -1,0 +1,50 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+he:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "שם"
+            channels:
+              label: "ערוצים"
+              schema:
+                properties:
+                  type:
+                    label: "סוג"
+                  id:
+                    label: "מזהה"
+  create_channel:
+    types:
+      text:
+        title: "טקסט"
+      forum:
+        title: "פורום"
+    name: "שם הערוץ"
+    container_name: "ערוצי צ׳אט"
+  channel_menu:
+    name: "שם"
+    move_up: "העלאה למעלה"
+    move_down: "הורדה למטה"
+    delete: "מחיקה"
+    notifications: "התראות"
+    default: "ברירת מחדל"
+    mute: "השתק"
+    copy_link: "העתקת קישור"
+    link_copied: "הקישור הועתק"
+    privacy: "פרטיות"
+  channel_header:
+    back: "חזרה אל %{name}"
+    more: "עוד"
+    threads: "שרשורים"
+    pins: "הודעות נעוצות"
+  member_list:
+    title: "חברים"
+    online: "מקוון"
+    offline: "מנותק"

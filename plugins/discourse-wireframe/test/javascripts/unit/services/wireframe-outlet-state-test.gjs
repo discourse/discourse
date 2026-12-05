@@ -18,8 +18,8 @@ import {
   withTestBlockRegistration,
 } from "discourse/tests/helpers/block-testing";
 import { OUTLET_STATE } from "discourse/plugins/discourse-wireframe/discourse/services/wireframe-layout-query";
-import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts";
-import { engineOf, queryOf } from "../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts.js";
+import { engineOf, queryOf } from "../../helpers/wireframe-peers.js";
 
 @block("wf:state-test-tile", { args: { title: { type: "string" } } })
 class StateTile extends Component {

@@ -5,7 +5,6 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import { siteDir } from "discourse/lib/text-direction";
-import { or } from "discourse/truth-helpers";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 const SUPPORTED_TYPES = [

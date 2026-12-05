@@ -8,7 +8,7 @@ import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 import ChatChannelCardUntyped from "discourse/plugins/chat/discourse/components/chat-channel-card";
 import type ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
-import FeaturedChannelsThumbnail from "./thumbnails/featured-channels";
+import FeaturedChannelsThumbnail from "./thumbnails/featured-channels.gjs";
 
 const featuredChannelsDataSource = defineBlockDataSource({
   resolve: async (

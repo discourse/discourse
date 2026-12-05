@@ -7,7 +7,6 @@ import { block } from "discourse/blocks";
 import { debugHooks } from "discourse/lib/blocks/-internals/debug-hooks";
 import RichTextRenderer from "discourse/lib/blocks/-internals/rich-text-renderer";
 import type { ChildBlockResult } from "discourse/lib/blocks/-internals/types";
-import { and, eq } from "discourse/truth-helpers";
 import DTabs from "discourse/ui-kit/d-tabs";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";

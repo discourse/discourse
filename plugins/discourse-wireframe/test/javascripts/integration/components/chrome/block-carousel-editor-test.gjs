@@ -11,8 +11,8 @@ import Layout from "discourse/blocks/builtin/layout";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import { entryKey } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts.js";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 const OUTLET = "homepage-blocks";
 

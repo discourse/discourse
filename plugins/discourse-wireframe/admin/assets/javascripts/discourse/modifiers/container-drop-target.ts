@@ -17,9 +17,9 @@ import {
   resolveWrappingFlowDrop,
   type WrappingFlowDropResult,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/wrapping-flow-drop";
-import type WireframeDragOverlayService from "../services/wireframe-drag-overlay";
-import type WireframeDropAuthorityService from "../services/wireframe-drop-authority";
-import type WireframeLayoutQueryService from "../services/wireframe-layout-query";
+import type WireframeDragOverlayService from "../services/wireframe-drag-overlay.ts";
+import type WireframeDropAuthorityService from "../services/wireframe-drop-authority.ts";
+import type WireframeLayoutQueryService from "../services/wireframe-layout-query.ts";
 
 /**
  * The container drop modes the modifier understands. `null` marks a leaf block

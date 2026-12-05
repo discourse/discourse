@@ -5,6 +5,28 @@
 # https://translate.discourse.org/
 
 lt:
+  dsa_statements:
+    classification_note: "Šis moderavimo sprendimas priskirtas DSA ataskaitoms.\nBendruomenės taisyklė: %{ground}\nKategorija: %{category}"
+    errors:
+      statements_changed: "Šio vertinimo teiginiai pasikeitė. Atnaujinkite puslapį, kad pamatytumėte dabartinę jų klasifikaciją."
+      failed: "Klasifikacijos išsaugoti nepavyko. Bandykite dar kartą."
+    categories:
+      STATEMENT_CATEGORY_ANIMAL_WELFARE: "Gyvūnų gerovė"
+      STATEMENT_CATEGORY_CONSUMER_INFORMATION: "Vartotojų informacijos pažeidimai"
+      STATEMENT_CATEGORY_CYBER_VIOLENCE: "Kibernetinis smurtas"
+      STATEMENT_CATEGORY_CYBER_VIOLENCE_AGAINST_WOMEN: "Kibernetinis smurtas prieš moteris"
+      STATEMENT_CATEGORY_DATA_PROTECTION_AND_PRIVACY_VIOLATIONS: "Duomenų apsaugos ir privatumo pažeidimai"
+      STATEMENT_CATEGORY_ILLEGAL_OR_HARMFUL_SPEECH: "Neteisėta arba žalinga kalba"
+      STATEMENT_CATEGORY_INTELLECTUAL_PROPERTY_INFRINGEMENTS: "Intelektinės nuosavybės pažeidimai"
+      STATEMENT_CATEGORY_NEGATIVE_EFFECTS_ON_CIVIC_DISCOURSE_OR_ELECTIONS: "Neigiamas poveikis pilietinei diskusijai ar rinkimams"
+      STATEMENT_CATEGORY_NOT_SPECIFIED_NOTICE: "Pranešėjas nenurodė tariamai neteisėto turinio rūšies"
+      STATEMENT_CATEGORY_OTHER_VIOLATION_TC: "Kitas sąlygų ir nuostatų pažeidimas"
+      STATEMENT_CATEGORY_PROTECTION_OF_MINORS: "Nepilnamečių apsauga"
+      STATEMENT_CATEGORY_RISK_FOR_PUBLIC_SECURITY: "Rizika visuomenės saugumui"
+      STATEMENT_CATEGORY_SCAMS_AND_FRAUD: "Sukčiavimas ir apgaulė"
+      STATEMENT_CATEGORY_SELF_HARM: "Savęs žalojimas"
+      STATEMENT_CATEGORY_UNSAFE_AND_PROHIBITED_PRODUCTS: "Nesaugūs arba draudžiami produktai"
+      STATEMENT_CATEGORY_VIOLENCE: "Smurtas"
   markdown_endpoints:
     latest: "Naujausia"
     categories: "Kategorijos"
@@ -57,8 +79,12 @@ lt:
       user_create_failed: "Vartotojo sukurti nepavyko"
       user_deactivation_pending_review: "Prieš deaktyvuodami paskyrą, peržiūrėkite šio vartotojo patvirtinimo laukiančią paraišką."
     oauth:
-      deny: "Atsisakyti"
+      authorize_title_html: 'Suteikti leidimą "%{client_name}"'
+      logged_in_as: "Prisijungta kaip"
+      permissions_header_html: 'Tai leis „%{client_name}“:'
+      scope_ids: "Apimtis"
       approve: "Leisti"
+      cancel: "Atšaukti"
   llms_txt:
     sections:
       optional: "Pasirinktinai"
@@ -232,9 +258,7 @@ lt:
       enable_s3_uploads_is_required: "Negalite įgalinti S3 inventoriaus naudojimo, nebent įjungėte S3 įkėlimus."
       s3_backup_requires_s3_settings: "Negalite naudoti S3 kaip atsarginės vietos, nebent nurodėte „%{setting_name}“."
       share_quote_facebook_requirements: "Jei norite įgalinti „Facebook“ citatų bendrinimą, turite nustatyti „Facebook“ programos ID."
-      second_factor_cannot_be_enforced_with_disabled_local_login: "Negalite vykdyti 2FA, jei vietiniai prisijungimai išjungti."
       second_factor_cannot_be_enforced_with_discourse_connect_enabled: "Negalite vykdyti 2FA, jei DiscoureConnect yra įjungtas."
-      local_login_cannot_be_disabled_if_second_factor_enforced: "Negalite išjungti vietinio prisijungimo, jei taikomas 2FA. Prieš išjungdami vietinius prisijungimus, išjunkite priverstinį 2FA."
       cannot_enable_s3_uploads_when_s3_enabled_globally: "Negalite įgalinti S3 įkėlimų, nes S3 įkėlimai jau įgalinti visame pasaulyje, o įjungus šį svetainės lygį gali kilti kritinių įkėlimų problemų"
       cors_origins_should_not_have_trailing_slash: "Neturėtumėte pridėti galinio brūkšnio (/) prie CORS šaltinių."
       slow_down_crawler_user_agent_cannot_be_popular_browsers: "Prie nustatymo negalite pridėti nė vienos iš šių reikšmių: %{values}."
@@ -336,8 +360,6 @@ lt:
     many: "Apgailestaujame, tačiau jūs galite paminėti tik %{count} vartotojus įraše"
     other: "Apgailestaujame, tačiau jūs galite paminėti tik %{count} vartotojus įraše"
   no_mentions_allowed_newuser: "Apgailestaujame, tačiau nauji nariai negali minėti kitų narių."
-  no_embedded_media_allowed_group: "Deja, jūs negalite įterpti medijos elementų į įrašą."
-  no_embedded_media_allowed: "Atsiprašome, nauji vartotojai negali įterpti medijos elementų į įrašus."
   no_attachments_allowed: "Atsiprašome, bet nauji vartotojai negali įkelti priedų pranešimuose."
   no_links_allowed: "Atsiprašome, bet nauji vartotojai negali įkelti nuorodų į pranešimus."
   links_require_trust: "Atsiprašome, negalite įtraukti nuorodų į savo įrašus."
@@ -549,6 +571,7 @@ lt:
     post_template: "%{replace_paragraph}\n\nNaudokite šias pastraipas ilgesniam aprašymui arba kategorijų gairėms ar taisyklėms nustatyti:\n\n– Kodėl žmonės turėtų naudoti šią kategoriją? Kam tai?\n\n– Kuo tai skiriasi nuo kitų jau turimų kategorijų?\n\n– Kas apskritai turėtų būti šios kategorijos temose?\n\n– Ar mums reikia šios kategorijos? Ar galime sujungti su kita kategorija ar subkategorija?\n"
     errors:
       not_found: "Kategorijos nėra!"
+      self_lockout: "Ketinate pakeisti kategorijos leidimus taip, kad nebegalėsite pasiekti savo teisių. Ar tikrai norite tęsti?"
       uncategorized_parent: "(Be kategorijos) kategorija negali turėti subkategorijų"
       depth: "Negalite įdėti subkategorijos po kita"
       invalid_email_in: "'%{email}' nėra galiojantis el. pašto adresas."
@@ -777,6 +800,7 @@ lt:
     admin_confirm:
       title: "Patvirtinkite administratoriaus paskyrą"
       grant: "Svetainės valdytojo priėjimas"
+      cancel: "Atšaukti"
       complete: "<b>%{target_username}</b>dabar administratorius."
       back_to: "Grįžti į %{title}"
   reviewable_score_types:
@@ -908,7 +932,6 @@ lt:
     otp_confirmation:
       confirm_title: Tęsti į %{site_name}
       logging_in_as: Prisijungiama kaip %{username}
-      confirm_button: Baigti prisijungimą
     no_trust_level: "Atsiprašome, jūs neturite reikiamo patikimumo lygio, kad galėtumėte pasiekti vartotojo API"
     generic_error: "Atsiprašome, negalime išduoti vartotojo API raktų, šią funkciją gali išjungti svetainės administratorius"
     scopes:
@@ -1313,7 +1336,6 @@ lt:
     disabled: "uždrausta"
     display_local_time_in_user_card: "Rodyti vietinį laiką pagal vartotojo laiko juostą, kai atidaroma vartotojo kortelė."
     censored_words: "Žodžiai, kurie bus automatiškai pakeisti &#9632;&#9632;&#9632;&#9632;"
-    allow_user_locale: "Leisti vartotojams pasirinkti savo kalbos sąsajos pageidavimus"
     support_mixed_text_direction: "Palaikykite įvairias teksto kryptis iš kairės į dešinę ir iš dešinės į kairę"
     max_post_length: "Didžiausias leistinas įrašo ilgis simboliais"
     show_topic_featured_link_in_digest: "Rodyti temos nuorodą santraukos el. laiške."
@@ -1471,7 +1493,6 @@ lt:
     read_time_word_count: "Žodžių skaičius per minutę apskaičiuojant numatomą skaitymo laiką."
     enable_names: "Rodyti visą vartotojo vardą jo profilyje, vartotojo kortelėje ir el. laiškuose. Išjungti, kad visur paslėptumėte visą vardą."
     display_name_on_posts: "Rodyti visą vartotojo vardą jo įrašuose, be @naudotojo vardo."
-    short_progress_text_threshold: "Kai pranešimų skaičius temoje viršys šį skaičių, eigos juostoje bus rodomas tik dabartinis įrašo numeris. Jei pakeisite eigos juostos plotį, gali tekti pakeisti šią reikšmę."
     show_copy_button_on_codeblocks: "Pridėkite mygtuką prie kodų blokų, kad nukopijuotumėte bloko turinį į vartotojo iškarpinę."
     embed_post_limit: "Maskimalus įterpiamų įrašų skaičius."
     embed_username_required: "Kuriant temą reikalingas vartotojo vardas."
@@ -1524,7 +1545,15 @@ lt:
       empty_selectable_avatars: "Prieš įgalindami šį nustatymą, pirmiausia turite įkelti bent du pasirinktus avatarus."
       allowed_unicode_usernames:
         leading_trailing_slash: "Reguliarioji išraiška neturi prasidėti ir baigtis pasviruoju brūkšniu."
-      uncategorized_category_missing: "Funkcijos „leisti neklasifikuotas temas“ neįmanoma įjungti, nes kategorija „Neklasifikuotos“ nebeegzistuoja."
+      uncategorized_category_missing: 'Funkcijos „leisti neklasifikuotas temas“ neįmanoma įjungti, nes kategorija „Neklasifikuotos“ nebeegzistuoja.'
+    keywords:
+      company_url: "interneto svetainė"
+      large_icon: "kvadratinė ikona"
+      logo: "pagrindinis logotipas"
+      logo_dark: "pagrindinis logotipas (tamsus)"
+      logo_small: "mažas logotipas"
+      logo_small_dark: "mažas logotipas (tamsus)"
+      welcome_banner_image: "fono paveikslėlis"
     placeholder:
       discourse_connect_provider_secrets:
         key: "www.example.com"
@@ -1620,6 +1649,11 @@ lt:
       characters: "turi būti tik skaičiai, raidės, brūkšneliai, taškai ir pabraukimai"
       unique: "privalo būti unikalus"
       must_end_with_alphanumeric: "turi baigtis raide arba skaičiumi"
+      contains_blocked_words:
+        one: "yra užblokuotas žodis „%{words}“"
+        few: "yra užblokuoti žodžiai „%{words}“"
+        many: "yra užblokuoti žodžiai „%{words}“"
+        other: "yra užblokuoti žodžiai „%{words}“"
     email:
       invalid: "netinkamas."
       not_allowed: "neleidžiama iš šio el. pašto teikėjo. Prašome naudoti kitą el. pašto adresą."
@@ -1712,31 +1746,9 @@ lt:
       title: "Įrašas paslėptas"
     post_hidden_again:
       title: "Įrašas vėl paslėptas"
-      text_body_template: |
-        Sveiki,
-
-        Tai automatinis pranešimas nuo %{site_name} skirtas pranešti, kad jūsų įrašas vėl buvo paslėptas.
-
-        <%{base_url}%{url}>
-
-        %{flag_reason}
-
-        Bendruomenė pažymėjo šį įrašą ir dabar yra paslėpta. ** Kadangi šis įrašas buvo paslėptas daugiau nei vieną kartą, jūsų įrašas liks paslėptas, kol jo nesutvarkys darbuotojas. **
-
-        Jei reikia papildomų nurodymų, skaitykite mūsų [bendruomenės gaires] (%{base_url}/gairės).
     queued_by_staff:
       title: "Įrašui reikalingas patvirtinimas"
       subject_template: "Įrašą paslėpė darbuotojai, laukiama patvirtinimo"
-      text_body_template: |
-        Sveiki,
-
-        Tai automatinis pranešimas nuo %{site_name} skirtas pranešti, kad jūsų pranešimas buvo paslėptas.
-
-        <%{base_url}%{url}>
-
-        Jūsų įrašas liks paslėptas, kol darbuotojas jį peržiūrės.
-
-        Jei reikia papildomų nurodymų, skaitykite mūsų [bendruomenės gaires] (%{base_url}/gairės).
     flags_agreed_and_post_deleted_for_responders:
       title: "Darbuotojai pašalino atsakymą iš pažymėto įrašo"
       subject_template: "Darbuotojai pašalino atsakymą iš pažymėto įrašo"
@@ -2099,12 +2111,6 @@ lt:
     account_suspended_forever:
       title: "Paskyra sustabdyta"
       subject_template: "[%{email_prefix}] Jūsų paskyra buvo sustabdyta"
-    account_silenced:
-      title: "Paskyra nutildyta"
-      subject_template: "[%{email_prefix}] Jūsų paskyra buvo nutildyta"
-    account_silenced_forever:
-      title: "Paskyra nutildyta"
-      subject_template: "[%{email_prefix}] Jūsų paskyra buvo nutildyta"
     account_exists:
       title: "Paskyra jau egzistuoja"
       subject_template: "[%{email_prefix}] Paskyra jau egzistuoja"
@@ -2278,10 +2284,6 @@ lt:
     signup_after_reject:
       title: "Registracija po atmetimo"
       subject_template: "Jūs buvote atmestas %{site_name}"
-      text_body_template: |
-        Administracija atmetė jūsų paskyrą %{site_name}.
-
-        %{reject_reason}
     signup:
       title: "Registruotis"
       subject_template: "[%{email_prefix}] Patvirtinkite savo naują paskyrą"
@@ -2656,6 +2658,11 @@ lt:
   design_wizard:
     palette_pairs:
       default: "Numatytasis"
+      neutral: "Neutrali"
+      shades_of_blue: "Mėlynos spalvos atspalviai"
+      summer: "Vasara"
+      grey_amber: "Pilkas Gintaras"
+      latte: "Latte"
   wizard:
     title: "Discourse sąranka"
     step:
@@ -2674,13 +2681,28 @@ lt:
   search_logs:
     graph_title: "Ieškoti kontakto"
   onebox:
+    discourse:
+      recurrence:
+        every_day: "Kiekvieną dieną"
+        weekdays:
+          sunday: "Sekmadienis"
+          monday: "Pirmadienis"
+          tuesday: "Antradienis"
+          wednesday: "Trečiadienis"
+          thursday: "Ketvirtadienis"
+          friday: "Penktadienis"
+          saturday: "Šeštadienis"
     google_meet:
       meeting_code: "Kodas:"
     github:
+      header:
+        success: "Sėkmingai"
       closed: "uždaryta"
-      status_date:
-        approved: "patvirtinta"
-        closed: "uždaryta"
+      pr_status:
+        draft: "Juodraštis"
+        open: "Atidaryti"
+        approved: "Patvirtinta"
+        closed: "Uždaryta"
   discourse_push_notifications:
     popup:
       mentioned: '%{username} paminėjo tave "%{topic}" - %{site_title}'
@@ -2695,7 +2717,6 @@ lt:
       confirm_body: "Pavyko! Pranešimai buvo įgalinti."
       custom: "Pranešimas nuo %{username} %{site_title}"
   staff_action_logs:
-    admin_onboarding_topic_option: "Pasirinkta opcija: %{option}\nOpcijos ID: %{option_id}"
     not_found: "nerastas"
     unknown: "nežinoma"
     site_setting:
@@ -2731,6 +2752,10 @@ lt:
       links:
         category: kategorijos nustatymai
     actions:
+      answer_yes:
+        title: "Taip"
+      answer_no:
+        title: "Ne"
       agree:
         title: "Taip"
       agree_and_keep_deleted:
@@ -2763,6 +2788,8 @@ lt:
         title: "Taip"
       approve_post:
         title: "Taip"
+      deny_and_delete_post:
+        complete: "Įrašas ištrintas."
       approve_post_closed:
         title: "Taip"
         complete: "Įrašas patvirtintas."

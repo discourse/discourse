@@ -8,7 +8,7 @@ import {
 } from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import WireframeDragSessionService, {
   BlockDragPayload,
-} from "../services/wireframe-drag-session";
+} from "../services/wireframe-drag-session.ts";
 
 interface ProxyDragSourcesSignature {
   /** Container chrome whose proxy children become drag sources. */

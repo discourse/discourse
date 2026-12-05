@@ -9,7 +9,6 @@ import {
   type BadgeGrant,
   fetchBadgeGrants,
 } from "discourse/lib/blocks/-internals/fetch-badge-grants";
-import { and } from "discourse/truth-helpers";
 import DBadgeButton from "discourse/ui-kit/d-badge-button";
 import DUserAvatar from "discourse/ui-kit/d-user-avatar";
 import DUserLink from "discourse/ui-kit/d-user-link";

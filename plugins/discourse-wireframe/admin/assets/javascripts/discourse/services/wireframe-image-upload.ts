@@ -1,4 +1,4 @@
-import { type default as Owner, getOwner } from "@ember/owner";
+import type Owner from "@ember/owner";
 import Service, { service } from "@ember/service";
 import {
   type BlockImageSource,
@@ -9,14 +9,14 @@ import {
   imageArgEntries,
   isImageArgValue,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/empty-image-upload";
-import type WireframeDragOverlayService from "./wireframe-drag-overlay";
-import type WireframeEditModeService from "./wireframe-edit-mode";
+import type WireframeDragOverlayService from "./wireframe-drag-overlay.ts";
+import type WireframeEditModeService from "./wireframe-edit-mode.ts";
 import WireframeImageCompositionService, {
   ImageEditTarget,
-} from "./wireframe-image-composition";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeMutationEngineService from "./wireframe-mutation-engine";
-import type WireframeSelectionService from "./wireframe-selection";
+} from "./wireframe-image-composition.ts";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeMutationEngineService from "./wireframe-mutation-engine.ts";
+import type WireframeSelectionService from "./wireframe-selection.ts";
 
 /**
  * The image value returned to callers on a successful upload and re-used as the
@@ -173,7 +173,6 @@ export default class WireframeImageUploadService extends Service {
     if (!file || !blockKey || !argName) {
       return Promise.resolve(null);
     }
-    const owner = getOwner(this);
     const uploadId = `wireframe-image-${argName}-${Date.now()}`;
     const completeReplacement = this.beginReplacement(
       { blockKey, argName },
@@ -194,7 +193,7 @@ export default class WireframeImageUploadService extends Service {
         resolve(result);
       };
 
-      const upload = new UppyUpload(owner, {
+      const upload = new UppyUpload(this, {
         id: uploadId,
         type: "composer",
         uploadDone: (result: ImageUploadPayload) => {

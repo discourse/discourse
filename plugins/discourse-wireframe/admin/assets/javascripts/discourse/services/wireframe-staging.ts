@@ -17,16 +17,16 @@ import {
   normalizeImplicitChildren,
   wrapAsOutletRoot,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import { isInRenderedStack, previewDesign } from "../lib/design-preview";
-import type WireframeDraftsService from "./wireframe-drafts";
-import type WireframeEditModeService from "./wireframe-edit-mode";
-import type WireframeImageCompositionService from "./wireframe-image-composition";
+import { isInRenderedStack, previewDesign } from "../lib/design-preview.ts";
+import type WireframeDraftsService from "./wireframe-drafts.ts";
+import type WireframeEditModeService from "./wireframe-edit-mode.ts";
+import type WireframeImageCompositionService from "./wireframe-image-composition.ts";
 import WireframeLayoutQueryService, {
   OUTLET_STATE,
-} from "./wireframe-layout-query";
-import type WireframeLiveLayoutService from "./wireframe-live-layout";
-import type WireframeMutationEngineService from "./wireframe-mutation-engine";
-import type WireframePublishTargetService from "./wireframe-publish-target";
+} from "./wireframe-layout-query.ts";
+import type WireframeLiveLayoutService from "./wireframe-live-layout.ts";
+import type WireframeMutationEngineService from "./wireframe-mutation-engine.ts";
+import type WireframePublishTargetService from "./wireframe-publish-target.ts";
 
 /**
  * The outcome of creating a design: the new design's id, or an error message for

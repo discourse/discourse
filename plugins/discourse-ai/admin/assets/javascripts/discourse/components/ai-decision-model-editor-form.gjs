@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { concat, fn } from "@ember/helper";
+import { concat, fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import BackButton from "discourse/components/back-button";
@@ -11,7 +11,20 @@ import {
   removeValueFromArray,
 } from "discourse/lib/array-tools";
 import { i18n } from "discourse-i18n";
-import AiSecretSelector from "./ai-secret-selector";
+import AiSecretSelector from "discourse/plugins/discourse-ai/discourse/components/ai-secret-selector";
+
+function presetFields(preset) {
+  return {
+    display_name: preset.display_name,
+    name: preset.name,
+    provider: preset.provider,
+    url: preset.url,
+    vision_enabled: preset.vision_enabled,
+    custom_headers: (preset.custom_headers ?? []).map((header) => ({
+      ...header,
+    })),
+  };
+}
 
 export default class AiDecisionModelEditorForm extends Component {
   @service dialog;
@@ -24,15 +37,30 @@ export default class AiDecisionModelEditorForm extends Component {
   @cached
   get formData() {
     const { model } = this.args;
-
-    return {
+    const data = {
       display_name: model.display_name,
       name: model.name,
       provider: model.provider || this.providers[0],
       url: model.url,
       ai_secret_id: model.ai_secret_id,
       vision_enabled: model.vision_enabled ?? false,
+      custom_headers: model.custom_headers ?? [],
     };
+
+    const preset =
+      model.isNew &&
+      this.presets.find((item) => item.preset_id === this.args.preset);
+    if (preset) {
+      Object.assign(data, presetFields(preset), {
+        preset: preset.preset_id,
+      });
+    }
+
+    return data;
+  }
+
+  get customHeaderLimits() {
+    return this.args.decisionModels.resultSetMeta.custom_header_limits;
   }
 
   get presets() {
@@ -63,7 +91,7 @@ export default class AiDecisionModelEditorForm extends Component {
             this.args.model
           );
           this.router.transitionTo(
-            "adminPlugins.show.discourse-ai-decision-models.index"
+            "adminPlugins.show.discourse-ai-models.index"
           );
         } catch (e) {
           popupAjaxError(e);
@@ -104,15 +132,21 @@ export default class AiDecisionModelEditorForm extends Component {
     await set("preset", value);
     const preset = this.presets.find((item) => item.preset_id === value);
     if (preset) {
-      for (const name of [
-        "display_name",
-        "name",
-        "provider",
-        "url",
-        "vision_enabled",
-      ]) {
-        await set(name, preset[name]);
+      const { provider, custom_headers, ...fields } = presetFields(preset);
+      for (const [name, fieldValue] of Object.entries(fields)) {
+        await set(name, fieldValue);
       }
+      await this.selectProvider(provider, { set });
+      await set("custom_headers", custom_headers);
+    }
+    this.testResult = null;
+  }
+
+  @action
+  async selectProvider(value, { set }) {
+    await set("provider", value);
+    if (!["system_one", "typesafe"].includes(value)) {
+      await set("custom_headers", []);
     }
     this.testResult = null;
   }
@@ -132,8 +166,8 @@ export default class AiDecisionModelEditorForm extends Component {
 
   <template>
     <BackButton
-      @label="discourse_ai.decision_models.back"
-      @route="adminPlugins.show.discourse-ai-decision-models"
+      @label="discourse_ai.models.back"
+      @route="adminPlugins.show.discourse-ai-models"
     />
     <Form
       class="ai-decision-model-editor"
@@ -175,6 +209,7 @@ export default class AiDecisionModelEditorForm extends Component {
       <form.Field
         @format="large"
         @name="provider"
+        @onSet={{this.selectProvider}}
         @title={{i18n "discourse_ai.decision_models.provider"}}
         @type="select"
         @validation="required"
@@ -226,6 +261,74 @@ export default class AiDecisionModelEditorForm extends Component {
           />
         </field.Control>
       </form.Field>
+
+      {{#if (or (eq data.provider "system_one") (eq data.provider "typesafe"))}}
+        <form.Container @direction="column" @format="large">
+          <form.Section
+            @title={{i18n "discourse_ai.decision_models.custom_headers.title"}}
+          >
+            <form.Collection @name="custom_headers" as |collection index|>
+              <form.Fieldset>
+                <collection.Field
+                  @format="large"
+                  @name="name"
+                  @title={{i18n
+                    "discourse_ai.decision_models.custom_headers.name"
+                  }}
+                  @type="input"
+                  @validation={{concat
+                    "required|length:1,"
+                    this.customHeaderLimits.name_length
+                  }}
+                  as |field|
+                >
+                  <field.Control />
+                </collection.Field>
+
+                <collection.Field
+                  @format="large"
+                  @name="value"
+                  @title={{i18n
+                    "discourse_ai.decision_models.custom_headers.value"
+                  }}
+                  @type="input"
+                  @validation={{concat
+                    "length:0,"
+                    this.customHeaderLimits.value_length
+                  }}
+                  as |field|
+                >
+                  <field.Control />
+                </collection.Field>
+                <form.Actions>
+                  <form.Button
+                    class="btn-default ai-decision-model-editor__remove-header"
+                    @action={{fn collection.remove index}}
+                    @icon="trash-can"
+                    @title="discourse_ai.decision_models.custom_headers.remove"
+                  />
+                </form.Actions>
+              </form.Fieldset>
+            </form.Collection>
+            <form.Actions>
+              <form.Button
+                class="btn-default ai-decision-model-editor__add-header"
+                @action={{fn
+                  form.addItemToCollection
+                  "custom_headers"
+                  (hash name="" value="")
+                }}
+                @disabled={{gte
+                  data.custom_headers.length
+                  this.customHeaderLimits.count
+                }}
+                @icon="plus"
+                @label="discourse_ai.decision_models.custom_headers.add"
+              />
+            </form.Actions>
+          </form.Section>
+        </form.Container>
+      {{/if}}
 
       <form.Field
         @format="large"

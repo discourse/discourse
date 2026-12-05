@@ -5,7 +5,7 @@ import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import BlockChrome from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/block-chrome";
-import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts";
+import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts.js";
 
 // Selecting a block scrolls its rendered element into view. The outline
 // panel and insert auto-select both funnel through `wireframeSelection.selectBlock`,

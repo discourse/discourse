@@ -1,7 +1,7 @@
 import { action } from "@ember/object";
 import { trackedObject } from "@ember/reactive/collections";
 import Service, { service } from "@ember/service";
-import type WireframeDragOverlayService from "./wireframe-drag-overlay";
+import type WireframeDragOverlayService from "./wireframe-drag-overlay.ts";
 
 /** Identity of an existing block drag. */
 export interface BlockDragPayload {

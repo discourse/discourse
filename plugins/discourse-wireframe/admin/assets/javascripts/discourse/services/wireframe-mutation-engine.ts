@@ -21,9 +21,9 @@ import {
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
 import WireframeLayoutQueryService, {
   OUTLET_STATE,
-} from "./wireframe-layout-query";
-import type WireframeLayoutSignalService from "./wireframe-layout-signal";
-import type WireframeSelectionService from "./wireframe-selection";
+} from "./wireframe-layout-query.ts";
+import type WireframeLayoutSignalService from "./wireframe-layout-signal.ts";
+import type WireframeSelectionService from "./wireframe-selection.ts";
 
 /** Values needed to record one inline argument edit. */
 type ArgEdit = {

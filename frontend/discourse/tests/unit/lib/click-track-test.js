@@ -49,7 +49,8 @@ module("Unit | Utility | click-track", function (hooks) {
     fixture().innerHTML = `<div id="topic" data-topic-id="1337">
         <article data-post-id="42" data-user-id="3141">
           <a href="http://www.google.com">google.com</a>
-          <a class="lightbox back" href="http://www.google.fr">google.fr</a>
+          <a class="lightbox" href="http://www.google.fr">google.fr</a>
+          <a class="back" href="http://www.google.fr">google.fr</a>
           <a id="with-badge" data-user-id="314" href="http://www.google.de">google.de<span class="badge">1</span></a>
           <a id="with-badge-but-not-mine" href="http://www.google.es">google.es<span class="badge">1</span></a>
           <div class="onebox-result">
@@ -75,6 +76,10 @@ module("Unit | Utility | click-track", function (hooks) {
           <a class="prefix-url" href="/forum/thing">prefix link</a>
           <a class="abs-prefix-url" href="${window.location.origin}/forum/thing">prefix link</a>
           <a class="diff-prefix-url" href="/thing">diff prefix link</a>
+          <svg>
+            <a id="svg-link" href="http://www.google.ch"><text>google.ch</text></a>
+            <a id="svg-link-blank" href="http://www.google.ch" target="_blank"><text>google.ch</text></a>
+          </svg>
         </article>
       </div>`;
   });
@@ -212,33 +217,43 @@ module("Unit | Utility | click-track", function (hooks) {
     assert.true(window.open.calledWith("http://www.google.com/", "_blank"));
   });
 
-  test("does not track clicks on lightboxes", async function (assert) {
-    assert.false(track(generateClickEventOn(".lightbox")));
+  test("opens SVG links in a new tab when external links open in new tab", async function (assert) {
+    User.currentProp("user_option.external_links_in_new_tab", true);
+
+    assert.false(track(generateClickEventOn("#svg-link")));
+    assert.true(window.open.calledWith("http://www.google.ch", "_blank"));
   });
 
-  test("does not track clicks when forcibly disabled", async function (assert) {
-    assert.false(track(generateClickEventOn(".no-track-link")));
+  test("lets the browser open SVG links with target=_blank", async function (assert) {
+    assert.true(track(generateClickEventOn("#svg-link-blank")));
   });
 
-  test("does not track clicks on back buttons", async function (assert) {
-    assert.false(track(generateClickEventOn(".back")));
+  test("does not track clicks on excluded links", async function (assert) {
+    pretender.post("/clicks/track", () => {
+      assert.step("tracked");
+      return [200, {}, ""];
+    });
+
+    for (const selector of [
+      ".lightbox",
+      ".no-track-link",
+      ".back",
+      ".hashtag",
+      ".hashtag-cooked",
+      ".quote a:last-child",
+    ]) {
+      await track(generateClickEventOn(selector), null, {
+        returnPromise: true,
+      });
+    }
+
+    assert.verifySteps([]);
   });
 
   test("does not track right clicks inside quotes", async function (assert) {
     const event = generateClickEventOn(".quote a:first-child");
     sinon.stub(event, "which").get(() => 3);
     assert.true(track(event));
-  });
-
-  test("does not track clicks links in quotes", async function (assert) {
-    User.currentProp("user_option.external_links_in_new_tab", true);
-    assert.false(track(generateClickEventOn(".quote a:last-child")));
-    assert.true(window.open.calledWith("https://google.com/", "_blank"));
-  });
-
-  test("does not track clicks on hashtags for categories and tags", async function (assert) {
-    assert.false(track(generateClickEventOn(".hashtag")));
-    assert.false(track(generateClickEventOn(".hashtag-cooked")));
   });
 
   test("returns true for tracking mentions and group mentions so the card can appear", async function (assert) {
@@ -251,39 +266,24 @@ module("Unit | Utility | click-track", function (hooks) {
     assert.true(track(generateClickEventOn(".group-card-link")));
   });
 
-  test("leaves category card hashtags to the card listener", async function (assert) {
-    this.owner.lookup("service:site-settings").enable_category_hashtag_cards =
-      true;
+  for (const enabled of [false, true]) {
+    test(`navigates category hashtags with category cards ${enabled ? "enabled" : "disabled"}`, async function (assert) {
+      this.owner.lookup("service:site-settings").enable_category_hashtag_cards =
+        enabled;
 
-    assert.true(
-      track(generateClickEventOn(".category-card-hashtag"), this.owner),
-      "the event reaches the card listener"
-    );
+      assert.false(
+        track(generateClickEventOn(".category-card-hashtag"), this.owner),
+        "the link tracker handles navigation"
+      );
 
-    await settled();
+      await settled();
 
-    assert.false(
-      DiscourseURL.routeTo.called,
-      "the link tracker does not navigate away from the card"
-    );
-  });
-
-  test("navigates category hashtags when category cards are disabled", async function (assert) {
-    this.owner.lookup("service:site-settings").enable_category_hashtag_cards =
-      false;
-
-    assert.false(
-      track(generateClickEventOn(".category-card-hashtag"), this.owner),
-      "the link tracker handles navigation"
-    );
-
-    await settled();
-
-    assert.true(
-      DiscourseURL.routeTo.calledWith("/c/staff/42"),
-      "the category opens normally"
-    );
-  });
+      assert.true(
+        DiscourseURL.routeTo.calledWith("/c/staff/42"),
+        "the category opens normally"
+      );
+    });
+  }
 
   test("does not track clicks on mailto", async function (assert) {
     assert.true(track(generateClickEventOn(".mailto")));
@@ -327,6 +327,6 @@ module("Unit | Utility | click-track", function (hooks) {
   );
 
   testOpenInANewTab("it opens in a new tab on middle click", (clickEvent) => {
-    sinon.stub(clickEvent, "button").get(() => 2);
+    sinon.stub(clickEvent, "button").get(() => 1);
   });
 });

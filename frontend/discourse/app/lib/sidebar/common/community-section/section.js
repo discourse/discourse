@@ -1,4 +1,4 @@
-import { tracked } from "@glimmer/tracking";
+import { cached } from "@glimmer/tracking";
 import { getOwner, setOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import AboutSectionLink from "discourse/lib/sidebar/common/community-section/about-section-link";
@@ -12,6 +12,7 @@ import {
   customSectionLinks,
   secondaryCustomSectionLinks,
 } from "discourse/lib/sidebar/custom-community-section-links";
+import { MAIN_PANEL } from "discourse/lib/sidebar/panels";
 import SectionLink from "discourse/lib/sidebar/section-link";
 import AdminSectionLink from "discourse/lib/sidebar/user/community-section/admin-section-link";
 import InviteSectionLink from "discourse/lib/sidebar/user/community-section/invite-section-link";
@@ -35,13 +36,14 @@ const SPECIAL_LINKS_MAP = {
 };
 
 export default class CommunitySection {
+  @service mobileTabBar;
   @service router;
   @service topicTrackingState;
 
-  @tracked links;
-  @tracked moreLinks;
-
   hideSectionHeader = true;
+
+  #primaryLinks;
+  #secondaryLinks;
 
   constructor({ section, owner }) {
     setOwner(this, owner);
@@ -50,8 +52,8 @@ export default class CommunitySection {
     this.slug = section.slug;
 
     this.callbackId = this.topicTrackingState?.onStateChange(() => {
-      this.links.forEach((link) => {
-        if (link.onTopicTrackingStateChange) {
+      this.#primaryLinks.forEach((link) => {
+        if (link.shouldDisplay && link.onTopicTrackingStateChange) {
           link.onTopicTrackingStateChange();
         }
       });
@@ -65,7 +67,7 @@ export default class CommunitySection {
       this.#initializeSectionLink(link, { inMoreDrawer: true })
     );
 
-    this.links = this.section.links
+    this.#primaryLinks = this.section.links
       .reduce((filtered, link) => {
         if (link.segment === "primary") {
           const generatedLink = this.#generateLink(link);
@@ -77,10 +79,9 @@ export default class CommunitySection {
 
         return filtered;
       }, [])
-      .concat(this.apiPrimaryLinks)
-      .filter((link) => link.shouldDisplay);
+      .concat(this.apiPrimaryLinks);
 
-    this.moreLinks = this.section.links
+    this.#secondaryLinks = this.section.links
       .reduce((filtered, link) => {
         if (link.segment === "secondary") {
           const generatedLink = this.#generateLink(link, true);
@@ -92,8 +93,21 @@ export default class CommunitySection {
 
         return filtered;
       }, [])
-      .concat(this.apiSecondaryLinks)
-      .filter((link) => link.shouldDisplay);
+      .concat(this.apiSecondaryLinks);
+  }
+
+  @cached
+  get links() {
+    return this.#primaryLinks.filter(
+      (link) => link.shouldDisplay && !this.#heldByTabBar(link)
+    );
+  }
+
+  @cached
+  get moreLinks() {
+    return this.#secondaryLinks.filter(
+      (link) => link.shouldDisplay && !this.#heldByTabBar(link)
+    );
   }
 
   teardown() {
@@ -101,9 +115,22 @@ export default class CommunitySection {
       this.topicTrackingState.offStateChange(this.callbackId);
     }
 
-    [...this.links, ...this.moreLinks].forEach((sectionLink) => {
+    [...this.#primaryLinks, ...this.#secondaryLinks].forEach((sectionLink) => {
       sectionLink.teardown?.();
     });
+  }
+
+  // The tab bar's own tabs already lead to topics and to other sections
+  #heldByTabBar(link) {
+    if (!this.mobileTabBar.enabled) {
+      return false;
+    }
+
+    if (link instanceof EverythingSectionLink) {
+      return this.mobileTabBar.hasTab(MAIN_PANEL);
+    }
+
+    return this.mobileTabBar.leadsToSectionTab(link);
   }
 
   #generateLink(link, inMoreDrawer = false) {

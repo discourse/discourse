@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
@@ -93,7 +92,7 @@ export default class ImageVariantDropPopover extends Component<ImageVariantDropP
   @action
   setup(element: HTMLElement): void {
     this.#dropEl = element;
-    this.#uppy = new UppyUpload(getOwner(this), {
+    this.#uppy = new UppyUpload(this, {
       id: `wireframe-img-dark-${this.args.data.blockKey}-${this.args.data.argName}-${Date.now()}`,
       type: "composer",
       validateUploadedFilesOptions: { imagesOnly: true },

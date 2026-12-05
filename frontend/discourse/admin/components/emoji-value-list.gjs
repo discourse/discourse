@@ -8,7 +8,6 @@ import EmojiPicker from "discourse/components/emoji-picker";
 import EmojiPickerDetached from "discourse/components/emoji-picker/detached";
 import { addUniqueValueToArray } from "discourse/lib/array-tools";
 import { emojiUrlFor } from "discourse/lib/text";
-import { not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 import { i18n } from "discourse-i18n";
@@ -105,7 +104,7 @@ export default class EmojiValueList extends Component {
    * Applies a committed move and persists the new order. Wrapping and
    * announcements are the list's own.
    *
-   * @param {Object} move - The normalized move from the list.
+   * @param {import("discourse/ui-kit/d-reorderable-list/types").ReorderableMove<{ value: string, isEditable: boolean, isEditing: boolean }>} move - The normalized move from the list.
    */
   @action
   handleMove(move) {

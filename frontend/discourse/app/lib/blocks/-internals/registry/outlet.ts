@@ -12,7 +12,7 @@ import {
   assertRegistryNotFrozen,
   validateNamePattern,
   validateSourceNamespace,
-} from "./helpers";
+} from "./helpers.ts";
 
 /** Fully resolved display metadata for a registered outlet. */
 export interface OutletMetadataEntry {

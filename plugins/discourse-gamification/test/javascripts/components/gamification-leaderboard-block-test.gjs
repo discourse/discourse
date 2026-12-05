@@ -5,7 +5,7 @@ import { resetBlockData } from "discourse/lib/blocks/-internals/data-coordinator
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import GamificationLeaderboardBlock from "../discourse/blocks/gamification-leaderboard";
+import GamificationLeaderboardBlock from "discourse/plugins/discourse-gamification/discourse/blocks/gamification-leaderboard";
 
 // The reserved-space skeleton + the loading transition are covered generically
 // by the core block-data integration tests; here we verify the block resolves

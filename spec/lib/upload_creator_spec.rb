@@ -275,6 +275,73 @@ RSpec.describe UploadCreator do
       end
     end
 
+    context "when checking GIF dimensions with libvips" do
+      before { global_setting :enable_vips_image_processing, true }
+
+      it "stores decoded dimensions for a GIF within the megapixel limit" do
+        filename = "gif_frame_larger_than_logical_screen.gif"
+        SiteSetting.max_image_megapixels = 10
+
+        upload = described_class.new(file_from_fixtures(filename), filename).create_for(user.id)
+
+        expect(upload).to be_persisted
+        expect(upload).to have_attributes(width: 3000, height: 3000)
+      end
+
+      it "rejects a GIF at the megapixel limit" do
+        filename = "gif_frame_larger_than_logical_screen.gif"
+        SiteSetting.max_image_megapixels = 9
+
+        upload = described_class.new(file_from_fixtures(filename), filename).create_for(user.id)
+
+        expect(upload).not_to be_persisted
+        expect(upload.errors.full_messages).to contain_exactly(
+          I18n.t(
+            "upload.images.larger_than_x_megapixels",
+            max_image_megapixels: 9,
+            original_filename: filename,
+          ),
+        )
+      end
+
+      it "accepts later frames clipped to the decoded canvas" do
+        filename = "gif_later_frame_larger_than_logical_screen.gif"
+        SiteSetting.max_image_megapixels = 5
+
+        upload = described_class.new(file_from_fixtures(filename), filename).create_for(user.id)
+
+        expect(upload).to be_persisted
+        expect(upload).to have_attributes(width: 1, height: 1, animated: true)
+      end
+
+      it "rejects a GIF when the dimension probe times out" do
+        DiscourseVips.stubs(:gif_dimensions).raises(DiscourseVips::OperationTimeout)
+        filename = "tiny_animated.gif"
+
+        upload = described_class.new(file_from_fixtures(filename), filename).create_for(user.id)
+
+        expect(upload).not_to be_persisted
+        expect(upload.errors.full_messages).to contain_exactly(
+          I18n.t("upload.images.size_not_found"),
+        )
+      end
+
+      it "rejects a GIF header without frame data" do
+        file = Tempfile.new(%w[header_only .gif])
+        file.binmode
+        file.write(File.binread(file_from_fixtures("tiny_animated.gif").path, 13))
+        file.flush
+        file.rewind
+
+        upload = described_class.new(file, "header_only.gif").create_for(user.id)
+
+        expect(upload).not_to be_persisted
+        expect(upload.errors.full_messages).to contain_exactly(
+          I18n.t("upload.images.size_not_found"),
+        )
+      end
+    end
+
     context "when image is too big" do
       let(:filename) { "logo.png" }
       let(:file) { file_from_fixtures(filename) }
@@ -401,7 +468,8 @@ RSpec.describe UploadCreator do
       # ruby -rzlib -e 'ihdr = [1, 1, 8, 6, 0, 0, 0].pack("NNCCCCC"); chunk = [ihdr.bytesize].pack("N") + "IHDR" + ihdr + [Zlib.crc32("IHDR" + ihdr)].pack("N"); File.binwrite("spec/fixtures/images/broken.png", "\x89PNG\r\n\x1A\n".b + chunk + ("\0".b * 80_000))'
       let(:broken_png_file) { file_from_fixtures("broken.png") }
 
-      it "does not persist the upload" do
+      it "does not persist the upload when ImageMagick cannot decode it" do
+        global_setting :enable_vips_image_processing, false
         SiteSetting.png_to_jpg_quality = 1
 
         expect do
@@ -671,81 +739,30 @@ RSpec.describe UploadCreator do
       include_examples "JPEG upload conversion", true
     end
 
-    describe "converting HEIF to jpeg" do
+    describe "HEIF uploads" do
       let(:filename) { "should_be_jpeg.heic" }
       let(:file) { file_from_fixtures(filename, "images") }
 
-      shared_examples "HEIF image conversion" do |grid_filename, width, height|
-        it "stores #{grid_filename} as a JPEG with the expected dimensions" do
-          upload =
-            described_class.new(
-              file_from_fixtures(grid_filename),
-              grid_filename,
-              force_optimize: true,
-            ).create_for(user.id)
+      it "rejects them as avatars" do
+        upload = described_class.new(file, filename, type: "avatar").create_for(user.id)
 
-          expect(upload).to be_persisted
-          expect(upload).to have_attributes(extension: "jpeg", width:, height:)
-          stored_path = Discourse.store.path_for(upload)
-          expect(FastImage.type(stored_path)).to eq(:jpeg)
-          expect(FastImage.size(stored_path)).to eq([width, height])
-        end
+        expect(upload).not_to be_persisted
+        expect(upload.errors.full_messages).to contain_exactly(
+          I18n.t("upload.unsupported_avatar_format"),
+        )
       end
 
-      shared_examples "HEIF upload conversion" do
-        it "stores a JPEG" do
-          upload = UploadCreator.new(file, filename, force_optimize: true).create_for(user.id)
-          stored_path = Discourse.store.path_for(upload)
+      it "stores them unconverted as attachments" do
+        upload = described_class.new(file, filename, force_optimize: true).create_for(user.id)
 
-          expect(upload).to be_persisted
-          expect(upload).to have_attributes(
-            extension: "jpeg",
-            original_filename: "should_be_jpeg.jpg",
-            width: 846,
-            height: 1129,
-          )
-          expect(File.extname(upload.url)).to eq(".jpeg")
-          expect(FastImage.type(stored_path)).to eq(:jpeg)
-          expect(FastImage.size(stored_path)).to eq([846, 1129])
-        end
-
-        it "removes conversion tempfiles after an invalid HEIF" do
-          source_file = file_from_fixtures("heif-truncated-payload.heic")
-
-          Dir.mktmpdir do |directory|
-            Dir.stubs(:tmpdir).returns(directory)
-
-            expect {
-              described_class.new(source_file, "invalid.heic", force_optimize: true).create_for(
-                user.id,
-              )
-            }.to raise_error(error_class)
-
-            expect(Dir.children(directory)).to eq([])
-            expect(source_file).to be_closed
-          end
-        end
-
-        include_examples "HEIF image conversion", "heif-color-grid-rotated.heic", 40, 60
-        include_examples "HEIF image conversion", "heif-color-grid-mirrored.heic", 60, 40
-        include_examples "HEIF image conversion", "heif-color-grid-8bit.heic", 60, 40
-        include_examples "HEIF image conversion", "heif-color-grid-alpha-8bit.heic", 60, 40
-      end
-
-      context "with libvips disabled" do
-        before { global_setting :enable_vips_image_processing, false }
-
-        let(:error_class) { Discourse::Utils::CommandError }
-
-        include_examples "HEIF upload conversion"
-      end
-
-      context "with libvips enabled" do
-        before { global_setting :enable_vips_image_processing, true }
-
-        let(:error_class) { DiscourseVips::InvalidImage }
-
-        include_examples "HEIF upload conversion"
+        expect(upload).to be_persisted
+        expect(upload).to have_attributes(
+          extension: "heic",
+          original_filename: filename,
+          width: nil,
+          height: nil,
+        )
+        expect(FastImage.type(Discourse.store.path_for(upload))).to eq(:heic)
       end
     end
 

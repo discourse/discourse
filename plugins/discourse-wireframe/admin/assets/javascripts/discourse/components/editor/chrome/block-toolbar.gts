@@ -9,7 +9,6 @@ import { type ComponentLike } from "@glint/template";
 import DMenuUntyped from "discourse/float-kit/components/d-menu";
 import { isPartKey } from "discourse/lib/blocks/-internals/composite";
 import type BlocksService from "discourse/services/blocks";
-import { or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";

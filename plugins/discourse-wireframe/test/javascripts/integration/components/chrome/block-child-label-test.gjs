@@ -2,7 +2,7 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import BlockChrome from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/block-chrome";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 const WrappedTabPanel = <template>
   <div>Tab panel</div>

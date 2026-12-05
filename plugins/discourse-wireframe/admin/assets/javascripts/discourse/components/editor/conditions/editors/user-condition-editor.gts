@@ -6,7 +6,6 @@ import { service } from "@ember/service";
 import { type ComponentLike } from "@glint/template";
 import type SiteService from "discourse/models/site";
 import GroupChooserUntyped from "discourse/select-kit/components/group-chooser";
-import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";

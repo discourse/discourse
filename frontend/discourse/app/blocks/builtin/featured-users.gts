@@ -12,7 +12,6 @@ import {
   VALID_USER_PERIODS,
 } from "discourse/lib/blocks/-internals/fetch-users";
 import type Store from "discourse/services/store";
-import { and } from "discourse/truth-helpers";
 import DUserAvatar from "discourse/ui-kit/d-user-avatar";
 import DUserLink from "discourse/ui-kit/d-user-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";

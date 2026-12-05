@@ -19,7 +19,7 @@ import { getBlockMetadata } from "discourse/lib/blocks/-internals/decorator";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import OutlinePanel from "discourse/plugins/discourse-wireframe/discourse/components/editor/outline/outline-panel";
-import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts";
+import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts.js";
 
 function headings(count) {
   return Array.from({ length: count }, (_, i) => ({

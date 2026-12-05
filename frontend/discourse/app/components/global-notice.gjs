@@ -1,15 +1,17 @@
-/* eslint-disable ember/no-classic-components, ember/no-observers */
-import Component from "@ember/component";
+import Component from "@glimmer/component";
 import { fn } from "@ember/helper";
 import EmberObject, { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { tagName } from "@ember-decorators/component";
 import cookie, { removeCookie } from "discourse/lib/cookie";
-import { bind } from "discourse/lib/decorators";
 import { isDevelopment } from "discourse/lib/environment";
-import { currentThemeId } from "discourse/lib/theme-selector";
+import getURL from "discourse/lib/get-url";
 import { DeferredTrackedSet } from "discourse/lib/tracked-tools";
+import {
+  applyQueryParams,
+  THEME_PREVIEW_QUERY_PARAMS,
+} from "discourse/lib/url";
+import { escapeExpression } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
@@ -21,9 +23,45 @@ export function addGlobalNotice(text, id, options = {}) {
 
 const GLOBAL_NOTICE_DISMISSED_PROMPT_KEY = "dismissed-global-notice-v2";
 
+// The page the app shows now, without the preview params. It comes from the
+// router, so it follows links opened during the preview. Some browsers hide
+// the query string, so the notice offers a way out. `raw-link` makes the
+// browser load the page again, which is when the server stops applying the
+// preview.
+function exitThemePreviewLink(currentURL) {
+  const href = applyQueryParams(
+    getURL(currentURL),
+    Object.fromEntries(THEME_PREVIEW_QUERY_PARAMS.map((name) => [name, null]))
+  );
+  return `<a href="${escapeExpression(href)}" class="raw-link exit-theme-preview">${escapeExpression(i18n("exit_theme_preview"))}</a>`;
+}
+
+// Whether the server applied the preview this page was loaded with: "active",
+// "failed" or undefined. It comes from the page rather than the current URL,
+// because the preview stays applied after following a link inside the app.
+function themePreviewStatus() {
+  return document.querySelector("meta[name=discourse_theme_preview]")?.content;
+}
+
+/**
+ * @typedef {object} NoticeOptions
+ * @property {boolean} [dismissable]
+ * @property {string | null} [html]
+ * @property {string} [level]
+ * @property {boolean} [persistentDismiss]
+ * @property {((notice: Notice) => void) | null} [onDismiss]
+ * @property {((notice: Notice) => boolean) | null} [visibility]
+ * @property {import("moment").Duration | null} [dismissDuration]
+ */
+
 class Notice extends EmberObject {
+  /** @type {string | import("@ember/template").TrustedHTML | null} */
   text = null;
+
+  /** @type {string | null} */
   id = null;
+
+  /** @type {NoticeOptions | null} */
   options = null;
 
   init() {
@@ -53,20 +91,14 @@ class Notice extends EmberObject {
   }
 }
 
-@tagName("")
 export default class GlobalNotice extends Component {
+  @service currentUser;
   @service keyValueStore;
   @service("logsNotice") logsNoticeService;
   @service router;
-
-  logNotice = null;
-
-  constructor() {
-    super(...arguments);
-
-    this.logsNoticeService.addObserver("hidden", this._handleLogsNoticeUpdate);
-    this.logsNoticeService.addObserver("text", this._handleLogsNoticeUpdate);
-  }
+  @service session;
+  @service site;
+  @service siteSettings;
 
   get visible() {
     return !this.router.currentRouteName.startsWith("wizard.");
@@ -138,20 +170,19 @@ export default class GlobalNotice extends Component {
       );
     }
 
-    const previewThemeId =
-      this.router.currentRoute?.queryParams?.preview_theme_id;
-    if (previewThemeId) {
-      if (currentThemeId() === parseInt(previewThemeId, 10)) {
+    const previewStatus = themePreviewStatus();
+    if (previewStatus) {
+      if (previewStatus === "active") {
         notices.push(
           Notice.create({
-            text: i18n("theme_preview_notice"),
+            text: `${i18n("theme_preview_notice")} ${exitThemePreviewLink(this.router.currentURL)}`,
             id: "theme-preview",
           })
         );
       } else {
         notices.push(
           Notice.create({
-            text: i18n("theme_preview_failed"),
+            text: `${i18n("theme_preview_failed")} ${exitThemePreviewLink(this.router.currentURL)}`,
             id: "theme-preview-failed",
             options: {
               level: "error",
@@ -196,8 +227,19 @@ export default class GlobalNotice extends Component {
       );
     }
 
-    if (this.get("logNotice")) {
-      notices.push(this.get("logNotice"));
+    const logsNotice = this.logsNoticeService;
+    if (!logsNotice.hidden) {
+      notices.push(
+        Notice.create({
+          text: logsNotice.message,
+          id: "alert-logs-notice",
+          options: {
+            dismissable: true,
+            persistentDismiss: false,
+            onDismiss: () => logsNotice.set("text", ""),
+          },
+        })
+      );
     }
 
     return notices.concat(Array.from(_pluginNotices)).filter((notice) => {
@@ -227,16 +269,6 @@ export default class GlobalNotice extends Component {
     });
   }
 
-  willDestroyElement() {
-    super.willDestroyElement(...arguments);
-
-    this.logsNoticeService.removeObserver("text", this._handleLogsNoticeUpdate);
-    this.logsNoticeService.removeObserver(
-      "hidden",
-      this._handleLogsNoticeUpdate
-    );
-  }
-
   @action
   dismissNotice(notice) {
     notice.options.onDismiss?.(notice);
@@ -252,22 +284,6 @@ export default class GlobalNotice extends Component {
     if (alert) {
       alert.style.display = "none";
     }
-  }
-
-  @bind
-  _handleLogsNoticeUpdate() {
-    const logNotice = Notice.create({
-      text: trustHTML(this.logsNoticeService.message),
-      id: "alert-logs-notice",
-      options: {
-        dismissable: true,
-        persistentDismiss: false,
-        visibility: () => !this.logsNoticeService.hidden,
-        onDismiss: () => this.logsNoticeService.set("text", ""),
-      },
-    });
-
-    this.set("logNotice", logNotice);
   }
 
   <template>
@@ -289,6 +305,7 @@ export default class GlobalNotice extends Component {
                 <DButton
                   class="btn-transparent close"
                   @action={{fn this.dismissNotice notice}}
+                  @ariaLabel="close"
                   @icon="xmark"
                 />
               {{/if}}

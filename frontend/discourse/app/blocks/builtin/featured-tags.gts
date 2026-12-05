@@ -11,7 +11,6 @@ import {
   VALID_TAG_SORTS,
 } from "discourse/lib/blocks/-internals/fetch-tags";
 import type Store from "discourse/services/store";
-import { and } from "discourse/truth-helpers";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dDiscourseTag from "discourse/ui-kit/helpers/d-discourse-tag";
 import { i18n } from "discourse-i18n";

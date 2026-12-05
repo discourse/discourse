@@ -3,8 +3,8 @@ import Component from "@glimmer/component";
 import { block, defineBlockDataSource } from "discourse/blocks";
 import { i18n } from "discourse-i18n";
 /** @type {import("discourse/plugins/discourse-gamification/discourse/components/minimal-gamification-leaderboard-view.gjs")} */
-import MinimalGamificationLeaderboardView from "../components/minimal-gamification-leaderboard-view";
-import { fetchLeaderboard } from "../lib/leaderboard";
+import MinimalGamificationLeaderboardView from "../components/minimal-gamification-leaderboard-view.gjs";
+import { fetchLeaderboard } from "../lib/leaderboard.js";
 
 const PERIODS = [
   "",

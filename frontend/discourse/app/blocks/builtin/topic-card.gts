@@ -5,7 +5,6 @@ import { block } from "discourse/blocks";
 import type { BlockDataComponent } from "discourse/blocks/types";
 import { topicCardDataSource } from "discourse/lib/blocks/-internals/sources/topic-card";
 import { emojiUnescape } from "discourse/lib/text";
-import { and, not, or } from "discourse/truth-helpers";
 import DSkeleton from "discourse/ui-kit/d-skeleton";
 import { i18n } from "discourse-i18n";
 

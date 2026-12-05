@@ -21,11 +21,11 @@ import {
   removeEntry,
   replaceEntryInPlace,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import type WireframeBlockRevealService from "./wireframe-block-reveal";
-import type WireframeDropAuthorityService from "./wireframe-drop-authority";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeMutationEngineService from "./wireframe-mutation-engine";
-import type WireframeSelectionService from "./wireframe-selection";
+import type WireframeBlockRevealService from "./wireframe-block-reveal.ts";
+import type WireframeDropAuthorityService from "./wireframe-drop-authority.ts";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeMutationEngineService from "./wireframe-mutation-engine.ts";
+import type WireframeSelectionService from "./wireframe-selection.ts";
 
 /** The relative position of an enter-style drop against its target. */
 type EnterPosition = Exclude<InsertPosition, "inside-end">;

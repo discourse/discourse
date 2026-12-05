@@ -19,7 +19,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { engineOf, queryOf } from "../../helpers/wireframe-peers";
+import { engineOf, queryOf } from "../../helpers/wireframe-peers.js";
 
 const DRAFTS_URL = "/admin/plugins/wireframe/block-layout-drafts.json";
 

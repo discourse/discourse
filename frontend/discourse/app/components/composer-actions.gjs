@@ -22,7 +22,6 @@ import {
   PRIVATE_MESSAGE,
   REPLY,
 } from "discourse/models/composer";
-import { or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -118,7 +117,7 @@ export default class ComposerActions extends Component {
     } else if (currentAction === REPLY && this.composerModel?.whisper) {
       iconName = "far-eye-slash";
     } else {
-      iconName = "share";
+      iconName = "reply";
     }
 
     const availableActions = this._computeAvailableActions();

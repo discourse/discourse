@@ -45,6 +45,7 @@ en:
         archived: "Archived"
       topic_footer:
         add_to_board: "Add to board"
+        add_to_column: "Add to column"
         already_added: "Already added"
         no_boards: "No boards available"
       topic_pill:
@@ -105,6 +106,7 @@ en:
         title_placeholder: "Card title..."
         notes: "Notes"
         notes_placeholder: "Add notes..."
+        notes_files_unsupported: "Images and files can't be added to card notes."
         tags: "Tags"
         assigned_to: "Assigned to"
         view_topic: "View topic"
@@ -112,7 +114,9 @@ en:
         topic_reply_count:
           one: "%{count} reply"
           other: "%{count} replies"
-        topic_last_reply: "Last by %{username}"
+        topic_reply_summary:
+          one: "%{count} reply, last by %{username} on %{date}"
+          other: "%{count} replies, last by %{username} on %{date}"
         assign: "Assign"
         assign_card: "Assign Card"
         reassign: "Reassign"
@@ -127,7 +131,9 @@ en:
         constraint_fix_tags: "Add a board tag"
         constraint_fix_confirm: "Move and update"
         constraint_tooltip: "Only topics with these categories and tags are allowed on this board."
-        created_by: "Created by"
+        owners:
+          one: "Owner"
+          other: "Owners"
         show_older_cards: "Show %{count} older cards"
         errors:
           category_unavailable: "The destination category is no longer available. Update the board or column settings before creating a topic."
@@ -143,6 +149,7 @@ en:
         confirm_delete: "Are you sure you want to delete this board? This cannot be undone."
         name: "Name"
         name_placeholder: "Input board title"
+        board_description: "Description"
         slug: "Slug"
         constrain_board_by: "Constrain board by"
         constraint_categories: "Categories"
@@ -188,6 +195,11 @@ en:
           column_title_required: "Column title or tag name is required"
           icon: "Icon"
           color: "Color"
+          color_palette: "Color palette"
+          name_and_style: "Column name and style"
+          choose_style: "Choose column icon and color"
+          choose_style_with_icon: "Choose column icon and color (currently the %{name} icon)"
+          icon_search_placeholder: "Search…"
           default_sort: "Default sort"
           default_sort_priority: "Priority"
           default_sort_recency: "Recency"
@@ -202,8 +214,6 @@ en:
           move_to_status_none: "Don't change"
           move_to_status_open: "Open"
           move_to_status_closed: "Closed"
-          show_advanced: "Show advanced options"
-          hide_advanced: "Hide advanced options"
     keyboard_shortcuts_help:
       boards:
         title: "Boards"

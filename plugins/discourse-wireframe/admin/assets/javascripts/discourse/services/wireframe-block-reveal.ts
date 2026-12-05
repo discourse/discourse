@@ -7,8 +7,8 @@ import {
   entryKey,
   findAncestryPath,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeSelectionService from "./wireframe-selection";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeSelectionService from "./wireframe-selection.ts";
 
 // Duration of the just-selected flash; mirror the CSS animation length in
 // `wireframe-chrome.scss` (`.wireframe-block-chrome.--just-selected`).

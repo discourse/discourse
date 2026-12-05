@@ -25,7 +25,12 @@ class AiAgent < ActiveRecord::Base
 
   validates :name, presence: true, uniqueness: true, length: { maximum: 100 }
   validates :description, presence: true, length: { maximum: 2000 }
-  validates :system_prompt, presence: true, length: { maximum: 10_000_000 }
+  validates :system_prompt, presence: true, length: { maximum: 10_000_000 }, unless: :external_bot?
+  validate :fixed_engine, on: :update
+  validate :external_bot_configuration, if: :external_bot?
+  validate :bot_user_not_already_connected,
+           if: :will_save_change_to_user_id?,
+           unless: :external_bot?
   validate :system_agent_unchangeable, on: :update, if: :system
   validate :forced_default_llm_preconditions
   validate :well_formated_examples
@@ -71,6 +76,7 @@ class AiAgent < ActiveRecord::Base
   belongs_to :user
 
   belongs_to :default_llm, class_name: "LlmModel"
+  belongs_to :title_llm_model, class_name: "LlmModel"
   belongs_to :rag_llm_model, class_name: "LlmModel"
 
   has_many :upload_references, as: :target, dependent: :destroy
@@ -80,11 +86,15 @@ class AiAgent < ActiveRecord::Base
 
   before_validation :set_default_compression_threshold
   before_validation :normalize_subagent_ids
+  before_validation :normalize_external_bot, if: :external_bot?
 
   before_update :regenerate_rag_fragments
   after_update :sync_spam_detection_model, if: :saved_change_to_default_llm_id?
   before_destroy :ensure_not_system
   after_destroy :remove_destroyed_agent_from_subagents
+  after_destroy :sync_bot_user_activation
+  after_save :sync_bot_user_activation,
+             if: -> { saved_change_to_enabled? || saved_change_to_user_id? }
 
   def self.agent_cache
     @agent_cache ||= DiscourseAi::MultisiteHash.new("agent_cache")
@@ -92,6 +102,7 @@ class AiAgent < ActiveRecord::Base
 
   scope :ordered, -> { order("priority DESC, lower(name) ASC") }
   scope :with_user, -> { where.not(user_id: nil) }
+  scope :with_llm_replies, -> { where(external_bot: false) }
 
   def allowed_group_ids
     ids = super
@@ -110,7 +121,10 @@ class AiAgent < ActiveRecord::Base
       else
         :value_everyone_allowed
       end
-    agents = agent_cache[key] ||= all_agent_records(enabled_only: false).map(&:class_instance)
+    agents =
+      agent_cache[key] ||= all_agent_records(enabled_only: false).reject(&:external_bot?).map(
+        &:class_instance
+      )
 
     if enabled_only
       agents.select(&:enabled)
@@ -124,6 +138,7 @@ class AiAgent < ActiveRecord::Base
       tokenizer = DiscourseAi::Tokenizer::OpenAiCl100kTokenizer
       catalog =
         AiAgent
+          .with_llm_replies
           .ordered
           .limit(MAX_AGENTS_PER_SITE)
           .pluck(:id, :name, :description)
@@ -163,6 +178,13 @@ class AiAgent < ActiveRecord::Base
     find_by(id: agent_id.to_i)
   end
 
+  def self.external_for_conversation(id, user:)
+    return if id.blank? || user.blank?
+
+    agent = find_by_id_from_cache(id)
+    agent if agent&.external_bot? && agent.enabled? && user.in_any_groups?(agent.allowed_group_ids)
+  end
+
   def self.agent_users(user: nil)
     key =
       if SiteSetting.granular_anonymous_and_logged_in_groups_permissions
@@ -174,10 +196,13 @@ class AiAgent < ActiveRecord::Base
       agent_cache[key] ||= AiAgent
         .where(enabled: true)
         .joins(:user)
-        .map do |agent|
+        .includes(:user)
+        .filter_map do |agent|
+          next if agent.external_bot? && !agent.interactive_speaker?
           {
             id: agent.id,
             user_id: agent.user_id,
+            external_bot: agent.external_bot?,
             username: agent.user.username_lower,
             allowed_group_ids: agent.allowed_group_ids,
             default_llm_id: agent.default_llm_id,
@@ -306,6 +331,8 @@ class AiAgent < ActiveRecord::Base
   end
 
   def class_instance
+    raise ArgumentError, "External agents do not run language models" if external_bot?
+
     attributes = %i[
       id
       user_id
@@ -363,11 +390,8 @@ class AiAgent < ActiveRecord::Base
             klass = DiscourseAi::Agents::Tools::Custom.class_instance(custom_tool_id)
           end
         else
-          inner_name = inner_name.gsub("Tool", "")
-          inner_name = "List#{inner_name}" if %w[Categories Tags Users].include?(inner_name)
-
           klass =
-            "DiscourseAi::Agents::Tools::#{inner_name}".safe_constantize ||
+            DiscourseAi::Agents::Agent.builtin_tool_by_name(inner_name) ||
               DiscourseAi::Agents::Agent.external_tool_by_name(inner_name)
           options[klass] = current_options if klass && current_options
         end
@@ -453,7 +477,13 @@ class AiAgent < ActiveRecord::Base
     end
   end
 
+  def self.automatic_user_provisioning_enabled?
+    SiteSetting.discourse_ai_enabled && SiteSetting.ai_bot_enabled
+  end
+
   def self.ensure_users!
+    return if !automatic_user_provisioning_enabled?
+
     where(enabled: true).find_each { |agent| agent.ensure_user! if agent.needs_user? }
   end
 
@@ -474,8 +504,16 @@ class AiAgent < ActiveRecord::Base
     user.present? || supports_bot_user?
   end
 
+  def interactive_speaker?
+    user&.active? && user.interactive_bot? && !user.staff?
+  end
+
   def needs_user?
-    enabled? && supports_bot_user? &&
+    self.class.automatic_user_provisioning_enabled? && provisions_bot_user?
+  end
+
+  def provisions_bot_user?
+    !external_bot? && enabled? && supports_bot_user? &&
       (
         force_default_llm? || allow_topic_mentions? || allow_personal_messages? ||
           allow_chat_direct_messages? || allow_chat_channel_mentions?
@@ -512,6 +550,17 @@ class AiAgent < ActiveRecord::Base
     end
   end
 
+  # This system agent discovers its tools at runtime rather than using the stored selection.
+  def automatic_image_tools
+    return unless system? && class_instance <= DiscourseAi::Agents::PostIllustrator
+
+    AiTool
+      .where(enabled: true, is_image_generation_tool: true)
+      .order(:name)
+      .pluck(:id, :name)
+      .map { |id, name| { id:, name: } }
+  end
+
   def has_image_generation_tool?
     agent_klass = class_instance.new
     agent_klass.tools.any? do |tool_klass|
@@ -530,6 +579,25 @@ class AiAgent < ActiveRecord::Base
 
   private
 
+  def sync_bot_user_activation
+    return if external_bot?
+
+    user_ids = [user_id]
+    user_ids.concat(saved_change_to_user_id) if !destroyed? && saved_change_to_user_id?
+
+    User
+      .bot_users
+      .where(id: user_ids.compact.uniq)
+      .order(:id)
+      .lock
+      .each do |bot_user|
+        next if bot_user.is_system_user? || bot_user.staff?
+
+        active = self.class.where(user_id: bot_user.id, enabled: true).exists?
+        bot_user.update!(active:) if bot_user.active? != active
+      end
+  end
+
   # Spam scans use an explicit model setting, so agent edits must update it too.
   # Clearing the agent default preserves the model selected for spam detection.
   def sync_spam_detection_model
@@ -540,22 +608,36 @@ class AiAgent < ActiveRecord::Base
   end
 
   def create_user_without_lock!
-    raise I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported") if !supports_bot_user?
+    if external_bot? || !supports_bot_user?
+      raise I18n.t("discourse_ai.ai_bot.agents.bot_user_unsupported")
+    end
 
     user =
       User.new(
         email: "#{SecureRandom.hex}@does-not-exist.invalid",
-        name: name.titleize,
-        username: UserNameSuggester.suggest(name + "_bot"),
-        active: true,
+        name: name.to_s.titleize,
+        username: UserNameSuggester.suggest("#{name}_bot"),
+        active: enabled?,
         approved: true,
         trust_level: TrustLevel[4],
-        id: DiscourseAi::BotUser.next_id,
+        id: ::BotUser.new(DiscourseAi::PLUGIN_NAME).next_id,
       )
-    user.save!(validate: false)
-
-    update!(user_id: user.id)
+    transaction do
+      user.save!(validate: false)
+      update!(user_id: user.id)
+    end
     user
+  end
+
+  # External bots handle every conversation they receive, so access is governed by groups alone.
+  def normalize_external_bot
+    assign_attributes(
+      system_prompt: "",
+      allow_personal_messages: true,
+      allow_topic_mentions: true,
+      allow_chat_direct_messages: true,
+      allow_chat_channel_mentions: true,
+    )
   end
 
   def normalize_subagent_ids
@@ -587,7 +669,7 @@ class AiAgent < ActiveRecord::Base
       errors.add(:subagent_ids, I18n.t("discourse_ai.ai_bot.agents.subagent_self"))
     end
 
-    missing_ids = subagent_ids - AiAgent.where(id: subagent_ids).pluck(:id)
+    missing_ids = subagent_ids - AiAgent.with_llm_replies.where(id: subagent_ids).pluck(:id)
     if missing_ids.present?
       errors.add(
         :subagent_ids,
@@ -625,13 +707,9 @@ class AiAgent < ActiveRecord::Base
       if tool_name.to_s.start_with?("custom-")
         AiTool.find_by(id: tool_name.to_s.split("-", 2).last.to_i)&.function_call_name
       else
-        normalized_name = tool_name.to_s.gsub("Tool", "")
-        normalized_name = "List#{normalized_name}" if %w[Categories Tags Users].include?(
-          normalized_name,
-        )
         tool_class =
-          "DiscourseAi::Agents::Tools::#{normalized_name}".safe_constantize ||
-            DiscourseAi::Agents::Agent.external_tool_by_name(normalized_name)
+          DiscourseAi::Agents::Agent.builtin_tool_by_name(tool_name) ||
+            DiscourseAi::Agents::Agent.external_tool_by_name(tool_name.to_s)
         tool_class&.signature&.[](:name)
       end
     end
@@ -642,6 +720,36 @@ class AiAgent < ActiveRecord::Base
     affected_agents.update_all(
       AiAgent.sanitize_sql_array(["subagent_ids = array_remove(subagent_ids, ?)", id]),
     )
+  end
+
+  def fixed_engine
+    errors.add(:external_bot, :invalid) if will_save_change_to_external_bot?
+    errors.add(:user_id, :invalid) if external_bot? && will_save_change_to_user_id?
+  end
+
+  def external_bot_configuration
+    if new_record? || will_save_change_to_user_id? || (enabled? && will_save_change_to_enabled?)
+      if !interactive_speaker?
+        errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.interactive_bot_required"))
+      elsif LlmModel.exists?(user_id:)
+        errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.bot_already_connected"))
+      else
+        bot_user_not_already_connected
+      end
+    end
+    errors.add(:title_llm_model_id, :invalid) if title_llm_model_id && title_llm_model.blank?
+  end
+
+  def bot_user_not_already_connected
+    return if user_id.blank?
+
+    # The partial index cannot prevent a concurrent regular agent from sharing this bot.
+    User.where(id: [user_id, user_id_in_database].compact).order(:id).lock.load
+    connections = self.class.where(user_id:).where.not(id:)
+    connections = connections.where(external_bot: true) if !external_bot?
+    if connections.exists?
+      errors.add(:base, I18n.t("discourse_ai.ai_bot.agents.bot_already_connected"))
+    end
   end
 
   def bot_user_supported
@@ -716,6 +824,7 @@ end
 #  description                 :string(2000)     not null
 #  enabled                     :boolean          default(TRUE), not null
 #  examples                    :jsonb
+#  external_bot                :boolean          default(FALSE), not null
 #  force_default_llm           :boolean          default(FALSE), not null
 #  forced_tool_count           :integer          default(-1), not null
 #  max_turn_tokens             :integer
@@ -741,9 +850,11 @@ end
 #  created_by_id               :integer
 #  default_llm_id              :bigint
 #  rag_llm_model_id            :bigint
+#  title_llm_model_id          :bigint
 #  user_id                     :integer
 #
 # Indexes
 #
-#  index_ai_agents_on_name  (name) UNIQUE
+#  index_ai_agents_on_name     (name) UNIQUE
+#  index_ai_agents_on_user_id  (user_id) UNIQUE WHERE external_bot
 #

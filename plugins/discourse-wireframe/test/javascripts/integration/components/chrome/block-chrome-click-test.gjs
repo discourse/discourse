@@ -2,7 +2,7 @@ import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import BlockChrome from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/block-chrome";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 // A minimal stand-in for the wrapped block. The chrome derives a click's
 // edit "kind" from the registered block metadata (keyed by `@blockName`),

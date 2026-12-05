@@ -12,14 +12,15 @@ import { modifier } from "ember-modifier";
 import EmojiPicker from "discourse/components/emoji-picker";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
-import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import getURL from "discourse/lib/get-url";
 import discourseLater from "discourse/lib/later";
-import { applyValueTransformer } from "discourse/lib/transformer";
+import {
+  applyBehaviorTransformer,
+  applyValueTransformer,
+} from "discourse/lib/transformer";
 import { updateUserStatusOnMention } from "discourse/lib/update-user-status-on-mention";
 import isZoomed from "discourse/lib/zoom-check";
-import { eq, lt, not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
@@ -35,21 +36,11 @@ import ChatMessageReaction from "discourse/plugins/chat/discourse/components/cha
 import ChatMessageSeparator from "discourse/plugins/chat/discourse/components/chat-message-separator";
 import ChatMessageText from "discourse/plugins/chat/discourse/components/chat-message-text";
 import ChatMessageThreadIndicator from "discourse/plugins/chat/discourse/components/chat-message-thread-indicator";
+import { MESSAGE_CONTEXT_THREAD } from "discourse/plugins/chat/discourse/lib/chat-constants";
 import ChatMessageInteractor from "discourse/plugins/chat/discourse/lib/chat-message-interactor";
 import ChatOnLongPress from "discourse/plugins/chat/discourse/modifiers/chat/on-long-press";
 
-let _chatMessageDecorators = [];
-
-export function addChatMessageDecorator(decorator) {
-  _chatMessageDecorators.push(decorator);
-}
-
-export function resetChatMessageDecorators() {
-  _chatMessageDecorators = [];
-}
-
 export const MENTION_KEYWORDS = ["here", "all"];
-export const MESSAGE_CONTEXT_THREAD = "thread";
 
 export default class ChatMessage extends Component {
   @service site;
@@ -211,6 +202,11 @@ export default class ChatMessage extends Component {
       return false;
     }
 
+    // Broadcast replies carry their own provenance annotation; never group them.
+    if (message.broadcasted) {
+      return false;
+    }
+
     const previousMessage = message.previousMessage;
 
     if (!previousMessage) {
@@ -254,6 +250,14 @@ export default class ChatMessage extends Component {
   }
 
   get hideReplyToInfo() {
+    if (this.siteSettings.chat_thread_improvements) {
+      return (
+        (!this.threadContext && this.threadingEnabled) ||
+        this.args.message?.inReplyTo?.id ===
+          this.args.message?.previousMessage?.id
+      );
+    }
+
     return (
       this.threadContext ||
       this.args.message?.inReplyTo?.id ===
@@ -266,7 +270,7 @@ export default class ChatMessage extends Component {
     return (
       (this.args.message?.channel?.threadingEnabled ||
         this.args.message?.thread?.force) &&
-      !!this.args.message?.thread
+      Boolean(this.args.message?.thread || this.args.message?.threadId)
     );
   }
 
@@ -274,8 +278,8 @@ export default class ChatMessage extends Component {
     return (
       !this.threadContext &&
       this.threadingEnabled &&
-      this.args.message?.thread &&
-      this.args.message?.thread.preview.replyCount > 0
+      this.args.message?.isOriginalThreadMessage &&
+      this.args.message?.thread?.preview?.replyCount > 0
     );
   }
 
@@ -390,10 +394,16 @@ export default class ChatMessage extends Component {
   decorateCookedMessage(element, helper) {
     this.messageContainer = element.closest(".chat-confirmation") || element;
     this.initMentionedUsers();
-    this.decorateMentions(element);
-    _chatMessageDecorators.forEach((decorator) => {
-      decorator(element, helper, this.args.message);
-    });
+    applyBehaviorTransformer(
+      "chat-message-decorate",
+      () => this.decorateMentions(element),
+      {
+        element,
+        helper,
+        message: this.args.message,
+        channel: this.args.message.channel,
+      }
+    );
   }
 
   @action
@@ -414,7 +424,9 @@ export default class ChatMessage extends Component {
     }
 
     if (!this.secondaryActionsIsExpanded) {
-      this._onMouseEnterMessageDebouncedHandler = discourseDebounce(
+      // Give the scroller time to lift its mouse-event suppression.
+      cancel(this._onMouseEnterMessageDebouncedHandler);
+      this._onMouseEnterMessageDebouncedHandler = discourseLater(
         this,
         this._debouncedOnHoverMessage,
         250
@@ -735,7 +747,10 @@ export default class ChatMessage extends Component {
           {{else}}
             <div class="chat-message">
               {{#unless this.hideReplyToInfo}}
-                <ChatMessageInReplyToIndicator @message={{@message}} />
+                <ChatMessageInReplyToIndicator
+                  @context={{@context}}
+                  @message={{@message}}
+                />
               {{/unless}}
 
               {{#if this.hideUserInfo}}

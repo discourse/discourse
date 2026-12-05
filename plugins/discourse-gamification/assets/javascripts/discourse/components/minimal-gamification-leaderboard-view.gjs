@@ -4,8 +4,8 @@ import { service } from "@ember/service";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dNumber from "discourse/ui-kit/helpers/d-number";
 import { i18n } from "discourse-i18n";
-import fullnumber from "../helpers/fullnumber";
-import MinimalGamificationLeaderboardRow from "./minimal-gamification-leaderboard-row";
+import fullnumber from "../helpers/fullnumber.js";
+import MinimalGamificationLeaderboardRow from "./minimal-gamification-leaderboard-row.gjs";
 
 /**
  * Pure renderer for the compact sidebar leaderboard. Given a resolved

@@ -27,8 +27,13 @@ lv:
           zero: "%{count} atbildes"
           one: "%{count} atbilde"
           other: "%{count} atbildes"
+        owners:
+          zero: "Īpašnieki"
+          one: "Īpašnieks"
+          other: "Īpašnieki"
       manage:
         name: "Vārds"
+        board_description: "Apraksts"
         constraint_categories: "Sadaļas"
         constraint_tags: "Birkas"
         columns:

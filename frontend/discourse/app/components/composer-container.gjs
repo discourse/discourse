@@ -33,7 +33,6 @@ import PostLocalization from "discourse/models/post-localization";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 import MiniTagChooser from "discourse/select-kit/components/mini-tag-chooser";
-import { or } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DPopupInputTip from "discourse/ui-kit/d-popup-input-tip";
 import DResizeSeparator from "discourse/ui-kit/d-resize-separator";
@@ -79,8 +78,9 @@ const PmUserSelector = <template>
     <ComposerUserSelector
       class={{dConcatClass "users-input" (if @showWarning "can-warn")}}
       @focusTarget={{@focusTarget}}
-      @hasGroups={{@model.hasTargetGroups}}
       @recipients={{@model.targetRecipients}}
+      @setHasGroups={{fn (mut @model.hasTargetGroups)}}
+      @setRecipients={{fn (mut @model.targetRecipients)}}
       @topicId={{@topicId}}
     />
     {{#if @showWarning}}
@@ -320,7 +320,7 @@ export default class ComposerContainer extends Component {
           <ComposerMessages
             @addLinkLookup={{this.composer.addLinkLookup}}
             @composer={{this.composer.model}}
-            @messageCount={{this.composer.messageCount}}
+            @setMessageCount={{fn (mut this.composer.messageCount)}}
           />
         {{/unless}}
 
@@ -791,7 +791,7 @@ export default class ComposerContainer extends Component {
 
           <div class="draft-text">
             {{#if this.composer.model.topic}}
-              {{dIcon "share"}}
+              {{dIcon "reply"}}
               {{trustHTML this.composer.draftTitle}}
             {{else}}
               {{i18n "composer.saved_draft"}}

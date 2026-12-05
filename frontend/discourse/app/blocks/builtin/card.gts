@@ -12,8 +12,12 @@ import dElement from "discourse/ui-kit/helpers/d-element";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dFit from "discourse/ui-kit/modifiers/d-fit";
 import { i18n } from "discourse-i18n";
-import { type CardArgs, cardArgs, validateCard } from "../-internals/card-args";
-import { inlineText } from "../-internals/inline-text";
+import {
+  type CardArgs,
+  cardArgs,
+  validateCard,
+} from "../-internals/card-args.ts";
+import { inlineText } from "../-internals/inline-text.ts";
 
 interface CardSignature {
   Args: CardArgs;

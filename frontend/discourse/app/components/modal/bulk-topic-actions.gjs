@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
+import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
@@ -32,17 +33,25 @@ export function addBulkDropdownAction(name, customAction) {
 export default class BulkTopicActions extends Component {
   @service toasts;
 
+  /** @type {import("@glint/template").ComponentLike | null} */
   @tracked activeComponent = null;
+
+  /** @type {Record<string, unknown> | null} */
   @tracked activeComponentProps = null;
   @tracked categoryId;
   @tracked loading;
   @tracked errors;
   @tracked notifyUsers = false;
+
+  /** @type {string | null} */
   @tracked closeNote = null;
+
+  /** @type {{ message: string, count: number, trustHtml?: boolean }[] | null} */
   @tracked failureMessages = null;
   @tracked successTopicCount = 0;
   @tracked skippedTopicCount = 0;
 
+  /** @type {string | null | undefined} */
   @tracked notificationLevelId = null;
   @tracked customSubmitDisabled = false;
 
@@ -523,6 +532,7 @@ export default class BulkTopicActions extends Component {
                     >
                       <DRadioButton
                         @name="notification_level"
+                        @onChange={{fn (mut this.notificationLevelId)}}
                         @selection={{this.notificationLevelId}}
                         @value={{level.id}}
                       />

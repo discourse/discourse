@@ -151,6 +151,9 @@ module(
       host.anchorTo(second);
       await settled();
       await observed();
+      // `autoUpdate` observes the float again one frame after its first report, which
+      // repositions it once more. Let that land before counting.
+      await observed();
 
       const beforeOldResize = positioned;
       first.style.width = "40px";

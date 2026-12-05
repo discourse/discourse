@@ -1,6 +1,6 @@
 import type { BlockClass } from "discourse/lib/blocks/-internals/types";
 import { type PluginApi, withPluginApi } from "discourse/lib/plugin-api";
-import WFCtaActions from "../blocks/wf-cta-actions";
+import WFCtaActions from "../blocks/wf-cta-actions.gts";
 
 // TODO(devxp-typescript-pending): use `PluginApi` directly once core declares
 // the `registerBlock` parameter on its JavaScript-backed public type.

@@ -4,8 +4,8 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dDragAndDropSource from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import containerDropTarget from "discourse/plugins/discourse-wireframe/discourse/modifiers/container-drop-target";
-import { simulateDrag } from "../../../helpers/drag-helpers";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { simulateDrag } from "../../../helpers/drag-helpers.js";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 // End-to-end gesture coverage for the stack/row drop pipeline: a real PDND
 // drag from a palette source, over the `containerDropTarget`, through

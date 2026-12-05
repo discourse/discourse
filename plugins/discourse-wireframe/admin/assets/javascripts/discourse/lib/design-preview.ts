@@ -9,9 +9,9 @@ import {
   hydrateThemeBlockLayouts,
   type ThemeBlockLayout,
 } from "discourse/plugins/discourse-wireframe/discourse/api-initializers/load-theme-block-layouts";
-import type WireframeDraftsService from "../services/wireframe-drafts";
-import type WireframeLiveLayoutService from "../services/wireframe-live-layout";
-import type WireframePublishTargetService from "../services/wireframe-publish-target";
+import type WireframeDraftsService from "../services/wireframe-drafts.ts";
+import type WireframeLiveLayoutService from "../services/wireframe-live-layout.ts";
+import type WireframePublishTargetService from "../services/wireframe-publish-target.ts";
 
 /** Ranks a previewed design above every theme in the stack, so it wins. */
 const PREVIEW_STACK_INDEX = Number.MAX_SAFE_INTEGER;

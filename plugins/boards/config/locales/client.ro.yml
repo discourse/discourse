@@ -30,9 +30,13 @@ ro:
           one: "%{count} răspuns"
           few: "%{count} de răspunsuri"
           other: "%{count} răspunsuri"
-        created_by: "Creat de"
+        owners:
+          one: "Deținător"
+          few: "Proprietari"
+          other: "Proprietari"
       manage:
         name: "Nume"
+        board_description: "Descriere"
         constraint_categories: "Categorii"
         constraint_tags: "Etichete"
         columns:
@@ -40,6 +44,8 @@ ro:
           column_title: "Titlu"
           icon: "Icon"
           color: "Culoare"
+          color_palette: "Paletă de culori"
+          icon_search_placeholder: "Caută…"
           tag: "Etichetă"
           move_to_status_open: "Deschide"
           move_to_status_closed: "Închis"

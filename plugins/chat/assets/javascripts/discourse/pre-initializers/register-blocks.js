@@ -1,6 +1,6 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
-import ChatChannelCardBlock from "../blocks/channel-card";
-import FeaturedChatChannelsBlock from "../blocks/featured-channels";
+import ChatChannelCardBlock from "../blocks/channel-card.gts";
+import FeaturedChatChannelsBlock from "../blocks/featured-channels.gts";
 
 export default {
   name: "chat:register-blocks",

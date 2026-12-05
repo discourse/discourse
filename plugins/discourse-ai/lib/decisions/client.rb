@@ -3,6 +3,11 @@
 module DiscourseAi
   module Decisions
     class Client
+      # Billing a provider that omits usage must not make its decisions free. Engines
+      # answer every question in a single pass over the state, behind a fixed prompt.
+      ESTIMATED_PROMPT_TOKENS = 85
+      ESTIMATED_TOKENS_PER_IMAGE = 1_000
+
       def initialize(decision_model, timeout: 30, max_attempts: 3)
         @decision_model = decision_model
         @endpoint = Endpoints::Base.for(decision_model)
@@ -13,24 +18,21 @@ module DiscourseAi
       def decide(state, questions:, feature_name:, user: nil, images: [])
         questions = Array.wrap(questions).map { |question| Question.wrap(question) }
         validate!(state, questions, feature_name, images)
+        DecisionModelCreditAllocation.check_credits!(@decision_model, feature_name)
         if (canned = CannedAnswers.current)
           return canned.decide(state:, questions:, feature_name:, user:, images:)
         end
 
         uri = URI(@decision_model.endpoint_url)
-        body = @endpoint.payload(state:, questions:, images:).to_json
+        payload = @endpoint.payload(state:, questions:, images:)
+        body = payload.to_json
         log =
           AiApiAuditLog.new(
             provider_id: @endpoint.provider_id,
             user_id: user&.id,
             feature_name:,
             language_model: @decision_model.name,
-            raw_request_payload:
-              @endpoint.payload(
-                state:,
-                questions:,
-                images: images.map { |image| redacted_image(image) },
-              ).to_json,
+            raw_request_payload: @endpoint.audit_payload(payload).to_json,
           )
         started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
@@ -56,6 +58,15 @@ module DiscourseAi
           log.save!
           AiApiRequestStat.record_from_audit_log(log, llm_model: nil)
         end
+        if @decision_model.credit_system_enabled?
+          input_tokens_for_credits =
+            input_tokens || estimated_input_tokens(state, questions, images)
+          DecisionModelCreditAllocation.deduct_credits!(
+            @decision_model,
+            feature_name,
+            input_tokens_for_credits + output_tokens.to_i,
+          )
+        end
         Result.new(
           answers:,
           provider_model: parsed["model"],
@@ -66,6 +77,17 @@ module DiscourseAi
       end
 
       private
+
+      def estimated_input_tokens(state, questions, images)
+        tokenizer = DiscourseAi::Tokenizer::OpenAiTokenizer
+        question_tokens =
+          questions.sum do |question|
+            criteria = [*question.choices, *question.levels].join(" ")
+            tokenizer.size("#{question.instructions} #{criteria}")
+          end
+        tokenizer.size(state.is_a?(String) ? state : state.to_json) +
+          images.size * ESTIMATED_TOKENS_PER_IMAGE + question_tokens + ESTIMATED_PROMPT_TOKENS
+      end
 
       def validate!(state, questions, feature_name, images)
         raise InvalidRequest, "feature_name is required" if feature_name.blank?
@@ -89,14 +111,6 @@ module DiscourseAi
         end
       end
 
-      # Base64 images would bloat the audit log, so it only records what was sent.
-      def redacted_image(image)
-        header, data = image.split(",", 2)
-        mime = header.delete_prefix("data:").delete_suffix(";base64")
-        size = ActiveSupport::NumberHelper.number_to_human_size(data.length * 3 / 4)
-        "[redacted #{mime}, #{size}]"
-      end
-
       def retryable_network_error?(exception)
         return false if exception.is_a?(FinalDestination::SSRFError)
         # FinalDestination raises a bare Timeout::Error when DNS resolution is slow.
@@ -110,6 +124,8 @@ module DiscourseAi
       # @return [String] the body of the successful response; the audit log only keeps a
       #   redacted copy
       def post(uri, headers, body, log)
+        api_key = @decision_model.api_key
+        header_values = @decision_model.custom_headers_for_request.values
         attempts = []
         loop do
           begin
@@ -125,13 +141,14 @@ module DiscourseAi
                 write_timeout: @timeout,
               ) { |http| http.request(request) }
             log.response_status = response.code.to_i
-            log.raw_response_payload = RequestFailed.redact(response.body, @decision_model.api_key)
+            log.raw_response_payload =
+              RequestFailed.redact_response(response.body, api_key, header_values:)
             error = RequestFailed.from_response(@decision_model, response) if !response.is_a?(
               Net::HTTPSuccess,
             )
           rescue StandardError => exception
             log.response_status = 0
-            message = RequestFailed.sanitize(exception.message, @decision_model.api_key)
+            message = RequestFailed.sanitize(exception.message, api_key, header_values:)
             error =
               RequestFailed.new(
                 "Request failed: #{message}",

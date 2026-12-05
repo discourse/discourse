@@ -3,7 +3,6 @@ import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import type { ArgSchema } from "discourse/blocks/types";
-import { eq } from "discourse/truth-helpers";
 import type {
   ConditionLeaf,
   ConditionTypeMeta,

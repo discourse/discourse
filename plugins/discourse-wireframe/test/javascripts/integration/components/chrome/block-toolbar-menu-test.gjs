@@ -12,8 +12,8 @@ import { FAILURE_TYPE } from "discourse/lib/blocks/-internals/patterns";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import BlockToolbar from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/block-toolbar";
-import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts.js";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 const OUTLET = "homepage-blocks";
 const MENU = ".wireframe-toolbar-more-content";

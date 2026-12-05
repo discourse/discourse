@@ -165,11 +165,22 @@ RSpec.describe DiscourseWorkflows::Nodes::Classify::V1 do
     end
 
     it "sends image uploads to a vision-enabled model" do
-      decision_model.update!(vision_enabled: true)
+      decision_model.update!(
+        vision_enabled: true,
+        custom_headers: [{ name: "X-Image-Input", value: "true" }],
+      )
       upload = Fabricate(:image_upload)
+      # The node reloads uploads, so persist the URL assigned when the file was stored.
+      upload.save!
       request =
         stub_request(:post, decision_model.url)
-          .with { |req| JSON.parse(req.body)["images"].sole.start_with?("data:image/png;base64,") }
+          .with(headers: { "X-Image-Input" => "true" }) do |req|
+            payload = JSON.parse(req.body)
+            image = payload.fetch("images").sole
+            payload.fetch("state") == "Lunch" && !payload.key?("assets") &&
+              image.start_with?("data:image/png;base64,") &&
+              Base64.strict_decode64(image.split(",", 2).last).start_with?("\x89PNG".b)
+          end
           .to_return(body: { answers: { is_hotdog: { type: "noul", noul: 0.97 } } }.to_json)
       config =
         configuration(
@@ -191,6 +202,37 @@ RSpec.describe DiscourseWorkflows::Nodes::Classify::V1 do
       expect(request).to have_been_requested.once
       expect(item.dig("classification", "is_hotdog", "probability")).to eq(0.97)
       expect(item).to match_node_output_schema(described_class, configuration: config)
+    end
+
+    it "fails instead of answering when an image can't be sent" do
+      decision_model.update!(vision_enabled: true)
+      upload = Fabricate(:image_upload, original_filename: "cube.png")
+      missing_id = upload.id + 1000
+      allow(DiscourseAi::Completions::UploadEncoder).to receive(:fetch_path).and_return(nil)
+      request = stub_request(:post, decision_model.url)
+
+      expect {
+        execute_node(
+          configuration:
+            configuration(
+              { "name" => "solved", "type" => "yes_no", "instructions" => "Is the cube solved?" },
+              upload_ids: "={{ $json.post.upload_ids }}",
+            ),
+          item: {
+            "json" => {
+              "post" => {
+                "raw" => "Done!",
+                "upload_ids" => [upload.id, missing_id],
+              },
+            },
+          },
+        )
+      }.to raise_error(
+        DiscourseWorkflows::NodeError,
+        "Decision model 'Workflow decisions' could not answer: Upload #{missing_id} was not found. " \
+          "Upload #{upload.id} (cube.png) was not sent: file is not available in the store [item 0]",
+      )
+      expect(request).not_to have_been_requested
     end
 
     it "fails when the decision model no longer exists" do

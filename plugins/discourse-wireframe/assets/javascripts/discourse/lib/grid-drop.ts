@@ -1,12 +1,12 @@
 import { gridDimensions, parsePlacement } from "discourse/blocks";
-import { entryKey } from "./entry-key";
+import { entryKey } from "./entry-key.ts";
 import {
   computeShiftPlan,
   type GridEntry,
   isMergedCell,
   nextFreeCellInReadingOrder,
   type ShiftPlanArgs,
-} from "./grid-math";
+} from "./grid-math.ts";
 
 /**
  * The single rule chokepoint for dropping a block into a grid layout.

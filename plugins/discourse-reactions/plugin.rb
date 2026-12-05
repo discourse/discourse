@@ -33,6 +33,7 @@ after_initialize do
       [
         DiscourseWorkflows::Nodes::PostReaction::V1,
         DiscourseWorkflows::Nodes::PostReactionChanged::V1,
+        DiscourseWorkflows::Nodes::PostReactionChanged::V2,
       ]
     end
   end
@@ -56,7 +57,6 @@ after_initialize do
     lib/discourse_reactions/posts_reaction_loader.rb
     lib/discourse_reactions/topic_view_serializer_extension.rb
     lib/discourse_reactions/topic_view_posts_serializer_extension.rb
-    lib/discourse_reactions/migration_report.rb
     lib/discourse_reactions/post_reactions_query.rb
     app/jobs/regular/discourse_reactions/like_synchronizer.rb
     app/jobs/scheduled/discourse_reactions/scheduled_like_synchronizer.rb
@@ -435,10 +435,10 @@ after_initialize do
     end
   end
 
-  on(:site_setting_changed) do |name, old_value, new_value|
-    if name == :discourse_reactions_excluded_from_like &&
+  on(:site_setting_changed) do |name|
+    if name.in?(%i[discourse_reactions_excluded_from_like discourse_reactions_like_sync_enabled]) &&
          SiteSetting.discourse_reactions_like_sync_enabled
-      ::Jobs.cancel_scheduled_job(Jobs::DiscourseReactions::LikeSynchronizer)
+      ::Jobs.cancel_scheduled_job("DiscourseReactions::LikeSynchronizer")
       ::Jobs.enqueue_at(5.minutes.from_now, Jobs::DiscourseReactions::LikeSynchronizer)
     end
   end
@@ -451,22 +451,7 @@ after_initialize do
     title: "Set post reaction",
     description: "Adds, changes, or removes the authenticated user's reaction to a visible post.",
     implementation: DiscourseReactions::McpTools::SetReaction,
-    input_schema: {
-      type: "object",
-      properties: {
-        post_id: {
-          type: "integer",
-          minimum: 1,
-        },
-        reaction: {
-          type: "string",
-          minLength: 1,
-          maxLength: 100,
-        },
-      },
-      required: %w[post_id reaction],
-      additionalProperties: false,
-    },
+    input_schema: DiscourseReactions::McpTools::SetReaction::INPUT_SCHEMA,
     output_schema: DiscourseReactions::McpTools::SetReaction::OUTPUT_SCHEMA,
     required_scopes: DiscourseReactions::McpTools::SetReaction::REQUIRED_SCOPES,
     annotations: {
@@ -475,5 +460,6 @@ after_initialize do
     },
     risk: :write,
     availability: -> { SiteSetting.discourse_reactions_enabled },
+    default_enabled: true,
   )
 end

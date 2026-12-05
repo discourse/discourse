@@ -8,19 +8,19 @@ import {
 import { isTesting } from "discourse/lib/environment";
 import loadInlineRichEditor from "discourse/lib/load-inline-rich-editor";
 import type BlocksService from "discourse/services/blocks";
-import ScaffoldedRichTextRenderer from "../components/scaffolded-rich-text-renderer";
-import type WireframeBlockRevealService from "./wireframe-block-reveal";
-import type WireframeDraftPreviewService from "./wireframe-draft-preview";
-import type WireframeDragOverlayService from "./wireframe-drag-overlay";
-import type WireframeDragSessionService from "./wireframe-drag-session";
-import type WireframeEditModeService from "./wireframe-edit-mode";
-import type WireframeImageCompositionService from "./wireframe-image-composition";
-import type WireframeImageUploadService from "./wireframe-image-upload";
-import type WireframeInspectorArgsService from "./wireframe-inspector-args";
-import type WireframeLayoutStatusService from "./wireframe-layout-status";
-import type WireframePublishTargetService from "./wireframe-publish-target";
-import type WireframeSelectionService from "./wireframe-selection";
-import type WireframeStagingService from "./wireframe-staging";
+import ScaffoldedRichTextRenderer from "../components/scaffolded-rich-text-renderer.gts";
+import type WireframeBlockRevealService from "./wireframe-block-reveal.ts";
+import type WireframeDraftPreviewService from "./wireframe-draft-preview.ts";
+import type WireframeDragOverlayService from "./wireframe-drag-overlay.ts";
+import type WireframeDragSessionService from "./wireframe-drag-session.ts";
+import type WireframeEditModeService from "./wireframe-edit-mode.ts";
+import type WireframeImageCompositionService from "./wireframe-image-composition.ts";
+import type WireframeImageUploadService from "./wireframe-image-upload.ts";
+import type WireframeInspectorArgsService from "./wireframe-inspector-args.ts";
+import type WireframeLayoutStatusService from "./wireframe-layout-status.ts";
+import type WireframePublishTargetService from "./wireframe-publish-target.ts";
+import type WireframeSelectionService from "./wireframe-selection.ts";
+import type WireframeStagingService from "./wireframe-staging.ts";
 
 /**
  * The editor orchestrator. Opens and closes an editing session and sequences the

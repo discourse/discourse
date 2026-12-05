@@ -28,9 +28,14 @@ sl:
           two: "%{count} odgovora"
           few: "%{count} odgovori"
           other: "%{count} odgovorov"
-        created_by: "Ustvaril"
+        owners:
+          one: "Skrbnik"
+          two: "Skrbniki"
+          few: "Skrbniki"
+          other: "Skrbniki"
       manage:
         name: "Ime"
+        board_description: "Opis"
         constraint_categories: "Kategorije"
         constraint_tags: "Oznake"
         columns:

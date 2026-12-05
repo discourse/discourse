@@ -6,7 +6,7 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
-import UpcomingEventsBlock from "../../discourse/blocks/upcoming-events";
+import UpcomingEventsBlock from "discourse/plugins/discourse-events/discourse/blocks/upcoming-events";
 
 const TODAY = "2100-02-01T08:00:00";
 const TOMORROW = "2100-02-02T08:00:00";

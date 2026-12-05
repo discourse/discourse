@@ -23,8 +23,8 @@ import {
   entryKey,
   serializeEntryForSave,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts";
-import { engineOf, queryOf } from "../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts.js";
+import { engineOf, queryOf } from "../../helpers/wireframe-peers.js";
 
 @block("wf:svc-test-tile", { args: { title: { type: "string" } } })
 class TestTile extends Component {

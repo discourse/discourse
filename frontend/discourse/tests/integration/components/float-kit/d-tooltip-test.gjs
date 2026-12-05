@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { getOwner } from "@ember/owner";
@@ -12,6 +13,7 @@ import {
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import DDefaultToast from "discourse/float-kit/components/d-default-toast";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import DTooltips from "discourse/float-kit/components/d-tooltips";
@@ -33,6 +35,27 @@ module("Integration | Component | FloatKit | DTooltip", function (hooks) {
   async function close() {
     await triggerKeyEvent(document.activeElement, "keydown", "Escape");
   }
+
+  test("crossing the mobile breakpoint keeps the tooltip working", async function (assert) {
+    const narrow = tracked(false);
+    sinon
+      .stub(getOwner(this).lookup("service:site"), "mobileView")
+      .get(() => narrow.value);
+
+    await render(
+      <template><DTooltip @content="Tip" @inline={{true}} /></template>
+    );
+
+    narrow.value = true;
+    await settled();
+    narrow.value = false;
+    await settled();
+
+    await hover();
+    assert
+      .dom(".fk-d-tooltip__content")
+      .hasText("Tip", "back on desktop, hovering still opens it");
+  });
 
   test("@label", async function (assert) {
     await render(
@@ -658,23 +681,23 @@ module("Integration | Component | FloatKit | DTooltip", function (hooks) {
   });
 
   test("@portalOutletElement", async function (assert) {
-    this.set("portalOutletElement", null);
-    this.setPortalOutletElement = (element) => {
-      this.set("portalOutletElement", element);
+    const portalOutletElement = tracked(null);
+    const setPortalOutletElement = (element) => {
+      portalOutletElement.value = element;
     };
 
     await render(
       <template>
         <div
           id="custom-tooltip-portal"
-          {{didInsert this.setPortalOutletElement}}
+          {{didInsert setPortalOutletElement}}
         ></div>
-        {{#if this.portalOutletElement}}
+        {{#if portalOutletElement.value}}
           <DTooltip
             @content="content"
             @inline={{false}}
             @label="label"
-            @portalOutletElement={{this.portalOutletElement}}
+            @portalOutletElement={{portalOutletElement.value}}
           />
         {{/if}}
       </template>
@@ -788,5 +811,30 @@ module("Integration | Component | FloatKit | DTooltip", function (hooks) {
     assert.strictEqual(receivedKeys, 3, "the dismissing Escape is consumed");
     await triggerKeyEvent("input", "keydown", "Escape");
     assert.strictEqual(receivedKeys, 4, "closing releases Escape to the input");
+  });
+
+  test("closing an unregistered tooltip does not probe the registry", async function (assert) {
+    const tooltip = getOwner(this).lookup("service:tooltip");
+    const instance = new DTooltipInstance(getOwner(this));
+    let probes = 0;
+
+    // A tracked set strongly retains any absent key passed to `has()`, and
+    // nothing else exposes that retention, so the probe itself is asserted.
+    tooltip.registeredTooltips = new Proxy(tooltip.registeredTooltips, {
+      get(target, prop, receiver) {
+        if (prop === "has") {
+          probes++;
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+
+    await tooltip.close(instance);
+
+    assert.strictEqual(
+      probes,
+      0,
+      "the registry is not probed for an absent tooltip"
+    );
   });
 });

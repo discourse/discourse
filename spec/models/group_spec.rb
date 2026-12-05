@@ -64,6 +64,37 @@ RSpec.describe Group do
     end
   end
 
+  describe "flair colors" do
+    it "accepts hex colors with alpha" do
+      group.update!(flair_bg_color: "33669980", flair_color: "abcd")
+
+      expect(group.reload.flair_bg_color).to eq("33669980")
+      expect(group.flair_color).to eq("abcd")
+    end
+  end
+
+  describe "#flair_url" do
+    it "keeps custom and legacy icon names" do
+      group.update!(flair_icon: "brand.logo")
+      expect(group.flair_url).to eq("brand.logo")
+
+      group.update!(flair_icon: "far fa-building")
+      expect(group.flair_url).to eq("far fa-building")
+
+      group.update_columns(flair_icon: " heart ")
+      expect(group.flair_url).to eq("heart")
+    end
+
+    it "does not expose an invalid stored icon after other group changes" do
+      group.update_columns(flair_icon: "bars hidden")
+      group.update!(full_name: "Updated group")
+
+      expect(group.reload.full_name).to eq("Updated group")
+      expect(group.flair_type).to be_nil
+      expect(group.flair_url).to be_nil
+    end
+  end
+
   describe ".human_users" do
     before { group.users << user << Discourse.system_user }
 
@@ -224,6 +255,50 @@ RSpec.describe Group do
     it "is valid for proper incoming email" do
       group.incoming_email = "foo@bar.org"
       expect(group.valid?).to eq(true)
+    end
+
+    context "when an automatic group has an incoming email" do
+      let(:group) { Group.find(Group::AUTO_GROUPS[:moderators]) }
+
+      it "accepts valid incoming addresses" do
+        group.incoming_email = "moderators@example.com|staff@example.com"
+
+        expect(group).to be_valid
+      end
+
+      it "rejects an invalid incoming address" do
+        group.incoming_email = "invalid"
+
+        expect(group).not_to be_valid
+      end
+
+      it "rejects an incoming address used by another group" do
+        Fabricate(:group, incoming_email: "support@example.com")
+        group.incoming_email = "support@example.com"
+
+        expect(group).not_to be_valid
+        expect(group.errors[:base]).to include(
+          I18n.t(
+            "groups.errors.email_already_used_in_group",
+            email: "support@example.com",
+            group_name: Group.find_by_email("support@example.com").name,
+          ),
+        )
+      end
+
+      it "rejects an incoming address used by a category" do
+        category = Fabricate(:category, email_in: "support@example.com")
+        group.incoming_email = "support@example.com"
+
+        expect(group).not_to be_valid
+        expect(group.errors[:base]).to include(
+          I18n.t(
+            "groups.errors.email_already_used_in_category",
+            email: "support@example.com",
+            category_name: category.name,
+          ),
+        )
+      end
     end
 
     context "when a group has no owners" do

@@ -7,21 +7,36 @@ class GivenDailyLike < ActiveRecord::Base
     where(user_id: user_id, given_date: date)
   end
 
+  def self.recalculate!(user_ids)
+    transaction do
+      where(user_id: user_ids).delete_all
+
+      DB.exec(
+        <<~SQL,
+          INSERT INTO given_daily_likes (user_id, given_date, likes_given, limit_reached)
+          SELECT user_id, created_at::DATE, COUNT(*), COUNT(*) >= :max_likes_per_day
+          FROM post_actions
+          WHERE user_id IN (:user_ids)
+            AND post_action_type_id = :like
+            AND deleted_at IS NULL
+          GROUP BY user_id, created_at::DATE
+        SQL
+        user_ids:,
+        like: PostActionType::LIKE_POST_ACTION_ID,
+        max_likes_per_day: SiteSetting.max_likes_per_day,
+      )
+    end
+  end
+
   def self.increment_for(user_id)
     return unless user_id
-    given_date = Date.today
-
-    # upsert would be nice here
-    rows = find_for(user_id, given_date).update_all("likes_given = likes_given + 1")
-
-    if rows == 0
-      create(user_id: user_id, given_date: given_date, likes_given: 1)
-    else
-      find_for(user_id, given_date).where(
-        "limit_reached = false AND likes_given >= :limit",
-        limit: SiteSetting.max_likes_per_day,
-      ).update_all(limit_reached: true)
-    end
+    DB.exec(<<~SQL, user_id:, given_date: Date.today, limit: SiteSetting.max_likes_per_day)
+      INSERT INTO given_daily_likes (user_id, given_date, likes_given)
+      VALUES (:user_id, :given_date, 1)
+      ON CONFLICT (user_id, given_date) DO UPDATE SET
+        likes_given = given_daily_likes.likes_given + 1,
+        limit_reached = given_daily_likes.limit_reached OR given_daily_likes.likes_given + 1 >= :limit
+    SQL
   end
 
   def self.decrement_for(user_id)

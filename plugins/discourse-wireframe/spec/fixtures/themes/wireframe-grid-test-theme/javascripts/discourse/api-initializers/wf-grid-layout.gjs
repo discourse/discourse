@@ -3,7 +3,7 @@ import { apiInitializer } from "discourse/lib/api";
 import {
   WfGridCellA,
   WfGridCellB,
-} from "../pre-initializers/register-wf-grid-blocks";
+} from "../pre-initializers/register-wf-grid-blocks.gjs";
 
 /**
  * Seeds a 3×1 grid with nested grid A, block B, and one empty cell.

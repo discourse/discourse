@@ -117,8 +117,7 @@ module PageObjects
       end
 
       def fill_new_query_sql(text)
-        page.execute_script(
-          "document.querySelector('.query-new .editor-panel .ace_editor').env.editor.setValue(arguments[0], 1);",
+        PageObjects::Components::CodeEditor.new(".query-new .editor-panel .code-editor").set_input(
           text,
         )
         self
@@ -182,7 +181,7 @@ module PageObjects
 
       # The floor the separator announces for the layout as it stands.
       def pane_floor
-        page.find(".query-editor .grippie")["aria-valuemin"].to_f
+        page.find(".query-editor .grippie[aria-valuemin]")["aria-valuemin"].to_f
       end
 
       # How much taller the panes' content is than the box clipping it. One pixel

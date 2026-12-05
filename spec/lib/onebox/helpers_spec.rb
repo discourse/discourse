@@ -50,6 +50,48 @@ RSpec.describe Onebox::Helpers do
         )
       end
     end
+
+    it "rejects an unapproved port on an allowlisted internal host" do
+      SiteSetting.s3_endpoint = "http://minio.local:9000"
+      SiteSetting.allowed_internal_hosts = "minio.local"
+      internal_url = "http://minio.local:9200/oembed.json"
+      stub_request(:get, internal_url).to_return(status: 200, body: "internal")
+
+      expect { described_class.fetch_response(internal_url) }.to raise_error(
+        FinalDestination::SSRFError,
+      )
+      expect(WebMock).not_to have_requested(:get, internal_url)
+    end
+
+    it "keeps certificate verification on for reconnections" do
+      stub_request(:get, "https://example.com/").to_return(status: 200, body: "ok")
+      http = FinalDestination::HTTP.new("example.com", 443)
+      FinalDestination::HTTP.stubs(:new).returns(http)
+
+      expect(described_class.fetch_response("https://example.com/")).to eq("ok")
+      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+    end
+
+    it "fetches an allowlisted internal host on its configured S3 port" do
+      SiteSetting.s3_endpoint = "http://minio.local:9000"
+      SiteSetting.allowed_internal_hosts = "minio.local"
+      url = "http://minio.local:9000/oembed.json"
+      stub_request(:get, url).to_return(status: 200, body: "oembed")
+
+      expect(described_class.fetch_response(url)).to eq("oembed")
+    end
+
+    it "rejects redirects to an unapproved port on an allowlisted internal host" do
+      SiteSetting.s3_endpoint = "http://minio.local:9000"
+      SiteSetting.allowed_internal_hosts = "minio.local"
+      url = "https://example.com/oembed"
+      internal_url = "http://minio.local:9200/oembed.json"
+      stub_request(:get, url).to_return(status: 302, headers: { location: internal_url })
+      stub_request(:get, internal_url).to_return(status: 200, body: "internal")
+
+      expect { described_class.fetch_response(url) }.to raise_error(FinalDestination::SSRFError)
+      expect(WebMock).not_to have_requested(:get, internal_url)
+    end
   end
 
   describe "fetch_html_doc" do
@@ -128,6 +170,20 @@ RSpec.describe Onebox::Helpers do
   end
 
   describe ".fetch_content_length" do
+    it "keeps certificate verification on for reconnections" do
+      stub_request(:head, "https://example.com/file.pdf").to_return(
+        status: 200,
+        headers: {
+          "Content-Length" => "1024",
+        },
+      )
+      http = FinalDestination::HTTP.new("example.com", 443)
+      FinalDestination::HTTP.stubs(:new).returns(http)
+
+      expect(described_class.fetch_content_length("https://example.com/file.pdf")).to eq(1024)
+      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+    end
+
     it "does not connect to private IP" do
       uri = "https://www.example.com"
       FinalDestination::TestHelper.stub_to_fail do

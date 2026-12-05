@@ -50,6 +50,25 @@ RSpec.describe FinalDestination do
     FinalDestination.new(url, opts)
   end
 
+  describe ".with_url_policy" do
+    it "restores the enclosing policy when a nested block raises" do
+      destination = FinalDestination.new("https://example.com")
+
+      FinalDestination.with_url_policy(->(uri) { uri.hostname != "example.com" }) do
+        expect do
+          FinalDestination.with_url_policy(->(uri) { uri.hostname == "example.com" }) do
+            expect(destination.validate_uri).to eq(true)
+            raise ArgumentError, "failed fetch"
+          end
+        end.to raise_error(ArgumentError, "failed fetch")
+
+        expect(destination.validate_uri).to eq(false)
+      end
+
+      expect(destination.validate_uri).to eq(true)
+    end
+  end
+
   it "correctly parses ignored hostnames" do
     fd =
       FinalDestination.new(
@@ -457,14 +476,14 @@ RSpec.describe FinalDestination do
 
         fd_stub_request(:head, "https://eviltrout.com").with(
           headers: {
-            "Cookie" => "bar=1; baz=2; foo=219ffwef9w0f",
+            "Cookie" => "foo=219ffwef9w0f; bar=1; baz=2",
           },
         )
 
         final = FinalDestination.new("https://eviltrout.com", opts)
         expect(final.resolve.to_s).to eq("https://eviltrout.com")
         expect(final.status).to eq(:resolved)
-        expect(final.cookie).to eq("bar=1; baz=2; foo=219ffwef9w0f")
+        expect(final.cookie).to eq("foo=219ffwef9w0f; bar=1; baz=2")
       end
     end
 
@@ -505,14 +524,14 @@ RSpec.describe FinalDestination do
 
       fd_stub_request(:head, "https://eviltrout.com").with(
         headers: {
-          "Cookie" => "bar=1; baz=2; foo=219ffwef9w0f",
+          "Cookie" => "foo=219ffwef9w0f; bar=1; baz=2",
         },
       )
 
       final = FinalDestination.new("https://eviltrout.com", opts)
       expect(final.resolve.to_s).to eq("https://eviltrout.com")
       expect(final.status).to eq(:resolved)
-      expect(final.cookie).to eq("bar=1; baz=2; foo=219ffwef9w0f")
+      expect(final.cookie).to eq("foo=219ffwef9w0f; bar=1; baz=2")
     end
 
     it "persists fragment url" do
@@ -655,6 +674,20 @@ RSpec.describe FinalDestination do
 
       it "returns nothing" do
         expect(get).to be_blank
+      end
+    end
+
+    context "with a total_timeout" do
+      let(:fd) { FinalDestination.new("http://wikipedia.com", opts.merge(total_timeout: 5)) }
+
+      it "applies it to the connection" do
+        FinalDestination::HTTP.expects(:start).with(
+          "wikipedia.com",
+          80,
+          has_entries(total_timeout: 5),
+        )
+
+        fd.get {}
       end
     end
 

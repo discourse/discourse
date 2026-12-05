@@ -1,5 +1,4 @@
 import type { TOC } from "@ember/component/template-only";
-import { eq } from "discourse/truth-helpers";
 import type { DCarouselSlideSignature } from "discourse/ui-kit/d-carousel/types";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 

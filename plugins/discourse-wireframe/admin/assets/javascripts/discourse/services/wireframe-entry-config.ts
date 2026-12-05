@@ -9,9 +9,9 @@ import {
   replaceEntryInPlace,
   wrapAsOutletRoot,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeMutationEngineService from "./wireframe-mutation-engine";
-import type WireframeSelectionService from "./wireframe-selection";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeMutationEngineService from "./wireframe-mutation-engine.ts";
+import type WireframeSelectionService from "./wireframe-selection.ts";
 
 /** Result of attempting to update the selected entry's identifier. */
 export type UpdateSelectedEntryIdResult = {

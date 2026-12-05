@@ -5,6 +5,7 @@ import {
   render,
   rerender,
   triggerEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -53,6 +54,62 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
         "ember-view sidebar-section-link sidebar-row 123 abc",
         "has the right class attribute for the link"
       );
+  });
+
+  test("a clipped label reveals updated text while its link keeps keyboard focus", async function (assert) {
+    const title = tracked("Brief");
+    await render(
+      <template>
+        <div style="width: 160px">
+          <SectionLink
+            @badgeText="2"
+            @content={{title.value}}
+            @hoverType="icon"
+            @hoverValue="ellipsis-vertical"
+            @route="discovery.latest"
+          />
+        </div>
+      </template>
+    );
+
+    const link = find(".sidebar-section-link");
+    const label = find(".sidebar-section-link-content-text");
+    assert
+      .dom(label)
+      .doesNotHaveAttribute("data-d-scroll-overflow", "short text fits");
+    assert.strictEqual(label.tabIndex, -1, "the text is outside the tab order");
+
+    const rowHeight = link.offsetHeight;
+    link.focus({ focusVisible: true });
+    title.value = "Updated conversation title";
+    await rerender();
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const forcedColors = window.matchMedia("(forced-colors: active)").matches;
+    const scrolls = !forcedColors && !reducedMotion;
+    if (scrolls) {
+      await waitUntil(() => label.hasAttribute("data-d-scroll-at-end"), {
+        timeout: 5000,
+      });
+    }
+    assert.true(
+      label.scrollWidth > label.clientWidth,
+      "the long name is clipped"
+    );
+    assert.strictEqual(link.offsetHeight, rowHeight, "the row stays one line");
+    assert.strictEqual(
+      getComputedStyle(label).textOverflow,
+      forcedColors ? "ellipsis" : "clip"
+    );
+    assert.strictEqual(label.scrollLeft !== 0, scrolls);
+    assert.dom(link).isFocused("the link stays focused during the reveal");
+    assert
+      .dom(".sidebar-section-link-content-badge")
+      .hasText("2", "the badge stays outside the scrolling label");
+
+    link.blur();
+    assert.strictEqual(label.scrollLeft, 0, "leaving restores the start");
   });
 
   test("target attribute for link", async function (assert) {
@@ -140,6 +197,141 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
     assert
       .dom(".sidebar-section-link-wrapper")
       .doesNotHaveClass("--hovering", "emulated hover does not set the state");
+  });
+
+  test("the homepage preserves sidebar scrolling when active links render or reactivate", async function (assert) {
+    sinon
+      .stub(this.owner.lookup("service:router"), "currentURL")
+      .get(() => "/");
+    const active = tracked(true);
+
+    await render(
+      <template>
+        <div
+          class="sidebar-sections"
+          style="height: 200px; overflow-y: auto; display: block"
+        >
+          <div style="height: 600px"></div>
+          <SectionLink
+            @href="/categories"
+            @linkName="homepage"
+            @scrollIntoView={{active.value}}
+          />
+          <div style="height: 600px"></div>
+        </div>
+      </template>
+    );
+
+    const scroller = find(".sidebar-sections");
+    assert.strictEqual(scroller.scrollTop, 0, "a fresh load stays at the top");
+
+    active.value = false;
+    await rerender();
+    scroller.scrollTop = 100;
+    active.value = true;
+    await rerender();
+
+    assert.strictEqual(
+      scroller.scrollTop,
+      100,
+      "reactivation preserves the existing scroll position"
+    );
+  });
+
+  test("returning home reveals an active link above the visible area", async function (assert) {
+    const currentURL = tracked("/categories");
+    sinon
+      .stub(this.owner.lookup("service:router"), "currentURL")
+      .get(() => currentURL.value);
+
+    await render(
+      <template>
+        <div
+          class="sidebar-sections"
+          style="height: 200px; overflow-y: auto; display: block"
+        >
+          <SectionLink
+            @currentWhen={{true}}
+            @href="/categories"
+            @linkName="homepage"
+            @scrollIntoView={{true}}
+          />
+          <div style="height: 1200px"></div>
+        </div>
+      </template>
+    );
+
+    const scroller = find(".sidebar-sections");
+    scroller.scrollTop = 500;
+    currentURL.value = "/";
+    await rerender();
+
+    assert.dom("a.active").exists("the homepage link stays highlighted");
+    assert.true(scroller.scrollTop < 500, "returning home scrolls upward");
+    assert.true(
+      find(".sidebar-section-link-wrapper").getBoundingClientRect().top >=
+        scroller.getBoundingClientRect().top - 1,
+      "the active link is visible below the top edge"
+    );
+
+    scroller.scrollTop = 100;
+    await rerender();
+
+    assert.strictEqual(
+      scroller.scrollTop,
+      100,
+      "manual scrolling is preserved"
+    );
+  });
+
+  test("leaving the homepage reveals a link that stays active", async function (assert) {
+    const currentURL = tracked("/");
+    sinon
+      .stub(this.owner.lookup("service:router"), "currentURL")
+      .get(() => currentURL.value);
+
+    await render(
+      <template>
+        <div
+          class="sidebar-sections"
+          style="height: 200px; overflow-y: auto; display: block"
+        >
+          <div style="height: 600px"></div>
+          <SectionLink
+            @currentWhen={{true}}
+            @href="/categories"
+            @linkName="homepage"
+            @scrollIntoView={{true}}
+          />
+          <div style="height: 600px"></div>
+        </div>
+      </template>
+    );
+
+    const scroller = find(".sidebar-sections");
+    assert.dom("a.active").exists("the homepage link is active");
+    assert.strictEqual(scroller.scrollTop, 0, "home stays at the top");
+
+    currentURL.value = "/categories";
+    await rerender();
+
+    assert.dom("a.active").exists("the same link remains active");
+    assert.true(scroller.scrollTop > 0, "leaving home reveals the active link");
+
+    currentURL.value = "/";
+    await rerender();
+    scroller.scrollTop = 100;
+    await rerender();
+
+    assert.strictEqual(scroller.scrollTop, 100, "home allows manual scrolling");
+
+    currentURL.value = "/categories";
+    await rerender();
+
+    assert.true(
+      scroller.scrollTop > 100,
+      "leaving home reveals the link again"
+    );
   });
 
   test("scrollIntoView measures against the scrolling ancestor, not the window", async function (assert) {

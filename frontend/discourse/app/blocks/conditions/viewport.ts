@@ -4,8 +4,8 @@ import {
   BlockCondition,
   type ConditionContext,
   type ViewportCapabilities,
-} from "./condition";
-import { blockCondition } from "./decorator";
+} from "./condition.ts";
+import { blockCondition } from "./decorator.ts";
 
 /** A viewport breakpoint name, matching the breakpoints defined in
  *  `capabilities.viewport`. */

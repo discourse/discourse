@@ -15,8 +15,8 @@ import {
   dragEvent,
 } from "discourse/tests/helpers/ui-kit/drag-and-drop-helper";
 import { entryKey } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts.js";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 const OUTLET = "homepage-blocks";
 

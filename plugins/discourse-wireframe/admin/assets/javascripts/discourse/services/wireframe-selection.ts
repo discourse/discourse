@@ -15,9 +15,9 @@ import {
   serializeEntryForSave,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
 import { inferSchemaFromValues } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/schema-to-fields";
-import type WireframeEditModeService from "./wireframe-edit-mode";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeLayoutSignalService from "./wireframe-layout-signal";
+import type WireframeEditModeService from "./wireframe-edit-mode.ts";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeLayoutSignalService from "./wireframe-layout-signal.ts";
 
 /**
  * A `LayoutEntry` widened with the runtime-only fields the permissive-mode

@@ -1,7 +1,7 @@
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
-import ShareFullTopicModal from "../components/modal/share-full-topic-modal";
+import ShareFullTopicModal from "../components/modal/share-full-topic-modal.gjs";
 
 const MAX_AGENT_USER_ID = -1200;
 
@@ -19,17 +19,32 @@ function ensureAgentMap() {
   }
 }
 
-export function isGPTBot(user) {
+export function hasAvailableConversationAgent(currentUser) {
+  // Both fields are only serialized for members of the site-wide AI bot groups.
+  const { ai_available_llm_models: models, ai_enabled_chat_bots: chatBots } =
+    currentUser ?? {};
+  if (!models && !chatBots) {
+    return false;
+  }
+
+  return !!currentUser.ai_enabled_agents?.some(
+    (agent) =>
+      agent.allow_personal_messages &&
+      (agent.external_bot || agent.has_default_llm || models?.length)
+  );
+}
+
+export function agentForUser(user) {
   if (!user) {
     return;
   }
 
   ensureAgentMap();
-  return !!enabledAgentMap[user.id];
+  return enabledAgentMap[user.id];
 }
 
 export function getBotType(user) {
-  return isGPTBot(user) ? "agent" : undefined;
+  return agentForUser(user) ? "agent" : undefined;
 }
 
 export function isPostFromAiBot(post, currentUser) {

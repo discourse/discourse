@@ -16,6 +16,8 @@ hu:
         image_generation_custom:
           name: "Egyéni"
     ai_bot:
+      sources:
+        spam_detection: "Kéretlen tartalom észlelése"
       navigation:
         settings:
           title: "Webhely beállítások"
@@ -66,6 +68,7 @@ hu:
         edit_post: "Bejegyzés szerkesztése"
         edit_tag: "Címke szerkesztése"
         create_category: "Kategória létrehozása"
+        delete_category: "Kategória törlése"
         move_posts: "Bejegyzések áthelyezése"
         search: "Keresés"
         tags: "Címkék felsorolása"
@@ -101,6 +104,22 @@ hu:
       assign:
         errors:
           not_found: "A téma nem található."
+    appearance_authoring:
+      component_on: "Be"
+      component_off: "Ki"
+      default_theme: "Alapértelmezett téma"
+      colors:
+        light:
+          header_background: "Fejléc"
+      fonts:
+        base_font: "Törzs betűtípus"
+        heading_font: "Fejléc betűkészlet"
+    mcp_theme_access:
+      "on": "Be"
+      "off": "Ki"
+      none: "egy sem"
+    mcp_app_setup:
+      none: "egy sem"
     reviewables:
       ai_tool_action:
         approve:

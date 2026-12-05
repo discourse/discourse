@@ -11,16 +11,16 @@ import getURL from "discourse/lib/get-url";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 /** @type {import("discourse/plugins/discourse-events/discourse/components/upcoming-events-list-view.gjs")} */
-import UpcomingEventsListView from "../components/upcoming-events-list-view";
+import UpcomingEventsListView from "../components/upcoming-events-list-view.gjs";
 import {
   hasEventsSubcategories,
   offersCategoryChoice,
-} from "../lib/events-categories";
+} from "../lib/events-categories.js";
 import {
   fetchUpcomingEvents,
   upcomingEventsListTitle,
-} from "../lib/upcoming-events";
-import UpcomingEventsThumbnail from "./thumbnails/upcoming-events";
+} from "../lib/upcoming-events.js";
+import UpcomingEventsThumbnail from "./thumbnails/upcoming-events.gjs";
 
 const upcomingEventsDataSource = defineBlockDataSource({
   resolve: (descriptor) => fetchUpcomingEvents(descriptor),

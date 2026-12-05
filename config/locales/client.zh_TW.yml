@@ -6,8 +6,24 @@
 
 zh_TW:
   js:
+    dsa_notice:
+      choice_title: "違法"
+      go_back: "返回"
+      title: "檢舉非法內容"
+      email: "電子郵件地址"
+      resend_email_code: "重新傳送代碼"
     ace_editor:
       resize: "調整程式碼編輯器大小"
+    code_editor:
+      resize: "調整程式碼編輯器大小"
+      search:
+        replace: "取代"
+        next: "下一步"
+        previous: "上一個"
+        close: "關閉"
+        go: "開始"
+      fold:
+        to: "發至"
     user_api_key:
       title: '授權「%{application_name}」'
       authorize: "授權"
@@ -57,6 +73,7 @@ zh_TW:
       manage:
         access_permission_editor: "編輯"
         access_permission_editor_description: "可為此實體建立及編輯內容"
+        access_permission_owner: "擁有者"
         access_permission_viewer: "觀看者"
         access_permission_viewer_description: "可檢視此實體的內容"
         access_permission_remove: "移除"
@@ -503,44 +520,25 @@ zh_TW:
       dismiss: "略過設定"
       select_theme:
         title: "自訂你的網站"
-        description: "選擇顏色、字型以及網站的版面配置。"
         action: "查看選項"
         completed: "變更選項"
         show_light_screenshot: "顯示淺色模式截圖"
         show_dark_screenshot: "顯示深色模式截圖"
+      create_category:
+        action: "建立分類"
       invite_collaborators:
         title: "邀請協作者"
         description: "早期成員能讓社群活起來。"
         action: "建立邀請"
         completed: "邀請更多人"
-      start_posting:
-        title: "開始發文"
-        description: "提供大家可討論的內容。"
-        action: "查看點子"
-        completed: "查看更多點子"
-        choose_option: "你想如何開始？"
-        predefined_topics: "破冰話題範本"
-        predefined_topics_subtitle: "讓新成員有話題可聊；選擇範本後可自行編輯。"
-        predefined_topics_description: "從對話開場白集合中挑選，讓討論持續進行。"
-        use_predefined: "瀏覽範本"
-        back: "上一步"
-        icebreakers:
-          introduce_yourself:
-            title: "介紹自己"
-            body: "歡迎來到社群！讓我們互相認識。請介紹一下自己並分享你的興趣。我先說：我熱愛科技，也喜歡教導他人！"
     design_wizard:
       title: "自訂你的網站"
-      subtitle: "選擇顏色、字型以及網站的版面配置。"
       step_label: "前往第 %{index} 個步驟"
       save: "儲存並完成"
       back: "上一步"
       next: "下一步"
       launch: "設計精靈"
       launch_description: "請再次仔細檢視您網站的主題、配色、字型和版面配置。"
-      intro:
-        description: "此精靈將引導您設定網站的主題、顏色、字型、首頁版面配置、歡迎橫幅以及搜尋樣式。"
-        autosave: "每個步驟都會隨操作即時儲存，因此成員可以立即看到變更。關閉時，您可以還原所有變更。"
-        start: "開始使用"
       close:
         message: "您已儲存網站設計的一些變更。要保留這些變更嗎？"
         message_without_revert: "您已儲存網站設計的一些變更，無法在此處還原。"
@@ -548,54 +546,23 @@ zh_TW:
         revert: "還原變更"
         continue_editing: "繼續編輯"
       sections:
-        theme: "佈景主題"
-        colors: "預設色彩"
         fonts: "字型"
+        logo: "標誌"
         homepage: "首頁"
-        welcome_banner: "歡迎橫幅"
-        search: "搜索"
       theme:
         selected: "已選"
         applying: "套用中…"
         custom_theme_notice: "你的網站目前使用 %{name} 作為預設佈景主題。請選擇下方的佈景主題進行預覽。儲存後將取代目前的佈景主題。"
-      colors:
-        light: "淺色"
-        dark: "深色"
-        dark_only: "%{name} 僅有深色模式"
-        both_modes: "每個調色盤皆包含相對應的淺色與深色模式"
-        user_selectable: "讓會員切換調色盤"
-        user_selectable_description: "在選單中顯示這些可供會員選擇的調色盤"
       fonts:
-        base_font: "基礎字型"
-        heading_font: "標題字型"
+        base_font: "內文"
       homepage:
         topics: "主題"
         categories: "分類"
-        topic_page_type: "主題頁面類型"
-        topic_pages:
-          latest: "依最近活動時間排序主題，最新在前。"
-          new: "最近幾天建立的主題，最新在前。"
-          hot: "目前熱門的主題，綜合整體人氣與近期互動情況。"
         category_page_style: "分類頁面樣式"
         styles:
           boxes: "方塊"
           with_topics: "含主題的分類"
           only: "僅分類"
-      welcome_banner:
-        enable: "套用中…"
-        enable_description: "向訪客顯示您的網站名稱和搜尋框"
-        location: "橫幅位置"
-        locations:
-          below_site_header: "網站頁首下方"
-          above_topic_content: "主題列表上方"
-      search:
-        experiences:
-          search_icon:
-            title: "搜尋圖示"
-            description: "標題列中的放大鏡圖示可開啟搜尋功能。"
-          search_field:
-            title: "搜尋欄位"
-            description: "頁首處設有完整的搜尋欄，且始終顯示。"
     about:
       edit: "編輯此頁"
       simple_title: "關於"
@@ -827,6 +794,9 @@ zh_TW:
       title:
         search: "搜尋訊息"
         placeholder: "在這裡輸入訊息標題、網址或 ID"
+    dsa_statements:
+      category: "分類"
+      category_prompt: "選擇一個分類"
     review:
       show_more: "顯示更多"
       show_less: "顯示更少"
@@ -847,26 +817,6 @@ zh_TW:
         enable_plugins: "啟用外掛程式"
         delete_confirm: "確定要刪除由已停用外掛建立的所有審核佇列項目嗎？"
         ignore_success: "已刪除由已停用外掛建立的所有審核佇列項目。"
-      explain:
-        why: "解釋為什麼這個項目結束在隊列"
-        title: "審核佇列項目評分"
-        formula: "公式"
-        subtotal: "小計"
-        total: "總計"
-        min_score_visibility: "能見度的最低分數"
-        score_to_hide: "分數隱藏帖子"
-        take_action_bonus:
-          name: "採取行動"
-          title: "當工作人員選擇採取行動時，將獲得獎金。"
-        user_accuracy_bonus:
-          name: "使用者準確性"
-          title: "紀錄上已經同意的標誌的用戶將獲得獎勵。"
-        trust_level_bonus:
-          name: "信任等級"
-          title: "信任等級較高的使用者所建立的檢舉會有較高分數。"
-        type_bonus:
-          name: "類型獎金"
-          title: "工作人員可為特定檢舉類型指派加分，以提高其優先順序。"
       revise_and_reject_post:
         title: "修訂"
         reason: "原因"
@@ -933,15 +883,6 @@ zh_TW:
           reason_placeholder: "原因..."
           confirm_button: "確認移除"
           cancel_button: "取消"
-      user_percentage:
-        summary:
-          other: "%{agreed}, %{disagreed}, %{ignored} （共 %{count} 個檢舉）"
-        agreed:
-          other: "%{count}%同意"
-        disagreed:
-          other: "%{count}%不同意"
-        ignored:
-          other: "%{count}% 忽略"
       topics:
         topic: "話題"
         reviewable_count: "次數"
@@ -1029,6 +970,8 @@ zh_TW:
         approve_post: "核准這則貼文？"
         approve_topic: "核准此主題？"
       types:
+        reviewable_flagged_profile:
+          noun: "基本資料"
         reviewable_flagged_post:
           title: "檢舉的貼文"
           flagged_by: "檢舉者"
@@ -1176,6 +1119,8 @@ zh_TW:
       this_weekend: "這週末"
       start_of_next_business_week: "星期一"
       start_of_next_business_week_alt: "下個星期一"
+      start_of_next_business_week_saturday: "週六"
+      start_of_next_business_week_sunday: "週日"
       next_week: "下週"
       two_weeks: "兩週"
       next_month: "下個月"
@@ -1664,7 +1609,6 @@ zh_TW:
         perm_default: "開啟通知"
         perm_denied_btn: "權限遭拒"
         perm_denied_expl: "你拒絶了通知提醒的權限。請在瀏覽器設定中允許桌面通知。"
-        disable: "停用通知"
         enable: "啟用通知"
         enable_failed: "無法啟用通知。你的瀏覽器封鎖了請求，或推播服務無法使用。"
         each_browser_note: "注意：您必須在所使用的每個瀏覽器上變更此設定。如果您暫停使用者功能表中的通知，所有通知都將被停用，無論此設定為何。"
@@ -1986,9 +1930,6 @@ zh_TW:
         show_key_description: "手動輸入"
         short_description: |
           使用一次性安全碼或實體安全密鑰保護您的帳戶。
-        extended_description: |
-          雙重身份驗證會要求您提供除密碼之外的一次性令牌，從而為您的帳戶增加額外的安全性。可以在 <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> 和 <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> 設備上生成令牌。
-        oauth_enabled_warning: "請注意，一旦您為帳戶啟用雙重身份驗證，社交登入將被禁用。"
         use: "使用身份驗證器應用"
         enforced_with_oauth_notice: "您需要啟用雙重身份驗證。只有在使用密碼登入時，您才會被提示使用此驗證方式，而使用外部身份驗證或社交登入方式時則不需要。"
         enforced_notice: "您需要啟用雙重身份驗證才能訪問此網站。"
@@ -2041,7 +1982,6 @@ zh_TW:
         never_used: "從未使用"
         not_allowed_error: "密鑰註冊過程超時、被取消或不被允許。"
         already_added_error: "您已註冊此密鑰，無需再次註冊。"
-        confirm_button: "或使用密鑰"
       change_about:
         title: "修改關於我"
         error: "修改設定值時發生錯誤"
@@ -2425,12 +2365,17 @@ zh_TW:
         title: "確認存取"
         incorrect_password: "輸入的密碼不正確。"
         incorrect_passkey: "該密碼並不正確。"
+        incorrect_code: "該驗證碼不正確或已過期。請要求新的驗證碼後再試。"
         logged_in_as: "您的登入帳號是： "
         forgot_password: "忘記密碼？"
         password_reset_email_sent: "密碼重設電子郵件已寄出。"
         cannot_send_password_reset_email: "無法傳送密碼重設電子郵件。"
         instructions: "請確認您的身份，以便完成此操作。"
         fine_print: "我們要求您確認身份，因為這是一項潛在的敏感行動。一經認證後，只有在幾小時未使用後才會要求您再次認證。"
+        confirm_code: "確認"
+        resend_code: "重新傳送代碼"
+        resend_code_countdown: "重新傳送代碼（%{count} 秒）"
+        code_resent: "我們已傳送新的代碼。"
       password:
         title: "密碼"
         too_short:
@@ -2574,6 +2519,7 @@ zh_TW:
       no_results: "沒有結果"
       search: "搜尋…"
       label: "選取選項"
+      remove_item: "移除 %{name}"
     d_otp:
       screen_reader:
         other: 輸入 %{count} 個數字
@@ -2635,7 +2581,6 @@ zh_TW:
         <b>{relativeAge}</b> – <a href="{url}" target="_blank">{rate, plural, other {# 個錯誤/分鐘}}</a>超過了 {limit, plural, other {# 個錯誤/分鐘}} 的網站設定上限。
     learn_more: "了解更多…"
     learn_more_with_link: "<a href='%{url}' target='_blank'>了解更多…</a>"
-    feedback_with_link: "<a href='%{url}' target='_blank'>意見回饋…</a>"
     mute: 靜音
     unmute: 取消靜音
     last_post: 最新貼文
@@ -2758,7 +2703,6 @@ zh_TW:
       use_password_instead: "改用密碼登入"
       email_me_code: "以電子郵件寄送一次性登入代碼給我"
       signup_title: "建立你的帳戶"
-      signup_instructions: "輸入你的電子郵件地址以加入此社群。我們會傳送一組代碼供你確認，之後即可開始使用！"
       user_fields_title: "即將完成"
       user_fields_instructions: "只需再提供幾項資料，即可完成帳戶建立。"
       signup_details_title: "選擇你的使用者名稱和頭像"
@@ -2821,7 +2765,6 @@ zh_TW:
       not_allowed_from_ip_address: "您無法從該 IP 位址登入。"
       admin_not_allowed_from_ip_address: "你無法透過此 IP 登入成為管理員。"
       resend_activation_email: "按這裡重新寄出啟用帳號的電子郵件。"
-      omniauth_disallow_totp: "您的帳戶已啟用二次認證。請使用您的密碼登入。"
       works_with: "適用於"
       activate_account: "啟用帳號"
       resend_title: "重新寄出認證信"
@@ -3024,6 +2967,9 @@ zh_TW:
         size_too_small: "%{provided_file_size} 小於允許的最小值 %{min_file_size}"
     emoji_picker:
       filter_placeholder: 搜尋表情符號
+      search_placeholder: "按表情符號名稱和別名搜尋…"
+      no_results: "沒有結果"
+      favorites: "常用"
       smileys_&_emotion: 表情符號
       people_&_body: 人們
       animals_&_nature: 動物與自然
@@ -3046,6 +2992,7 @@ zh_TW:
     filter_controls:
       reset: "重置"
       toggle: "切換下拉式篩選器"
+      sort_label: "排序依據"
     d_icon_grid_picker:
       select_icon: "選擇圖示"
       search_label: "搜尋圖示"
@@ -3153,6 +3100,10 @@ zh_TW:
       emoji: "表情符號 :)"
       more_emoji: "更多…"
       options: "選項"
+      ai_content:
+        code: "程式碼"
+        quote: "引用"
+        details: "詳細資訊"
       whisper: "密談"
       unlist: "不公開"
       add_warning: "這是正式警告。"
@@ -3254,10 +3205,6 @@ zh_TW:
       show_preview: "顯示預覽"
       hide_preview: "隱藏預覽"
       resize: "調整編輯器大小"
-      switch_to_markdown: "切換至標準 Markdown 編輯器（%{keyboardShortcut}）"
-      switch_to_rich_text: "切換至新的富文字編輯器（%{keyboardShortcut}）"
-      switch_to_markdown_no_shortcut: "切換到標準 Markdown 編輯器"
-      switch_to_rich_text_no_shortcut: "切換到新格式化文字編輯器"
       quote_post_title: "引用完整貼文"
       bold_label: "B"
       bold_title: "粗體"
@@ -3417,6 +3364,7 @@ zh_TW:
         show_source: "顯示原始碼"
         show_preview: "顯示預覽"
       table:
+        default_heading: "第 %{number} 欄"
         add_row: "新增列"
         add_column: "新增欄"
         insert_row_above: "在上方插入"
@@ -3851,8 +3799,6 @@ zh_TW:
         convert_to_public_topic: "設為公開主題"
         convert_to_private_message: "設為私人訊息"
         notification_level: "更新通知"
-        change_notification_level: "變更通知層級"
-        choose_new_category: "為話題選擇新類別："
         selected_count:
           other: "已選擇 %{count} 個"
         manage_tags: "管理標籤"
@@ -4042,8 +3988,6 @@ zh_TW:
       add_to_reply: "新增至回覆"
       added_to_reply: "已儲存。下次開啟回覆時，將會加入此內容。"
     topic:
-      filter_to:
-        other: "本話題中的 %{count} 帖"
       create: "新話題"
       create_shared_draft: "新的共享草稿"
       create_long: "開啟新話題"
@@ -4220,7 +4164,7 @@ zh_TW:
         back_description: "回到最後一個未讀貼文"
         replies_short: "%{current} / %{total}"
       progress:
-        title: 主題進度
+        title: "主題進度"
         jump_prompt: "跳到"
         jump_prompt_of:
           other: "%{count} 貼文"
@@ -4465,10 +4409,8 @@ zh_TW:
           label: "已選取"
           title: "點擊後將文章移除"
         select_replies:
-          label: "選取＋回覆"
           title: "將貼文及所有回覆加入選取列表"
         select_below:
-          label: "選取 + 底下"
           title: "將此貼文及其所有以下貼文加入選取列表"
         delete: 刪除選取的貼文
         cancel: 取消選取
@@ -4495,6 +4437,7 @@ zh_TW:
         actions: "批次操作"
     post:
       accessible_heading: "%{username} 於 %{date} 發布的貼文"
+      ai_generated: "AI"
       heading_anchor: "標題連結"
       confirm_delete: "確定要刪除此貼文嗎？"
       quote_reply: "引用"
@@ -4733,9 +4676,6 @@ zh_TW:
           previous: "上一版"
           next: "下一版"
           last: "最新版"
-          hide: "隱藏修訂紀錄"
-          show: "顯示修訂紀錄"
-          destroy: "刪除修訂"
           destroy_confirm: "您確定要刪除此帖子的所有修訂嗎？此操作是永久性的。"
           revert: "還原至修訂版 %{revision}"
           edit_wiki: "編輯共筆"
@@ -4812,7 +4752,6 @@ zh_TW:
     category:
       none: "( 無分類 )"
       all: "所有分類"
-      choose: "選擇一個分類&hellip;"
       edit: "編輯"
       edit_title: "編輯此類別"
       edit_dialog_title: "編輯：%{categoryName}"
@@ -4860,6 +4799,8 @@ zh_TW:
         delete_title: "刪除此分類"
         delete_description: "刪除後，將無法復原此分類及其設定。你必須先重新指派其中的主題。"
         delete_title_forbidden: "無法刪除此分類"
+      empty_state:
+        edit_category: "編輯分類"
       create: "新分類"
       create_with_type: "新的 %{typeName} 分類"
       create_long: "建立新的分類"
@@ -4888,7 +4829,7 @@ zh_TW:
         icon_required: "選擇圖示."
         groups_required: "請為此核准模式選擇至少一個群組。"
       name: "分類名稱"
-      untitled: "未命名分類"
+      icon_search_placeholder: "搜尋…"
       description: "描述"
       logo: "分類標誌圖片"
       logo_dark: "深色模式分類標誌圖片"
@@ -4896,10 +4837,6 @@ zh_TW:
       background_image: "分類背景圖片"
       background_image_dark: "深色模式分類背景圖片"
       style: "樣式"
-      icon: "圖示"
-      emoji: "Emoji"
-      select_emoji: "選擇表情符號"
-      select_icon: "選擇圖示"
       background_color: "顏色"
       foreground_color: "文字顏色"
       color_validations:
@@ -4907,22 +4844,15 @@ zh_TW:
         incorrect_length: "必須符合 #RRGGBB 或 #RGB 格式"
         non_hexdecimal: "只能包含十六進位字元（0-9、A-F）"
       styles:
-        type: "樣式"
         icon: "圖示"
         emoji: "Emoji"
         square: "方形"
-        options:
-          square: "方形"
-          icon: "圖示"
-          emoji: "Emoji"
       color_used: "使用中的顏色"
-      predefined_colors: "預先定義的顏色選項"
       name_placeholder: "建議使用一到兩個字"
       category_types: "分類類型"
       unknown_category_type: "未知的分類類型"
       unknown_category_type_description: "分類類型「%{categoryType}」不受支援，或未在此分類中啟用。"
       category_types_no_results: "找不到其他分類類型"
-      color_placeholder: "任何網頁顏色"
       delete_confirm: "你確定要刪除此分類嗎?"
       delete_error: "刪除此分類時發生錯誤。"
       list: "列出分類"
@@ -5119,6 +5049,8 @@ zh_TW:
           other: "還差 %{count} 個"
         left:
           other: "剩餘 %{count}"
+    flagging_profile:
+      action: "檢舉"
     flagging_topic:
       title: "感謝您維護我們社區的文明！"
       action: "檢舉話題"
@@ -5670,9 +5602,16 @@ zh_TW:
       forward: "前進"
       share: "分享"
       dismiss: "忽略"
+    mobile_tab_bar:
+      new_topic: "新主題"
+      create: "創建"
+      more: "更多"
+      back: "上一步"
+      topics: "主題"
+      drafts:
+        other: "草稿（%{count}）"
     safe_mode:
       enabled: "安全模式已經開啟，關閉該瀏覽器窗口以退出安全模式"
-    theme_preview_notice: "您當前正在預覽佈景主題，請關閉此瀏覽器標籤頁或窗口以返回到正常網站配置。"
     theme_preview_failed: "無法預覽佈景主題，因為它不存在，或你沒有存取權。"
     image_removed: "(圖片被移除)"
     pause_notifications:
@@ -5950,63 +5889,6 @@ zh_TW:
           other: "輸入內容必須大於 %{count}。"
         pattern_mismatch: "請符合要求的格式。"
         bad_input: "請輸入有效的輸入。"
-    table_builder:
-      title: "表格生成器"
-      modal:
-        title: "表格生成器"
-        create: "建立表格"
-        help:
-          title: "使用試算表編輯器"
-          enter_key: "Enter"
-          tab_key: "Tab"
-          new_row: "在列末尾插入新列。"
-          new_col: "在欄末尾插入新欄。"
-          options: "在儲存格上按滑鼠右鍵，可在下拉式功能表中存取更多選項。"
-        confirm_close: "您確定要關閉表格生成器嗎？任何未儲存的變更都會遺失。"
-      edit:
-        btn_edit: "編輯表格"
-        modal:
-          title: "編輯表格"
-          cancel: "取消"
-          create: "保存"
-          reason: "你為什麼做編輯?"
-          trigger_reason: "新增編輯原因"
-        default_edit_reason: "使用表格編輯器更新表格"
-      default_header:
-        col_1: "第 1 欄"
-        col_2: "第 2 欄"
-        col_3: "第 3 欄"
-        col_4: "第 4 欄"
-      spreadsheet:
-        no_records_found: "找不到任何記錄"
-        show: "顯示"
-        entries: "項目"
-        about: "關於"
-        prompts:
-          delete_selected_rows: "您確定要刪除選取的列嗎？"
-          delete_selected_cols: "您確定要刪除選取的列嗎？"
-          will_destroy_merged_cells: "此操作將破壞所有現有的合併儲存格。你確定嗎？"
-          will_clear_search_results: "此操作將破壞所有現有的合併儲存格。你確定嗎？"
-          conflicts_with_merged_cells: "與另一個合併儲存格存在衝突"
-        invalid_merge_props: "合併屬性無效"
-        cells_already_merged: "儲存格已合併"
-        no_cells_selected: "未選取儲存格"
-        context_menu:
-          row:
-            before: "在前面插入新列"
-            after: "在後面插入新列"
-            delete: "刪除選取的列"
-          col:
-            before: "在前面插入新欄"
-            after: "在後面插入新欄"
-            delete: "刪除選取的欄"
-            rename: "重新命名此欄"
-          order:
-            ascending: "順序遞增"
-            descending: "順序遞減"
-          copy: "複製..."
-          paste: "貼上..."
-          save: "另存為..."
     powered_by_discourse: "由 Discourse 提供支持"
     safari_15_warning: "您的瀏覽器與這個社群站不相容，要持續互動的話，請升級您的瀏覽器或是 <a href='%{url}'>瞭解更多</a>。"
     filter:
@@ -6138,24 +6020,23 @@ zh_TW:
         name: "名稱"
         plugin: "外掛程式"
         metadata: "中繼資料"
-        enabled: "啟用"
-        enabled_for: "啟用對象…"
+        enabled: "已啟用？"
         show_image: "顯示圖片"
-        edit_groups: "編輯選擇加入群組"
+        feedback: "意見回饋"
+        toggle: "啟用 %{name}"
         groups_updated: "群組已更新！"
         save_groups: "儲存群組"
         add_groups_to_enable: "新增群組以啟用此功能"
         no_changes_to_save: "沒有可儲存的變更"
         select_groups: "選擇群組…"
         opt_in_groups: "選擇加入群組"
-        show_related_settings: "顯示相關設定…"
+        settings: "設置"
         opt_in_groups_instructions: "選擇加入群組可讓特定使用者群組在變更發布給所有人之前先行測試。請注意，一旦變更進展至「穩定」狀態，這些群組將不再適用。"
         enabled_for_throttle: "你變更此項目啟用對象的速度過快。請稍候幾秒再試一次。"
         change_enabled_for_success: "你已為 %{enabledFor} 啟用此變更"
         change_disabled: "你已選擇不使用此變更"
         depends_on_notice: "此變更需要啟用 %{dependencyLinks}。"
         permanent_notice: "此變更現已成為永久項目，且即將被移除。你已無法選擇停用。"
-        permanent_soon_notice: "此變更即將成為永久項目。之後你將無法選擇停用。"
         permanent_no_group_selection: "不適用；永久變更會套用至所有群組。"
         no_changes: "目前沒有即將推出的變更。"
         preview: "預覽"
@@ -6163,7 +6044,6 @@ zh_TW:
         default_warning_short: "此設定的預設值已變更；請前往<a href='%{basePath}/admin/config/upcoming-changes?changeNamesFilter=%{changeNamesFilter}'>即將推出的變更</a>頁面瞭解詳情。"
         enabled_for_options:
           no_one: "沒有人"
-          everyone: "所有使用者"
           staff: "僅限 %{staffGroupName}"
           specific_groups: "特定群組"
           specific_groups_with_group_names:
@@ -6215,6 +6095,9 @@ zh_TW:
           impact_role_staff: "管理員"
           impact_role_all_members: "所有成員"
           impact_role_developers: "開發人員"
+        sort:
+          status: "狀態"
+          name: "名稱"
       config:
         about:
           title: "關於您的網站"
@@ -6843,25 +6726,15 @@ zh_TW:
           combined: "結果包含最近 %{limit} 次瀏覽，起始時間為 %{pageviewLimitDate} %{pageviewLimitTime}。不包含所選日期範圍內更早的瀏覽量；%{date} 之前的瀏覽量資料已無法取得。"
       dashboard:
         title: "控制台"
-        last_updated: "儀表板更新："
-        discourse_last_updated: "話語更新："
         version: "版本"
         up_to_date: "你使用的是最新版本!"
         up_to_date_newer_commits:
           other: "你目前使用的是最新版本，但有 %{count} 項新變更可用。"
         updates_available: "有更新可以安裝。"
-        please_update: "請更新！"
-        no_check_performed: "從未檢查是否有更新可以使用，請確定 sidekiq 有在執行中。"
-        stale_data: "最近未檢查是否有更新可以使用，請確定 sidekiq 有在執行中。"
         version_check_pending: "看起來您最近更新了。極好的！"
-        installed_version: "已安裝"
-        latest_version: "可用"
-        github: "GitHub"
         commit_on_github: "在 GitHub 上查看提交 %{sha}"
-        changelog: "變更記錄"
         commits_ahead:
           other: "自此版本系列開始後，正在執行另外 %{count} 項變更"
-        problems_found: "根據您現在網站設定的建議"
         dismiss_notice: "忽略"
         site_advice:
           title:
@@ -6872,16 +6745,7 @@ zh_TW:
           no_new_features_found: "摘要中沒有項目，或你選取的篩選條件沒有傳回結果。你可以在 <a href='%{url}' target='_blank'>Discourse Releases 網站</a>查看先前的新功能公告。"
           no_new_features_error: "載入摘要時發生錯誤。你可以在 <a href='%{url}' target='_blank'>Discourse Releases 網站</a>查看先前的新功能公告。"
           learn_more: "了解更多..."
-        last_checked: "上次檢查的時間"
         refresh_problems: "重新整理"
-        no_problems: "未發現任何問題。"
-        moderators: "板主："
-        admins: "管理員："
-        silenced: "已靜音："
-        suspended: "已停權:"
-        private_messages_short: "訊息"
-        private_messages_title: "訊息"
-        mobile_title: "行動裝置"
         space_used: "已使用 %{usedSize}"
         space_used_and_free: "%{usedSize}（%{freeSize}自由）"
         uploads: "上傳檔案"
@@ -6889,20 +6753,7 @@ zh_TW:
         backup_count:
           other: "%{count}備份在%{location}"
         lastest_backup: "最新：%{date}"
-        traffic_short: "流量"
-        traffic: "網頁應用程式請求數"
-        page_views: "瀏覽數"
-        page_views_short: "瀏覽數"
-        show_traffic_report: "顯示詳細的流量報表"
-        community_health: 社群健康度
-        moderators_activity: 管理員活動紀錄
         whats_new_in_discourse: Discourse 新增了什麼？
-        activity_metrics: 活動數值
-        all_reports: "所有報告"
-        general_tab: "一般"
-        moderation_tab: "管理"
-        security_tab: "安全性"
-        reports_tab: "報告"
         report_filter_any: "任何"
         disabled: 停用
         timeout_error: 很抱歉，查詢所花的時間太久，請選一個短一點的間隔
@@ -7133,7 +6984,6 @@ zh_TW:
             latest_backup: "上次備份：%{date}"
             manage_backups: "管理備份"
             discourse_updated: "Discourse 已更新"
-            dashboard_updated: "儀表板已更新"
         reports_section:
           header_action: "管理"
           description: "釘選標準報表或 Data Explorer 查詢，以追蹤對社群重要的資訊。"
@@ -7237,12 +7087,6 @@ zh_TW:
             crawlers: "爬蟲"
           see_details: "查看詳情"
           crawler_learn_more: "了解更多"
-        period:
-          last_7_days: "過去 7 天"
-          last_30_days: "過去 30 天"
-          last_3_months: "過去 3 個月"
-          custom: "客製"
-          custom_range: "%{start} – %{end}"
         reports:
           trend_title: "%{percent}更改，最近更改時間是在%{current}。"
           percent_change_tooltip: "%{percent} 更改。"
@@ -7284,9 +7128,6 @@ zh_TW:
               other: "%{count} 篇貼文"
             deselect: "取消選取 %{name}"
             fetch_error: "無法載入此群組的用戶。"
-          trending_search:
-            more: '<a href="%{basePath}/admin/logs/search_logs"> 搜尋記錄檔 </a>'
-            disabled: '搜尋趨勢已停用，啟用<a href="%{basePath}/admin/site_settings/category/all_results?filter=log%20search%20queries">搜尋紀錄以</a>收集資料。'
           average_chart_label: 顯示平均值，而非總計
           sort_button: "依 %{column}排序"
           sort_button_current: "依 %{column}、%{direction} 排序"
@@ -7391,7 +7232,6 @@ zh_TW:
         save: "保存"
         cancel: "取消"
         continue: "繼續"
-        copy_key: "複製"
         key_copied_to_clipboard: "API 金鑰已複製到剪貼簿"
         back: "返回 API 金鑰"
         revoke: "撤回"
@@ -7428,7 +7268,6 @@ zh_TW:
         user_placeholder: 輸入使用者名稱
         description_placeholder: 這個密鑰將用於什麼？
         save: 儲存
-        new_key: 新的 API 金鑰
         revoked: 已撤銷
         delete: 永久刪除
         not_shown_again: 此按鍵將不會再顯示。繼續之前，請務必複製一份。
@@ -7468,7 +7307,6 @@ zh_TW:
               list: 列出最新貼文和私人貼文。也支援 RSS。
             revisions:
               read: "取得最新或特定的修訂版本。"
-              modify: "隱藏、顯示或還原修訂。"
               permanently_delete: "永久刪除修訂。"
             tags:
               list: 列出標籤。
@@ -7750,21 +7588,10 @@ zh_TW:
           site_contact_group_help: |
             受邀接收所有自動發送的私人訊息的群組。
           your_organization: "你的組織"
-          your_organization_description: "我們將在《服務條款》和《隱私聲明》中顯示此資訊來表明此網站的運營方和司法管轄區。"
           company_name: "名字"
           company_name_placeholder: "ExampleCo"
-          company_name_warning: |
-            如果留空，則不會提供模板服務條款或隱私權通知。
           company_url: "網站"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "適用於法律"
-          governing_law_placeholder: "省、州或國家"
-          governing_law_help: |
-            指定網站法律條款的司法管轄區，通常是公司註冊地或營運地。
-          city_for_disputes: "爭議城市"
-          city_for_disputes_placeholder: "城市"
-          city_for_disputes_help: |
-            指定解決與該論壇相關的法律糾紛的城市。
           extra_groups:
             heading: "群組清單"
             description: "要顯示在「關於」頁面的額外群組。"
@@ -7830,22 +7657,17 @@ zh_TW:
             title: "更多選項"
         themes_and_components:
           breadcrumb_title: "客製化"
-          install: "安裝"
           theme_site_settings:
             title: "佈景主題網站設定"
             description: "允許佈景主題覆寫少部分核心網站設定，藉此更全面控制網站體驗的設定。"
           themes:
             title: "佈景主題"
             description: "會為所有使用者變更網站整體外觀與使用感受的全站佈景主題。"
-            themes_intro: "安裝新主題即可開始使用，或使用這些資源從頭開始建立您自己的主題。"
-            new_theme: "新佈景主題"
             back: "返回佈景主題"
             install: "安裝"
           components:
             title: "元件"
             description: "變更論壇設計表層元素，或加入額外前端功能的自訂項目"
-            components_intro: "安裝新元件以開始使用，或運用這些資源從頭建立自己的元件。"
-            new_component: "新元件"
             back: "返回元件"
             install: "安裝"
             name: "名字"
@@ -7975,7 +7797,6 @@ zh_TW:
           uploading: "上傳中..."
           uploading_progress: "正在上傳… %{progress}%"
           success: "%{filename}已成功上傳，該檔案正在被處理中，需花費幾分鐘才會顯示於列表。"
-          error: "上載時發生問題： '%{filename}': %{message}"
         settings: "設定"
         operations:
           is_running: "一個操作目前正在執行…"
@@ -8041,9 +7862,6 @@ zh_TW:
         install: "安裝"
         delete: "刪除"
         delete_confirm: '你確定要刪除%{theme_name}嗎？'
-        bulk_delete: "你確定嗎？"
-        bulk_themes_delete_confirm: "這將解除安裝下列佈景主題，網站上的任何使用者都將無法再使用："
-        bulk_components_delete_confirm: "這將解除安裝下列元件，網站上的任何使用者都將無法再使用："
         color: "顏色"
         opacity: "不透明度"
         copy: "複製"
@@ -8085,9 +7903,6 @@ zh_TW:
           themes_intro_new: "安裝新主題即可開始使用，或使用這些資源從頭開始建立您自己的主題。"
           components_intro_new: "安裝新元件以開始使用，或運用這些資源從頭建立自己的元件。"
           themes_intro_img_alt: "新增佈景主題預留位置"
-          beginners_guide_title: "給使用者的Discourse佈景主題導覽"
-          developers_guide_title: "給開發者的Discourse佈景主題導覽"
-          browse_themes: "瀏覽社群佈景主題"
           install_more_themes: "安裝更多佈景主題"
           install_more_themes_description: "瀏覽熱門社群佈景主題，或從檔案或 Git 儲存庫安裝。"
           customize_desc: "自訂："
@@ -8153,15 +7968,9 @@ zh_TW:
           selected:
             other: "已選擇 %{count} 個"
           cancel: "取消"
-          broken_theme_tooltip: "此佈景主題的 CSS、HTML 或 YAML 中有錯誤。"
           broken_theme: "停用損壞的主題"
-          disabled_component_tooltip: "此元件已停用"
-          default_theme_tooltip: "此佈景主題是網站的預設佈景主題"
           updates_available_tooltip: "此佈景主題可更新"
           update_available: "需要更新"
-          and_x_more:
-            other: "和%{count}更多。"
-          collapse: 收起
           uploads: "上傳檔案"
           no_uploads: "您能上傳與您的佈景主題有關的物件，例如：字型與圖片。"
           add_upload: "新增上傳檔案"
@@ -8339,8 +8148,6 @@ zh_TW:
           title: "顏色"
           edit: "編輯"
           view: "查看"
-          set_default_light: "設為預設佈景主題（%{theme}）的淺色調色盤"
-          set_default_dark: "設為預設佈景主題（%{theme}）的深色調色盤"
           set_default_success: "已將 %{schemeName} 設為 %{themeName} 的預設調色盤"
           saved_refreshing: "已儲存！正在重新整理色彩…"
           from_theme: "來自佈景主題：%{name}"
@@ -8950,6 +8757,11 @@ zh_TW:
           activated: "已啟動"
           not_activated: "未啟用"
         approved: "已批准？"
+        source: "來源："
+        bots:
+          name: "名稱"
+          username: "使用者名"
+          trust_level: "信任等級"
         titles:
           active: "活躍使用者"
           new: "新使用者"
@@ -8976,6 +8788,7 @@ zh_TW:
           title: "刪除此使用者的所有關聯帳號"
           text: "刪除關聯的帳戶"
       user:
+        bot: "機器人"
         suspend_failed: "將此使用者停權時發生錯誤 %{error}"
         unsuspend_failed: "恢復此使用者的權限時發生錯誤 %{error}"
         suspend_duration: "停權使用者至："
@@ -8991,16 +8804,13 @@ zh_TW:
           no_constructive_purpose: "除了在社區內引起異議外，該使用者的行動沒有任何建設性的目的"
           custom: "自訂…"
         suspend_message: "Email 訊息"
-        suspend_message_placeholder: "提供更多停權使用者的原因，並且會以郵件發信給該使用者。（可選）"
         suspended_by: "將其停權者"
         silence_reason: "原因"
         silenced_by: "已靜音，由"
         silence_modal_title: "將使用者靜音"
         silence_duration: "這位使用者將會被靜音多久？"
-        silence_reason_label: "您為何要將這位使用者靜音？"
+        silence_reason_title: "禁言原因"
         silence_reason_placeholder: "靜音原因"
-        silence_message: "Email 訊息"
-        silence_message_placeholder: "(留白以傳送預設訊息)"
         suspended_until: "(直到%{until})"
         suspend_forever: "永久停權"
         cant_suspend: "這位使用者無法被停權。"
@@ -9039,7 +8849,6 @@ zh_TW:
         admin: "管理員？"
         suspended: "已停權?"
         staged: "暫存？"
-        show_admin_profile: "管理員"
         manage_user: "管理使用者"
         show_public_profile: "顯示公開的基本資料"
         action_logs: "操作紀錄"
@@ -9196,10 +9005,8 @@ zh_TW:
         confirm_cancel_penalty: "您確定要放棄懲罰嗎？"
         trust_level_2_users: "信任等級 2 使用者"
         trust_level_3_requirements: "信任等級 3 之條件"
-        trust_level_locked_tip: "信任等級鎖定，系統將不會升級或降級使用者。"
-        trust_level_unlocked_tip: "信任等級已解鎖，系統可升級或降級使用者"
-        lock_trust_level: "鎖住信任等級"
-        unlock_trust_level: "解鎖信任等級"
+        trust_level_locked: "已鎖定"
+        trust_level_automatic: "自動建立"
         silenced_count: "被靜音"
         suspended_count: "被停權的"
         last_six_months: "過去 6 個月"
@@ -9314,6 +9121,8 @@ zh_TW:
       site_text:
         description: "您可以自訂論壇上的任何文字。"
         search_label: "搜索"
+        preview:
+          default: "默認"
         theme_disabled: "已停用"
         filters: "過濾器"
         status:
@@ -9366,6 +9175,29 @@ zh_TW:
             label: "新增表情符號"
         nav_title: "設定"
         no_results: "未找到任何結果。"
+        sections:
+          ungrouped: "其他"
+        units:
+          days:
+            other: "天"
+          hours:
+            other: "小時"
+          mentions:
+            other: "提及"
+          minutes:
+            other: "分鐘"
+          months:
+            other: "月"
+          percent:
+            other: "百分比"
+          posts:
+            other: "貼文"
+          tags:
+            other: "標簽"
+          topics:
+            other: "主題"
+          users:
+            other: "使用者"
         more_site_setting_results:
           other: "結果超過 %{count} 個。請優化您的搜尋或選擇一個類別。"
         clear_filter: "清除"
@@ -9486,7 +9318,7 @@ zh_TW:
           modal_title: 徽章群組
         granted_by: 升級者為
         granted_at: 升級在
-        reason_help: (連結至貼文或話題)
+        reason_help: 連結至貼文或話題
         save: 儲存
         delete: 刪除
         delete_confirm: 你確定要刪除徽章 ?

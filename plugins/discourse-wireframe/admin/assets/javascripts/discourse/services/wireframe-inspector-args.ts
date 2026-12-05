@@ -3,9 +3,9 @@ import type Owner from "@ember/owner";
 import Service, { service } from "@ember/service";
 import discourseDebounce from "discourse/lib/debounce";
 import { setPartOverride } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeMutationEngineService from "./wireframe-mutation-engine";
-import type WireframeSelectionService from "./wireframe-selection";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeMutationEngineService from "./wireframe-mutation-engine.ts";
+import type WireframeSelectionService from "./wireframe-selection.ts";
 
 // Idle delay after the last keystroke before a burst of inspector-arg edits is
 // flushed into the layout as a single batch.

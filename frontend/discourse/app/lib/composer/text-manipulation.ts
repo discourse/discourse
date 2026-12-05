@@ -37,8 +37,10 @@ export interface SelectedText {
   start: number;
   /** End offset of the selection. */
   end: number;
-  /** Selected text. */
+  /** Selected Markdown. */
   value: string;
+  /** Plain text of the selection when it differs from the editor’s Markdown representation. */
+  plainText?: string;
   /** Text before the selection. */
   pre: string;
   /** Text after the selection. */
@@ -71,21 +73,31 @@ export interface ReplaceTextOptions {
 }
 
 export interface SurroundOptions {
-  /** Apply formatting independently across multiple lines. */
+  /** Apply the delimiters independently to each selected line. */
   multiline?: boolean;
-  /** Put multiline content on lines between the delimiters. */
+  /**
+   * Separate multiline content from the delimiters with newlines when wrapping
+   * the whole selection. This controls spacing; it does not force a block node.
+   */
   useBlockMode?: boolean;
   /** Apply formatting to empty lines. */
   applyEmptyLines?: boolean;
-  /** Leave the leading marker outside the restored selection. */
+  /** Leave the leading marker outside the restored selection (plain-text editor only). */
   excludeHeadInSelection?: boolean;
-  /** Expand the selection to whole lines before applying. */
+  /** Expand the selection to whole lines before applying (plain-text editor only). */
   wholeLine?: boolean;
 }
 
 export interface AddTextOptions {
   /** Add separating whitespace when adjacent text requires it. */
   ensureSpace?: boolean;
+}
+
+export interface InsertBlockOptions {
+  /** Place the cursor on the first line inside a multiline block. */
+  moveCursorInside?: boolean;
+  /** Replace the captured selection instead of the current selection. */
+  selected?: SelectedText;
 }
 
 export type AutocompleteOptions = Record<string, unknown> | "destroy";
@@ -128,7 +140,10 @@ export interface TextManipulation {
   ): SelectedText;
   /** Selects a text range. */
   selectText(from: number, length: number, options?: SelectTextOptions): void;
-  /** Surrounds a supplied selection with formatting text. */
+  /**
+   * Applies delimiters to a selection. The rich editor parses the markup;
+   * use extension commands for node-specific toggling.
+   */
   applySurround(
     selected: SelectedText,
     head: string | ((previous?: string) => string),
@@ -165,8 +180,8 @@ export interface TextManipulation {
   ): void;
   /** Handles pasted content. */
   paste(event?: ClipboardEvent): void | Promise<void>;
-  /** Inserts a standalone block. */
-  insertBlock(block: string): void;
+  /** Inserts a standalone block in place of the supplied or current selection. */
+  insertBlock(block: string, options?: InsertBlockOptions): void;
   /** Inserts text at the current selection. */
   insertText(text: string, options?: AddTextOptions): void;
   /** Surrounds the current selection with formatting text. */

@@ -1,7 +1,6 @@
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import { array, get } from "@ember/helper";
 import type { ComponentLike } from "@glint/template";
-import { and, eq, not, or } from "discourse/truth-helpers";
 import InspectorCategoryField from "discourse/plugins/discourse-wireframe/discourse/components/editor/inspector/fields/inspector-category-field";
 import InspectorDimensionField from "discourse/plugins/discourse-wireframe/discourse/components/editor/inspector/fields/inspector-dimension-field";
 import InspectorGroupField from "discourse/plugins/discourse-wireframe/discourse/components/editor/inspector/fields/inspector-group-field";

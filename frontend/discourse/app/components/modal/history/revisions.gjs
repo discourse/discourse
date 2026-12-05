@@ -7,7 +7,6 @@ import { trustHTML } from "@ember/template";
 import LinksRedirect from "discourse/components/links-redirect";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { and, eq, not, or } from "discourse/truth-helpers";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dDiscourseTags from "discourse/ui-kit/helpers/d-discourse-tags";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -109,7 +108,7 @@ export default class Revisions extends Component {
         {{/if}}
         {{#if @model.reply_to_post_number_changes}}
           <div class="row reply-to-changes">
-            {{dIcon "share"}}
+            {{dIcon "reply"}}
             {{#if @model.reply_to_post_number_changes.previous}}
               #{{@model.reply_to_post_number_changes.previous.post_number}}
               {{#if

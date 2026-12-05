@@ -1,12 +1,11 @@
 import Component from "@glimmer/component";
-import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class ImagesUploader extends Component {
-  uppyUpload = new UppyUpload(getOwner(this), {
+  uppyUpload = new UppyUpload(this, {
     id: "images-uploader",
     type: "avatar",
     validateUploadedFilesOptions: {
@@ -28,7 +27,7 @@ export default class ImagesUploader extends Component {
   <template>
     <span ...attributes>
       <label
-        class="btn"
+        class="btn btn-default"
         disabled={{this.uploadingOrProcessing}}
         title={{i18n "admin.site_settings.uploaded_image_list.upload.title"}}
       >

@@ -7,7 +7,6 @@ import EmojiPicker from "discourse/components/emoji-picker";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { isTesting } from "discourse/lib/environment";
-import { eq } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
 import {
   CHAT_ATTRS,
@@ -84,6 +83,7 @@ export default class Chat extends Component {
 
     const { chat_quick_reactions_custom, ...userOptions } = data;
     const shouldReload =
+      this.args.model.isCurrent &&
       userOptions.chat_enabled !== this.args.model.user_option.chat_enabled;
 
     this.args.model.set(

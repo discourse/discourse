@@ -6,7 +6,7 @@ import type { BlockDataComponent } from "discourse/blocks/types";
 import { i18n } from "discourse-i18n";
 import ChatChannelCardUntyped from "discourse/plugins/chat/discourse/components/chat-channel-card";
 import type ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
-import ChannelCardThumbnail from "./thumbnails/channel-card";
+import ChannelCardThumbnail from "./thumbnails/channel-card.gjs";
 
 const channelCardDataSource = defineBlockDataSource({
   resolve: (

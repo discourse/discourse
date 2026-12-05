@@ -31,19 +31,19 @@ import WFGhostBlock from "discourse/plugins/discourse-wireframe/discourse/compon
 import BlockChrome from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/block-chrome";
 import EntryPill from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/entry-pill";
 import OutletBoundary from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/outlet-boundary";
-import DraftPreviewBanner from "../components/editor/chrome/draft-preview-banner";
-import EditorShell from "../components/editor/shell";
-import { isInRenderedStack, previewDesign } from "../lib/design-preview";
-import { isEditorOutlet } from "../lib/editor-outlets";
-import { attachEditorShortcuts } from "../lib/editor-shortcuts";
+import DraftPreviewBanner from "../components/editor/chrome/draft-preview-banner.gts";
+import EditorShell from "../components/editor/shell.gts";
+import { isInRenderedStack, previewDesign } from "../lib/design-preview.ts";
+import { isEditorOutlet } from "../lib/editor-outlets.ts";
+import { attachEditorShortcuts } from "../lib/editor-shortcuts.ts";
 import WireframeDraftPreviewService, {
   PREVIEW_PARAM,
-} from "../services/wireframe-draft-preview";
-import type WireframeDraftsService from "../services/wireframe-drafts";
-import type WireframeLayoutQueryService from "../services/wireframe-layout-query";
-import type WireframeLiveLayoutService from "../services/wireframe-live-layout";
-import type WireframeSimulationService from "../services/wireframe-simulation";
-import type WireframeWorkspaceService from "../services/wireframe-workspace";
+} from "../services/wireframe-draft-preview.ts";
+import type WireframeDraftsService from "../services/wireframe-drafts.ts";
+import type WireframeLayoutQueryService from "../services/wireframe-layout-query.ts";
+import type WireframeLiveLayoutService from "../services/wireframe-live-layout.ts";
+import type WireframeSimulationService from "../services/wireframe-simulation.ts";
+import type WireframeWorkspaceService from "../services/wireframe-workspace.ts";
 
 /**
  * The workspace session as the block-chrome installer reaches it: alongside the

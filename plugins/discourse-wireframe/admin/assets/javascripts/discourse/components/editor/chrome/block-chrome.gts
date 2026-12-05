@@ -20,7 +20,6 @@ import type MenuService from "discourse/float-kit/services/menu";
 import type TooltipService from "discourse/float-kit/services/tooltip";
 import { isPartKey } from "discourse/lib/blocks/-internals/composite";
 import type BlocksService from "discourse/services/blocks";
-import { eq } from "discourse/truth-helpers";
 import DResizeHandles from "discourse/ui-kit/d-resize-handles";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dDragAndDropExternalTarget from "discourse/ui-kit/modifiers/d-drag-and-drop-external-target";

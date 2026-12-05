@@ -29,9 +29,14 @@ lt:
           few: "%{count} atsakymai"
           many: "%{count} atsakymai"
           other: "%{count} atsakymai"
-        created_by: "Sukurta"
+        owners:
+          one: "Savininkas"
+          few: "Valdytojai"
+          many: "Valdytojai"
+          other: "Valdytojai"
       manage:
         name: "Vardas"
+        board_description: "Aprašymas"
         constraint_categories: "Kategorijos"
         constraint_tags: "Žymos"
         columns:
@@ -39,6 +44,8 @@ lt:
           column_title: "Antraštė"
           icon: "Ikona"
           color: "Spalva"
+          color_palette: "Spalvų paletė"
+          icon_search_placeholder: "Paieška…"
           tag: "Žymėti"
           move_to_status_open: "Atidaryti"
           move_to_status_closed: "Uždaryta"

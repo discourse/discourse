@@ -8,7 +8,6 @@ import type DialogService from "discourse/dialog-holder/services/dialog";
 import bodyClass from "discourse/helpers/body-class";
 import type DragAndDropService from "discourse/services/drag-and-drop";
 import type KeyValueStoreService from "discourse/services/key-value-store";
-import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";

@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { concat, hash } from "@ember/helper";
 import type { ArgSchema } from "discourse/blocks/types";
 import { ICON_NAME_PATTERN, URL_PATTERN } from "discourse/lib/blocks";
-import { and } from "discourse/truth-helpers";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";

@@ -4,7 +4,7 @@ import type {
   ConditionSimulation,
   ViewportCapabilities,
 } from "discourse/blocks/conditions/condition";
-import type WireframeLayoutSignalService from "./wireframe-layout-signal";
+import type WireframeLayoutSignalService from "./wireframe-layout-signal.ts";
 
 /**
  * Holds the editor's simulation slot — a `{user, viewport}` preview persona the

@@ -2,7 +2,6 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
@@ -667,7 +666,7 @@ export default class ImageArgOverlay extends Component<ImageArgOverlaySignature>
     if (this.#uppyUpload) {
       return this.#uppyUpload;
     }
-    this.#uppyUpload = new UppyUpload(getOwner(this), {
+    this.#uppyUpload = new UppyUpload(this, {
       id: `wireframe-img-${this.args.blockKey}-${this.args.argName}`,
       type: "composer",
       validateUploadedFilesOptions: { imagesOnly: true },

@@ -6,12 +6,23 @@
     "test/javascripts/**/*"
   ],
   "compilerOptions": {
-    "preserveSymlinks": true,
     "paths": {
       "discourse/plugins/discourse-wireframe/*": [
         "./assets/javascripts/*",
-        "./admin/assets/javascripts/*"
+        "./assets/javascripts/*.gjs",
+        "./assets/javascripts/*.gts",
+        "./admin/assets/javascripts/*",
+        "./admin/assets/javascripts/*.gjs",
+        "./admin/assets/javascripts/*.gts",
+        "./test/javascripts/*",
+        "./test/javascripts/*.gjs",
+        "./test/javascripts/*.gts"
       ]
     }
-  }
+  },
+  "references": [
+    {
+      "path": "../../frontend/discourse"
+    }
+  ]
 }

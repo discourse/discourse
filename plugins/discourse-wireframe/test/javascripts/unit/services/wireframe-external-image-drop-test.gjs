@@ -11,8 +11,8 @@ import {
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import BlockChrome from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/block-chrome";
 import { entryKey } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts";
-import { queryOf } from "../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts.js";
+import { queryOf } from "../../helpers/wireframe-peers.js";
 
 // A block with an image-typed arg stands in for the builtin `image` block:
 // `completeExternalImageDrop` derives the target arg from whatever block the

@@ -1,4 +1,4 @@
-import InplaceArgEditSession from "../lib/inplace-arg-edit-session";
+import InplaceArgEditSession from "../lib/inplace-arg-edit-session.ts";
 
 /**
  * Owns the state of an in-place URL-edit session for a block-arg: which

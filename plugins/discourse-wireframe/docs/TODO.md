@@ -8,10 +8,11 @@ The first version is deliberately small: an editor for the homepage, where every
 
 ## 1. Get the branch moving
 
-- [ ] Merge [#45341](https://github.com/discourse/discourse/pull/45341) into `feature-wireframe-plugin`. Do this before merging `main`, so the conflicts are solved once.
-- [ ] Merge `main` (merge, never rebase). The branch was 1,552 commits behind on 2026-12-04.
+- [x] Merge [#45341](https://github.com/discourse/discourse/pull/45341) into `feature-wireframe-plugin`. Do this before merging `main`, so the conflicts are solved once.
+- [x] Merge `main` (merge, never rebase). Done on 2026-12-05.
 - [ ] Get CI past its setup step. It stops there because its image has a newer Ruby than the branch accepts. The `main` merge should fix this.
-- [ ] Get `pnpm lint:types` passing. It already failed on the branch before #45341.
+- [ ] Get `pnpm lint:types` passing. `main` now checks everything in strict mode, which took the branch from 9 errors to 645, all in files this branch adds or changes. About 390 of them have one cause outside the branch: the generated `@glimmer/component` types import their base class from a file that isn't in the bundle (`frontend/discourse-types/process-package-json.js`, `dts-generator.ts`), so `this.args` is unknown in every plugin component. Fix that on `main` first.
+- [ ] Convert `d-fit-swap.gjs`, `marked-text.gjs` and `modifiers/d-fit.js` in `frontend/discourse/app/ui-kit` to TypeScript. `main` now requires it there, so lint fails.
 
 ## 2. Bugs to fix before anyone relies on the editor
 
@@ -35,6 +36,7 @@ Until these are fixed, don't use the branch on a site whose homepage matters.
 
 ## 4. Tests
 
+- [ ] Update the three `upcoming-events-block-test.gjs` tests in `discourse-events`. They look for the block's own heading, but #45341 made the panel frame the default, so the title is now in the frame's header.
 - [ ] Update the four system specs that look for old palette names or markup: three in `wireframe_drag_and_drop_spec.rb` and one in `wireframe_drop_preview_alignment_spec.rb`.
 - [ ] Find out why the Card system specs time out with "waiting for client to settle". 11 failed this way with #45341, and five of those also fail without it. They were only run in one environment, so check them in CI first.
 - [ ] Recheck `edit_wireframe_images_spec.rb` "keeps composition controls grouped across inspector widths". It failed before #45341 and not with it.

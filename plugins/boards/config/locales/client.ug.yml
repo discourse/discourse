@@ -32,9 +32,12 @@ ug:
         topic_reply_count:
           one: "%{count} جاۋاب"
           other: "%{count} جاۋاب"
-        created_by: "قۇرغۇچى"
+        owners:
+          one: "ئىگىسى"
+          other: "ئىگىسى"
       manage:
         name: "ئىسمى"
+        board_description: "چۈشەندۈرۈش"
         slug: "قىسقارتما"
         constraint_categories: "سەھىپە"
         constraint_tags: "بەلگە"
@@ -43,6 +46,8 @@ ug:
           column_title: "ئاتاق"
           icon: "سىنبەلگە"
           color: "رەڭ"
+          color_palette: "رەڭ تاختا"
+          icon_search_placeholder: "ئىزدە…"
           tag: "بەلگە"
           move_to_status_open: "ئاچ"
           move_to_status_closed: "تاقالدى"

@@ -8,7 +8,6 @@ module DiscourseAi
       # 10 minutes is enough for vast majority of cases
       # there is a small chance that some reasoning models may take longer
       MAX_STREAM_DELAY_SECONDS = 600
-      FALLBACK_TITLE_LENGTH = 80
 
       attr_reader :bot
 
@@ -55,6 +54,8 @@ module DiscourseAi
             agent_id: agent[:id],
             selection_source: :snapshot,
           )
+        return if route.agent_record.external_bot?
+
         post_ids = context.dig(:context, :post_ids) if context.is_a?(Hash)
 
         ::Jobs.enqueue(
@@ -93,6 +94,8 @@ module DiscourseAi
         return if !authorization_user.guardian.can_create_chat_message?
 
         agent_record = AiAgent.find_by(id: agent_id)
+        return if agent_record&.external_bot?
+
         speaker = User.find_by(id: speaker_id)
         if speaker.blank? || !speaker.active? || agent_record&.user_id != speaker.id ||
              !speaker.guardian.can_join_chat_channel?(channel)
@@ -137,6 +140,9 @@ module DiscourseAi
       )
         return if is_bot_user_id?(post.user_id)
         return if post.custom_fields[BYPASS_AI_REPLY_CUSTOM_FIELD].present?
+        # Notices such as "removed_user" are not conversation turns. Routing them would re-add
+        # a bot that was just removed from the PM.
+        return if post.post_type.in?(Post.types.values_at(:small_action, :moderator_action))
 
         private_message = post.topic.private_message?
         modality = private_message ? :personal_message : :topic_mention
@@ -204,9 +210,15 @@ module DiscourseAi
           persist_agent: requested_agent_id.present? || topic_agent_id.blank?,
           persist_model:
             requested_model_id.present? || requested_agent_id.present? ||
-              (topic_model_id.blank? && !turn_only_agent_mention),
+              ((topic_model_id.blank? || route.replaced_topic_model) && !turn_only_agent_mention),
         )
-        add_agent_to_private_message!(post.topic, route.speaker) if private_message
+        if private_message
+          membership = add_agent_to_private_message!(post.topic, route.speaker)
+          if route.agent_record.external_bot? && membership.previously_new_record?
+            post.topic.notifier.watch_topic!(route.speaker.id, :plugin_changed)
+          end
+        end
+        return if route.agent_record.external_bot?
 
         bot =
           DiscourseAi::Agents::Bot.as(
@@ -333,7 +345,13 @@ module DiscourseAi
       def self.normalize_topic_route!(topic, route, persist_agent:, persist_model:)
         topic.with_lock do
           topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD] = route.agent_id if persist_agent
-          topic.custom_fields[TOPIC_AI_LLM_MODEL_ID_FIELD] = route.llm_model_id if persist_model
+          if route.agent_record.external_bot?
+            if persist_agent || topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD].to_i == route.agent_id
+              topic.custom_fields.delete(TOPIC_AI_LLM_MODEL_ID_FIELD)
+            end
+          elsif persist_model
+            topic.custom_fields[TOPIC_AI_LLM_MODEL_ID_FIELD] = route.llm_model_id
+          end
           topic.save_custom_fields
         end
       end
@@ -354,97 +372,13 @@ module DiscourseAi
       end
 
       def title_playground(post, user)
-        messages =
-          DiscourseAi::Completions::PromptMessagesBuilder.messages_from_post(
-            post,
-            max_posts: 5,
-            bot_usernames: available_bot_usernames,
-            include_image_uploads: include_image_uploads?,
-            include_document_uploads: include_document_uploads?,
-            allowed_attachment_types: bot.model.allowed_attachment_types,
-          )
-
-        # conversation context may contain tool calls, and confusing user names
-        # clean it up
-        conversation = +""
-        messages.each do |context|
-          if context[:type] == :user
-            conversation << "User said:\n#{context[:content]}\n\n"
-          elsif context[:type] == :model
-            conversation << "Model said:\n#{context[:content]}\n\n"
-          end
-        end
-
-        system_insts = <<~TEXT.strip
-          You are titlebot. Given a conversation, you will suggest a title.
-
-          - You will never respond with anything but the suggested title.
-          - You will always match the conversation language in your title suggestion.
-          - Title will capture the essence of the conversation.
-        TEXT
-
-        instruction = <<~TEXT.strip
-          Given the following conversation:
-
-          {{{
-          #{conversation}
-          }}}
-
-          Reply only with a title that is 7 words or less.
-        TEXT
-
-        title_prompt =
-          DiscourseAi::Completions::Prompt.new(
-            system_insts,
-            messages: [type: :user, content: instruction],
-            topic_id: post.topic_id,
-          )
-
-        new_title =
-          DiscourseAi::Completions::Llm.text_from_response(
-            bot.llm.generate(title_prompt, user: user, feature_name: "bot_title"),
-          )
-        new_title = new_title.to_s.strip.split("\n").last.to_s
-        new_title = new_title.delete_prefix('"').delete_suffix('"')
-
-        first_post = post.topic.first_post
-
-        if new_title.blank?
-          new_title =
-            PrettyText.excerpt(
-              first_post.cooked,
-              FALLBACK_TITLE_LENGTH,
-              strip_links: true,
-              text_entities: true,
-            )
-        end
-
-        return if new_title.blank?
-
-        new_title = new_title.truncate(SiteSetting.max_topic_title_length, separator: /\s/)
-
-        revised =
-          PostRevisor.new(first_post, post.topic).revise!(
-            bot.bot_user,
-            { title: new_title },
-            bypass_rate_limiter: true,
-          )
-
-        return if !revised
-
-        allowed_users = post.topic.topic_allowed_users.pluck(:user_id)
-        MessageBus.publish(
-          "/discourse-ai/ai-bot/topic/#{post.topic.id}",
-          { title: post.topic.title },
-          user_ids: allowed_users,
+        ConversationTitler.call(
+          post,
+          llm_model: bot.model,
+          bot_user: bot.bot_user,
+          user:,
+          vision: include_image_uploads?,
         )
-        MessageBus.publish(
-          "/discourse-ai/ai-bot/topic-titles",
-          { title: post.topic.title, topic_id: post.topic.id },
-          user_ids: allowed_users,
-        )
-      rescue StandardError => e
-        Discourse.warn_exception(e, message: "Discourse AI: Unable to generate title")
       end
 
       def reply_to_chat_message(message, channel, context_post_ids, **options)
@@ -583,6 +517,7 @@ module DiscourseAi
             force_thread: force_thread,
             cancel_manager: context.cancel_manager,
           )
+        streamer.track_tools(context)
 
         pending_approvals = []
         new_prompts =
@@ -596,7 +531,8 @@ module DiscourseAi
             streamer << partial
           end
 
-        reply = streamer.reply
+        reply = streamer.done(pending_approvals: pending_approvals.size)
+        streamer = nil
         if reply
           reply.custom_fields[CHAT_MESSAGE_AI_LLM_NAME_FIELD] = bot.model.display_name
           reply.custom_fields[CHAT_MESSAGE_AI_LLM_MODEL_ID_FIELD] = bot.model.id
@@ -606,11 +542,6 @@ module DiscourseAi
         end
         if new_prompts.length > 1 && reply
           ChatMessageCustomPrompt.create!(message_id: reply.id, custom_prompt: new_prompts)
-        end
-
-        if streamer
-          streamer.done
-          streamer = nil
         end
 
         pending_approvals.each do |pending_approval|
@@ -632,7 +563,7 @@ module DiscourseAi
         end
         partial_context = context&.partial_raw_context
         if streamer
-          streamer << error.message
+          streamer.paragraph(error.message)
           reply = streamer.reply
           if reply && partial_context.present?
             preserved = partial_context
@@ -665,14 +596,7 @@ module DiscourseAi
         end
         nil
       rescue LlmCreditAllocation::CreditLimitExceeded => e
-        if streamer && streamer.instance_variable_get(:@client_id)
-          ChatSDK::Channel.stop_reply(
-            channel_id: channel.id,
-            client_id: streamer.instance_variable_get(:@client_id),
-            guardian: guardian,
-            thread_id: message.thread_id,
-          )
-        end
+        streamer&.stop_typing
 
         reset_time = e.allocation&.formatted_reset_time || ""
         locale_key = message.user.admin? ? "limit_exceeded_admin" : "limit_exceeded_user"
@@ -684,15 +608,21 @@ module DiscourseAi
           error_message.gsub(%r{<a\s+href=['"]([^'"]+)['"][^>]*>([^<]+)</a>}i, '[\2](\1)')
 
         error_reply =
-          ChatSDK::Message.create(
-            raw: error_message,
-            channel_id: channel.id,
-            guardian: guardian,
-            thread_id: message.thread_id,
-            in_reply_to_id: in_reply_to_id,
-            force_thread: force_thread,
-            enforce_membership: !channel.direct_message_channel?,
-          )
+          if streamer&.reply
+            # The reply may already show what the bot was doing.
+            streamer.paragraph(error_message)
+            streamer.reply
+          else
+            ChatSDK::Message.create(
+              raw: error_message,
+              channel_id: channel.id,
+              guardian: guardian,
+              thread_id: message.thread_id,
+              in_reply_to_id: in_reply_to_id,
+              force_thread: force_thread,
+              enforce_membership: !channel.direct_message_channel?,
+            )
+          end
 
         if context&.partial_raw_context.present?
           entries = context.partial_raw_context
@@ -736,8 +666,6 @@ module DiscourseAi
 
         reply = +""
         post_streamer = nil
-        stream_user_ids = nil
-        stream_group_ids = nil
 
         post_type =
           (
@@ -759,7 +687,7 @@ module DiscourseAi
         context =
           DiscourseAi::Agents::BotContext.new(
             post: post,
-            user: attributed_user,
+            user: attributed_user || visibility_user,
             guardian: visibility_guardian,
             custom_instructions: custom_instructions,
             feature_name: feature_name.presence || "bot",
@@ -782,6 +710,8 @@ module DiscourseAi
         context.user_turn_count = history_snapshot.user_turn_count
         context.protected_message_count = additional_messages.length + 1
         context.history_snapshot = history_snapshot
+        context.whisper_reply =
+          (existing_reply_post&.post_type || post_type) == Post.types[:whisper]
         context.messages.concat(additional_messages)
 
         reply_user = bot.bot_user
@@ -832,17 +762,7 @@ module DiscourseAi
 
           save_ai_custom_fields(reply_post, authorization_user_id: authorization_user_id)
 
-          stream_user_ids = reply_post.topic.allowed_users.pluck(:id)
-          stream_group_ids = reply_post.topic.allowed_groups.pluck(:id)
-
-          publish_update(
-            reply_post,
-            payload: {
-              raw: reply.dup,
-            },
-            user_ids: stream_user_ids,
-            group_ids: stream_group_ids,
-          )
+          publish_update(reply_post, payload: { raw: reply.dup })
 
           redis_stream_key = "gpt_cancel:#{reply_post.id}"
           Discourse.redis.setex(redis_stream_key, MAX_STREAM_DELAY_SECONDS, 1)
@@ -897,14 +817,7 @@ module DiscourseAi
             if post_streamer
               post_streamer.run_later do
                 Discourse.redis.expire(redis_stream_key, MAX_STREAM_DELAY_SECONDS)
-                publish_update(
-                  reply_post,
-                  payload: {
-                    raw: raw,
-                  },
-                  user_ids: stream_user_ids,
-                  group_ids: stream_group_ids,
-                )
+                publish_update(reply_post, payload: { raw: raw })
               end
             end
           end
@@ -922,7 +835,7 @@ module DiscourseAi
 
           # land the final message prior to saving so we don't clash
           reply_post.cooked = PrettyText.cook(reply)
-          publish_final_update(reply_post, user_ids: stream_user_ids, group_ids: stream_group_ids)
+          publish_final_update(reply_post)
 
           reply_post.revise(
             bot.bot_user,
@@ -988,6 +901,7 @@ module DiscourseAi
               raw: failure_reply,
               skip_validations: true,
               skip_guardian: true,
+              post_type: post_type,
               custom_fields: ai_custom_fields(authorization_user_id: authorization_user_id),
             )
         end
@@ -1019,6 +933,7 @@ module DiscourseAi
               raw: error_message,
               skip_validations: true,
               skip_guardian: true,
+              post_type: post_type,
               custom_fields: ai_custom_fields(authorization_user_id: authorization_user_id),
             )
         end
@@ -1037,6 +952,7 @@ module DiscourseAi
               raw: failure_reply,
               skip_validations: true,
               skip_guardian: true,
+              post_type: post_type,
               custom_fields: ai_custom_fields(authorization_user_id: authorization_user_id),
             )
         end
@@ -1064,9 +980,7 @@ module DiscourseAi
           reply_post.topic.update!(participant_count: 2)
         end
         post_streamer&.finish(skip_callback: true)
-        if stream_reply
-          publish_final_update(reply_post, user_ids: stream_user_ids, group_ids: stream_group_ids)
-        end
+        publish_final_update(reply_post) if stream_reply
         if reply_completed && reply_post && post.post_number == 1 && post.topic.private_message? &&
              auto_set_title && !context.cancel_manager&.cancelled?
           title_playground(reply_post, post.user)
@@ -1135,30 +1049,15 @@ module DiscourseAi
         @available_bots ||= User.where(id: EntryPoint.historical_bot_user_ids)
       end
 
-      def publish_final_update(reply_post, user_ids:, group_ids:)
+      def publish_final_update(reply_post)
         return if @published_final_update
         if reply_post
-          publish_update(
-            reply_post,
-            payload: {
-              cooked: reply_post.cooked,
-              done: true,
-            },
-            user_ids: user_ids,
-            group_ids: group_ids,
-          )
+          publish_update(reply_post, payload: { cooked: reply_post.cooked, done: true })
           # we subscribe at position -2 so we will always get this message
           # moving all cooked on every page load is wasteful ... this means
           # we have a benign message at the end, 2 is set to ensure last message
           # is delivered
-          publish_update(
-            reply_post,
-            payload: {
-              noop: true,
-            },
-            user_ids: user_ids,
-            group_ids: group_ids,
-          )
+          publish_update(reply_post, payload: { noop: true })
           @published_final_update = true
         end
       end
@@ -1195,7 +1094,12 @@ module DiscourseAi
         }
       end
 
-      def publish_update(bot_reply_post, payload:, user_ids:, group_ids:)
+      def publish_update(bot_reply_post, payload:)
+        user_ids, group_ids =
+          Topic.uncached do
+            topic = Topic.find_by(id: bot_reply_post.topic_id)
+            [topic&.allowed_users&.pluck(:id), topic&.allowed_groups&.pluck(:id)]
+          end
         return if user_ids.blank? && group_ids.blank?
 
         payload = { post_id: bot_reply_post.id, post_number: bot_reply_post.post_number }.merge(

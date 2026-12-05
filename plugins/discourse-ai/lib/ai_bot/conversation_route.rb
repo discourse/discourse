@@ -3,6 +3,13 @@
 module DiscourseAi
   module AiBot
     class ConversationRoute
+      DISCUSSION_MODALITIES = %i[
+        personal_message
+        topic_mention
+        chat_direct_message
+        chat_channel_mention
+      ].freeze
+
       class Error < StandardError
         attr_reader :param
 
@@ -21,13 +28,14 @@ module DiscourseAi
           :model_source,
           :authorization_user,
           :modality,
+          :replaced_topic_model,
         ) do
           def agent_id
             agent_record.id
           end
 
           def llm_model_id
-            model.id
+            model&.id
           end
         end
 
@@ -81,16 +89,21 @@ module DiscourseAi
 
       def resolve
         validate_global_access!
-        agent_class = resolve_agent_class
-        validate_modality!(agent_class)
-        agent_record = AiAgent.find_by(id: agent_class.id)
+        agent = resolve_agent
+        external_bot = agent.is_a?(AiAgent)
+        validate_modality!(agent)
+        agent_class = agent unless external_bot
+        agent_record = external_bot ? agent : AiAgent.find_by(id: agent.id)
         speaker = @speaker || agent_record&.user
-        if speaker.blank? || (@speaker.blank? && !speaker.active?)
+        if speaker.blank? || (@speaker.blank? && !speaker.active?) ||
+             (external_bot && !agent_record.interactive_speaker?)
           raise_error(:ai_agent_id, "no_user_for_agent")
         end
 
         validate_recipient!(agent_record)
-        model, model_source = resolve_model(agent_record, agent_class)
+        if !external_bot
+          model, model_source, replaced_topic_model = resolve_model(agent_record, agent_class)
+        end
 
         Result.new(
           agent_record:,
@@ -100,19 +113,14 @@ module DiscourseAi
           model_source:,
           authorization_user: @authorization_user,
           modality: @modality,
+          replaced_topic_model: !!replaced_topic_model,
         )
       end
 
       private
 
       def validate_global_access!
-        discussion_modality = %i[
-          personal_message
-          topic_mention
-          chat_direct_message
-          chat_channel_mention
-        ].include?(@modality)
-        if discussion_modality && !SiteSetting.ai_bot_enabled
+        if DISCUSSION_MODALITIES.include?(@modality) && !SiteSetting.ai_bot_enabled
           raise_error(:ai_agent_id, "bot_disabled")
         end
         return if @modality != :personal_message
@@ -121,16 +129,21 @@ module DiscourseAi
         raise_error(:ai_agent_id, "bot_not_allowed")
       end
 
-      def resolve_agent_class
+      def resolve_agent
         id = normalized_id(@agent_id, :ai_agent_id) if @agent_id.present?
         id ||= topic_agent_id
         id ||= recipient_agent_id
 
         if id
           if @modality == :automation
-            record = AiAgent.find_by(id:, enabled: true)
+            record = AiAgent.with_llm_replies.find_by(id:, enabled: true)
             raise_error(:ai_agent_id, "invalid_agent_id") if record.blank?
             return record.class_instance
+          end
+
+          if DISCUSSION_MODALITIES.include?(@modality)
+            external = AiAgent.external_for_conversation(id, user: @authorization_user)
+            return external if external
           end
 
           agent = DiscourseAi::Agents::Agent.find_by(user: @authorization_user, id: id)
@@ -192,7 +205,7 @@ module DiscourseAi
       def validate_recipient!(agent_record)
         return if @recipient_user.blank?
         return if @recipient_user.id == agent_record.user_id
-        return if LlmModel.exists?(user_id: @recipient_user.id)
+        return if !agent_record.external_bot? && LlmModel.exists?(user_id: @recipient_user.id)
 
         raise_error(:target_username, "agent_recipient_mismatch")
       end
@@ -202,11 +215,14 @@ module DiscourseAi
         persisted_topic_id = topic_model_id
         topic_id = persisted_topic_id if requested_id.blank?
         legacy_id = legacy_model_id if requested_id.blank? && topic_id.blank?
+        echoed_topic_model =
+          @selection_source == :request && requested_id.present? &&
+            requested_id == persisted_topic_id
 
         if agent_class.force_default_llm
           forced_id = agent_record.default_llm_id
           raise_error(:ai_llm_model_id, "no_model_available") if forced_id.blank?
-          if requested_id.present? && requested_id != forced_id
+          if requested_id.present? && requested_id != forced_id && !echoed_topic_model
             raise_error(:ai_llm_model_id, "model_conflicts_with_agent")
           end
           return find_model!(forced_id), :forced
@@ -215,17 +231,28 @@ module DiscourseAi
         selected_id = requested_id || topic_id || legacy_id
         if selected_id
           source = model_selection_source(requested_id, topic_id)
+          model = LlmModel.find_by(id: selected_id)
+          inherited_topic_model = topic_id.present? || echoed_topic_model
+          if model.blank? && inherited_topic_model
+            model, source = resolve_default_model(agent_record)
+            return model, source, true
+          end
+
           configured_source = configured_model_source(selected_id, agent_record)
-          inherited_configured_model =
-            source == :topic || (source == :request && persisted_topic_id == selected_id)
+          inherited_configured_model = source == :topic || echoed_topic_model
           source = configured_source if configured_source && inherited_configured_model
           if %i[request topic].include?(source) &&
                !LlmModel.enabled_chat_bot_ids.include?(selected_id)
             raise_error(:ai_llm_model_id, "model_not_selectable")
           end
-          return find_model!(selected_id), source
+          raise_error(:ai_llm_model_id, "model_unavailable") if model.blank?
+          return model, source
         end
 
+        resolve_default_model(agent_record)
+      end
+
+      def resolve_default_model(agent_record)
         default_id =
           agent_record.default_llm_id.presence || SiteSetting.ai_default_llm_model.presence
         raise_error(:ai_llm_model_id, "no_model_available") if default_id.blank?

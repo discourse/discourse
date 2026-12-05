@@ -15,7 +15,6 @@ import UppyImageUploaderUntyped from "discourse/components/uppy-image-uploader";
 import FKControlInputUntyped from "discourse/form-kit/components/fk/control/input";
 import noop from "discourse/helpers/noop";
 import type A11yService from "discourse/services/a11y";
-import { and } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DTabs from "discourse/ui-kit/d-tabs";
 import dIcon from "discourse/ui-kit/helpers/d-icon";

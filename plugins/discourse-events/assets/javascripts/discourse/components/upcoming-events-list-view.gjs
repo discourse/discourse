@@ -1,11 +1,10 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import { or } from "discourse/truth-helpers";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import { isNotFullDayEvent } from "../lib/guess-best-date-format";
-import { isMultiDayEvent } from "../lib/upcoming-events";
+import { isNotFullDayEvent } from "../lib/guess-best-date-format.js";
+import { isMultiDayEvent } from "../lib/upcoming-events.js";
 
 /**
  * Pure renderer for an upcoming-events list. Given the events already grouped

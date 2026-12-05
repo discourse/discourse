@@ -61,6 +61,12 @@ be:
       edit_category:
         errors:
           not_found: "Катэгорыя не знойдзена."
+      set_category_permissions:
+        errors:
+          not_found: "Катэгорыя не знойдзена."
+      delete_category:
+        errors:
+          not_found: "Катэгорыя не знойдзена."
       change_topic_category:
         errors:
           not_found: "Тэма не знойдзена."
@@ -77,6 +83,14 @@ be:
       assign:
         errors:
           not_found: "Тэма не знойдзена."
+    appearance_authoring:
+      colors:
+        light:
+          header_background: "Загаловак"
+    mcp_theme_access:
+      none: "ёсць"
+    mcp_app_setup:
+      none: "ёсць"
     reviewables:
       ai_tool_action:
         approve:

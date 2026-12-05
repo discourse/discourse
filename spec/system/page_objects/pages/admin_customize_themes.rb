@@ -10,6 +10,10 @@ module PageObjects
         self
       end
 
+      def has_translation?(key, value)
+        find(".theme-translation", text: key).has_field?(with: value)
+      end
+
       def finish_install
         find(".finish-install").click
       end
@@ -60,7 +64,7 @@ module PageObjects
       end
 
       def changes_banner
-        PageObjects::Components::AdminChangesBanner.new
+        PageObjects::Components::DFloatingControlBar.new
       end
 
       def has_color_scheme_selector?
@@ -143,17 +147,17 @@ module PageObjects
       end
 
       def toggle_theme_site_setting(setting_name)
-        find(theme_site_setting_selector(setting_name)).find(
-          ".setting-value input[type='checkbox']",
-        ).click
-        find(theme_site_setting_selector(setting_name)).find(".setting-controls .ok").click
+        PageObjects::Components::FormKitField.new(
+          find(theme_site_setting_selector(setting_name)).find(".form-kit__field"),
+        ).toggle
+        find(theme_site_setting_selector(setting_name)).find(".setting-controls .btn-success").click
       end
 
       def reset_overridden_theme_site_setting(setting_name)
         find(theme_site_setting_selector(setting_name, overridden: true)).find(
           ".setting-controls__undo",
         ).click
-        find(theme_site_setting_selector(setting_name)).find(".setting-controls .ok").click
+        find(theme_site_setting_selector(setting_name)).find(".setting-controls .btn-success").click
       end
 
       def has_no_themes_list?
@@ -183,12 +187,12 @@ module PageObjects
       end
 
       def fill_in_setting(setting_name, value)
-        find("#{setting_selector(setting_name)} input.input-setting-string").fill_in(with: value)
+        find("#{setting_selector(setting_name)} input.form-kit__control-input").fill_in(with: value)
         self
       end
 
       def has_setting_value?(setting_name, value)
-        has_css?("#{setting_selector(setting_name)} input.input-setting-string") do |input|
+        has_css?("#{setting_selector(setting_name)} input.form-kit__control-input") do |input|
           input.value == value
         end
       end
@@ -199,7 +203,7 @@ module PageObjects
 
       def click_add_all_themes_button
         find(".relative-theme-selector .setting-label .btn-link").click
-        find(".setting-controls .ok").click
+        find(".setting-controls .btn-success").click
       end
 
       def has_no_page_header?
@@ -208,8 +212,8 @@ module PageObjects
 
       def reset_overridden_setting(setting_name)
         setting_section = find("section.theme.settings .setting[data-setting=\"#{setting_name}\"]")
-        setting_section.click_button(I18n.t("admin_js.admin.settings.reset"))
-        setting_section.find(".setting-controls .ok").click
+        setting_section.find(".setting-controls__undo").click
+        setting_section.find(".setting-controls .btn-success").click
       end
 
       def click_select_inactive_mode
@@ -285,7 +289,7 @@ module PageObjects
       end
 
       def relative_themes_save_button
-        find(".relative-theme-selector .setting-controls__ok")
+        find(".relative-theme-selector .setting-controls .btn-success")
       end
 
       def has_reset_button_for_setting?(css_selector)

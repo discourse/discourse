@@ -15,7 +15,7 @@ describe "Composer - ProseMirror editor - Footnote extension" do
   end
 
   describe "pasting content" do
-    it "converts inline footnotes" do
+    it "converts both inline and block footnotes when pasting" do
       cdp.allow_clipboard
       open_composer_and_toggle_rich_editor
       rich.click
@@ -29,12 +29,11 @@ describe "Composer - ProseMirror editor - Footnote extension" do
       composer.toggle_rich_editor
 
       expect(composer).to have_value("What is this? ^[multiple inline] ^[footnotes]")
-    end
 
-    it "converts block footnotes" do
-      cdp.allow_clipboard
-      open_composer_and_toggle_rich_editor
-      rich.click
+      composer.clear_content
+      expect(composer).to have_value("")
+      composer.toggle_rich_editor
+      composer.rich_editor.click
 
       cdp.copy_paste <<~MARKDOWN
         Hey [^1] [^2]
@@ -44,7 +43,7 @@ describe "Composer - ProseMirror editor - Footnote extension" do
             > not so much
       MARKDOWN
 
-      expect(rich).to have_css("div.footnote", count: 2)
+      expect(composer.rich_editor).to have_css("div.footnote", count: 2)
 
       composer.toggle_rich_editor
 

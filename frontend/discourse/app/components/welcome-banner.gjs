@@ -7,6 +7,7 @@ import { trustHTML } from "@ember/template";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import WelcomeBannerSearch from "discourse/components/welcome-banner-search";
 import bodyClass from "discourse/helpers/body-class";
+import { getURLWithCDN } from "discourse/lib/get-url";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import { defaultHomepage, escapeExpression } from "discourse/lib/utilities";
 import {
@@ -151,7 +152,7 @@ export default class WelcomeBanner extends Component {
     if (this.siteSettings.welcome_banner_image) {
       return trustHTML(
         `background-image:url(${escapeExpression(
-          this.siteSettings.welcome_banner_image
+          getURLWithCDN(this.siteSettings.welcome_banner_image)
         )});`
       );
     }

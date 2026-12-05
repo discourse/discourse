@@ -10,7 +10,7 @@ import {
   URL_PATTERN,
 } from "discourse/lib/blocks/-internals/arg-patterns";
 import { i18n } from "discourse-i18n";
-import { inlineText } from "./inline-text";
+import { inlineText } from "./inline-text.ts";
 
 type RichInlineValue = string | { content?: unknown[] };
 

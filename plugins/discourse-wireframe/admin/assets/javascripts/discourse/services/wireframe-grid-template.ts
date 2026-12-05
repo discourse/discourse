@@ -30,8 +30,8 @@ import {
   replaceEntryContainerArgs,
   replaceEntryInPlace,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeMutationEngineService from "./wireframe-mutation-engine";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeMutationEngineService from "./wireframe-mutation-engine.ts";
 
 /** Effective dimensions of a grid layout. */
 export type GridSize = {

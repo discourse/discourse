@@ -5,7 +5,6 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import discourseLater from "discourse/lib/later";
-import { eq } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -157,6 +156,7 @@ class ConfigureRow extends Component {
 }
 
 export default class ConfigureMenu extends Component {
+  /** @type {number | null} */
   draggedIndex = null;
 
   get lastIndex() {

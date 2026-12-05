@@ -39,9 +39,12 @@ pt_BR:
         unassign_from_topic: "Remover atribuição de @%{username} do tópico"
         unassign_from_post: "Remover atribuição de @%{username} a #%{post_number}"
         edit_assignments: "Editar atribuições..."
-        created_by: "Criado(a) por"
+        owners:
+          one: "Proprietário(a)"
+          other: "Prorietários(as)"
       manage:
         name: "Nome"
+        board_description: "Descrição"
         slug: "Slug"
         constraint_categories: "Categorias"
         constraint_tags: "Tags"
@@ -51,6 +54,8 @@ pt_BR:
           column_title: "Título"
           icon: "Ícone"
           color: "Cor"
+          color_palette: "Paleta de cores"
+          icon_search_placeholder: "Pesquisar…"
           default_sort_priority: "Prioridade"
           tag: "Etiqueta"
           move_to_assigned_unassign: "Remover atribuição"

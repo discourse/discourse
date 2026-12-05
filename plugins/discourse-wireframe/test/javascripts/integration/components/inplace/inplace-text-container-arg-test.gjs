@@ -12,8 +12,8 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import InplaceTextController from "discourse/plugins/discourse-wireframe/discourse/components/editor/inplace/inplace-text-controller";
 import { entryKey } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts.js";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 @block("wf:cae-test-leaf", { args: { title: { type: "string" } } })
 class Leaf extends Component {

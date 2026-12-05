@@ -18,8 +18,8 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
-import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts";
-import { engineOf, queryOf } from "../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts.js";
+import { engineOf, queryOf } from "../../helpers/wireframe-peers.js";
 
 const PUBLISH_URL = "/admin/customize/block-layouts.json";
 const DRAFTS_URL = "/admin/plugins/wireframe/block-layout-drafts.json";

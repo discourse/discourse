@@ -4,7 +4,7 @@ import type MenuService from "discourse/float-kit/services/menu";
 import InplaceIconPopover from "discourse/plugins/discourse-wireframe/discourse/components/editor/inplace/inplace-icon-popover";
 import InplaceArgEditSession, {
   type InplaceArgEditTarget,
-} from "../lib/inplace-arg-edit-session";
+} from "../lib/inplace-arg-edit-session.ts";
 
 /** Target and anchor used to open the in-place icon picker. */
 export interface InplaceIconEditTarget extends InplaceArgEditTarget {

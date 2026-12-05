@@ -1,9 +1,44 @@
 # frozen_string_literal: true
 
 class DecisionModel < ActiveRecord::Base
-  PROVIDERS = %w[system_one open_ai].freeze
+  PROVIDERS = %w[system_one typesafe open_ai gemini].freeze
+  MAX_CUSTOM_HEADERS = 20
+  MAX_CUSTOM_HEADER_NAME_LENGTH = 128
+  MAX_CUSTOM_HEADER_VALUE_LENGTH = 4000
+  CUSTOM_HEADER_LIMITS = {
+    count: MAX_CUSTOM_HEADERS,
+    name_length: MAX_CUSTOM_HEADER_NAME_LENGTH,
+    value_length: MAX_CUSTOM_HEADER_VALUE_LENGTH,
+  }.freeze
+  CUSTOM_HEADER_NAME = /\A[!\#$%&'*+\-.^_`|~0-9A-Za-z]+\z/
+  CUSTOM_HEADER_VALUE = /\A[\x20-\x7E]*\z/
+  RESERVED_CUSTOM_HEADERS = %w[
+    authorization
+    content-type
+    host
+    content-length
+    transfer-encoding
+    connection
+    cookie
+    cookie2
+    set-cookie
+    proxy-authorization
+    proxy-authenticate
+    proxy-connection
+    www-authenticate
+    keep-alive
+    te
+    trailer
+    upgrade
+    expect
+    accept-encoding
+    content-encoding
+  ].freeze
 
   belongs_to :ai_secret, optional: true
+  has_one :decision_model_credit_allocation, dependent: :destroy
+  has_many :decision_model_feature_credit_costs, dependent: :destroy
+  has_many :decision_model_credit_daily_usages, dependent: :delete_all
 
   validates :display_name, presence: true, length: { maximum: 100 }
   validates :name, presence: true, length: { maximum: 255 }
@@ -11,6 +46,7 @@ class DecisionModel < ActiveRecord::Base
   validates :url, presence: true, length: { maximum: 1000 }
   validate :valid_endpoint_url
   validate :secret_exists
+  validate :valid_custom_headers
 
   def self.presets
     @presets ||= [
@@ -19,8 +55,17 @@ class DecisionModel < ActiveRecord::Base
         display_name: "TypeSafe Jev",
         name: "jev-latest",
         url: "https://api.typesafe.ai/v1/systemone",
-        provider: "system_one",
+        provider: "typesafe",
         vision_enabled: false,
+      }.freeze,
+      {
+        preset_id: "jev-latest-vision",
+        display_name: "TypeSafe Jev with images (experimental)",
+        name: "jev-latest",
+        url: "https://api.typesafe.ai/v1/systemone",
+        provider: "typesafe",
+        vision_enabled: true,
+        custom_headers: [{ name: "TypeSafe-Danger-Zone-Images", value: "true" }.freeze].freeze,
       }.freeze,
       {
         preset_id: "vllm-sr-d3",
@@ -55,6 +100,14 @@ class DecisionModel < ActiveRecord::Base
         provider: "open_ai",
         vision_enabled: true,
       }.freeze,
+      {
+        preset_id: "gemini-decision-1",
+        display_name: "Gemini Decision 1",
+        name: "gemini-decision-1",
+        url: "https://generativelanguage.googleapis.com/v1beta/decisions",
+        provider: "gemini",
+        vision_enabled: true,
+      }.freeze,
     ].freeze
   end
 
@@ -62,8 +115,20 @@ class DecisionModel < ActiveRecord::Base
     DiscourseAi::Decisions::Client.new(self).decide(state, **)
   end
 
+  def seeded?
+    id.present? && id < 0
+  end
+
   def api_key
-    ai_secret&.secret
+    if seeded?
+      ENV["DISCOURSE_AI_SEEDED_DECISION_MODEL_API_KEY_#{id.abs}"] || self[:api_key]
+    else
+      ai_secret&.secret
+    end
+  end
+
+  def credit_system_enabled?
+    seeded? && decision_model_credit_allocation.present?
   end
 
   def endpoint_url
@@ -83,7 +148,52 @@ class DecisionModel < ActiveRecord::Base
     "https://#{service.target}:#{service.port}#{uri.path}#{"?#{uri.query}" if uri.query}"
   end
 
+  def supports_custom_headers?
+    %w[system_one typesafe].include?(provider)
+  end
+
+  def custom_headers_for_request
+    # Stored configuration can bypass validations, so check it again before transport.
+    return {} if !supports_custom_headers? || custom_headers_error
+
+    custom_headers.to_h { |header| [header["name"], header["value"]] }
+  end
+
   private
+
+  def valid_custom_headers
+    error = custom_headers_error
+    if error
+      errors.add(
+        :custom_headers,
+        I18n.t("discourse_ai.decision_models.custom_headers.#{error}", **CUSTOM_HEADER_LIMITS),
+      )
+    end
+  end
+
+  def custom_headers_error
+    return :invalid_format if !custom_headers.is_a?(Array)
+    return :too_many if custom_headers.size > MAX_CUSTOM_HEADERS
+    return :unsupported_provider if custom_headers.present? && !supports_custom_headers?
+
+    names = Set.new
+    custom_headers.each do |header|
+      return :invalid_format if !header.is_a?(Hash) || header.keys.sort != %w[name value]
+      name, value = header.values_at("name", "value")
+      if !name.is_a?(String) || name.length > MAX_CUSTOM_HEADER_NAME_LENGTH ||
+           !CUSTOM_HEADER_NAME.match?(name)
+        return :invalid_name
+      end
+      if !value.is_a?(String) || value.length > MAX_CUSTOM_HEADER_VALUE_LENGTH ||
+           !CUSTOM_HEADER_VALUE.match?(value)
+        return :invalid_value
+      end
+      return :reserved_name if RESERVED_CUSTOM_HEADERS.include?(name.downcase)
+      return :duplicate_name if !names.add?(name.downcase)
+    end
+
+    nil
+  end
 
   def valid_endpoint_url
     return if url.blank?
@@ -108,6 +218,8 @@ end
 # Table name: decision_models
 #
 #  id             :bigint           not null, primary key
+#  api_key        :string
+#  custom_headers :jsonb            not null
 #  display_name   :string(100)      not null
 #  name           :string(255)      not null
 #  provider       :string(50)       not null

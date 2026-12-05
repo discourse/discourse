@@ -1,9 +1,9 @@
 import StyleguideExample from "discourse/plugins/styleguide/discourse/components/styleguide-example";
-import CarouselBasicExample from "../../examples/molecules/carousel/basic";
+import CarouselBasicExample from "../../examples/molecules/carousel/basic.gjs";
 import carouselBasicSource from "../../examples/molecules/carousel/basic?source=file";
-import CarouselBoundedExample from "../../examples/molecules/carousel/bounded";
+import CarouselBoundedExample from "../../examples/molecules/carousel/bounded.gjs";
 import carouselBoundedSource from "../../examples/molecules/carousel/bounded?source=file";
-import CarouselCounterExample from "../../examples/molecules/carousel/counter";
+import CarouselCounterExample from "../../examples/molecules/carousel/counter.gjs";
 import carouselCounterSource from "../../examples/molecules/carousel/counter?source=file";
 
 export default <template>

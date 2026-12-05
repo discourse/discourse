@@ -12,8 +12,8 @@ import {
   type FriendlyValidatedEntry,
   isEmptyContainerFailure,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/friendly-error-message";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeLayoutSignalService from "./wireframe-layout-signal";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeLayoutSignalService from "./wireframe-layout-signal.ts";
 
 /** Flat validation warning shown by the publish drawer. */
 export interface ValidationWarning {

@@ -57,7 +57,7 @@ export default {
     };
 
     const isChatComposer = (el) =>
-      el.classList.contains("chat-composer__input");
+      !!el?.classList?.contains("chat-composer__input");
     const isInputSelection = (el) => {
       const inputs = ["input", "textarea", "select", "button"];
       const elementTagName = el?.tagName.toLowerCase();
@@ -239,6 +239,7 @@ export default {
         (event) => modifyComposerSelection(event, "code"),
         {
           global: true,
+          context: (event) => isChatComposer(event.target),
           help: {
             category: "chat",
             name: "chat.keyboard_shortcuts.composer_code",

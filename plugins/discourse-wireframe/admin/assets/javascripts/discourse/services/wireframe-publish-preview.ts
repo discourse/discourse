@@ -2,7 +2,7 @@ import Service, { service } from "@ember/service";
 import type BlocksService from "discourse/services/blocks";
 import { serializeLayoutForSave } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
 import type WireframeLayoutQueryService from "discourse/plugins/discourse-wireframe/discourse/services/wireframe-layout-query";
-import { diffLayouts } from "../lib/outlet-change-summary";
+import { diffLayouts } from "../lib/outlet-change-summary.ts";
 
 /**
  * Derives the publish review drawer's per-outlet preview: the structural change

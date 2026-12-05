@@ -188,6 +188,32 @@ RSpec.describe Topic do
           end
         end
       end
+
+      describe "watched words requiring approval" do
+        before do
+          Fabricate(:watched_word, word: "approve", action: WatchedWord.actions[:require_approval])
+        end
+
+        def edit_title(to:, by:)
+          edited = Fabricate(:topic, title: "This is a perfectly ordinary title")
+          edited.title = to
+          edited.acting_user = by
+          edited.valid?
+          edited.errors[:base]
+        end
+
+        it "rejects title edits adding them" do
+          expect(edit_title(to: "Please approve this ordinary title", by: Fabricate(:user))).to eq(
+            [I18n.t(:edit_adds_words_needing_approval)],
+          )
+        end
+
+        it "accepts title edits from staff" do
+          expect(
+            edit_title(to: "Please approve this ordinary title", by: Fabricate(:moderator)),
+          ).to be_empty
+        end
+      end
     end
   end
 
@@ -248,6 +274,33 @@ RSpec.describe Topic do
       expect(post_types).to include(types[:moderator_action])
       expect(post_types).to include(types[:small_action])
       expect(post_types).to include(types[:whisper])
+    end
+  end
+
+  describe "archetype validation" do
+    fab!(:topic)
+
+    it "is invalid with an unregistered archetype" do
+      topic.archetype = "unknown"
+
+      expect(topic).not_to be_valid
+      expect(topic.errors[:archetype]).to be_present
+    end
+
+    it "is valid with an archetype registered by a plugin" do
+      Archetype.register("plugin_archetype")
+      topic.archetype = "plugin_archetype"
+
+      expect(topic).to be_valid
+    ensure
+      Archetype.deregister("plugin_archetype")
+    end
+
+    it "does not block saving a topic that already has an unregistered archetype" do
+      topic.update_column(:archetype, "unknown")
+      topic.title = "this is a brand new topic title"
+
+      expect(topic).to be_valid
     end
   end
 
@@ -1610,7 +1663,9 @@ RSpec.describe Topic do
           2.times { topic.update_status("closed", true, user) }
         end
 
-      expect(events.map { |event| event[:params] }).to eq([[topic, "closed", true]])
+      expect(events.map { |event| event[:params] }).to eq(
+        [[topic, "closed", true, { acting_user: user }]],
+      )
     end
 
     it "emits pin status events only when pin attributes change" do
@@ -1624,7 +1679,10 @@ RSpec.describe Topic do
         end
 
       expect(events.map { |event| event[:params] }).to eq(
-        [[topic, "pinned", true], [topic, "pinned", false]],
+        [
+          [topic, "pinned", true, { acting_user: user }],
+          [topic, "pinned", false, { acting_user: user }],
+        ],
       )
     end
 
@@ -1642,9 +1700,9 @@ RSpec.describe Topic do
 
       expect(events.map { |event| event[:params] }).to eq(
         [
-          [topic, "pinned", true],
-          [topic, "pinned_globally", true],
-          [topic, "pinned_globally", true],
+          [topic, "pinned", true, { acting_user: user }],
+          [topic, "pinned_globally", true, { acting_user: user }],
+          [topic, "pinned_globally", true, { acting_user: user }],
         ],
       )
     end
@@ -3196,6 +3254,41 @@ RSpec.describe Topic do
       )
     end
 
+    it "uses the regular topic quota for interactive bots on their first day" do
+      freeze_time
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.max_topics_per_day = 2
+
+      create_post(user: bot)
+      freeze_time 30.seconds.from_now
+      expect(create_post(user: bot)).to be_persisted
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("topics-per-day")
+      end
+    end
+
+    it "keeps first-day topic and reply caps for non-interactive bots" do
+      freeze_time
+      bot = Fabricate(:bot, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.tl1_max_replies_in_first_day = 1
+      topic = create_post(user: bot).topic
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("first-day-topics-per-day")
+      end
+
+      create_post(user: bot, topic: topic)
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot, topic: topic) }.to raise_error(
+        RateLimiter::LimitExceeded,
+      ) { |error| expect(error.type).to eq("first-day-replies-per-day") }
+    end
+
     it "starts counting when the account is created" do
       start = Time.now.tomorrow.beginning_of_day
 
@@ -3806,16 +3899,24 @@ RSpec.describe Topic do
   describe "#featured_link_root_domain" do
     let(:topic) { Fabricate.build(:topic) }
 
-    %w[
-      https://meta.discourse.org
-      https://meta.discourse.org/
-      https://meta.discourse.org/?filter=test
-      https://meta.discourse.org/t/中國/1
-    ].each do |featured_link|
-      it "extracts the root domain from #{featured_link}" do
-        topic.featured_link = featured_link
-        expect(topic.featured_link_root_domain).to eq("discourse.org")
-      end
+    it "extracts the root domain from https://meta.discourse.org" do
+      topic.featured_link = "https://meta.discourse.org"
+      expect(topic.featured_link_root_domain).to eq("discourse.org")
+    end
+
+    it "extracts the root domain from https://meta.discourse.org/" do
+      topic.featured_link = "https://meta.discourse.org/"
+      expect(topic.featured_link_root_domain).to eq("discourse.org")
+    end
+
+    it "extracts the root domain from https://meta.discourse.org/?filter=test" do
+      topic.featured_link = "https://meta.discourse.org/?filter=test"
+      expect(topic.featured_link_root_domain).to eq("discourse.org")
+    end
+
+    it "extracts the root domain from https://meta.discourse.org/t/中國/1" do
+      topic.featured_link = "https://meta.discourse.org/t/中國/1"
+      expect(topic.featured_link_root_domain).to eq("discourse.org")
     end
   end
 
@@ -4031,6 +4132,20 @@ RSpec.describe Topic do
       end
 
       expect(topic.auto_close_threshold_reached?).to eq(true)
+    end
+  end
+
+  describe ".recalculate_like_counts!" do
+    it "sums the like counts of each topic's live non-whisper posts" do
+      topic_1 = Fabricate(:post, like_count: 2).topic
+      Fabricate(:post, topic: topic_1, like_count: 3, post_type: Post.types[:whisper])
+      Fabricate(:post, topic: topic_1, like_count: 4, deleted_at: Time.zone.now)
+      topic_2 = Fabricate(:post, like_count: 5).topic
+
+      Topic.recalculate_like_counts!([topic_1.id, topic_2.id])
+
+      expect(topic_1.reload.like_count).to eq(2)
+      expect(topic_2.reload.like_count).to eq(5)
     end
   end
 

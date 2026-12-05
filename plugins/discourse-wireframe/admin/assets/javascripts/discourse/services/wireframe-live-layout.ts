@@ -11,10 +11,10 @@ import {
   cloneLayoutForDraft,
   serializeLayoutForSave,
 } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import { downloadJson as triggerJsonDownload } from "../lib/download-json";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeMutationEngineService from "./wireframe-mutation-engine";
-import type WireframePublishTargetService from "./wireframe-publish-target";
+import { downloadJson as triggerJsonDownload } from "../lib/download-json.ts";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeMutationEngineService from "./wireframe-mutation-engine.ts";
+import type WireframePublishTargetService from "./wireframe-publish-target.ts";
 
 const SCHEMA_VERSION = 1;
 

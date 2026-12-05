@@ -28,9 +28,12 @@ fa_IR:
         topic_reply_count:
           one: "%{count} پاسخ"
           other: "%{count} پاسخ"
-        created_by: "ایجاد شده توسط"
+        owners:
+          one: "مالک"
+          other: "مالکین"
       manage:
         name: "نام"
+        board_description: "توضیح"
         slug: "نشانک (slug)"
         constraint_categories: "دسته‌بندی‌ها"
         constraint_tags: "برچسب‌ها"
@@ -39,6 +42,7 @@ fa_IR:
           column_title: "عنوان"
           icon: "آیکن"
           color: "رنگ"
+          icon_search_placeholder: "جستجو…"
           tag: "برچسب"
           move_to_status_open: "باز"
           move_to_status_closed: "بسته شده"

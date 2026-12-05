@@ -9,7 +9,7 @@ import type {
   SlotPlacement,
   Track,
 } from "discourse/lib/blocks/-internals/grid-placement";
-import { entryKey } from "./entry-key";
+import { entryKey } from "./entry-key.ts";
 
 /**
  * The grid placement hints a child entry carries under `containerArgs.grid`.

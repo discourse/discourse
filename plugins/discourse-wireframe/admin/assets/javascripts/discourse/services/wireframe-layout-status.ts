@@ -3,13 +3,13 @@ import Service, { service } from "@ember/service";
 import type DialogService from "discourse/dialog-holder/services/dialog";
 import { i18n } from "discourse-i18n";
 import type { BlockChange } from "discourse/plugins/discourse-wireframe/discourse/lib/outlet-change-summary";
-import type WireframeLayoutQueryService from "./wireframe-layout-query";
-import type WireframeLiveLayoutService from "./wireframe-live-layout";
-import type WireframeMutationEngineService from "./wireframe-mutation-engine";
-import type WireframePublishPreviewService from "./wireframe-publish-preview";
-import type WireframePublishTargetService from "./wireframe-publish-target";
-import type WireframeStagingService from "./wireframe-staging";
-import type WireframeValidationService from "./wireframe-validation";
+import type WireframeLayoutQueryService from "./wireframe-layout-query.ts";
+import type WireframeLiveLayoutService from "./wireframe-live-layout.ts";
+import type WireframeMutationEngineService from "./wireframe-mutation-engine.ts";
+import type WireframePublishPreviewService from "./wireframe-publish-preview.ts";
+import type WireframePublishTargetService from "./wireframe-publish-target.ts";
+import type WireframeStagingService from "./wireframe-staging.ts";
+import type WireframeValidationService from "./wireframe-validation.ts";
 
 /** The layout's publish status. It is separate from whether edits are saved. */
 export type LayoutStatus = "draft" | "published";

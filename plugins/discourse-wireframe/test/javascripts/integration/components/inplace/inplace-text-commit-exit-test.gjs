@@ -17,8 +17,8 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import InplaceTextController from "discourse/plugins/discourse-wireframe/discourse/components/editor/inplace/inplace-text-controller";
 import { entryKey } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/mutate-layout";
-import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../../helpers/stub-block-layout-drafts.js";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 // A two-field block stands in for a multi-field rich block (e.g. a card):
 // Tab walks title -> subtitle -> exit. A single-field block covers the heading

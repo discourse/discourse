@@ -3,7 +3,7 @@ import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { i18n } from "discourse-i18n";
 import BlockChrome from "discourse/plugins/discourse-wireframe/discourse/components/editor/chrome/block-chrome";
-import { queryOf } from "../../../helpers/wireframe-peers";
+import { queryOf } from "../../../helpers/wireframe-peers.js";
 
 // A bare stand-in — the prompt is painted by the chrome from the block's
 // metadata, not by the wrapped component.

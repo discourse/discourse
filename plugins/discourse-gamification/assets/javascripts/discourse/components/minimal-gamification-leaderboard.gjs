@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fetchLeaderboard } from "../lib/leaderboard";
-import MinimalGamificationLeaderboardView from "./minimal-gamification-leaderboard-view";
+import { fetchLeaderboard } from "../lib/leaderboard.js";
+import MinimalGamificationLeaderboardView from "./minimal-gamification-leaderboard-view.gjs";
 
 /**
  * Self-fetching compact leaderboard for standalone use. The base usage is two

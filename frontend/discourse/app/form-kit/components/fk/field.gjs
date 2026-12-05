@@ -32,7 +32,6 @@ import FKRow from "discourse/form-kit/components/fk/row";
 import FKText from "discourse/form-kit/components/fk/text";
 import FKTooltip from "discourse/form-kit/components/fk/tooltip";
 import deprecated from "discourse/lib/deprecated";
-import { and, eq, not } from "discourse/truth-helpers";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 
 const RowColWrapper = <template>
@@ -141,12 +140,18 @@ export default class FKField extends Component {
               {{didInsert (fn @registerField field.name field)}}
               {{willDestroy (fn @unregisterField field.name)}}
             >
-              {{#if (and field.showTitle (not (eq field.type "checkbox")))}}
+              {{#if
+                (and
+                  field.showTitle
+                  (or field.isHorizontal (not (eq field.type "checkbox")))
+                )
+              }}
                 <FKLabel
                   class={{dConcatClass
                     "form-kit__container-title"
                     (if field.labelFormat (concat "--" field.labelFormat))
                   }}
+                  id={{field.labelId}}
                   @fieldId={{field.id}}
                 >
                   <span>{{field.title}}</span>
@@ -158,7 +163,7 @@ export default class FKField extends Component {
                 </FKLabel>
               {{/if}}
 
-              {{#if field.description}}
+              {{#if (and field.description (not field.isHorizontal))}}
                 <FKText
                   class={{dConcatClass
                     "form-kit__container-description"
@@ -184,6 +189,16 @@ export default class FKField extends Component {
 
                 <FKMeta @error={{field.error}} @field={{field}} />
               </div>
+
+              {{#if (and field.description field.isHorizontal)}}
+                <FKText
+                  class={{dConcatClass
+                    "form-kit__container-description"
+                    (if field.labelFormat (concat "--" field.labelFormat))
+                  }}
+                  id={{field.descriptionId}}
+                >{{field.description}}</FKText>
+              {{/if}}
             </div>
           {{else}}
             {{yield}}

@@ -47,8 +47,17 @@ module DiscourseVips
     )
   end
 
-  # Uses GIF/WebP frame counts and HEIF/AVIF image collections.
-  # APNG and timed HEIF/AVIF sequences are unsupported.
+  def self.gif_dimensions(input_path:, timeout:)
+    Client.call(
+      ["gif-dimensions", input_path],
+      operation: :upload_gif_dimensions,
+      timeout:,
+      read: [input_path],
+      write: [],
+    )
+  end
+
+  # Uses GIF/WebP frame counts. APNG is unsupported.
   def self.animated?(input_path:, timeout:)
     Client.call(
       ["animated", input_path],
@@ -57,18 +66,6 @@ module DiscourseVips
       read: [input_path],
       write: [],
     )
-  end
-
-  def self.heif_to_jpeg(input_path:, output_path:, quality:, timeout:)
-    ImageProcessing::OutputFile.write(output_path) do |temporary_path|
-      Client.call(
-        ["heif-to-jpeg", input_path, temporary_path, quality],
-        operation: :upload_heif_to_jpeg,
-        read: [input_path],
-        write: [temporary_path],
-        timeout:,
-      )
-    end
   end
 
   def self.reencode_jpeg(input_path:, output_path:, quality:, timeout:)
@@ -132,7 +129,8 @@ module DiscourseVips
     gravity: nil,
     sharpen: false,
     quality: nil,
-    strip_metadata: false
+    strip_metadata: false,
+    animated: false
   )
     if [scale, width || height, max_pixels].compact.length != 1 || width.nil? != height.nil?
       raise ArgumentError,
@@ -157,6 +155,7 @@ module DiscourseVips
           gravity,
           input_format,
           output_format,
+          animated,
         ],
         operation:,
         read: [input_path],

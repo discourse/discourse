@@ -4,10 +4,10 @@ import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import SearchMenu from "discourse/components/search-menu";
 import bodyClass from "discourse/helpers/body-class";
+import helperFn from "discourse/helpers/helper-fn";
 import getURL from "discourse/lib/get-url";
 import { headerOffset } from "discourse/lib/offset-calculator";
 import { applyValueTransformer } from "discourse/lib/transformer";
-import { not } from "discourse/truth-helpers";
 import DButton from "discourse/ui-kit/d-button";
 
 /**
@@ -86,7 +86,7 @@ export default class WelcomeBannerSearch extends Component {
     return () => element.removeEventListener("focusin", onFocusin);
   });
 
-  handleKeyboardShortcut = modifier(() => {
+  handleKeyboardShortcut = helperFn((_, on) => {
     const cb = (appEvent) => {
       if (
         appEvent.type === "search" &&
@@ -97,7 +97,7 @@ export default class WelcomeBannerSearch extends Component {
       }
     };
     this.appEvents.on("header:keyboard-trigger", cb);
-    return () => this.appEvents.off("header:keyboard-trigger", cb);
+    on.cleanup(() => this.appEvents.off("header:keyboard-trigger", cb));
   });
 
   // The icon is a shortcut to advanced search; a consumer that has made the
@@ -116,11 +116,11 @@ export default class WelcomeBannerSearch extends Component {
 
   <template>
     {{bodyClass this.bodyClasses}}
+    {{this.handleKeyboardShortcut}}
     <div
       class="search-menu welcome-banner__search-menu"
       {{this.checkViewport}}
       {{this.handoffFocus}}
-      {{this.handleKeyboardShortcut}}
     >
       {{#if this.showAdvancedSearchIcon}}
         <DButton

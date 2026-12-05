@@ -3,6 +3,10 @@
 require_dependency "reviewable"
 
 class ReviewableAiToolAction < Reviewable
+  def self.approval_style?
+    true
+  end
+
   def created_new!
     super
 
@@ -45,8 +49,9 @@ class ReviewableAiToolAction < Reviewable
     ensure_chat_message_contains_approval!(args)
     ensure_performed_by_is_a_real_person!(performed_by)
 
-    tool, tool_class, context = build_tool!
-    context.user = performed_by if tool_class.attribute_to_approver?
+    tool, context = build_tool!
+    # without a user the tool's guardian falls back to the bot account
+    context.user = performed_by
 
     # Suppress automation re-triggers caused by the tool's side effects
     # (e.g. change_topic_tags → topic_tags_changed → automation fires again → loop).
@@ -210,8 +215,8 @@ class ReviewableAiToolAction < Reviewable
     result
   end
 
-  # Rebuilds the tool from the persisted action. Returns [tool, tool_class,
-  # context]; the caller sets context.user for audit attribution as needed.
+  # Rebuilds the tool from the persisted action. Returns [tool, context]; the
+  # caller sets context.user to the user whose permissions the tool runs with.
   def build_tool!
     tool_action = target
     if tool_action.blank?
@@ -245,12 +250,13 @@ class ReviewableAiToolAction < Reviewable
     tool =
       tool_class.new(
         tool_action.tool_parameters.symbolize_keys,
-        bot_user: bot_user,
+        agent_options: tool_action.tool_options,
+        bot_user:,
         llm: nil,
-        context: context,
+        context:,
       )
 
-    [tool, tool_class, context]
+    [tool, context]
   end
 
   def ensure_inline_post_contains_approval!(args)

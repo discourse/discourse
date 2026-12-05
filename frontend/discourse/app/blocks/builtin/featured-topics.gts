@@ -9,7 +9,6 @@ import type { BlockDataComponent } from "discourse/blocks/types";
 import { URL_PATTERN } from "discourse/lib/blocks";
 import { VALID_TOPIC_LIST_FILTERS } from "discourse/lib/blocks/-internals/fetch-topic-list";
 import { topicListDataSource } from "discourse/lib/blocks/-internals/sources/topic-list";
-import { and } from "discourse/truth-helpers";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";

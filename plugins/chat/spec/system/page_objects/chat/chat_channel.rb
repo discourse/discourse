@@ -83,13 +83,35 @@ module PageObjects
 
       # Scrolls to the top to load the previous page of messages.
       def scroll_to_top
-        3.times do
-          page.execute_script(<<~JS)
-            const scroller = document.querySelector("#{PageObjects::Components::Chat::Messages::SELECTOR}");
-            scroller.scrollTop = -scroller.scrollHeight;
-            scroller.dispatchEvent(new Event("scroll"));
+        scroller =
+          find(".chat-channel.--loaded #{PageObjects::Components::Chat::Messages::SELECTOR}")
+        oldest_message_id =
+          page.evaluate_script(
+            'arguments[0].querySelector(".chat-message-container")?.dataset.id',
+            scroller,
+          )
+
+        try_until_success do
+          loaded = page.evaluate_script(<<~JS, scroller, oldest_message_id)
+            ((scroller, oldestMessageId) => {
+              const channel = scroller.closest(".chat-channel");
+              const atStart = channel.classList.contains("is-empty") || scroller.querySelector(".all-loaded-message");
+              if (atStart) {
+                scroller.scrollTop = -scroller.scrollHeight;
+                return true;
+              }
+              if (scroller.querySelector(".chat-message-container")?.dataset.id !== oldestMessageId) {
+                return true;
+              }
+              // The channel can ignore the scroll event after positioning the initial page.
+              if (!channel.classList.contains("loading")) {
+                scroller.scrollTop = -scroller.scrollHeight;
+                scroller.dispatchEvent(new Event("scroll"));
+              }
+              return false;
+            })(...arguments)
           JS
-          sleep 0.1
+          raise Capybara::ExpectationNotMet, "Older chat messages did not load" unless loaded
         end
       end
 
@@ -260,6 +282,35 @@ module PageObjects
 
       def has_no_star_button?
         has_no_css?(".c-navbar__star-channel-button")
+      end
+
+      def has_onboarding_banner_below_header?
+        has_css?(".c-routes.--channel .chat-channel__overlays .admin-onboarding-banner") &&
+          has_css?(".admin-onboarding-banner", count: 1)
+      end
+
+      def has_onboarding_banner_below_pinned_bar?
+        has_css?(".chat-pinned-bar") &&
+          has_css?(".chat-channel__overlays .admin-onboarding-banner") &&
+          page.evaluate_script(<<~JS)
+            document.querySelector(".chat-channel__overlays .admin-onboarding-banner").getBoundingClientRect().top >=
+              document.querySelector(".chat-pinned-bar").getBoundingClientRect().bottom
+          JS
+      end
+
+      def has_elevated_overlays?
+        has_css?(".chat-channel__overlays.--over-content")
+      end
+
+      def has_no_elevated_overlays?
+        has_no_css?(".chat-channel__overlays.--over-content")
+      end
+
+      def has_notices_below_onboarding_banner?
+        has_css?(".chat-notices .chat-retention-reminder") && page.evaluate_script(<<~JS)
+            document.querySelector(".chat-notices").getBoundingClientRect().top >=
+              document.querySelector(".chat-channel__overlays .admin-onboarding-banner").getBoundingClientRect().bottom
+          JS
       end
 
       def thread_list_button_selector

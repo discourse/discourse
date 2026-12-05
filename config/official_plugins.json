@@ -73,11 +73,13 @@
   "discourse-zoom",
   "discourse-rewind",
   "automation",
+  "blog",
   "boards",
   "chat",
   "checklist",
   "docker_manager",
   "footnote",
+  "migrations-tooling",
   "poll",
   "spoiler-alert",
   "styleguide"

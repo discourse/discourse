@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { fn } from "@ember/helper";
 import { action } from "@ember/object";
+import randomUUID from "discourse/lib/random-uuid";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import {
@@ -8,8 +9,8 @@ import {
   isExpression,
   propertyDescription,
   propertyLabel,
-} from "../../../lib/workflows/property-engine";
-import Field from "./field";
+} from "../../../lib/workflows/property-engine.js";
+import Field from "./field.gjs";
 
 const ASSIGNMENT_TYPE_LABEL_KEY_PREFIX =
   "discourse_workflows.property_engine.assignment_types";
@@ -100,7 +101,7 @@ export default class AssignmentCollection extends Component {
   @action
   emptyAssignment() {
     return {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       name: "",
       value: "",
       type: "string",

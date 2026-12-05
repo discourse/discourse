@@ -32,7 +32,7 @@ describe "Flagging post" do
 
       visit "/review/#{other_flag_reviewable.id}"
 
-      expect(review_page).to have_reviewable_with_approved_status(other_flag_reviewable)
+      expect(review_page).to have_reviewable_with_problem_confirmed_status(other_flag_reviewable)
     end
 
     it "can choose to immediately silence the user" do
@@ -56,7 +56,7 @@ describe "Flagging post" do
 
       visit "/review/#{Reviewable.sole.id}"
 
-      expect(review_page).to have_reviewable_with_approved_status(Reviewable.sole)
+      expect(review_page).to have_reviewable_with_problem_confirmed_status(Reviewable.sole)
     end
   end
 
@@ -83,7 +83,7 @@ describe "Flagging post" do
 
   describe "As send a message to user" do
     before do
-      SiteSetting.allow_user_locale = true
+      SiteSetting.allowed_user_locales = "all"
       current_user.update!(locale: "en_GB")
       sign_in(current_user)
     end

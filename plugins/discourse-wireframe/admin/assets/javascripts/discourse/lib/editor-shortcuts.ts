@@ -1,7 +1,7 @@
 import { getOwner } from "@ember/owner";
-import type WireframeBlockMutationsService from "../services/wireframe-block-mutations";
-import type WireframeClipboardService from "../services/wireframe-clipboard";
-import type WireframeWorkspaceService from "../services/wireframe-workspace";
+import type WireframeBlockMutationsService from "../services/wireframe-block-mutations.ts";
+import type WireframeClipboardService from "../services/wireframe-clipboard.ts";
+import type WireframeWorkspaceService from "../services/wireframe-workspace.ts";
 
 /**
  * Keyboard-shortcut bindings for the wireframe. Attaches a `keydown`

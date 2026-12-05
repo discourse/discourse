@@ -5,7 +5,7 @@ import { blockArgRenderers } from "discourse/lib/blocks/-internals/arg-renderers
 import MinimalRichTextRenderer, {
   type MinimalRichTextRendererSignature,
   type RichTextRun,
-} from "./minimal-rich-text-renderer";
+} from "./minimal-rich-text-renderer.gts";
 
 /**
  * A doc-JSON rich-inline value: an object carrying a `content` array of runs.

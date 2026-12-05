@@ -239,7 +239,7 @@ export default class LocalDatesCreate extends Component {
   @computed("currentUserTimezone")
   get formattedCurrentUserTimezone() {
     return this.currentUserTimezone
-      .replace("_", " ")
+      .replaceAll("_", " ")
       .replace("Etc/", "")
       .replace("/", ", ");
   }
@@ -353,6 +353,11 @@ export default class LocalDatesCreate extends Component {
   updateFormat(format, event) {
     event?.preventDefault();
     this.set("format", format);
+  }
+
+  @action
+  updateTimezones(timezones) {
+    this.set("timezones", timezones);
   }
 
   @action
@@ -573,6 +578,7 @@ export default class LocalDatesCreate extends Component {
                     class="timezones-input"
                     @content={{this.allTimezones}}
                     @nameProperty={{null}}
+                    @onChange={{this.updateTimezones}}
                     @options={{hash allowAny=false maximum=5}}
                     @value={{this.timezones}}
                     @valueProperty={{null}}

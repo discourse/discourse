@@ -1,6 +1,7 @@
 import EmberObject from "@ember/object";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import { setPrefix } from "discourse/lib/get-url";
 import renderTags from "discourse/lib/render-tags";
 import { membershipsFor } from "discourse/plugins/boards/discourse/lib/boards-topic-pill";
 
@@ -75,6 +76,16 @@ module("Boards | Unit | Lib | discourse-boards-topic-pill", function (hooks) {
         "This topic is in the In progress column of the Sales board"
       )
       .hasText("Sales");
+  });
+
+  test("links the pill under the subfolder", function (assert) {
+    setPrefix("/forum");
+
+    const el = parse(renderTags(topic([sales()]), { mode: "list" }));
+
+    assert
+      .dom("a.discourse-boards-topic-pill", el)
+      .hasAttribute("href", "/forum/boards/sales/1?card=101");
   });
 
   test("titles the pill with a column count when a topic has several cards on one board", function (assert) {

@@ -191,7 +191,9 @@ RSpec.describe DiscourseAi::Completions::Llm do
         /turn_budget_exhausted/,
       )
       execution.work_budget = DiscourseAi::Completions::TurnWorkBudget.new(limit: 4000)
-      99.times { state.reserve_completion }
+      (DiscourseAi::Agents::SubagentExecutionState::MAX_COMPLETIONS - 1).times do
+        expect(state.reserve_completion).to eq(true)
+      end
       expect { llm.generate("Helper", user: user, execution_context: execution) }.to raise_error(
         DiscourseAi::Completions::ContextPreparation::Error,
         /completion_limit/,
@@ -355,6 +357,60 @@ RSpec.describe DiscourseAi::Completions::Llm do
   end
 
   describe "#prompt_capacity" do
+    it "counts Responses API images by their image tokens rather than their base64 text" do
+      model.update!(vision_enabled: true)
+      image = file_from_fixtures("logo.png")
+      prompt =
+        DiscourseAi::Completions::Prompt.new(
+          "Instructions",
+          messages: [
+            {
+              type: :user,
+              content: [
+                "Review this image",
+                {
+                  encoded_upload: {
+                    kind: :image,
+                    mime_type: "image/png",
+                    base64: Base64.strict_encode64(File.binread(image.path)),
+                  },
+                },
+              ],
+            },
+          ],
+        )
+      chat_size = model.to_llm.prompt_capacity(prompt).first
+
+      model.update!(url: "https://api.openai.com/v1/responses")
+      responses_size = model.to_llm.prompt_capacity(prompt).first
+
+      expect(responses_size).to be >= 256
+      expect(responses_size).to be_within(100).of(chat_size)
+    end
+
+    it "counts Ollama images by their image tokens rather than their base64 text" do
+      ollama_model = Fabricate(:ollama_model, vision_enabled: true)
+      measured_llm = ollama_model.to_llm
+      image = file_from_fixtures("logo.png")
+      prompt =
+        DiscourseAi::Completions::Prompt.new(
+          "Instructions",
+          messages: [{ type: :user, content: ["Review this image"] }],
+        )
+      text_size = measured_llm.prompt_capacity(prompt).first
+      prompt.messages.last[:content] << {
+        encoded_upload: {
+          kind: :image,
+          mime_type: "image/png",
+          base64: Base64.strict_encode64(File.binread(image.path)),
+        },
+      }
+
+      image_size = measured_llm.prompt_capacity(prompt).first
+
+      expect(image_size - text_size).to be_within(100).of(8192)
+    end
+
     it "admits native PDFs on supported providers and reserves rendered pages plus extracted text" do
       pdf = file_from_fixtures("2-page.pdf", "rag", "plugins/discourse-ai/spec/fixtures")
       encoded = {
@@ -737,7 +793,7 @@ RSpec.describe DiscourseAi::Completions::Llm do
         expect(http).to have_received(:request).once
       end
 
-      ["", "Visible prefix "].each do |prefix|
+      shared_examples "settling generated tool output after streaming failure" do |prefix:|
         it "settles #{prefix.present? ? "visible and buffered" : "buffered"} tool output on failure instead of retrying generated work" do
           model.update!(provider_params: { disable_native_tools: true })
           partial = "#{prefix}<function_calls><invoke><tool_name>read</tool_name>"
@@ -769,6 +825,15 @@ RSpec.describe DiscourseAi::Completions::Llm do
           expect(execution.work_budget.used).to eq(llm.tokenizer.size(partial))
           expect(http).to have_received(:request).once
         end
+      end
+
+      context "when the stream fails before visible output" do
+        include_examples "settling generated tool output after streaming failure", prefix: ""
+      end
+
+      context "when the stream fails after visible output" do
+        include_examples "settling generated tool output after streaming failure",
+                         prefix: "Visible prefix "
       end
 
       it "retries rate limits three times" do

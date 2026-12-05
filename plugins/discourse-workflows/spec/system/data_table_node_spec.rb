@@ -59,12 +59,12 @@ RSpec.describe "Discourse Workflows | data table node" do
 
     editor_page.add_data_table_column("val")
     editor_page.fill_data_table_column("val", with: "changed")
-    try_until_success do
-      expect(saved_columns(workflow)).to eq("val2" => "={{ 1 }}", "val" => "changed")
-    end
+    expect(editor_page).to have_saved_node_configuration
+    expect(saved_columns(workflow)).to eq("val2" => "={{ 1 }}", "val" => "changed")
 
     editor_page.remove_data_table_column("val")
-    try_until_success { expect(saved_columns(workflow)).to eq("val2" => "={{ 1 }}") }
+    expect(editor_page).to have_saved_node_configuration
+    expect(saved_columns(workflow)).to eq("val2" => "={{ 1 }}")
 
     page.refresh
     expect(editor_page).to have_node_configurator
@@ -79,6 +79,7 @@ RSpec.describe "Discourse Workflows | data table node" do
         plain: I18n.t("js.discourse_workflows.parameter_field.plain"),
       ),
     )
-    try_until_success { expect(saved_columns(workflow)).to eq("val2" => "=") }
+    expect(editor_page).to have_saved_node_configuration
+    expect(saved_columns(workflow)).to eq("val2" => "=")
   end
 end

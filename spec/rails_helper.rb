@@ -134,7 +134,7 @@ RSpec.configure do |config|
   config.include UploadsHelpers
   config.include BackupsHelpers
   config.include OneboxHelpers
-  config.include FastImageHelpers
+  config.include RemoteImageHelpers
   config.include ServiceMatchers
   config.include JsonApiKitMatchers, type: :resource
   config.include I18nHelpers
@@ -243,7 +243,7 @@ RSpec.configure do |config|
     SystemArtifacts.start_trace(page, example)
 
     page.driver.with_playwright_page do |pw_page|
-      $playwright_logger = PlaywrightLogger.new(pw_page)
+      $playwright_logger = PlaywrightLogger.for_example(pw_page)
 
       if (tz = example.metadata[:timezone])
         BrowserTime.override_timezone(pw_page, tz)
@@ -255,6 +255,7 @@ RSpec.configure do |config|
     if example.metadata[:type] != :system
       EmberAssets.stubs(:read_manifest!).returns(nil)
       EmberAssets.stubs(:script_chunks).returns({})
+      EmberAssets.stubs(:import_map).returns({})
     end
   end
 
@@ -305,7 +306,19 @@ RSpec.configure do |config|
     # Block all incoming requests before resetting Capybara session which will wait for all requests to finish
     BlockRequestsMiddleware.block_requests!
 
-    Capybara.reset_session!
+    if TestTelemetry.enabled?
+      sessions = Capybara.send(:session_pool).values
+      TestTelemetry.value(:sessions, sessions.size)
+      TestTelemetry.value(:touched_sessions, sessions.count { _1.instance_variable_get(:@touched) })
+    end
+
+    TestTelemetry.time(:teardown_reset) do
+      if PlaywrightPageReuse.enabled?
+        PlaywrightPageReuse.after_example(example) { Capybara.reset_sessions! }
+      else
+        Capybara.reset_session!
+      end
+    end
     MessageBus.backend_instance.reset! # Clears all existing backlog from memory backend
   end
 
@@ -313,6 +326,7 @@ RSpec.configure do |config|
   # teardown hook above. `MessageBusTestSync.stop` must come before the timeout
   # re-raise, otherwise the raise would skip it.
   config.after(:each, type: :system) do |example|
+    TestTelemetry.mark_teardown
     MessageBusTestSync.stop
 
     # If test passed, but we had a capybara finder timeout, raise it now

@@ -1,9 +1,8 @@
 import Component from "@glimmer/component";
 import { trustHTML } from "@ember/template";
 import { applyValueTransformer } from "discourse/lib/transformer";
-import { eq } from "discourse/truth-helpers";
-import FIELD_CONTROL_REGISTRY from "../../../lib/workflows/field-control-registry";
-import { fieldValidator } from "../../../lib/workflows/field-validators";
+import FIELD_CONTROL_REGISTRY from "../../../lib/workflows/field-control-registry.js";
+import { fieldValidator } from "../../../lib/workflows/field-validators.js";
 import {
   fieldControl,
   fieldFormat,
@@ -18,7 +17,8 @@ import {
   propertyLabel,
   propertyPlaceholder,
   propertyTooltip,
-} from "../../../lib/workflows/property-engine";
+} from "../../../lib/workflows/property-engine.js";
+import ExpressionWrapper from "./expression-wrapper.gjs";
 
 export default class Field extends Component {
   get control() {
@@ -130,7 +130,8 @@ export default class Field extends Component {
 
     const description = propertyDescription(
       this.nodeDefinition,
-      this.args.fieldName
+      this.args.fieldName,
+      this.args.schema
     );
     return description ? trustHTML(description) : undefined;
   }
@@ -166,6 +167,8 @@ export default class Field extends Component {
         @connections={{@connections}}
         @credentials={{@credentials}}
         @dynamicValueHint={{this.dynamicValueHint}}
+        @ExpressionWrapper={{ExpressionWrapper}}
+        @Field={{Field}}
         @fieldName={{@fieldName}}
         @form={{@form}}
         @formApi={{@formApi}}
@@ -177,6 +180,7 @@ export default class Field extends Component {
         @nodes={{@nodes}}
         @nodeTypes={{@nodeTypes}}
         @onBeforeStartTestSession={{@onBeforeStartTestSession}}
+        @onChange={{@onChange}}
         @onSet={{@onSet}}
         @schema={{@schema}}
         @session={{@session}}

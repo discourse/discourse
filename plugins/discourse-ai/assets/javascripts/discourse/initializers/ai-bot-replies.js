@@ -1,18 +1,18 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
-import AiBotDockedComposer from "../components/ai-bot-docked-composer";
-import AiBotHeaderIcon from "../components/ai-bot-header-icon";
-import AiChatModelLabel from "../components/ai-chat-model-label";
-import AiAgentFlair from "../components/post/ai-agent-flair";
-import AiCancelStreaming from "../components/post/meta-data/ai-cancel-streaming";
-import AiCancelStreamingButton from "../components/post-menu/ai-cancel-streaming-button";
-import AiDebugButton from "../components/post-menu/ai-debug-button";
-import AiRetryStreamingButton from "../components/post-menu/ai-retry-streaming-button";
-import AiShareButton from "../components/post-menu/ai-share-button";
-import { isGPTBot, isPostFromAiBot } from "../lib/ai-bot-helper";
+import AiBotDockedComposer from "../components/ai-bot-docked-composer.gjs";
+import AiBotHeaderIcon from "../components/ai-bot-header-icon.gjs";
+import AiChatModelLabel from "../components/ai-chat-model-label.gjs";
+import AiAgentFlair from "../components/post/ai-agent-flair.gjs";
+import AiCancelStreaming from "../components/post/meta-data/ai-cancel-streaming.gjs";
+import AiCancelStreamingButton from "../components/post-menu/ai-cancel-streaming-button.gjs";
+import AiDebugButton from "../components/post-menu/ai-debug-button.gjs";
+import AiRetryStreamingButton from "../components/post-menu/ai-retry-streaming-button.gjs";
+import AiShareButton from "../components/post-menu/ai-share-button.gjs";
+import { agentForUser, isPostFromAiBot } from "../lib/ai-bot-helper.js";
 import {
   cleanupStreamingData,
   streamPostText,
-} from "../lib/ai-streamer/progress-handlers";
+} from "../lib/ai-streamer/progress-handlers.js";
 
 function focusDockedComposer() {
   requestAnimationFrame(() => {
@@ -130,7 +130,7 @@ function initializeAIBotReplies(api) {
       if (
         this.model.isPrivateMessage &&
         this.model.details.allowed_users &&
-        this.model.details.allowed_users.filter(isGPTBot).length >= 1
+        this.model.details.allowed_users.some(agentForUser)
       ) {
         // -2 replays only the last message before listening for new ones.
         // A completed stream always ends with done:true as its final message,
@@ -205,7 +205,7 @@ function initializePauseButton(api) {
   api.registerValueTransformer(
     "post-meta-data-infos",
     ({ value: dag, context: { post, metaDataInfoKeys } }) => {
-      if (isGPTBot(post.user)) {
+      if (agentForUser(post.user)) {
         dag.add("ai-cancel-streaming", AiCancelStreaming, {
           before: metaDataInfoKeys.DATE,
         });
@@ -218,7 +218,8 @@ function initializeRetryButton(api) {
   api.registerValueTransformer(
     "post-menu-buttons",
     ({ value: dag, context: { post, firstButtonKey } }) => {
-      if (isGPTBot(post.user)) {
+      const agent = agentForUser(post.user);
+      if (agent && !agent.external_bot) {
         dag.add("ai-retry", AiRetryStreamingButton, {
           before: firstButtonKey,
           after: ["ai-cancel-gpt", "ai-share", "ai-debug"],

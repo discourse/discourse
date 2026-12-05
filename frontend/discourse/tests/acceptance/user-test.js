@@ -3,6 +3,7 @@ import {
   click,
   currentRouteName,
   currentURL,
+  fillIn,
   settled,
   visit,
 } from "@ember/test-helpers";
@@ -10,6 +11,9 @@ import { test } from "qunit";
 import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
 import userFixtures from "discourse/tests/fixtures/user-fixtures";
+import pretender, {
+  response as jsonResponse,
+} from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
   publishToMessageBus,
@@ -129,6 +133,23 @@ acceptance("User Routes", function (needs) {
     assert
       .dom(".d-editor-input")
       .exists("composer is visible after resuming a draft");
+  });
+});
+
+acceptance("User Routes - names disabled", function (needs) {
+  needs.user();
+  needs.settings({ enable_names: false, prioritize_username_in_ux: false });
+  needs.pretender((server, helper) => {
+    const response = cloneJSON(userFixtures["/u/eviltrout.json"]);
+    server.get("/u/eviltrout.json", () => helper.response(response));
+  });
+
+  test("does not display a name present in the profile payload", async function (assert) {
+    await visit("/u/eviltrout");
+
+    assert.dom(".user-profile-names .username").includesText("eviltrout");
+    assert.dom(".user-profile-names .full-name").doesNotExist();
+    assert.dom(".user-profile-names").doesNotIncludeText("Robin Ward");
   });
 });
 
@@ -442,6 +463,29 @@ acceptance("User - Invites - viewing another user", function (needs) {
     );
   });
 
+  test("shows redemption counts when a moderator cannot see another user's invite key", async function (assert) {
+    updateCurrentUser({ admin: false, moderator: true });
+    pretender.get("/u/charlie/invited.json", () =>
+      jsonResponse({
+        invites: [{ id: 123, redemption_count: 2, max_redemptions_allowed: 5 }],
+        can_see_invite_details: true,
+        counts: { pending: 1, expired: 0, redeemed: 0, total: 1 },
+      })
+    );
+
+    await visit("/u/charlie/invited/pending");
+
+    assert
+      .dom(".invite-shortkey")
+      .hasText(
+        i18n("user.invited.invited_via_link_without_key", { count: 2, max: 5 }),
+        "shows a persisted invite's redemption counts instead of generating link"
+      );
+    assert
+      .dom(".invite-link-target")
+      .doesNotExist("does not expose an invite link");
+  });
+
   test("hides the create invite button when viewing another user's invited page", async function (assert) {
     await visit("/u/charlie/invited/pending");
     assert.dom(".invite-button").doesNotExist();
@@ -476,5 +520,48 @@ acceptance("User - Hidden profile", function (needs) {
   test("does not render the invites tab", async function (assert) {
     await visit("/u/hideme");
     assert.dom(".user-nav__invites").doesNotExist();
+  });
+});
+
+acceptance("Flag profile", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ flaggable_user_profiles: true });
+  needs.pretender((server, helper) => {
+    server.get("/u/charlie.json", () => {
+      const profile = userFixtures["/u/charlie.json"];
+      return helper.response({
+        ...profile,
+        user: { ...profile.user, available_profile_flag_ids: [4, 7, 8] },
+      });
+    });
+  });
+
+  test("submits a profile flag with an explanation", async function (assert) {
+    const message = "Please review the links in this biography.";
+    let submitted;
+    pretender.post("/u/charlie/profile-flags", (request) => {
+      submitted = new URLSearchParams(request.requestBody);
+      return jsonResponse(201, { profile_flag: { id: 1 } });
+    });
+
+    await visit("/u/charlie/summary");
+    await click(".flag-profile");
+    assert.dom("#radio_off_topic").doesNotExist();
+    await click("#radio_spam");
+    assert.dom(".flag-modal__take-action").doesNotExist();
+    assert.dom(".flag-modal__delete-spammer").doesNotExist();
+    await click("#radio_notify_moderators");
+    assert.dom(".flag-modal__create-flag").isDisabled();
+    await fillIn(".flag-message", message);
+    await click(".flag-modal__create-flag");
+    assert.strictEqual(submitted.get("flag_type_id"), "7");
+    assert.strictEqual(submitted.get("message"), message);
+    assert.dom(".flag-profile").doesNotExist();
+  });
+
+  test("hides the button when the change is disabled", async function (assert) {
+    this.siteSettings.flaggable_user_profiles = false;
+    await visit("/u/charlie/summary");
+    assert.dom(".flag-profile").doesNotExist();
   });
 });

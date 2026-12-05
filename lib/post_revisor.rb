@@ -12,9 +12,10 @@ class PostRevisor
     attr_reader :topic, :user
     attr_accessor :silent
 
-    def initialize(topic, user)
+    def initialize(topic, user, guardian: nil)
       @topic = topic
       @user = user
+      @guardian = guardian
       @changed = {}
       @errored = false
       @silent = false
@@ -147,6 +148,7 @@ class PostRevisor
     if new_category.nil? && tc.topic.private_message?
       tc.record_change("category_id", current_category.id, nil)
       tc.topic.category_id = nil
+      tc.topic.reviewables.update_all(category_id: nil)
     elsif new_category.nil? || tc.guardian.can_move_topic_to_category?(new_category_id)
       tags =
         if fields[:tags].present?
@@ -281,6 +283,7 @@ class PostRevisor
   # @option opts [Boolean] :skip_validations Ask ActiveRecord to skip validations
   # @option opts [Boolean] :skip_revision Do not create a new PostRevision record
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
+  # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
@@ -291,7 +294,8 @@ class PostRevisor
     @fields = fields.with_indifferent_access
     @opts = opts
 
-    @topic_changes = TopicChanges.new(@topic, editor)
+    @guardian = opts[:guardian] || Guardian.new(editor)
+    @topic_changes = TopicChanges.new(@topic, editor, guardian: @guardian)
 
     # some normalization
     @fields[:raw] = cleanup_whitespaces(@fields[:raw]) if @fields.has_key?(:raw)
@@ -334,9 +338,12 @@ class PostRevisor
     @topic.acting_user = @editor
     @revised_at = @opts[:revised_at] || Time.now
     @last_version_at = @post.last_version_at || Time.now
+    @latest_revision_unlisted =
+      @post.version > 1 &&
+        PostRevision.where(post_id: @post.id, number: @post.version).pick(:unlisted)
 
     if guardian.affected_by_slow_mode?(@topic) && !grace_period_edit? &&
-         SiteSetting.slow_mode_prevents_editing
+         SiteSetting.slow_mode_prevents_editing && !@opts[:bypass_slow_mode]
       @post.errors.add(:base, I18n.t("cannot_edit_on_slow_mode"))
       return false
     end
@@ -485,11 +492,17 @@ class PostRevisor
       return true
     end
     edited_by_another_user? || flagged? || !grace_period_edit? || owner_changed? ||
-      force_new_version? || edit_reason_specified?
+      force_new_version? || edit_reason_specified? || latest_revision_unlisted?
   end
 
   def edit_reason_specified?
     @fields[:edit_reason].present? && @fields[:edit_reason] != @post.edit_reason
+  end
+
+  # Folding a new edit into an unlisted revision would also skip it for non-staff.
+  # Read up front because `should_create_new_version?` is re-checked after the bump.
+  def latest_revision_unlisted?
+    @latest_revision_unlisted
   end
 
   def flagged?
@@ -615,7 +628,7 @@ class PostRevisor
 
     @post.edit_reason = @fields[:edit_reason] if should_create_new_version?
     @post.last_editor_id = @editor.id
-    @post.word_count = @fields[:raw].scan(/[[:word:]]+/).size if @fields.has_key?(:raw)
+    @post.word_count = Post.count_words(@fields[:raw]) if @fields.has_key?(:raw)
     @post.self_edits += 1 if self_edit?
 
     @post.extract_quoted_post_numbers
@@ -677,7 +690,7 @@ class PostRevisor
   end
 
   def remove_flags_and_unhide_post
-    return if @opts[:deleting_post]
+    return if @opts[:deleting_post] || @opts[:recovering_post]
     return unless editing_a_flagged_and_hidden_post?
 
     flaggers = []
@@ -800,8 +813,8 @@ class PostRevisor
 
   def bump_topic
     @topic.update_column(:bumped_at, Time.now)
-    TopicTrackingState.publish_muted(@topic)
-    TopicTrackingState.publish_unmuted(@topic)
+    TopicTrackingState.publish_muted(@topic, whisper: @post.whisper?)
+    TopicTrackingState.publish_unmuted(@topic, whisper: @post.whisper?)
     TopicTrackingState.publish_latest(@topic)
   end
 
@@ -886,7 +899,12 @@ class PostRevisor
         @post.raw_mentions - PostAnalyzer.new(old_raw, @post.topic_id).raw_mentions
       end
 
-    Jobs.enqueue(:post_alert, post_id: @post.id, added_mentions: added_mentions)
+    Jobs.enqueue(
+      :post_alert,
+      post_id: @post.id,
+      added_mentions: added_mentions,
+      editor_id: @editor.id,
+    )
   end
 
   def publish_changes

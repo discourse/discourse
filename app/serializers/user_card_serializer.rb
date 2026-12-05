@@ -158,7 +158,7 @@ class UserCardSerializer < BasicUserSerializer
   end
 
   def include_suspended_till?
-    object.suspended?
+    object.suspended? && (scope.is_staff? || !object.anonymous_user_master)
   end
 
   def include_silence_reason?
@@ -166,7 +166,7 @@ class UserCardSerializer < BasicUserSerializer
   end
 
   def include_silenced_till?
-    object.silenced?
+    object.silenced? && (scope.is_staff? || !object.anonymous_user_master)
   end
 
   def user_fields
@@ -225,7 +225,7 @@ class UserCardSerializer < BasicUserSerializer
   end
 
   def include_featured_topic?
-    scope.can_see_topic?(object.user_profile.featured_topic)
+    scope.can_discover_topic?(object.user_profile.featured_topic)
   end
 
   def featured_topic

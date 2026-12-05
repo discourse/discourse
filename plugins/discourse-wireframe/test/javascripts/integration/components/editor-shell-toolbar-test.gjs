@@ -20,8 +20,8 @@ import pretender, {
 } from "discourse/tests/helpers/create-pretender";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 import EditorShell from "discourse/plugins/discourse-wireframe/discourse/components/editor/shell";
-import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts";
-import { engineOf, queryOf } from "../../helpers/wireframe-peers";
+import { setupBlockLayoutDraftsStub } from "../../helpers/stub-block-layout-drafts.js";
+import { engineOf, queryOf } from "../../helpers/wireframe-peers.js";
 
 const OUTLET = "homepage-blocks";
 const PUBLISH_URL = "/admin/customize/block-layouts.json";

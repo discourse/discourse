@@ -1,4 +1,11 @@
-import { click, find, settled } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  settled,
+  triggerKeyEvent,
+  waitFor,
+  waitUntil,
+} from "@ember/test-helpers";
 import { NodeSelection, TextSelection } from "prosemirror-state";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -230,6 +237,65 @@ module(
       assert
         .dom(".composer-video-node__error")
         .doesNotExist("a missing thumbnail is not an error");
+    });
+
+    test("lightbox shows the document's images, skipping videos and audio", async function (assert) {
+      pretender.post("/uploads/lookup-urls", (request) =>
+        videoLookupResponse(request, "galleryVideoHash")
+      );
+      const [editor] = await setupRichEditor(
+        assert,
+        "![one](/images/avatar.png)\n\n![clip|video](upload://galleryVideoHash.mp4)\n\n![song|audio](upload://galleryAudioHash.mp3)\n\n![two](/images/avatar.png?2)"
+      );
+      const { view } = editor;
+      let secondImagePos;
+      view.state.doc.descendants((node, pos) => {
+        if (node.attrs.alt === "two") {
+          secondImagePos = pos;
+        }
+      });
+
+      view.dispatch(
+        view.state.tr.setSelection(
+          NodeSelection.create(view.state.doc, secondImagePos)
+        )
+      );
+      await settled();
+      await click(view.nodeDOM(secondImagePos).querySelector("img"));
+      await waitFor(".pswp--open");
+
+      assert.dom(".pswp__counter", document.body).hasText("2 / 2");
+      assert.dom(".pswp__caption-title", document.body).hasText("two");
+
+      await triggerKeyEvent(".pswp", "keydown", "Escape");
+      await waitUntil(() => !document.querySelector(".pswp"));
+    });
+
+    test("image scaled before it loads gets its dimensions once loaded", async function (assert) {
+      this.siteSettings.max_image_width = 690;
+      this.siteSettings.max_image_height = 500;
+      const [editor] = await setupRichEditor(
+        assert,
+        "![alt text](https://example.com/scaled.jpg)"
+      );
+      const { view } = editor;
+      const imageAttrs = () => view.state.doc.firstChild.firstChild.attrs;
+
+      view.dispatch(view.state.tr.setNodeAttribute(1, "scale", 75));
+      await settled();
+      assert.strictEqual(imageAttrs().scale, 75);
+      assert.strictEqual(imageAttrs().width, null, "no size before load");
+
+      const img = find(".composer-image-node img");
+      Object.defineProperty(img, "naturalWidth", { value: 1380 });
+      Object.defineProperty(img, "naturalHeight", { value: 500 });
+      img.dispatchEvent(new Event("load"));
+      await settled();
+
+      assert.strictEqual(imageAttrs().width, 690);
+      assert.strictEqual(imageAttrs().height, 250);
+      assert.strictEqual(imageAttrs().scale, 75, "keeps the scale");
+      assert.dom(".composer-image-node img").hasAttribute("width", "690");
     });
 
     test("video player can be selected before and after playback", async function (assert) {

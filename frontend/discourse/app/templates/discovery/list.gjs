@@ -3,7 +3,6 @@ import Layout from "discourse/components/discovery/layout";
 import Navigation from "discourse/components/discovery/navigation";
 import Topics from "discourse/components/discovery/topics";
 import TagInfo from "discourse/components/tag-info";
-import { and } from "discourse/truth-helpers";
 
 export default <template>
   <Layout
@@ -64,6 +63,8 @@ export default <template>
         @changeNewListSubset={{@controller.changeNewListSubset}}
         @changePeriod={{@controller.changePeriod}}
         @changeSort={{@controller.changeSort}}
+        @createTopic={{@controller.createTopic}}
+        @createTopicDisabled={{@controller.createTopicDisabled}}
         @dismissRead={{@controller.dismissRead}}
         @model={{@controller.model.list}}
         @period={{@controller.model.list.for_period}}

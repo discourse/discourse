@@ -6,6 +6,56 @@ RSpec.describe CurrentUserSerializer do
 
   let(:guardian) { user.guardian }
 
+  describe "#can_use_dsa_account_email" do
+    before { enable_dsa_reporting }
+
+    it "allows a reporter to use their confirmed account email" do
+      user.activate
+
+      expect(serializer.as_json[:can_use_dsa_account_email]).to eq(true)
+    end
+
+    it "requires email verification when the account email is unconfirmed" do
+      Fabricate(:email_token, user:)
+
+      expect(serializer.as_json[:can_use_dsa_account_email]).to eq(false)
+    end
+
+    it "requires a contact email for a shadow account after anonymous mode is disabled" do
+      SiteSetting.allow_anonymous_mode = true
+      SiteSetting.anonymous_posting_allowed_groups = Group::AUTO_GROUPS[:trust_level_1].to_s
+      reporter = Fabricate(:user, trust_level: TrustLevel[3])
+      shadow = AnonymousShadowCreator.get(reporter)
+      SiteSetting.allow_anonymous_mode = false
+
+      payload = described_class.new(shadow, scope: shadow.guardian, root: false).as_json
+
+      expect(payload[:can_use_dsa_account_email]).to eq(false)
+    end
+
+    it "omits the capability when DSA reporting is disabled" do
+      SiteSetting.dsa_reporting_enabled = false
+
+      expect(serializer.as_json).not_to have_key(:can_use_dsa_account_email)
+    end
+  end
+
+  it "includes notification types with remaining read or unread notifications" do
+    expect(serializer.as_json[:available_notification_types]).to eq([])
+    notification =
+      Fabricate(
+        :notification,
+        user: user,
+        notification_type: Notification.types[:liked],
+        read: true,
+      )
+    user.reload
+    expect(serializer.as_json[:available_notification_types]).to eq([Notification.types[:liked]])
+    notification.destroy!
+    user.reload
+    expect(serializer.as_json[:available_notification_types]).to eq([])
+  end
+
   context "when SSO is not enabled" do
     it "does not include external_id" do
       payload = serializer.as_json
@@ -168,6 +218,16 @@ RSpec.describe CurrentUserSerializer do
       SiteSetting.enable_invite_modal_with_roles = true
 
       expect(payload).not_to have_key(:can_create_admin_invite)
+    end
+  end
+
+  describe "#can_embed_media" do
+    fab!(:group)
+
+    it "is true for users in embedded_media_post_allowed_groups" do
+      SiteSetting.embedded_media_post_allowed_groups = group.id
+      group.add(user)
+      expect(serializer.as_json[:can_embed_media]).to eq(true)
     end
   end
 
@@ -508,6 +568,37 @@ RSpec.describe CurrentUserSerializer do
       payload = admin_serializer.as_json
       expect(payload).not_to have_key(:show_site_owner_onboarding)
     end
+
+    it "includes where to start listening for steps completed elsewhere" do
+      expect(admin_serializer.as_json[:admin_onboarding_channel_position]).to eq(
+        MessageBus.last_id(AdminOnboarding::STEP_COMPLETED_CHANNEL),
+      )
+    end
+
+    it "includes the steps completed so far, wherever they were completed" do
+      StaffActionLogger.new(another_admin).log_admin_onboarding_step_completed("connect_agent")
+
+      expect(admin_serializer.as_json[:admin_onboarding_completed_steps]).to eq(["connect_agent"])
+    end
+
+    it "includes whether the admin can hand setup to an AI agent" do
+      SiteSetting.mcp_server_enabled = true
+      expect(admin_serializer.as_json[:admin_onboarding_agent_available]).to eq(false)
+
+      McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
+      expect(
+        described_class.new(admin, scope: Guardian.new(admin), root: false).as_json[
+          :admin_onboarding_agent_available
+        ],
+      ).to eq(true)
+    end
+
+    it "leaves out the completed steps when onboarding isn't shown" do
+      serializer2 =
+        described_class.new(another_admin, scope: Guardian.new(another_admin), root: false)
+
+      expect(serializer2.as_json).not_to have_key(:admin_onboarding_completed_steps)
+    end
   end
 
   describe "#can_run_design_wizard" do
@@ -520,6 +611,24 @@ RSpec.describe CurrentUserSerializer do
     end
 
     it "is true for an admin on a site that still uses a core theme" do
+      expect(admin_serializer.as_json[:can_run_design_wizard]).to eq(true)
+    end
+
+    it "remains available when Concord is installed and selected as the default" do
+      concord =
+        Fabricate(
+          :theme,
+          remote_theme:
+            Fabricate(
+              :remote_theme,
+              remote_url: "https://github.com/discourse/discourse-concord-theme",
+            ),
+        )
+
+      expect(admin_serializer.as_json[:can_run_design_wizard]).to eq(true)
+
+      concord.set_default!
+
       expect(admin_serializer.as_json[:can_run_design_wizard]).to eq(true)
     end
 
@@ -536,6 +645,20 @@ RSpec.describe CurrentUserSerializer do
     it "is not included when the default theme is not a core theme" do
       custom_theme = Fabricate(:theme)
       custom_theme.set_default!
+      expect(admin_serializer.as_json).not_to have_key(:can_run_design_wizard)
+    end
+
+    it "is true while the only other theme is an appearance change's palette theme" do
+      Fabricate(:theme_appearance_change).theme.set_default!
+
+      expect(admin_serializer.as_json[:can_run_design_wizard]).to eq(true)
+    end
+
+    it "is not included once files are added to an appearance change's theme" do
+      theme = Fabricate(:theme_appearance_change).theme
+      theme.set_field(target: :common, name: :scss, value: "body { color: red; }")
+      theme.save!
+
       expect(admin_serializer.as_json).not_to have_key(:can_run_design_wizard)
     end
   end
