@@ -318,7 +318,7 @@ RSpec.describe "Chat pinned messages" do
       row.find(".chat-pinned-message__unpin").click
 
       expect(page).to have_css(
-        "#a11y-announcements-polite",
+        "#a11y-announcements",
         text: I18n.t("js.chat.pinned_messages.message_unpinned"),
         visible: :all,
       )
