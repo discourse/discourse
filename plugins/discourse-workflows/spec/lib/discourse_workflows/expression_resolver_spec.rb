@@ -575,8 +575,9 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
       sandbox = DiscourseWorkflows::JsSandbox.new({}, budget_tracker:)
       resolver = described_class.new({ "$json" => { "a" => 1 } }, sandbox: sandbox)
 
-      budget_state[DiscourseWorkflows::SandboxBudget::CONTEXT_KEY] =
-        DiscourseWorkflows::SandboxBudget::TOTAL_BUDGET_MS + 1
+      budget_state[
+        DiscourseWorkflows::SandboxBudget::CONTEXT_KEY
+      ] = DiscourseWorkflows::SandboxBudget::TOTAL_BUDGET_MS + 1
 
       expect { resolver.resolve("={{ $json.a }}") }.to raise_error(
         DiscourseWorkflows::JsSandbox::BudgetExceededError,

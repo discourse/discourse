@@ -483,7 +483,12 @@ RSpec.describe User::CreateBot, ".call" do
         lambda do |username|
           pool.with_connection do |connection|
             connection.execute("SET lock_timeout = '2s'")
-            service_class.call(params: { username: username }, guardian: User.find(actor_id).guardian)
+            service_class.call(
+              params: {
+                username: username,
+              },
+              guardian: User.find(actor_id).guardian,
+            )
           ensure
             connection.execute("SET lock_timeout = DEFAULT")
           end

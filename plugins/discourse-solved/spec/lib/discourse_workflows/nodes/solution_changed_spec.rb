@@ -43,7 +43,8 @@ RSpec.describe DiscourseWorkflows::Nodes::SolutionChanged::V1, discourse_workflo
       answer = Fabricate(:post, topic: post.topic)
       other_answer = Fabricate(:post, topic: post.topic)
       graph = build_workflow_graph { |builder| builder.node "solution", described_class.identifier }
-      workflow = Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
+      workflow =
+        Fabricate(:discourse_workflows_workflow, created_by: admin, published: true, **graph)
 
       DiscourseSolved::AcceptAnswer.call(params: { post_id: answer.id }, guardian: admin.guardian)
       DiscourseSolved::AcceptAnswer.call(

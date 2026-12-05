@@ -55,7 +55,9 @@ RSpec.describe UserStat do
 
       UserStat.recalculate_likes!([liker.id, author.id])
 
-      expect(user_stats.order(:user_id).pluck(:likes_given, :likes_received)).to eq(directory_counts)
+      expect(user_stats.order(:user_id).pluck(:likes_given, :likes_received)).to eq(
+        directory_counts,
+      )
     end
   end
 
