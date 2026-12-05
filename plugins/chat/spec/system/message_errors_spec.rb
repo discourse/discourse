@@ -22,7 +22,10 @@ RSpec.describe "Message errors" do
       it "shows a dialog with the error and keeps the message in the input" do
         chat_page.visit_channel(channel)
 
-        channel_page.send_message(message)
+        # Bulk-fill the oversized draft; this example tests sending, not typing.
+        locator(".chat-channel .chat-composer__input").fill(message)
+        channel_page.click_send_message
+        expect(page).to have_no_css(".chat-message.-not-processed")
 
         expect(dialog_page).to have_content(
           I18n.t("chat.errors.message_too_long", count: max_length),
