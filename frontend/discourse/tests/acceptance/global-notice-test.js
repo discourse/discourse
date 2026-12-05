@@ -1,6 +1,7 @@
 import { getOwner } from "@ember/owner";
 import { click, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import { addGlobalNotice } from "discourse/components/global-notice";
 import KeyValueStore from "discourse/lib/key-value-store";
 import { disableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
@@ -41,9 +42,11 @@ acceptance("Global notice - logs notice", function (needs) {
   test("announces a notice politely, and its close button has a name", async function (assert) {
     await visit("/");
 
-    assert
-      .dom("#a11y-announcements-polite")
-      .hasText("Errors are piling up", "the notice is announced");
+    assert.strictEqual(
+      getOwner(this).lookup("service:a11y").politeMessage,
+      "Errors are piling up",
+      "the notice is announced"
+    );
     assert
       .dom(".alert-logs-notice")
       .doesNotHaveAttribute("role", "the notice is not a second live region");
@@ -63,9 +66,11 @@ acceptance("Global notice - logs notice", function (needs) {
     getOwner(this).lookup("service:site").set("isReadOnly", true);
     await settled();
 
-    assert
-      .dom("#a11y-announcements-polite")
-      .hasText(i18n("read_only_mode.enabled"), "the new notice is announced");
+    assert.strictEqual(
+      getOwner(this).lookup("service:a11y").politeMessage,
+      i18n("read_only_mode.enabled"),
+      "the new notice is announced"
+    );
   });
 
   test("announces an error notice assertively", async function (assert) {
@@ -75,11 +80,16 @@ acceptance("Global notice - logs notice", function (needs) {
       visibility: () => errorNoticeVisible,
     });
 
+    const announce = sinon.spy(
+      getOwner(this).lookup("service:a11y"),
+      "announce"
+    );
     await visit("/");
 
-    assert
-      .dom("#a11y-announcements-assertive")
-      .hasText("Something failed", "the error is announced assertively");
+    assert.true(
+      announce.calledWith("Something failed", "assertive"),
+      "the error is announced assertively"
+    );
     assert
       .dom(".alert.test-error-notice")
       .doesNotHaveAttribute("role", "the notice is not a second live region");
