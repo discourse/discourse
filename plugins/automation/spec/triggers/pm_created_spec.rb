@@ -171,6 +171,9 @@ describe "PMCreated" do
       end
 
       it "fires the trigger" do
+        # This fixture is English; avoid loading every locale to check for reply markers.
+        allow(I18n).to receive(:available_locales).and_return([:en])
+
         list =
           capture_contexts do
             Email::Receiver.new(email("email_to_group_email_username_1")).process!
