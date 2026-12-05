@@ -1062,6 +1062,7 @@ export default class Nested extends Component {
         {{/if}}
 
         <div class="nested-view__roots">
+          {{! Keep the context chain mounted so its target can be scrolled to and highlighted. }}
           {{#each @rootNodes key="_renderKey" as |node index|}}
             <NestedPost
               @captureScrollAnchor={{this.captureScrollAnchor}}
@@ -1075,7 +1076,10 @@ export default class Nested extends Component {
               @expansionState={{@expansionState}}
               @fetchedChildrenCache={{@fetchedChildrenCache}}
               @focusPost={{this.focusPath}}
-              @getCloakingData={{this.viewportTracker.getCloakingData}}
+              @getCloakingData={{unless
+                @contextMode
+                this.viewportTracker.getCloakingData
+              }}
               @grantBadge={{@grantBadge}}
               @isPinned={{includes @pinnedPostIds node.post.id}}
               @lockPost={{@lockPost}}
