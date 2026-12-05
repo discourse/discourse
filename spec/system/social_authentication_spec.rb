@@ -352,13 +352,22 @@ shared_examples "social authentication scenarios" do
         expect(signup_page).to have_valid_username
         expect(signup_page).to have_valid_email
 
-        visit("/login")
+        # These routes submit the OAuth form during boot. Wait for the callback's
+        # document instead of running Capybara's boot check on the one it replaces.
+        visit_auth_route = ->(path) do
+          page.driver.with_playwright_page do |browser_page|
+            browser_page.goto(URI.join(browser_page.url, path).to_s, waitUntil: "commit")
+            browser_page.locator("#data-authentication").wait_for(state: "attached")
+          end
+        end
+
+        visit_auth_route.call("/login")
         expect(signup_page).to be_open
         expect(signup_page).to have_no_password_input
         expect(signup_page).to have_valid_username
         expect(signup_page).to have_valid_email
 
-        visit("/signup")
+        visit_auth_route.call("/signup")
         expect(signup_page).to be_open
         expect(signup_page).to have_no_password_input
         expect(signup_page).to have_valid_username
