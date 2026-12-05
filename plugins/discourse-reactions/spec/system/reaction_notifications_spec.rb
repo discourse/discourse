@@ -41,27 +41,37 @@ describe "Reactions | Notifications" do
 
     user_menu.open
 
-    expect(page).to have_css(
-      "#quick-access-all-notifications .notification.reaction .item-label",
-      count: 3,
-    )
-
-    labels = page.all("#quick-access-all-notifications .notification.reaction .item-label")
-    expect(labels[0]).to have_text(
+    expected_labels = [
       I18n.t(
         "js.notifications.reaction_multiple_users",
         username: acting_user_2.username,
         count: 2,
       ),
-    )
-    expect(labels[1]).to have_text(
       I18n.t(
         "js.notifications.reaction_2_users",
         username: acting_user_2.username,
         username2: acting_user_1.username,
       ),
-    )
-    expect(labels[2]).to have_text(acting_user_1.username)
+      acting_user_1.username,
+    ]
+
+    # The menu can replace its rows when the notifications refresh. Check count and order
+    # together by reading the current labels in a single DOM snapshot.
+    actual_labels = []
+    labels_match =
+      have_css("#quick-access-all-notifications") do |panel|
+        actual_labels = panel.evaluate_script(<<~JS)
+          Array.from(this.querySelectorAll(".notification.reaction .item-label"))
+            .filter(label => label.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+            .map(label => label.innerText.trim())
+        JS
+        actual_labels == expected_labels
+      end
+
+    failure_message = -> do
+      "Expected ordered reaction labels #{expected_labels.inspect}, got #{actual_labels.inspect}"
+    end
+    expect(page).to labels_match, failure_message
   end
 
   context "when prioritize full names in ux site setting is on" do
