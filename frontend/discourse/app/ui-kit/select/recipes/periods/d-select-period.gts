@@ -53,8 +53,8 @@ interface DSelectPeriodSignature {
       /** The periods offered, in order. Defaults to the site's periods. */
       periods?: readonly string[];
       /**
-       * Shows the dates each period covers. Defaults to `true`; pass `false` where the period is
-       * kept for later, such as a default, and its dates would change.
+       * Shows the dates each period covers, and a calendar on the trigger. Defaults to `true`; pass
+       * `false` where the period is kept for later, such as a default, and its dates would change.
        */
       showDates?: boolean;
       /**
@@ -218,7 +218,7 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
       @describedBy={{@describedBy}}
       @descriptionField="dates"
       @disabled={{@disabled}}
-      @icon="calendar-days"
+      @icon={{if (eq @showDates false) undefined "calendar-days"}}
       @id={{@id}}
       @identifier={{@identifier}}
       @instanceContext={{@instanceContext}}

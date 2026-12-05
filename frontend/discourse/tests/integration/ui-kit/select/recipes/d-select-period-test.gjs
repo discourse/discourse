@@ -129,6 +129,9 @@ module(
         textOf(new DSelect().element().querySelector(".d-select__value")),
         "Week"
       );
+      assert
+        .dom(".d-select__trigger .d-icon-calendar-days")
+        .doesNotExist("without dates it is a plain choice");
 
       await new DSelect().open();
 
