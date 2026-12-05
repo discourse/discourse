@@ -218,14 +218,22 @@ module(
     });
 
     test("a held value ahead of its page keeps its row until the list closes", async function (assert) {
-      const pages = { 0: ["a", "b"], 2: ["c", "d"] };
+      // The held record is the page's own object, as with a model the site shares.
+      const held = { id: "c", name: "c" };
+      const pages = {
+        0: [
+          { id: "a", name: "a" },
+          { id: "b", name: "b" },
+        ],
+        2: [held, { id: "d", name: "d" }],
+      };
       const engine = createEngine({
         load: (_filter, { offset = 0 }) => ({
-          options: pages[offset].map((id) => ({ id, name: id })),
+          options: pages[offset],
           total: 4,
         }),
         getValue: () => "c",
-        getValueRecords: () => [{ id: "c", name: "c" }],
+        getValueRecords: () => [held],
       });
 
       const first = await build(engine);

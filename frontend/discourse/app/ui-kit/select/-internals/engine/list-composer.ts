@@ -197,9 +197,9 @@ export default class ListComposer {
     const byOption = new Map<SelectOption, SelectResolvedOption>();
     const originals = new Map<SelectOption, SelectOption>();
     const before = this.#byKey(loaded);
-    const rawExtra = this.#wrapExtras(this.#snapshot());
-    const heldFirst = this.#heldFirst(before, rawExtra, filter);
-    rawExtra.push(...heldFirst);
+    const callerExtra = this.#wrapExtras(this.#snapshot());
+    const heldFirst = this.#heldFirst(before, callerExtra, filter);
+    const rawExtra = [...callerExtra, ...heldFirst];
     // A source option an extra replaces never reaches a row, so it never claims the key's resolved option.
     const resolvedOf = this.#unlessShadowed(rawExtra, this.#resolvedOptionFor);
     options = options.map((option) => {
@@ -237,7 +237,7 @@ export default class ListComposer {
     options = options.filter(include);
 
     this.#assertDistinctExtras(
-      rawExtra,
+      callerExtra,
       options.map((option) => originals.get(option) ?? option)
     );
     const allExtra = rawExtra.map((extra) =>
