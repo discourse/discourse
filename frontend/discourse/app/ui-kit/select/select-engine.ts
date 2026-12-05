@@ -997,6 +997,12 @@ export default class SelectEngine {
       getAtMaximum: () => this.atMaximum,
       getTotal: () => this.total,
       viewRecord: (key, input) => this.#valueResolver.recordForView(key, input),
+      knownRecord: (value) => {
+        const record = this.#valueResolver.resolveOneSync(value);
+        return record && !this.#valueResolver.isUnresolvedRecord(record)
+          ? record
+          : undefined;
+      },
       resolvedOptionFor: (key, input) =>
         this.resolvedOptionFor(key, { kind: "list", input }),
       peekOption: (key, input) =>

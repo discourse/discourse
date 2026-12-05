@@ -5051,7 +5051,8 @@ module(
         .exists({ count: 1 });
     });
 
-    test("a list that takes new values says so until something is typed", async function (assert) {
+    test("a list that takes new values says so above its options until something is typed", async function (assert) {
+      const announce = sinon.spy(this.owner.lookup("service:a11y"), "announce");
       await render(
         <template>
           <DSelect
@@ -5063,15 +5064,24 @@ module(
       );
       await click("[role='combobox']");
 
+      assert.dom(".d-select__type-hint").hasText(i18n("d_select.pick_or_add"));
       assert
-        .dom("[role='listbox']")
-        .doesNotIncludeText(i18n("d_select.type_to_add"));
-      assert
-        .dom(".d-select__type-hint")
-        .hasText(i18n("d_select.type_to_add"), "below the options");
+        .dom(".d-select__type-hint ~ * [role='listbox']")
+        .exists("it comes before the options, and is not one");
 
       await fillIn("[role='combobox']", "ap");
       assert.dom(".d-select__type-hint").doesNotExist();
+
+      await fillIn("[role='combobox']", "");
+      assert.dom(".d-select__type-hint").exists("it returns with the list");
+      assert.strictEqual(
+        announce
+          .getCalls()
+          .filter(({ args }) => args[0] === i18n("d_select.pick_or_add"))
+          .length,
+        1,
+        "it is spoken once per opening"
+      );
     });
 
     test("an empty list that takes new values asks for one instead of finding nothing", async function (assert) {
@@ -5153,6 +5163,63 @@ module(
       assert
         .dom("[role='option'][data-value='Night rides']")
         .doesNotExist("a search lists what it finds");
+    });
+
+    test("a held value its server source doesn't answer with is listed as the selected option", async function (assert) {
+      const load = (filter) =>
+        Promise.resolve(filter ? ITEMS.slice(0, 1) : ITEMS);
+      const resolveValue = (id) => Promise.resolve({ id, name: "Night rides" });
+      const onChange = sinon.spy();
+      await render(
+        <template>
+          <DSelect
+            @load={{load}}
+            @onChange={{onChange}}
+            @resolveValue={{resolveValue}}
+            @value={{99}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+
+      const options = findAll("[role='option']");
+      assert.strictEqual(options.length, ITEMS.length + 1);
+      assert
+        .dom(options[0])
+        .hasText("Night rides")
+        .hasAttribute("aria-selected", "true")
+        .hasClass("--active", "the list opens on it");
+
+      await fillIn("[role='combobox']", "a");
+      assert.dom("[role='option'][data-value='99']").doesNotExist();
+    });
+
+    test("a held value that is an extra option or that nothing knows isn't added to the list", async function (assert) {
+      const load = () => Promise.resolve(ITEMS);
+      const resolveValue = () => Promise.resolve(undefined);
+      const extraOptions = () => [{ id: "all", name: "Everything" }];
+      const value = tracked("all");
+      await render(
+        <template>
+          <DSelect
+            @extraOptions={{extraOptions}}
+            @load={{load}}
+            @resolveValue={{resolveValue}}
+            @value={{value.value}}
+          />
+        </template>
+      );
+      await click("[role='combobox']");
+      assert.dom("[role='option']").exists({ count: ITEMS.length + 1 });
+      assert.dom("[role='option'][aria-selected='true']").exists({ count: 1 });
+      await dSelect().close();
+
+      value.value = "gone";
+      await click("[role='combobox']");
+      assert
+        .dom("[role='option']")
+        .exists({ count: ITEMS.length + 1 }, "there is nothing to list it as");
+      assert.dom("[role='option'][aria-selected='true']").doesNotExist();
     });
 
     test("a held value is not added to a list that still has pages to load", async function (assert) {

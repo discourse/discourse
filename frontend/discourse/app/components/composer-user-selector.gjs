@@ -63,6 +63,7 @@ export default class ComposerUserSelector extends Component {
           @emails={{this.currentUser.can_send_private_email_messages}}
           @id="private-message-users"
           @includeGroups="messageable"
+          @listRecent={{false}}
           @multiple={{true}}
           @onChange={{this.updateRecipients}}
           @texts={{hash placeholder=(i18n "composer.users_placeholder")}}

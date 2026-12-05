@@ -108,7 +108,7 @@ module(
       await select.open();
       await select.search("bo");
 
-      assert.deepEqual(requests, [{ term: "bo", limit: "6" }]);
+      assert.deepEqual(requests.at(-1), { term: "bo", limit: "6" });
       const row = optionNamed("bob");
       assert.dom(".d-user-option__username", row).hasText("bob");
       assert.dom(".d-user-option__name", row).hasText("Bob Ross");
@@ -166,7 +166,7 @@ module(
       );
     });
 
-    test("lists nothing until something is typed, unless a topic or category scopes it", async function (assert) {
+    test("lists recent users before anything is typed, or a topic's when one scopes it", async function (assert) {
       const requests = stubUserSearch();
       const topicId = tracked(undefined);
 
@@ -176,24 +176,77 @@ module(
       const select = new DSelect();
       await select.open();
 
-      assert.deepEqual(requests, [], "an empty query sends nothing");
+      assert.deepEqual(requests, [
+        { term: "", last_seen_users: "true", limit: "6" },
+      ]);
+      assert.true(optionValues().length > 0, "the recent users are listed");
       assert
-        .dom(".d-select__min-chars")
-        .doesNotExist("no keep-typing hint: any term searches");
-      assert
-        .dom(".d-select__empty")
-        .hasText(
-          i18n("select_user.type_to_search"),
-          "nothing was searched yet"
-        );
+        .dom(".d-select__type-hint")
+        .hasText(i18n("select_user.recent_users"), "they aren't everybody");
+
+      await select.search("bo");
+      assert.deepEqual(
+        requests[1],
+        { term: "bo", limit: "6" },
+        "a search only finds what it matches"
+      );
 
       await select.close();
       topicId.value = 12;
       await select.open();
 
-      assert.deepEqual(requests, [{ term: "", topic_id: "12", limit: "6" }]);
+      assert.deepEqual(requests[2], { term: "", topic_id: "12", limit: "6" });
       assert.true(optionValues().length > 0, "the topic's users are listed");
       assert.dom(".d-select__type-hint").doesNotExist();
+    });
+
+    test("lists nobody before typing without recent users, or with staged ones", async function (assert) {
+      const requests = stubUserSearch();
+      const staged = tracked(false);
+
+      await render(
+        <template>
+          <DSelectUser
+            @includeStaged={{staged.value}}
+            @listRecent={{staged.value}}
+          />
+        </template>
+      );
+      const select = new DSelect();
+
+      for (const includeStaged of [false, true]) {
+        staged.value = includeStaged;
+        await select.open();
+        assert
+          .dom(".d-select__empty")
+          .hasText(
+            i18n("select_user.type_to_search"),
+            "nothing was searched yet"
+          );
+        await select.close();
+      }
+      assert.deepEqual(requests, [], "an empty query sends nothing");
+    });
+
+    test("lists the held user first when it isn't a recent one", async function (assert) {
+      pretender.get("/u/search/users", ({ queryParams }) =>
+        response({
+          users: queryParams.usernames
+            ? [{ username: "zoe", name: "Zoe Cooper" }]
+            : [{ username: "alice" }, { username: "bob" }],
+        })
+      );
+
+      await render(<template><DSelectUser @value="zoe" /></template>);
+      await new DSelect().open();
+
+      assert.deepEqual(optionValues(), ["zoe", "alice", "bob"]);
+      assert
+        .dom("[role='option'][data-value='zoe']")
+        .hasAttribute("aria-selected", "true");
+      assert
+        .dom(".d-user-option__name", optionNamed("zoe"))
+        .hasText("Zoe Cooper");
     });
 
     test("names the control by what it offers", async function (assert) {
@@ -721,6 +774,13 @@ module(
       await select.search("bob");
 
       assert.deepEqual(requests, [
+        {
+          term: "",
+          limit: "6",
+          last_seen_users: "true",
+          can_review: "true",
+          assignable: "true",
+        },
         { term: "bob", limit: "6", can_review: "true", assignable: "true" },
       ]);
     });
@@ -751,14 +811,12 @@ module(
       const select = new DSelect();
       await select.open();
 
-      assert.deepEqual(optionValues(), ["author"]);
-      assert.deepEqual(requests, [], "an empty query sends nothing");
+      assert.strictEqual(optionValues()[0], "author");
+      assert.strictEqual(requests[0].last_seen_users, "true");
+      assert.true(optionValues().length > 1, "then the recent users");
       assert
         .dom(".d-select__type-hint")
-        .hasText(
-          i18n("select_user.type_to_search_with_groups"),
-          "they aren't the only choices"
-        );
+        .hasText(i18n("select_user.recent_users_with_groups"));
 
       await select.search("bo");
       assert.deepEqual(optionValues(), ["author", "bob"]);

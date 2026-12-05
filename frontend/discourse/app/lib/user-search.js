@@ -451,6 +451,8 @@ async function requestUsers(term, { url, limit, params }) {
  * @param {boolean} [options.includeStaged]
  * @param {number} [options.topicId] - Scopes the search, and lists an empty query.
  * @param {number} [options.categoryId] - Scopes the search, and lists an empty query.
+ * @param {boolean} [options.recent] - Lists the users seen last for an empty query. Not with
+ *   `includeStaged`, which the server doesn't combine with them.
  * @param {Record<string, unknown>} [options.searchOptions] - Extra params; camelCase keys are
  *   sent snake_cased, and unset ones aren't sent.
  * @param {string} [options.url]
@@ -468,15 +470,19 @@ export async function searchUsers({
   includeStaged,
   topicId,
   categoryId,
+  recent,
   searchOptions,
   url,
   load,
   limit,
 } = {}) {
   term = term.replace(/^@/, "");
+  const scoped = eagerCompleteSearch(term, topicId || categoryId);
+  // Only for an empty query: the server adds them to whatever a term finds.
+  const listRecent = term === "" && recent && !scoped && !includeStaged;
   if (
     skipSearch(term, emails) ||
-    (term === "" && !load && !eagerCompleteSearch(term, topicId || categoryId))
+    (term === "" && !load && !scoped && !listRecent)
   ) {
     return [];
   }
@@ -493,6 +499,7 @@ export async function searchUsers({
           topicId,
           categoryId,
           includeStagedUsers: includeStaged,
+          lastSeenUsers: listRecent || undefined,
           customUserSearchOptions: searchOptions,
           ...groupScopeOptions(groups),
         },

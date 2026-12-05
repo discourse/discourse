@@ -357,7 +357,7 @@ module(
         await click(".allowed .d-select__trigger");
         assert
           .dom(".d-select__type-hint")
-          .hasText(i18n("d_select.type_to_add"), "the list says it takes more");
+          .hasText(i18n("d_select.pick_or_add"), "the list says it takes more");
         await fillIn(".allowed [role='combobox']", "newtag");
         assert
           .dom("[role='option'].--create")
@@ -1960,9 +1960,11 @@ module(
           </template>
         );
         await click(".d-select__trigger");
-        assert
-          .dom("[role='option']")
-          .exists({ count: 1 }, "the translated excluded row is absent");
+        assert.deepEqual(
+          findAll("[role='option']").map((option) => option.dataset.name),
+          ["held", "other"],
+          "the translated excluded row is absent"
+        );
         assert.deepEqual(
           [].concat(
             requests.at(-1)["selected_tag_ids[]"] ??

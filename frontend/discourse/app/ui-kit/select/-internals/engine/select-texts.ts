@@ -149,8 +149,14 @@ export const DEFAULT_SELECT_TEXTS: Readonly<
       ? i18n("d_select.no_results_for", { query })
       : i18n("d_select.no_results");
   },
-  typeHint: (values: SelectTextValues) =>
-    values.creates ? i18n("d_select.type_to_add") : "",
+  typeHint: (values: SelectTextValues) => {
+    if (!values.creates) {
+      return "";
+    }
+    return i18n(
+      values.listed ? "d_select.pick_or_add" : "d_select.type_to_add"
+    );
+  },
   ...(Object.fromEntries(
     Object.entries(LOCALE_KEYS).map(([name, key]) => [
       name,

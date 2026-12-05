@@ -2,6 +2,7 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ComposerUserSelector from "discourse/components/composer-user-selector";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | ComposerUserSelector", function (hooks) {
   setupRenderingTest(hooks);
@@ -38,5 +39,17 @@ module("Integration | Component | ComposerUserSelector", function (hooks) {
     await click(".title");
 
     assert.dom(".title").isFocused();
+  });
+
+  test("suggests nobody before typing with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await render(<template><ComposerUserSelector /></template>);
+    await click("#private-message-users");
+
+    assert.dom("[role='option']").doesNotExist();
+    assert
+      .dom(".d-select__empty")
+      .hasText(i18n("select_user.type_to_search_with_groups"));
   });
 });

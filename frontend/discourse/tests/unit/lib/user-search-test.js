@@ -538,6 +538,34 @@ module("Unit | Utility | user-search", function (hooks) {
       );
     });
 
+    test("lists recent users for an empty query when asked, and only then", async function (assert) {
+      const sent = [];
+      pretender.get("/u/search/users", (request) => {
+        sent.push([
+          request.queryParams.term,
+          request.queryParams.last_seen_users,
+        ]);
+        return response({ users: [{ username: "sam" }] });
+      });
+
+      const rows = await searchUsers({ term: "", recent: true });
+      await searchUsers({ term: "sam", recent: true });
+      await searchUsers({ term: "", recent: true, includeStaged: true });
+
+      assert.deepEqual(
+        rows.map((row) => row.value),
+        ["sam"]
+      );
+      assert.deepEqual(
+        sent,
+        [
+          ["", "true"],
+          ["sam", undefined],
+        ],
+        "the server has no recent users to mix with staged ones"
+      );
+    });
+
     test("excludes names in any case and still fills the limit", async function (assert) {
       pretender.get("/u/search/users", () =>
         response({

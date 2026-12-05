@@ -664,14 +664,19 @@
 }
 
 // Sits below the scrolling listbox, so it needs its own separation from the last row.
-.d-select__narrow,
-.d-select__type-hint {
+.d-select__narrow {
   border-top: 1px solid var(--primary-low);
 }
 
-// Sits above the scrolling listbox, so it separates from the first row instead.
-.d-select__limit {
+// They sit above the scrolling listbox, so they separate from the first row instead.
+.d-select__limit,
+.d-select__type-hint {
   border-bottom: 1px solid var(--primary-low);
+}
+
+.d-select__type-hint {
+  padding-block: 0.5em;
+  font-size: var(--font-down-1);
 }
 
 // Message and recovery on one line, the way a form field states a problem and offers the way

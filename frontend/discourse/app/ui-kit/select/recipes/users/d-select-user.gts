@@ -134,6 +134,11 @@ interface DSelectUserSignature {
     excludeCurrentUser?: boolean;
     /** Includes staged users in searches and lookups. */
     includeStaged?: boolean;
+    /**
+     * Lists the users seen last before anything is typed. Defaults to `true`; staged users can't
+     * be listed with them, so `@includeStaged` turns it off.
+     */
+    listRecent?: boolean;
     /** Scopes the search to a topic's users, listed before anything is typed. */
     topicId?: number;
     /** Scopes the search to a category's users, listed before anything is typed. */
@@ -192,14 +197,16 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
         groups: !!this.args.includeGroups,
         emails: !!this.args.emails,
       }),
-    // A scope or a loader lists users before anything is typed; the user search doesn't.
-    typeHint: () => {
+    // A scope or a loader lists whom it stands for; recent users are only a start.
+    typeHint: ({ listed }) => {
       if (this.args.load || this.args.topicId || this.args.categoryId) {
         return "";
       }
-      return this.args.includeGroups
-        ? i18n("select_user.type_to_search_with_groups")
-        : i18n("select_user.type_to_search");
+      const key =
+        listed && this.#listsRecent ? "recent_users" : "type_to_search";
+      return i18n(
+        `select_user.${key}${this.args.includeGroups ? "_with_groups" : ""}`
+      );
     },
   };
 
@@ -223,6 +230,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       emails: this.args.emails,
       exclude: this.#exclude,
       includeStaged: this.args.includeStaged,
+      listRecent: this.#listsRecent,
       topicId: this.args.topicId,
       categoryId: this.args.categoryId,
       searchParams: JSON.stringify(this.args.searchParams ?? {}),
@@ -239,6 +247,10 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
   get selectedValue() {
     const values = makeArray(this.args.value as string | string[] | null);
     return this.args.multiple ? values : (values[0] ?? null);
+  }
+
+  get #listsRecent(): boolean {
+    return (this.args.listRecent ?? true) && !this.args.includeStaged;
   }
 
   get #exclude(): string[] {
@@ -268,13 +280,24 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       includeStaged: this.args.includeStaged,
       topicId: this.args.topicId,
       categoryId: this.args.categoryId,
+      recent: this.#listsRecent,
       searchOptions: opts.config?.searchParams as
         | Record<string, unknown>
         | undefined,
       load: this.args.load && this.#unwrappingLoad(callerSettings),
     })) as UserSearchRow[];
+    // A held name keeps the spelling it was given, here as in a lookup.
+    const held = new Map(
+      makeArray(this.selectedValue).map((name) => [
+        caseInsensitiveKey(name),
+        name,
+      ])
+    );
     return rows.map((row) => {
-      const option = this.#option(row);
+      const option = this.#option({
+        ...row,
+        value: held.get(caseInsensitiveKey(row.value)) ?? row.value,
+      });
       const settings = callerSettings.get(`${row.type}:${row.value}`);
       return settings ? option.with(settings) : option;
     });

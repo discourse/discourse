@@ -227,6 +227,12 @@ filter over the held values, so what a step adds to a held value (an icon, a lab
 closed trigger and the chips. It never starts a load, and typing never changes what the held
 values show. Legacy content customizations run in the list view only.
 
+A single select lists its held value even when no source has it, before the source's options and
+marked as selected, so the list always shows what is chosen when it opens. A search lists only
+what it finds. A paging source adds the held value once its last option has loaded, because a later page
+may have it, and a value that nothing resolved is not listed. A multi-select shows its held values
+as chips instead.
+
 Default filtering matches the label before content steps run: an explicit `label` setting on
 the source's option, then `@labelField`. An explicit `@filterBy` still receives records.
 
@@ -253,10 +259,10 @@ makes it the create option, draws a plus icon and renders `d_select.create_item`
 ("Add “%{label}”") around that label. An `icon` setting replaces the plus. The `data-name` hook
 remains the record's label, and a consumer `:option` block overrides the option's content.
 
-Until something is typed, the list says that it takes new values (the `typeHint` text). A single
-select also lists its held value when no source has it, so what was added is still there when the
-list reopens. A paging source adds it once its last option has loaded. This needs
-`@createOption` to return the held value's own key when it is given that value.
+Until something is typed, a line above the options says that the list takes new values (the
+`typeHint` text). An added value is still listed when the list reopens, as described in "The list
+and the held values". This needs `@createOption` to return the held value's own key when it is
+given that value.
 
 ## Choosing a variant
 
@@ -684,7 +690,7 @@ unknown key silently.
 | `retry` | `d_select.retry` | | Retry button. Required |
 | `unresolvedValue` | `d_select.unresolved_value` | `value` | A held id no source resolved. Required |
 | `createOption` | `d_select.create_item` "Add “…”" | `label` | The create option. Required |
-| `typeHint` | `d_select.type_to_add` "Type to add a new one" with `@allowCreate`, otherwise none | `creates` | What typing is for, while nothing is typed: below the options, or in an empty list in place of `noResults`. Announced once per opening. Not shown at `@maximum`, below `@minChars` or with the `static` variant |
+| `typeHint` | With `@allowCreate`, `d_select.pick_or_add` "Pick one, or type a new one", or `d_select.type_to_add` "Type to add a new one" in an empty list; otherwise none | `creates`, `listed` | What typing is for, while nothing is typed: above the options (`listed` is true), or in an empty list in place of `noResults`. It is outside the listbox, which admits only options, and is announced once per opening. Not shown at `@maximum`, below `@minChars`, once `@maxLoaded` is reached or with the `static` variant |
 | `clear` / `clearAll` | `d_select.clear` / `d_select.clear_all` | | Clear control, single / multiple. Required |
 | `chipsLabel` / `stripLabel` | `d_select.selected_items` / `d_select.selected_items_list` | | Chip list / selection strip. Required |
 | `removeSelected` | `d_select.remove_item` | `item` | Touch remove buttons. Required |
@@ -1458,10 +1464,13 @@ The people family has two recipes, one per data source:
     typed address as an option.
   - `@exclude` lists usernames and group names never offered, in any case.
     `@excludeCurrentUser` adds the current user. `@includeStaged` includes staged users.
+  - Before anything is typed the picker lists the users seen last, below the call site's
+    `@extraOptions` when it passes any, and a line above them says that typing finds others (the
+    `typeHint` text). Groups are only found by typing. `@listRecent={{false}}` lists nobody, as
+    the recipients of a new message do, and the list says "Type to search for users". So does
+    `@includeStaged`, because the server doesn't mix recent users with staged ones.
   - `@topicId` or `@categoryId` scope the search, and list that topic's or category's users
-    before anything is typed. Otherwise a search starts at the first character, and until then
-    the list says "Type to search for users" (the `typeHint` text), below the call site's
-    `@extraOptions` when it passes any.
+    before anything is typed.
   - `@searchParams` adds search parameters: camelCase keys are sent snake_cased, and unset
     keys are not sent. Customizations override it as the `searchParams` config key; the value is
     replaced, not merged, so an extension spreads `current.searchParams`.

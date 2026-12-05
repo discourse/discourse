@@ -86,6 +86,7 @@ export default class ListComposer {
   #getAtMaximum: () => boolean;
   #getTotal: () => number | undefined;
   #viewRecord: (key: string, input: SelectOption) => SelectRecord | undefined;
+  #knownRecord: (value: SelectId) => SelectRecord | undefined;
   #resolvedOptionFor: ResolvedLookup;
   #peekOption: ResolvedLookup;
   #rowOption: (input: SelectOption) => SelectResolvedOption;
@@ -125,6 +126,8 @@ export default class ListComposer {
     getTotal: () => number | undefined;
     /** The record a key stands for in the list, which a displayed copy never replaces. */
     viewRecord: (key: string, input: SelectOption) => SelectRecord | undefined;
+    /** The record a held value stands for, once something resolved it. */
+    knownRecord: (value: SelectId) => SelectRecord | undefined;
     /** The list's resolved option for a row's key, given the row's own option. */
     resolvedOptionFor: ResolvedLookup;
     /** The same resolved option built afresh and never memoised, for matching outside a build. */
@@ -155,6 +158,7 @@ export default class ListComposer {
     this.#isLockedValue = opts.isLockedValue;
     this.#getTotal = opts.getTotal;
     this.#viewRecord = opts.viewRecord;
+    this.#knownRecord = opts.knownRecord;
     this.#resolvedOptionFor = opts.resolvedOptionFor;
     this.#peekOption = opts.peekOption;
     this.#rowOption = opts.rowOption;
@@ -190,10 +194,8 @@ export default class ListComposer {
     const byOption = new Map<SelectOption, SelectResolvedOption>();
     const originals = new Map<SelectOption, SelectOption>();
     const before = this.#byKey(loaded);
-    const rawExtra = [
-      ...this.#wrapExtras(this.#snapshot()),
-      ...this.#heldCreated(before, filter),
-    ];
+    const rawExtra = this.#wrapExtras(this.#snapshot());
+    rawExtra.push(...this.#heldUnlisted([...loaded, ...rawExtra], filter));
     // A source option an extra replaces never reaches a row, so it never claims the key's resolved option.
     const resolvedOf = this.#unlessShadowed(rawExtra, this.#resolvedOptionFor);
     options = options.map((option) => {
@@ -769,27 +771,27 @@ export default class ListComposer {
   }
 
   /**
-   * The held value a create-enabled single select lists although no source has it, so what was
-   * added is still there when the list reopens. A multi-select draws its held values as chips. It
-   * waits for a paging source's last option, which may still be it.
+   * The held value of a single select that nothing lists, so the list still shows it when it
+   * reopens. A multi-select draws its held values as chips. It waits for a paging source's last
+   * option, which may still be it, and leaves out a value nothing knows.
    */
-  #heldCreated(
-    listed: ReadonlyMap<string, SelectOption>,
-    filter: string
-  ): SelectOption[] {
+  #heldUnlisted(listed: SelectOption[], filter: string): SelectOption[] {
     const { allowCreate, createOption, multiple, config } = this.#args;
+    const value = this.#getValue() as SelectId;
+    const key = multiple ? null : this.#args.valueKey(value);
     if (
       filter ||
-      multiple ||
-      !allowCreate ||
-      !createOption ||
-      this.#canGrow()
+      key == null ||
+      this.#canGrow() ||
+      listed.some((option) => this.#keyOf(option) === key)
     ) {
       return [];
     }
-    const value = this.#getValue() as SelectId;
-    const key = this.#args.valueKey(value);
-    if (key == null || listed.has(key)) {
+    const record = this.#knownRecord(value);
+    if (record) {
+      return [selectOption(record)];
+    }
+    if (!allowCreate || !createOption) {
       return [];
     }
     const built = this.#args.wrapEntry(createOption(String(value), config));

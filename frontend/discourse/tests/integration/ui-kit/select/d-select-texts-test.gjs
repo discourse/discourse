@@ -867,7 +867,7 @@ const USES = [
   spoken("stillLoading", "pending Enter announcement", "stillLoading"),
   spoken("loadingMore", "page loading announcement", "reveal"),
   spoken("loadingComplete", "page completion announcement", "reveal"),
-  drawn("typeHint", "below the options", "create", ".d-select__type-hint", {
+  drawn("typeHint", "above the options", "create", ".d-select__type-hint", {
     open: true,
   }),
   spoken("typeHint", "typing hint announcement", "create", { open: true }),
@@ -1122,7 +1122,7 @@ function assertUse(assert, row, expected, announce) {
         }),
         noneOfResultsSelected: i18n("d_select.none_of_results_selected"),
         maxLoaded: i18n("d_select.filter_to_narrow"),
-        typeHint: i18n("d_select.type_to_add"),
+        typeHint: i18n("d_select.pick_or_add"),
         stillLoading: i18n("d_select.still_loading"),
         loadingMore: i18n("d_select.loading_more"),
         loadingComplete: i18n("d_select.loading_complete"),
@@ -1341,7 +1341,7 @@ function assertValues(assert, row, calls) {
       },
       selectedOfResults: { count: 1 },
       noResults: { query: "Pear" },
-      typeHint: { creates: true },
+      typeHint: { creates: true, listed: row.scenario === "create" },
       createOption: { label: "Pear" },
       compactCount: { count: 2 },
       moreChips: { count: 2 },

@@ -231,8 +231,8 @@ default to `"id"` and `"name"`. Name the select with `@texts.ariaLabel` or `@ari
 - **Width.** A static `DSelect` sizes to the picked label, where a native select keeps its
   longest option's width. Give it a width or a minimum width where a row must not shift. The
   "Width" section of the select README has the widths core uses.
-- **New values.** With `@allowCreate` the open list ends with "Type to add a new one", and the row
-  for a typed value reads Add “…” beside a plus icon. The `typeHint` and `createOption` texts
+- **New values.** With `@allowCreate` the open list starts with "Pick one, or type a new one", and the
+  row for a typed value reads Add “…” beside a plus icon. The `typeHint` and `createOption` texts
   change them.
 
 ## `NotificationsTracking` renders `DSelect` behind the flag

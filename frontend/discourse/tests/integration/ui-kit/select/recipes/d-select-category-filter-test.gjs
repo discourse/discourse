@@ -479,7 +479,7 @@ module(
         ]);
       });
 
-      test("a held no-subcategories filter offers only to remove the filter", async function (assert) {
+      test("a held no-subcategories filter is listed as held, after the row that removes it", async function (assert) {
         const parent = Category.findById(2);
 
         await render(
@@ -503,7 +503,7 @@ module(
             .includesText(i18n("categories.remove_filter"));
           assert
             .dom(optionFor(NO_CATEGORIES_ID))
-            .doesNotExist(`${scope} does not offer the held filter again`);
+            .hasAttribute("aria-selected", "true", scope);
           await select(scope).close();
         }
       });

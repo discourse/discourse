@@ -98,7 +98,7 @@ module("Integration | Component | DaUserField", function (hooks) {
         [...document.querySelectorAll("[role='option']")].map(
           (row) => row.dataset.value
         ),
-        ["post_creator", "updated_user"]
+        ["post_creator", "updated_user", "sam"]
       );
 
       await user.select("updated_user");

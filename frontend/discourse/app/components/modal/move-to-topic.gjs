@@ -327,6 +327,7 @@ export default class MoveToTopic extends Component {
               {{#if this.siteSettings.enable_new_select_controls}}
                 <DSelectUser
                   class="participant-selector"
+                  @listRecent={{false}}
                   @multiple={{true}}
                   @onChange={{this.updateParticipants}}
                   @texts={{hash

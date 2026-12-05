@@ -284,6 +284,21 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
             as |items|
           }}
             {{#if items.length}}
+              {{#unless @engine.atCapWithMore}}
+                {{#let (@presenter.typeHint content.filter true) as |hint|}}
+                  {{#if hint}}
+                    {{! Ahead of the listbox, which admits only options. Focus is already on the
+              field or an option when it appears, so the a11y service speaks it. }}
+                    <div
+                      class="d-select__type-hint"
+                      {{didInsert @announcer.announceTypeHint}}
+                    >
+                      {{hint}}
+                    </div>
+                  {{/if}}
+                {{/let}}
+              {{/unless}}
+
               {{! The resolved query is a key as much as an argument: a query that lands
           on the rows it already had changes neither count, so without it this never
           re-runs and a reader typing on hears nothing at all. }}
@@ -375,17 +390,6 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
                       {{didInsert @announcer.announceNarrow}}
                     >
                       {{narrow}}
-                    </div>
-                  {{/if}}
-                {{/let}}
-              {{else}}
-                {{#let (@presenter.typeHint content.filter) as |hint|}}
-                  {{#if hint}}
-                    <div
-                      class="d-select__type-hint"
-                      {{didInsert @announcer.announceTypeHint}}
-                    >
-                      {{hint}}
                     </div>
                   {{/if}}
                 {{/let}}

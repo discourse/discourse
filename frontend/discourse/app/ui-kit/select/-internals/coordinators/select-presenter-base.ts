@@ -20,8 +20,11 @@ export interface OptionsPresenter {
   readonly wrapsNavigation?: boolean;
   /** Whether the list has no search field, so a typed letter moves to an option starting with it. */
   readonly isStatic?: boolean;
-  /** What typing is for, while nothing is typed; empty when there is nothing to say. */
-  typeHint(filter?: string): string;
+  /**
+   * What typing is for, while nothing is typed; empty when there is nothing to say. `listed`
+   * tells a list with options from an empty one.
+   */
+  typeHint(filter?: string, listed?: boolean): string;
   /** Whether activation is blocked. */
   readonly isLocked: boolean;
   /** Field used for fallback row labels. */
@@ -157,10 +160,13 @@ export default class SelectPresenterBase {
 
   /** What typing is for. Nothing at the limit, where a new value could not be taken. */
   @bind
-  typeHint(filter?: string): string {
+  typeHint(filter?: string, listed = false): string {
     return filter || this.isStatic || this.#engine.atMaximum
       ? ""
-      : this.#engine.text("typeHint", { creates: this.#engine.creates });
+      : this.#engine.text("typeHint", {
+          creates: this.#engine.creates,
+          listed,
+        });
   }
 
   /**
