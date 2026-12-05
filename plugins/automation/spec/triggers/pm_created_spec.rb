@@ -194,6 +194,9 @@ describe "PMCreated" do
         end
 
         it "doesn’t fire the trigger" do
+          # This English fixture does not exercise localized reply-marker trimming.
+          I18n.stubs(:available_locales).returns([:en])
+
           list =
             capture_contexts do
               Email::Receiver.new(email("email_to_group_email_username_1")).process!
