@@ -15,6 +15,7 @@ export default <template>
 
       <form>
         {{#if @controller.model.error}}
+          <h1>{{i18n "login.title"}}</h1>
           <div class="error-info">
             {{trustHTML @controller.model.error}}
           </div>
@@ -52,10 +53,10 @@ export default <template>
                 </SecondFactorForm>
               {{/if}}
             {{else}}
-              <h2>{{i18n
+              <h1>{{i18n
                   "email_login.confirm_title"
                   site_name=@controller.siteSettings.title
-                }}</h2>
+                }}</h1>
               <p>{{i18n
                   "email_login.logging_in_as"
                   email=@controller.model.token_email
