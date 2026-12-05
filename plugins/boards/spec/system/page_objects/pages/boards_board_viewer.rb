@@ -131,7 +131,9 @@ module PageObjects
       end
 
       def select_topic_search_result(topic_id)
-        find(".internal-link-results a[data-topic-id='#{topic_id}']").click
+        locator(".internal-link-results a[data-topic-id='#{topic_id}']").click(
+          timeout: page.config.default_max_wait_time * 1000,
+        )
         self
       end
 
