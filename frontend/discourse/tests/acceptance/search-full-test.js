@@ -15,6 +15,7 @@ import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance, selectDate } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 const IN_OPTIONS_SELECTOR =
   ".search-advanced-options .select-kit#search-in-options";
@@ -563,6 +564,236 @@ acceptance("Search - Full Page", function (needs) {
         "none max_posts:5",
         'has updated search term to "none max_posts:5"'
       );
+  });
+
+  test("validates min/max post count range and prevents search when invalid", async function (assert) {
+    let searchRequests = 0;
+    pretender.get("/search", () => {
+      searchRequests++;
+      return response({
+        grouped_search_result: { term: "consectetur" },
+        posts: [],
+        topics: [],
+      });
+    });
+
+    await visit("/search");
+    await click(".advanced-filters__toggle");
+    await fillIn(".search-query", "consectetur");
+    await fillIn("#search-max-post-count", "100");
+    await fillIn("#search-min-post-count", "500");
+
+    assert
+      .dom("#search-min-post-count")
+      .hasAttribute("min", "0", "enforces non-negative min attribute")
+      .hasAttribute("aria-invalid", "true", "marks min input invalid")
+      .hasAttribute(
+        "aria-describedby",
+        "search-post-count-error",
+        "links min input to error tip"
+      );
+    assert
+      .dom("#search-max-post-count")
+      .hasAttribute("min", "0", "enforces non-negative min attribute")
+      .hasAttribute("aria-invalid", "true", "marks max input invalid");
+    assert
+      .dom("#search-post-count-error")
+      .hasText(
+        i18n("search.advanced.post.count.invalid_range"),
+        "shows inline validation error for inverted post count range"
+      );
+
+    await click(".search-cta");
+
+    assert.strictEqual(
+      searchRequests,
+      0,
+      "does not execute search when post count range is invalid"
+    );
+    assert
+      .dom(".advanced-filters.--is-expanded")
+      .exists("keeps advanced filters open when validation fails");
+    assert
+      .dom(".search-notice .fps-invalid")
+      .doesNotExist("does not duplicate error notice while filters are open");
+
+    await fillIn("#search-min-post-count", "50");
+
+    assert
+      .dom("#search-post-count-error")
+      .doesNotExist("clears error once range is valid");
+
+    await click(".search-cta");
+
+    assert.strictEqual(
+      searchRequests,
+      1,
+      "executes search once range is corrected"
+    );
+    assert
+      .dom(".advanced-filters.--is-expanded")
+      .doesNotExist("collapses filters on valid search");
+  });
+
+  test("validates min/max views range and allows equal bounds", async function (assert) {
+    let searchRequests = 0;
+    pretender.get("/search", () => {
+      searchRequests++;
+      return response({
+        grouped_search_result: { term: "consectetur" },
+        posts: [],
+        topics: [],
+      });
+    });
+
+    await visit("/search");
+    await click(".advanced-filters__toggle");
+    await fillIn(".search-query", "consectetur");
+    await fillIn("#search-max-views", "100");
+    await fillIn("#search-min-views", "500");
+
+    assert
+      .dom("#search-views-error")
+      .hasText(
+        i18n("search.advanced.views.invalid_range"),
+        "shows inline validation error for inverted views range"
+      );
+
+    await click(".search-cta");
+
+    assert.strictEqual(
+      searchRequests,
+      0,
+      "does not execute search when views range is invalid"
+    );
+
+    await fillIn("#search-min-views", "100");
+
+    assert
+      .dom("#search-views-error")
+      .doesNotExist("allows equal min and max views");
+
+    await click(".search-cta");
+
+    assert.strictEqual(searchRequests, 1, "executes search with equal bounds");
+  });
+
+  test("shows range error notice when filters are collapsed", async function (assert) {
+    let searchRequests = 0;
+    pretender.get("/search", () => {
+      searchRequests++;
+      return response({
+        grouped_search_result: { term: "consectetur" },
+        posts: [],
+        topics: [],
+      });
+    });
+
+    await visit("/search");
+    await fillIn(".search-query", "consectetur min_posts:500 max_posts:100");
+    await click(".search-cta");
+
+    assert.strictEqual(
+      searchRequests,
+      0,
+      "does not execute search when typed range is invalid"
+    );
+    assert
+      .dom(".search-notice .fps-invalid")
+      .hasText(
+        i18n("search.advanced.post.count.invalid_range"),
+        "displays range error notice while filters are collapsed"
+      );
+
+    await click(".advanced-filters__toggle");
+
+    assert
+      .dom(".search-notice .fps-invalid")
+      .doesNotExist("hides top-level notice once inline error is visible");
+    assert
+      .dom("#search-post-count-error")
+      .exists("shows inline error inside expanded filters");
+
+    await fillIn("#search-max-post-count", "600");
+
+    assert
+      .dom("#search-post-count-error")
+      .doesNotExist("clears inline error after fixing max");
+
+    await click(".search-cta");
+
+    assert.strictEqual(searchRequests, 1, "executes search after fixing range");
+  });
+
+  test("range validation is scoped to the default search type", async function (assert) {
+    await visit("/search");
+    await fillIn(".search-query", "admin min_posts:500 max_posts:100");
+    await click(`.search-types__type[data-search-type="${SEARCH_TYPE_USERS}"]`);
+    await click(".search-cta");
+
+    assert
+      .dom(".search-notice .fps-invalid")
+      .doesNotExist("a Users search is not blocked by the range filter");
+
+    await click(
+      `.search-types__type[data-search-type="${SEARCH_TYPE_DEFAULT}"]`
+    );
+    await click(".search-cta");
+
+    assert
+      .dom(".search-notice .fps-invalid")
+      .hasText(
+        i18n("search.advanced.post.count.invalid_range"),
+        "returning to Posts reports the invalid range"
+      );
+  });
+
+  test("reports an invalid range when the filters panel is recreated collapsed", async function (assert) {
+    await visit("/search");
+    await click(".advanced-filters__toggle");
+
+    await click(`.search-types__type[data-search-type="${SEARCH_TYPE_USERS}"]`);
+    await click(
+      `.search-types__type[data-search-type="${SEARCH_TYPE_DEFAULT}"]`
+    );
+
+    assert
+      .dom(".advanced-filters.--is-expanded")
+      .doesNotExist("the recreated filters start collapsed");
+
+    await fillIn(".search-query", "consectetur min_posts:500 max_posts:100");
+    await click(".search-cta");
+
+    assert
+      .dom(".search-notice .fps-invalid")
+      .hasText(
+        i18n("search.advanced.post.count.invalid_range"),
+        "the notice explains the blocked search"
+      );
+  });
+
+  test("does not duplicate the range notice when the recreated filters are expanded", async function (assert) {
+    await visit("/search?expanded=true");
+    await click(".advanced-filters__toggle");
+
+    await click(`.search-types__type[data-search-type="${SEARCH_TYPE_USERS}"]`);
+    await click(
+      `.search-types__type[data-search-type="${SEARCH_TYPE_DEFAULT}"]`
+    );
+
+    assert
+      .dom(".advanced-filters.--is-expanded")
+      .exists("the recreated filters follow the expanded param");
+
+    await fillIn(".search-query", "consectetur min_posts:500 max_posts:100");
+    await click(".search-cta");
+
+    assert
+      .dom(".search-notice .fps-invalid")
+      .doesNotExist("the inline tip alone reports the error");
+    assert
+      .dom("#search-post-count-error")
+      .exists("the inline tip is visible inside the open panel");
   });
 
   test("validate advanced search when initially empty", async function (assert) {
