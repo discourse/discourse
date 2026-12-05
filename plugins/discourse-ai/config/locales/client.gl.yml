@@ -40,12 +40,23 @@ gl:
             canned_reply:
               label: "Responder"
     discourse_ai:
+      review_bulk:
+        refresh: "Actualizar"
+        columns:
+          user: "Usuario"
+          created: "Creado"
+          status: "Estado"
       copied: "Copiado"
       ai_decoded_transcript:
         type: "Tipo"
         error: "Erro"
         response: "Resposta"
+      post_image_captions:
+        image_descriptions:
+          apply: "Aplicar"
       discourse_workflows:
+        ai_tool:
+          list_item: "Elemento da listaxe"
         classify:
           text: "Texto"
           upload_ids: "Imaxes"
@@ -80,6 +91,9 @@ gl:
           enabled: "Activado"
         search:
           name: "Buscar"
+        review_queue:
+          setting_groups:
+            settings: "Configuración"
         image_caption:
           setting_groups:
             settings: "Configuración"
@@ -173,6 +187,14 @@ gl:
           deleted_stage: "Eliminado"
           save: "Gardar"
       ai_agent:
+        external:
+          replies: "Réplicas:"
+          access: "Acceso"
+          status: "Estado"
+          no_groups: "Ningunha"
+          list_status:
+            disabled: "Desactivado"
+            active: "Activo"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -219,6 +241,40 @@ gl:
         edit: "Editar"
         delete: "Eliminar"
         embedding: "Incorporando"
+      concepts:
+        edit: "Editar"
+        seed:
+          refresh: "Actualizar"
+        delete: "Eliminar"
+        columns:
+          status: "Estado"
+          topics: "Temas"
+          posts: "Publicacións"
+        statuses:
+          active: "Activo"
+        form:
+          name: "Nome"
+          description: "Descrición"
+          status: "Estado"
+        shared_topics_count:
+          one: "%{count} tema"
+          other: "%{count} temas"
+        tagged_topics: "Temas etiquetados"
+        topic_columns:
+          topic: "Tema"
+          primary: "Primario"
+          relevance: "Relevancia"
+        primary_badge: "Primario"
+        promote_to_tag:
+          tag_name: "Nome da etiqueta"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temas"
+          columns:
+            level: "Nivel"
+          tree:
+            preset_label: "Amosar"
       decision_models:
         no_preset: "Ningunha"
         display_name: "Nome"
@@ -326,6 +382,9 @@ gl:
             tag: "Etiqueta"
           table:
             total_count: "Total"
+      summarization:
+        chat:
+          panel_title: "Resumo"
       ai_search:
         related_replies:
           one: "%{count} resposta"

@@ -5,11 +5,53 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_post_voting: "Discourse Post Voting"
+  post_voting:
+    reviewables:
+      comment_already_handled: "Tack, men vi har redan granskat den här kommentaren och bedömt att den inte behöver flaggas igen."
   js:
+    discourse_post_voting:
+      title: "Omröstning på inlägg"
     notifications:
       question_answer_user_commented: "<span>%{username}</span> %{description}"
+      titles:
+        question_answer_user_commented: "ny kommentar"
+      popup:
+        question_answer_user_commented: '%{username} kommenterade i "%{topic}" - %{site_title}'
+    category:
+      post_voting_settings_heading: Omröstning på inlägg
+      create_as_post_voting_default: Nya ämnen blir som standard ämnen med omröstning på inlägg i den här kategorin.
+      only_post_voting_in_this_category: Nya ämnen i den här kategorin måste ha omröstning på inlägg.
+    composer:
+      create_post_voting:
+        label: "Skapa ämne med omröstning på inlägg"
+      composer_actions:
+        create_as_post_voting:
+          label: "Aktivera omröstning på inlägg"
+          desc: "Ämnet skapas med inlägg som går att rösta på"
+        remove_as_post_voting:
+          label: "Ta bort omröstning på inlägg"
+          desc: "Ämnet skapas i vanligt format"
     vote:
+      already_voted: "Du får bara rösta en gång per fråga."
+      user_over_limit: "Du får inte lägga fler röster än vad din tillitsnivå tillåter."
+      one_vote_per_post: "Du kan bara rösta en gång på varje inlägg."
+      button:
+        upvote: "Rösta upp"
+        remove_upvote: "Ta bort uppåtrösten"
+        downvote: "Rösta ned"
+        remove_downvote: "Ta bort nedåtrösten"
       toggle_voters: "Visa vem som röstat"
+      upvotes: "Uppåtröster"
+      downvotes: "Nedåtröster"
+    last_answer_lowercase: senaste svaret
+    answer_lowercase:
+      one: svar
+      other: svar
     post_voting:
       post:
         post_voting_comment:
@@ -17,29 +59,79 @@ sv:
             too_short:
               one: "Skriv åtminstone %{count} tecken"
               other: "Skriv åtminstone %{count} tecken"
+            length_ok:
+              one: "%{count} tecken kvar..."
+              other: "%{count} tecken kvar..."
+            too_long:
+              one: "Kommentaren får inte vara längre än %{count} tecken"
+              other: "Kommentaren får inte vara längre än %{count} tecken"
+          submit: "Skicka kommentar"
           edit: "ändra"
           cancel: "avbryt"
+          add: "Lägg till en kommentar"
+          actions:
+            edit: "Redigera kommentar"
+            delete: "Ta bort kommentar"
+            flag: "Flagga kommentar"
+          show:
+            one: Visa %{count} kommentar till
+            other: Visa %{count} kommentarer till
+          delete:
+            confirm: "Är du säker på att du vill ta bort den här kommentaren?"
           user:
             deleted: "(användare raderad)"
           reviewables:
+            comment_already_handled: "Tack, men vi har redan granskat den här kommentaren och bedömt att den inte behöver flaggas igen."
             actions:
               agree:
                 title: "Godkänn..."
+              agree_and_keep_comment:
+                title: "Behåll kommentaren"
+                description: "Godkänn flaggning och lämna kommentaren oförändrad."
+              agree_and_keep_deleted:
+                title: "Låt kommentaren vara borttagen"
+                description: "Godkänn flaggning och låt kommentaren vara borttagen."
               agree_and_suspend:
                 title: "Stäng av användaren"
                 description: "Godkänn flaggning och stäng av användaren."
               agree_and_silence:
                 title: "Tysta användaren"
                 description: "Godkänn flaggning och tysta användaren."
+              agree_and_restore:
+                title: "Återställ kommentaren"
+                description: "Återställ kommentaren så att användarna kan se den."
+              agree_and_delete:
+                title: "Ta bort kommentaren"
+                description: "Ta bort kommentaren så att användarna inte kan se den."
+              delete_and_agree:
+                title: "Ignorera flaggan och ta bort kommentaren"
+                description: "Ta bort flaggan från kön och kommentaren."
+              disagree_and_restore:
+                title: "Avvisa flaggningen och återställ kommentaren"
+                description: "Återställ kommentaren så att alla användare kan se den."
               disagree:
                 title: "Håll inte med"
               ignore:
                 title: "Gör ingenting"
                 description: "Ignorera flaggan genom att ta bort den från kön utan att vidta någon åtgärd."
+            transcript:
+              view: "Visa tidigare kommentarers utskrift"
       topic:
+        answer:
+          label: "Svara"
+          help: "börja skriva ett svar"
         sort_by: "Sortera efter"
         votes: "Röster"
         activity: "Aktivitet"
+        answer_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
+        voters_count_diff:
+          one: "och %{count} användare till..."
+          other: "och %{count} användare till..."
     review:
       transcript:
         view: "Visa tidigare meddelandens avskrift"
+      types:
+        reviewable_post_voting_comment:
+          title: "Flaggad kommentar i ett ämne med omröstning på inlägg"

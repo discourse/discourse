@@ -1,9 +1,10 @@
-import Component from "@glimmer/component";
-import { action } from "@ember/object";
+import type { TOC } from "@ember/component/template-only";
+import { fn } from "@ember/helper";
 import type { ModifierLike } from "@glint/template";
 import DButton from "discourse/ui-kit/d-button";
 import { HANDLE_ICON } from "discourse/ui-kit/d-reorderable-list/-internals/constants";
 import type { Row } from "discourse/ui-kit/d-reorderable-list/types";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 interface HandlePartSignature {
@@ -17,58 +18,69 @@ interface HandlePartSignature {
     /** Whether the shared menu is currently open on this row. */
     isOpen: boolean;
 
-    /**
-     * Records the handle's element against the row's key, so the list can
-     * find the row's one control wherever it was placed.
-     */
-    register: ModifierLike<{
-      Element: Element;
-      Args: { Positional: [string] };
-    }>;
+    /** Registers the grip with its owning list. */
+    register: ModifierLike<{ Element: HTMLElement }>;
+
+    /** Adds touch dragging to a grip. */
+    registerTouchDrag: ModifierLike<{ Element: HTMLElement }>;
   };
   Element: HTMLElement;
 }
 
-/**
- * The one control a movable row renders: a real button that is the drag
- * source and the move menu's trigger at once, so a pointer drags or clicks it
- * and a keyboard activates it, with nothing intercepting a plain button.
- *
- * The menu itself belongs to the list, not to this button; the button carries
- * only the menu's ARIA, driven by the list's single record of which row is
- * open.
- *
- * The drag registration belongs to the row: the registered element is what
- * the browser photographs for the drag preview, and registered here a drag
- * would show the grip rather than the row. The row registers instead and
- * names this button as its `dragHandle`.
- */
-export default class HandlePart extends Component<HandlePartSignature> {
-  @action
-  open() {
-    this.args.onOpen(this.args.row.key);
-  }
-
-  <template>
-    <DButton
-      aria-describedby={{@row.descriptionId}}
-      aria-haspopup={{if @row.hasDestinations "menu"}}
-      class="btn-flat d-reorderable-list__handle"
-      ...attributes
-      @action={{this.open}}
-      @ariaExpanded={{if @row.hasDestinations @isOpen}}
-      @icon={{HANDLE_ICON}}
-      @translatedAriaLabel={{@row.handleLabel}}
-      @translatedTitle={{@row.handleLabel}}
-      {{@register @row.key}}
-    >
-      <span class="sr-only" id={{@row.descriptionId}}>
+const MoveButton: TOC<{
+  Element: HTMLElement;
+  Args: Omit<HandlePartSignature["Args"], "registerTouchDrag">;
+}> = <template>
+  <DButton
+    aria-describedby={{@row.descriptionId}}
+    aria-haspopup={{if @row.hasMenu "menu"}}
+    class={{dConcatClass
+      "btn-flat d-reorderable-list__handle"
+      (if @row.menuOnly "--menu-only")
+    }}
+    data-reorderable-handle-key={{@row.key}}
+    data-reorderable-menu-remove={{if @row.removeInMenu "true"}}
+    data-swipe-ignore
+    ...attributes
+    @action={{fn @onOpen @row.key}}
+    @ariaExpanded={{if @row.hasMenu @isOpen}}
+    @icon={{if
+      @row.menuOnly
+      (if @row.menuActions.length "ellipsis" "up-down")
+      HANDLE_ICON
+    }}
+    @translatedAriaLabel={{@row.handleLabel}}
+    @translatedTitle={{@row.handleLabel}}
+    {{@register}}
+  >
+    <span class="sr-only" id={{@row.descriptionId}}>
+      {{#if @row.menuActions.length}}
+        {{i18n "reorder.actions_description"}}
+      {{else}}
         {{if
-          @row.hasDestinations
+          @row.hasMenu
           (i18n "reorder.handle_description")
           (i18n "reorder.handle_description_drag_only")
         }}
-      </span>
-    </DButton>
-  </template>
-}
+      {{/if}}
+    </span>
+  </DButton>
+</template>;
+
+const HandlePart: TOC<HandlePartSignature> = <template>
+  {{#let
+    (component
+      MoveButton row=@row isOpen=@isOpen onOpen=@onOpen register=@register
+    )
+    as |Button|
+  }}
+    {{#if @row.menuOnly}}
+      <Button ...attributes />
+    {{else}}
+      {{! A stable modifier keeps a held touch attached when the row data refreshes. }}
+      <Button ...attributes {{@registerTouchDrag}} />
+    {{/if}}
+  {{/let}}
+</template>;
+
+export default HandlePart;

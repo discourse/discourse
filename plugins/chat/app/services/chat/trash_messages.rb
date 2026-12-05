@@ -74,6 +74,7 @@ module Chat
             .joins(:notifications)
             .select("notifications.id"),
       ).destroy_all
+      Chat::Action::DestroyWatchedThreadNotifications.call(messages.map(&:id))
     end
 
     def update_last_message_ids(messages:)
@@ -108,6 +109,10 @@ module Chat
         end
       end
       Chat::Publisher.publish_bulk_delete!(messages.first.chat_channel, params.message_ids)
+      messages
+        .filter_map(&:thread)
+        .uniq
+        .each { |thread| Chat::Publisher.publish_thread_original_message_metadata!(thread) }
     end
   end
 end

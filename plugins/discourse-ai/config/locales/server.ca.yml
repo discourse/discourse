@@ -70,6 +70,12 @@ ca:
       edit_category:
         errors:
           not_found: "Categoria no trobada."
+      set_category_permissions:
+        errors:
+          not_found: "Categoria no trobada."
+      delete_category:
+        errors:
+          not_found: "Categoria no trobada."
       change_topic_category:
         errors:
           not_found: "Tema no trobat."

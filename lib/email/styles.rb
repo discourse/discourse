@@ -12,6 +12,10 @@ module Email
     ONEBOX_IMAGE_THUMBNAIL_STYLE = "width: 60px;"
     ONEBOX_INLINE_AVATAR_STYLE = "width: 20px; height: 20px; float: none; vertical-align: middle;"
     CODE_BACKGROUND_COLOR = "#f9f9f9"
+    # Cooked HTML can sit at Nokogiri's default parser limits, and styling adds
+    # attributes and parents on top of it, so leave some room on both limits.
+    MAX_ATTRIBUTES = Nokogiri::Gumbo::DEFAULT_MAX_ATTRIBUTES + 100
+    MAX_TREE_DEPTH = Nokogiri::Gumbo::DEFAULT_MAX_TREE_DEPTH + 100
 
     @@plugin_callbacks = []
 
@@ -22,7 +26,8 @@ module Email
     def initialize(html, opts = nil)
       @html = html
       @opts = opts || {}
-      @fragment = Nokogiri::HTML5.parse(@html)
+      @fragment =
+        Nokogiri::HTML5.parse(@html, max_attributes: MAX_ATTRIBUTES, max_tree_depth: MAX_TREE_DEPTH)
       @custom_styles = nil
     end
 
@@ -126,11 +131,14 @@ module Email
         "aside.quote .avatar",
         "margin-right: 5px; width:20px; height:20px; vertical-align:middle;",
       )
-      style("aside.quote", "border-left: 5px solid #e9e9e9; background-color: #f8f8f8; margin: 0;")
+      style(
+        "aside.quote",
+        "border-left: 5px solid #e9e9e9; background-color: #f8f8f8; color: #222222; margin: 0;",
+      )
 
       style(
         "blockquote",
-        "border-left: 5px solid #e9e9e9; background-color: #f8f8f8; margin-left: 0; padding: 12px;",
+        "border-left: 5px solid #e9e9e9; background-color: #f8f8f8; color: #222222; margin-left: 0; padding: 12px;",
       )
 
       # Oneboxes
@@ -185,7 +193,7 @@ module Email
           top_content = [h3, info_div, onebox.at_css("p")].compact.map(&:to_html).join
           joined_html = joined ? joined.to_html : ""
 
-          onebox.inner_html = <<~HTML
+          replace_inner_html(onebox, <<~HTML)
             <table cellspacing="0" cellpadding="0" border="0">
               <tr>
                 <td rowspan="2" valign="top" style="width: 90px;">#{img.to_html}</td>
@@ -202,21 +210,22 @@ module Email
 
       @fragment.css("aside.quote blockquote > p").each { |p| p["style"] = "padding: 0;" }
 
-      # Convert all `aside.quote` tags to `blockquote`s
+      # Convert all `aside.quote` tags to `blockquote`s, innermost first because
+      # converting a quote rebuilds its children from a copy
       @fragment
         .css("aside.quote")
-        .each do |n|
+        .reverse_each do |n|
           original_node = n.dup
           original_node.search("div.quote-controls").remove
           blockquote =
             (
-              if original_node.css("blockquote").inner_html.strip.start_with?("<p")
-                original_node.css("blockquote").inner_html
+              if original_node.css("> blockquote").inner_html.strip.start_with?("<p")
+                original_node.css("> blockquote").inner_html
               else
-                "<p style='padding: 0;'>#{original_node.css("blockquote").inner_html}</p>"
+                "<p style='padding: 0;'>#{original_node.css("> blockquote").inner_html}</p>"
               end
             )
-          n.inner_html = original_node.css("div.title").inner_html + blockquote
+          replace_inner_html(n, original_node.css("> div.title").inner_html + blockquote)
           n.name = "blockquote"
         end
 
@@ -284,10 +293,10 @@ module Email
       style("div.summary-footer", "color:#666; font-size:95%; text-align:center; padding-top:15px;")
       style("span.post-count", "margin: 0 5px; color: #777;")
       style("pre", "word-wrap: break-word; max-width: 694px;")
-      style("code", "background-color: #{CODE_BACKGROUND_COLOR}; padding: 2px 5px;")
+      style("code", "background-color: #{CODE_BACKGROUND_COLOR}; color: #222222; padding: 2px 5px;")
       style(
         "pre code",
-        "display: block; background-color: #{CODE_BACKGROUND_COLOR}; overflow: auto; padding: 5px;",
+        "display: block; background-color: #{CODE_BACKGROUND_COLOR}; color: #222222; overflow: auto; padding: 5px;",
       )
       style("pre.onebox code", "white-space: normal;")
       style("pre code li", "white-space: pre;")
@@ -473,7 +482,7 @@ module Email
           end
 
           if img["title"] && img["src"][%r{/_?emoji/}]
-            img.add_previous_sibling(img["title"] || "emoji")
+            img.add_previous_sibling(img.document.create_text_node(img["title"]))
             img.remove
           end
         end
@@ -586,6 +595,16 @@ module Email
           return
           # rubocop:enable Lint/NonLocalExitFromIterator
         end
+    end
+
+    def replace_inner_html(node, html)
+      node.children =
+        Nokogiri::HTML5::DocumentFragment.new(
+          node.document,
+          html,
+          node,
+          max_attributes: MAX_ATTRIBUTES,
+        )
     end
 
     def reset_tables

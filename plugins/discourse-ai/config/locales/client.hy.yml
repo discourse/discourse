@@ -38,12 +38,23 @@ hy:
             canned_reply:
               label: "Պատասխանել"
     discourse_ai:
+      review_bulk:
+        refresh: "Թարմացնել"
+        columns:
+          user: "Օգտատեր"
+          created: "Ստեղծված"
+          status: "Ստատուս"
       copied: "Պատճենված է"
       ai_decoded_transcript:
         type: "Տիպ"
         error: "Սխալ"
         response: "Արձագանք"
+      post_image_captions:
+        image_descriptions:
+          apply: "Կիրառել"
       discourse_workflows:
+        ai_tool:
+          list_item: "Ցանկի տարր"
         classify:
           text: "Տեքստ"
           upload_ids: "Նկարներ"
@@ -73,6 +84,9 @@ hy:
           reset: "Վերահաստատե;"
         search:
           name: "Որոնում"
+        review_queue:
+          setting_groups:
+            settings: "Կարգավորումներ"
         image_caption:
           setting_groups:
             settings: "Կարգավորումներ"
@@ -161,6 +175,14 @@ hy:
           deleted_stage: "Ջնջված է"
           save: "Պահպանել"
       ai_agent:
+        external:
+          replies: "Պատասխաններ:"
+          access: "Հասանելիություն"
+          status: "Ստատուս"
+          no_groups: "Ոչ մի"
+          list_status:
+            disabled: "Անջատված"
+            active: "Ակտիվ"
         name: "Անուն"
         edit: "Խմբագրել"
         export: "Արտահանել"
@@ -206,6 +228,38 @@ hy:
         edit: "Խմբագրել"
         delete: "Ջնջել"
         embedding: "Զետեղում"
+      concepts:
+        edit: "Խմբագրել"
+        seed:
+          refresh: "Թարմացնել"
+        delete: "Ջնջել"
+        columns:
+          status: "Ստատուս"
+          topics: "Թեմաներ"
+          posts: "Գրառումներ"
+        statuses:
+          active: "Ակտիվ"
+        form:
+          name: "Անուն"
+          description: "Նկարագրություն"
+          status: "Ստատուս"
+        shared_topics_count:
+          one: "%{count} թեմա"
+          other: "%{count} թեմա"
+        tagged_topics: "Թեգերով թեմաներ"
+        topic_columns:
+          topic: "Թեմա"
+          primary: "Հիմնական"
+          relevance: "Համապատասխանության"
+        primary_badge: "Հիմնական"
+        hierarchy:
+          topics_count:
+            one: "%{count} թեմա"
+            other: "%{count} թեմա"
+          columns:
+            level: "Մակարդակ"
+          tree:
+            preset_label: "Ցուցադրել"
       decision_models:
         no_preset: "Ոչ մի"
         display_name: "Անուն"
@@ -310,6 +364,9 @@ hy:
             category: "Կատեգորիա"
           table:
             total_count: "Ամբողջ"
+      summarization:
+        chat:
+          panel_title: "Ամփոփումը"
       ai_search:
         related_replies:
           one: "%{count} պատասխան"

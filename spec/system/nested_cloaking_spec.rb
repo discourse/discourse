@@ -7,14 +7,15 @@ RSpec.describe "Nested view cloaking" do
 
   let(:nested_view) { PageObjects::Pages::NestedView.new }
 
+  fab!(:nested_topic) { Fabricate(:nested_topic, topic: topic) }
+
   before do
     SiteSetting.nested_replies_enabled = true
-    Fabricate(:nested_topic, topic: topic)
     sign_in(user)
   end
 
   context "with many root posts" do
-    before do
+    before_all do
       20.times do |i|
         root =
           Fabricate(
@@ -33,11 +34,17 @@ RSpec.describe "Nested view cloaking" do
       end
     end
 
-    it "cloaks root subtrees far from the viewport" do
+    it "cloaks distant root subtrees without rendering their post content or children" do
       nested_view.visit_nested(topic)
       expect(nested_view).to have_nested_view
 
       expect(nested_view).to have_cloaked_root
+      expect(page).to have_no_css(
+        ".nested-view__roots > .nested-post--cloaked .nested-post__article",
+      )
+      expect(page).to have_no_css(
+        ".nested-view__roots > .nested-post--cloaked .nested-post-children",
+      )
 
       expect(page).to have_no_css(
         ".nested-view__roots > .nested-post:first-child.nested-post--cloaked",
@@ -59,18 +66,6 @@ RSpec.describe "Nested view cloaking" do
 
       expect(page).to have_no_css(
         ".nested-view__roots > .nested-post:first-child.nested-post--cloaked",
-      )
-    end
-
-    it "hides children content when root is cloaked" do
-      nested_view.visit_nested(topic)
-      expect(nested_view).to have_nested_view
-
-      expect(page).to have_no_css(
-        ".nested-view__roots > .nested-post--cloaked .nested-post__article",
-      )
-      expect(page).to have_no_css(
-        ".nested-view__roots > .nested-post--cloaked .nested-post-children",
       )
     end
   end

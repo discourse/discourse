@@ -11,6 +11,7 @@ import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import SectionLabel from "./section-label.gjs";
 import SectionLinkPrefix from "./section-link-prefix.gjs";
 
 /**
@@ -224,6 +225,11 @@ export default class SectionLink extends Component {
         return;
       }
 
+      if (!this.sidebarState.canScrollDownToActiveLink) {
+        scrollUpToReveal(element);
+        return;
+      }
+
       if (isFullyScrolledIntoView(element)) {
         return;
       }
@@ -242,7 +248,11 @@ export default class SectionLink extends Component {
         data-list-item-name={{@linkName}}
         ...attributes
         {{didInsert this.maybeScrollIntoView}}
-        {{didUpdate this.revealActiveLink @scrollIntoView}}
+        {{didUpdate
+          this.revealActiveLink
+          @scrollIntoView
+          this.sidebarState.canScrollDownToActiveLink
+        }}
         {{on "mouseenter" this.hoveringSectionLink}}
         {{on "mouseleave" this.stopHoveringSectionLink}}
       >
@@ -264,15 +274,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <span
-              class={{dConcatClass
-                "sidebar-section-link-content-text"
-                @contentCSSClass
-              }}
-            >
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </span>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -334,15 +339,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <span
-              class={{dConcatClass
-                "sidebar-section-link-content-text"
-                @contentCSSClass
-              }}
-            >
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </span>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -388,6 +388,28 @@ export default class SectionLink extends Component {
       </li>
     {{/if}}
   </template>
+}
+
+function scrollUpToReveal(element) {
+  let node = element.parentElement;
+
+  while (node && node !== document.body) {
+    const { overflowY } = getComputedStyle(node);
+
+    if (overflowY === "auto" || overflowY === "scroll") {
+      const bounds = node.getBoundingClientRect();
+      const scale = bounds.height / node.offsetHeight || 1;
+      const offset =
+        (element.getBoundingClientRect().top - bounds.top) / scale -
+        node.clientTop;
+
+      if (offset < 0) {
+        node.scrollTop += offset;
+      }
+    }
+
+    node = node.parentElement;
+  }
 }
 
 function isFullyScrolledIntoView(element) {

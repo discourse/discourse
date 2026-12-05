@@ -3,6 +3,8 @@
 module DiscourseAi
   module Agents
     class BotContext
+      MAX_IDENTICAL_MCP_FAILURES = 3
+
       attr_accessor :messages,
                     :topic_id,
                     :post_id,
@@ -30,6 +32,7 @@ module DiscourseAi
                     :server_owned_tools,
                     :runtime_tools,
                     :runtime_tools_llm_model_id,
+                    :admin_assistant_tool_groups,
                     :authorized_image_upload_ids,
                     :view_image_invocations,
                     :execution_context,
@@ -44,9 +47,13 @@ module DiscourseAi
                     :protected_message_count,
                     :history_snapshot,
                     :partial_raw_context,
+                    :whisper_reply,
                     # Called with (tool, progress) whenever a tool reports progress, even when
                     # skip_show_thinking hides the placeholders that would otherwise show it.
-                    :tool_progress_callback
+                    :tool_progress_callback,
+                    # Called with the tool just before it runs, even when skip_show_thinking
+                    # hides the placeholder that would otherwise announce it.
+                    :tool_started_callback
       def initialize(
         post: nil,
         topic: nil,
@@ -114,6 +121,7 @@ module DiscourseAi
         @current_agent_id = current_agent_id
         @turn_token_budget = turn_token_budget
         @tool_invocation_counts = Hash.new(0)
+        @pending_approval_count = 0
         @authorized_image_upload_ids = Set.new
         @view_image_invocations = 0
 
@@ -139,6 +147,15 @@ module DiscourseAi
         return false if tool_invocation_limit_reached?(tool_name, limit: limit)
 
         tool_invocation_counts[tool_name.to_s] += 1
+        true
+      end
+
+      # Counts the changes queued for approval while answering one request, so
+      # an agent can limit how many a single request queues.
+      def reserve_pending_approval(limit:)
+        return false if @pending_approval_count >= limit
+
+        @pending_approval_count += 1
         true
       end
 
@@ -248,6 +265,28 @@ module DiscourseAi
 
       def mcp_session_for(server_id)
         @mcp_state&.dig(server_id.to_i, :session_id)
+      end
+
+      def mcp_failure_limit_reached?
+        !!@mcp_failure_limit_reached
+      end
+
+      def record_mcp_failure(server_id:, tool_name:, message:, arguments: {})
+        @mcp_failure_counts ||= Hash.new(0)
+        signature = [server_id, tool_name, arguments.deep_stringify_keys.deep_dup, message]
+        @mcp_failure_counts[signature] += 1
+        @mcp_failure_limit_reached ||= @mcp_failure_counts[signature] >= MAX_IDENTICAL_MCP_FAILURES
+      end
+
+      def reset_mcp_failures!
+        @mcp_failure_counts = nil
+        @mcp_failure_limit_reached = false
+      end
+
+      def record_mcp_success(server_id:, tool_name:, arguments: {})
+        @mcp_failure_counts&.delete_if do |(server, tool, input, _), _count|
+          server == server_id && tool == tool_name && input == arguments.deep_stringify_keys
+        end
       end
 
       def mcp_protocol_version_for(server_id)

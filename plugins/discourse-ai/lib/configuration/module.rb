@@ -6,7 +6,7 @@ module DiscourseAi
       SUMMARIZATION = "summarization"
       SEARCH = "search"
       DISCORD = "discord"
-      INFERENCE = "inference"
+      CONCEPTS = "concepts"
       AI_HELPER = "ai_helper"
       IMAGE_CAPTION = "image_caption"
       TRANSLATION = "translation"
@@ -17,12 +17,13 @@ module DiscourseAi
       AUTOMATION_TRIAGE = "automation_triage"
       ADMIN_DASHBOARD = "admin_dashboard"
       SENTIMENT = "sentiment"
+      REVIEW_QUEUE = "review_queue"
 
       NAMES = [
         SUMMARIZATION,
         SEARCH,
         DISCORD,
-        INFERENCE,
+        CONCEPTS,
         AI_HELPER,
         IMAGE_CAPTION,
         TRANSLATION,
@@ -33,12 +34,13 @@ module DiscourseAi
         AUTOMATION_TRIAGE,
         ADMIN_DASHBOARD,
         SENTIMENT,
+        REVIEW_QUEUE,
       ].freeze
 
       SUMMARIZATION_ID = 1
       SEARCH_ID = 2
       DISCORD_ID = 3
-      INFERENCE_ID = 4
+      CONCEPTS_ID = 4
       AI_HELPER_ID = 5
       TRANSLATION_ID = 6
       BOT_ID = 7
@@ -49,6 +51,7 @@ module DiscourseAi
       ADMIN_DASHBOARD_ID = 12
       IMAGE_CAPTION_ID = 13
       SENTIMENT_ID = 14
+      REVIEW_QUEUE_ID = 15
 
       class << self
         def external_module_id(module_name)
@@ -79,12 +82,12 @@ module DiscourseAi
               status_lookup: -> { DiscourseAi::Discord.admin_status },
             ),
             new(
-              INFERENCE_ID,
-              INFERENCE,
+              CONCEPTS_ID,
+              CONCEPTS,
               enabled_by_setting: "inferred_concepts_enabled",
-              features: DiscourseAi::Configuration::Feature.inference_features,
-              # Nothing displays the concepts yet, so admins would pay for output they cannot see.
-              visible: false,
+              features: DiscourseAi::Configuration::Feature.concepts_features,
+              extra_check: -> { DiscourseAi::Embeddings.enabled? },
+              setup_check: -> { DiscourseAi::Embeddings.enabled? },
             ),
             new(
               AI_HELPER_ID,
@@ -121,6 +124,14 @@ module DiscourseAi
                   }
                 end
               end,
+            ),
+            new(
+              REVIEW_QUEUE_ID,
+              REVIEW_QUEUE,
+              enabled_by_setting: "ai_reviewable_action_suggestions_enabled",
+              features: DiscourseAi::Configuration::Feature.review_queue_features,
+              extra_check: -> { DiscourseAi::Configuration::Feature.review_queue_model.present? },
+              setup_check: -> { DiscourseAi::Configuration::Feature.review_queue_model.present? },
             ),
             new(
               SPAM_ID,

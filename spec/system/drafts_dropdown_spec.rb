@@ -41,7 +41,7 @@ describe "Drafts dropdown" do
       end
     end
 
-    it "displays the correct draft count" do
+    it "offers a link for overflow drafts and updates the count after publishing" do
       page.visit "/"
       drafts_dropdown.open
 
@@ -49,6 +49,7 @@ describe "Drafts dropdown" do
 
       expect(drafts_dropdown.draft_item_count).to eq(4)
       expect(drafts_dropdown.other_drafts_count).to eq(2)
+      expect(drafts_dropdown).to have_view_all_link
 
       drafts_dropdown.find(".topic-drafts-item:first-child").click
 
@@ -64,14 +65,6 @@ describe "Drafts dropdown" do
 
       expect(drafts_dropdown.draft_item_count).to eq(4)
       expect(drafts_dropdown.other_drafts_count).to eq(1)
-    end
-
-    it "shows the view all drafts when there are other drafts to display" do
-      page.visit "/"
-      drafts_dropdown.open
-
-      expect(drafts_dropdown).to be_open
-      expect(drafts_dropdown).to have_view_all_link
     end
 
     it "does not show the view all drafts link when all drafts are displayed" do

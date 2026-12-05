@@ -6,6 +6,7 @@ import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel, next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import BackButton from "discourse/components/back-button";
 import PermanentlyDeleteConfirmModal from "discourse/components/modal/permanently-delete-confirm";
@@ -24,6 +25,7 @@ import { prefersReducedMotion } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
+import DDecoratedHtml from "discourse/ui-kit/d-decorated-html";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dBoundCategoryLink from "discourse/ui-kit/helpers/d-bound-category-link";
 import dDiscourseTags from "discourse/ui-kit/helpers/d-discourse-tags";
@@ -115,6 +117,7 @@ export default class BoardsBoardViewer extends Component {
   @service toasts;
 
   @tracked board;
+  @tracked cardDetail = null;
   @tracked columns;
   @tracked dragData = null;
   @tracked dropHighlightCardId = null;
@@ -211,6 +214,10 @@ export default class BoardsBoardViewer extends Component {
       }
     }
     return true;
+  }
+
+  get isCardDetailCovered() {
+    return !!this.modal.activeModal;
   }
 
   @bind
@@ -469,9 +476,9 @@ export default class BoardsBoardViewer extends Component {
   // Column management actions
 
   @action
-  openAddColumnModal(closeMenu) {
+  async openAddColumnModal(closeMenu) {
     if (typeof closeMenu === "function") {
-      closeMenu();
+      await closeMenu();
     }
     this.modal.show(BoardsColumnSettings, {
       model: {
@@ -647,8 +654,8 @@ export default class BoardsBoardViewer extends Component {
   // Board settings actions
 
   @action
-  openArchiveModal(closeMenu) {
-    closeMenu();
+  async openArchiveModal(closeMenu) {
+    await closeMenu();
     this.modal.show(BoardsArchive, {
       model: {
         board: this.board,
@@ -670,8 +677,8 @@ export default class BoardsBoardViewer extends Component {
   }
 
   @action
-  openBoardSettings(closeMenu) {
-    closeMenu();
+  async openBoardSettings(closeMenu) {
+    await closeMenu();
     this.#openBoardSettingsModal();
   }
 
@@ -704,8 +711,8 @@ export default class BoardsBoardViewer extends Component {
   }
 
   @action
-  deleteBoard(closeMenu) {
-    closeMenu?.();
+  async deleteBoard(closeMenu) {
+    await closeMenu?.();
     this.dialog.confirm({
       message: i18n("boards.manage.confirm_delete"),
       didConfirm: async () => {
@@ -725,6 +732,26 @@ export default class BoardsBoardViewer extends Component {
   goToAllBoards(closeMenu) {
     closeMenu?.();
     this.router.transitionTo("boards");
+  }
+
+  // Rendered from this template rather than through the modal service, so
+  // modals opened from inside it (e.g. the editor's link modal) stack on top
+  // instead of replacing it and discarding the unsaved card.
+  @action
+  openCardDetail(model) {
+    this.cardDetail?.resolve();
+    this.modal.close();
+
+    return new Promise((resolve) => {
+      this.cardDetail = { model, resolve };
+    });
+  }
+
+  @action
+  closeCardDetail() {
+    const resolve = this.cardDetail?.resolve;
+    this.cardDetail = null;
+    resolve?.();
   }
 
   #handleCardCreated(card) {
@@ -1134,9 +1161,6 @@ export default class BoardsBoardViewer extends Component {
   #openInitialCardModal(card) {
     const boardUrl = boardsBoardUrl(this.board);
     const isTopicCard = card.card_type === "topic" && card.topic;
-    const ModalComponent = isTopicCard
-      ? BoardsTopicCardDetailModal
-      : BoardsCardDetailModal;
     let navigatedAway = false;
 
     const column = this.columns.find((col) => col.id === card.column_id);
@@ -1153,7 +1177,11 @@ export default class BoardsBoardViewer extends Component {
         }
       : { card, board: this.board, onUpdateCard: this.onUpdateCard };
 
-    this.modal.show(ModalComponent, { model }).finally(() => {
+    const shown = isTopicCard
+      ? this.modal.show(BoardsTopicCardDetailModal, { model })
+      : this.openCardDetail(model);
+
+    shown.finally(() => {
       if (!navigatedAway && !this.isDestroying) {
         DiscourseURL.replaceState(boardUrl);
       }
@@ -1291,52 +1319,7 @@ export default class BoardsBoardViewer extends Component {
       {{didInsert calcAvailableHeight}}
     >
       <div class="discourse-boards-board-viewer__header">
-        <div class="discourse-boards-board-viewer__title-wrapper">
-          <BackButton @label="boards.board.all_boards" @route="boards" />
-          <h2 class="discourse-boards-board-viewer__title">
-            {{#if this.board.archived}}
-              <DTooltip>
-                <:trigger>
-                  {{dIcon "box-archive"}}
-                </:trigger>
-                <:content>
-                  <span>{{i18n "boards.board.archived_tooltip"}}</span>
-                </:content>
-              </DTooltip>
-            {{/if}}
-            {{this.board.fancyTitle}}
-          </h2>
-
-          <div class="discourse-boards-board-viewer__metadata">
-            {{#if this.hasBoardFilters}}
-              <div class="discourse-boards-board-viewer__constraint">
-                <DAsyncContent
-                  @asyncData={{loadCategories}}
-                  @context={{this.board.category_ids}}
-                >
-                  <:content as |categories|>
-                    {{#each categories as |category|}}
-                      {{dBoundCategoryLink category link=true}}
-                    {{/each}}
-                  </:content>
-                </DAsyncContent>
-                {{#if this.boardTagNames.length}}
-                  <div class="list-tags">
-                    {{dDiscourseTags null tags=this.boardTagNames}}
-                  </div>
-                {{/if}}
-                <DTooltip>
-                  <:trigger>
-                    {{dIcon "circle-info"}}
-                  </:trigger>
-                  <:content>
-                    <span>{{i18n "boards.board.constraint_tooltip"}}</span>
-                  </:content>
-                </DTooltip>
-              </div>
-            {{/if}}
-          </div>
-        </div>
+        <BackButton @label="boards.board.all_boards" @route="boards" />
 
         <div class="discourse-boards-board-viewer__controls">
           {{#if
@@ -1416,6 +1399,60 @@ export default class BoardsBoardViewer extends Component {
             />
           {{/if}}
         </div>
+
+        <div class="discourse-boards-board-viewer__title-wrapper">
+          <h2 class="discourse-boards-board-viewer__title">
+            {{#if this.board.archived}}
+              <DTooltip>
+                <:trigger>
+                  {{dIcon "box-archive"}}
+                </:trigger>
+                <:content>
+                  <span>{{i18n "boards.board.archived_tooltip"}}</span>
+                </:content>
+              </DTooltip>
+            {{/if}}
+            {{this.board.fancyTitle}}
+          </h2>
+
+          {{#if this.hasBoardFilters}}
+            <div class="discourse-boards-board-viewer__metadata">
+              <div class="discourse-boards-board-viewer__constraint">
+                <DAsyncContent
+                  @asyncData={{loadCategories}}
+                  @context={{this.board.category_ids}}
+                >
+                  <:content as |categories|>
+                    {{#each categories as |category|}}
+                      {{dBoundCategoryLink category link=true}}
+                    {{/each}}
+                  </:content>
+                </DAsyncContent>
+                {{#if this.boardTagNames.length}}
+                  <div class="list-tags">
+                    {{dDiscourseTags null tags=this.boardTagNames}}
+                  </div>
+                {{/if}}
+                <DTooltip>
+                  <:trigger>
+                    {{dIcon "circle-info"}}
+                  </:trigger>
+                  <:content>
+                    <span>{{i18n "boards.board.constraint_tooltip"}}</span>
+                  </:content>
+                </DTooltip>
+              </div>
+            </div>
+          {{/if}}
+
+          {{#if this.board.description_cooked}}
+            <div class="discourse-boards-board-viewer__description cooked">
+              <DDecoratedHtml
+                @html={{trustHTML this.board.description_cooked}}
+              />
+            </div>
+          {{/if}}
+        </div>
       </div>
 
       {{#if this.columns.length}}
@@ -1443,6 +1480,7 @@ export default class BoardsBoardViewer extends Component {
               @onDrop={{this.onDrop}}
               @onEditColumn={{this.openEditColumnModal}}
               @onMoveColumn={{this.moveColumn}}
+              @onOpenCardDetail={{this.openCardDetail}}
               @onPromoteToTopic={{this.onPromoteToTopic}}
               @onRefreshBoard={{this.refreshBoard}}
               @onUpdateCard={{this.onUpdateCard}}
@@ -1479,5 +1517,13 @@ export default class BoardsBoardViewer extends Component {
         </div>
       {{/if}}
     </div>
+
+    {{#if this.cardDetail}}
+      <BoardsCardDetailModal
+        @closeModal={{this.closeCardDetail}}
+        @hidden={{this.isCardDetailCovered}}
+        @model={{this.cardDetail.model}}
+      />
+    {{/if}}
   </template>
 }

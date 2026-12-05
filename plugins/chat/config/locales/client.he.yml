@@ -10,6 +10,19 @@ he:
       site_settings:
         categories:
           chat: צ׳אט
+        sections:
+          chat_general: "כללי"
+        units:
+          messages:
+            one: "הודעה"
+            two: "הודעות"
+            other: "הודעות"
+        chat_preferred_index:
+          channels: "ערוצים"
+          my_threads: "השרשורים שלי"
+        chat_archive_destination_topic_status:
+          open: "פתוח"
+          closed: "סגור"
   js:
     admin:
       site_settings:
@@ -306,6 +319,7 @@ he:
         none: "ללא"
       title: "צ׳אט"
       title_capitalized: "צ׳אט"
+      chat_with_user: "צ׳אט עם %{username}"
       upload: "צירוף קובץ"
       upload_to_channel: "העלאה אל %{title}"
       upload_to_thread: "העלאה לשרשור"
@@ -629,19 +643,6 @@ he:
         notify_moderators: "הודעה זו דורשת את התערבות הסגל מסיבות אחרות שאינן מופיעות לעיל."
       flagging:
         action: "סימון הודעה בדגל"
-      emoji_picker:
-        favorites: "נפוצים"
-        smileys_&_emotion: "חייכנים ורגשות"
-        objects: "עצמים"
-        people_&_body: "אנשים וגוף"
-        travel_&_places: "טיולים ומקומות"
-        animals_&_nature: "חיות וטבע"
-        food_&_drink: "מזון ומשקאות"
-        activities: "פעילויות"
-        flags: "דגלים"
-        symbols: "סמלים"
-        search_placeholder: "חיפוש לפי שם וכינוי של האמוג׳י…"
-        no_results: "אין תוצאות"
       thread:
         title: "כותרת"
         view_thread: הצגת שרשור

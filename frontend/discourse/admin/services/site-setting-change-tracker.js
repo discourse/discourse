@@ -5,6 +5,7 @@ import { DEFAULT_TEXT_SIZES } from "discourse/admin/lib/constants";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { interfaceLanguageOptions } from "discourse/lib/content-localization";
 import { i18n } from "discourse-i18n";
 import SiteSettingDefaultCategoriesModal from "../components/modal/site-setting-default-categories.gjs";
 
@@ -122,8 +123,28 @@ export default class SiteSettingChangeTracker extends Service {
     this.dirtySiteSettings.clear();
   }
 
-  async confirmChanges(setting) {
+  async confirmChanges(setting, pendingValue = setting.pendingValue) {
     const settingKey = setting.setting;
+
+    if (settingKey === "allowed_user_locales") {
+      const localeSettings = {
+        available_locales: this.siteSettings.available_locales,
+        default_locale: this.siteSettings.default_locale,
+      };
+      const previous = interfaceLanguageOptions({
+        ...localeSettings,
+        allowed_user_locales: setting.value,
+      });
+      const allowed = new Set(
+        interfaceLanguageOptions({
+          ...localeSettings,
+          allowed_user_locales: pendingValue,
+        }).map(({ value }) => value)
+      );
+      if (previous.every(({ value }) => allowed.has(value))) {
+        return true;
+      }
+    }
 
     return new Promise((resolve) => {
       // Fallback is needed in case the setting does not have a custom confirmation

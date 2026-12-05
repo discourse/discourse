@@ -9,13 +9,17 @@ module DiscourseAi
         historical_bot_user_ids
       end
 
-      def self.historical_bot_user_ids(topic: nil)
+      def self.historical_bot_user_ids(topic: nil, user_ids: nil)
+        sources = [
+          AiAgent.with_user,
+          LlmModel.with_user,
+          UserCustomField.where(name: HISTORICAL_AI_USER_CUSTOM_FIELD),
+        ]
         ids =
-          AiAgent
-            .with_user
-            .pluck(:user_id)
-            .concat(LlmModel.with_user.pluck(:user_id))
-            .concat(UserCustomField.where(name: HISTORICAL_AI_USER_CUSTOM_FIELD).pluck(:user_id))
+          sources.flat_map do |source|
+            source = source.where(user_id: user_ids) if user_ids
+            source.pluck(:user_id)
+          end
         if topic
           ids.concat(
             topic
@@ -62,26 +66,30 @@ module DiscourseAi
             .pluck(:id, :display_name)
             .to_h
 
-        DiscourseAi::Agents::Agent
-          .all(user: user)
-          .filter_map do |agent|
-            agent_user = agent_users[agent.id]
-            next if agent_user.blank? || agent_user[:username].blank?
+        llm_agents = DiscourseAi::Agents::Agent.all(user: user).index_by(&:id)
+        AiAgent.all_agent_records.filter_map do |record|
+          agent = record.external_bot? ? record : llm_agents[record.id]
+          next if !agent
 
-            {
-              id: agent.id,
-              user_id: agent_user[:user_id],
-              name: agent.name,
-              description: agent.description,
-              default_llm_id: agent_user[:default_llm_id],
-              default_llm_name: model_names[agent_user[:default_llm_id]],
-              has_default_llm:
-                agent_user[:default_llm_id].present? || SiteSetting.ai_default_llm_model.present?,
-              force_default_llm: agent_user[:force_default_llm],
-              username: agent_user[:username],
-              allow_personal_messages: agent_user[:allow_personal_messages],
-            }
-          end
+          agent_user = agent_users[agent.id]
+          next if agent_user.blank? || agent_user[:username].blank?
+
+          {
+            id: agent.id,
+            user_id: agent_user[:user_id],
+            name: agent.name,
+            description: agent.description,
+            default_llm_id: agent_user[:default_llm_id],
+            default_llm_name: model_names[agent_user[:default_llm_id]],
+            external_bot: agent_user[:external_bot],
+            has_default_llm:
+              !agent_user[:external_bot] &&
+                (agent_user[:default_llm_id].present? || SiteSetting.ai_default_llm_model.present?),
+            force_default_llm: agent_user[:force_default_llm],
+            username: agent_user[:username],
+            allow_personal_messages: agent_user[:allow_personal_messages],
+          }
+        end
       end
 
       def self.available_llm_models
@@ -121,6 +129,22 @@ module DiscourseAi
           .allowed_modalities(user: user, allow_personal_messages: true)
           .map { |agent| agent[:user_id] }
           .compact
+      end
+
+      # A bot-started PM leaves the inbox, so only treat it as an AI conversation
+      # when every recipient can open it there.
+      def self.external_agent_conversation_starter(topic)
+        agent = AiAgent.find_by(user_id: topic.user_id, external_bot: true, enabled: true)
+        return if !agent || topic.topic_allowed_groups.exists?
+
+        humans = User.human_users.where(id: topic.topic_allowed_users.select(:user_id)).to_a
+        allowed =
+          humans.present? &&
+            humans.all? do |user|
+              user.in_any_groups?(SiteSetting.ai_bot_allowed_groups_map) &&
+                user.in_any_groups?(agent.allowed_group_ids)
+            end
+        agent if allowed
       end
 
       # Most errors are simply "not_allowed"
@@ -220,42 +244,39 @@ module DiscourseAi
 
         plugin.on(:topic_created) do |topic|
           next if !topic.private_message?
-          creator = topic.user
 
-          # Only process if creator is not a bot or system user
-          next if DiscourseAi::AiBot::Playground.is_bot_user_id?(creator.id)
+          if DiscourseAi::AiBot::Playground.is_bot_user_id?(topic.user_id)
+            agent = DiscourseAi::AiBot::EntryPoint.external_agent_conversation_starter(topic)
+            next if !agent
 
-          # Get all bot user IDs defined by the discourse-ai plugin
-          bot_ids = DiscourseAi::AiBot::EntryPoint.all_bot_ids
-
-          # Check if the only recipients are bots
-          recipients = topic.topic_allowed_users.pluck(:user_id)
-
-          # Remove creator from recipients for checking
-          recipients -= [creator.id]
-
-          # If all remaining recipients are AI bots and there's exactly one recipient
-          if recipients.length == 1 && (recipients - bot_ids).empty?
-            # The only recipient is an AI bot - add the custom field to the topic
-            topic.custom_fields[TOPIC_AI_BOT_PM_FIELD] = true
-
-            # Save the custom fields
-            topic.save_custom_fields
+            topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD] = agent.id
+          else
+            recipients = topic.topic_allowed_users.pluck(:user_id) - [topic.user_id]
+            if recipients.length != 1 ||
+                 !DiscourseAi::AiBot::EntryPoint.all_bot_ids.include?(recipients.first) ||
+                 AiAgent.exists?(user_id: recipients.first, external_bot: true, enabled: false)
+              next
+            end
           end
+
+          topic.custom_fields[TOPIC_AI_BOT_PM_FIELD] = true
+          topic.save_custom_fields
         end
 
         plugin.register_modifier(:chat_allowed_bot_user_ids) do |user_ids, guardian|
-          if guardian.user
-            allowed_chat =
-              AiAgent.allowed_modalities(
-                user: guardian.user,
-                allow_chat_direct_messages: true,
-                allow_chat_channel_mentions: true,
-              )
-            allowed_bot_ids = allowed_chat.map { |info| info[:user_id] }
-            user_ids.concat(allowed_bot_ids)
+          # Interactive does not override an AI bot's group or modality settings.
+          if user_ids.present?
+            user_ids -= DiscourseAi::AiBot::EntryPoint.historical_bot_user_ids(user_ids: user_ids)
           end
-          user_ids
+          next user_ids if !guardian.user
+
+          allowed_chat =
+            AiAgent.allowed_modalities(
+              user: guardian.user,
+              allow_chat_direct_messages: true,
+              allow_chat_channel_mentions: true,
+            )
+          user_ids | allowed_chat.pluck(:user_id)
         end
 
         Oneboxer.register_local_handler(
@@ -357,8 +378,13 @@ module DiscourseAi
                 "id" => agent_user[:user_id],
                 "agent_id" => agent_user[:id],
                 "username" => agent_user[:username],
+                "external_bot" => agent_user[:external_bot],
                 "has_default_llm" =>
-                  agent_user[:default_llm_id].present? || SiteSetting.ai_default_llm_model.present?,
+                  !agent_user[:external_bot] &&
+                    (
+                      agent_user[:default_llm_id].present? ||
+                        SiteSetting.ai_default_llm_model.present?
+                    ),
                 "force_default_llm" => agent_user[:force_default_llm],
                 "is_agent" => true,
               }
@@ -421,11 +447,26 @@ module DiscourseAi
         ) do
           topic = object.topic
           id = topic.custom_fields[TOPIC_AI_AGENT_ID_FIELD]
-          name = DiscourseAi::Agents::Agent.find_by(user: scope.user, id: id.to_i)&.name if id
+          if id
+            agent =
+              AiAgent.external_for_conversation(id, user: scope.user) ||
+                DiscourseAi::Agents::Agent.find_by(user: scope.user, id: id.to_i)
+            name = agent&.name
+          end
           name || topic.custom_fields["ai_agent"]
         end
 
         plugin.on(:post_created) do |post, opts, user|
+          if post.user_id.to_i <= 0
+            if post.user&.interactive_bot? &&
+                 AiAgent.all_agent_records.any? { |agent|
+                   agent.external_bot? && agent.user_id == post.user_id && agent.title_llm_model_id
+                 }
+              Jobs::TitleExternalBotConversation.enqueue_for(post)
+            end
+            next
+          end
+
           DiscourseAi::AiBot::Playground.schedule_reply(
             post,
             authorization_user: user || post.user,
@@ -459,7 +500,14 @@ module DiscourseAi
 
         plugin.add_api_key_scope(
           :ai,
-          { stream_completion: { actions: %w[discourse_ai/admin/ai_agents#stream_reply] } },
+          {
+            stream_completion: {
+              actions: %w[discourse_ai/admin/ai_agents#stream_reply],
+            },
+            check_access: {
+              actions: %w[discourse_ai/ai_bot/bot#check_access],
+            },
+          },
         )
 
         plugin.on_enabled_change { |_old_value, new_value| AiAgent.ensure_users! if new_value }

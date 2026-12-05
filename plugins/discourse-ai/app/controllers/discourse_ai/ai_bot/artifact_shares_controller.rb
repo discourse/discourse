@@ -144,10 +144,7 @@ module DiscourseAi
       end
 
       def require_artifacts!
-        if !SiteSetting.discourse_ai_enabled ||
-             !SiteSetting.ai_artifact_security.in?(%w[lax hybrid strict])
-          raise Discourse::NotFound
-        end
+        raise Discourse::NotFound if !AiArtifact.enabled?
       end
     end
   end

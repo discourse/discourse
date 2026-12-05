@@ -1072,6 +1072,12 @@ class TopicView
     @posts
   end
 
+  TOPIC_LOADER =
+    JoinLoader.compile(Topic, %i[category shared_draft user last_poster nested_topic]) do |params|
+      Topic.with_deleted.where(id: params.bind)
+    end
+  private_constant :TOPIC_LOADER
+
   def find_topic(topic_or_topic_id)
     if topic_or_topic_id.is_a?(Topic)
       if SiteSetting.content_localization_enabled &&
@@ -1086,18 +1092,19 @@ class TopicView
     end
 
     # with_deleted covered in #check_and_raise_exceptions
-    tags_include =
-      if SiteSetting.tagging_enabled && SiteSetting.content_localization_enabled
-        { tags: :localizations }
-      elsif SiteSetting.tagging_enabled
-        :tags
-      end
-    nested_topic_include = :nested_topic if SiteSetting.nested_replies_enabled
-    localizations_include = :localizations if SiteSetting.content_localization_enabled
-    Topic
-      .with_deleted
-      .includes(:category, nested_topic_include, tags_include, localizations_include)
-      .find_by(id: topic_or_topic_id)
+    topic = TOPIC_LOADER.take(topic_or_topic_id)
+    return nil if !topic
+
+    preloads = []
+    if SiteSetting.tagging_enabled
+      preloads << (SiteSetting.content_localization_enabled ? { tags: :localizations } : :tags)
+    end
+    preloads << :localizations if SiteSetting.content_localization_enabled
+    if preloads.any?
+      ActiveRecord::Associations::Preloader.new(records: [topic], associations: preloads).call
+    end
+
+    topic
   end
 
   def find_post_replies_ids(post_id)
