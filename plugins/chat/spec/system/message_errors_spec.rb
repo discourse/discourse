@@ -39,6 +39,8 @@ RSpec.describe "Message errors" do
       before { thread.add(current_user) }
 
       it "shows a dialog with the error and keeps the message in the input" do
+        # Exercise the length check without typing thousands of characters.
+        SiteSetting.chat_maximum_message_length = 100
         chat_page.visit_thread(thread)
 
         thread_page.send_message(message)
