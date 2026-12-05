@@ -92,23 +92,40 @@ describe "Reactions | Notifications" do
       visit("/")
       user_menu.open
 
-      labels = page.all("#quick-access-all-notifications .notification.reaction .item-label")
+      reaction = "#quick-access-all-notifications .notification.reaction"
 
-      expect(labels[1]).to have_text(
-        I18n.t("js.notifications.reaction_multiple_users", username: acting_user_2.name, count: 2),
+      expect(page).to have_css(
+        "#{reaction}:nth-child(2 of .notification.reaction) .item-label",
+        exact_text:
+          I18n.t(
+            "js.notifications.reaction_multiple_users",
+            username: acting_user_2.name,
+            count: 2,
+          ),
       )
 
-      expect(labels[2]).to have_text(
-        I18n.t(
-          "js.notifications.reaction_2_users",
-          username: acting_user_2.name,
-          username2: acting_user_1.name,
-        ),
+      third_label = "#{reaction}:nth-child(3 of .notification.reaction) .item-label"
+      expect(page).to have_css(
+        third_label,
+        exact_text:
+          I18n.t(
+            "js.notifications.reaction_2_users",
+            username: acting_user_2.name,
+            username2: acting_user_1.name,
+          ),
       )
 
-      expect(labels[2]).to have_text(acting_user_1.name)
+      expect(page).to have_css(third_label, text: acting_user_1.name)
 
-      expect(labels[0]).to have_text(acting_user_3.username)
+      expect(page).to have_css(
+        "#{reaction}:nth-child(1 of .notification.reaction) .item-label",
+        exact_text:
+          I18n.t(
+            "js.notifications.reaction_2_users",
+            username: acting_user_2.name,
+            username2: acting_user_3.username,
+          ),
+      )
     end
   end
 end
