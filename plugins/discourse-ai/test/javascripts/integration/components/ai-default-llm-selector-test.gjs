@@ -1,35 +1,46 @@
-import { render, settled } from "@ember/test-helpers";
+import { render, settled, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 import AiDefaultLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-default-llm-selector";
 
 module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
   setupRenderingTest(hooks);
 
-  hooks.beforeEach(function () {
-    pretender.get("/admin/plugins/discourse-ai/ai-llms.json", () => {
-      return response({
-        ai_llms: [
-          { id: 1, display_name: "GPT-5" },
-          { id: 2, display_name: "Claude" },
-        ],
-      });
-    });
+  let requests;
+  let value;
 
-    pretender.get("/admin/config/site_settings.json", () => {
+  hooks.beforeEach(function () {
+    requests = [];
+    value = "";
+    pretender.get("/admin/config/site_settings.json", (request) => {
+      requests.push(request.queryParams);
       return response({
         site_settings: [
           {
             setting: "ai_default_llm_model",
-            value: "",
+            value,
             default: "",
             type: "enum",
+            valid_values: [
+              { name: "GPT-5", value: 1 },
+              { name: "Claude", value: 2 },
+            ],
           },
         ],
       });
     });
+  });
+
+  test("asks for the setting and its models once", async function (assert) {
+    await render(<template><AiDefaultLlmSelector /></template>);
+
+    assert.deepEqual(requests, [
+      { plugin: "discourse-ai", filter_names: ["ai_default_llm_model"] },
+    ]);
   });
 
   test("renders dropdown with None option and models", async function (assert) {
@@ -46,13 +57,13 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
     );
     assert.strictEqual(
       selector.rowByIndex(1).name(),
-      "GPT-5",
-      "second option is GPT-5"
+      "Claude",
+      "the models are in order of name"
     );
     assert.strictEqual(
       selector.rowByIndex(2).name(),
-      "Claude",
-      "third option is Claude"
+      "GPT-5",
+      "the models are in order of name"
     );
   });
 
@@ -70,18 +81,7 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
   });
 
   test("displays selected model when value is set", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", () => {
-      return response({
-        site_settings: [
-          {
-            setting: "ai_default_llm_model",
-            value: "1",
-            default: "",
-            type: "enum",
-          },
-        ],
-      });
-    });
+    value = "1";
 
     await render(<template><AiDefaultLlmSelector /></template>);
 
@@ -182,5 +182,59 @@ module("Integration | Component | AiDefaultLlmSelector", function (hooks) {
       "1",
       "keeps the saved selection even when the follow-up refresh fails"
     );
+  });
+
+  test("holds and saves a model with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    value = "1";
+    const saved = [];
+    pretender.put("/admin/site_settings/ai_default_llm_model", (request) => {
+      saved.push(
+        new URLSearchParams(request.requestBody).get("ai_default_llm_model")
+      );
+      return response({});
+    });
+    const selector = ".ai-configure-default-llm__setting .d-select";
+
+    await render(<template><AiDefaultLlmSelector /></template>);
+
+    assert.dom("#ai-default-llm-title").hasText("Default language model");
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAria("labelledby", "ai-default-llm-title");
+    assert.dSelect(selector).hasLabel("GPT-5");
+
+    await dSelect(selector).select("2");
+
+    assert.dSelect(selector).hasLabel("Claude");
+
+    await dSelect(selector).clear();
+
+    assert.deepEqual(saved, ["2", ""], "none is saved as an empty setting");
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", "None");
+  });
+
+  test("doesn't claim there is no model while the setting loads", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const setting = Promise.withResolvers();
+    pretender.get("/admin/config/site_settings.json", () => setting.promise);
+    const selector = ".ai-configure-default-llm__setting .d-select";
+
+    const rendered = render(<template><AiDefaultLlmSelector /></template>);
+    await waitFor(selector);
+
+    assert.dSelect(selector).isDisabled();
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", i18n("select_placeholder"));
+
+    setting.resolve(response({ site_settings: [{ value: "" }] }));
+    await rendered;
+
+    assert
+      .dom(`${selector} [role='combobox']`)
+      .hasAttribute("placeholder", "None");
   });
 });

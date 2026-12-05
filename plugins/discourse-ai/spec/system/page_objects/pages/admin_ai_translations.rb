@@ -79,7 +79,9 @@ module PageObjects
       end
 
       def has_locale_selector?
-        page.has_css?(".ai-translations__locales .multi-select")
+        page.has_css?(
+          ".ai-translations__locales #{SiteSetting.enable_new_select_controls ? ".d-select" : ".multi-select"}",
+        )
       end
     end
   end

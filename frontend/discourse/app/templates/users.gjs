@@ -15,6 +15,8 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -40,11 +42,20 @@ export default <template>
           </span>
           <div class="directory-controls">
             <div class="period-controls">
-              <PeriodChooser
-                @fullDay={{false}}
-                @onChange={{fn (mut @controller.period)}}
-                @period={{@controller.period}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if @controller.siteSettings.enable_new_select_controls}}
+                <DSelectPeriod
+                  @identifier="directory-period"
+                  @onChange={{fn (mut @controller.period)}}
+                  @value={{@controller.period}}
+                />
+              {{else}}
+                <PeriodChooser
+                  @fullDay={{false}}
+                  @onChange={{fn (mut @controller.period)}}
+                  @period={{@controller.period}}
+                />
+              {{/if}}
               {{#if @controller.lastUpdatedAt}}
                 <div class="directory-last-updated">
                   {{i18n "directory.last_updated"}}
@@ -52,15 +63,15 @@ export default <template>
                 </div>
               {{/if}}
             </div>
+            <label class="total-rows">
+              {{#if @controller.model.totalRows}}
+                {{i18n
+                  "directory.total_rows"
+                  count=@controller.model.totalRows
+                }}
+              {{/if}}
+            </label>
             <div class="inline-form">
-              <label class="total-rows">
-                {{#if @controller.model.totalRows}}
-                  {{i18n
-                    "directory.total_rows"
-                    count=@controller.model.totalRows
-                  }}
-                {{/if}}
-              </label>
               <Input
                 class="filter-name no-blur"
                 placeholder={{i18n "directory.filter_name"}}
@@ -71,13 +82,26 @@ export default <template>
                 }}
               />
               {{#if @controller.showGroupFilter}}
-                <ComboBox
-                  class="directory-group-selector"
-                  @content={{@controller.groupOptions}}
-                  @onChange={{@controller.groupChanged}}
-                  @options={{hash none="directory.group.all"}}
-                  @value={{@controller.group}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if @controller.siteSettings.enable_new_select_controls}}
+                  <DSelectGroup
+                    class="directory-group-selector"
+                    @emit="names"
+                    @noneOption={{true}}
+                    @onChange={{@controller.filterByGroup}}
+                    @options={{@controller.filterGroups}}
+                    @texts={{hash noneLabel=(i18n "directory.group.all")}}
+                    @value={{@controller.group}}
+                  />
+                {{else}}
+                  <ComboBox
+                    class="directory-group-selector"
+                    @content={{@controller.groupOptions}}
+                    @onChange={{@controller.groupChanged}}
+                    @options={{hash none="directory.group.all"}}
+                    @value={{@controller.group}}
+                  />
+                {{/if}}
               {{/if}}
               {{#if @controller.currentUser.staff}}
                 <DButton

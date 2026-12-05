@@ -24,7 +24,13 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import DSelect, { type SelectVariant } from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
+
+/** The site settings this component reads. */
+type SiteSettings = {
+  enable_new_select_controls: boolean;
+};
 
 /** An option of a filter dropdown. */
 export interface DFilterControlsDropdownOption<T = unknown> {
@@ -91,6 +97,13 @@ interface DFilterControlsSignature<T> {
 
     /** The dropdown options. Key them by name for several dropdowns. */
     dropdownOptions?: DFilterControlsDropdownOptions<T>;
+
+    /**
+     * The dropdowns' select variant with the new select controls, for every dropdown or keyed
+     * by dropdown. Defaults to `static`; pass `typeahead` for a list built from the site's data,
+     * which can grow long. The native select ignores it.
+     */
+    dropdownVariant?: SelectVariant | Record<string, SelectVariant>;
 
     /**
      * Sort menu options. The menu shows with two or more options. Reset leaves the sort in
@@ -273,6 +286,7 @@ export default class DFilterControls<T = unknown> extends Component<
 > {
   @service declare capabilities: CapabilitiesService;
   @service declare router: RouterService;
+  @service declare siteSettings: SiteSettings;
 
   @tracked dropdownFilter = "all";
   @tracked
@@ -521,6 +535,10 @@ export default class DFilterControls<T = unknown> extends Component<
     return this.#sorted(filtered);
   }
 
+  get singleDropdownVariant() {
+    return this.dropdownVariant();
+  }
+
   get singleDropdownLabel() {
     return this.dropdownOptionList.find(
       (option) => option.value === this.defaultDropdownValue
@@ -553,6 +571,15 @@ export default class DFilterControls<T = unknown> extends Component<
         ? this.defaultDropdownValue
         : {};
     return defaults[key] || "all";
+  }
+
+  @action
+  dropdownVariant(key?: string): SelectVariant {
+    const variant = this.args.dropdownVariant;
+    if (typeof variant === "string") {
+      return variant;
+    }
+    return (key && variant?.[key]) || "static";
   }
 
   @action
@@ -649,12 +676,15 @@ export default class DFilterControls<T = unknown> extends Component<
     this.args.onTextFilterChange?.(event);
   }
 
+  /** Takes the value as either select reports it; dropdown options' values are strings. */
   @action
-  onSingleDropdownChange(value: string | null) {
+  onSingleDropdownChange(selected: unknown) {
     // Every option has a value, so the select never reports none.
-    if (value === null) {
+    if (selected === null) {
       return;
     }
+
+    const value = selected as string;
 
     this.dropdownFilter = value;
     this.#updateDropdownQueryParam(
@@ -666,12 +696,15 @@ export default class DFilterControls<T = unknown> extends Component<
     this.args.onDropdownChange?.(value);
   }
 
+  /** Takes the value as either select reports it; dropdown options' values are strings. */
   @action
-  onKeyedDropdownChange(key: string, value: string | null) {
+  onKeyedDropdownChange(key: string, selected: unknown) {
     // Every option has a value, so the select never reports none.
-    if (value === null) {
+    if (selected === null) {
       return;
     }
+
+    const value = selected as string;
 
     this.dropdownFilters[key] = value;
     this.#updateDropdownQueryParam(
@@ -683,17 +716,24 @@ export default class DFilterControls<T = unknown> extends Component<
     this.args.onDropdownChange?.(key, value);
   }
 
+  /** Takes the value as DSelect reports it; sort options' values are strings. */
   @action
-  onSortChange(close: () => void, value: string) {
-    this.sort = value;
+  changeSort(value: unknown) {
+    const sort = value as string;
+    this.sort = sort;
 
     if (this.args.sortQueryParam) {
       this.updateQueryParams({
-        [this.args.sortQueryParam]: value === this.defaultSort ? null : value,
+        [this.args.sortQueryParam]: sort === this.defaultSort ? null : sort,
       });
     }
 
-    this.args.onSortChange?.(value);
+    this.args.onSortChange?.(sort);
+  }
+
+  @action
+  onSortChange(close: () => void, value: string) {
+    this.changeSort(value);
     close();
   }
 
@@ -826,13 +866,37 @@ export default class DFilterControls<T = unknown> extends Component<
             {{yield to="inlineFilters"}}
 
             {{#if this.showSort}}
-              <SortMenu
-                @label={{this.sortLabel}}
-                @onChange={{this.onSortChange}}
-                @options={{this.sortOptions}}
-                @showLabel={{this.capabilities.viewport.sm}}
-                @value={{this.sort}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="d-filter-controls__sort"
+                  @clearMode="never"
+                  @icon="arrow-down-wide-short"
+                  @iconOnly={{not this.capabilities.viewport.sm}}
+                  @labelField="label"
+                  @onChange={{this.changeSort}}
+                  @options={{this.sortOptions}}
+                  @placement="bottom-end"
+                  @texts={{hash ariaLabel=(i18n "filter_controls.sort_label")}}
+                  @value={{this.sort}}
+                  @valueField="value"
+                  @variant="static"
+                >
+                  <:listHeader>
+                    <div class="d-filter-controls__sort-heading">
+                      {{~i18n "filter_controls.sort_label"~}}
+                    </div>
+                  </:listHeader>
+                </DSelect>
+              {{else}}
+                <SortMenu
+                  @label={{this.sortLabel}}
+                  @onChange={{this.onSortChange}}
+                  @options={{this.sortOptions}}
+                  @showLabel={{this.capabilities.viewport.sm}}
+                  @value={{this.sort}}
+                />
+              {{/if}}
             {{/if}}
 
             {{#if this.showDropdownFilterToggle}}
@@ -862,52 +926,98 @@ export default class DFilterControls<T = unknown> extends Component<
           <div class="d-filter-controls__dropdowns">
             {{#if this.hasMultipleDropdowns}}
               {{#each-in this.dropdownOptionsByKey as |key options|}}
-                <DNativeSelect
-                  aria-label={{this.dropdownLabel key}}
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    class={{dConcatClass
+                      "d-filter-controls__dropdown"
+                      (concat "d-filter-controls__dropdown--" key)
+                      (unless
+                        (eq
+                          (get this.dropdownFilters key) (this.defaultValue key)
+                        )
+                        "--active"
+                      )
+                    }}
+                    data-dropdown-key={{key}}
+                    @clearMode="never"
+                    @labelField="label"
+                    @onChange={{fn this.onKeyedDropdownChange key}}
+                    @options={{options}}
+                    @texts={{hash ariaLabel=(this.dropdownLabel key)}}
+                    @value={{get this.dropdownFilters key}}
+                    @valueField="value"
+                    @variant={{this.dropdownVariant key}}
+                  />
+                {{else}}
+                  <DNativeSelect
+                    aria-label={{this.dropdownLabel key}}
+                    class={{dConcatClass
+                      "d-filter-controls__dropdown"
+                      (concat "d-filter-controls__dropdown--" key)
+                      (unless
+                        (eq
+                          (get this.dropdownFilters key) (this.defaultValue key)
+                        )
+                        "--active"
+                      )
+                    }}
+                    data-dropdown-key={{key}}
+                    @includeNone={{false}}
+                    @onChange={{fn this.onKeyedDropdownChange key}}
+                    @value={{get this.dropdownFilters key}}
+                    as |select|
+                  >
+                    {{#each options as |option|}}
+                      <select.Option @value={{option.value}}>
+                        {{option.label}}
+                      </select.Option>
+                    {{/each}}
+                  </DNativeSelect>
+                {{/if}}
+              {{/each-in}}
+            {{else if this.dropdownOptionList.length}}
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelect
                   class={{dConcatClass
                     "d-filter-controls__dropdown"
-                    (concat "d-filter-controls__dropdown--" key)
                     (unless
-                      (eq
-                        (get this.dropdownFilters key) (this.defaultValue key)
-                      )
+                      (eq this.dropdownFilter this.defaultDropdownValue)
                       "--active"
                     )
                   }}
-                  data-dropdown-key={{key}}
+                  @clearMode="never"
+                  @labelField="label"
+                  @onChange={{this.onSingleDropdownChange}}
+                  @options={{this.dropdownOptionList}}
+                  @texts={{hash ariaLabel=this.singleDropdownLabel}}
+                  @value={{this.dropdownFilter}}
+                  @valueField="value"
+                  @variant={{this.singleDropdownVariant}}
+                />
+              {{else}}
+                <DNativeSelect
+                  aria-label={{this.singleDropdownLabel}}
+                  class={{dConcatClass
+                    "d-filter-controls__dropdown"
+                    (unless
+                      (eq this.dropdownFilter this.defaultDropdownValue)
+                      "--active"
+                    )
+                  }}
                   @includeNone={{false}}
-                  @onChange={{fn this.onKeyedDropdownChange key}}
-                  @value={{get this.dropdownFilters key}}
+                  @onChange={{this.onSingleDropdownChange}}
+                  @value={{this.dropdownFilter}}
                   as |select|
                 >
-                  {{#each options as |option|}}
+                  {{#each this.dropdownOptionList as |option|}}
                     <select.Option @value={{option.value}}>
                       {{option.label}}
                     </select.Option>
                   {{/each}}
                 </DNativeSelect>
-              {{/each-in}}
-            {{else if this.dropdownOptionList.length}}
-              <DNativeSelect
-                aria-label={{this.singleDropdownLabel}}
-                class={{dConcatClass
-                  "d-filter-controls__dropdown"
-                  (unless
-                    (eq this.dropdownFilter this.defaultDropdownValue)
-                    "--active"
-                  )
-                }}
-                @includeNone={{false}}
-                @onChange={{this.onSingleDropdownChange}}
-                @value={{this.dropdownFilter}}
-                as |select|
-              >
-                {{#each this.dropdownOptionList as |option|}}
-                  <select.Option @value={{option.value}}>
-                    {{option.label}}
-                  </select.Option>
-                {{/each}}
-              </DNativeSelect>
+              {{/if}}
             {{/if}}
 
             {{yield to="additionalFilters"}}

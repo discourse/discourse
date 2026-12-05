@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn, hash } from "@ember/helper";
+import { array, fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
@@ -17,20 +17,23 @@ import {
 } from "discourse/components/modal/edit-topic-timer";
 import TopicTimerInfo from "discourse/components/topic-timer-info";
 import {
+  FORMAT,
   TIME_SHORTCUT_TYPES,
   timeShortcuts,
 } from "discourse/lib/time-shortcut";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
-import { FORMAT } from "discourse/select-kit/components/future-date-input-selector";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import DRelativeTimePicker from "discourse/ui-kit/d-relative-time-picker";
 import DTimeShortcutPicker from "discourse/ui-kit/d-time-shortcut-picker";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 
 export default class EditTopicTimerForm extends Component {
   @service currentUser;
   @service keyboardShortcuts;
+  @service siteSettings;
 
   @tracked timerType;
 
@@ -235,28 +238,59 @@ export default class EditTopicTimerForm extends Component {
   <template>
     <form>
       <div class="control-group">
-        <DNativeSelect
-          class="timer-type"
-          @onChange={{@onChangeStatusType}}
-          @value={{this.statusType}}
-          as |select|
-        >
-          {{#each @timerTypes as |timer|}}
-            <select.Option @value={{timer.id}}>{{timer.name}}</select.Option>
-          {{/each}}
-        </DNativeSelect>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="timer-type"
+            @clearMode="never"
+            @onChange={{@onChangeStatusType}}
+            @options={{@timerTypes}}
+            @texts={{hash
+              ariaLabel=(i18n "topic.topic_status_update.timer_type")
+            }}
+            @value={{this.statusType}}
+            @variant="static"
+          />
+        {{else}}
+          <DNativeSelect
+            class="timer-type"
+            @onChange={{@onChangeStatusType}}
+            @value={{this.statusType}}
+            as |select|
+          >
+            {{#each @timerTypes as |timer|}}
+              <select.Option @value={{timer.id}}>{{timer.name}}</select.Option>
+            {{/each}}
+          </DNativeSelect>
+        {{/if}}
       </div>
 
       {{#if this.publishToCategory}}
         <div class="control-group">
-          <label class="control-label">
+          <label class="control-label" id="topic-timer-category-label">
             {{i18n "topic.topic_status_update.publish_to"}}
           </label>
-          <CategoryChooser
-            @onChange={{fn (mut @topicTimer.category_id)}}
-            @options={{hash excludeCategoryId=this.excludeCategoryId}}
-            @value={{@topicTimer.category_id}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelectCategory
+              class="category-chooser"
+              @ariaLabelledBy="topic-timer-category-label"
+              @emit="ids"
+              @exclude={{if
+                this.excludeCategoryId
+                (array this.excludeCategoryId)
+              }}
+              @onChange={{fn (mut @topicTimer.category_id)}}
+              @permission="create"
+              @value={{@topicTimer.category_id}}
+            />
+          {{else}}
+            <CategoryChooser
+              @onChange={{fn (mut @topicTimer.category_id)}}
+              @options={{hash excludeCategoryId=this.excludeCategoryId}}
+              @value={{@topicTimer.category_id}}
+            />
+          {{/if}}
         </div>
       {{/if}}
 

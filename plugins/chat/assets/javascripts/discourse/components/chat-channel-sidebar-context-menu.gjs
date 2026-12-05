@@ -1,13 +1,19 @@
 import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
+import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import { formatMuteEnd } from "discourse/plugins/chat/discourse/lib/chat-mute-durations";
 import ChatChannelSidebarContextMuteSubmenu from "./chat-channel-sidebar-context-mute-submenu.gjs";
 import ChatChannelSidebarContextNotificationSubmenu from "./chat-channel-sidebar-context-notification-submenu.gjs";
+
+/** Shared by the submenus, so opening one closes the other. */
+const SUBMENU_GROUP = "chat-channel-menu-submenu";
 
 export default class ChatChannelSidebarContextMenu extends Component {
   @service chatApi;
@@ -16,6 +22,7 @@ export default class ChatChannelSidebarContextMenu extends Component {
   @service router;
   @service chatChannelsManager;
   @service currentUser;
+  @service siteSettings;
 
   get channel() {
     return this.args.data.channel;
@@ -54,6 +61,14 @@ export default class ChatChannelSidebarContextMenu extends Component {
     return this.channel.isDirectMessageChannel
       ? "chat.channel_settings.close_channel"
       : "chat.channel_settings.leave_channel";
+  }
+
+  @cached
+  get notificationLevels() {
+    return ["never", "mention", "always"].map((id) => ({
+      id,
+      name: i18n(`chat.notification_levels.${id}`),
+    }));
   }
 
   @action
@@ -130,6 +145,23 @@ export default class ChatChannelSidebarContextMenu extends Component {
   }
 
   @action
+  async pickNotificationLevel(level) {
+    try {
+      const result =
+        await this.chatApi.updateCurrentUserChannelNotificationsSettings(
+          this.channel.id,
+          { notification_level: level }
+        );
+      this.currentUserMembership.notificationLevel =
+        result.membership.notification_level;
+    } catch (err) {
+      popupAjaxError(err);
+    } finally {
+      this.args.close();
+    }
+  }
+
+  @action
   openNotificationSettings(_actionParam, event) {
     this.menu.show(event.target, {
       identifier: "chat-channel-menu-notification-submenu",
@@ -146,6 +178,7 @@ export default class ChatChannelSidebarContextMenu extends Component {
   openMuteSettings(_actionParam, event) {
     this.menu.show(event.target, {
       identifier: "chat-channel-menu-mute-submenu",
+      groupIdentifier: SUBMENU_GROUP,
       component: ChatChannelSidebarContextMuteSubmenu,
       modalForMobile: true,
       placement: "right-start",
@@ -158,15 +191,36 @@ export default class ChatChannelSidebarContextMenu extends Component {
   <template>
     <DDropdownMenu class="chat-channel-sidebar-link-menu" as |dropdown|>
       <dropdown.item>
-        <DButton
-          class="chat-channel-sidebar-link-menu__open-notification-settings"
-          @action={{this.openNotificationSettings}}
-          @forwardEvent={{true}}
-          @icon="bell"
-          @label="chat.channel_settings.notification_settings_context"
-          @suffixIcon="angle-right"
-          @title="chat.channel_settings.notification_settings_context"
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="chat-channel-sidebar-link-menu__notification-level"
+            @clearMode="never"
+            @icon="bell"
+            @identifier="chat-channel-notification-level"
+            @menuGroupIdentifier={{SUBMENU_GROUP}}
+            @menuItem={{true}}
+            @onSelect={{this.pickNotificationLevel}}
+            @options={{this.notificationLevels}}
+            @texts={{hash
+              caption=(i18n
+                "chat.channel_settings.notification_settings_context"
+              )
+            }}
+            @value={{this.currentUserMembership.notificationLevel}}
+            @variant="static"
+          />
+        {{else}}
+          <DButton
+            class="chat-channel-sidebar-link-menu__open-notification-settings"
+            @action={{this.openNotificationSettings}}
+            @forwardEvent={{true}}
+            @icon="bell"
+            @label="chat.channel_settings.notification_settings_context"
+            @suffixIcon="angle-right"
+            @title="chat.channel_settings.notification_settings_context"
+          />
+        {{/if}}
       </dropdown.item>
       <dropdown.item>
         {{#if this.currentUserMembership.muted}}

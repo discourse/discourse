@@ -149,7 +149,15 @@ const TextField = Component.extend({
   },
 
   _elementValueDidChange() {
-    set(this, "value", this.element.value);
+    const { value } = this.element;
+
+    // Writing "" over an unset value is no change, and focus can leave the field while the page
+    // renders, when writing throws.
+    if (value === "" && this.value == null) {
+      return;
+    }
+
+    set(this, "value", value);
   },
 
   change(event) {

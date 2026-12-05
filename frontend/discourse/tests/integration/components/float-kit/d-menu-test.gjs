@@ -115,6 +115,68 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu-modal[data-identifier='foo']").hasText("content");
   });
 
+  for (const mobile of [false, true]) {
+    const where = mobile ? "its mobile modal" : "its content";
+
+    test(`@ariaLabelledBy names ${where} by a caption on the page`, async function (assert) {
+      if (mobile) {
+        forceMobile();
+      }
+
+      await render(
+        <template>
+          <span id="menu-caption">Watched</span>
+          <DMenu
+            @ariaLabel="Options"
+            @ariaLabelledBy="menu-caption"
+            @content="content"
+            @identifier="foo"
+            @inline={{true}}
+            @modalForMobile={{true}}
+          />
+        </template>
+      );
+      await open();
+
+      const content = mobile ? ".fk-d-menu-modal" : ".fk-d-menu";
+      assert
+        .dom(`${content}[data-identifier='foo']`)
+        .hasAttribute("aria-labelledby", "menu-caption")
+        .doesNotHaveAttribute("aria-label");
+    });
+
+    test(`the ariaLabelledBy option names ${where} for a menu opened through the service`, async function (assert) {
+      if (mobile) {
+        forceMobile();
+      }
+
+      await render(
+        <template>
+          <span id="menu-caption">Watched</span>
+          <button class="service-trigger" type="button">Open</button>
+          <DMenus />
+          <ModalContainer />
+        </template>
+      );
+      await getOwner(this)
+        .lookup("service:menu")
+        .show(find(".service-trigger"), {
+          ariaLabel: "Options",
+          ariaLabelledBy: "menu-caption",
+          content: "content",
+          identifier: "foo",
+          modalForMobile: true,
+        });
+      await settled();
+
+      const content = mobile ? ".fk-d-menu-modal" : ".fk-d-menu";
+      assert
+        .dom(`${content}[data-identifier='foo']`)
+        .hasAttribute("aria-labelledby", "menu-caption")
+        .doesNotHaveAttribute("aria-label");
+    });
+  }
+
   test("closing a standalone mobile menu cleans up its modal", async function (assert) {
     forceMobile();
 
@@ -634,6 +696,79 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     await triggerKeyEvent(document.activeElement, "keydown", "Escape");
 
     assert.dom(".outer-content").doesNotExist("the next Escape closes it");
+  });
+
+  test("Escape closes only a mobile sheet opened from a menu", async function (assert) {
+    forceMobile();
+
+    await render(
+      <template>
+        <DMenu
+          @contentClass="outer-content"
+          @inline={{true}}
+          @label="outer"
+          @triggerClass="outer-trigger"
+        >
+          <DMenu
+            @contentClass="sheet-content"
+            @inline={{true}}
+            @label="inner"
+            @modalForMobile={{true}}
+            @triggerClass="sheet-trigger"
+          />
+        </DMenu>
+      </template>
+    );
+    await click(".outer-trigger");
+    await click(".sheet-trigger");
+
+    assert.dom(".fk-d-menu-modal.sheet-content").exists("the sheet is open");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".sheet-content").doesNotExist("the sheet closes");
+    assert.dom(".outer-content").exists("the menu under it stays open");
+    assert
+      .dom(".sheet-trigger")
+      .isFocused("focus returns to the sheet's trigger");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert
+      .dom(".outer-content")
+      .doesNotExist("the next Escape closes the menu");
+  });
+
+  test("Escape closes only a mobile sheet opened from a modal", async function (assert) {
+    forceMobile();
+    let closed = 0;
+    const closeModal = () => closed++;
+
+    await render(
+      <template>
+        <DModal @closeModal={{closeModal}} @inline={{true}}>
+          <DMenu
+            @contentClass="sheet-content"
+            @inline={{true}}
+            @label="inner"
+            @modalForMobile={{true}}
+            @triggerClass="sheet-trigger"
+          />
+        </DModal>
+      </template>
+    );
+    await click(".sheet-trigger");
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.dom(".sheet-content").doesNotExist("the sheet closes");
+    assert.strictEqual(closed, 0, "the modal under it stays open");
+    assert
+      .dom(".sheet-trigger")
+      .isFocused("focus returns to the sheet's trigger");
+
+    await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+    assert.strictEqual(closed, 1, "the next Escape closes the modal");
   });
 
   test("@closeOnClickOutside", async function (assert) {
@@ -1316,6 +1451,92 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
     assert.dom(".fk-d-menu.-content").hasStyle({ width: "500px" });
   });
 
+  // A trigger measured through a transform comes back a fraction of a pixel off, by a different
+  // amount each time the transform changes, as it does while a modal animates in.
+  ["matchTriggerWidth", "matchTriggerMinWidth"].forEach((arg) => {
+    test(`@${arg} keeps the menu's width while a transform around the trigger changes`, async function (assert) {
+      const matchWidth = arg === "matchTriggerWidth";
+      const matchMinWidth = arg === "matchTriggerMinWidth";
+
+      await render(
+        <template>
+          <div class="scaled" style="transform: scale(0.7)">
+            <DMenu
+              style="width: 537px;"
+              @inline={{true}}
+              @label="a long label"
+              @matchTriggerMinWidth={{matchMinWidth}}
+              @matchTriggerWidth={{matchWidth}}
+            >1</DMenu>
+          </div>
+        </template>
+      );
+
+      await open();
+
+      assert.strictEqual(
+        find(".fk-d-menu.-content").offsetWidth,
+        537,
+        "the menu opens as wide as the trigger"
+      );
+
+      const widths = new Set();
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          widths.add(entry.contentRect.width);
+        }
+      });
+      observer.observe(find(".fk-d-menu.-content"));
+      const nextFrame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+      await nextFrame();
+
+      for (let step = 1; step <= 30; step++) {
+        find(".scaled").style.transform = `scale(${0.7 + step / 100})`;
+        window.dispatchEvent(new Event("resize"));
+        await settled();
+        await nextFrame();
+      }
+      observer.disconnect();
+
+      assert.deepEqual(
+        [...widths],
+        [[...widths][0]],
+        "the menu is never resized while the trigger's width stays the same"
+      );
+
+      find(".fk-d-menu__trigger").style.width = "400px";
+      await nextFrame();
+      await settled();
+
+      assert.strictEqual(
+        find(".fk-d-menu.-content").offsetWidth,
+        400,
+        "the menu still follows a real change to the trigger's width"
+      );
+    });
+  });
+
+  test("@matchTriggerWidth replaces a menu width set in another unit", async function (assert) {
+    await render(
+      <template>
+        <DMenu
+          style="width: 200px;"
+          @inline={{true}}
+          @label="a long label"
+          @matchTriggerWidth={{true}}
+        >1</DMenu>
+      </template>
+    );
+
+    await open();
+    find(".fk-d-menu.-content").style.width = "200%";
+    window.dispatchEvent(new Event("resize"));
+    await settled();
+
+    assert.dom(".fk-d-menu.-content").hasStyle({ width: "200px" });
+  });
+
   test("delayed-hover opens menu after delay", async function (assert) {
     await render(
       <template>
@@ -1548,6 +1769,78 @@ module("Integration | Component | FloatKit | DMenu", function (hooks) {
       .doesNotExist(
         "scrolling the nearest scrollable ancestor closes the menu"
       );
+  });
+
+  module("inside a modal dialog", function () {
+    test("renders within the dialog, where assistive technology can reach it", async function (assert) {
+      await render(
+        <template>
+          <DMenus />
+          <DModal @inline={{true}} @title="Manage">
+            <:body>
+              <DMenu
+                @content="content"
+                @identifier="in-modal"
+                @inline={{false}}
+                @label="Open"
+              />
+            </:body>
+          </DModal>
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      assert
+        .dom("[aria-modal='true'] .fk-d-menu[data-identifier='in-modal']")
+        .exists("the menu is inside the modal dialog");
+      assert
+        .dom("#d-menu-portals .fk-d-menu")
+        .doesNotExist("nothing renders in the page's menu portal");
+    });
+
+    test("takes pointer events there, though the dialog lets them through", async function (assert) {
+      await render(
+        <template>
+          <DMenus />
+          <DModal @inline={{true}} @title="Manage">
+            <:body>
+              <DMenu
+                @content="content"
+                @identifier="in-modal"
+                @inline={{false}}
+                @label="Open"
+              />
+            </:body>
+          </DModal>
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      assert.strictEqual(
+        getComputedStyle(find(".fk-d-menu[data-identifier='in-modal']"))
+          .pointerEvents,
+        "auto"
+      );
+    });
+
+    test("a menu outside any modal still renders in the page's menu portal", async function (assert) {
+      await render(
+        <template>
+          <DMenus />
+          <DMenu
+            @content="content"
+            @identifier="outside"
+            @inline={{false}}
+            @label="Open"
+          />
+        </template>
+      );
+      await click(".fk-d-menu__trigger");
+
+      assert
+        .dom("#d-menu-portals .fk-d-menu[data-identifier='outside']")
+        .exists();
+    });
   });
 
   test("closing an unregistered menu does not probe the registry", async function (assert) {

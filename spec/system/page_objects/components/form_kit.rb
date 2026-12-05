@@ -32,7 +32,7 @@ module PageObjects
       def value
         case control_type
         when "input", /input-/, "password"
-          component.find("input").value
+          own_input.value
         when "color"
           component.find("input[type='text']").value
         when "icon"
@@ -40,7 +40,17 @@ module PageObjects
         when "multi-select"
           picker = PageObjects::Components::SelectKit.new(component)
           picker.value
+        when "d-select", "d-select-multi"
+          component.find(".d-select")["data-value"]
+        when "category-chooser"
+          if component.has_css?(".form-kit__control-category-chooser.d-select", wait: 0)
+            return UiKit::DSelect.at(category_chooser_selector).value
+          end
+
+          PageObjects::Components::SelectKit.new(category_chooser_selector).value
         when "tag-chooser"
+          return tag_chooser_d_select.value if tag_chooser_d_select?
+
           picker = PageObjects::Components::SelectKit.new(tag_chooser_selector)
           picker.value
         when "checkbox"
@@ -111,9 +121,14 @@ module PageObjects
       def control_type
         type = component["data-control-type"]
 
-        return type if type != "custom"
+        return type if type != "custom" && type != "select"
 
-        if component.has_css?(".multi-select")
+        # A select field renders a DSelect, select-kit's MultiSelect or a native select.
+        if component.has_css?(".d-select", wait: 0)
+          component.has_css?(".d-select.--multiple", wait: 0) ? "d-select-multi" : "d-select"
+        elsif type == "select"
+          component.has_css?(".multi-select", wait: 0) ? "multi-select" : "select"
+        elsif component.has_css?(".multi-select")
           "multi-select"
         elsif component.has_css?("textarea")
           "textarea"
@@ -138,7 +153,7 @@ module PageObjects
       def fill_in(value)
         case control_type
         when "input", /input-/, "password"
-          component.find("input").fill_in(with: value)
+          own_input.fill_in(with: value)
         when "color"
           component.find("input[type='text']").fill_in(with: value)
         when "textarea", "composer"
@@ -156,14 +171,53 @@ module PageObjects
           picker = PageObjects::Components::DIconGridPicker.new(component)
           picker.expand
           picker.select_icon(value)
+        when "d-select"
+          d_select.select_value(value)
+        when "d-select-multi"
+          if component["data-control-type"] == "custom"
+            # A custom field's several values are picked by name, as with its old renderer.
+            picker = d_select
+            picker.search(value)
+            picker.select_name(value)
+            picker.close
+          else
+            d_select.select_value(value)
+          end
         when "multi-select"
-          selector = component.find(".form-kit__control-custom > .multi-select")["id"]
-          picker = PageObjects::Components::SelectKit.new("#" + selector)
-          picker.expand
-          picker.search(value)
-          picker.select_row_by_name(value)
+          if component["data-control-type"] == "select"
+            # A select field's options are data, picked by value as on its other renderers.
+            selector = component.find(".form-kit__control-select.multi-select")["id"]
+            picker = PageObjects::Components::SelectKit.new("#" + selector)
+            picker.expand
+            picker.select_row_by_value(value)
+          else
+            selector = component.find(".form-kit__control-custom > .multi-select")["id"]
+            picker = PageObjects::Components::SelectKit.new("#" + selector)
+            picker.expand
+            picker.search(value)
+            picker.select_row_by_name(value)
+          end
           picker.collapse
+        when "category-chooser"
+          if component.has_css?(".form-kit__control-category-chooser.d-select", wait: 0)
+            picker = UiKit::DSelect.at(category_chooser_selector)
+            picker.select_value(value)
+            picker.close
+          else
+            picker = PageObjects::Components::SelectKit.new(category_chooser_selector)
+            picker.expand
+            picker.select_row_by_value(value)
+            picker.collapse
+          end
         when "tag-chooser"
+          if tag_chooser_d_select?
+            picker = tag_chooser_d_select
+            picker.search(value)
+            picker.select_name(value)
+            picker.close
+            return
+          end
+
           picker = PageObjects::Components::SelectKit.new(tag_chooser_selector)
           picker.expand
           picker.search(value)
@@ -190,14 +244,21 @@ module PageObjects
       end
 
       def select_none
-        select(PageObjects::Components::DNativeSelect::NO_VALUE_OPTION)
+        if control_type == "d-select"
+          component.has_css?(".d-select__clear", wait: 0) ? d_select.clear : d_select.select_none
+        else
+          select(PageObjects::Components::DNativeSelect::NO_VALUE_OPTION)
+        end
       end
 
       def has_no_value?
-        if control_type == "select"
+        case control_type
+        when "select"
           PageObjects::Components::DNativeSelect.new(
             component.find(".form-kit__control-select"),
           ).has_no_value?
+        when "d-select"
+          component.has_no_css?(".d-select[data-value]:not([data-value=''])")
         else
           raise "'has_no_value?' is not supported for control type: #{control_type}"
         end
@@ -231,7 +292,11 @@ module PageObjects
 
       def has_selected_names?(*names)
         if control_type == "tag-chooser"
-          PageObjects::Components::SelectKit.new(tag_chooser_selector).has_selected_names?(*names)
+          if tag_chooser_d_select?
+            tag_chooser_d_select.has_selected_names?(*names)
+          else
+            PageObjects::Components::SelectKit.new(tag_chooser_selector).has_selected_names?(*names)
+          end
         else
           raise "'has_selected_names?' is only supported for control type: tag-chooser"
         end
@@ -246,6 +311,28 @@ module PageObjects
       end
 
       private
+
+      # A field can also hold a select, which has a text input of its own.
+      def own_input
+        component.find(".form-kit__control-input, .form-kit__control-password")
+      end
+
+      def d_select
+        select_id = Capybara::Selector::CSS.escape(component.find(".d-select")["data-select-id"])
+        UiKit::DSelect.at(".d-select[data-select-id=\"#{select_id}\"]")
+      end
+
+      def category_chooser_selector
+        "[data-name='#{component["data-name"]}'] .form-kit__control-category-chooser"
+      end
+
+      def tag_chooser_d_select?
+        component.has_css?(".form-kit__control-tag-chooser.d-select", wait: 0)
+      end
+
+      def tag_chooser_d_select
+        UiKit::DSelect.at(tag_chooser_selector)
+      end
 
       def tag_chooser_selector
         "[data-name='#{component["data-name"]}'] .form-kit__control-tag-chooser"

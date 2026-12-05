@@ -2,11 +2,14 @@ import { click, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import groupFixtures from "discourse/tests/fixtures/group-fixtures";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("Managing Group Interaction Settings", function (needs) {
   needs.user();
@@ -131,6 +134,47 @@ acceptance(
         "2",
         "it should select Tracking as the notification level"
       );
+    });
+  }
+);
+
+acceptance(
+  "Managing Group Interaction Settings - Notification Levels - new select controls",
+  function (needs) {
+    needs.user({ admin: true });
+    needs.settings({ enable_new_select_controls: true });
+
+    const LEVEL = ".groups-form-default-notification-level";
+
+    test("shows the group's level and saves the picked one", async function (assert) {
+      let saved;
+      pretender.put("/groups/57", (request) => {
+        saved = new URLSearchParams(request.requestBody);
+        return response({ success: true });
+      });
+
+      await visit("/g/alternative-group/manage/interaction");
+
+      assert.dSelect(LEVEL).hasValue("0");
+      assert
+        .dom(`${LEVEL} [role='combobox'], ${LEVEL}[role='combobox']`)
+        .hasAria("labelledby", /groups-form-notification-level-label/);
+
+      await dSelect(LEVEL).select(3);
+
+      assert
+        .dSelect(LEVEL)
+        .hasLabel(i18n("groups.notifications.watching.title"));
+
+      await click(".group-manage-save");
+
+      assert.strictEqual(saved.get("group[default_notification_level]"), "3");
+    });
+
+    test("a group without a level shows watching", async function (assert) {
+      await visit("/g/discourse/manage/interaction");
+
+      assert.dSelect(LEVEL).hasValue("3");
     });
   }
 );

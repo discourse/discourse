@@ -1,6 +1,7 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -489,6 +490,34 @@ acceptance("Blog admin with several blogs", function (needs) {
     assert
       .dom(".blog-settings .form-kit__field[data-name='category_id']")
       .includesText("cannot be changed", "with the reason beneath it");
+  });
+
+  test("locks the discussion category with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    engineering = { ...engineering, category_locked: true };
+
+    await visit("/admin/plugins/blog/blogs/2/settings");
+
+    assert.dom(".blog-settings .select-kit").doesNotExist();
+    assert.dSelect(".blog-settings__category").isDisabled();
+  });
+
+  test("saves the discussion category with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    let saved;
+    pretender.put("/admin/plugins/blog/blogs/2.json", (request) => {
+      saved = new URLSearchParams(request.requestBody);
+      return response(engineering);
+    });
+
+    await visit("/admin/plugins/blog/blogs/2/settings");
+    await dSelect(".blog-settings__category").open();
+    assert.dom("[role='option'].--none").doesNotExist();
+
+    await dSelect(".blog-settings__category").select(2);
+    await formKit(".blog-settings").submit();
+
+    assert.strictEqual(saved.get("blog[category_id]"), "2");
   });
 
   test("greys out Delete while a blog has articles", async function (assert) {

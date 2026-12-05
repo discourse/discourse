@@ -1,4 +1,4 @@
-import { fn, hash } from "@ember/helper";
+import { array, fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import {
@@ -612,9 +612,7 @@ module(
               @type="select"
               as |field|
             >
-              <field.Control as |select|>
-                <select.Option @value="a">A</select.Option>
-              </field.Control>
+              <field.Control @options={{array (hash id="a" name="A")}} />
             </form.Field>
           </Form>
         </template>

@@ -10,6 +10,7 @@ import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectGroup from "discourse/ui-kit/select/recipes/groups/d-select-group";
 import { i18n } from "discourse-i18n";
 
 const TYPE_ICONS = {
@@ -20,6 +21,7 @@ const TYPE_ICONS = {
 
 export default class CreateChannelModal extends Component {
   @service router;
+  @service siteSettings;
   @service toasts;
 
   @tracked flash;
@@ -41,6 +43,10 @@ export default class CreateChannelModal extends Component {
     const names = this.sidebarSections.names;
     return value && !names.includes(value) ? [...names, value] : names;
   };
+
+  get sectionRecords() {
+    return this.sidebarSections.names.map((name) => ({ id: name, name }));
+  }
 
   get creator() {
     return this.args.model.creator;
@@ -158,31 +164,54 @@ export default class CreateChannelModal extends Component {
           </form.Field>
 
           {{#if this.showSectionField}}
-            <form.Field
-              @description={{i18n
-                (themePrefix "create_channel.section_description")
-              }}
-              @format="full"
-              @name="section"
-              @title={{i18n (themePrefix "create_channel.section")}}
-              @type="custom"
-              as |field|
-            >
-              <field.Control>
-                <ComboBox
-                  @content={{this.sectionOptions field.value}}
-                  @nameProperty={{null}}
-                  @onChange={{field.set}}
-                  @options={{hash
-                    allowAny=true
-                    filterable=true
-                    none=(themePrefix "create_channel.no_section")
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <form.Field
+                @description={{i18n
+                  (themePrefix "create_channel.section_description")
+                }}
+                @format="full"
+                @name="section"
+                @title={{i18n (themePrefix "create_channel.section")}}
+                @type="select"
+                as |field|
+              >
+                <field.Control
+                  @allowCreate={{true}}
+                  @clearMode="button"
+                  @nonePlaceholder={{i18n
+                    (themePrefix "create_channel.no_section")
                   }}
-                  @value={{field.value}}
-                  @valueProperty={{null}}
+                  @options={{this.sectionRecords}}
                 />
-              </field.Control>
-            </form.Field>
+              </form.Field>
+            {{else}}
+              <form.Field
+                @description={{i18n
+                  (themePrefix "create_channel.section_description")
+                }}
+                @format="full"
+                @name="section"
+                @title={{i18n (themePrefix "create_channel.section")}}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <ComboBox
+                    @content={{this.sectionOptions field.value}}
+                    @nameProperty={{null}}
+                    @onChange={{field.set}}
+                    @options={{hash
+                      allowAny=true
+                      filterable=true
+                      none=(themePrefix "create_channel.no_section")
+                    }}
+                    @value={{field.value}}
+                    @valueProperty={{null}}
+                  />
+                </field.Control>
+              </form.Field>
+            {{/if}}
           {{/if}}
 
           <form.Field
@@ -214,26 +243,46 @@ export default class CreateChannelModal extends Component {
           </form.Field>
 
           {{#if data.isPrivate}}
-            <form.Field
-              @description={{if
-                (eq data.type "voice")
-                (i18n (themePrefix "create_channel.voice_groups_note"))
-              }}
-              @format="full"
-              @name="groupIds"
-              @title={{i18n (themePrefix "create_channel.groups")}}
-              @type="custom"
-              as |field|
-            >
-              <field.Control>
-                <GroupChooser
-                  @content={{this.creator.groups}}
-                  @labelProperty="name"
-                  @onChange={{field.set}}
-                  @value={{field.value}}
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <form.Field
+                @description={{if
+                  (eq data.type "voice")
+                  (i18n (themePrefix "create_channel.voice_groups_note"))
+                }}
+                @format="full"
+                @name="groupIds"
+                @title={{i18n (themePrefix "create_channel.groups")}}
+                @type="select"
+                as |field|
+              >
+                <field.Control
+                  @multiple={{true}}
+                  @recipe={{component DSelectGroup options=this.creator.groups}}
                 />
-              </field.Control>
-            </form.Field>
+              </form.Field>
+            {{else}}
+              <form.Field
+                @description={{if
+                  (eq data.type "voice")
+                  (i18n (themePrefix "create_channel.voice_groups_note"))
+                }}
+                @format="full"
+                @name="groupIds"
+                @title={{i18n (themePrefix "create_channel.groups")}}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <GroupChooser
+                    @content={{this.creator.groups}}
+                    @labelProperty="name"
+                    @onChange={{field.set}}
+                    @value={{field.value}}
+                  />
+                </field.Control>
+              </form.Field>
+            {{/if}}
           {{/if}}
         </Form>
       </:body>

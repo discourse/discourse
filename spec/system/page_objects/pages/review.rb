@@ -3,6 +3,7 @@
 module PageObjects
   module Pages
     class Review < PageObjects::Pages::Base
+      REVISE_REASON = ".revise-and-reject-reviewable__reason"
       REVIEWABLE_ACTION_DROPDOWN = ".reviewable-action-dropdown"
       ANSWERS =
         ".review-item__moderator-actions > .reviewable-action, " \
@@ -39,6 +40,14 @@ module PageObjects
               reviewable_action_dropdown
             end
           dropdown.select_row_by_value(value)
+        end
+      end
+
+      def select_revise_reason(value)
+        if find(REVISE_REASON).matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(REVISE_REASON).select_value(value)
+        else
+          PageObjects::Components::SelectKit.new(REVISE_REASON).select_row_by_value(value)
         end
       end
 

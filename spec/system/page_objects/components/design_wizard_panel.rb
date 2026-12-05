@@ -65,6 +65,13 @@ module PageObjects
       end
 
       def select_body_font(font_key)
+        if SiteSetting.enable_new_select_controls
+          UiKit::DSelect.at(
+            "#{WIZARD_SELECTOR}__font-group:first-of-type #{WIZARD_SELECTOR}__font-picker",
+          ).select_value(font_key)
+          return
+        end
+
         groups = all("#{WIZARD_SELECTOR}__font-group")
         groups[0].find("#{WIZARD_SELECTOR}__font-select").click
         find(

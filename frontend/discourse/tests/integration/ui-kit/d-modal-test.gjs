@@ -1,24 +1,77 @@
 import { tracked } from "@glimmer/tracking";
+import { array } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import {
   click,
+  fillIn,
   find,
   focus,
   render,
   settled,
+  triggerEvent,
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import A11yLiveRegions from "discourse/components/a11y/live-regions";
+import DMenu from "discourse/float-kit/components/d-menu";
+import DTooltip from "discourse/float-kit/components/d-tooltip";
+import FloatKitCloseOnEscape from "discourse/float-kit/modifiers/close-on-escape";
 import noop from "discourse/helpers/noop";
 import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
+import DTextField from "discourse/ui-kit/d-text-field";
+import DTextarea from "discourse/ui-kit/d-textarea";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectList from "discourse/ui-kit/select/d-select-list";
+
+const FRUITS = [
+  { id: 1, name: "Apple" },
+  { id: 2, name: "Banana" },
+];
 
 module("Integration | ui-kit | DModal", function (hooks) {
   setupRenderingTest(hooks);
+
+  test("fix oracle: opening a second select keeps focus on it", async function (assert) {
+    const onChange = () => {};
+    await render(
+      <template>
+        <DModal @inline={{true}} @title="Manage">
+          <:body>
+            <DSelect
+              class="first-select"
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{FRUITS}}
+              @value={{(array)}}
+            />
+            <DSelect
+              class="second-select"
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{FRUITS}}
+              @value={{(array)}}
+            />
+          </:body>
+        </DModal>
+      </template>
+    );
+
+    await click(".second-select .d-select__input");
+
+    assert.strictEqual(
+      document.activeElement,
+      find(".second-select .d-select__input"),
+      "focus stays on the select that was opened"
+    );
+    assert
+      .dom(".second-select")
+      .hasAttribute("aria-expanded", "true", "the second select opened");
+  });
 
   test("title and subtitle", async function (assert) {
     await render(
@@ -738,6 +791,34 @@ module("Integration | ui-kit | DModal", function (hooks) {
     );
   });
 
+  // VoiceOver announces a dialog with the number of boxes directly inside it ("dialog, with 3
+  // items"). The outlets a modal provides for menus and announcements must not add to it.
+  test("its dialog holds one box for assistive technology to count", async function (assert) {
+    await render(
+      <template>
+        <A11yLiveRegions />
+        <DModal @inline={{true}} @title="Manage">Body</DModal>
+      </template>
+    );
+
+    const dialog = find("[aria-modal='true']");
+    const boxed = [...dialog.children].filter(
+      (child) => getComputedStyle(child).display !== "contents"
+    );
+
+    assert.deepEqual(
+      boxed.map((child) => child.className),
+      ["d-modal__container"],
+      "only the container is a box inside the dialog"
+    );
+    assert
+      .dom(".d-modal__container #a11y-announcements-polite")
+      .exists("the polite live region is inside the container");
+    assert
+      .dom(".d-modal__container #a11y-announcements-assertive")
+      .exists("the assertive live region is inside the container");
+  });
+
   module("enter on a combobox", function (innerHooks) {
     innerHooks.beforeEach(function () {
       this.actionCalled = false;
@@ -861,6 +942,287 @@ module("Integration | ui-kit | DModal", function (hooks) {
     });
   });
 
+  module("enter on a DSelect", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.actionCalled = false;
+      this.selected = [];
+      this.someAction = () => (this.actionCalled = true);
+      this.onChange = (value) => this.selected.push(value);
+    });
+
+    test("an open typeahead selects the option instead of submitting the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect @onChange={{this.onChange}} @options={{FRUITS}} />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await fillIn("[role='combobox']", "app");
+      await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
+
+      assert.deepEqual(
+        this.selected,
+        [1],
+        "Enter picks the highlighted option"
+      );
+      assert.false(this.actionCalled, "the modal does not submit as well");
+    });
+
+    test("a closed typeahead still submits the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect @onChange={{this.onChange}} @options={{FRUITS}} />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await focus("[role='combobox']");
+      await triggerKeyEvent("[role='combobox']", "keydown", "Enter");
+
+      // A closed typeahead is a text field with no use for Enter, so the modal keeps
+      // the key, as it does for any text field.
+      assert.true(this.actionCalled, "the modal submits");
+      assert.deepEqual(this.selected, [], "nothing is selected");
+    });
+
+    test("a closed static select opens instead of submitting the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect
+                @onChange={{this.onChange}}
+                @options={{FRUITS}}
+                @variant="static"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+
+      assert
+        .dom(".d-select__trigger")
+        .hasAttribute("aria-expanded", "true", "Enter opens the list");
+      assert.false(this.actionCalled, "the modal does not submit");
+    });
+
+    test("an open static select selects the active option instead of submitting the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect
+                @onChange={{this.onChange}}
+                @options={{FRUITS}}
+                @variant="static"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await focus(".d-select__trigger");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "ArrowDown");
+      await triggerKeyEvent(".d-select__trigger", "keydown", "Enter");
+
+      assert.deepEqual(this.selected, [1], "Enter picks the active option");
+      assert.false(this.actionCalled, "the modal does not submit as well");
+    });
+
+    test("the button variant's filter selects the option instead of submitting the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @inline={{true}}>
+            <:body>
+              <DSelect
+                @onChange={{this.onChange}}
+                @options={{FRUITS}}
+                @variant="button"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.someAction}}
+                @translatedLabel="Perform action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await click(".d-select__trigger");
+      await fillIn(".d-select__filter", "app");
+      await triggerKeyEvent(".d-select__filter", "keydown", "ArrowDown");
+      await triggerKeyEvent(".d-select__filter", "keydown", "Enter");
+
+      assert.deepEqual(this.selected, [1], "Enter picks the option");
+      assert.false(this.actionCalled, "the modal does not submit as well");
+    });
+  });
+
+  module("escape in a DSelectList", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.closed = 0;
+      this.closeModal = () => this.closed++;
+      this.onChange = () => {};
+    });
+
+    test("Escape with a query clears it and keeps the modal open", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body>
+              <DSelectList @onChange={{this.onChange}} @options={{FRUITS}} />
+            </:body>
+          </DModal>
+        </template>
+      );
+      const search = ".d-select.--list input[type='search']";
+
+      await fillIn(search, "app");
+      await triggerKeyEvent(search, "keydown", "Escape");
+
+      assert.dom(search).hasValue("", "the query is cleared");
+      assert.strictEqual(this.closed, 0, "the modal stays open");
+
+      await triggerKeyEvent(search, "keydown", "Escape");
+
+      assert.strictEqual(
+        this.closed,
+        1,
+        "an empty query leaves Escape to the modal"
+      );
+    });
+
+    test("Escape in a plain text field with text still closes the modal", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="plain" type="text" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".plain", "draft");
+      await triggerKeyEvent(".plain", "keydown", "Escape");
+
+      assert.strictEqual(this.closed, 1);
+    });
+
+    test("a list that is the modal's first field takes focus as the modal opens", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body>
+              <DSelectList @onChange={{this.onChange}} @options={{FRUITS}} />
+            </:body>
+          </DModal>
+        </template>
+      );
+
+      assert
+        .dom(".d-select.--list input[type='search']")
+        .isFocused("the search field holds focus");
+    });
+  });
+
+  for (const [name, phone, variant] of [
+    ["static select", false, "static"],
+    ["phone select", true, undefined],
+  ]) {
+    test(`a ${name} that is the modal's first field takes focus as the modal opens`, async function (assert) {
+      if (phone) {
+        forceMobile();
+      }
+      const onChange = () => {};
+
+      await render(
+        <template>
+          <DModal @inline={{true}} @title="Assign">
+            <:body>
+              <DSelect
+                @clearMode="never"
+                @onChange={{onChange}}
+                @options={{FRUITS}}
+                @value={{1}}
+                @variant={{variant}}
+              />
+              <input type="text" />
+            </:body>
+          </DModal>
+        </template>
+      );
+
+      assert.dom(".d-select").isFocused();
+    });
+  }
+
+  for (const [name, Field] of [
+    ["text area", DTextarea],
+    ["text field", DTextField],
+  ]) {
+    test(`a phone select opens from an untouched ${name}`, async function (assert) {
+      forceMobile();
+      const note = tracked(undefined);
+      const onChange = () => {};
+
+      await render(
+        <template>
+          <DModal @inline={{true}} @title="Assign">
+            <:body>
+              <Field class="note" @value={{note.value}} />
+              <DSelect @onChange={{onChange}} @options={{FRUITS}} />
+            </:body>
+          </DModal>
+        </template>
+      );
+      await focus(".note");
+      await click(".d-select");
+
+      assert.dom("[role='option']").exists({ count: 2 });
+      assert.strictEqual(note.value, undefined, "leaving it writes nothing");
+    });
+  }
+
   test("does not swallow keystrokes aimed at a modal stacked above it", async function (assert) {
     await render(
       <template>
@@ -957,5 +1319,278 @@ module("Integration | ui-kit | DModal", function (hooks) {
       "third",
       "the third modal takes its own taps"
     );
+  });
+
+  module("Escape with stacked layers", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.upperOpen = tracked(false);
+      this.closed = { lower: 0, upper: 0 };
+      this.closeLower = () => this.closed.lower++;
+      this.closeUpper = () => {
+        this.closed.upper++;
+        this.upperOpen.value = false;
+      };
+    });
+
+    for (const [where, focusUpper] of [
+      ["focus in it", true],
+      ["focus on the page", false],
+    ]) {
+      test(`Escape closes only the modal opened last, ${where}`, async function (assert) {
+        await render(
+          <template>
+            <DModal
+              class="lower-modal"
+              @closeModal={{this.closeLower}}
+              @inline={{true}}
+            />
+            {{#if this.upperOpen.value}}
+              <DModal
+                class="upper-modal"
+                @closeModal={{this.closeUpper}}
+                @inline={{true}}
+              >
+                <:body><input class="upper-input" type="text" /></:body>
+              </DModal>
+            {{/if}}
+          </template>
+        );
+        this.upperOpen.value = true;
+        await settled();
+
+        if (focusUpper) {
+          await focus(".upper-input");
+        } else {
+          document.activeElement.blur();
+        }
+        await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+        assert.strictEqual(this.closed.upper, 1, "the upper modal closes");
+        assert.strictEqual(this.closed.lower, 0, "the lower modal stays open");
+
+        await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+        assert.strictEqual(
+          this.closed.lower,
+          1,
+          "the next Escape closes the lower modal"
+        );
+      });
+    }
+
+    test("Escape on a top modal that can't be dismissed leaves the one below open", async function (assert) {
+      await render(
+        <template>
+          <DModal
+            class="lower-modal"
+            @closeModal={{this.closeLower}}
+            @inline={{true}}
+          />
+          {{#if this.upperOpen.value}}
+            <DModal
+              class="upper-modal"
+              @closeModal={{this.closeUpper}}
+              @dismissable={{false}}
+              @inline={{true}}
+            >
+              <:body><input class="upper-input" type="text" /></:body>
+            </DModal>
+          {{/if}}
+        </template>
+      );
+      this.upperOpen.value = true;
+      await settled();
+      await focus(".upper-input");
+      await triggerKeyEvent(".upper-input", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 0, "the upper modal stays open");
+      assert.strictEqual(this.closed.lower, 0, "the lower modal stays open");
+    });
+
+    test("Escape on a top modal that vetoes closing leaves the one below open", async function (assert) {
+      const veto = async () => false;
+
+      await render(
+        <template>
+          <DModal
+            class="lower-modal"
+            @closeModal={{this.closeLower}}
+            @inline={{true}}
+          />
+          {{#if this.upperOpen.value}}
+            <DModal
+              class="upper-modal"
+              @beforeClose={{veto}}
+              @closeModal={{this.closeUpper}}
+              @inline={{true}}
+            >
+              <:body><input class="upper-input" type="text" /></:body>
+            </DModal>
+          {{/if}}
+        </template>
+      );
+      this.upperOpen.value = true;
+      await settled();
+      await focus(".upper-input");
+      await triggerKeyEvent(".upper-input", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 0, "the upper modal stays open");
+      assert.strictEqual(this.closed.lower, 0, "the lower modal stays open");
+    });
+
+    test("Escape closes a modal nested in another before its parent", async function (assert) {
+      await render(
+        <template>
+          <DModal
+            class="lower-modal"
+            @closeModal={{this.closeLower}}
+            @inline={{true}}
+          >
+            <:body>
+              <DModal
+                class="upper-modal"
+                @closeModal={{this.closeUpper}}
+                @inline={{true}}
+              >
+                <:body><input class="upper-input" type="text" /></:body>
+              </DModal>
+            </:body>
+          </DModal>
+        </template>
+      );
+      await focus(".upper-input");
+      await triggerKeyEvent(".upper-input", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the nested modal closes");
+      assert.strictEqual(this.closed.lower, 0, "its parent stays open");
+    });
+
+    test("Escape closes a modal opened over a menu that is still open, and leaves the menu", async function (assert) {
+      await render(
+        <template>
+          <DMenu
+            @contentClass="under-menu"
+            @inline={{true}}
+            @label="Options"
+            @triggerClass="under-menu-trigger"
+          />
+          {{#if this.upperOpen.value}}
+            <DModal
+              class="upper-modal"
+              @closeModal={{this.closeUpper}}
+              @inline={{true}}
+            >
+              <:body><input class="upper-input" type="text" /></:body>
+            </DModal>
+          {{/if}}
+        </template>
+      );
+      await click(".under-menu-trigger");
+      this.upperOpen.value = true;
+      await settled();
+      await focus(".upper-input");
+
+      assert
+        .dom(".under-menu")
+        .exists("the menu is still open under the modal");
+
+      await triggerKeyEvent(".upper-input", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the modal closes");
+      assert.dom(".under-menu").exists("the menu under it stays open");
+    });
+
+    test("Escape closes a modal rendered inside an element that closes on Escape", async function (assert) {
+      let closedFloat = 0;
+      const closeFloat = () => closedFloat++;
+
+      await render(
+        <template>
+          <div {{FloatKitCloseOnEscape closeFloat}}>
+            <DModal @closeModal={{this.closeUpper}} @inline={{true}} />
+          </div>
+        </template>
+      );
+      await triggerKeyEvent(document.body, "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the modal inside closes");
+      assert.strictEqual(closedFloat, 0, "the element around it stays open");
+    });
+
+    test("Escape closes a modal under a tooltip that doesn't close on Escape", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeLower}} @inline={{true}}>
+            <DTooltip
+              @closeOnEscape={{false}}
+              @content="Tip"
+              @inline={{true}}
+              @label="Help"
+            />
+          </DModal>
+        </template>
+      );
+      await triggerEvent(".fk-d-tooltip__trigger", "pointermove");
+
+      assert.dom(".fk-d-tooltip__content").exists("the tooltip is open");
+
+      await triggerKeyEvent(document.activeElement, "keydown", "Escape");
+
+      assert.strictEqual(this.closed.lower, 1, "the modal closes");
+      assert.dom(".fk-d-tooltip__content").exists("the tooltip stays open");
+    });
+
+    test("Escape skips a hidden modal until it is shown again", async function (assert) {
+      const hidden = tracked(true);
+
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeLower}} @inline={{true}} />
+          <DModal
+            @closeModal={{this.closeUpper}}
+            @hidden={{hidden.value}}
+            @inline={{true}}
+          />
+        </template>
+      );
+      await triggerKeyEvent(document.body, "keydown", "Escape");
+
+      assert.strictEqual(this.closed.lower, 1, "the visible modal closes");
+      assert.strictEqual(this.closed.upper, 0, "the hidden modal ignores it");
+
+      hidden.value = false;
+      await settled();
+      await triggerKeyEvent(document.body, "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the shown modal closes");
+      assert.strictEqual(this.closed.lower, 1, "the one below stays open");
+    });
+
+    test("Escape closes a top modal while a search field below it holds text", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeLower}} @inline={{true}}>
+            <:body><input class="lower-search" type="search" /></:body>
+          </DModal>
+          {{#if this.upperOpen.value}}
+            <DModal
+              @autofocus={{false}}
+              @closeModal={{this.closeUpper}}
+              @inline={{true}}
+            />
+          {{/if}}
+        </template>
+      );
+      await fillIn(".lower-search", "app");
+      this.upperOpen.value = true;
+      await settled();
+
+      assert.dom(".lower-search").isFocused("focus stays in the field below");
+
+      await triggerKeyEvent(".lower-search", "keydown", "Escape");
+
+      assert.strictEqual(this.closed.upper, 1, "the top modal closes");
+      assert.strictEqual(this.closed.lower, 0, "the modal below stays open");
+    });
   });
 });

@@ -167,6 +167,7 @@ en:
       search_placeholder: "Filter by name or username"
       no_workflows_found: "No workflows match your filters"
       tags:
+        label: "Tags"
         manage: "Manage tags"
         filter_label: "Filter by tags"
         filter_by: "Filter the list by this tag"
@@ -883,10 +884,13 @@ en:
           site_setting: "Site setting"
           execution: "Execution"
         filter_placeholder: "Filter properties…"
+        properties: "Properties"
         no_properties: "No properties to drill into"
         no_matches: "No matches"
         edit_as_code: "Edit code"
         pick_property: "Pick a property"
+        reference: "Reference"
+        editor_hint: "Press Enter on a reference to pick one of its properties"
       expression_docs:
         sections:
           previous_nodes: "Previous nodes"
@@ -1623,6 +1627,7 @@ en:
         empty_description: "Credentials store encrypted authentication data for use in workflows"
         add_first: "Add first credential"
         set_up_credential: "Set up credential"
+        select_credential: "Select a credential"
         select_type: "Select type"
         referenced_by_workflows: "This credential is used by workflows and cannot be deleted. Remove references first."
         in_use_title: "Credential in use"

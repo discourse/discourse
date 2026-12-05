@@ -41,6 +41,9 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import dSwipe from "discourse/ui-kit/modifiers/d-swipe";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
 import { i18n } from "discourse-i18n";
 
 const trackFieldsHeight = modifier((element, [enabled]) => {
@@ -123,6 +126,16 @@ export default class ComposerContainer extends Component {
         name: this.languageNameLookup.getLanguageName(value),
         value,
       }));
+  }
+
+  /** The site's locale records for the languages a translation can be written in. */
+  get translationLocales() {
+    const offered = new Set(
+      this.availableContentLocalizationLocales.map(({ value }) => value)
+    );
+    return this.siteSettings.available_locales.filter(({ value }) =>
+      offered.has(value)
+    );
   }
 
   @action
@@ -368,22 +381,40 @@ export default class ComposerContainer extends Component {
                 <ComposerActionTitle @model={{this.composer.model}} />
 
                 {{#if this.composer.showTranslationSelector}}
-                  <DropdownSelectBox
-                    class="translation-selector-dropdown btn-small"
-                    @content={{this.availableContentLocalizationLocales}}
-                    @nameProperty="name"
-                    @onChange={{this.updateSelectedTranslationLocale}}
-                    @options={{hash
-                      icon="language"
-                      showCaret=true
-                      filterable=true
-                      disabled=this.composer.loading
-                      placement="bottom-start"
-                      translatedNone=(i18n "composer.translations.select")
-                    }}
-                    @value={{this.composer.selectedTranslationLocale}}
-                    @valueProperty="value"
-                  />
+                  {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectLocale
+                      class="translation-selector-dropdown"
+                      @clearMode="never"
+                      @disabled={{this.composer.loading}}
+                      @icon="language"
+                      @locales={{this.translationLocales}}
+                      @onChange={{this.updateSelectedTranslationLocale}}
+                      @texts={{hash
+                        ariaLabel=(i18n "composer.translations.language")
+                        placeholder=(i18n "composer.translations.select")
+                      }}
+                      @value={{this.composer.selectedTranslationLocale}}
+                      @variant="button"
+                    />
+                  {{else}}
+                    <DropdownSelectBox
+                      class="translation-selector-dropdown btn-small"
+                      @content={{this.availableContentLocalizationLocales}}
+                      @nameProperty="name"
+                      @onChange={{this.updateSelectedTranslationLocale}}
+                      @options={{hash
+                        icon="language"
+                        showCaret=true
+                        filterable=true
+                        disabled=this.composer.loading
+                        placement="bottom-start"
+                        translatedNone=(i18n "composer.translations.select")
+                      }}
+                      @value={{this.composer.selectedTranslationLocale}}
+                      @valueProperty="value"
+                    />
+                  {{/if}}
                 {{/if}}
 
                 <PluginOutlet
@@ -455,16 +486,35 @@ export default class ComposerContainer extends Component {
 
                       {{#if this.composer.model.showCategoryChooser}}
                         <div class="category-input">
-                          <CategoryChooser
-                            @onChange={{this.composer.updateCategory}}
-                            @options={{hash
-                              disabled=this.composer.disableCategoryChooser
-                              scopedCategoryId=this.composer.scopedCategoryId
-                              prioritizedCategoryId=this.composer.prioritizedCategoryId
-                              readOnlyCategoryId=this.composer.readOnlyCategoryId
-                            }}
-                            @value={{this.composer.model.categoryId}}
-                          />
+                          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                          {{#if this.siteSettings.enable_new_select_controls}}
+                            <DSelectCategory
+                              class="category-chooser"
+                              @disabled={{this.composer.disableCategoryChooser}}
+                              @emit="ids"
+                              @identifier="composer-category"
+                              @instanceContext={{hash
+                                composer=this.composer.model
+                              }}
+                              @onChange={{this.composer.updateCategory}}
+                              @permission="create"
+                              @prioritize={{this.composer.prioritizedCategoryId}}
+                              @readOnlyCategories={{this.composer.readOnlyCategoryId}}
+                              @scope={{this.composer.scopedCategoryId}}
+                              @value={{this.composer.model.categoryId}}
+                            />
+                          {{else}}
+                            <CategoryChooser
+                              @onChange={{this.composer.updateCategory}}
+                              @options={{hash
+                                disabled=this.composer.disableCategoryChooser
+                                scopedCategoryId=this.composer.scopedCategoryId
+                                prioritizedCategoryId=this.composer.prioritizedCategoryId
+                                readOnlyCategoryId=this.composer.readOnlyCategoryId
+                              }}
+                              @value={{this.composer.model.categoryId}}
+                            />
+                          {{/if}}
                           <PluginOutlet
                             @name="after-composer-category-input"
                             @outletArgs={{lazyHash
@@ -479,20 +529,57 @@ export default class ComposerContainer extends Component {
 
                       {{#if this.composer.canEditTags}}
                         <div class="tags-input">
-                          <MiniTagChooser
-                            @onChange={{fn (mut this.composer.model.tags)}}
-                            @options={{hash
-                              disabled=this.composer.disableTagsChooser
-                              categoryId=this.composer.model.categoryId
-                              minimum=this.composer.model.minimumRequiredTags
-                              icon=(if this.composerRedesign "tag")
-                              prioritizeRecentTags=true
-                              useHeaderSelectedCount=(if
-                                this.composerRedesign true
-                              )
-                            }}
-                            @value={{this.composer.model.tags}}
-                          />
+                          {{#if this.siteSettings.enable_new_select_controls}}
+                            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                            <DSelectTag
+                              class={{if
+                                this.composer.model.tags.length
+                                "has-selection"
+                              }}
+                              @allowCreate={{true}}
+                              @categoryId={{this.composer.model.categoryId}}
+                              @describedBy={{if
+                                this.composer.tagValidation.failed
+                                "composer-tags-validation"
+                              }}
+                              @disabled={{this.composer.disableTagsChooser}}
+                              @icon={{if this.composerRedesign "tag"}}
+                              @identifier="composer-tags"
+                              @instanceContext={{hash
+                                composer=this.composer.model
+                              }}
+                              @invalid={{this.composer.tagValidation.failed}}
+                              @legacyKind="mini-tag-chooser"
+                              @maxVisibleChips={{if
+                                (and this.composerRedesign this.site.mobileView)
+                                0
+                              }}
+                              @minimum={{this.composer.model.minimumRequiredTags}}
+                              @multiple={{true}}
+                              @onChange={{fn (mut this.composer.model.tags)}}
+                              @suggestRecent={{true}}
+                              @texts={{hash
+                                placeholder=(i18n "tagging.choose_for_topic")
+                              }}
+                              @value={{this.composer.model.tags}}
+                            />
+                          {{else}}
+                            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                            <MiniTagChooser
+                              @onChange={{fn (mut this.composer.model.tags)}}
+                              @options={{hash
+                                disabled=this.composer.disableTagsChooser
+                                categoryId=this.composer.model.categoryId
+                                minimum=this.composer.model.minimumRequiredTags
+                                icon=(if this.composerRedesign "tag")
+                                prioritizeRecentTags=true
+                                useHeaderSelectedCount=(if
+                                  this.composerRedesign true
+                                )
+                              }}
+                              @value={{this.composer.model.tags}}
+                            />
+                          {{/if}}
                           <PluginOutlet
                             @name="after-composer-tag-input"
                             @outletArgs={{lazyHash
@@ -500,6 +587,7 @@ export default class ComposerContainer extends Component {
                             }}
                           />
                           <DPopupInputTip
+                            @elementId="composer-tags-validation"
                             @validation={{this.composer.tagValidation}}
                           />
                         </div>

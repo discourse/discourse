@@ -2,12 +2,14 @@ import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import AdvancedModeToggle from "discourse/components/advanced-mode-toggle";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
+import legacyPickOne from "discourse/lib/legacy-pick-one";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
@@ -17,6 +19,10 @@ import DModal from "discourse/ui-kit/d-modal";
 import DNameStyleInput from "discourse/ui-kit/d-name-style-input";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dAutoFocus from "discourse/ui-kit/modifiers/d-auto-focus";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
+import DSelectTag from "discourse/ui-kit/select/recipes/tags/d-select-tag";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 import {
   ASSIGNED_OPTIONS,
@@ -43,6 +49,8 @@ function styleLabel(icon) {
 }
 
 export default class BoardsColumnSettings extends Component {
+  @service siteSettings;
+
   @tracked showAdvanced = false;
 
   @cached
@@ -85,6 +93,11 @@ export default class BoardsColumnSettings extends Component {
   onTagChange(field, tags) {
     const tag = tags?.[0];
     field.set(typeof tag === "object" ? tag.name : tag || "");
+  }
+
+  @action
+  onSingleTagChange(field, name) {
+    field.set(name || "");
   }
 
   @action
@@ -214,21 +227,38 @@ export default class BoardsColumnSettings extends Component {
                 </DNameStyleInput>
               </form.Field>
 
-              <form.Field
-                @format="max"
-                @name="default_sort"
-                @title={{i18n "boards.manage.columns.default_sort"}}
-                @type="custom"
-                as |field|
-              >
-                <field.Control>
-                  <ComboBox
-                    @content={{COLUMN_SORT_OPTIONS}}
-                    @onChange={{fn this.onDefaultSortChange field}}
-                    @value={{data.default_sort}}
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <form.Field
+                  @format="max"
+                  @name="default_sort"
+                  @title={{i18n "boards.manage.columns.default_sort"}}
+                  @type="select"
+                  as |field|
+                >
+                  <field.Control
+                    @clearMode="never"
+                    @options={{COLUMN_SORT_OPTIONS}}
+                    @variant="static"
                   />
-                </field.Control>
-              </form.Field>
+                </form.Field>
+              {{else}}
+                <form.Field
+                  @format="max"
+                  @name="default_sort"
+                  @title={{i18n "boards.manage.columns.default_sort"}}
+                  @type="custom"
+                  as |field|
+                >
+                  <field.Control>
+                    <ComboBox
+                      @content={{COLUMN_SORT_OPTIONS}}
+                      @onChange={{fn this.onDefaultSortChange field}}
+                      @value={{data.default_sort}}
+                    />
+                  </field.Control>
+                </form.Field>
+              {{/if}}
 
               <form.Field
                 @format="max"
@@ -238,40 +268,74 @@ export default class BoardsColumnSettings extends Component {
                 as |field|
               >
                 <field.Control>
-                  <MiniTagChooser
-                    @onChange={{fn this.onTagChange field}}
-                    @options={{hash
-                      maximum=1
-                      allowCreate=true
-                      categoryId=this.tagChooserCategoryId
-                    }}
-                    @value={{tagToArray data.tag_name}}
-                  />
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    <DSelectTag
+                      @allowCreate={{true}}
+                      @categoryId={{this.tagChooserCategoryId}}
+                      @emit="names"
+                      @legacyKind="mini-tag-chooser"
+                      @multiple={{false}}
+                      @onChange={{fn this.onSingleTagChange field}}
+                      @texts={{hash ariaLabel=field.title}}
+                      @value={{data.tag_name}}
+                    />
+                  {{else}}
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    <MiniTagChooser
+                      @onChange={{fn this.onTagChange field}}
+                      @options={{hash
+                        maximum=1
+                        allowCreate=true
+                        categoryId=this.tagChooserCategoryId
+                      }}
+                      @value={{tagToArray data.tag_name}}
+                    />
+                  {{/if}}
                   <p class="discourse-boards-column-settings__help">
                     {{i18n "boards.manage.columns.tag_help"}}
                   </p>
                 </field.Control>
               </form.Field>
 
-              <form.Field
-                @format="max"
-                @name="move_to_status"
-                @title={{i18n "boards.manage.columns.move_to_status"}}
-                @type="custom"
-                as |field|
-              >
-                <field.Control>
-                  <ComboBox
-                    @content={{STATUS_OPTIONS}}
-                    @onChange={{fn this.onStatusChange field}}
-                    @options={{hash
-                      clearable=true
-                      none="boards.manage.columns.move_to_status_none"
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <form.Field
+                  @format="max"
+                  @name="move_to_status"
+                  @title={{i18n "boards.manage.columns.move_to_status"}}
+                  @type="select"
+                  as |field|
+                >
+                  <field.Control
+                    @nonePlaceholder={{i18n
+                      "boards.manage.columns.move_to_status_none"
                     }}
-                    @value={{data.move_to_status}}
+                    @options={{STATUS_OPTIONS}}
+                    @variant="static"
                   />
-                </field.Control>
-              </form.Field>
+                </form.Field>
+              {{else}}
+                <form.Field
+                  @format="max"
+                  @name="move_to_status"
+                  @title={{i18n "boards.manage.columns.move_to_status"}}
+                  @type="custom"
+                  as |field|
+                >
+                  <field.Control>
+                    <ComboBox
+                      @content={{STATUS_OPTIONS}}
+                      @onChange={{fn this.onStatusChange field}}
+                      @options={{hash
+                        clearable=true
+                        none="boards.manage.columns.move_to_status_none"
+                      }}
+                      @value={{data.move_to_status}}
+                    />
+                  </field.Control>
+                </form.Field>
+              {{/if}}
 
               {{#if this.showAdvanced}}
                 {{#if this.showMoveToCategoryField}}
@@ -283,11 +347,24 @@ export default class BoardsColumnSettings extends Component {
                     as |field|
                   >
                     <field.Control>
-                      <CategoryChooser
-                        @onChange={{fn this.onCategoryChange field}}
-                        @options={{hash clearable=true}}
-                        @value={{readonly data.move_to_category_id}}
-                      />
+                      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                      {{#if this.siteSettings.enable_new_select_controls}}
+                        <DSelectCategory
+                          class="category-chooser"
+                          @clearMode="button"
+                          @emit="ids"
+                          @onChange={{fn this.onCategoryChange field}}
+                          @permission="create"
+                          @texts={{hash ariaLabel=field.title}}
+                          @value={{readonly data.move_to_category_id}}
+                        />
+                      {{else}}
+                        <CategoryChooser
+                          @onChange={{fn this.onCategoryChange field}}
+                          @options={{hash clearable=true}}
+                          @value={{readonly data.move_to_category_id}}
+                        />
+                      {{/if}}
                     </field.Control>
                   </form.Field>
                 {{/if}}
@@ -300,21 +377,54 @@ export default class BoardsColumnSettings extends Component {
                   as |field|
                 >
                   <field.Control>
-                    <ComboBox
-                      @content={{ASSIGNED_OPTIONS}}
-                      @onChange={{fn this.onAssignedModeChange field}}
-                      @options={{hash
-                        clearable=true
-                        none="boards.manage.columns.move_to_assigned_none"
-                      }}
-                      @value={{assignedMode data.move_to_assigned}}
-                    />
-                    {{#if (eq (assignedMode data.move_to_assigned) "_user")}}
-                      <EmailGroupUserChooser
-                        @onChange={{fn this.onAssignedUserChange field}}
-                        @options={{hash maximum=1}}
-                        @value={{assignedUserValue data.move_to_assigned}}
+                    {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                    {{#if this.siteSettings.enable_new_select_controls}}
+                      <DSelect
+                        class="boards-assigned-mode"
+                        @noneOption={{true}}
+                        @onChange={{fn this.onAssignedModeChange field}}
+                        @options={{ASSIGNED_OPTIONS}}
+                        @texts={{hash
+                          ariaLabel=field.title
+                          noneLabel=(i18n
+                            "boards.manage.columns.move_to_assigned_none"
+                          )
+                        }}
+                        @value={{or (assignedMode data.move_to_assigned) null}}
+                        @variant="static"
                       />
+                    {{else}}
+                      <ComboBox
+                        @content={{ASSIGNED_OPTIONS}}
+                        @onChange={{fn this.onAssignedModeChange field}}
+                        @options={{hash
+                          clearable=true
+                          none="boards.manage.columns.move_to_assigned_none"
+                        }}
+                        @value={{assignedMode data.move_to_assigned}}
+                      />
+                    {{/if}}
+                    {{#if (eq (assignedMode data.move_to_assigned) "_user")}}
+                      {{! TODO (select-kit-replacement-cleanup) }}
+                      {{#if this.siteSettings.enable_new_select_controls}}
+                        <DSelectUser
+                          @clearMode="button"
+                          @onChange={{legacyPickOne
+                            (fn this.onAssignedUserChange field)
+                          }}
+                          @texts={{hash
+                            ariaLabel=(i18n "boards.board.assigned_to")
+                          }}
+                          @value={{assignedUserValue data.move_to_assigned}}
+                        />
+                      {{else}}
+                        {{! TODO (select-kit-replacement-cleanup) }}
+                        <EmailGroupUserChooser
+                          @onChange={{fn this.onAssignedUserChange field}}
+                          @options={{hash maximum=1}}
+                          @value={{assignedUserValue data.move_to_assigned}}
+                        />
+                      {{/if}}
                     {{/if}}
                   </field.Control>
                 </form.Field>

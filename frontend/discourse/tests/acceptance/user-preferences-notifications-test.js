@@ -1,5 +1,12 @@
-import { click, findAll, visit } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  findAll,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
 import { test } from "qunit";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   fakeTime,
@@ -104,6 +111,80 @@ acceptance("User notification schedule", function (needs) {
   });
 });
 
+acceptance(
+  "User notification schedule with the new select controls",
+  function (needs) {
+    const MONDAY_START = ".day.Monday .starts-at .d-select";
+    const MONDAY_END = ".day.Monday .ends-at .d-select";
+
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    test("each time is named by its day and shows the held time", async function (assert) {
+      await visit("/u/eviltrout/preferences/notifications");
+      await click(".control-group.notification-schedule input");
+
+      assert
+        .dom(`${MONDAY_START} [role='combobox']`)
+        .hasAria("label", "Monday start time");
+      assert
+        .dom(`${MONDAY_END} [role='combobox']`)
+        .hasAria("label", "Monday end time");
+      assert
+        .dom(".day.Sunday .ends-at [role='combobox']")
+        .hasAria("label", "Sunday end time");
+
+      assert.dSelect(MONDAY_START).hasValue(480);
+      assert.dSelect(MONDAY_START).hasLabel("8:00 AM");
+      assert.dSelect(MONDAY_END).hasValue(1020);
+      assert.dSelect(MONDAY_END).hasLabel("5:00 PM");
+    });
+
+    test("picking no start time removes the end time", async function (assert) {
+      await visit("/u/eviltrout/preferences/notifications");
+      await click(".control-group.notification-schedule input");
+
+      await dSelect(MONDAY_START).select(-1);
+
+      assert.dSelect(MONDAY_START).hasValue(-1);
+      assert
+        .dSelect(MONDAY_START)
+        .hasLabel(i18n("user.notification_schedule.none"));
+      assert.dom(MONDAY_END).doesNotExist();
+    });
+
+    test("a start time past the end time moves the end time after it", async function (assert) {
+      await visit("/u/eviltrout/preferences/notifications");
+      await click(".control-group.notification-schedule input");
+
+      await dSelect(MONDAY_START).select(1350);
+      assert.dSelect(MONDAY_END).hasValue(1380);
+
+      await dSelect(MONDAY_END).open();
+      assert.dSelect(MONDAY_END).hasOptions([1380, 1410, 1440]);
+
+      await dSelect(MONDAY_END).select(1440);
+      assert
+        .dSelect(MONDAY_END)
+        .hasLabel(i18n("user.notification_schedule.midnight"));
+    });
+
+    test("a time can't be emptied", async function (assert) {
+      const input = `${MONDAY_START} .d-select__input`;
+
+      await visit("/u/eviltrout/preferences/notifications");
+      await click(".control-group.notification-schedule input");
+
+      await dSelect(MONDAY_START).open();
+      assert.dom("[role='option'].--none").doesNotExist();
+
+      await fillIn(input, "");
+      await triggerKeyEvent(input, "keydown", "Backspace");
+      assert.dSelect(MONDAY_START).hasValue(480);
+    });
+  }
+);
+
 acceptance("User Notifications - Users - Ignore User", function (needs) {
   let clock = null;
   needs.user();
@@ -167,6 +248,51 @@ acceptance(
       await visit("/u/charlie/preferences/notifications");
 
       assert.dom(".control-group.upcoming-changes").doesNotExist();
+    });
+  }
+);
+
+acceptance(
+  "User Preferences - Notifications | new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    let putRequestData;
+
+    needs.pretender((server, helper) => {
+      server.put("/u/eviltrout.json", (request) => {
+        putRequestData = helper.parsePostData(request.requestBody);
+        return helper.response({ user: {} });
+      });
+    });
+
+    needs.hooks.afterEach(() => {
+      putRequestData = null;
+    });
+
+    test("names the like frequency with its caption and saves the pick", async function (assert) {
+      const select =
+        "[data-setting-name='user-like-notification-frequency'] .d-select";
+      const combobox =
+        "[data-setting-name='user-like-notification-frequency'] [role='combobox']";
+
+      await visit("/u/eviltrout/preferences/notifications");
+
+      assert
+        .dom(combobox)
+        .hasAria("labelledby", "user-like-notification-frequency-label");
+      assert
+        .dom("#user-like-notification-frequency-label")
+        .hasText(i18n("user.like_notification_frequency.title"));
+
+      await dSelect(select).select(2);
+      await click(".save-changes");
+
+      assert
+        .dom(combobox)
+        .hasText(i18n("user.like_notification_frequency.first_time"));
+      assert.strictEqual(putRequestData.like_notification_frequency, "2");
     });
   }
 );

@@ -11,6 +11,7 @@ import dropdowns from "../components/sections/atoms/09-dropdowns.gjs";
 import topicLink from "../components/sections/atoms/10-topic-link-status.gjs";
 import shortcut from "../components/sections/atoms/11-shortcut.gjs";
 import designVariables from "../components/sections/atoms/12-design-variables.gjs";
+import pill from "../components/sections/atoms/13-pill.gjs";
 import breadCrumbs from "../components/sections/molecules/bread-crumbs.gjs";
 import categories from "../components/sections/molecules/categories.gjs";
 import charCounter from "../components/sections/molecules/char-counter.gjs";
@@ -28,6 +29,8 @@ import postMenu from "../components/sections/molecules/post-menu.gjs";
 import reorderableList from "../components/sections/molecules/reorderable-list.gjs";
 import rovingFocus from "../components/sections/molecules/roving-focus.gjs";
 import segmentedControl from "../components/sections/molecules/segmented-control.gjs";
+import select from "../components/sections/molecules/select.gjs";
+import selectComparison from "../components/sections/molecules/select-comparison.gjs";
 import signupCta from "../components/sections/molecules/signup-cta.gjs";
 import tabs from "../components/sections/molecules/tabs.gjs";
 import toasts from "../components/sections/molecules/toasts.gjs";
@@ -75,6 +78,7 @@ const SECTIONS = [
   { component: dropdowns, category: "atoms", id: "dropdowns" },
   { component: topicLink, category: "atoms", id: "topic-link" },
   { component: shortcut, category: "atoms", id: "shortcut" },
+  { component: pill, category: "atoms", id: "pill" },
   { component: designVariables, category: "atoms", id: "design-variables" },
   {
     component: segmentedControl,
@@ -94,6 +98,12 @@ const SECTIONS = [
   },
   { component: postMenu, category: "molecules", id: "post-menu" },
   { component: rovingFocus, category: "molecules", id: "roving-focus" },
+  { component: select, category: "molecules", id: "select" },
+  {
+    component: selectComparison,
+    category: "molecules",
+    id: "select-comparison",
+  },
   { component: tooltips, category: "molecules", id: "tooltips" },
   { component: menus, category: "molecules", id: "menus" },
   { component: contextMenu, category: "molecules", id: "context-menu" },

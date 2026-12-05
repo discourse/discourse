@@ -178,7 +178,8 @@
     display: flex;
     margin-bottom: 0.5em;
 
-    .select-kit {
+    .select-kit,
+    .d-select {
       min-width: 10em;
     }
 
@@ -639,6 +640,8 @@
   .editable-field {
     .mini-tag-chooser {
       margin: 0;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .reviewable-input-text {

@@ -19,12 +19,14 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import SpamTestModal from "discourse/plugins/discourse-ai/discourse/components/modal/spam-test-modal";
 
 export default class AiSpam extends Component {
   @service toasts;
   @service modal;
+  @service siteSettings;
 
   @tracked
   stats = {
@@ -276,17 +278,32 @@ export default class AiSpam extends Component {
         </div>
 
         <div class="ai-spam__llm">
-          <label class="ai-spam__llm-label">{{i18n
-              "discourse_ai.spam.select_llm"
-            }}</label>
+          <label class="ai-spam__llm-label" id="ai-spam-llm-label">
+            {{~i18n "discourse_ai.spam.select_llm"~}}
+          </label>
           {{#if this.availableLLMs.length}}
-            <ComboBox
-              class="ai-spam__llm-selector"
-              @content={{this.availableLLMs}}
-              @onChange={{this.updateLLM}}
-              @options={{hash none="discourse_ai.spam.no_llm_selected"}}
-              @value={{this.selectedLLM}}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="ai-spam__llm-selector"
+                @ariaLabelledBy="ai-spam-llm-label"
+                @clearMode="button"
+                @onChange={{this.updateLLM}}
+                @options={{this.availableLLMs}}
+                @texts={{hash
+                  placeholder=(i18n "discourse_ai.spam.no_llm_selected")
+                }}
+                @value={{this.selectedLLM}}
+              />
+            {{else}}
+              <ComboBox
+                class="ai-spam__llm-selector"
+                @content={{this.availableLLMs}}
+                @onChange={{this.updateLLM}}
+                @options={{hash none="discourse_ai.spam.no_llm_selected"}}
+                @value={{this.selectedLLM}}
+              />
+            {{/if}}
           {{else}}
             <span class="ai-spam__llm-placeholder">
               <LinkTo @route="adminPlugins.show.discourse-ai-models.new">
@@ -305,29 +322,58 @@ export default class AiSpam extends Component {
                 @icon="circle-question"
               />
             </label>
-            <ComboBox
-              class="ai-spam__decision-model-selector"
-              @content={{this.availableDecisionModels}}
-              @onChange={{this.updateDecisionModel}}
-              @options={{hash
-                none="discourse_ai.spam.no_decision_model_selected"
-              }}
-              @value={{this.selectedDecisionModelId}}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="ai-spam__decision-model-selector"
+                @clearMode="button"
+                @onChange={{this.updateDecisionModel}}
+                @options={{this.availableDecisionModels}}
+                @texts={{hash
+                  ariaLabel=(i18n "discourse_ai.spam.select_decision_model")
+                  placeholder=(i18n
+                    "discourse_ai.spam.no_decision_model_selected"
+                  )
+                }}
+                @value={{this.selectedDecisionModelId}}
+              />
+            {{else}}
+              <ComboBox
+                class="ai-spam__decision-model-selector"
+                @content={{this.availableDecisionModels}}
+                @onChange={{this.updateDecisionModel}}
+                @options={{hash
+                  none="discourse_ai.spam.no_decision_model_selected"
+                }}
+                @value={{this.selectedDecisionModelId}}
+              />
+            {{/if}}
           </div>
         {{/if}}
 
         {{#if this.selectedLLM}}
           <div class="ai-spam__agent">
-            <label class="ai-spam__agent-label">{{i18n
-                "discourse_ai.spam.select_agent"
-              }}</label>
-            <ComboBox
-              class="ai-spam__agent-selector"
-              @content={{this.availableAgents}}
-              @onChange={{this.updateAgent}}
-              @value={{this.selectedAgentId}}
-            />
+            <label class="ai-spam__agent-label" id="ai-spam-agent-label">
+              {{~i18n "discourse_ai.spam.select_agent"~}}
+            </label>
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if this.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="ai-spam__agent-selector"
+                @ariaLabelledBy="ai-spam-agent-label"
+                @clearMode="never"
+                @onChange={{this.updateAgent}}
+                @options={{this.availableAgents}}
+                @value={{this.selectedAgentId}}
+              />
+            {{else}}
+              <ComboBox
+                class="ai-spam__agent-selector"
+                @content={{this.availableAgents}}
+                @onChange={{this.updateAgent}}
+                @value={{this.selectedAgentId}}
+              />
+            {{/if}}
           </div>
         {{/if}}
 

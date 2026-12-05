@@ -9,6 +9,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
+import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";
 import { i18n } from "discourse-i18n";
 import { storeSiteBlog } from "discourse/plugins/blog/discourse/lib/site-blogs";
 
@@ -174,29 +175,58 @@ export default class BlogSettings extends Component {
             @outletArgs={{lazyHash blog=@blog}}
           />
         {{/if}}
-        <form.Field
-          @description={{i18n
-            (if
-              @blog.category_locked
-              "blog.admin.blog_category_locked"
-              "blog.admin.blog_category_description"
-            )
-          }}
-          @format="full"
-          @name="category_id"
-          @title={{i18n "blog.admin.blog_category"}}
-          @type="custom"
-          as |field|
-        >
-          <field.Control>
-            <CategoryChooser
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <form.Field
+            @description={{i18n
+              (if
+                @blog.category_locked
+                "blog.admin.blog_category_locked"
+                "blog.admin.blog_category_description"
+              )
+            }}
+            @disabled={{@blog.category_locked}}
+            @format="full"
+            @name="category_id"
+            @title={{i18n "blog.admin.blog_category"}}
+            @type="select"
+            as |field|
+          >
+            <field.Control
               class="blog-settings__category"
-              @onChange={{field.set}}
-              @options={{hash disabled=@blog.category_locked}}
-              @value={{field.value}}
+              @clearMode="never"
+              @recipe={{component
+                DSelectCategory
+                emit="ids"
+                permission="create"
+              }}
             />
-          </field.Control>
-        </form.Field>
+          </form.Field>
+        {{else}}
+          <form.Field
+            @description={{i18n
+              (if
+                @blog.category_locked
+                "blog.admin.blog_category_locked"
+                "blog.admin.blog_category_description"
+              )
+            }}
+            @format="full"
+            @name="category_id"
+            @title={{i18n "blog.admin.blog_category"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <CategoryChooser
+                class="blog-settings__category"
+                @onChange={{field.set}}
+                @options={{hash disabled=@blog.category_locked}}
+                @value={{field.value}}
+              />
+            </field.Control>
+          </form.Field>
+        {{/if}}
         <form.Field
           @format="medium"
           @name="posts_per_page"

@@ -4,6 +4,7 @@ import { module, test } from "qunit";
 import Form from "discourse/components/form";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import DSelect from "discourse/ui-kit/select/d-select";
 import DefaultInputControl from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/default-input-control";
 import ExpressionWrapper from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/expression-wrapper";
 import Field from "discourse/plugins/discourse-workflows/admin/components/workflows/configurators/field";
@@ -237,6 +238,32 @@ module(
         "={{ $json.result }}",
         "the selected value is replaced by the expression"
       );
+    });
+
+    test("replaces what a select holds, whatever its input says", async function (assert) {
+      this.field = tracked("first");
+      this.schema = { type: "string" };
+      const options = [{ id: "first", name: "First choice" }];
+
+      await render(
+        <template>
+          <ExpressionWrapper
+            @field={{this.field}}
+            @schema={{this.schema}}
+            @supportsExpression={{true}}
+          >
+            <DSelect @options={{options}} @value={{this.field.value}} />
+          </ExpressionWrapper>
+        </template>
+      );
+
+      await triggerEvent(".d-select [role='combobox']", "drop", {
+        dataTransfer: variableTransfer({ id: "result" }),
+        clientX: 20,
+        clientY: 30,
+      });
+
+      assert.strictEqual(this.field.value, "={{ $json.result }}");
     });
 
     test("converts fixed arrays to whole expressions", async function (assert) {

@@ -10,6 +10,7 @@ import { type TrustedHTML, trustHTML } from "@ember/template";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier as modifierFn } from "ember-modifier";
 import htmlClass from "discourse/helpers/html-class";
+import EscapeLayer from "discourse/lib/-internals/escape-layer";
 import { waitForAnimationEnd } from "discourse/lib/animation-utils";
 import { lock, unlock } from "discourse/lib/body-scroll-lock";
 import {
@@ -18,6 +19,7 @@ import {
   shouldDeferSwipeToContent,
 } from "discourse/lib/swipe-events";
 import type Site from "discourse/models/site";
+import type A11yService from "discourse/services/a11y";
 import type AppEventsService from "discourse/services/app-events";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type ModalService from "discourse/services/modal";
@@ -183,6 +185,7 @@ interface DModalSignature {
 }
 
 export default class DModal extends Component<DModalSignature> {
+  @service declare a11y: A11yService;
   @service declare appEvents: AppEventsService;
   @service declare capabilities: CapabilitiesService;
   @service declare modal: ModalService;
@@ -192,6 +195,10 @@ export default class DModal extends Component<DModalSignature> {
 
   /** How many modals are open below this one, which stacks it above them. */
   @tracked stackDepth = 0;
+  registerLiveRegionOutlet = modifierFn((el: HTMLElement) => {
+    this.a11y.registerLiveRegionOutlet(el);
+    return () => this.a11y.unregisterLiveRegionOutlet(el);
+  });
   registerModalContainer = modifierFn((el: HTMLElement) => {
     this.#modalContainerElement = el;
   });
@@ -225,6 +232,7 @@ export default class DModal extends Component<DModalSignature> {
       }
     };
   });
+  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden);
   #modalContainerElement?: HTMLElement;
   #lockedScrollY?: number;
   @tracked _wrapperElement?: HTMLElement;
@@ -429,6 +437,10 @@ export default class DModal extends Component<DModalSignature> {
       return;
     }
 
+    if (event.key === "Escape" && !this.#escapeLayer.isTop(event)) {
+      return;
+    }
+
     // Prevent keyboard events from leaking to elements behind the modal.
     // Allow events when focus is inside another modal stacked above this one,
     // or inside a float-kit portal (menu/tooltip) opened from this modal,
@@ -443,7 +455,11 @@ export default class DModal extends Component<DModalSignature> {
       event.preventDefault();
     }
 
-    if (event.key === "Escape" && this.dismissable) {
+    if (
+      event.key === "Escape" &&
+      this.dismissable &&
+      !this.#focusedSearchClaimsEscape()
+    ) {
       event.stopPropagation();
       this.closeModal(CLOSE_INITIATED_BY_ESC);
     }
@@ -487,7 +503,8 @@ export default class DModal extends Component<DModalSignature> {
       document.activeElement?.closest("form") ||
       document.activeElement?.closest(ENTER_HANDLING_CONTROLS) ||
       document.activeElement?.closest(".select-kit") ||
-      this.#focusedComboboxClaimsEnter()
+      this.#focusedComboboxClaimsEnter() ||
+      this.#focusedListFieldClaimsEnter()
     ) {
       return false;
     }
@@ -511,6 +528,43 @@ export default class DModal extends Component<DModalSignature> {
       combobox instanceof HTMLTextAreaElement;
 
     return !isTextEntry || combobox.getAttribute("aria-expanded") === "true";
+  }
+
+  /**
+   * A search field that drives a listbox it controls (`aria-autocomplete` with
+   * `aria-controls`, but no combobox role) picks the active option on Enter
+   * while that listbox is rendered.
+   */
+  #focusedListFieldClaimsEnter() {
+    const field = document.activeElement;
+    if (
+      !(field instanceof HTMLInputElement) ||
+      !field.hasAttribute("aria-autocomplete")
+    ) {
+      return false;
+    }
+
+    return (field.getAttribute("aria-controls") ?? "")
+      .split(/\s+/)
+      .some(
+        (id) =>
+          id && document.getElementById(id)?.getAttribute("role") === "listbox"
+      );
+  }
+
+  /**
+   * A search field in this modal that holds text clears it on Escape, as browsers do, so the
+   * first Escape empties the search and only the next one closes the modal. A field in a layer
+   * below does not hold this modal open.
+   */
+  #focusedSearchClaimsEscape() {
+    const field = document.activeElement;
+    return (
+      field instanceof HTMLInputElement &&
+      field.type === "search" &&
+      field.value !== "" &&
+      !!this._wrapperElement?.contains(field)
+    );
   }
 
   #animateBackdropOpacity(position: number) {
@@ -731,7 +785,17 @@ export default class DModal extends Component<DModalSignature> {
           {{/if}}
 
           {{yield to="belowFooter"}}
+
+          {{! Announcements are read from here while the dialog is open: content outside an
+            open modal dialog is left out of the accessibility tree. It sits inside the
+            container so that screen readers count one item in the dialog, not two. }}
+          <div
+            class="d-modal__live-region-outlet"
+            {{this.registerLiveRegionOutlet}}
+          ></div>
         </div>
+        {{! Menus opened from the dialog render here, for the same reason. }}
+        <div class="d-modal__float-outlet" data-float-outlet></div>
       </this.dynamicElement>
       {{#unless @inline}}
         {{! eslint-disable ember/template-no-pointer-down-event-binding }}

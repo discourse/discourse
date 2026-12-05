@@ -1,23 +1,30 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
+import { hash, uniqueId } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { bind } from "discourse/lib/decorators";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import CredentialModal from "../credential/modal.gjs";
 import ExpressionWrapper from "./expression-wrapper.gjs";
+import OptionsSelect from "./options-select.gjs";
 
 export default class Credential extends Component {
   @service modal;
+  @service siteSettings;
 
   @tracked credentials = null;
 
+  labelId = uniqueId();
+
+  #credentialsRequest;
+
   constructor() {
     super(...arguments);
-    this.#loadCredentials();
+    this.#credentialsRequest = this.#loadCredentials();
   }
 
   get credentialTypes() {
@@ -46,6 +53,13 @@ export default class Credential extends Component {
         name: c.name,
         credential_type: c.credential_type,
       }));
+  }
+
+  /** Waits for the credentials to name the held one. */
+  @bind
+  async resolveCredential([id]) {
+    await this.#credentialsRequest;
+    return this.options.filter((option) => option.id === String(id));
   }
 
   @action
@@ -109,17 +123,32 @@ export default class Credential extends Component {
       @supportsExpression={{@supportsExpression}}
     >
       {{#if @label}}
-        <label class="workflows-property-engine__label">{{@label}}</label>
+        <label class="workflows-property-engine__label" id={{this.labelId}}>
+          {{~@label~}}
+        </label>
       {{/if}}
       <div class="workflows-property-engine__select-with-action">
-        <ComboBox
-          @content={{this.options}}
-          @nameProperty="name"
-          @onChange={{this.handleChange}}
-          @options={{hash none="discourse_workflows.credentials.select_type"}}
-          @value={{this.value}}
-          @valueProperty="id"
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <OptionsSelect
+            @field={{@field}}
+            @labelledBy={{if @label this.labelId}}
+            @none="discourse_workflows.credentials.select_credential"
+            @onChange={{this.handleChange}}
+            @options={{this.options}}
+            @resolveValues={{this.resolveCredential}}
+            @value={{this.value}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{this.options}}
+            @nameProperty="name"
+            @onChange={{this.handleChange}}
+            @options={{hash none="discourse_workflows.credentials.select_type"}}
+            @value={{this.value}}
+            @valueProperty="id"
+          />
+        {{/if}}
         {{#unless this.value}}
           <DButton
             class="btn-default"

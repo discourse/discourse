@@ -7,13 +7,18 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
+const SETTING = "ai_default_llm_model";
+
 export default class AiDefaultLlmSelector extends Component {
+  @service siteSettings;
   @service toasts;
 
   @tracked llmModels = [];
   @tracked selectedValue = "";
+  @tracked isLoading = true;
   @tracked isSaving = false;
 
   constructor() {
@@ -26,11 +31,12 @@ export default class AiDefaultLlmSelector extends Component {
       id: "none",
       name: i18n("discourse_ai.llm_selector.none"),
     };
-    const models = this.llmModels.map((model) => ({
-      id: String(model.id),
-      name: model.display_name,
-    }));
-    return [noneOption, ...models];
+    return [noneOption, ...this.llmModels];
+  }
+
+  /** The held model's id, or null for none. */
+  get heldModel() {
+    return this.selectedValue === "none" ? null : this.selectedValue || null;
   }
 
   @action
@@ -41,10 +47,10 @@ export default class AiDefaultLlmSelector extends Component {
 
     try {
       try {
-        const backendValue = value === "none" ? "" : value;
-        await ajax("/admin/site_settings/ai_default_llm_model", {
+        const backendValue = this.heldModel ?? "";
+        await ajax(`/admin/site_settings/${SETTING}`, {
           type: "PUT",
-          data: { ai_default_llm_model: backendValue },
+          data: { [SETTING]: backendValue },
         });
       } catch (error) {
         this.selectedValue = previousValue;
@@ -71,21 +77,17 @@ export default class AiDefaultLlmSelector extends Component {
 
   async #loadData() {
     try {
-      const modelsResponse = await ajax(
-        "/admin/plugins/discourse-ai/ai-llms.json"
-      );
-      this.llmModels = modelsResponse.ai_llms || [];
-
       const { site_settings } = await ajax("/admin/config/site_settings.json", {
         data: {
           plugin: "discourse-ai",
-          category: "discourse_ai",
+          filter_names: [SETTING],
         },
       });
+      const [defaultLlmSetting] = site_settings;
 
-      const defaultLlmSetting = site_settings.find(
-        (setting) => setting.setting === "ai_default_llm_model"
-      );
+      this.llmModels = (defaultLlmSetting?.valid_values || [])
+        .map((model) => ({ id: String(model.value), name: model.name }))
+        .sort((a, b) => a.name.localeCompare(b.name));
 
       const rawValue = defaultLlmSetting?.value;
       this.selectedValue =
@@ -94,24 +96,43 @@ export default class AiDefaultLlmSelector extends Component {
           : String(rawValue);
     } catch (error) {
       popupAjaxError(error);
+    } finally {
+      this.isLoading = false;
     }
   }
 
   <template>
     <div class="ai-configure-default-llm">
-      <h3 class="ai-configure-default-llm__title">
+      <h3 class="ai-configure-default-llm__title" id="ai-default-llm-title">
         {{i18n "discourse_ai.default_llm.title"}}
       </h3>
 
       <div class="ai-configure-default-llm__setting">
-        <ComboBox
-          @content={{this.content}}
-          @nameProperty="name"
-          @onChange={{this.onChange}}
-          @options={{hash disabled=this.isSaving}}
-          @value={{this.selectedValue}}
-          @valueProperty="id"
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="ai-default-llm-title"
+            @clearMode="button"
+            @disabled={{or this.isLoading this.isSaving}}
+            @onChange={{this.onChange}}
+            @options={{this.llmModels}}
+            @texts={{hash
+              placeholder=(unless
+                this.isLoading (i18n "discourse_ai.llm_selector.none")
+              )
+            }}
+            @value={{this.heldModel}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{this.content}}
+            @nameProperty="name"
+            @onChange={{this.onChange}}
+            @options={{hash disabled=this.isSaving}}
+            @value={{this.selectedValue}}
+            @valueProperty="id"
+          />
+        {{/if}}
         <DConditionalLoadingSpinner
           @condition={{this.isSaving}}
           @size="small"

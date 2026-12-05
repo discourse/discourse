@@ -1,15 +1,17 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Textarea } from "@ember/component";
-import { fn } from "@ember/helper";
+import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import withEventValue from "discourse/helpers/with-event-value";
 import { getLoadedFaker } from "discourse/lib/load-faker";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import StyleguideComponent from "discourse/plugins/styleguide/discourse/components/styleguide/component";
 import Controls from "discourse/plugins/styleguide/discourse/components/styleguide/controls";
@@ -17,6 +19,8 @@ import Row from "discourse/plugins/styleguide/discourse/components/styleguide/co
 import StyleguideExample from "discourse/plugins/styleguide/discourse/components/styleguide-example";
 
 export default class extends Component {
+  @service siteSettings;
+
   @tracked open = false;
   @tracked hideHeader = false;
   @tracked dismissable = true;
@@ -29,6 +33,12 @@ export default class extends Component {
 
   flashTypes = ["success", "info", "warning", "error"];
   modalTagNames = ["div", "form"];
+
+  flashTypeOptions = this.flashTypes.map((type) => ({ id: type, name: type }));
+  modalTagNameOptions = this.modalTagNames.map((tag) => ({
+    id: tag,
+    name: tag,
+  }));
 
   @action
   toggleHeader() {
@@ -101,13 +111,25 @@ export default class extends Component {
           />
         </Row>
         <Row @name="@tagName">
-          <ComboBox
-            @content={{this.modalTagNames}}
-            @nameProperty={{null}}
-            @onChange={{fn (mut this.modalTagName)}}
-            @value={{this.modalTagName}}
-            @valueProperty={{null}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              @clearMode="never"
+              @onChange={{fn (mut this.modalTagName)}}
+              @options={{this.modalTagNameOptions}}
+              @texts={{hash ariaLabel="Tag name"}}
+              @value={{this.modalTagName}}
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              @content={{this.modalTagNames}}
+              @nameProperty={{null}}
+              @onChange={{fn (mut this.modalTagName)}}
+              @value={{this.modalTagName}}
+              @valueProperty={{null}}
+            />
+          {{/if}}
         </Row>
         <Row @name="@title">
           <input
@@ -134,13 +156,25 @@ export default class extends Component {
           />
         </Row>
         <Row @name="@flashType">
-          <ComboBox
-            @content={{this.flashTypes}}
-            @nameProperty={{null}}
-            @onChange={{fn (mut this.flashType)}}
-            @value={{this.flashType}}
-            @valueProperty={{null}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              @clearMode="never"
+              @onChange={{fn (mut this.flashType)}}
+              @options={{this.flashTypeOptions}}
+              @texts={{hash ariaLabel="Flash type"}}
+              @value={{this.flashType}}
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              @content={{this.flashTypes}}
+              @nameProperty={{null}}
+              @onChange={{fn (mut this.flashType)}}
+              @value={{this.flashType}}
+              @valueProperty={{null}}
+            />
+          {{/if}}
         </Row>
       </Controls>
     </StyleguideExample>

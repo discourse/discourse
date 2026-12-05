@@ -18,9 +18,7 @@ RSpec.describe "Managing LLM configurations" do
 
     find("[data-template-id='anthropic-claude-opus-5'] button").click()
 
-    secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
-    secret_selector.expand
-    secret_selector.select_row_by_value(ai_secret.id)
+    PageObjects::Components::AiSelect.new(".ai-secret-selector__dropdown").pick_value(ai_secret.id)
 
     form.submit
 
@@ -62,9 +60,7 @@ RSpec.describe "Managing LLM configurations" do
     form.field("name").fill_in("llava-hf/llava-v1.6-mistral-7b-hf")
     form.field("url").fill_in("srv://self-hostest.test")
 
-    secret_selector = PageObjects::Components::SelectKit.new(".ai-secret-selector__dropdown")
-    secret_selector.expand
-    secret_selector.select_row_by_value(ai_secret.id)
+    PageObjects::Components::AiSelect.new(".ai-secret-selector__dropdown").pick_value(ai_secret.id)
 
     form.field("max_prompt_tokens").fill_in(8000)
     form.field("provider").select("vllm")
@@ -176,9 +172,7 @@ RSpec.describe "Managing LLM configurations" do
       expect(page).to have_selector(".ai-llm-quotas__item", text: group_1.name)
 
       find(".ai-llm-editor__add-quota-btn").click
-      select_kit = PageObjects::Components::SelectKit.new(".group-chooser")
-      select_kit.expand
-      select_kit.select_row_by_value(1)
+      PageObjects::Components::AiSelect.new(".ai-llm-quota-modal .group-chooser").pick_value(1)
       form = PageObjects::Components::FormKit.new(".ai-llm-quota-modal form")
       form.field("max_tokens").fill_in(2000)
       form.submit

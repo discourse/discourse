@@ -4,8 +4,11 @@ module PageObjects
   module Modals
     class EditTopicTimer < Base
       def select_timer_type(type)
-        timer_type_selector = PageObjects::Components::DNativeSelect.new(".timer-type")
-        timer_type_selector.select(type)
+        if find(".timer-type").matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(".timer-type").select_value(type)
+        else
+          PageObjects::Components::DNativeSelect.new(".timer-type").select(type)
+        end
       end
 
       def set_relative_time_duration(duration)
@@ -16,6 +19,14 @@ module PageObjects
       private_constant :INTERVAL_MAP
 
       def set_relative_time_interval(interval)
+        if SiteSetting.enable_new_select_controls
+          return(
+            PageObjects::Components::UiKit::DSelect.at(".relative-time-intervals").select_value(
+              INTERVAL_MAP[interval] || interval,
+            )
+          )
+        end
+
         select_kit = PageObjects::Components::SelectKit.new(".relative-time-intervals")
         select_kit.expand
         select_kit.select_row_by_value(INTERVAL_MAP[interval] || interval)

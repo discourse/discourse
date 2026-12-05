@@ -3,6 +3,8 @@
 require_relative "../support/live_fake_media"
 
 describe "Live subtitles" do
+  with_select_controls(false)
+
   fab!(:user)
   fab!(:admin)
   fab!(:room) { Fabricate(:live_room, name: "Live Room", creator: admin, public: true) }

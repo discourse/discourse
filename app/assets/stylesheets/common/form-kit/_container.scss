@@ -13,7 +13,8 @@
     }
   }
 
-  &.--full {
+  &.--full,
+  &:has(> .form-kit__container-content .d-select__trigger.--multiple) {
     width: 100%;
   }
 
@@ -145,6 +146,17 @@
     .--full & {
       width: 100%;
       min-width: var(--form-kit-small-input);
+    }
+
+    // Chips need the room, whatever the format. Only a full field is wider.
+    .form-kit__container:where(
+        :not(.--full):has(
+          > .form-kit__container-content .d-select__trigger.--multiple
+        )
+      )
+      > & {
+      width: 100%;
+      max-width: var(--form-kit-max-input);
     }
   }
 }

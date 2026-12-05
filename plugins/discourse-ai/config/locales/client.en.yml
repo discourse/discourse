@@ -713,6 +713,7 @@ en:
         select_option: "Select an option..."
 
       layout:
+        label: "Layout"
         table: "Table"
         card: "Card"
 
@@ -1034,6 +1035,7 @@ en:
         unattributed: "Unattributed"
         search_placeholder: "Search by @username or ID (e.g. @user1 topic:123 log:45)"
         feature_placeholder: "Feature name"
+        filter_by_feature: "Filter by “%{feature}”"
         time: "Time"
         when: "When"
         outcome: "Outcome"

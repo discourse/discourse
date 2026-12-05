@@ -1,5 +1,6 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -187,5 +188,33 @@ acceptance("Admin - Themes - Install modal", function (needs) {
     assert
       .dom('.popular-theme-item[data-name="Mint"] .popular-theme-screenshot')
       .doesNotHaveAttribute("href", "screenshot is not linked");
+  });
+
+  test("picks what to create, with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const select = ".install-theme-content .d-select";
+    const name = ".install-theme-content__theme-name";
+
+    await visit("/admin/config/customize/themes");
+    await click(".d-page-subheader__actions .btn-primary");
+    await click("#create");
+
+    assert.dSelect(select).hasLabel(i18n("admin.customize.theme.theme"));
+    assert
+      .dom(`${select}[role='combobox']`)
+      .hasAria("labelledby", /\binstall-theme-type-label\b/);
+    assert
+      .dom(name)
+      .hasAttribute("placeholder", i18n("admin.customize.theme.theme_name"));
+
+    await dSelect(select).select("components");
+
+    assert.dSelect(select).hasLabel(i18n("admin.customize.theme.component"));
+    assert
+      .dom(name)
+      .hasAttribute(
+        "placeholder",
+        i18n("admin.customize.theme.component_name")
+      );
   });
 });

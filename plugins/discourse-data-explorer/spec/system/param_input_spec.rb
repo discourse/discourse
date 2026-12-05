@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe "Param input" do
+  with_select_controls(false)
+
   ALL_PARAMS_SQL = <<~SQL
     -- [params]
     -- int          :int

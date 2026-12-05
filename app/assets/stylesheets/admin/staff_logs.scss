@@ -176,7 +176,8 @@
     }
   }
 
-  #staff-action-logs-action-filter {
+  #staff-action-logs-action-filter.select-kit,
+  .d-select.staff-action-logs-action-filter {
     // unset the global width of .admin-container .select-kit, so we can shrink it by flex
     width: unset;
     flex: 1 0 120px;
@@ -221,6 +222,7 @@
   flex-wrap: wrap;
 
   .screened-ip-address-form {
+    .d-select,
     .combobox {
       width: 140px;
     }
@@ -434,7 +436,15 @@ table.screened-ip-addresses {
 
   .select-kit.multi-select.watched-word-input-field {
     width: 300px;
+  }
+
+  .select-kit.multi-select.watched-word-input-field,
+  .d-select.watched-word-input-field {
     margin-bottom: 9px;
+  }
+
+  .d-select.watched-word-input-field {
+    max-width: var(--form-kit-max-input);
   }
 
   + .btn-primary {

@@ -1,7 +1,7 @@
 /* eslint-disable ember/no-classic-components */
 import { cached, tracked } from "@glimmer/tracking";
 import Component, { Input } from "@ember/component";
-import { fn, uniqueId } from "@ember/helper";
+import { fn, hash, uniqueId } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
@@ -26,6 +26,8 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 
 class Section {
@@ -545,6 +547,7 @@ export default class SidebarSectionForm extends Component {
       locale,
       name: this.languageNameLookup.getLanguageName(locale),
       localeOptions: this.#localeOptionsFor(locale),
+      localeRecords: this.#toLocaleRecords(this.#localeOptionsFor(locale)),
       sectionLocalization: this.showLocalizations
         ? this.activeLocalizations.find(
             (localization) => localization.locale === locale
@@ -599,6 +602,10 @@ export default class SidebarSectionForm extends Component {
       ...this.configuredLocales,
       this.transformedModel.locale,
     ]);
+  }
+
+  get sourceLocaleRecords() {
+    return this.#toLocaleRecords(this.sourceLocaleOptions);
   }
 
   @cached
@@ -1065,6 +1072,23 @@ export default class SidebarSectionForm extends Component {
     }));
   }
 
+  /** Swaps each option for the site's record of its locale, which the locale picker lists. */
+  #toLocaleRecords(options) {
+    return options.map((option) => {
+      const record = this.siteSettings.available_locales.find(
+        ({ value }) => value === option.value
+      ) ?? {
+        value: option.value,
+        name: option.name,
+        native_name: option.name,
+        localized_name: option.name,
+      };
+      return option.disabled
+        ? selectOption(record, { disabled: true })
+        : record;
+    });
+  }
+
   #syncLocalizationSlots() {
     this.translationGroups
       .map((group) => group.locale)
@@ -1193,23 +1217,39 @@ export default class SidebarSectionForm extends Component {
                 data-locale={{group.locale}}
               >
                 <div class="sidebar-section-translations__language-header">
-                  <DNativeSelect
-                    aria-label={{i18n
-                      "sidebar.sections.custom.localizations.locale"
-                    }}
-                    class="sidebar-section-translations__language-select"
-                    @includeNone={{false}}
-                    @onChange={{fn this.setGroupLocale group}}
-                    @value={{group.locale}}
-                    as |select|
-                  >
-                    {{#each group.localeOptions key="value" as |locale|}}
-                      <select.Option
-                        disabled={{locale.disabled}}
-                        @value={{locale.value}}
-                      >{{locale.name}}</select.Option>
-                    {{/each}}
-                  </DNativeSelect>
+                  {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                  {{#if this.siteSettings.enable_new_select_controls}}
+                    <DSelectLocale
+                      class="sidebar-section-translations__language-select"
+                      @clearMode="never"
+                      @locales={{group.localeRecords}}
+                      @onChange={{fn this.setGroupLocale group}}
+                      @texts={{hash
+                        ariaLabel=(i18n
+                          "sidebar.sections.custom.localizations.locale"
+                        )
+                      }}
+                      @value={{group.locale}}
+                    />
+                  {{else}}
+                    <DNativeSelect
+                      aria-label={{i18n
+                        "sidebar.sections.custom.localizations.locale"
+                      }}
+                      class="sidebar-section-translations__language-select"
+                      @includeNone={{false}}
+                      @onChange={{fn this.setGroupLocale group}}
+                      @value={{group.locale}}
+                      as |select|
+                    >
+                      {{#each group.localeOptions key="value" as |locale|}}
+                        <select.Option
+                          disabled={{locale.disabled}}
+                          @value={{locale.value}}
+                        >{{locale.name}}</select.Option>
+                      {{/each}}
+                    </DNativeSelect>
+                  {{/if}}
 
                   <DButton
                     class="btn-flat btn-text sidebar-section-translations__remove-language"
@@ -1258,24 +1298,40 @@ export default class SidebarSectionForm extends Component {
           <form class="form-horizontal sidebar-section-form">
             {{#if this.showSourceLocale}}
               <div class="sidebar-section-form__source-locale">
-                <label for="section-source-locale">
+                <label
+                  for="section-source-locale"
+                  id="section-source-locale-label"
+                >
                   {{i18n "sidebar.sections.custom.localizations.language"}}
                 </label>
 
-                <DNativeSelect
-                  class="sidebar-section-form__source-locale-select"
-                  id="section-source-locale"
-                  @includeNone={{false}}
-                  @onChange={{this.setSourceLocale}}
-                  @value={{this.transformedModel.locale}}
-                  as |select|
-                >
-                  {{#each this.sourceLocaleOptions as |locale|}}
-                    <select.Option
-                      @value={{locale.value}}
-                    >{{locale.name}}</select.Option>
-                  {{/each}}
-                </DNativeSelect>
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelectLocale
+                    class="sidebar-section-form__source-locale-select"
+                    @ariaLabelledBy="section-source-locale-label"
+                    @clearMode="never"
+                    @id="section-source-locale"
+                    @locales={{this.sourceLocaleRecords}}
+                    @onChange={{this.setSourceLocale}}
+                    @value={{this.transformedModel.locale}}
+                  />
+                {{else}}
+                  <DNativeSelect
+                    class="sidebar-section-form__source-locale-select"
+                    id="section-source-locale"
+                    @includeNone={{false}}
+                    @onChange={{this.setSourceLocale}}
+                    @value={{this.transformedModel.locale}}
+                    as |select|
+                  >
+                    {{#each this.sourceLocaleOptions as |locale|}}
+                      <select.Option
+                        @value={{locale.value}}
+                      >{{locale.name}}</select.Option>
+                    {{/each}}
+                  </DNativeSelect>
+                {{/if}}
 
                 <p class="sidebar-section-form__source-locale-description">
                   {{i18n

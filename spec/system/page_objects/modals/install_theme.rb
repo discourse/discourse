@@ -18,7 +18,12 @@ module PageObjects
           find(".install-theme-item__create").click
           find(".install-theme-content__theme-name").fill_in(with: name)
 
-          type_dropdown = PageObjects::Components::SelectKit.new(".single-select")
+          type_dropdown =
+            if SiteSetting.enable_new_select_controls
+              PageObjects::Components::UiKit::DSelect.at(".install-theme-content .d-select")
+            else
+              PageObjects::Components::SelectKit.new(".single-select")
+            end
           expect(type_dropdown.value).to eq(component ? "components" : "themes")
 
           click_button(I18n.t("admin_js.admin.customize.theme.create"))
@@ -34,6 +39,13 @@ module PageObjects
       end
 
       def select_placeholder_type(type)
+        if SiteSetting.enable_new_select_controls
+          PageObjects::Components::UiKit::DSelect.at(
+            "#{MODAL_CLASS} .install-theme-content__placeholder-type .d-select",
+          ).select_value(type)
+          return self
+        end
+
         PageObjects::Components::SelectKit.new(
           "#{MODAL_CLASS} .install-theme-content__placeholder-type .select-kit",
         ).select_row_by_value(type)

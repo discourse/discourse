@@ -154,6 +154,7 @@ export const VALUE_TRANSFORMERS = Object.freeze([
   "search-menu-search-context-enabled",
   "search-menu-search-shortcuts-enabled",
   "search-result-entry-class",
+  "select-customizations",
   "sidebar-anonymous-default-categories",
   "sidebar-panel",
   "site-setting-allows-none",

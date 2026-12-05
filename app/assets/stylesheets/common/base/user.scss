@@ -24,6 +24,11 @@
       margin-right: 0.5em;
       max-width: 20ch;
 
+      &.d-select {
+        width: auto;
+        white-space: nowrap;
+      }
+
       .name {
         display: inline-block;
 
@@ -130,6 +135,21 @@
     width: 100%;
     padding-bottom: var(--space-2);
     border-bottom: 0.5px solid var(--content-border-color);
+
+    .notifications-filter-trigger {
+      width: auto;
+      max-width: 100%;
+      justify-content: flex-start;
+
+      .d-select__caption {
+        color: var(--token-color-text-subtle);
+      }
+
+      .d-select__value {
+        font-weight: bold;
+        white-space: nowrap;
+      }
+    }
   }
 }
 
@@ -829,7 +849,8 @@
       }
     }
 
-    .select-kit.multi-select {
+    .select-kit.multi-select,
+    .d-select.tag-chooser {
       @include viewport.until(sm) {
         width: 100%;
       }
@@ -935,6 +956,41 @@
   .light-color-scheme,
   .dark-color-scheme {
     margin-right: 1em;
+  }
+
+  .color-scheme.--mode-first {
+    > .controls {
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .control-subgroup > .instructions:first-child {
+      color: var(--primary-high);
+      font-weight: 600;
+      margin-bottom: var(--space-1);
+    }
+
+    .interface-color-mode {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-3);
+      margin-bottom: var(--space-2);
+
+      > .instructions:first-child {
+        flex-basis: 100%;
+        margin-bottom: 0;
+      }
+
+      > .instructions:last-child {
+        flex: 1 1 18em;
+      }
+    }
+
+    .light-color-scheme,
+    .dark-color-scheme {
+      margin-right: 0;
+    }
   }
 
   .success-back {
@@ -1105,6 +1161,19 @@
   .pref-automatically-translate {
     margin-top: var(--space-4);
     margin-bottom: var(--space-4);
+  }
+
+  .pref-title,
+  .pref-flair,
+  .pref-primary-group,
+  .pref-locale {
+    .d-select {
+      width: 50%;
+
+      @include viewport.until(md) {
+        width: 100%;
+      }
+    }
   }
 }
 
@@ -1430,6 +1499,15 @@
         .to {
           padding: 0 0.5em;
         }
+
+        .d-select {
+          width: auto;
+
+          // Above phones the trigger is a text input, which is far wider than a time.
+          @include viewport.from(sm) {
+            width: 8em;
+          }
+        }
       }
     }
   }
@@ -1581,4 +1659,9 @@
     align-items: center;
     gap: 0.5em;
   }
+}
+
+// The switcher's trigger fits the group's name, so the list needs its own floor.
+.d-select__content[data-identifier="group-dropdown"] {
+  --d-select-menu-min-width: 16em;
 }

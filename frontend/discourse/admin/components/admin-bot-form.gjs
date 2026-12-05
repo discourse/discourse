@@ -209,13 +209,11 @@ export default class AdminBotForm extends Component {
           @validation="required"
           as |field|
         >
-          <field.Control as |control|>
-            {{#each this.site.trustLevels as |trustLevel|}}
-              <control.Option @value={{trustLevel.id}}>
-                {{trustLevel.detailedName}}
-              </control.Option>
-            {{/each}}
-          </field.Control>
+          <field.Control
+            @labelField="detailedName"
+            @options={{this.site.trustLevels}}
+            @variant="static"
+          />
         </form.Field>
 
         <form.Field

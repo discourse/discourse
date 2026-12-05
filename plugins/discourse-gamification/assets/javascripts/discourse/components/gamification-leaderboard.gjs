@@ -14,6 +14,7 @@ import DLoadMore from "discourse/ui-kit/d-load-more";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dNumber from "discourse/ui-kit/helpers/d-number";
+import DSelectPeriod from "discourse/ui-kit/select/recipes/periods/d-select-period";
 import { i18n } from "discourse-i18n";
 import fullnumber from "../helpers/fullnumber.js";
 import GamificationLeaderboardRow from "./gamification-leaderboard-row.gjs";
@@ -147,13 +148,24 @@ export default class GamificationLeaderboard extends Component {
       </div>
 
       <div class="leaderboard__controls">
-        <PeriodChooser
-          class="leaderboard__period-chooser"
-          @action={{this.changePeriod}}
-          @fullDay={{false}}
-          @options={{hash disabled=@model.leaderboard.period_filter_disabled}}
-          @period={{this.period}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelectPeriod
+            class="leaderboard__period"
+            @disabled={{@model.leaderboard.period_filter_disabled}}
+            @identifier="leaderboard-period"
+            @onChange={{this.changePeriod}}
+            @value={{this.period}}
+          />
+        {{else}}
+          <PeriodChooser
+            class="leaderboard__period-chooser"
+            @action={{this.changePeriod}}
+            @fullDay={{false}}
+            @options={{hash disabled=@model.leaderboard.period_filter_disabled}}
+            @period={{this.period}}
+          />
+        {{/if}}
         {{#if this.currentUser.staff}}
           <a
             class="leaderboard__settings"

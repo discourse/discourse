@@ -1,10 +1,13 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { hash } from "@ember/helper";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import BasicTopicList from "discourse/components/basic-topic-list";
 import MoreTopics from "discourse/components/more-topics";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import ComboBox from "discourse/select-kit/components/combo-box";
+import DSelect from "discourse/ui-kit/select/d-select";
 import StyleguideComponent from "discourse/plugins/styleguide/discourse/components/styleguide/component";
 import Controls from "discourse/plugins/styleguide/discourse/components/styleguide/controls";
 import Row from "discourse/plugins/styleguide/discourse/components/styleguide/controls/row";
@@ -33,6 +36,8 @@ class OtherTopics extends Component {
 }
 
 export default class MoreTopicsOrganism extends Component {
+  @service siteSettings;
+
   @tracked variant = "topic";
 
   constructor() {
@@ -72,11 +77,23 @@ export default class MoreTopicsOrganism extends Component {
       <Controls>
         {{! eslint-disable ember/template-no-potential-path-strings }}
         <Row @name="@topic type">
-          <ComboBox
-            @content={{VARIANTS}}
-            @onChange={{this.selectVariant}}
-            @value={{this.variant}}
-          />
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              @clearMode="never"
+              @onChange={{this.selectVariant}}
+              @options={{VARIANTS}}
+              @texts={{hash ariaLabel="Topic type"}}
+              @value={{this.variant}}
+              @variant="static"
+            />
+          {{else}}
+            <ComboBox
+              @content={{VARIANTS}}
+              @onChange={{this.selectVariant}}
+              @value={{this.variant}}
+            />
+          {{/if}}
         </Row>
       </Controls>
     </StyleguideExample>

@@ -34,6 +34,8 @@ en:
           label: Reminder
           description: How often a reminder notification to accept the policy should be sent
           no_reminder: (No reminder)
+          daily: Daily
+          weekly: Weekly
         accept:
           label: Accept
           description: Text used on the accept button

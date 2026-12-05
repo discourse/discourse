@@ -17,6 +17,12 @@
       font-size: var(--font-up-1);
       margin: 0;
     }
+
+    .d-select {
+      width: 10em;
+      font-weight: bold;
+      font-size: var(--font-up-1);
+    }
   }
 
   .cakeday-header {
@@ -43,4 +49,12 @@
       }
     }
   }
+}
+
+.date-of-birth-month.d-select {
+  width: 10em;
+}
+
+.date-of-birth-day.d-select {
+  width: 8em;
 }

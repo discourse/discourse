@@ -1,6 +1,16 @@
 @use "lib/viewport";
 
 .admin-report {
+  .d-select__trigger {
+    width: var(
+      --form-kit-medium-input
+    ); // leaves room for the dates and the grouping on one line
+
+    @include viewport.until(sm) {
+      width: 100%;
+    }
+  }
+
   .select-kit {
     @include viewport.from(sm) {
       width: auto;

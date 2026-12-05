@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Post translations" do
+  with_select_controls(false)
+
   POST_LANGUAGE_SWITCHER_SELECTOR = ".d-editor-button-bar .post-language-selector-trigger"
 
   fab!(:admin)
@@ -120,13 +122,13 @@ describe "Post translations" do
       expect(view_translations_modal).to have_language_notice
       expect(view_translations_modal).to have_translation_language("French (Français) (fr)")
 
-      view_translations_modal.select_post_language("English (en)").save_post_language
+      view_translations_modal.select_post_language("en").save_post_language
 
       expect(toasts).to have_success(I18n.t("js.post.localizations.modal.post_language_updated"))
       expect(view_translations_modal).to be_open
       expect(view_translations_modal).to have_language_notice
 
-      view_translations_modal.select_topic_language("Spanish (Español) (es)").save_topic_language
+      view_translations_modal.select_topic_language("es").save_topic_language
 
       expect(toasts).to have_success(I18n.t("js.post.localizations.modal.topic_language_updated"))
       expect(view_translations_modal).to be_open
@@ -135,8 +137,43 @@ describe "Post translations" do
       page.refresh
       topic_page.open_post_translations(post)
 
-      expect(view_translations_modal).to have_post_language("English (en)")
-      expect(view_translations_modal).to have_topic_language("Spanish (Español) (es)")
+      expect(view_translations_modal).to have_post_language("en")
+      expect(view_translations_modal).to have_topic_language("es")
+    end
+
+    context "with the new select controls" do
+      with_select_controls(true)
+
+      it "lets a user set independent post and topic title languages without closing the modal" do
+        post.update!(locale: nil)
+        topic.update!(locale: nil)
+        toasts = PageObjects::Components::Toasts.new
+
+        topic_page.visit_topic(topic)
+        topic_page.open_post_translations(post)
+
+        expect(view_translations_modal).to be_open
+        expect(view_translations_modal).to have_language_notice
+        expect(view_translations_modal).to have_translation_language("French (Français) (fr)")
+
+        view_translations_modal.select_post_language("en").save_post_language
+
+        expect(toasts).to have_success(I18n.t("js.post.localizations.modal.post_language_updated"))
+        expect(view_translations_modal).to be_open
+        expect(view_translations_modal).to have_language_notice
+
+        view_translations_modal.select_topic_language("es").save_topic_language
+
+        expect(toasts).to have_success(I18n.t("js.post.localizations.modal.topic_language_updated"))
+        expect(view_translations_modal).to be_open
+        view_translations_modal.close
+
+        page.refresh
+        topic_page.open_post_translations(post)
+
+        expect(view_translations_modal).to have_post_language("en")
+        expect(view_translations_modal).to have_topic_language("es")
+      end
     end
 
     it "allows a user to edit a translation" do
@@ -229,7 +266,7 @@ describe "Post translations" do
       expect(post_language_selector).to have_content("English") # default locale
       expect(post_language_selector).to have_content("French (Français)")
       expect(post_language_selector).to have_content("Spanish (Español)")
-      expect(post_language_selector).to have_content("Portuguese (Português (BR))")
+      expect(post_language_selector).to have_content("Portuguese (Brazil) (Português (BR))")
       expect(post_language_selector).to have_content(
         I18n.t("js.post.localizations.post_language_selector.none"),
       )

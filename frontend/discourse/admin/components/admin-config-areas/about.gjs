@@ -15,6 +15,7 @@ import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasAbout extends Component {
@@ -195,14 +196,13 @@ export default class AdminConfigAreasAbout extends Component {
                   <field.Control
                     class="admin-config-area-about__locale-selector-dropdown"
                     @includeNone={{false}}
-                    as |select|
-                  >
-                    {{#each this.availableLocales as |locale|}}
-                      <select.Option @value={{locale.value}}>
-                        {{locale.name}}
-                      </select.Option>
-                    {{/each}}
-                  </field.Control>
+                    @options={{this.availableLocales}}
+                    @recipe={{component
+                      DSelectLocale
+                      locales=this.availableLocales
+                    }}
+                    @valueField="value"
+                  />
                 </form.Field>
               </Form>
             </div>

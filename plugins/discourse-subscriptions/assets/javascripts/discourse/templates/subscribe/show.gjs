@@ -1,9 +1,10 @@
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
+import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import DButton from "discourse/ui-kit/d-button";
 import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import LoginRequired from "../../components/login-required.gjs";
 import PaymentOptions from "../../components/payment-options.gjs";
@@ -11,6 +12,11 @@ import SubscribeCaProvinceSelect from "../../components/subscribe-ca-province-se
 import SubscribeCard from "../../components/subscribe-card.gjs";
 import SubscribeCountrySelect from "../../components/subscribe-country-select.js";
 import SubscribeUsStateSelect from "../../components/subscribe-us-state-select.js";
+import {
+  caProvinceOptions,
+  countryOptions,
+  usStateOptions,
+} from "../../lib/address-options.js";
 
 export default <template>
   <div class="discourse-subscriptions-section-columns">
@@ -59,10 +65,29 @@ export default <template>
             @value={{@controller.cardholderName}}
           />
           <div class="address-fields">
-            <SubscribeCountrySelect
-              @onChange={{@controller.changeCountry}}
-              @value={{@controller.cardholderAddress.country}}
-            />
+            {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+            {{#if @controller.siteSettings.enable_new_select_controls}}
+              <DSelect
+                class="subscribe-address-country-select"
+                @onChange={{@controller.changeCountry}}
+                @options={{(countryOptions)}}
+                @texts={{hash
+                  ariaLabel=(i18n
+                    "discourse_subscriptions.subscribe.cardholder_address.country"
+                  )
+                  placeholder=(i18n
+                    "discourse_subscriptions.subscribe.cardholder_address.country"
+                  )
+                }}
+                @value={{@controller.cardholderAddress.country}}
+                @valueField="value"
+              />
+            {{else}}
+              <SubscribeCountrySelect
+                @onChange={{@controller.changeCountry}}
+                @value={{@controller.cardholderAddress.country}}
+              />
+            {{/if}}
             <Input
               class="subscribe-address-postal-code"
               name="cardholder_postal_code"
@@ -93,15 +118,53 @@ export default <template>
               @value={{@controller.cardholderAddress.city}}
             />
             {{#if @controller.isCountryUS}}
-              <SubscribeUsStateSelect
-                @onChange={{@controller.changeState}}
-                @value={{@controller.cardholderAddress.state}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if @controller.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="subscribe-address-state-select"
+                  @onChange={{@controller.changeState}}
+                  @options={{(usStateOptions)}}
+                  @texts={{hash
+                    ariaLabel=(i18n
+                      "discourse_subscriptions.subscribe.cardholder_address.state"
+                    )
+                    placeholder=(i18n
+                      "discourse_subscriptions.subscribe.cardholder_address.state"
+                    )
+                  }}
+                  @value={{@controller.cardholderAddress.state}}
+                  @valueField="value"
+                />
+              {{else}}
+                <SubscribeUsStateSelect
+                  @onChange={{@controller.changeState}}
+                  @value={{@controller.cardholderAddress.state}}
+                />
+              {{/if}}
             {{else if @controller.isCountryCA}}
-              <SubscribeCaProvinceSelect
-                @onChange={{@controller.changeState}}
-                @value={{@controller.cardholderAddress.state}}
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if @controller.siteSettings.enable_new_select_controls}}
+                <DSelect
+                  class="subscribe-address-state-select"
+                  @onChange={{@controller.changeState}}
+                  @options={{(caProvinceOptions)}}
+                  @texts={{hash
+                    ariaLabel=(i18n
+                      "discourse_subscriptions.subscribe.cardholder_address.province"
+                    )
+                    placeholder=(i18n
+                      "discourse_subscriptions.subscribe.cardholder_address.province"
+                    )
+                  }}
+                  @value={{@controller.cardholderAddress.state}}
+                  @valueField="value"
+                />
+              {{else}}
+                <SubscribeCaProvinceSelect
+                  @onChange={{@controller.changeState}}
+                  @value={{@controller.cardholderAddress.state}}
+                />
+              {{/if}}
             {{else}}
               <Input
                 class="subscribe-address-state"

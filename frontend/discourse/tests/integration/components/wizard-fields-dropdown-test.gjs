@@ -1,8 +1,11 @@
-import { render } from "@ember/test-helpers";
+import { findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Dropdown from "discourse/static/wizard/components/fields/dropdown";
+import WizardField from "discourse/static/wizard/components/wizard-field";
 import { Choice, Field } from "discourse/static/wizard/models/wizard";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import DSelectDOM from "discourse/tests/helpers/d-select-dom";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
@@ -327,6 +330,130 @@ module(
           landingPage: i18n(`wizard.top_menu_items.top`).toLowerCase(),
         })
       );
+    });
+
+    module("with the new select controls", function (nestedHooks) {
+      nestedHooks.beforeEach(function () {
+        this.siteSettings.enable_new_select_controls = true;
+      });
+
+      test("picks a choice from a typeahead the field's label names", async function (assert) {
+        const field = new Field({
+          type: "dropdown",
+          id: "community_size",
+          label: "Community size",
+          value: "small",
+          choices: [
+            new Choice({ id: "small", label: "Small" }),
+            new Choice({
+              id: "large",
+              label: "Large",
+              description: "Hundreds of members a day",
+            }),
+          ],
+        });
+
+        await render(<template><WizardField @field={{field}} /></template>);
+
+        const FIELD = ".wizard-container__dropdown";
+        assert.dom(".select-kit").doesNotExist("the legacy select is gone");
+        assert.dSelect(FIELD).hasName("Small", "the field's value is held");
+        const input = new DSelectDOM(FIELD).controller;
+        assert.strictEqual(
+          input.id,
+          "community_size",
+          "the field's label points at the input"
+        );
+        assert
+          .dom(input)
+          .hasAria("label", "Community size", "and nothing renames it");
+
+        const select = dSelect(FIELD);
+        await select.open();
+
+        assert.deepEqual(
+          findAll("[role='option']").map((row) => row.dataset.name),
+          ["Small", "Large"],
+          "the choices keep the server's order"
+        );
+        assert
+          .dom(
+            "[role='option'][data-value='large'] .d-select__option-description"
+          )
+          .hasText("Hundreds of members a day");
+
+        await select.select("large");
+
+        assert.strictEqual(field.value, "large");
+      });
+
+      for (const id of ["color_scheme", "body_font", "homepage_style"]) {
+        test(`the ${id} field is a plain select`, async function (assert) {
+          const field = new Field({
+            type: "dropdown",
+            id,
+            label: "Look",
+            value: "latest",
+            choices: [
+              new Choice({ id: "latest", label: "Latest" }),
+              new Choice({ id: "hot", label: "Hot", description: "Busy" }),
+            ],
+          });
+
+          await render(<template><WizardField @field={{field}} /></template>);
+
+          const select = ".wizard-container__dropdown";
+          assert.dom(".select-kit").doesNotExist();
+          assert.dSelect(select).hasLabel("Latest");
+
+          await dSelect(select).select("hot");
+
+          assert.strictEqual(field.value, "hot");
+        });
+      }
+
+      test("picks the default language from the site's locales", async function (assert) {
+        this.siteSettings.available_locales = [
+          {
+            name: "English",
+            value: "en",
+            native_name: "English",
+            localized_name: "English",
+          },
+          {
+            name: "French (Français)",
+            value: "fr",
+            native_name: "Français",
+            localized_name: "French",
+          },
+        ];
+        const field = new Field({
+          type: "dropdown",
+          id: "default_locale",
+          label: "Site language",
+          value: "en",
+          choices: [],
+        });
+
+        await render(<template><WizardField @field={{field}} /></template>);
+
+        const FIELD = ".wizard-container__dropdown";
+        const input = new DSelectDOM(FIELD).controller;
+        assert.strictEqual(input.id, "default_locale");
+        assert.dom(input).hasAria("label", "Site language");
+
+        const select = dSelect(FIELD);
+        await select.open();
+
+        assert
+          .dom("[role='option'][data-value='fr'] .d-select-locale__native")
+          .hasText("Français")
+          .hasAttribute("lang", "fr");
+
+        await select.select("fr");
+
+        assert.strictEqual(field.value, "fr");
+      });
     });
   }
 );

@@ -317,7 +317,8 @@
   }
 
   @include viewport.until(md) {
-    .select-kit.multi-select {
+    .select-kit.multi-select,
+    .d-select.tag-chooser {
       width: 100%;
     }
 
@@ -330,6 +331,10 @@
         font-size: var(--font-down-1);
       }
     }
+  }
+
+  .d-select__trigger.--multiple {
+    max-width: var(--form-kit-max-input);
   }
 
   .tag-group-controls {

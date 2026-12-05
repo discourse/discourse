@@ -3,6 +3,7 @@ import { test } from "qunit";
 import { cloneJSON } from "discourse/lib/object";
 import topicFixtures from "discourse/tests/fixtures/topic";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -311,6 +312,75 @@ acceptance("History Modal - deleting revisions", function (needs) {
     assert
       .dom(".history-modal .destroy-revision")
       .hasText(i18n("post.revisions.controls.destroy"));
+  });
+});
+
+acceptance("History Modal - new select controls", function (needs) {
+  const VISIBILITY = ".history-modal .revision-visibility__trigger";
+  let unlisted;
+
+  needs.user();
+  needs.settings({
+    can_permanently_delete: true,
+    enable_new_select_controls: true,
+  });
+  needs.hooks.beforeEach(() => (unlisted = false));
+  needs.pretender((server, helper) => {
+    const revision = () => helper.response({ ...revisionResponse, unlisted });
+
+    server.get("/posts/419/revisions/latest.json", revision);
+    server.get("/posts/419/revisions/2.json", revision);
+    server.put("/posts/419/revisions/2/unlist", () => {
+      unlisted = true;
+      return helper.response({});
+    });
+  });
+
+  test("shows the revision's visibility and saves a picked one", async function (assert) {
+    await visit("/t/internationalization-localization/280");
+    await click("article[data-post-id='419'] .edits button");
+
+    assert.dSelect(VISIBILITY).hasValue("listed");
+    assert
+      .dom(VISIBILITY)
+      .hasAria("label", new RegExp(i18n("post.revisions.visibility_label")));
+
+    await dSelect(VISIBILITY).open();
+
+    assert
+      .dom("[role='option'][data-value='hidden']")
+      .includesText(i18n("post.revisions.visibility.hidden.description"));
+
+    await dSelect(VISIBILITY).select("unlisted");
+
+    assert.dSelect(VISIBILITY).hasValue("unlisted");
+    assert.dom(".history-modal .revision-details__unlisted").exists();
+  });
+
+  test("offers only the visibilities when revisions can't be deleted", async function (assert) {
+    this.siteSettings.can_permanently_delete = false;
+
+    await visit("/t/internationalization-localization/280");
+    await click("article[data-post-id='419'] .edits button");
+    await dSelect(VISIBILITY).open();
+
+    assert.dSelect(VISIBILITY).hasOptions(["listed", "unlisted", "hidden"]);
+  });
+
+  test("ends with deleting the revisions", async function (assert) {
+    await visit("/t/internationalization-localization/280");
+    await click("article[data-post-id='419'] .edits button");
+    await dSelect(VISIBILITY).open();
+
+    const rows = document.querySelectorAll("[role='option']");
+    assert
+      .dom(rows[rows.length - 1])
+      .hasText(i18n("post.revisions.controls.destroy"));
+
+    await click("[role='option'][data-value='delete']");
+
+    assert.dom(".history-modal").doesNotExist();
+    assert.dom(".permanently-delete-confirm-modal__message").exists();
   });
 });
 

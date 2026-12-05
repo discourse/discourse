@@ -49,7 +49,7 @@ RSpec.describe "Connect an external AI bot" do
 
     editor.talk
     expect(page).to have_current_path("/discourse-ai/ai-bot/conversations?agent=onboarding-helper")
-    expect(conversations.agent_selector).to have_selected_name("Onboarding helper")
+    expect(conversations).to have_selected_agent("Onboarding helper")
     question = "Can you help me get started with this forum?"
     conversations.input.fill_in(with: question)
     conversations.submit

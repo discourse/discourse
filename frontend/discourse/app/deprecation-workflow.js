@@ -317,10 +317,50 @@ const workflows = [
     handler: "silence",
     matchId: "deprecate-import-meta-from-ember",
   },
+  // A patch on a select-kit class that core has stopped rendering silently does nothing, so
+  // development fails loudly and production tells admins. Keep these above any broader
+  // `discourse.legacy-select.*` entry: the first match wins.
+  {
+    handler: "throw",
+    matchId: "discourse.legacy-select.modify-class",
+    env: "development",
+  },
+  {
+    handler: "notify-admin",
+    matchId: "discourse.legacy-select.modify-class",
+    env: "production",
+  },
+  // Legacy renders of migrated select-kit families tell admins so third-party callers can migrate.
+  {
+    handler: "notify-admin",
+    matchId: "discourse.legacy-select.select-kit-render",
+    env: "production",
+  },
+  {
+    handler: "log",
+    matchId: "discourse.legacy-select.select-kit-render",
+    env: "development",
+  },
+  // Core renders DSelect while the flag is on, so these renders are third-party uses.
+  {
+    handler: "notify-admin",
+    matchId: "discourse.legacy-select.native-select",
+    env: "production",
+  },
+  {
+    handler: "log",
+    matchId: "discourse.legacy-select.native-select",
+    env: "development",
+  },
   // The component is deprecated but still under test until it is removed.
   {
     handler: "silence",
     matchId: "discourse.ace-editor",
+    env: "qunit-test",
+  },
+  {
+    handler: "silence",
+    matchId: "discourse.d-time-input",
     env: "qunit-test",
   },
   // CRITICAL DEPRECATIONS that should trigger admin warnings,
@@ -332,6 +372,7 @@ const workflows = [
     "discourse.deprecated-resolver-normalization",
     "discourse.ember-computed-decorators",
     "discourse.form-kit.legacy-field-yield",
+    "discourse.legacy-select.form-kit-option-yield",
     "discourse.format-age",
     "discourse.hbs-extension",
     "discourse.es6-extension",

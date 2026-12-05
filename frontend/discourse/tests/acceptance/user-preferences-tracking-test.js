@@ -1,7 +1,9 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("User Preferences - Tracking", function (needs) {
   needs.user();
@@ -237,3 +239,58 @@ acceptance("User Preferences - Tracking", function (needs) {
     });
   });
 });
+
+acceptance(
+  "User Preferences - Tracking | new select controls",
+  function (needs) {
+    needs.user();
+    needs.settings({ enable_new_select_controls: true });
+
+    let putRequestData;
+
+    needs.pretender((server, helper) => {
+      server.put("/u/eviltrout.json", (request) => {
+        putRequestData = helper.parsePostData(request.requestBody);
+        return helper.response({ user: {} });
+      });
+    });
+
+    needs.hooks.afterEach(() => {
+      putRequestData = null;
+    });
+
+    test("names each select with its caption and shows the held choice", async function (assert) {
+      await visit("/u/eviltrout/preferences/tracking");
+
+      assert
+        .dom(
+          "[data-setting-name='user-new-topic-duration'] .d-select.duration[role='combobox']"
+        )
+        .hasAria("labelledby", "user-new-topic-duration-label")
+        .hasText(i18n("user.new_topic_duration.after_1_day"));
+      assert
+        .dom("[data-setting-name='user-auto-track-topics'] [role='combobox']")
+        .hasAria("labelledby", "user-auto-track-topics-label")
+        .hasText(i18n("user.auto_track_options.after_1_minute"));
+      assert
+        .dom(
+          "[data-setting-name='user-notification-level-when-replying'] [role='combobox']"
+        )
+        .hasAria("labelledby", "user-notification-level-when-replying-label");
+    });
+
+    test("saves the picked choices", async function (assert) {
+      await visit("/u/eviltrout/preferences/tracking");
+      await dSelect(
+        "[data-setting-name='user-auto-track-topics'] .d-select"
+      ).select(-1);
+      await dSelect(
+        "[data-setting-name='user-new-topic-duration'] .d-select"
+      ).select(-1);
+      await click(".save-changes");
+
+      assert.strictEqual(putRequestData.auto_track_topics_after_msecs, "-1");
+      assert.strictEqual(putRequestData.new_topic_duration_minutes, "-1");
+    });
+  }
+);

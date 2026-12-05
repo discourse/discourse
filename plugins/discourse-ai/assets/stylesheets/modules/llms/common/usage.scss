@@ -40,6 +40,18 @@
     margin-bottom: 2em;
   }
 
+  // select-kit sits inline at the width of its value
+  &__filters-row:has(.d-select) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    .d-select {
+      flex: 1 1 8em;
+      max-width: 16em;
+    }
+  }
+
   &__filters-period {
     display: flex;
     align-items: center;

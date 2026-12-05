@@ -3,6 +3,12 @@
 module PageObjects
   module Modals
     class SidebarSectionForm < PageObjects::Modals::Base
+      SOURCE_LOCALE_SELECT = ".sidebar-section-form__source-locale-select"
+      # By position, because picking a language changes its group's data-locale.
+      LAST_LANGUAGE_SELECT =
+        ".sidebar-section-translations > .sidebar-section-translations__language:last-of-type " \
+          ".sidebar-section-translations__language-select"
+
       def fill_name(name)
         fill_in "section-name", with: name
       end
@@ -60,7 +66,13 @@ module PageObjects
 
       def add_language(locale)
         find(".sidebar-section-translations__add-language").click
-        PageObjects::Components::DNativeSelect.new(translation_language_selects.last).select(locale)
+        if d_select?(LAST_LANGUAGE_SELECT)
+          d_select(LAST_LANGUAGE_SELECT).select_value(locale)
+        else
+          PageObjects::Components::DNativeSelect.new(translation_language_selects.last).select(
+            locale,
+          )
+        end
       end
 
       def remove_language(locale)
@@ -132,6 +144,10 @@ module PageObjects
       end
 
       def has_locale_option?(locale)
+        if d_select?(LAST_LANGUAGE_SELECT)
+          return in_d_select(LAST_LANGUAGE_SELECT) { _1.has_option_value?(locale) }
+        end
+
         page.has_css?(
           ".sidebar-section-translations__language-select option[value='#{locale}']",
           visible: :all,
@@ -139,6 +155,10 @@ module PageObjects
       end
 
       def has_no_locale_option?(locale)
+        if d_select?(LAST_LANGUAGE_SELECT)
+          return in_d_select(LAST_LANGUAGE_SELECT) { _1.has_no_option_value?(locale) }
+        end
+
         page.has_no_css?(
           ".sidebar-section-translations__language-select option[value='#{locale}']",
           visible: :all,
@@ -162,6 +182,9 @@ module PageObjects
       end
 
       def has_selected_translation_language?(locale)
+        select = language_select_selector(locale)
+        return d_select(select).has_selected_value?(locale) if d_select?(select)
+
         page.has_css?(
           "#{translation_language_selector(locale)} " \
             ".sidebar-section-translations__language-select option[value='#{locale}']:checked",
@@ -174,6 +197,9 @@ module PageObjects
       end
 
       def has_disabled_translation_locale?(locale, disabled)
+        select = language_select_selector(locale)
+        return in_d_select(select) { _1.has_disabled_option?(disabled) } if d_select?(select)
+
         translation_language(locale).has_css?(
           ".sidebar-section-translations__language-select option[value='#{disabled}'][disabled]",
           visible: :all,
@@ -253,6 +279,10 @@ module PageObjects
       end
 
       def has_source_language?(locale)
+        if d_select?(SOURCE_LOCALE_SELECT)
+          return d_select(SOURCE_LOCALE_SELECT).has_selected_value?(locale)
+        end
+
         page.has_css?(
           ".sidebar-section-form__source-locale-select option[value='#{locale}']:checked",
           visible: :all,
@@ -264,12 +294,34 @@ module PageObjects
       end
 
       def select_source_language(locale)
-        PageObjects::Components::DNativeSelect.new(
-          ".sidebar-section-form__source-locale-select",
-        ).select(locale)
+        if d_select?(SOURCE_LOCALE_SELECT)
+          d_select(SOURCE_LOCALE_SELECT).select_value(locale)
+        else
+          PageObjects::Components::DNativeSelect.new(SOURCE_LOCALE_SELECT).select(locale)
+        end
       end
 
       private
+
+      def d_select?(selector)
+        find(selector, visible: :all).matches_css?(".d-select", wait: 0)
+      end
+
+      def d_select(selector)
+        PageObjects::Components::UiKit::DSelect.at(selector)
+      end
+
+      # Options exist only while the panel is open, so the check opens it and closes it after.
+      def in_d_select(selector)
+        select = d_select(selector)
+        result = yield select
+        select.close
+        result
+      end
+
+      def language_select_selector(locale)
+        "#{translation_language_selector(locale)} .sidebar-section-translations__language-select"
+      end
 
       def translation_language(locale)
         find(translation_language_selector(locale))

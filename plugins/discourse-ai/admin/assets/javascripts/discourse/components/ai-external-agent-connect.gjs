@@ -16,6 +16,8 @@ import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
+import DSelect from "discourse/ui-kit/select/d-select";
+import { selectOption } from "discourse/ui-kit/select/select-engine";
 import { i18n } from "discourse-i18n";
 import {
   AGENTS_API,
@@ -88,6 +90,16 @@ export default class AiExternalAgentConnect extends Component {
         ? t("used_by", { name: bot.agent_name })
         : t(bot.has_api_key ? "has_api_key" : "no_api_key"),
     }));
+  }
+
+  /** The bots and the state of their keys, with those that already belong to an agent disabled. */
+  get botOptions() {
+    return this.botCandidates.map((bot) =>
+      selectOption(bot, {
+        description: bot.keyStatus,
+        disabled: bot.disabled,
+      })
+    );
   }
 
   get hasSelectableBots() {
@@ -240,16 +252,42 @@ export default class AiExternalAgentConnect extends Component {
               as |field|
             >
               <field.Control>
-                <AiExternalBotPicker
-                  class="ai-external-agent-connect__picker"
-                  @content={{this.botCandidates}}
-                  @onChange={{field.set}}
-                  @options={{hash
-                    filterable=true
-                    none="discourse_ai.ai_agent.external.choose_bot"
-                  }}
-                  @value={{field.value}}
-                />
+                {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+                {{#if this.siteSettings.enable_new_select_controls}}
+                  <DSelect
+                    class="ai-external-agent-connect__picker"
+                    @ariaLabelledBy={{field.labelId}}
+                    @ariaRequired={{field.required}}
+                    @clearMode="never"
+                    @contentClass="ai-external-agent-connect__bots"
+                    @describedBy={{field.describedBy}}
+                    @id={{field.id}}
+                    @invalid={{if field.error true false}}
+                    @labelField="username"
+                    @onChange={{field.set}}
+                    @options={{this.botOptions}}
+                    @texts={{hash placeholder=(t "choose_bot")}}
+                    @value={{field.value}}
+                  >
+                    <:option as |option|>
+                      {{#if option.record.avatar_template}}
+                        {{dAvatar option.record imageSize="tiny"}}
+                      {{/if}}
+                      {{option.label}}
+                    </:option>
+                  </DSelect>
+                {{else}}
+                  <AiExternalBotPicker
+                    class="ai-external-agent-connect__picker"
+                    @content={{this.botCandidates}}
+                    @onChange={{field.set}}
+                    @options={{hash
+                      filterable=true
+                      none="discourse_ai.ai_agent.external.choose_bot"
+                    }}
+                    @value={{field.value}}
+                  />
+                {{/if}}
               </field.Control>
             </form.Field>
             <p class="ai-external-agent-connect__hint">
@@ -287,13 +325,11 @@ export default class AiExternalAgentConnect extends Component {
               @validation="required"
               as |field|
             >
-              <field.Control as |control|>
-                {{#each this.trustLevels as |trustLevel|}}
-                  <control.Option
-                    @value={{trustLevel.id}}
-                  >{{trustLevel.detailedName}}</control.Option>
-                {{/each}}
-              </field.Control>
+              <field.Control
+                @labelField="detailedName"
+                @options={{this.trustLevels}}
+                @variant="static"
+              />
             </form.Field>
           {{/if}}
           <form.Field

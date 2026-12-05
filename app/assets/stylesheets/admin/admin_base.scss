@@ -230,6 +230,36 @@ $mobile-breakpoint: 700px;
   }
 }
 
+// Outside `.site-texts` because the select's list opens elsewhere in the page.
+.site-text-theme-option {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  &__name {
+    overflow-wrap: anywhere;
+  }
+
+  &__disabled {
+    padding: var(--space-half) var(--space-2);
+    border-radius: var(--d-button-border-radius);
+    background: var(--primary-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-2);
+    white-space: nowrap;
+  }
+
+  &__id {
+    margin-inline-start: auto;
+    color: var(--token-color-text-subtle);
+    font-size: var(--font-down-1);
+    font-variant-numeric: tabular-nums;
+    font-weight: normal;
+    white-space: nowrap;
+  }
+}
+
 .site-texts {
   .search-area {
     margin-bottom: var(--space-5);
@@ -827,6 +857,36 @@ $mobile-breakpoint: 700px;
 
   .select-kit.dropdown-select-box {
     width: auto;
+  }
+
+  .d-select__trigger {
+    width: var(--form-kit-large-input);
+    max-width: 100%;
+  }
+
+  @include viewport.until(sm) {
+    .form-kit .d-select__trigger {
+      width: 100%;
+    }
+  }
+
+  .d-select__trigger.--multiple {
+    width: 100%;
+    max-width: var(--form-kit-max-input);
+  }
+
+  // Like the select-kit dropdown boxes above, the period select sizes to its label.
+  .d-select__trigger.d-select-period {
+    width: auto;
+  }
+
+  .search-logs-title {
+    row-gap: var(--space-2);
+
+    // The period select is shorter than the search type beside it.
+    .d-select-period {
+      align-self: center;
+    }
   }
 
   .search-logs-filter {

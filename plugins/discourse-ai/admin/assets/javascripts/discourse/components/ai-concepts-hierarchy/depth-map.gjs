@@ -3,6 +3,7 @@ import { cached, tracked } from "@glimmer/tracking";
 import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { modifier } from "ember-modifier";
 import { ajax } from "discourse/lib/ajax";
@@ -11,6 +12,7 @@ import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 import Inspector from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy/inspector";
 import Lineage from "discourse/plugins/discourse-ai/discourse/components/ai-concepts-hierarchy/lineage";
@@ -35,6 +37,8 @@ const revealWhenSelected = modifier((element, [isSelected]) => {
 });
 
 export default class DepthMap extends Component {
+  @service siteSettings;
+
   #details = tracked(null);
   #detailsCache = new Map();
   #filter = tracked("");
@@ -239,39 +243,77 @@ export default class DepthMap extends Component {
           @value={{this.filter}}
         />
         {{#if this.canChangeScope}}
+          {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+          {{#if this.siteSettings.enable_new_select_controls}}
+            <DSelect
+              class="ai-concepts-depth-map__scope"
+              @clearMode="never"
+              @labelField="label"
+              @onChange={{this.setScope}}
+              @options={{this.scopeOptions}}
+              @texts={{hash
+                ariaLabel=(i18n
+                  "discourse_ai.concepts.hierarchy.depth_map.scope_label"
+                )
+              }}
+              @value={{this.layout.scope}}
+              @valueField="value"
+              @variant="static"
+            />
+          {{else}}
+            <DNativeSelect
+              aria-label={{i18n
+                "discourse_ai.concepts.hierarchy.depth_map.scope_label"
+              }}
+              class="ai-concepts-depth-map__scope"
+              @includeNone={{false}}
+              @onChange={{this.setScope}}
+              @value={{this.layout.scope}}
+              as |select|
+            >
+              {{#each this.scopeOptions as |option|}}
+                <select.Option @value={{option.value}}>
+                  {{option.label}}
+                </select.Option>
+              {{/each}}
+            </DNativeSelect>
+          {{/if}}
+        {{/if}}
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="ai-concepts-depth-map__metric"
+            @clearMode="never"
+            @labelField="label"
+            @onChange={{this.setMetric}}
+            @options={{this.metricOptions}}
+            @texts={{hash
+              ariaLabel=(i18n
+                "discourse_ai.concepts.hierarchy.depth_map.metric_label"
+              )
+            }}
+            @value={{this.metric}}
+            @valueField="value"
+            @variant="static"
+          />
+        {{else}}
           <DNativeSelect
             aria-label={{i18n
-              "discourse_ai.concepts.hierarchy.depth_map.scope_label"
+              "discourse_ai.concepts.hierarchy.depth_map.metric_label"
             }}
-            class="ai-concepts-depth-map__scope"
+            class="ai-concepts-depth-map__metric"
             @includeNone={{false}}
-            @onChange={{this.setScope}}
-            @value={{this.layout.scope}}
+            @onChange={{this.setMetric}}
+            @value={{this.metric}}
             as |select|
           >
-            {{#each this.scopeOptions as |option|}}
+            {{#each this.metricOptions as |option|}}
               <select.Option @value={{option.value}}>
                 {{option.label}}
               </select.Option>
             {{/each}}
           </DNativeSelect>
         {{/if}}
-        <DNativeSelect
-          aria-label={{i18n
-            "discourse_ai.concepts.hierarchy.depth_map.metric_label"
-          }}
-          class="ai-concepts-depth-map__metric"
-          @includeNone={{false}}
-          @onChange={{this.setMetric}}
-          @value={{this.metric}}
-          as |select|
-        >
-          {{#each this.metricOptions as |option|}}
-            <select.Option @value={{option.value}}>
-              {{option.label}}
-            </select.Option>
-          {{/each}}
-        </DNativeSelect>
       </div>
 
       {{#if this.focusNode}}

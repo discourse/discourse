@@ -127,7 +127,7 @@ export default class PluginsExplorerController extends Controller {
           group.id !== AUTO_GROUPS.logged_in_users.id
       )
       .map((group) => {
-        return { id: group.id, name: group.name };
+        return { id: group.id, name: group.name, full_name: group.full_name };
       });
   }
 

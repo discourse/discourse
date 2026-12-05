@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 describe "Homepage" do
+  with_select_controls(false)
+
   fab!(:admin)
   fab!(:user)
   fab!(:topics) { Fabricate.times(5, :post).map(&:topic) }

@@ -1744,8 +1744,14 @@ RSpec.describe DiscourseDataExplorer::QueryController do
     end
 
     it "serves GET /admin/plugins/explorer/groups.json" do
+      group = Fabricate(:group, full_name: "Data team")
+
       get "/admin/plugins/explorer/groups.json"
+
       expect(response.status).to eq(200)
+      expect(response.parsed_body).to include(
+        { "id" => group.id, "name" => group.name, "full_name" => "Data team" },
+      )
     end
 
     it "serves POST /admin/plugins/explorer/queries.json" do

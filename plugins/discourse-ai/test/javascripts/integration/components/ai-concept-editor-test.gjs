@@ -1,14 +1,21 @@
-import { click, fillIn, render } from "@ember/test-helpers";
+import { click, fillIn, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import {
+  disableVirtualization,
+  enableVirtualization,
+} from "discourse/ui-kit/-internals/windowing/virtualizer";
 import AiConceptEditor from "discourse/plugins/discourse-ai/discourse/components/ai-concept-editor";
 
 module("Integration | Component | AiConceptEditor", function (hooks) {
   setupRenderingTest(hooks);
+
+  hooks.afterEach(disableVirtualization);
 
   hooks.beforeEach(function () {
     this.router = this.owner.lookup("service:router");
@@ -254,6 +261,87 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
     assert
       .dom(".ai-concept-editor__filter-link")
       .doesNotExist("hides filter link when no topics are tagged");
+  });
+
+  test("picks the parent with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const queries = [];
+    const saved = [];
+    pretender.get("/admin/plugins/discourse-ai/ai-concepts.json", (request) => {
+      queries.push(request.queryParams);
+      const first = request.queryParams.page === "1";
+      return response({
+        ai_concepts: first
+          ? [
+              { id: 1, name: "Infrastructure" },
+              { id: 2, name: "Kubernetes" },
+            ]
+          : [{ id: 300, name: "Zebra" }],
+        meta: { has_more: first },
+      });
+    });
+    pretender.put("/admin/plugins/discourse-ai/ai-concepts/2.json", (req) => {
+      const { parent_id } = JSON.parse(req.requestBody).ai_concept;
+      saved.push(parent_id);
+      return response({
+        ai_concept: {
+          id: 2,
+          name: "Kubernetes",
+          parent_id,
+          parent_name: parent_id && "Zebra",
+        },
+      });
+    });
+    const model = {
+      isNew: false,
+      concept: {
+        id: 2,
+        name: "Kubernetes",
+        aliases: [],
+        status: "active",
+        parent_id: 80,
+        parent_name: "Orchestration",
+      },
+      children: [],
+      topics: [],
+    };
+    const parent = ".form-kit__field[data-name='parent_id'] .d-select";
+
+    await render(<template><AiConceptEditor @model={{model}} /></template>);
+
+    assert.dSelect(parent).hasLabel("Orchestration");
+    assert.strictEqual(queries.length, 0, "the held parent needs no request");
+
+    enableVirtualization();
+    await dSelect(parent).search("e");
+    await waitFor("[role='option'][data-value='300']");
+
+    assert.dSelect(parent).hasNoOption(2);
+    assert.deepEqual(
+      queries
+        .filter(({ filter }) => filter === "e")
+        .map(({ filter, order, page, status }) => [
+          filter,
+          order,
+          page,
+          status,
+        ]),
+      [
+        ["e", "name", "1", "non_retired"],
+        ["e", "name", "2", "non_retired"],
+      ],
+      "asks for the next page of the same search"
+    );
+
+    await dSelect(parent).select(300);
+    await click(".ai-concept-editor__form button[type='submit']");
+
+    assert.strictEqual(saved.at(-1), 300);
+
+    await dSelect(parent).clear();
+    await click(".ai-concept-editor__form button[type='submit']");
+
+    assert.strictEqual(saved.at(-1), null);
   });
 
   test("searches and selects a parent concept from the server", async function (assert) {

@@ -342,7 +342,7 @@ A field must have a title. It will be displayed above the control and is also us
 A field must have a type. This determines which control component is rendered. The available types are:
 
 - **Input types**: `input` (defaults to text), `input-text`, `input-number`, `input-email`, `input-password`, `input-url`, `input-tel`, `input-date`, `input-time`, `input-datetime-local`, `input-color`, `input-month`, `input-week`, `input-range`, `input-search`, `input-hidden`
-- **Other controls**: `checkbox`, `code`, `calendar`, `color`, `composer`, `custom`, `emoji`, `icon`, `image`, `menu`, `password`, `question`, `radio-group`, `select`, `tag-chooser`, `textarea`, `toggle`
+- **Other controls**: `category-chooser`, `checkbox`, `code`, `calendar`, `color`, `composer`, `custom`, `emoji`, `icon`, `image`, `menu`, `password`, `question`, `radio-group`, `select`, `tag-chooser`, `textarea`, `toggle`
 
 **Example**
 
@@ -572,20 +572,28 @@ Controls, as we use the term here, refer to the UI widgets that allow a user to 
 
 ## @format
 
-Controls accept a `@format` property which can be: `small`, `medium`, `large`, or `full`.
+Controls accept a `@format` property which can be: `small`, `medium`, `large`, `max`, or `full`.
 
 Form Kit sets defaults for each control, but you can override them using `@format`:
 
-- small: `100px`
-- medium: `220px`
-- large: `400px`
+- small: `75px`
+- medium: `200px`
+- large: `325px`
+- max: `75ch`
 - full: `100%`
+
+Below the `sm` breakpoint (40rem), every format except `small` fills the row.
+
+A field that holds a `<DSelect />` with several values is `max` wide whatever its `@format`, because chips need the room. Only `full` is wider.
 
 Additionally, the following CSS variables are provided to customize these defaults:
 
 - small: `--form-kit-small-input`
 - medium: `--form-kit-medium-input`
 - large: `--form-kit-large-input`
+- max: `--form-kit-max-input`
+
+The variables are defined on the page's root, so a control outside a form can use them to match one.
 
 ## @labelFormat
 
@@ -1050,29 +1058,164 @@ Allows to render a description.
 
 ## Select
 
-Renders a `<DNativeSelect />` component.
+Picks one value, or several with `@multiple`, from a list passed as data. With the `enable_new_select_controls` setting on, it renders a `<DSelect />`. With it off, a plain list renders a native `<select>`, or select-kit's `<MultiSelect />` for `@multiple`, so existing forms keep their look until the rollout completes.
+
+The field names, describes and marks the control: its title labels it (a hidden title still does), its description and error describe it, and the field's required, invalid and disabled states reach it.
+
+**Example**
+
+```gjs
+const FRUITS = [
+  { id: 1, name: "Mango" },
+  { id: 2, name: "Apple" },
+  { id: 3, name: "Coconut" },
+];
+
+<template>
+  <Form as |form|>
+    <form.Field @name="fruit" @title="Fruit" @type="select" as |field|>
+      <field.Control @options={{FRUITS}} @variant="static" />
+    </form.Field>
+  </Form>
+</template>
+```
+
+### @options
+
+The list, as records. Each record is listed as it is; wrap one with `selectOption(record, settings)` from `discourse/ui-kit/select/select-engine` to give its option settings, such as `{ disabled: true }`.
+
+A pick stores the record's own value, so a numeric id stays a number and `true` stays a boolean. A held value matches the option whose value has the same string form, so a field holding `"3"` shows the option with id `3`.
+
+### @valueField and @labelField
+
+The record fields that hold each option's value and label. They default to `"id"` and `"name"`.
+
+```hbs
+<field.Control
+  @labelField="label"
+  @options={{this.modes}}
+  @valueField="value"
+/>
+```
+
+### @variant
+
+`"typeahead"` (the default), `"static"` or `"button"`, as for `DSelect`. Use `static` for a fixed list of fewer than 10 options, and `typeahead` for longer lists and for anything that grows with the site's data. The native fallback ignores it.
+
+### @multiple
+
+Holds several values. The field stores an array of the options' own values, and `[]` once emptied. A multiple field offers no none option and ignores `@includeNone`; a `required` validation treats `[]` as missing.
+
+```hbs
+<form.Field @name="appliesTo" @title="Applies to" @type="select" as |field|>
+  <field.Control @multiple={{true}} @options={{this.types}} @variant="static" />
+</form.Field>
+```
 
 ### @includeNone
 
-By default, Select includes a "none" option when the field is blank or when the field is not marked `required`. Override this with `@includeNone`.
+Whether a single select can be left with no value, which stores `null`. By default it can when the field is not marked `required`. Pass `@includeNone={{false}}` for a field that always holds a value.
+
+`DSelect` then shows a clear button, or a "none" option when `@nonePlaceholder` names it. The native fallback always offers the "none" option, also while a required field is blank.
+
+### @nonePlaceholder
+
+Names what having no value means, such as "Site default" or "No reminder". It is an option in the list, and the text of a blank field.
+
+Leave it out when there is nothing to name: the field then reads "Select…" and has a clear button. To keep a text that only says nothing is chosen, such as "No section", add `@clearMode="button"`. The text is then only a placeholder.
+
+### @clearMode
+
+How a DSelect clears its value, as for `DSelect`. It defaults to `"button"` for an optional single field without a "none" option, to `"keyboard"` for one that has it and for a multiple field, and to `"never"` for a field that must hold a value.
+
+### Arguments only DSelect supports
+
+`@iconField`, `@descriptionField`, `@groupBy`, `@load`, `@allowCreate` and `@extraOptions` are passed to `DSelect`, as are options with settings other than `disabled` and `divider`, and an `@options` function. A field that uses any of them renders `DSelect` whatever the setting says, because the native fallback can't show them.
+
+With `@allowCreate`, a typed value is stored as it was typed, without the spaces around it, and a held value that isn't in the list is shown as its own label.
+
+### @recipe
+
+A curried `DSelect` recipe, for values a recipe knows how to list, such as locales. The field passes its contract to the recipe: the id, label and description ids, the required, invalid and disabled states, `@multiple`, the none option, `@clearMode`, the value and `@onChange`. These always win over arguments curried on the recipe. Curry the recipe's texts instead of passing `@nonePlaceholder`, which raises an error in development.
+
+With the setting off, a field that also passes `@options` renders the native fallback from them, so a field moving from a plain list keeps its look. Without `@options`, it renders the recipe either way.
+
+```hbs
+<form.Field
+  @name="understoodLanguages"
+  @title={{i18n "user.content_languages.understood"}}
+  @type="select"
+  as |field|
+>
+  <field.Control
+    @multiple={{true}}
+    @options={{this.allLanguageOptions}}
+    @recipe={{DSelectLocale}}
+  />
+</form.Field>
+```
+
+To act on a pick, such as loading related data, pass `@onSet` to the `<form.Field>`.
+
+### Yielded options (deprecated)
+
+Yielding options, `<field.Control as |select|><select.Option @value="1">Mango</select.Option></field.Control>`, still renders a native `<select>` whatever the setting says, and fires the `discourse.legacy-select.form-kit-option-yield` deprecation (since 2026.12). A yielded option's value is the string the native select reports. Move the options into `@options`:
+
+```hbs
+{{! Before }}
+<field.Control as |select|>
+  {{#each this.levels as |level|}}
+    <select.Option @value={{level.id}}>{{level.name}}</select.Option>
+  {{/each}}
+</field.Control>
+
+{{! After }}
+<field.Control @options={{this.levels}} @variant="static" />
+```
+
+The field then stores each option's own value, so check code that compared it to a string.
+
+## Category chooser
+
+Renders a `<DSelectCategory />` when `enable_new_select_controls` is enabled. Otherwise it renders a legacy `<CategoryChooser />` for single selection or `<CategorySelector />` for multiple selection. The field stores a numeric category id or `null` by default, and an array of numeric ids with `@multiple={{true}}`. Rendering a held value does not mark the form dirty. In lazy-loading mode, the legacy multiple control resolves held ids before allowing edits.
+
+Control arguments:
+
+- `@multiple`: defaults to `false`. Multiple selection stores `number[]`.
+- `@placeholder`: a translation key for the empty selection.
+- `@maximum`: the maximum number of selected categories in multiple mode.
+
+The new control uses the field's id, title, description, error state, and disabled state for accessibility. It also forwards these category rules:
+
+- `@permission`: `"see"` by default, or `"create"` to require permission to create topics.
+- `@uncategorized`: includes Uncategorized. Defaults to `true` in multiple mode, otherwise the `allow_uncategorized_topics` setting.
+- `@exclude`: category ids hidden unless already held.
+- `@subcategories`: includes categories with parents; defaults to `true`.
 
 **Example**
 
 ```hbs
-<Form as |form|>
-  <form.Field @name="fruits" @title="Fruits" @type="select" as |field|>
-    <field.Control as |select|>
-      <select.Option @value="1">Mango</select.Option>
-      <select.Option @value="2">Apple</select.Option>
-      <select.Option @value="3">Coconut</select.Option>
-    </field.Control>
+<Form @data={{hash categoryIds=(array 1 2)}} as |form|>
+  <form.Field
+    @name="categoryIds"
+    @title="Categories"
+    @type="category-chooser"
+    as |field|
+  >
+    <field.Control
+      @multiple={{true}}
+      @maximum={{5}}
+      @placeholder="category.choose"
+    />
   </form.Field>
 </Form>
 ```
 
+In JavaScript tests, `await formKit().field("categoryIds").select(3)` picks a category by id in either mode. `assert.form().field("categoryIds").hasValue("1,2,3")` checks the rendered ids as a comma-separated string; single selection uses a single id string. In system tests, `field.select(3)` and `field.has_value?("1,2,3")` provide the equivalent helpers.
+
 ## Tag Chooser
 
-Renders a `<TagChooser />` component.
+Renders a `<DSelectTag />` when `enable_new_select_controls` is enabled, and a legacy `<TagChooser />` otherwise. Both controls submit arrays of tag objects. A maximum of one renders a single select and keeps an array at the field boundary. The new control uses the field's title, description, error state, and disabled state for accessibility, and translates the `@placeholder` key. It ignores `@mobilePlacement`, including the manage-tags replacement row's placement override, because DSelect manages its mobile presentation.
 
 Common control arguments:
 
@@ -1083,6 +1226,11 @@ Common control arguments:
 - `@excludeTagsWithSynonyms`
 - `@unlimited`
 - `@placeholder`
+- `@maximum` (one renders a single select; otherwise this caps the selection)
+- `@prioritizeRecentTags`
+
+The new control also accepts `@maximum` and `@prioritizeRecentTags` on `<form.Field>`, with
+arguments on `<field.Control>` taking precedence.
 
 **Example**
 
@@ -2126,7 +2274,7 @@ assert.form().field("foo");
 
 ### hasValue()
 
-Asserts that the `value` of the field matches the `expected` text.
+Asserts that the `value` of the field matches the `expected` text. It reads the rendered control, so a multiple select field reads as its values joined with commas, such as `"en,fr"`. To check the array a form submits, assert on the submitted data.
 
 **Parameters**
 
@@ -2469,12 +2617,12 @@ formKit().field("foo").value();
 
 ### options()
 
-Returns the available option values for a `@type="select"` field.
+Returns the values a `@type="select"` field offers, in order, whichever control renders it. On a DSelect it opens the list to read it and closes it again. The none option reads as `NO_VALUE_OPTION` from `discourse/ui-kit/d-native-select`.
 
 **Example**
 
 ```js
-formKit().field("foo").options();
+const values = await formKit().field("foo").options();
 ```
 
 ### fillIn()
@@ -2525,9 +2673,9 @@ await formKit().field("foo").refuse();
 
 ### select()
 
-Can be used on `@type="select"`, `@type="menu"`, `@type="icon"`, `@type="radio-group"`, and `@type="color"` fields.
+Can be used on `@type="select"`, `@type="menu"`, `@type="icon"`, `@type="radio-group"`, `@type="color"`, `@type="tag-chooser"`, and `@type="category-chooser"` fields. Category choosers select by category id in either rendering mode.
 
-Will select the given value.
+Will select the given value. A select field picks by value whichever control renders it, and a multiple field adds the value to its selection.
 
 **Parameters**
 
@@ -2537,6 +2685,30 @@ Will select the given value.
 
 ```js
 await formKit().field("foo").select("bar");
+```
+
+### selectNone()
+
+Can be used on single `@type="select"` fields. Picks the none option, whichever control renders the field.
+
+**Example**
+
+```js
+await formKit().field("foo").selectNone();
+```
+
+### deselectByValue()
+
+Can be used on multiple `@type="select"` fields and on `@type="tag-chooser"` fields. Removes the given value from the selection.
+
+**Parameters**
+
+- `value` (string | integer): The value to remove.
+
+**Example**
+
+```js
+await formKit().field("foo").deselectByValue(3);
 ```
 
 ### setDay()
@@ -2819,12 +2991,32 @@ field.fill_in("bar")
 
 ### select
 
-Allows selecting a specified value in a field. Available for `@type="select"`, `@type="icon"`, `@type="menu"`, `@type="radio-group"`, `@type="question"`, tag choosers, and custom multi-select controls.
+Allows selecting a specified value in a field. Available for `@type="select"`, `@type="icon"`, `@type="menu"`, `@type="radio-group"`, `@type="question"`, tag choosers, category choosers, and custom multi-select controls. Category choosers select by category id in either rendering mode. A select field picks by value whether it renders a native select, a `DSelect` or select-kit's `MultiSelect`; a custom multi-select control picks by name.
 
 **Example**
 
 ```rb
 field.select("bar")
+```
+
+### select_none
+
+Picks the none option of a single `@type="select"` field, whether it renders a native select or a `DSelect`.
+
+**Example**
+
+```rb
+field.select_none
+```
+
+### has_no_value?
+
+Checks that a single `@type="select"` field holds no value.
+
+**Example**
+
+```rb
+expect(field).to have_no_value
 ```
 
 ### accept

@@ -136,20 +136,18 @@ module PageObjects
       end
 
       def has_no_subagent_option?(agent)
-        subagent_selector.expand
+        subagent_selector.open
         result = subagent_selector.has_no_option_value?(agent.id)
-        subagent_selector.collapse
+        subagent_selector.close
         result
       end
 
       def has_subagent_selector_disabled?
-        page.has_css?("#control-subagent_ids .select-kit.is-disabled")
+        subagent_selector.disabled?
       end
 
       def select_subagent(agent)
-        subagent_selector.expand
-        subagent_selector.select_row_by_value(agent.id)
-        subagent_selector.collapse
+        subagent_selector.pick_value(agent.id)
         self
       end
 
@@ -158,9 +156,7 @@ module PageObjects
       end
 
       def clear_subagents
-        subagent_selector.expand
-        subagent_selector.clear
-        subagent_selector.collapse
+        subagent_selector.clear_choices
         self
       end
 
@@ -179,10 +175,7 @@ module PageObjects
       end
 
       def select_mcp_server(server)
-        mcp_server_selector.expand
-        mcp_server_selector.search(server.name)
-        mcp_server_selector.select_row_by_name(server.name)
-        mcp_server_selector.collapse
+        mcp_server_selector.pick_name(server.name)
         self
       end
 
@@ -205,11 +198,11 @@ module PageObjects
       private
 
       def subagent_selector
-        PageObjects::Components::SelectKit.new("#control-subagent_ids .select-kit")
+        PageObjects::Components::AiSelect.within("#control-subagent_ids")
       end
 
       def mcp_server_selector
-        PageObjects::Components::SelectKit.new("#control-mcp_server_ids .select-kit")
+        PageObjects::Components::AiSelect.within("#control-mcp_server_ids")
       end
 
       def find_mcp_server_item(server_name)

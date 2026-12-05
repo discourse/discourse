@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
+import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -9,6 +9,7 @@ import ScreenedIpAddress from "discourse/admin/models/screened-ip-address";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 /**
@@ -113,11 +114,23 @@ export default class ScreenedIpAddressForm extends Component {
         {{this.registerInput}}
       />
 
-      <ComboBox
-        @content={{this.actionNames}}
-        @onChange={{fn (mut this.actionName)}}
-        @value={{this.actionName}}
-      />
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <DSelect
+          @clearMode="never"
+          @onChange={{fn (mut this.actionName)}}
+          @options={{this.actionNames}}
+          @texts={{hash ariaLabel=(i18n "admin.logs.action")}}
+          @value={{this.actionName}}
+          @variant="static"
+        />
+      {{else}}
+        <ComboBox
+          @content={{this.actionNames}}
+          @onChange={{fn (mut this.actionName)}}
+          @value={{this.actionName}}
+        />
+      {{/if}}
 
       <DButton
         class="btn-default"

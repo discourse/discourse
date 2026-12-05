@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 describe "Content localization language switcher" do
-  let(:switcher_selector) { "button[data-identifier='language-switcher']" }
+  let(:switcher_selector) { PageObjects::Components::LanguageSwitcher.selector }
 
   let(:topic_list) { PageObjects::Components::TopicList.new }
-  let(:switcher) { PageObjects::Components::DMenu.new(switcher_selector) }
   let(:language_switcher) { PageObjects::Components::LanguageSwitcher.new }
 
   fab!(:japanese_user) { Fabricate(:user, locale: "ja") }
@@ -67,16 +66,17 @@ describe "Content localization language switcher" do
     SiteSetting.content_localization_enabled = true
 
     page.refresh
-    switcher.expand
-    expect(switcher).to have_content("English")
-    expect(switcher).to have_content("Japanese (日本語)")
-    expect(switcher).to have_content("Spanish (Español)")
+    language_switcher.open
+    expect(language_switcher).to have_language("en")
+    expect(language_switcher).to have_language("ja")
+    expect(language_switcher).to have_language("es")
 
     SiteSetting.content_localization_supported_locales = "ja"
     visit("/")
 
-    switcher.expand
-    expect(switcher).not_to have_content("Español")
+    language_switcher.open
+    expect(language_switcher).to have_language("ja")
+    expect(language_switcher).to have_no_language("es")
   end
 
   it "only shows the language switcher if turned on for various types of users (anon, logged in)" do
@@ -123,23 +123,16 @@ describe "Content localization language switcher" do
     visit("/")
     expect(page.find(switcher_selector)).to have_content("EN")
 
-    switcher.expand
-
-    expect(page).to have_css("[data-menu-option-id='en'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='ja'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='es'].--selected")
-
-    switcher.collapse
+    language_switcher.open
+    expect(language_switcher).to have_current_language("en")
+    language_switcher.close
 
     language_switcher.select_language("ja")
     expect(page.find(switcher_selector)).to have_content("JA")
 
-    switcher.expand
-
-    expect(page).to have_css("[data-menu-option-id='ja'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='en'].--selected")
-    expect(page).to have_no_css("[data-menu-option-id='es'].--selected")
-    switcher.collapse
+    language_switcher.open
+    expect(language_switcher).to have_current_language("ja")
+    language_switcher.close
 
     language_switcher.select_language("es")
     expect(page.find(switcher_selector)).to have_content("ES")

@@ -11,6 +11,7 @@ import DLoadMore from "discourse/ui-kit/d-load-more";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -75,13 +76,29 @@ export default <template>
         </div>
       {{else}}
         {{i18n "admin.logs.staff_actions.filter"}}
-        <ComboBox
-          @content={{@controller.userHistoryActions}}
-          @id="staff-action-logs-action-filter"
-          @onChange={{@controller.filterActionIdChanged}}
-          @options={{hash none="admin.logs.staff_actions.all"}}
-          @value={{@controller.filterActionId}}
-        />
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if @controller.siteSettings.enable_new_select_controls}}
+          <DSelect
+            class="staff-action-logs-action-filter"
+            @id="staff-action-logs-action-filter"
+            @noneOption={{true}}
+            @onChange={{@controller.filterActionIdChanged}}
+            @options={{@controller.userHistoryActions}}
+            @texts={{hash
+              ariaLabel=(i18n "admin.logs.staff_actions.action_filter")
+              noneLabel=(i18n "admin.logs.staff_actions.all")
+            }}
+            @value={{@controller.filterActionId}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{@controller.userHistoryActions}}
+            @id="staff-action-logs-action-filter"
+            @onChange={{@controller.filterActionIdChanged}}
+            @options={{hash none="admin.logs.staff_actions.all"}}
+            @value={{@controller.filterActionId}}
+          />
+        {{/if}}
       {{/if}}
 
       <div class="date-filter-container">

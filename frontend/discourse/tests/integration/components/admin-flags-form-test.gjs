@@ -1,4 +1,4 @@
-import { render } from "@ember/test-helpers";
+import { find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminFlagsForm from "discourse/admin/components/admin-flags-form";
@@ -12,7 +12,11 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
 
   hooks.beforeEach(function () {
     this.site = this.owner.lookup("service:site");
-    this.site.set("valid_flag_applies_to_types", ["Post"]);
+    this.site.set("valid_flag_applies_to_types", [
+      "Post",
+      "Topic",
+      "Chat::Message",
+    ]);
     this.site.set("post_action_types", [
       PostActionType.create({
         id: 3,
@@ -60,5 +64,42 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
       "the new flag is a post action type, like the flags the site loaded"
     );
     assert.false(created.isIllegal);
+  });
+
+  for (const flagOn of [false, true]) {
+    test(`sends the applies-to types picked as a list, new select controls ${flagOn ? "on" : "off"}`, async function (assert) {
+      this.siteSettings.enable_new_select_controls = flagOn;
+      let sent;
+      pretender.post("/admin/config/flags", (request) => {
+        sent = new URLSearchParams(request.requestBody).getAll("applies_to[]");
+        return response(200, {
+          flag: { id: 2002, name: "Custom flag", applies_to: sent },
+        });
+      });
+
+      await render(<template><AdminFlagsForm /></template>);
+
+      await form().field("name").fillIn("Custom flag");
+      await form().field("description").fillIn("A custom flag");
+      await form().field("appliesTo").select("Topic");
+      await form().field("appliesTo").select("Chat::Message");
+      await form().submit();
+
+      assert.deepEqual(sent, ["Topic", "Chat::Message"]);
+    });
+  }
+
+  test("names the applies-to picker by its field title with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await render(<template><AdminFlagsForm /></template>);
+
+    const labelId = find(
+      ".form-kit__field[data-name='appliesTo'] .form-kit__container-title"
+    ).id;
+
+    assert
+      .dom(".form-kit__field[data-name='appliesTo'] [role='combobox']")
+      .hasAttribute("aria-labelledby", new RegExp(`\\b${labelId}\\b`));
   });
 });

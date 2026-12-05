@@ -21,6 +21,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 import { i18n } from "discourse-i18n";
 import {
   TRANSLATION_SETTING_GROUPS,
@@ -532,14 +533,23 @@ export default class AiTranslations extends Component {
             as |field|
           >
             <field.Control>
-              <MultiSelect
-                @content={{this.siteSettings.available_locales}}
-                @nameProperty="name"
-                @onChange={{fn this.updateLocales field}}
-                @options={{hash allowAny=false}}
-                @value={{this.localeValues field.value}}
-                @valueProperty="value"
-              />
+              {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+              {{#if this.siteSettings.enable_new_select_controls}}
+                <DSelectLocale
+                  @multiple={{true}}
+                  @onChange={{fn this.updateLocales field}}
+                  @value={{this.localeValues field.value}}
+                />
+              {{else}}
+                <MultiSelect
+                  @content={{this.siteSettings.available_locales}}
+                  @nameProperty="name"
+                  @onChange={{fn this.updateLocales field}}
+                  @options={{hash allowAny=false}}
+                  @value={{this.localeValues field.value}}
+                  @valueProperty="value"
+                />
+              {{/if}}
             </field.Control>
           </form.Field>
           <div class="ai-translations__locale-info">

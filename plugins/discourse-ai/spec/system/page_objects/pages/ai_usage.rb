@@ -91,11 +91,11 @@ module PageObjects
       end
 
       def model_selector
-        PageObjects::Components::SelectKit.new(".ai-usage__model-selector")
+        PageObjects::Components::AiSelect.new(".ai-usage__model-selector")
       end
 
       def feature_selector
-        PageObjects::Components::SelectKit.new(".ai-usage__feature-selector")
+        PageObjects::Components::AiSelect.new(".ai-usage__feature-selector")
       end
 
       def has_selected_period?(period)

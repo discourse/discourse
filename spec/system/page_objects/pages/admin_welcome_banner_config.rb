@@ -16,8 +16,12 @@ module PageObjects
       end
 
       def select_locale(locale_value)
-        find(".translation-selector").click
-        find(".select-kit-row[data-value='#{locale_value}']").click
+        if find(".form-kit__field[data-name='localeSelector']").has_css?(".d-select", wait: 0)
+          form.field("localeSelector").select(locale_value)
+        else
+          find(".translation-selector").click
+          find(".select-kit-row[data-value='#{locale_value}']").click
+        end
       end
 
       def header_new_members_value

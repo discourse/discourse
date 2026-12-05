@@ -148,3 +148,8 @@
 .c-navbar__back-button ~ .c-navbar__title {
   padding-left: 0;
 }
+
+.thread-notifications-tracking.d-select__trigger {
+  background: transparent;
+  border-color: transparent;
+}

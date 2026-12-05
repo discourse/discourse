@@ -7,6 +7,8 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DTextarea from "discourse/ui-kit/d-textarea";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import DSelect from "discourse/ui-kit/select/d-select";
+import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
 
 export default class Assignment extends Component {
@@ -62,14 +64,39 @@ export default class Assignment extends Component {
     }
   }
 
+  /** Answers with the target's suggestions until something is typed. */
+  @action
+  loadAssignees(term) {
+    return this.taskActions.searchAssignees(
+      term,
+      this.targetId,
+      this.targetType
+    );
+  }
+
   @action
   markAsEdited() {
     this.args.assignment.isEdited = true;
   }
 
   @action
+  pickAssignee(name, record) {
+    this.#assign(name, record?.type === "group");
+  }
+
+  @action
   setAssignee([newAssignee], [item]) {
-    if (item?.isGroup) {
+    this.#assign(newAssignee, item?.isGroup);
+  }
+
+  @action
+  setStatus(status) {
+    this.args.assignment.status = status;
+    this.markAsEdited();
+  }
+
+  #assign(newAssignee, isGroup) {
+    if (isGroup) {
       this.args.assignment.username = null;
       this.args.assignment.group_name = newAssignee;
     } else {
@@ -79,39 +106,60 @@ export default class Assignment extends Component {
     this.markAsEdited();
   }
 
-  @action
-  setStatus(status) {
-    this.args.assignment.status = status;
-    this.markAsEdited();
-  }
-
   <template>
     <div
       class="control-group
         {{if this.showAssigneeIeEmptyError 'assignee-error'}}"
     >
-      <label>{{i18n "discourse_assign.assign_modal.assignee_label"}}</label>
-      <EmailGroupUserChooser
-        autocomplete="off"
-        @id="assignee-chooser"
-        @onChange={{this.setAssignee}}
-        @options={{hash
-          mobilePlacementStrategy="absolute"
-          searchUrl=this.searchUrl
-          customSearchOptions=(hash defaultSearchResults=this.suggestions)
-          maximum=1
-          tabindex=1
-          expandedOnInsert=(not this.assignee)
-          caretUpIcon="magnifying-glass"
-          caretDownIcon="magnifying-glass"
-        }}
-        @showUserStatus={{true}}
-        @value={{this.assignee}}
-        {{on "keydown" this.handleKeydown capture=true}}
-      />
+      <label id="assignee-chooser-label">
+        {{~i18n "discourse_assign.assign_modal.assignee_label"~}}
+      </label>
+      {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+      {{#if this.siteSettings.enable_new_select_controls}}
+        <DSelectUser
+          @ariaLabelledBy="assignee-chooser-label"
+          @ariaRequired={{true}}
+          @describedBy={{if
+            this.showAssigneeIeEmptyError
+            "assignee-chooser-error"
+          }}
+          @id="assignee-chooser"
+          @includeGroups="visible"
+          @invalid={{this.showAssigneeIeEmptyError}}
+          @load={{this.loadAssignees}}
+          @loadContext={{hash
+            targetId=this.targetId
+            targetType=this.targetType
+          }}
+          @onChange={{this.pickAssignee}}
+          @openOn={{if this.assigneeIsEmpty "insert"}}
+          @showStatus={{true}}
+          @value={{this.assignee}}
+          {{on "keydown" this.handleKeydown capture=true}}
+        />
+      {{else}}
+        <EmailGroupUserChooser
+          autocomplete="off"
+          @id="assignee-chooser"
+          @onChange={{this.setAssignee}}
+          @options={{hash
+            mobilePlacementStrategy="absolute"
+            searchUrl=this.searchUrl
+            customSearchOptions=(hash defaultSearchResults=this.suggestions)
+            maximum=1
+            tabindex=1
+            expandedOnInsert=(not this.assignee)
+            caretUpIcon="magnifying-glass"
+            caretDownIcon="magnifying-glass"
+          }}
+          @showUserStatus={{true}}
+          @value={{this.assignee}}
+          {{on "keydown" this.handleKeydown capture=true}}
+        />
+      {{/if}}
 
       {{#if this.showAssigneeIeEmptyError}}
-        <span class="error-label">
+        <span class="error-label" id="assignee-chooser-error">
           {{dIcon "triangle-exclamation"}}
           {{i18n "discourse_assign.assign_modal.choose_assignee"}}
         </span>
@@ -120,14 +168,30 @@ export default class Assignment extends Component {
 
     {{#if this.siteSettings.enable_assign_status}}
       <div class="control-group assign-status">
-        <label>{{i18n "discourse_assign.assign_modal.status_label"}}</label>
-        <ComboBox
-          @content={{this.assignStatusOptions}}
-          @id="assign-status"
-          @onChange={{this.setStatus}}
-          @value={{this.status}}
-          {{on "keydown" this.handleKeydown capture=true}}
-        />
+        <label id="assign-status-label">
+          {{~i18n "discourse_assign.assign_modal.status_label"~}}
+        </label>
+        {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
+        {{#if this.siteSettings.enable_new_select_controls}}
+          <DSelect
+            @ariaLabelledBy="assign-status-label"
+            @clearMode="never"
+            @id="assign-status"
+            @onChange={{this.setStatus}}
+            @options={{this.assignStatusOptions}}
+            @value={{this.status}}
+            @variant={{if (lt this.assignStatuses.length 10) "static"}}
+            {{on "keydown" this.handleKeydown capture=true}}
+          />
+        {{else}}
+          <ComboBox
+            @content={{this.assignStatusOptions}}
+            @id="assign-status"
+            @onChange={{this.setStatus}}
+            @value={{this.status}}
+            {{on "keydown" this.handleKeydown capture=true}}
+          />
+        {{/if}}
       </div>
     {{/if}}
 

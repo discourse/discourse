@@ -7,6 +7,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
   acceptance,
   updateCurrentUser,
@@ -341,3 +342,46 @@ acceptance(
     });
   }
 );
+
+acceptance("User preferences | new select controls", function (needs) {
+  needs.user({ can_assign: true, reminders_frequency: remindersFrequency });
+  needs.settings({
+    assign_enabled: true,
+    remind_assigns_frequency: 43200,
+    enable_new_select_controls: true,
+  });
+
+  let savedData;
+  needs.pretender((server, helper) => {
+    server.put("/u/eviltrout.json", (request) => {
+      savedData = helper.parsePostData(request.requestBody);
+      return helper.response({ user: {} });
+    });
+  });
+
+  test("names the level when assigned with its caption and saves the pick", async function (assert) {
+    const select =
+      "[data-setting-name='user-notification-level-when-assigned'] .d-select";
+
+    await visit("/u/eviltrout/preferences/tracking");
+
+    assert
+      .dom(select)
+      .hasAttribute("role", "combobox")
+      .hasAria("labelledby", "user-notification-level-when-assigned-label");
+
+    await dSelect(select).select("do_nothing");
+    await click(".save-changes");
+
+    assert.strictEqual(
+      savedData.notification_level_when_assigned,
+      "do_nothing"
+    );
+  });
+
+  test("the reminder frequency defaults to the site setting", async function (assert) {
+    await visit("/u/eviltrout/preferences/notifications");
+
+    assert.dSelect("#remind-assigns-frequency").hasValue(43200);
+  });
+});

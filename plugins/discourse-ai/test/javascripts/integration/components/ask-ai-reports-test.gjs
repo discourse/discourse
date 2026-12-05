@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import ModalContainer from "discourse/components/modal-container";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import dSelect from "discourse/tests/helpers/d-select-helper";
 import stubIntersectionObserver from "discourse/tests/helpers/stub-intersection-observer";
 import { i18n } from "discourse-i18n";
 import AskAiReports from "discourse/plugins/discourse-ai/admin/components/dashboard/ask-ai-reports";
@@ -384,5 +385,64 @@ module("Integration | Component | AskAiReports", function (hooks) {
     assert
       .dom(".ask-ai-reports__generate")
       .isDisabled("does not request an empty period");
+  });
+  test("picks a previous report from the report select", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const loaded = [];
+    pretender.get(`${endpoint}/:id`, (request) => {
+      loaded.push(request.params.id);
+      return response({
+        report: {
+          id: Number(request.params.id),
+          report_status: "completed",
+          reported_ask_count: 0,
+          total_ask_count: 0,
+          subjects: [],
+        },
+      });
+    });
+    pretender.get(endpoint, () =>
+      response({
+        reports: [
+          {
+            id: 2,
+            start_date: "2026-08-01",
+            end_date: "2026-08-31",
+            report_status: "completed",
+          },
+          {
+            id: 1,
+            start_date: "2026-07-01",
+            end_date: "2026-07-31",
+            report_status: "completed",
+          },
+        ],
+      })
+    );
+
+    await render(
+      <template>
+        <ModalContainer />
+        <AskAiReports
+          @endDate="2026-09-09"
+          @questions={{0}}
+          @startDate="2026-09-01"
+        />
+      </template>
+    );
+    await this.observations[0].trigger();
+
+    const select = ".ask-ai-reports .d-select";
+    assert
+      .dom(`${select} [role='combobox']`)
+      .hasAttribute(
+        "aria-label",
+        i18n("admin.dashboard.ask_ai.reports.report_period")
+      );
+
+    await dSelect(select).select(1);
+
+    assert.dSelect(select).hasValue(1);
+    assert.deepEqual(loaded, ["2", "1"], "loads the picked report");
   });
 });
