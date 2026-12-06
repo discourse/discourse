@@ -785,10 +785,11 @@ export default class DEditor extends Component {
             {{if this.disabled 'disabled'}}
             {{if this.isEditorFocused 'in-focus'}}"
         >
+          {{! Toolbar actions need the editor's text manipulation instance. }}
           <DConditionalInElement
             @append={{true}}
-            @element={{@toolbarPortalTarget}}
-            @inline={{not @toolbarPortalTarget}}
+            @element={{if this.textManipulation @toolbarPortalTarget}}
+            @inline={{if this.textManipulation (not @toolbarPortalTarget)}}
           >
             {{#if this.replacedToolbarInstance}}
               <DOverflowControls
