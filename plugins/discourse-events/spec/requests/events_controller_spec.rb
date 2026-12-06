@@ -151,8 +151,16 @@ module DiscourseEvents::Events
         expect(response.status).to eq(200)
         expect(response.parsed_body["events"].first["occurrences"]).to eq(
           [
-            { "starts_at" => "2026-11-06T14:00:00.000Z", "ends_at" => "2026-11-06T15:00:00.000Z" },
-            { "starts_at" => "2026-11-20T14:00:00.000Z", "ends_at" => "2026-11-20T15:00:00.000Z" },
+            {
+              "starts_at" => "2026-11-06T14:00:00.000Z",
+              "ends_at" => "2026-11-06T15:00:00.000Z",
+              "occurrence_key" => "0:2026-11-06",
+            },
+            {
+              "starts_at" => "2026-11-20T14:00:00.000Z",
+              "ends_at" => "2026-11-20T15:00:00.000Z",
+              "occurrence_key" => "0:2026-11-20",
+            },
           ],
         )
       end
@@ -275,6 +283,27 @@ module DiscourseEvents::Events
         expect(body).to include("END:VEVENT")
         expect(body).to include("SUMMARY:Test Event 1")
         expect(body).to include("SUMMARY:Test Event 2")
+      end
+
+      it "retains a subscribed occurrence's UID when its time changes" do
+        freeze_time Time.utc(2026, 11, 1)
+        start = Time.utc(2026, 11, 6, 19)
+        event =
+          Fabricate(
+            :event,
+            original_starts_at: start,
+            original_ends_at: start + 1.hour,
+            recurrence: "every_week",
+          )
+        week = { after: "2026-11-13", before: "2026-11-14" }
+        uid =
+          "UID:calendar_event_##{event.id}_#{(start + 1.week).to_i}@#{Discourse.current_hostname}"
+        get "/discourse-post-event/events.ics", params: week
+        expect(response.body).to include(uid, "DTSTART:20261113T190000Z")
+
+        event.update!(original_starts_at: start + 1.hour, original_ends_at: start + 2.hours)
+        get "/discourse-post-event/events.ics", params: week
+        expect(response.body).to include(uid, "DTSTART:20261113T200000Z")
       end
 
       it "includes the location and description in ICS format" do

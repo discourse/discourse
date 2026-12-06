@@ -11,6 +11,7 @@ module DiscourseEvents
       params do
         attribute :post_id, :integer
         attribute :filter, :string
+        attribute :occurrence_key, :string
         attribute :occurrence_starts_at, :datetime
         attribute :recurrence_scope, :string, default: "this_event"
         attribute :type, :symbol
@@ -22,6 +23,7 @@ module DiscourseEvents
 
       model :event
       policy :can_see_event
+      only_if(:specific_occurrence?) { model :occurrence }
       model :invitees, optional: true
       model :suggested_users, optional: true
 
@@ -35,14 +37,23 @@ module DiscourseEvents
         guardian.can_see?(event.post) && guardian.can_display_invitee_details?(event)
       end
 
+      def specific_occurrence?(event:, params:)
+        params.recurrence_scope == "this_event" &&
+          (params.occurrence_key.present? || (event.recurring? && params.occurrence_starts_at))
+      end
+
+      def fetch_occurrence(event:, params:)
+        if params.occurrence_key.present?
+          event.occurrence_for_key(params.occurrence_key)
+        else
+          event.occurrence_for_legacy_start(params.occurrence_starts_at)
+        end
+      end
+
       def fetch_invitees(event:, params:)
         invitees = event.invitees
-        if event.recurring? && params.occurrence_starts_at &&
-             params.recurrence_scope == "this_event"
-          start =
-            event.occurrence_at(params.occurrence_starts_at)&.fetch(:starts_at) ||
-              params.occurrence_starts_at
-          effective = OccurrenceResponse.attendance(event, start)
+        if occurrence = context[:occurrence]
+          effective = OccurrenceResponse.attendance(event, occurrence.fetch(:starts_at))
           invitees =
             invitees
               .except(:includes)

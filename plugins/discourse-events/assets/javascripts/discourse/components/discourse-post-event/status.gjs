@@ -272,6 +272,7 @@ export default class DiscoursePostEventStatus extends Component {
           recurring: payload.recurring ?? false,
           ...(payload.recurring === undefined &&
             this.args.occurrence && {
+              occurrence_key: this.args.occurrence.occurrence_key,
               occurrence_starts_at: this.args.occurrence.starts_at,
             }),
         });

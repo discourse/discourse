@@ -90,6 +90,7 @@ export default class OccurrenceAttendance extends Component {
       model: {
         eventId: this.args.event.id,
         startsAt: this.args.occurrence.starts_at,
+        occurrenceKey: this.args.occurrence.occurrence_key,
         ended: this.args.occurrence.ended,
         dateLabel: this.args.dateLabel,
       },

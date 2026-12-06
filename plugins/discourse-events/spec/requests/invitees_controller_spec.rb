@@ -187,16 +187,30 @@ module DiscourseEvents::Events
         end
 
         it "returns only recurring going attendees for a later occurrence" do
+          later =
+            recurring_event.recurring_occurrences(
+              after: recurring_event.starts_at + 1.second,
+              limit: 1,
+            ).sole
           get "/discourse-post-event/events/#{recurring_event.id}/invitees.json",
               params: {
                 type: "going",
-                occurrence_starts_at: (recurring_event.starts_at + 1.day).iso8601,
+                occurrence_key: recurring_event.occurrence_key(later.fetch(:starts_at)),
                 recurrence_scope: "this_event",
               }
 
           expect(
             response.parsed_body["invitees"].map { |invitee| invitee.dig("user", "username") },
           ).to contain_exactly(series_user.username)
+        end
+
+        it "rejects a day outside the recurrence instead of showing the standing RSVPs" do
+          get "/discourse-post-event/events/#{recurring_event.id}/invitees.json",
+              params: {
+                type: "going",
+                occurrence_key: "0:2026-10-03",
+              }
+          expect(response.status).to eq(404)
         end
 
         it "filters going attendees by explicit recurrence scope" do

@@ -97,6 +97,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
   test("changing dates switches the displayed RSVP, attendance and capacity", async function (assert) {
     const dates = [
       {
+        occurrence_key: "0:2026-06-04",
         starts_at: "2026-06-04T14:00:00Z",
         ends_at: "2026-06-04T15:00:00Z",
         status: "going",
@@ -105,6 +106,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
         current: true,
       },
       {
+        occurrence_key: "0:2026-06-11",
         starts_at: "2026-06-11T14:00:00Z",
         ends_at: "2026-06-11T15:00:00Z",
         status: null,
@@ -125,15 +127,15 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
       async occurrences() {
         return dates;
       },
-      async respondToOccurrence(_event, startsAt, status, windowStartsAt) {
+      async respondToOccurrence(_event, selected, status, windowStart) {
         assert.strictEqual(
-          windowStartsAt,
-          dates[0].starts_at,
+          windowStart.occurrence_key,
+          dates[0].occurrence_key,
           "saving retains the displayed date window"
         );
         assert.strictEqual(
-          startsAt,
-          dates[1].starts_at,
+          selected.occurrence_key,
+          dates[1].occurrence_key,
           "the response is scoped to the selected date"
         );
         assert.strictEqual(
@@ -165,7 +167,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     assert.strictEqual(imageLink, find(".event-info .name a").href);
     assert.strictEqual(
       new URL(imageLink).searchParams.get("event_occurrence"),
-      `${event.id}_2026-06-11T14:00:00.000Z`
+      `${event.id}_0:2026-06-11`
     );
     assert
       .dom(".event-seats__empty")

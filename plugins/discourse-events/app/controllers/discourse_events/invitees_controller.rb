@@ -16,6 +16,7 @@ module DiscourseEvents
           post_id: params[:post_id],
           filter: params[:filter],
           type: params[:type],
+          occurrence_key: params[:occurrence_key],
           occurrence_starts_at: params[:occurrence_starts_at],
           recurrence_scope: params[:recurrence_scope] || "this_event",
         },
@@ -26,6 +27,7 @@ module DiscourseEvents
         end
         on_failed_policy(:can_see_event) { raise Discourse::InvalidAccess }
         on_model_not_found(:event) { raise Discourse::NotFound }
+        on_model_not_found(:occurrence) { raise Discourse::NotFound }
         on_failed_contract { raise Discourse::InvalidParameters }
       end
     end

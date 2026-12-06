@@ -984,7 +984,8 @@ after_initialize do
 
   register_anonymous_action("rsvp_event") do |user, params|
     event_id = params["event_id"]
-    if params["occurrence_starts_at"].present?
+    occurrence_key = params["occurrence_key"].presence
+    if occurrence_key || params["occurrence_starts_at"].present?
       event = DiscourseEvents::Events::Event.find_by(id: event_id)
       next unless event
       starts_at =
@@ -993,6 +994,7 @@ after_initialize do
         event:,
         guardian: user.guardian,
         starts_at:,
+        occurrence_key:,
         status: params["status"],
       )
       next

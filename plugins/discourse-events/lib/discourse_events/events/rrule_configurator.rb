@@ -12,7 +12,7 @@ module DiscourseEvents
         every_weekday
       ]
 
-      def self.rule(recurrence:, starts_at:, recurrence_until: nil)
+      def self.rule(recurrence:, starts_at:, recurrence_until: nil, floating: false)
         rule =
           case recurrence
           when "every_day"
@@ -38,7 +38,15 @@ module DiscourseEvents
             "FREQ=WEEKLY;BYDAY=#{byday}"
           end
 
-        rule += ";UNTIL=#{recurrence_until.strftime("%Y%m%dT%H%M%S")}" if recurrence_until
+        if recurrence_until
+          cutoff =
+            if floating
+              recurrence_until.strftime("%Y%m%dT%H%M%S")
+            else
+              recurrence_until.utc.strftime("%Y%m%dT%H%M%SZ")
+            end
+          rule += ";UNTIL=#{cutoff}"
+        end
         rule
       end
 

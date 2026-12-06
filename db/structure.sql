@@ -5293,7 +5293,8 @@ CREATE TABLE public.discourse_post_event_events (
     image_upload_id bigint,
     livestream boolean DEFAULT false NOT NULL,
     recording_url character varying(1000),
-    allow_anonymous_livestream boolean DEFAULT false NOT NULL
+    allow_anonymous_livestream boolean DEFAULT false NOT NULL,
+    schedule_history jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 
@@ -26767,6 +26768,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206130838'),
 ('20261206044749'),
 ('20261205183509'),
 ('20261113163304'),

@@ -274,7 +274,12 @@ export default class UpcomingEventsList extends Component {
                   <a
                     class="upcoming-events-list__event
                       {{if event.recurrence 'raw-link'}}"
-                    href={{eventLink event event.starts_at event.all_day}}
+                    href={{eventLink
+                      event
+                      event.starts_at
+                      event.all_day
+                      event.occurrence_key
+                    }}
                   >
                     <div class="upcoming-events-list__event-date">
                       <div class="month">{{this.startsAtMonth month day}}</div>

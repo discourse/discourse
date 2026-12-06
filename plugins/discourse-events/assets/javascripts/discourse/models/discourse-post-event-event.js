@@ -73,6 +73,7 @@ export default class DiscoursePostEventEvent {
   @tracked categoryId;
   @tracked startsAt;
   @tracked endsAt;
+  @tracked occurrenceKey;
   @tracked allDay;
   @tracked duration;
   @tracked rawInvitees;
@@ -123,6 +124,7 @@ export default class DiscoursePostEventEvent {
     this.rrule = args.rrule;
     this.name = args.name;
     this.categoryId = args.category_id;
+    this.occurrenceKey = args.occurrence_key;
     this.startsAt = args.starts_at;
     this.endsAt = args.ends_at;
     this.allDay = args.all_day || false;
@@ -265,6 +267,7 @@ export default class DiscoursePostEventEvent {
   updateFromEvent(event) {
     this.name = event.name;
     this.startsAt = event.startsAt;
+    this.occurrenceKey = event.occurrenceKey;
     this.endsAt = event.endsAt;
     this.allDay = event.allDay;
     this.duration = event.duration;

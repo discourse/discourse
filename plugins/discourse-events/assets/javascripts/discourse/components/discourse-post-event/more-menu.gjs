@@ -57,7 +57,10 @@ export default class DiscoursePostEventMoreMenu extends Component {
 
   get dateLink() {
     if (this.args.occurrence && this.args.event.post?.url) {
-      return occurrenceLink(this.args.event, this.args.occurrence.starts_at);
+      return occurrenceLink(
+        this.args.event,
+        this.args.occurrence.occurrence_key ?? this.args.occurrence.starts_at
+      );
     }
   }
 
@@ -242,6 +245,7 @@ export default class DiscoursePostEventMoreMenu extends Component {
         model: {
           eventId: this.args.event.id,
           startsAt: occurrence.starts_at,
+          occurrenceKey: occurrence.occurrence_key,
           dateLabel: this.args.dateLabel,
           ended: true,
         },
@@ -252,6 +256,7 @@ export default class DiscoursePostEventMoreMenu extends Component {
       model: {
         event: this.args.event,
         isRecurring: Boolean(this.args.event.recurrence),
+        occurrenceKey: occurrence?.occurrence_key,
         title: this.args.event.title,
         extraClass: this.args.event.extraClass,
       },

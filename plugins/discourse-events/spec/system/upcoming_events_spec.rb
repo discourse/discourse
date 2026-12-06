@@ -81,6 +81,8 @@ describe "Upcoming Events" do
       upcoming_events.click_event_on("2026-05-21")
       post_event_page.open_series_invitees
       expect(invitees_modal).to have_selected_scope(:this_event)
+      expect(invitees_modal).to have_attendee(going_recurring_user)
+      expect(invitees_modal).to have_no_attendee(going_once_user)
 
       invitees_modal.show_first_event_only
       expect(invitees_modal).to have_attendee(going_once_user)

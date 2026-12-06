@@ -35,6 +35,29 @@ describe "Anonymous user RSVPing to an event" do
     expect(post_event_page).to have_going_status
   end
 
+  it "honors the selected meeting when its time changes during login" do
+    event = DiscourseEvents::Events::Event.find(topic.first_post.id)
+    event.update!(recurrence: "every_week")
+    start = event.starts_at + 1.week
+
+    visit(topic.url)
+    find(".event-occurrences__date:nth-child(2)").click
+    post_event_page.going
+    expect(login_page).to be_open
+
+    event.update!(original_starts_at: event.original_starts_at + 1.hour)
+    login_page.fill(username: user.username, password: "supersecurepassword").click_login
+    expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}})
+
+    response =
+      DiscourseEvents::Events::OccurrenceResponse
+        .joins(:invitee)
+        .where(invitee: { post_id: event.id, user_id: user.id })
+        .sole
+    expect(response.starts_at).to eq_time(start + 1.hour)
+    expect(response.status).to eq(DiscourseEvents::Events::Invitee.statuses[:going])
+  end
+
   it "overwrites an existing RSVP when an anon clicks a different status and logs in" do
     event = DiscourseEvents::Events::Event.find(topic.first_post.id)
     DiscourseEvents::Events::Invitee.create_attendance!(user.id, event.id, :not_going)

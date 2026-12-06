@@ -14,8 +14,13 @@ module DiscourseEvents
         raise Discourse::InvalidParameters.new(:status)
       end
 
-      starts_at = Events::Finder.time_param(params.require(:starts_at), :starts_at)
-      date = event.occurrence_at(starts_at, include_past: true)
+      date =
+        if params[:occurrence_key].present?
+          event.occurrence_for_key(params[:occurrence_key], include_past: true)
+        else
+          starts_at = Events::Finder.time_param(params.require(:starts_at), :starts_at)
+          event.occurrence_for_legacy_start(starts_at, include_past: true)
+        end
       raise Discourse::InvalidParameters.new(:starts_at) unless date
       users =
         if date[:event_date]&.attendance_recorded?

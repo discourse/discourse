@@ -53,13 +53,15 @@ export default class OccurrenceParticipants extends Component {
   @action
   async load() {
     const requestId = ++this.#requestId;
-    const { eventId, startsAt } = this.args.model;
+    const { eventId, startsAt, occurrenceKey } = this.args.model;
     this.loading = true;
     this.failed = false;
     try {
       const { users, next_user_id } =
         await this.discoursePostEventApi.occurrenceParticipants(eventId, {
-          starts_at: startsAt,
+          ...(occurrenceKey
+            ? { occurrence_key: occurrenceKey }
+            : { starts_at: startsAt }),
           status: this.status,
           after_user_id: this.nextUserId,
           filter: this.filter,

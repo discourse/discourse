@@ -20,6 +20,7 @@ module DiscourseEvents
           past = dates.first
           return [
             {
+              occurrence_key: @event.occurrence_key(past[:starts_at]),
               starts_at: past[:starts_at].utc.iso8601(3),
               ends_at: past[:ends_at]&.utc&.iso8601(3),
               current: past[:starts_at] == current,
@@ -53,6 +54,7 @@ module DiscourseEvents
         dates.map do |date|
           starts_at = date.fetch(:starts_at).utc
           item = {
+            occurrence_key: @event.occurrence_key(starts_at),
             starts_at: starts_at.iso8601(3),
             ends_at: date[:ends_at]&.utc&.iso8601(3),
             current: starts_at == current,

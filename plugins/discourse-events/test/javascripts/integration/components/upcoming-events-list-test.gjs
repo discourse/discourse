@@ -558,6 +558,7 @@ module("Integration | Component | UpcomingEventsList", function (hooks) {
             name: "Weekly Standup",
             category_id: 1,
             recurrence: "every_week",
+            occurrence_key: "0:2100-02-02",
           },
           {
             id: 67510,
@@ -586,7 +587,7 @@ module("Integration | Component | UpcomingEventsList", function (hooks) {
     const recurringUrl = new URL(events[0].closest("a").href);
     assert.strictEqual(
       recurringUrl.searchParams.get("event_occurrence"),
-      "67509_2100-02-01T14:00:00.000Z"
+      "67509_0:2100-02-02"
     );
     assert.strictEqual(new URL(events[1].closest("a").href).search, "");
 

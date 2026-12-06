@@ -37,7 +37,16 @@ module DiscourseEvents
               dates = [
                 { starts_at: event.starts_at, ends_at: event.ends_at },
               ] unless event.recurring?
-              dates.map { |date| { event:, **date } }
+              dates.map do |date|
+                start = date[:starts_at]
+                uid = start&.to_i
+                if event.recurring? && start
+                  key, original_start = event.occurrence_identity(start)
+                  generation = key.split(":").first
+                  uid = generation == "0" ? original_start.to_i : key
+                end
+                { event:, **date, uid: }
+              end
             end
 
           @ics_events = @ics_events.sort_by { |e| e[:starts_at] || Time.current }.first(500)
@@ -68,10 +77,14 @@ module DiscourseEvents
             events_with_dates.map do |event, occurrences|
               formatted_occurrences =
                 occurrences.map do |occurrence|
-                  {
+                  date = {
                     starts_at: format_time(event, occurrence[:starts_at]),
                     ends_at: format_time(event, occurrence[:ends_at]),
                   }
+                  date[:occurrence_key] = event.occurrence_key(
+                    occurrence[:starts_at],
+                  ) if event.recurring?
+                  date
                 end
 
               serializer.new(

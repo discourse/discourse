@@ -20,7 +20,7 @@ import {
   recurrenceContext,
   recurrenceRef,
 } from "../../lib/event-recurrence.js";
-import { eventLink, linkedOccurrenceStart } from "../../lib/occurrence-link.js";
+import { eventLink, linkedOccurrence } from "../../lib/occurrence-link.js";
 import ChatChannel from "./chat-channel.gjs";
 import Creator from "./creator.gjs";
 import Dates from "./dates.gjs";
@@ -100,6 +100,10 @@ const StatusPlaceholder = <template>
   </section>
 </template>;
 
+function occurrenceReference(date) {
+  return date?.occurrence_key ?? date?.starts_at;
+}
+
 export default class DiscoursePostEvent extends Component {
   @service currentUser;
   @service discoursePostEventApi;
@@ -111,7 +115,7 @@ export default class DiscoursePostEvent extends Component {
 
   @tracked occurrences = [];
   @tracked occurrenceLoadError;
-  @tracked selectedStart;
+  @tracked selectedReference;
   @tracked savingAttendance = false;
 
   setupMessageBus = modifier(() => {
@@ -201,16 +205,16 @@ export default class DiscoursePostEvent extends Component {
     return this.args.readOnly ?? false;
   }
 
-  get linkedStart() {
+  get linkedDate() {
     if (this.event && !this.args.linkToPost && !this.args.onClose) {
-      return linkedOccurrenceStart(this.event);
+      return linkedOccurrence(this.event);
     }
   }
 
   get usesOccurrences() {
     return (
       !this.readOnly &&
-      (this.linkedStart ||
+      (this.linkedDate ||
         (this.event?.recurrence &&
           (!this.event.isExpired ||
             (this.args.onClose && this.isPartialEvent))))
@@ -226,8 +230,9 @@ export default class DiscoursePostEvent extends Component {
       return;
     }
     return (
-      this.occurrences.find((date) => date.starts_at === this.selectedStart) ??
-      this.occurrences[0]
+      this.occurrences.find(
+        (date) => occurrenceReference(date) === this.selectedReference
+      ) ?? this.occurrences[0]
     );
   }
 
@@ -247,10 +252,11 @@ export default class DiscoursePostEvent extends Component {
       month: "short",
       timeZone,
     });
-    return this.occurrences.map(({ starts_at }) => {
+    return this.occurrences.map(({ starts_at, occurrence_key }) => {
       const start = new Date(starts_at);
       return {
         starts_at,
+        reference: occurrence_key ?? starts_at,
         weekday: weekday.format(start),
         dateLabel: date.format(start),
       };
@@ -295,7 +301,8 @@ export default class DiscoursePostEvent extends Component {
     return eventLink(
       this.event,
       this.selectedOccurrence?.starts_at ?? this.args.event.startsAt,
-      this.event.allDay
+      this.event.allDay,
+      this.selectedOccurrence?.occurrence_key ?? this.args.event.occurrenceKey
     );
   }
 
@@ -361,10 +368,15 @@ export default class DiscoursePostEvent extends Component {
   @action
   async loadOccurrences() {
     const request = ++this.#occurrenceRequest;
+    const linked = this.linkedDate;
+    const occurrenceKey =
+      linked?.occurrenceKey ??
+      (!linked && this.isPartialEvent ? this.args.event.occurrenceKey : null);
     const start =
-      this.linkedStart ??
+      linked?.startsAt ??
       (this.isPartialEvent ? this.args.event.startsAt : null);
     const initialStart =
+      !occurrenceKey &&
       start &&
       (this.event.allDay
         ? moment.utc(start, "YYYY-MM-DD")
@@ -373,7 +385,8 @@ export default class DiscoursePostEvent extends Component {
     try {
       const dates = await this.discoursePostEventApi.occurrences(
         this.event,
-        initialStart
+        initialStart || undefined,
+        occurrenceKey
       );
       if (
         request !== this.#occurrenceRequest ||
@@ -384,14 +397,20 @@ export default class DiscoursePostEvent extends Component {
       }
       this.occurrences = dates;
       this.occurrenceLoadError = null;
-      if (!dates.some((date) => date.starts_at === this.selectedStart)) {
-        this.selectedStart = dates.find((date) =>
-          moment.utc(date.starts_at).isSame(initialStart)
-        )?.starts_at;
+      if (
+        !dates.some(
+          (date) => occurrenceReference(date) === this.selectedReference
+        )
+      ) {
+        const legacySelection =
+          initialStart &&
+          dates.find((date) => moment.utc(date.starts_at).isSame(initialStart));
+        this.selectedReference =
+          occurrenceKey ?? occurrenceReference(legacySelection || dates[0]);
       }
     } catch (error) {
       if (request === this.#occurrenceRequest && !this.isDestroying) {
-        if (start && error.jqXHR?.status === 404) {
+        if ((start || occurrenceKey) && error.jqXHR?.status === 404) {
           this.occurrences = [];
           this.occurrenceLoadError = "unavailable";
         } else {
@@ -402,8 +421,8 @@ export default class DiscoursePostEvent extends Component {
   }
 
   @action
-  selectOccurrence(startsAt) {
-    this.selectedStart = startsAt;
+  selectOccurrence(reference) {
+    this.selectedReference = reference;
   }
 
   @action
@@ -412,17 +431,19 @@ export default class DiscoursePostEvent extends Component {
       return;
     }
     this.savingAttendance = true;
-    const startsAt = this.selectedOccurrence.starts_at;
+    const selected = this.selectedOccurrence;
     try {
       const dates = await this.discoursePostEventApi.respondToOccurrence(
         this.event,
-        startsAt,
+        selected,
         status,
-        this.occurrences[0].starts_at
+        this.occurrences[0]
       );
       this.#occurrenceRequest++;
       this.occurrences = dates;
-      return dates.find((date) => date.starts_at === startsAt);
+      return dates.find(
+        (date) => occurrenceReference(date) === occurrenceReference(selected)
+      );
     } finally {
       this.savingAttendance = false;
     }
@@ -680,10 +701,10 @@ export default class DiscoursePostEvent extends Component {
                       class="event-occurrences"
                       role="group"
                     >
-                      {{#each this.occurrenceDates key="starts_at" as |date|}}
+                      {{#each this.occurrenceDates key="reference" as |date|}}
                         <DButton
                           class="event-occurrences__date btn-flat"
-                          @action={{fn this.selectOccurrence date.starts_at}}
+                          @action={{fn this.selectOccurrence date.reference}}
                           @ariaPressed={{eq
                             this.selectedOccurrence.starts_at
                             date.starts_at

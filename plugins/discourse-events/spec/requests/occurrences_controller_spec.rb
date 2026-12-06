@@ -24,6 +24,62 @@ RSpec.describe DiscourseEvents::OccurrencesController do
       )
     end
 
+    it "keeps the shared link, individual answers and capacity after a time change" do
+      start = 1.day.from_now.utc.change(hour: 18)
+      event.update!(original_starts_at: start, timezone: "UTC", max_attendees: 1)
+      DiscourseEvents::Events::Invitee.create_attendance!(
+        user.id,
+        event.id,
+        :going,
+        recurring: true,
+      )
+      get path
+      meeting = response.parsed_body.fetch("occurrences").second
+      link = { occurrence_key: meeting.fetch("occurrence_key") }
+      put path, params: { starts_at: meeting.fetch("starts_at"), status: "not_going" }
+      expect(response.status).to eq(200)
+
+      attendee = Fabricate(:user)
+      sign_in(attendee)
+      put path, params: { starts_at: meeting.fetch("starts_at"), status: "going" }
+      expect(response.status).to eq(200)
+
+      event.update!(original_starts_at: start + 1.hour)
+      get path, params: link
+      expect(response.parsed_body.fetch("occurrences").first).to include(
+        "starts_at" => (start + 1.week + 1.hour).iso8601(3),
+        "status" => "going",
+        "going" => 1,
+        "at_capacity" => true,
+      )
+
+      sign_in(user)
+      get path, params: link
+      expect(response.parsed_body.fetch("occurrences").first.fetch("status")).to eq("not_going")
+    end
+
+    it "keeps surviving meetings and retires links and RSVPs for removed dates" do
+      get path
+      kept, removed = response.parsed_body.fetch("occurrences").values_at(1, 2)
+      put path, params: { starts_at: removed.fetch("starts_at"), status: "going" }
+      expect(response.status).to eq(200)
+
+      event.update!(recurrence_until: event.starts_at + 10.days)
+      get path, params: { occurrence_key: kept.fetch("occurrence_key") }
+      expect(response.parsed_body.fetch("occurrences").first.fetch("starts_at")).to eq(
+        kept.fetch("starts_at"),
+      )
+
+      event.update!(recurrence_until: nil)
+      get path, params: { occurrence_key: removed.fetch("occurrence_key") }
+      expect(response.status).to eq(404)
+
+      get path
+      replacement = response.parsed_body.fetch("occurrences").third
+      expect(replacement).to include("starts_at" => removed.fetch("starts_at"), "going" => 0)
+      expect(replacement.fetch("occurrence_key")).not_to eq(removed.fetch("occurrence_key"))
+    end
+
     it "counts all reservations and limits the avatar sample on each date" do
       SiteSetting.displayed_invitees_limit = 25
       event.update!(max_attendees: 1000)

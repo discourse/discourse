@@ -140,6 +140,7 @@ export default class PostEventInviteesModal extends Component {
           type: this.type,
           filter,
           recurrence_scope: this.recurrenceScope,
+          occurrence_key: this.args.model.occurrenceKey,
         }
       );
     } finally {

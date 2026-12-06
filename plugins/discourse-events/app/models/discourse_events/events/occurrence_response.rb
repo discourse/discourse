@@ -81,7 +81,7 @@ module DiscourseEvents
         end
       end
 
-      def self.respond!(event:, guardian:, starts_at:, status:)
+      def self.respond!(event:, guardian:, starts_at:, status:, occurrence_key: nil)
         guardian.ensure_can_see!(event.post)
         if status && !Invitee.statuses.keys.map(&:to_s).include?(status)
           raise Discourse::InvalidParameters.new(:status)
@@ -90,7 +90,14 @@ module DiscourseEvents
         changed_invitee =
           event.with_lock do
             raise Discourse::InvalidAccess unless event.can_user_update_attendance?(guardian.user)
-            date = event.occurrence_at(starts_at)
+            date =
+              (
+                if occurrence_key
+                  event.occurrence_for_key(occurrence_key)
+                else
+                  event.occurrence_for_legacy_start(starts_at)
+                end
+              )
             raise Discourse::InvalidParameters.new(:starts_at) unless date
             starts_at = date[:starts_at]
             raise Discourse::InvalidAccess if EventDate.ended?(starts_at, date[:ends_at])

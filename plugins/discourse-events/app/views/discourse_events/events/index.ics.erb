@@ -8,7 +8,7 @@ X-WR-CALNAME:<%= IcalEncoder.encode(@calendar_name) %>
 <%- ends_at = entry[:ends_at] -%>
 <%- next if starts_at.nil? -%>
 BEGIN:VEVENT
-UID:calendar_event_#<%= event.id %>_<%= starts_at.to_i %>@<%= Discourse.current_hostname %>
+UID:calendar_event_#<%= event.id %>_<%= entry[:uid] %>@<%= Discourse.current_hostname %>
 DTSTAMP:<%= Time.now.utc.strftime("%Y%m%dT%H%M%SZ") %>
 <%- if event.all_day -%>
 <%- last_day = (ends_at.present? ? ends_at.utc - 1.second : starts_at.utc).to_date -%>
