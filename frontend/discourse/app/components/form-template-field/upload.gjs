@@ -4,6 +4,7 @@ import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { dasherize } from "@ember/string";
 import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
 import { bind } from "discourse/lib/decorators";
 import {
   autoTrackedArray,
@@ -40,6 +41,7 @@ function matchesFieldType(file, types) {
 
 export default class FormTemplateFieldUpload extends Component {
   @service appEvents;
+  @service composer;
   @service currentUser;
   @service dialog;
   @service siteSettings;
@@ -53,6 +55,12 @@ export default class FormTemplateFieldUpload extends Component {
     type: "composer",
     uploadDone: this.uploadDone,
     isUploadedFileAllowed: this.isUploadedFileAllowed,
+  });
+
+  registerWithComposer = modifier(() => {
+    if (this.args.uppyComposerUpload) {
+      return this.composer.registerFormTemplateUpload(this.uppyUpload);
+    }
   });
 
   constructor() {
@@ -209,7 +217,11 @@ export default class FormTemplateFieldUpload extends Component {
   }
 
   <template>
-    <div class="control-group form-template-field" data-field-type="upload">
+    <div
+      class="control-group form-template-field"
+      data-field-type="upload"
+      {{this.registerWithComposer}}
+    >
       {{#if @attributes.label}}
         <label class="form-template-field__label">
           {{@attributes.label}}
