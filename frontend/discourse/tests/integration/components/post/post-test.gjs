@@ -94,6 +94,41 @@ module("Integration | Component | Post", function (hooks) {
       );
   });
 
+  test("the post is one article: who and when, then its text and counts", async function (assert) {
+    await renderComponent(this.post);
+
+    assert
+      .dom(".topic-post")
+      .hasAttribute("role", "article", "the element that receives focus")
+      .hasAttribute(
+        "aria-labelledby",
+        "post-heading-1",
+        "is named by who posted and when"
+      )
+      .hasAttribute(
+        "aria-describedby",
+        "post-text-1 post-counts-1",
+        "and described by the post's text, then its counts"
+      );
+    assert.dom("#post-text-1").hasClass("cooked", "the text is the post's own");
+    assert
+      .dom("#post-counts-1")
+      .hasText(i18n("post.has_likes_title", { count: 3 }))
+      .isNotVisible("the counts are only read, the like button shows them");
+    assert
+      .dom(".topic-post article")
+      .hasAttribute("role", "presentation", "there is no second article")
+      .doesNotHaveAttribute("aria-labelledby");
+  });
+
+  test("a post with no likes or replies is described by its text alone", async function (assert) {
+    this.post.set("like_count", 0);
+    await renderComponent(this.post);
+
+    assert.dom(".topic-post").hasAttribute("aria-describedby", "post-text-1");
+    assert.dom("#post-counts-1").doesNotExist();
+  });
+
   test("can add classes to the component", async function (assert) {
     withPluginApi((api) => {
       api.registerValueTransformer("post-class", ({ value }) => {
