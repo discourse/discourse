@@ -35,7 +35,7 @@ module(
     test("searches the sample categories", async function (assert) {
       await render(<template><LargeCategoryListExample /></template>);
       await click(".btn");
-      await click("[role='combobox']");
+      // Typing opens the list already narrowed; opening it first would mount all 10,000 rows.
       await fillIn("[role='combobox']", "sample category 42-3-");
 
       const names = findAll("[role='option']").map((option) =>
