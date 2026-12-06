@@ -77,15 +77,17 @@ export default class CoreFabricators {
 
   user(args = {}) {
     // Fabricated IDs can overlap with real user IDs in the store's identity map.
-    return getOwner(this).factoryFor("model:user").create({
-      id: args.id || incrementSequence(),
-      username: args.username || getLoadedFaker().faker.internet.domainWord(),
-      name: args.name,
-      avatar_template: "/letter_avatar_proxy/v3/letter/t/41988e/{size}.png",
-      suspended_till: args.suspended_till,
-      can_send_private_message_to_user:
-        args.can_send_private_message_to_user ?? true,
-    });
+    return getOwner(this)
+      .factoryFor("model:user")
+      .create({
+        id: args.id || incrementSequence(),
+        username: args.username || getLoadedFaker().faker.internet.domainWord(),
+        name: args.name,
+        avatar_template: "/letter_avatar_proxy/v3/letter/t/41988e/{size}.png",
+        suspended_till: args.suspended_till,
+        can_send_private_message_to_user:
+          args.can_send_private_message_to_user ?? true,
+      });
   }
 
   bookmark(args = {}) {
