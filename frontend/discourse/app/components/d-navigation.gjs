@@ -1,10 +1,8 @@
-/* eslint-disable ember/no-classic-components */
-import Component from "@ember/component";
+import Component from "@glimmer/component";
+import { cached } from "@glimmer/tracking";
 import { hash } from "@ember/helper";
-import { action, computed } from "@ember/object";
-import { dependentKeyCompat } from "@ember/object/compat";
+import { action, get } from "@ember/object";
 import { service } from "@ember/service";
-import { tagName } from "@ember-decorators/component";
 import BreadCrumbs from "discourse/components/bread-crumbs";
 import BulkSelectToggle from "discourse/components/bulk-select-toggle";
 import CategoryNotificationsTracking from "discourse/components/category-notifications-tracking";
@@ -29,7 +27,6 @@ import TagCategoryAdminDropdown from "discourse/select-kit/components/tag-catego
 import DButton from "discourse/ui-kit/d-button";
 import dScrollEdges from "discourse/ui-kit/modifiers/d-scroll-edges";
 
-@tagName("")
 export default class DNavigation extends Component {
   @service router;
   @service site;
@@ -39,12 +36,12 @@ export default class DNavigation extends Component {
   @service mobileTabBar;
 
   #topicCreator = {
-    canCreate: () => this.canCreateTopic,
+    canCreate: () => this.args.canCreateTopic,
     create: () => this.clickCreateTopicButton(),
   };
 
-  init() {
-    super.init(...arguments);
+  constructor() {
+    super(...arguments);
     this.discovery.topicCreator = this.#topicCreator;
   }
 
@@ -57,12 +54,10 @@ export default class DNavigation extends Component {
     }
   }
 
-  @computed("siteSettings.fixed_category_positions")
   get fixedCategoryPositions() {
     return this.siteSettings.fixed_category_positions;
   }
 
-  @computed("category", "site.shared_drafts_category_id", "site.desktopView")
   get createTopicLabel() {
     const defaultKey = "topic.create";
     let value = this.site.desktopView ? defaultKey : "";
@@ -70,7 +65,7 @@ export default class DNavigation extends Component {
     if (
       value === defaultKey &&
       this.site.shared_drafts_category_id &&
-      this.category?.id === this.site.shared_drafts_category_id
+      this.args.category?.id === this.site.shared_drafts_category_id
     ) {
       value = "topic.create_shared_draft";
     }
@@ -78,19 +73,18 @@ export default class DNavigation extends Component {
     return applyValueTransformer("create-topic-label", value, {
       site: this.site,
       defaultKey,
-      category: this.category,
+      category: this.args.category,
       currentUser: this.currentUser,
     });
   }
 
-  @computed("category")
   get createTopicIcon() {
     const defaultIcon = "far-pen-to-square";
 
     return applyValueTransformer("create-topic-icon", defaultIcon, {
       site: this.site,
       defaultIcon,
-      category: this.category,
+      category: this.args.category,
       currentUser: this.currentUser,
     });
   }
@@ -105,19 +99,21 @@ export default class DNavigation extends Component {
     return (
       (this.site.mobileView || enableOnDesktop) &&
       this.notCategoriesRoute &&
-      this.canBulkSelect
+      this.args.canBulkSelect
     );
   }
 
-  @dependentKeyCompat
   get filterType() {
-    return filterTypeForMode(this.filterMode);
+    return filterTypeForMode(this.args.filterMode);
   }
 
-  // Should be a `readOnly` instead but some themes/plugins still pass
-  // the `categories` property into this component
-  @computed()
+  // Some themes/plugins still pass `categories` into this component
+  @cached
   get categories() {
+    if (this.args.categories) {
+      return this.args.categories;
+    }
+
     let categories = this.site.categoriesList;
 
     if (!this.siteSettings.allow_uncategorized_topics) {
@@ -136,95 +132,77 @@ export default class DNavigation extends Component {
     return categories;
   }
 
-  @computed("category")
   get showCategoryNotifications() {
-    return this.category && this.currentUser;
+    return this.args.category && this.currentUser;
   }
 
-  @computed("category.notification_level")
   get categoryNotificationLevel() {
     if (
       this.currentUser?.indirectly_muted_category_ids?.includes(
-        this.category.id
+        this.args.category.id
       )
     ) {
       return NotificationLevels.MUTED;
     } else {
-      return this.category?.notification_level;
+      return get(this.args.category, "notification_level");
     }
   }
 
   // don't show tag notification menu on tag intersections
-  @computed("tagNotification", "additionalTags")
   get showTagNotifications() {
-    return this.tagNotification && !this.additionalTags;
+    return this.args.tagNotification && !this.args.additionalTags;
   }
 
-  @computed("category", "createTopicDisabled")
   get categoryReadOnlyBanner() {
-    if (this.category && this.currentUser && this.createTopicDisabled) {
-      return this.category.read_only_banner;
+    if (
+      this.args.category &&
+      this.currentUser &&
+      this.args.createTopicDisabled
+    ) {
+      return this.args.category.read_only_banner;
     }
   }
 
-  @computed("category.can_edit")
   get showCategoryEdit() {
-    return this.category?.can_edit;
+    return this.args.category?.can_edit;
   }
 
-  @computed("tag", "tag.name", "additionalTags", "currentUser.canEditTags")
   get showTagEdit() {
     return (
-      this.tag &&
-      this.tag.name !== "none" &&
-      !this.additionalTags &&
+      this.args.tag &&
+      this.args.tag.name !== "none" &&
+      !this.args.additionalTags &&
       this.currentUser?.canEditTags
     );
   }
 
-  @computed("toggleTagInfo", "tag", "tag.name", "additionalTags", "category")
   get showTagInfoButton() {
     return (
-      this.toggleTagInfo &&
-      this.tag &&
-      this.tag.name !== "none" &&
-      !this.additionalTags &&
-      !this.category
+      this.args.toggleTagInfo &&
+      this.args.tag &&
+      this.args.tag.name !== "none" &&
+      !this.args.additionalTags &&
+      !this.args.category
     );
   }
 
-  @computed(
-    "category.can_edit",
-    "tag",
-    "tag.name",
-    "additionalTags",
-    "currentUser.canEditTags"
-  )
   get showCombinedAdminDropdown() {
-    return this.category?.can_edit && this.showTagEdit;
+    return this.args.category?.can_edit && this.showTagEdit;
   }
 
-  @computed(
-    "filterType",
-    "category",
-    "noSubcategories",
-    "tag",
-    "router.currentRoute.queryParams",
-    "skipCategoriesNavItem"
-  )
   get navItems() {
-    const items = NavItem.buildList(this.category, {
+    const items = NavItem.buildList(this.args.category, {
       filterType: this.filterType,
-      noSubcategories: this.noSubcategories,
+      noSubcategories: this.args.noSubcategories,
       currentRouteQueryParams: this.router?.currentRoute?.queryParams,
-      tag: this.tag,
+      tag: this.args.tag,
       siteSettings: this.siteSettings,
-      skipCategoriesNavItem: this.skipCategoriesNavItem,
+      skipCategoriesNavItem: this.args.skipCategoriesNavItem,
     });
 
     return applyValueTransformer("navigation-items", items, {
-      category: this.category,
-      tag: this.tag,
+      category: this.args.category,
+      tag: this.args.tag,
       filterType: this.filterType,
     });
   }
@@ -232,19 +210,17 @@ export default class DNavigation extends Component {
   // With the tab bar, the list's options sit in the menu beside its views,
   // which tag intersections go without, so they keep the controls here
   get optionsInTabBar() {
-    return this.mobileTabBar.enabled && !this.additionalTags;
+    return this.mobileTabBar.enabled && !this.args.additionalTags;
   }
 
-  @computed("showResetNew", "filterType", "currentUser.unified_new_enabled")
   get showNewDismissCombo() {
     return (
-      this.showResetNew &&
+      this.args.showResetNew &&
       this.filterType === "new" &&
       this.currentUser.unified_new_enabled
     );
   }
 
-  @computed("filterType")
   get notCategoriesRoute() {
     return this.filterType !== "categories";
   }
@@ -255,19 +231,19 @@ export default class DNavigation extends Component {
     return !(
       this.mobileTabBar.enabled &&
       !this.notCategoriesRoute &&
-      !this.category
+      !this.args.category
     );
   }
 
   @action
   async changeTagNotificationLevel(notificationLevel) {
-    const response = await this.tagNotification.update({
+    const response = await this.args.tagNotification.update({
       notification_level: notificationLevel,
     });
 
     const payload = response.responseJson;
 
-    this.tagNotification.set("notification_level", notificationLevel);
+    this.args.tagNotification.set("notification_level", notificationLevel);
 
     this.currentUser.setProperties({
       watched_tags: payload.watched_tags,
@@ -280,17 +256,17 @@ export default class DNavigation extends Component {
 
   @action
   changeCategoryNotificationLevel(notificationLevel) {
-    this.category.setNotification(notificationLevel);
+    this.args.category.setNotification(notificationLevel);
   }
 
   @action
   selectCategoryAdminDropdownAction(actionId) {
     switch (actionId) {
       case "create":
-        this.createCategory();
+        this.args.createCategory();
         break;
       case "reorder":
-        this.reorderCategories();
+        this.args.reorderCategories();
         break;
     }
   }
@@ -299,13 +275,13 @@ export default class DNavigation extends Component {
   handleTagCategoryAdmin(actionId) {
     switch (actionId) {
       case "editCategory":
-        this.editCategory();
+        this.args.editCategory();
         break;
       case "editTag":
         this.router.transitionTo(
           "tag.edit.tab",
-          this.tag.slug,
-          this.tag.id,
+          this.args.tag.slug,
+          this.args.tag.id,
           "general"
         );
         break;
@@ -316,8 +292,8 @@ export default class DNavigation extends Component {
   clickCreateTopicButton() {
     applyBehaviorTransformer(
       "create-topic-button-click",
-      () => this.createTopic(),
-      { category: this.category, tag: this.tag }
+      () => this.args.createTopic(),
+      { category: this.args.category, tag: this.args.tag }
     );
   }
 
@@ -325,8 +301,8 @@ export default class DNavigation extends Component {
   editTag() {
     this.router.transitionTo(
       "tag.edit.tab",
-      this.tag.slug,
-      this.tag.id,
+      this.args.tag.slug,
+      this.args.tag.id,
       "general"
     );
   }
@@ -334,11 +310,11 @@ export default class DNavigation extends Component {
   <template>
     {{#if this.showBreadCrumbs}}
       <BreadCrumbs
-        @additionalTags={{this.additionalTags}}
+        @additionalTags={{@additionalTags}}
         @categories={{this.categories}}
-        @category={{this.category}}
-        @noSubcategories={{this.noSubcategories}}
-        @tag={{this.tag}}
+        @category={{@category}}
+        @noSubcategories={{@noSubcategories}}
+        @tag={{@tag}}
       />
     {{/if}}
 
@@ -346,13 +322,13 @@ export default class DNavigation extends Component {
       @name="after-breadcrumbs"
       @outletArgs={{lazyHash
         categories=this.categories
-        category=this.category
-        tag=this.tag
-        additionalTags=this.additionalTags
+        category=@category
+        tag=@tag
+        additionalTags=@additionalTags
       }}
     />
 
-    {{#unless this.additionalTags}}
+    {{#unless @additionalTags}}
       {{! nav bar doesn't work with tag intersections }}
       {{#if this.mobileTabBar.enabled}}
         {{! Within the thumb's reach, in the strip the tab bar keeps for a
@@ -360,11 +336,11 @@ export default class DNavigation extends Component {
         <MobileTabBarViews>
           {{! Fades the edge with views past it, as the tabs do }}
           <NavigationBar
-            @category={{this.category}}
+            @category={{@category}}
             @countAsBadge={{true}}
-            @filterMode={{this.filterMode}}
+            @filterMode={{@filterMode}}
             @navItems={{this.navItems}}
-            @tag={{this.tag}}
+            @tag={{@tag}}
             {{dScrollEdges}}
           />
           {{! Admins can fix category positions to reorder; others reorder
@@ -372,16 +348,16 @@ export default class DNavigation extends Component {
           <NavigationOptionsMenu
             @bulkSelectHelper={{@bulkSelectHelper}}
             @canChangeCategorySettings={{and
-              this.showCategoryAdmin
+              @showCategoryAdmin
               this.currentUser.admin
             }}
             @canReorderCategories={{and
-              this.showCategoryAdmin
+              @showCategoryAdmin
               (or this.currentUser.admin this.fixedCategoryPositions)
             }}
             @dismissRead={{@dismissRead}}
             @model={{@model}}
-            @reorderCategories={{this.reorderCategories}}
+            @reorderCategories={{@reorderCategories}}
             @resetNew={{@resetNew}}
             @showBulkSelect={{this.showBulkSelectInNavControls}}
             @showDismissRead={{@showDismissRead}}
@@ -391,10 +367,10 @@ export default class DNavigation extends Component {
         </MobileTabBarViews>
       {{else}}
         <NavigationBar
-          @category={{this.category}}
-          @filterMode={{this.filterMode}}
+          @category={{@category}}
+          @filterMode={{@filterMode}}
           @navItems={{this.navItems}}
-          @tag={{this.tag}}
+          @tag={{@tag}}
         />
       {{/if}}
     {{/unless}}
@@ -417,14 +393,14 @@ export default class DNavigation extends Component {
         />
       {{/unless}}
 
-      {{#if this.showCategoryAdmin}}
+      {{#if @showCategoryAdmin}}
         {{#if this.mobileTabBar.enabled}}
           {{! The row is the list's own, so creating takes it; the list's
             settings sit in the options beside its views }}
           <DButton
             class="btn-default"
             id="create-category"
-            @action={{this.createCategory}}
+            @action={{@createCategory}}
             @icon="plus"
             @label="category.create"
           />
@@ -437,7 +413,7 @@ export default class DNavigation extends Component {
           <DButton
             class="btn-default"
             id="create-category"
-            @action={{this.createCategory}}
+            @action={{@createCategory}}
             @icon="plus"
             @label={{if
               this.site.mobileView
@@ -450,16 +426,16 @@ export default class DNavigation extends Component {
 
       {{#if this.showCombinedAdminDropdown}}
         <TagCategoryAdminDropdown
-          @category={{this.category}}
+          @category={{@category}}
           @onChange={{this.handleTagCategoryAdmin}}
           @options={{hash triggerOnChangeOnTab=false}}
-          @tag={{this.tag}}
+          @tag={{@tag}}
         />
       {{else}}
-        {{#if (and this.category this.showCategoryEdit)}}
+        {{#if (and @category this.showCategoryEdit)}}
           <DButton
             class="btn-default edit-category"
-            @action={{this.editCategory}}
+            @action={{@editCategory}}
             @icon="wrench"
             @title="category.edit_title"
           />
@@ -488,12 +464,12 @@ export default class DNavigation extends Component {
       <PluginOutlet
         @name="before-create-topic-button"
         @outletArgs={{lazyHash
-          canCreateTopic=this.canCreateTopic
-          createTopicDisabled=this.createTopicDisabled
+          canCreateTopic=@canCreateTopic
+          createTopicDisabled=@createTopicDisabled
           createTopicLabel=this.createTopicLabel
-          additionalTags=this.additionalTags
-          category=this.category
-          tag=this.tag
+          additionalTags=@additionalTags
+          category=@category
+          tag=@tag
         }}
       />
 
@@ -505,29 +481,29 @@ export default class DNavigation extends Component {
             this.siteSettings.modernize_foundation_theme
             "btn-primary"
           }}
-          @canCreateTopic={{this.canCreateTopic}}
+          @canCreateTopic={{@canCreateTopic}}
           @icon={{this.createTopicIcon}}
           @label={{this.createTopicLabel}}
-          @showDrafts={{if (gt this.draftCount 0) true false}}
+          @showDrafts={{if (gt @draftCount 0) true false}}
         />
       {{/unless}}
 
       <PluginOutlet
         @name="after-create-topic-button"
         @outletArgs={{lazyHash
-          canCreateTopic=this.canCreateTopic
-          createTopicDisabled=this.createTopicDisabled
+          canCreateTopic=@canCreateTopic
+          createTopicDisabled=@createTopicDisabled
           createTopicLabel=this.createTopicLabel
-          category=this.category
-          tag=this.tag
+          category=@category
+          tag=@tag
         }}
       />
 
-      {{#if this.category}}
-        {{#unless this.tag}}
+      {{#if @category}}
+        {{#unless @tag}}
           {{! don't show category notification menu on tag pages }}
           {{#if this.showCategoryNotifications}}
-            {{#unless this.category.deleted}}
+            {{#unless @category.deleted}}
               <CategoryNotificationsTracking
                 @levelId={{this.categoryNotificationLevel}}
                 @onChange={{this.changeCategoryNotificationLevel}}
@@ -539,12 +515,12 @@ export default class DNavigation extends Component {
         {{/unless}}
       {{/if}}
 
-      {{#if this.tag}}
-        {{#unless this.category}}
+      {{#if @tag}}
+        {{#unless @category}}
           {{! don't show tag notification menu on category pages }}
           {{#if this.showTagNotifications}}
             <TagNotificationsTracking
-              @levelId={{this.tagNotification.notification_level}}
+              @levelId={{@tagNotification.notification_level}}
               @onChange={{this.changeTagNotificationLevel}}
             />
           {{/if}}
