@@ -39,6 +39,78 @@ RSpec.describe Boards::Api::CardsController do
     read_group.add(reader)
   end
 
+  describe "#show" do
+    fab!(:card) { Fabricate(:boards_card, board:, column: col_todo, notes: "Some **bold** notes") }
+
+    it "returns the card with cooked notes to a board reader" do
+      sign_in(reader)
+
+      get "/boards/api/boards/#{board.id}/cards/#{card.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["card"]).to include(
+        "id" => card.id,
+        "notes" => "Some **bold** notes",
+        "cooked_notes" => "<p>Some <strong>bold</strong> notes</p>",
+      )
+    end
+
+    it "returns the card to anonymous users when the board is publicly readable" do
+      public_board = Fabricate(:boards_board, created_by: admin)
+      Fabricate(
+        :access_control_list,
+        target: public_board,
+        permission: "view",
+        allowed_group_ids: [Group::AUTO_GROUPS[:anonymous_users]],
+      )
+      public_card = Fabricate(:boards_card, board: public_board, notes: "Public **notes**")
+
+      get "/boards/api/boards/#{public_board.id}/cards/#{public_card.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["card"]).to include(
+        "id" => public_card.id,
+        "cooked_notes" => "<p>Public <strong>notes</strong></p>",
+      )
+    end
+
+    it "returns 403 to a signed-in user without read access" do
+      sign_in(outsider)
+
+      get "/boards/api/boards/#{board.id}/cards/#{card.id}.json"
+
+      expect(response.status).to eq(403)
+      expect(response.body).not_to include(card.notes)
+    end
+
+    it "returns 403 to anonymous users when the board is not publicly readable" do
+      get "/boards/api/boards/#{board.id}/cards/#{card.id}.json"
+
+      expect(response.status).to eq(403)
+      expect(response.body).not_to include(card.notes)
+    end
+
+    it "returns 404 for topic cards" do
+      topic_card = Fabricate(:boards_topic_card, board:, column: col_todo)
+      sign_in(reader)
+
+      get "/boards/api/boards/#{board.id}/cards/#{topic_card.id}.json"
+
+      expect(response.status).to eq(404)
+      expect(response.body).not_to include("topic_id")
+    end
+
+    it "returns 404 when the card belongs to another board" do
+      other_card = Fabricate(:boards_card, notes: "Other board notes")
+      sign_in(reader)
+
+      get "/boards/api/boards/#{board.id}/cards/#{other_card.id}.json"
+
+      expect(response.status).to eq(404)
+      expect(response.body).not_to include(other_card.notes)
+    end
+  end
+
   describe "POST /boards/api/boards/:board_id/cards" do
     it "creates a floater card" do
       sign_in(writer)
@@ -58,6 +130,26 @@ RSpec.describe Boards::Api::CardsController do
       expect(card["column_id"]).to eq(col_todo.id)
       expect(card["column_changed_at"]).to be_present
       expect(card["recency_at"]).to be_present
+    end
+
+    it "enqueues notes processing when a floater is created with notes" do
+      sign_in(writer)
+
+      expect_enqueued_with(job: Jobs::Boards::ProcessCardNotes, args: { user_id: writer.id }) do
+        post "/boards/api/boards/#{board.id}/cards.json",
+             params: {
+               card: {
+                 column_id: col_todo.id,
+                 title: "With notes",
+                 notes: "https://example.com",
+               },
+             }
+      end
+
+      expect(response.status).to eq(201)
+      expect(Boards::Card.find(response.parsed_body.dig("card", "id")).notes_author_id).to eq(
+        writer.id,
+      )
     end
 
     it "enqueues post-processing for a URL-only floater title" do
@@ -592,6 +684,96 @@ RSpec.describe Boards::Api::CardsController do
       expect(response.status).to eq(200)
       expect(card.reload.title).to eq("New title")
       expect(response.parsed_body["card"]["title"]).to eq("New title")
+    end
+
+    it "enqueues notes processing when notes are updated" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      sign_in(writer)
+
+      expect_enqueued_with(
+        job: Jobs::Boards::ProcessCardNotes,
+        args: {
+          card_id: card.id,
+          user_id: writer.id,
+        },
+      ) do
+        put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+            params: {
+              card: {
+                notes: "https://example.com",
+              },
+            }
+      end
+
+      expect(response.status).to eq(200)
+      expect(card.reload.notes_author_id).to eq(writer.id)
+    end
+
+    it "enqueues notes processing when notes change along with the column" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      sign_in(writer)
+
+      expect_enqueued_with(job: Jobs::Boards::ProcessCardNotes, args: { card_id: card.id }) do
+        put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+            params: {
+              card: {
+                column_id: col_done.id,
+                notes: "https://example.com",
+              },
+            }
+      end
+
+      expect(response.status).to eq(200)
+      expect(card.reload.column_id).to eq(col_done.id)
+    end
+
+    it "rejects notes over the length limit before cooking them" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      sign_in(writer)
+      PrettyText.expects(:cook).never
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              notes: "a" * (Boards::Card::MAX_NOTES_LENGTH + 1),
+            },
+          }
+
+      expect(response.status).to eq(400)
+      expect(card.reload.notes).to be_nil
+    end
+
+    it "still saves other changes to a card whose existing notes are over the length limit" do
+      card = Fabricate(:boards_card, board:, column: col_todo)
+      long_notes = "a" * (Boards::Card::MAX_NOTES_LENGTH + 1)
+      card.update_columns(notes: long_notes)
+      sign_in(writer)
+
+      put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+          params: {
+            card: {
+              title: "Renamed",
+              notes: long_notes,
+            },
+          }
+
+      expect(response.status).to eq(200)
+      expect(card.reload.title).to eq("Renamed")
+    end
+
+    it "does not enqueue notes processing when notes are unchanged" do
+      card = Fabricate(:boards_card, board:, column: col_todo, notes: "https://example.com")
+      sign_in(writer)
+
+      expect_not_enqueued_with(job: Jobs::Boards::ProcessCardNotes) do
+        put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
+            params: {
+              card: {
+                title: "Renamed",
+                notes: "https://example.com",
+              },
+            }
+      end
     end
 
     it "clears stale data and enqueues post-processing for a URL-only title update" do

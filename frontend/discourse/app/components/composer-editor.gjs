@@ -112,6 +112,8 @@ export default class ComposerEditor extends Component {
 
   fileUploadElementId = "file-uploader";
 
+  #formPreviewRevision = 0;
+
   init() {
     super.init(...arguments);
     this.warnedCannotSeeMentions = [];
@@ -562,6 +564,7 @@ export default class ComposerEditor extends Component {
 
   @action
   async updateFormPreview() {
+    const revision = ++this.#formPreviewRevision;
     const formTemplateData = prepareFormTemplateData(
       document.querySelector("#form-template-form"),
       this.composer.selectedFormTemplate,
@@ -570,10 +573,15 @@ export default class ComposerEditor extends Component {
 
     this.composer.model.set("reply", formTemplateData);
 
-    this.preview = await this.cachedCookAsync(
+    const preview = await this.cachedCookAsync(
       formTemplateData,
       this.markdownOptions
     );
+
+    // Overlapping cooks can finish out of order while the Markdown engine loads.
+    if (revision === this.#formPreviewRevision) {
+      this.preview = preview;
+    }
   }
 
   async cachedCookAsync(text, options) {

@@ -48,3 +48,6 @@ bs_BA:
           post_bottom:
             title: "Između postova"
             description: "Oglasi koji se prikazuju između postova, nakon svakog N postova."
+        dfp_settings:
+          category: "Kategorija"
+          save: "Sačuvaj"

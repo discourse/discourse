@@ -257,8 +257,6 @@ it:
           text_color: "colore del testo"
         approve_label: "Sì"
         reject_label: "No"
-        category_access_levels:
-          readonly: "Vedi"
       agents:
         cannot_have_duplicate_tools: "Non sono ammessi strumenti duplicati"
         github_helper:

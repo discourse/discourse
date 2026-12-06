@@ -51,6 +51,7 @@ uk:
         archived: "Архівовано"
       topic_footer:
         add_to_board: "Додати до дошки"
+        add_to_column: "Додати до стовпця"
         already_added: "Вже додано"
         no_boards: "Немає доступних дощок"
       topic_pill:
@@ -126,7 +127,6 @@ uk:
           few: "%{count} відповіді"
           many: "%{count} відповідей"
           other: "%{count} відповідь"
-        topic_last_reply: "Остання версія %{username}"
         assign: "Призначити"
         assign_card: "Призначити картку"
         reassign: "Перепризначити"
@@ -161,6 +161,7 @@ uk:
         confirm_delete: "Ви впевнені, що хочете видалити цю дошку? Цю дію неможливо скасувати."
         name: "Імʼя"
         name_placeholder: "Введіть назву дошки"
+        board_description: "Опис"
         slug: "Мітка"
         constrain_board_by: "Обмежити дошку"
         constraint_categories: "Розділи"
@@ -211,6 +212,9 @@ uk:
           icon: "Іконка"
           color: "Колір"
           color_palette: "Кольорова палітра"
+          name_and_style: "Назва та стиль стовпця"
+          choose_style: "Виберіть значок і колір стовпця"
+          choose_style_with_icon: "Виберіть значок та колір стовпця (наразі значок %{name})"
           icon_search_placeholder: "Пошук…"
           default_sort: "Сортування за замовчуванням"
           default_sort_priority: "Пріоритет"

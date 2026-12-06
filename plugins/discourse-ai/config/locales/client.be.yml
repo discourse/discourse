@@ -163,6 +163,14 @@ be:
           summary_stage: "Зводка"
           save: "Захаваць"
       ai_agent:
+        external:
+          replies: "Адказы:"
+          access: "Доступ"
+          status: "Статус"
+          no_groups: "Няма"
+          list_status:
+            disabled: "Адключаныя"
+            active: "Актыўныя"
         name: "Назва"
         edit: "Рэдагаваць"
         export: "Экспарт"
@@ -220,6 +228,14 @@ be:
         tagged_topics: "Tagged тэмы"
         topic_columns:
           topic: "Тэма"
+        hierarchy:
+          topics_count:
+            one: "%{count} тэма"
+            few: "%{count} тэмы"
+            many: "%{count} тэм"
+            other: "%{count} тэма"
+          columns:
+            level: "ўзровень"
       decision_models:
         no_preset: "Няма"
         display_name: "Імя"
@@ -299,6 +315,9 @@ be:
             category: "Катэгорыя"
           table:
             total_count: "агульны"
+      summarization:
+        chat:
+          panel_title: "Зводка"
       ai_search:
         tabs:
           topics: "тэмы"

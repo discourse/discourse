@@ -51,6 +51,17 @@ module("Integration | Component | BoardsPage", function (hooks) {
       .hasText("Past work", "Archived combines with search");
   });
 
+  test("shows a board description excerpt when present", async function (assert) {
+    this.boards[0].description_excerpt = "Tracks the launch plan";
+
+    await render(<template><BoardsPage @boards={{this.boards}} /></template>);
+
+    assert
+      .dom(".discourse-boards-board-card__description")
+      .exists({ count: 1 })
+      .hasText("Tracks the launch plan");
+  });
+
   test("keeps the status filter available when every board is archived", async function (assert) {
     this.boards = [this.boards[1]];
     await render(<template><BoardsPage @boards={{this.boards}} /></template>);

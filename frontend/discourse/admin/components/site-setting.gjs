@@ -39,6 +39,36 @@ import { i18n } from "discourse-i18n";
 const FORM_KIT_NAME_SEPARATORS = /[.-]/g;
 const TEXT_FIELD_TYPES = ["input", "input-email", "textarea", "password"];
 
+const SettingControls = <template>
+  {{#if (or @showSave @showReset)}}
+    <div class="setting-controls">
+      {{#if @showSave}}
+        <DButton
+          class="btn-success btn-small setting-controls__ok"
+          @action={{@onSave}}
+          @ariaLabel="admin.settings.save"
+          @icon="check"
+          @isLoading={{@isLoading}}
+        />
+        <DButton
+          class="btn-danger btn-small setting-controls__cancel"
+          @action={{@onCancel}}
+          @ariaLabel="admin.settings.cancel"
+          @icon="xmark"
+          @isLoading={{@isLoading}}
+        />
+      {{else}}
+        <DButton
+          class="btn-default btn-small undo setting-controls__undo"
+          @action={{@onReset}}
+          @icon="arrow-rotate-left"
+          @title="admin.settings.reset"
+        />
+      {{/if}}
+    </div>
+  {{/if}}
+</template>;
+
 export default class SiteSettingComponent extends Component {
   @service modal;
   @service router;
@@ -290,6 +320,29 @@ export default class SiteSettingComponent extends Component {
 
   get fieldName() {
     return this.definition.key.replace(FORM_KIT_NAME_SEPARATORS, "_");
+  }
+
+  get useFormKitRow() {
+    return (
+      this.args.formKitRows &&
+      !this.args.inline &&
+      !this.settingEditButton &&
+      !this.defaultIsAvailable
+    );
+  }
+
+  get showSaveControls() {
+    return this.groupedDirty && this.canUpdate && !this.args.inline;
+  }
+
+  get showResetControls() {
+    return this.groupedOverridden && this.canUpdate && !this.args.inline;
+  }
+
+  get horizontalHistoryFilter() {
+    if (this.setting.get("has_history") && !this.showSaveControls) {
+      return this.staffLogFilter;
+    }
   }
 
   get bufferedValues() {
@@ -624,169 +677,264 @@ export default class SiteSettingComponent extends Component {
   }
 
   <template>
-    <div
-      class="row setting
-        {{this.typeClass}}
-        {{if this.overridden 'overridden'}}
-        {{if this.isDisabled 'disabled'}}
-        {{if this.isDisabledByDependency 'disabled-by-dependency'}}
-        {{if @inline 'inline-dependent-setting'}}
-        {{if this.linkableSetting 'linkable'}}"
-      data-setting={{this.setting.setting}}
-      id={{if this.linkableSetting this.settingAnchorId}}
-      ...attributes
-    >
-      <div class="setting-label">
-        <div class="setting-label__heading">
-          <h3>
-            {{this.settingName}}
-
-            {{#if this.staffLogFilter}}
-              <LinkTo
-                class="staff-action-log-link"
-                title={{i18n "admin.settings.history"}}
-                @query={{hash filters=this.staffLogFilter force_refresh=true}}
-                @route="adminLogs.staffActionLogs"
-              >
-                <span class="history-icon">
-                  {{dIcon "clock-rotate-left"}}
-                </span>
-              </LinkTo>
-            {{/if}}
-          </h3>
-
-          {{#if this.linkableSetting}}
-            <a
-              aria-label={{this.settingLinkLabel}}
-              class="setting-link"
-              href={{this.settingLinkHref}}
-              title={{this.settingLinkLabel}}
-            >{{dIcon "link"}}</a>
-          {{/if}}
-        </div>
-
-        <PluginOutlet
-          @name="site-setting-after-label"
-          @outletArgs={{lazyHash setting=this.setting}}
-        />
-
-        {{#if this.defaultIsAvailable}}
-          <DButton
-            class="btn-link"
-            @action={{this.setDefaultValues}}
-            @translatedLabel={{this.setting.setDefaultValuesLabel}}
-          />
-        {{/if}}
-      </div>
-
-      <div class="setting-value">
-        {{#if this.settingEditButton}}
-          <DButton
-            class="btn-default setting-value-edit-button"
-            @action={{this.settingEditButton.action}}
-            @icon={{this.settingEditButton.icon}}
-            @label={{this.settingEditButton.label}}
-          />
-
-          <Description @description={{this.setting.description}} />
-          <JobStatus @progress={{this.progress}} @status={{this.status}} />
-        {{else}}
-          <Form
-            @data={{this.formKitData}}
-            @onRegisterApi={{this.registerFormApi}}
-            @onSet={{this.onFormSet}}
-            @onSubmit={{this.update}}
-            {{didUpdate this.syncFormValue this.buffered.value}}
-            {{linkifySettingLinks this.formInlineDescription}}
-            as |form|
+    {{#if this.useFormKitRow}}
+      <div
+        class="row setting
+          {{this.typeClass}}
+          {{if this.overridden 'overridden'}}
+          {{if this.isDisabled 'disabled'}}
+          {{if this.isDisabledByDependency 'disabled-by-dependency'}}"
+        data-setting={{this.setting.setting}}
+        ...attributes
+      >
+        <Form
+          @data={{this.formKitData}}
+          @layout="horizontal"
+          @onRegisterApi={{this.registerFormApi}}
+          @onSet={{this.onFormSet}}
+          @onSubmit={{this.update}}
+          {{didUpdate this.syncFormValue this.buffered.value}}
+          {{linkifySettingLinks this.setting.description}}
+          as |form|
+        >
+          <SettingDefinitionField
+            @definition={{this.definition}}
+            @disabled={{this.isDisabled}}
+            @form={{form}}
+            @name={{this.fieldName}}
+            @showOptional={{false}}
           >
-            <SettingDefinitionField
-              @definition={{this.definition}}
-              @disabled={{this.isDisabled}}
-              @form={{form}}
-              @format="full"
-              @name={{this.fieldName}}
-              @showControlTitle={{false}}
-              @showDescription={{false}}
-              @showTitle={{false}}
-            />
-          </Form>
-          {{this.preview}}
-          <SettingValidationMessage
-            @message={{this.setting.validationMessage}}
-          />
-          {{#if this.displayDescription}}
-            <Description @description={{this.setting.description}} />
+            {{this.preview}}
+            {{#if this.setting.validationMessage}}
+              <SettingValidationMessage
+                @message={{this.setting.validationMessage}}
+              />
+            {{/if}}
             <JobStatus @progress={{this.progress}} @status={{this.status}} />
+            {{#if this.inlineDependentSettings.length}}
+              <div class="inline-dependent-settings">
+                {{#each this.inlineDependentSettings as |dependentSetting|}}
+                  <this.siteSettingComponent
+                    @inline={{true}}
+                    @setting={{dependentSetting}}
+                  />
+                {{/each}}
+              </div>
+            {{/if}}
+            <PluginOutlet
+              @name="site-setting-after-description"
+              @outletArgs={{lazyHash setting=this.setting}}
+            />
+            {{#if this.showThemeSiteSettingWarning}}
+              <div class="setting-override-warning setting-theme-warning">
+                <p class="setting-theme-warning__text">
+                  {{dIcon "paintbrush"}}
+                  {{this.themeSiteSettingWarningText}}
+                </p>
+              </div>
+            {{/if}}
+            {{#if this.showUpcomingChangeDefaultWarning}}
+              <div
+                class="setting-override-warning setting-upcoming-change-warning"
+              >
+                <p class="setting-upcoming-change-warning__text">
+                  {{dIcon "flask"}}
+                  {{this.upcomingChangeDefaultWarningText}}
+                </p>
+              </div>
+            {{/if}}
+            {{#if this.showDependsOnNotice}}
+              <div class="setting-override-warning setting-depends-on-notice">
+                <p class="setting-depends-on-notice__text">
+                  {{dIcon "link"}}
+                  {{this.dependsOnNoticeText}}
+                </p>
+              </div>
+            {{/if}}
+          </SettingDefinitionField>
+
+          {{#if
+            (or
+              this.showSaveControls
+              this.showResetControls
+              this.horizontalHistoryFilter
+            )
+          }}
+            <form.Actions>
+              {{#if this.horizontalHistoryFilter}}
+                <LinkTo
+                  aria-label={{i18n "admin.settings.history"}}
+                  class="btn btn-flat btn-icon no-text staff-action-log-link"
+                  title={{i18n "admin.settings.history"}}
+                  @query={{hash
+                    filters=this.horizontalHistoryFilter
+                    force_refresh=true
+                  }}
+                  @route="adminLogs.staffActionLogs"
+                >
+                  {{dIcon "clock-rotate-left"}}
+                </LinkTo>
+              {{/if}}
+              <SettingControls
+                @isLoading={{this.disableControls}}
+                @onCancel={{this.cancel}}
+                @onReset={{this.resetDefault}}
+                @onSave={{this.submit}}
+                @showReset={{this.showResetControls}}
+                @showSave={{this.showSaveControls}}
+              />
+            </form.Actions>
           {{/if}}
-          {{#if this.inlineDependentSettings.length}}
-            <div class="inline-dependent-settings">
-              {{#each this.inlineDependentSettings as |dependentSetting|}}
-                <this.siteSettingComponent
-                  @inline={{true}}
-                  @setting={{dependentSetting}}
-                />
-              {{/each}}
-            </div>
-          {{/if}}
+        </Form>
+      </div>
+    {{else}}
+      <div
+        class="row setting
+          {{this.typeClass}}
+          {{if this.overridden 'overridden'}}
+          {{if this.isDisabled 'disabled'}}
+          {{if this.isDisabledByDependency 'disabled-by-dependency'}}
+          {{if @inline 'inline-dependent-setting'}}
+          {{if this.linkableSetting 'linkable'}}"
+        data-setting={{this.setting.setting}}
+        id={{if this.linkableSetting this.settingAnchorId}}
+        ...attributes
+      >
+        <div class="setting-label">
+          <div class="setting-label__heading">
+            <h3>
+              {{this.settingName}}
+
+              {{#if this.staffLogFilter}}
+                <LinkTo
+                  class="staff-action-log-link"
+                  title={{i18n "admin.settings.history"}}
+                  @query={{hash filters=this.staffLogFilter force_refresh=true}}
+                  @route="adminLogs.staffActionLogs"
+                >
+                  <span class="history-icon">
+                    {{dIcon "clock-rotate-left"}}
+                  </span>
+                </LinkTo>
+              {{/if}}
+            </h3>
+
+            {{#if this.linkableSetting}}
+              <a
+                aria-label={{this.settingLinkLabel}}
+                class="setting-link"
+                href={{this.settingLinkHref}}
+                title={{this.settingLinkLabel}}
+              >{{dIcon "link"}}</a>
+            {{/if}}
+          </div>
+
           <PluginOutlet
-            @name="site-setting-after-description"
+            @name="site-setting-after-label"
             @outletArgs={{lazyHash setting=this.setting}}
           />
-          {{#if this.showThemeSiteSettingWarning}}
-            <div class="setting-override-warning setting-theme-warning">
-              <p class="setting-theme-warning__text">
-                {{dIcon "paintbrush"}}
-                {{this.themeSiteSettingWarningText}}
-              </p>
-            </div>
-          {{/if}}
-          {{#if this.showUpcomingChangeDefaultWarning}}
-            <div
-              class="setting-override-warning setting-upcoming-change-warning"
-            >
-              <p class="setting-upcoming-change-warning__text">
-                {{dIcon "flask"}}
-                {{this.upcomingChangeDefaultWarningText}}
-              </p>
-            </div>
-          {{/if}}
-          {{#if this.showDependsOnNotice}}
-            <div class="setting-override-warning setting-depends-on-notice">
-              <p class="setting-depends-on-notice__text">
-                {{dIcon "link"}}
-                {{this.dependsOnNoticeText}}
-              </p>
-            </div>
-          {{/if}}
-        {{/if}}
-      </div>
 
-      {{#if (and this.groupedDirty this.canUpdate (not @inline))}}
-        <div class="setting-controls">
-          <DButton
-            class="ok setting-controls__ok"
-            @action={{this.submit}}
-            @ariaLabel="admin.settings.save"
-            @icon="check"
-            @isLoading={{this.disableControls}}
-          />
-          <DButton
-            class="cancel setting-controls__cancel"
-            @action={{this.cancel}}
-            @ariaLabel="admin.settings.cancel"
-            @icon="xmark"
-            @isLoading={{this.disableControls}}
-          />
+          {{#if this.defaultIsAvailable}}
+            <DButton
+              class="btn-link"
+              @action={{this.setDefaultValues}}
+              @translatedLabel={{this.setting.setDefaultValuesLabel}}
+            />
+          {{/if}}
         </div>
-      {{else if (and this.groupedOverridden this.canUpdate (not @inline))}}
-        <DButton
-          class="btn-default undo setting-controls__undo"
-          @action={{this.resetDefault}}
-          @icon="arrow-rotate-left"
-          @label="admin.settings.reset"
+
+        <div class="setting-value">
+          {{#if this.settingEditButton}}
+            <DButton
+              class="btn-default setting-value-edit-button"
+              @action={{this.settingEditButton.action}}
+              @icon={{this.settingEditButton.icon}}
+              @label={{this.settingEditButton.label}}
+            />
+
+            <Description @description={{this.setting.description}} />
+            <JobStatus @progress={{this.progress}} @status={{this.status}} />
+          {{else}}
+            <Form
+              @data={{this.formKitData}}
+              @onRegisterApi={{this.registerFormApi}}
+              @onSet={{this.onFormSet}}
+              @onSubmit={{this.update}}
+              {{didUpdate this.syncFormValue this.buffered.value}}
+              {{linkifySettingLinks this.formInlineDescription}}
+              as |form|
+            >
+              <SettingDefinitionField
+                @definition={{this.definition}}
+                @disabled={{this.isDisabled}}
+                @form={{form}}
+                @format="full"
+                @name={{this.fieldName}}
+                @showControlTitle={{false}}
+                @showDescription={{false}}
+                @showTitle={{false}}
+              />
+            </Form>
+            {{this.preview}}
+            <SettingValidationMessage
+              @message={{this.setting.validationMessage}}
+            />
+            {{#if this.displayDescription}}
+              <Description @description={{this.setting.description}} />
+              <JobStatus @progress={{this.progress}} @status={{this.status}} />
+            {{/if}}
+            {{#if this.inlineDependentSettings.length}}
+              <div class="inline-dependent-settings">
+                {{#each this.inlineDependentSettings as |dependentSetting|}}
+                  <this.siteSettingComponent
+                    @inline={{true}}
+                    @setting={{dependentSetting}}
+                  />
+                {{/each}}
+              </div>
+            {{/if}}
+            <PluginOutlet
+              @name="site-setting-after-description"
+              @outletArgs={{lazyHash setting=this.setting}}
+            />
+            {{#if this.showThemeSiteSettingWarning}}
+              <div class="setting-override-warning setting-theme-warning">
+                <p class="setting-theme-warning__text">
+                  {{dIcon "paintbrush"}}
+                  {{this.themeSiteSettingWarningText}}
+                </p>
+              </div>
+            {{/if}}
+            {{#if this.showUpcomingChangeDefaultWarning}}
+              <div
+                class="setting-override-warning setting-upcoming-change-warning"
+              >
+                <p class="setting-upcoming-change-warning__text">
+                  {{dIcon "flask"}}
+                  {{this.upcomingChangeDefaultWarningText}}
+                </p>
+              </div>
+            {{/if}}
+            {{#if this.showDependsOnNotice}}
+              <div class="setting-override-warning setting-depends-on-notice">
+                <p class="setting-depends-on-notice__text">
+                  {{dIcon "link"}}
+                  {{this.dependsOnNoticeText}}
+                </p>
+              </div>
+            {{/if}}
+          {{/if}}
+        </div>
+
+        <SettingControls
+          @isLoading={{this.disableControls}}
+          @onCancel={{this.cancel}}
+          @onReset={{this.resetDefault}}
+          @onSave={{this.submit}}
+          @showReset={{this.showResetControls}}
+          @showSave={{this.showSaveControls}}
         />
-      {{/if}}
-    </div>
+      </div>
+    {{/if}}
   </template>
 }

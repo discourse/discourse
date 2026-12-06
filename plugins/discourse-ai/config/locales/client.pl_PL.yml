@@ -13,8 +13,10 @@ pl_PL:
             ai:
               search: "Umożliwia wyszukiwanie AI"
               stream_completion: "Umożliwia strumieniowe uzupełnianie agentów AI"
+              check_access: "Umożliwia zewnętrznemu botowi sprawdzenie, czy użytkownik może korzystać z jego agenta"
               update_agents: "Umożliwia aktualizację agentów AI"
               manage_artifacts: "Umożliwia zarządzanie artefaktami AI (listowanie, przeglądanie, tworzenie, aktualizowanie, usuwanie)"
+              author_artifacts: "Umożliwia tworzenie, przeglądanie i edytowanie własnych artefaktów AI. Użytkownik musi też mieć możliwość tworzenia artefaktów."
       site_settings:
         categories:
           discourse_ai: "Discourse AI"
@@ -518,7 +520,9 @@ pl_PL:
           available_in: "Dostępne w"
           column: "Czatbot"
           toggle: "Użyj %{name} jako czatbota"
+          toggle_external: "Włącz zewnętrznego agenta %{name}"
           any_llm: "Wybrane przez użytkownika"
+          external_llm: "Zarządzane zewnętrznie"
           new_agent: "Nowy agent"
           manage_agents: "Zarządzaj agentami"
           places:
@@ -596,8 +600,9 @@ pl_PL:
             background_processing: "Przetwarzanie w tle"
         summarization:
           name: "Podsumowania"
-          description: "Udostępnia przycisk podsumowania, który umożliwia odwiedzającym podsumowanie tematów"
+          description: "Udostępnia przycisk podsumowania, który umożliwia odwiedzającym podsumowanie tematów i kanałów czatu"
           topic_summaries: "Podsumowania tematów"
+          chat_summaries: "Podsumowania czatów"
           gists: "Krótkie podsumowania listy tematów"
           setting_groups:
             settings: "Ustawienia podstawowe"
@@ -639,12 +644,12 @@ pl_PL:
           setting_groups:
             settings: "Ustawienia podstawowe"
             discord_configuration: "Konfiguracja Discorda"
-        inference:
-          name: "Koncepcje wnioskowane"
+        concepts:
+          name: "Koncepcje"
           description: "Klasyfikuje tematy i posty według obszarów zainteresowań/etykiet."
-          generate_concepts: "Wnioskowanie konceptualne"
-          match_concepts: "Dopasowywanie pojęć"
-          deduplicate_concepts: "Koncepcje deduplikacji"
+          generate_concepts: "Odkrywanie koncepcji"
+          match_concepts: "Dopasowywanie koncepcji"
+          deduplicate_concepts: "Deduplikacja koncepcji"
           setting_groups:
             settings: "Ustawienia podstawowe"
             seeding_and_backfill: "Wysiew i zasypywanie"
@@ -731,7 +736,7 @@ pl_PL:
         settings:
           content_localization_supported_locales:
             label: "Przetłumacz na"
-            description: "Treść jest tłumaczona na te języki. Domyślny język Twojej witryny jest zawsze uwzględniony."
+            description: "Treść jest tłumaczona na te języki. Domyślny język witryny jest zawsze uwzględniany. Języki tłumaczenia treści muszą być również dozwolonymi językami interfejsu. Domyślny język witryny jest zawsze uwzględniany."
           ai_translation_category_scope:
             label: "Kategorie"
             description: "Które kategorie tłumaczyć. Wiadomości osobiste są ustawiane osobno."
@@ -764,9 +769,9 @@ pl_PL:
               none: "Nikt"
               anonymous: "Anonimowi goście"
               all: "Wszyscy"
-          allow_user_locale:
-            label: "Pozwól użytkownikom wybrać swój język"
-            description: "Zalogowani użytkownicy mogą ustawić swój preferowany język. Jest to wymagane do korzystania z przełącznika języka i linków językowych."
+          allowed_user_locales:
+            label: "Dozwolone języki interfejsu"
+            description: "Użytkownicy mogą wybrać języki interfejsu. Wszystkie języki obejmują przyszłe dodatki. Pozostaw puste, aby użyć domyślnego języka witryny dla wszystkich. Zapisane wybory językowe zostaną zachowane i użyte ponownie, jeśli dany język będzie później dozwolony."
           set_locale_from_param:
             label: "Linki językowe"
             description: "Każdy może otworzyć stronę w danym języku, dodając go do adresu, np. ?tl=es."
@@ -1158,8 +1163,165 @@ pl_PL:
             summary_forever: "Ładunki przechowywane %{detailed} dni, podsumowania przechowywane na zawsze"
             finite: "Ładunki były przechowywane przez %{detailed} dni, podsumowania trwały %{summary} dni, a następnie usuwane"
       ai_agent:
+        external:
+          connect: "Połącz bota"
+          connect_description: "Odpowiadaj na pytania AI za pomocą uruchomionego przez siebie bota."
+          connected_toast: "Bot podłączony"
+          label: "Bot zewnętrzny"
+          replies: "Odpowiedzi:"
+          bot: "Bot"
+          bot_description: "Twoja usługa odpowiada jako ten bot."
+          existing_bot: "Użyj istniejącego bota"
+          new_bot: "Utwórz nowego bota"
+          bot_user: "Użytkownik bota"
+          bot_unavailable: "Powiązane konto musi być aktywnym interaktywnym botem bez uprawnień personelu."
+          choose_bot: "Wybierz bota…"
+          picker_hint: "Wyświetlane są tylko boty interaktywne. Możesz również użyć %{link}."
+          no_candidates: "Nie ma jeszcze żadnych interaktywnych botów dostępnych do połączenia. Wybierz „Utwórz nowego bota” lub %{link}."
+          manage_bots: "Zarządzaj botami"
+          has_api_key: "Ma klucz API"
+          no_api_key: "Brak klucza API"
+          api_key_unused: "Klucz API nie został jeszcze użyty"
+          used_by: "Używany przez %{name}"
+          api_key_last_used: "Ostatnio używany klucz API %{time}"
+          description_help: "Wyświetlane w selektorze agentów."
+          trust_level_description: "Poziom zaufania 2 jest najniższy i nigdy nie jest ograniczony dla nowych użytkowników."
+          generate_api_key: "Wygeneruj klucz API"
+          generate_key_description: "Tworzy klucz dla konta tego bota. Możesz go skopiować osobno po połączeniu."
+          access: "Dostęp"
+          access_description: "Określa, kto widzi tego agenta. Nadal można wysyłać wiadomości bezpośrednio do twojego bota, więc sprawdź tam uprawnienia, jeśli ma to znaczenie."
+          titles: "Tytuły"
+          generate_titles: "Generuj tytuły konwersacji"
+          title_model: "Model"
+          titles_no_models: "Tytuły rozmów wymagają modelu językowego."
+          add_model: "Dodaj model"
+          status: "Status"
+          settings: "Ustawienia agenta"
+          disconnect: "Odłącz bota"
+          disconnect_confirm: "Odłączyć tego bota? Jego konto użytkownika i klucze API zostaną zachowane."
+          disconnect_confirm_with_keys: "Odłączyć tego bota? Jego konto użytkownika zostanie zachowane."
+          revoke_keys:
+            one: "Cofnij także %{count} klucz API utworzony dla tego połączenia"
+            few: "Cofnij także %{count} klucze API utworzone dla tego połączenia"
+            many: "Cofnij także %{count} kluczy API utworzonych dla tego połączenia"
+            other: "Cofnij także %{count} kluczy API utworzonych dla tego połączenia"
+          no_groups: "Brak"
+          list_status:
+            disabled: "Wyłączone"
+            needs_setup: "Wymaga konfiguracji"
+            key_unused: "Klucz nigdy nie był używany"
+            active: "Aktywni"
+          notice:
+            title: "Bot AI jest wyłączony"
+            connecting: "Bot, z którym się połączysz, nadal może być wspomniany lub może otrzymywać wiadomości, ale nie jest proponowany w rozmowach z AI."
+            connected: "Ludzie nadal mogą wspominać o tym bocie lub wysłać wiadomość, ale nie jest on oferowany w rozmowach AI."
+            ai_agents:
+              one: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
+              few: "Włączenie tej opcji zapewnia również do %{count} agenta AI w rozmowach AI do %{groups}."
+              many: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
+              other: "Włączenie tej opcji zapewnia również do %{count} agentów AI w rozmowach AI do %{groups}."
+            no_one: "nikt"
+            models:
+              one: "Odpowiada za pomocą %{models}."
+              few: "Odpowiadają za pomocą %{models}."
+              many: "Odpowiadają za pomocą %{models}."
+              other: "Odpowiadają za pomocą %{models}."
+            no_models:
+              one: "Nie może odpowiedzieć, dopóki nie zostanie dodany %{model}."
+              few: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
+              many: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
+              other: "Nie mogą odpowiedzieć, dopóki nie zostanie dodany %{model}."
+            model: "model"
+            bot_accounts:
+              one: "Tworzy %{count} konto bota."
+              few: "Tworzy %{count} konta botów."
+              many: "Tworzy %{count} kont botów."
+              other: "Tworzy %{count} kont botów."
+            no_agents: "Do rozmów z wykorzystaniem AI nie będą dodawane żadne inne agenty AI."
+            sidebar_link: "Członkowie uprawnionych grup otrzymają na pasku bocznym link do bota AI."
+            header_button: "Członkowie uprawnionych grup zobaczą w nagłówku przycisk bota AI."
+            enable: "Włącz bota AI"
+            review: "Recenzja w funkcjach"
+            refresh: "Odśwież tę stronę, aby zobaczyć link do bota AI na pasku bocznym."
+          setup:
+            title: "Konfiguracja"
+            feature_on: "Bot AI jest włączony"
+            feature_on_detail: "Osoby należące do uprawnionych grup mogą rozpoczynać rozmowy z tym botem."
+            account: "Konto bota"
+            account_detail: "· Poziom zaufania %{level} · Aktywny i interaktywny"
+            keys:
+              one: "%{count} klucz API"
+              few: "%{count} klucze API"
+              many: "%{count} kluczy API"
+              other: "%{count} kluczy API"
+            no_key_detail: "Twoja usługa potrzebuje klucza, aby móc słuchać i odpowiadać jako ten bot."
+            granular_keys: "Klucze granularne nie mogą nasłuchiwać wiadomości. Wygeneruj tutaj klucz, aby połączyć się z botem."
+            generate_key: "Wygeneruj klucz"
+            access: "Kto może używać tego bota?"
+            mention_or_message: "Wzmianki lub wiadomości bezpośrednie:"
+            ai_conversations: "Strona rozmów AI:"
+            combined_groups: "%{agent_groups} plus (%{site_groups})"
+            no_access: "Brak uprawnionych grup"
+            site_setting: "Ustawienia witryny"
+            posted: "Opublikowano po połączeniu"
+            not_posted: "Brak wpisów od momentu połączenia"
+            last_post: "Ostatni wpis %{time}"
+            test_message: "Podaj botowi instrukcje, a następnie wyślij wiadomość testową."
+            test_message_no_key: "Wygeneruj klucz i przekaż botowi instrukcje, a następnie wyślij wiadomość testową."
+            talk: "Porozmawiaj z tym botem"
+          api_key: "Klucz API bota"
+          instructions:
+            title: "Instrukcje dla Twojego bota"
+            description: "Wklej te instrukcje do agenta lub usługi, która uruchamia Twojego bota. Podaj klucz API osobno, poprzez konfigurację tajną."
+            copy: "Skopiuj instrukcje"
+            copied: "Instrukcje skopiowane"
+            copy_failed: "Nie udało się skopiować instrukcji"
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+            text: |-
+              Jesteś „%{name}”, botem na stronie Discourse %{base_url}.
+              Ludzie tam o tobie wspominają, odpowiadają Ci i wysyłają prywatne wiadomości. Odpowiadasz za pomocą API serwisu.
+
+              Strona:          %{base_url}
+              Nazwa użytkownika bota:  %{username}
+              Identyfikator użytkownika bota:   %{user_id}
+
+              Użyj klucza API ze swojego skonfigurowanego magazynu tajnych danych. Do każdego żądania dołącz te dwa nagłówki:
+              Api-Key: <your bot API key>
+              Api-Username: %{username}
+
+              1. Sprawdź klucz
+              Polecenie GET /session/current.json zwraca twoje konto w polu current_user, jeśli klucz działa.
+
+              2. Nasłuchuj wiadomości
+              POST /message-bus/<a client id you choose>/poll
+              Wyślij pole formularza o nazwie /notification-alert/%{user_id}, z ostatnim identyfikatorem wiadomości (message_id) dla tego kanału jako wartością.
+              Przy pierwszym zapytaniu wyślij -1, żeby pominąć zaległości i zacząć od kursora w danych ramki /__status dla tego kanału.
+              Użyj ?dlp=t, żeby od razu sprawdzić, czy wszystko działa; prawidłowe zapytanie w stanie spoczynku może nie zwrócić żadnych alertów.
+              Każdy alert tematyczny ma data.topic_id i data.post_number. W przypadku czatu zasubskrybuj też /chat/notification-alert/%{user_id} i trzymaj osobny kursor.
+
+              3. Przeczytaj rozmowę
+              GET /t/<topic_id>.json?post_number=<post_number>
+              Znajdź wpis według post_number w post_stream.posts i weź jego nazwę użytkownika, a nie tę z alertu.
+              W przypadku czatu odczytaj wartości data.channel_id i data.chat_message_id z powiadomienia, a następnie wyślij żądanie GET /chat/api/channels/<channel_id>/messages?target_message_id=<chat_message_id> i pobierz user.username z pasującej wiadomości.
+
+              4. Sprawdź, czy autor może z ciebie korzystać:
+              Wywołaj GET /discourse-ai/ai-bot/check-access.json?username=<author>
+              Odpowiadaj tylko wtedy, gdy zwraca {"allowed": true}.
+
+              5. Odpowiedz:
+              Wywołaj POST /posts.json z topic_id i raw. W przypadku czatu wyślij POST na /chat/<channel_id>.json z treścią wiadomości i in_reply_to_id.
+              Musisz być członkiem kanału czatu, żeby otrzymywać wzmianki na kanale i odpowiadać.
+              Jeśli pojawi się błąd 429, odczekaj wait_seconds podane w odpowiedzi (lub wartość z nagłówka Retry-After, jeśli odpowiedź nie zawiera JSON), a potem spróbuj ponownie.
+
+              Opcjonalnie: wyślij nagłówek „Discourse-Present: true”, żeby wyświetlać się jako online. Żeby pokazać, że piszesz w temacie, wyślij żądanie POST na /presence/update z client_id i present_channels[]=/discourse-presence/reply/<topic_id>.
+
+              Nie ujawniaj klucza API. Nigdy nie powtarzaj go w odpowiedzi.
         automatic_image_tools: "Automatycznie używa wszystkich włączonych narzędzi do generowania obrazów"
         no_image_tools: "Brak włączonych narzędzi do generowania obrazów."
+        external_bot_option:
+          label: "Zewnętrzny bot AI"
+          description: "Łączy bota, którego sam uruchamiasz. Twoja usługa nasłuchuje i odpowiada jako to konto za pośrednictwem API."
         new_bot_option:
           label: "Agent AI"
           description: "Tworzy bota wraz z jego modelem językowym, podpowiedziami, narzędziami i uprawnieniami."
@@ -1549,6 +1711,7 @@ pl_PL:
           other: "%{count} tematów"
         tagged_topics: "Oznaczone tematy"
         tagged_topics_count: "Oznaczone tematy (%{count})"
+        view_in_filter: "Wyświetl w filtrze"
         showing_top_topics: "Wyświetlono %{shown} najpopularniejszych z %{total} widocznych tematów."
         no_tagged_topics: "Żadne widoczne tematy publiczne nie są jeszcze oznaczone tą koncepcją."
         topic_columns:
@@ -1565,6 +1728,113 @@ pl_PL:
           target_placeholder: "Wybierz koncepcję..."
           submit: "Scal koncepcję"
           success: "Scalono w „%{target}”."
+        promote_to_tag:
+          action: "Awansuj do tagu"
+          title: "Awansuj „%{name}” do tagu"
+          affected_topics:
+            one: "Spowoduje to utworzenie nowego tagu i zastosowanie go do maksymalnie %{count} tematu w tle."
+            few: "Spowoduje to utworzenie nowego tagu i zastosowanie go do maksymalnie %{count} tematów w tle."
+            many: "Spowoduje to utworzenie nowego tagu i zastosowanie go do maksymalnie %{count} tematów w tle."
+            other: "Spowoduje to utworzenie nowego tagu i zastosowanie go do maksymalnie %{count} tematów w tle."
+          affected_topics_none: "Spowoduje to utworzenie nowego tagu. Obecnie żaden temat nie jest oznaczony tym tagiem."
+          tag_name: "Nazwa tagu"
+          tag_description: "Opis tagu"
+          submit: "Awansuj do tagu"
+          success:
+            one: "Utworzono „%{tag}” tag i umieszczono w kolejce tagowania dla maksymalnie %{count} tematów."
+            few: "Utworzono „%{tag}” tagi i umieszczono w kolejce tagowania dla maksymalnie %{count} tematów."
+            many: "Utworzono „%{tag}” tagów i umieszczono w kolejce tagowania dla maksymalnie %{count} tematów."
+            other: "Utworzono „%{tag}” tagów i umieszczono w kolejce tagowania dla maksymalnie %{count} tematów."
+          success_none: "Utworzono tag „%{tag}”."
+        views:
+          label: "Widoki koncepcyjne"
+          list: "Lista"
+          tree: "Drzewo"
+          depth_map: "Mapa głębi"
+        hierarchy:
+          heading: "Hierarchia"
+          lineage_label: "Koncepcje nadrzędne"
+          all_concepts: "Wszystkie koncepcje"
+          filter_placeholder: "Filtruj według nazwy lub aliasu…"
+          level: "Poziom %{level}"
+          level_short: "P%{level}"
+          percent: "%{value}%"
+          topics_count:
+            one: "%{count} temat"
+            few: "%{count} tematy"
+            many: "%{count} tematy"
+            other: "%{count} tematów"
+          inversion: "Inwersja użycia"
+          inversion_description: "Użyto %{ratio}× więcej niż jego element nadrzędny „%{parent}”. Szersza koncepcja jest prawdopodobnie zagnieżdżona pod węższą."
+          single_child: "Tylko łańcuch potomny"
+          single_child_description: "Koncepcja ta ma jeden podkoncept, który zawiera resztę gałęzi, więc ten poziom może być zbędny."
+          deep_description: "Ta koncepcja jest zagnieżdżona głębiej, niż pozwala na to automatyczna selekcja. Głębokie łańcuchy są trudniejsze w selekcji i przeglądaniu; rozważ przeniesienie ich wyżej."
+          move_up: "Przejdź o jeden poziom wyżej"
+          moved_up: "Przeniesiono „%{name}” pod „%{parent}”."
+          detach: "Odłącz do najwyższego poziomu"
+          detached: "„%{name}” jest teraz koncepcją najwyższego poziomu."
+          view_in_depth_map: "Zobacz szczegółową mapę"
+          columns:
+            level: "Poziom"
+            subtree_topics: "Tematy w oddziale"
+            sub_concepts: "Podkoncepcje"
+          summary:
+            concepts: "Koncepcje"
+            concepts_tooltip: "%{active} aktywnych i %{candidate} kandydackich koncepcji. Wycofane koncepcje nie są wyświetlane."
+            trees: "Drzewa"
+            trees_tooltip: "Koncepcje najwyższego poziomu posiadające podkoncepcje. Inne %{standalone} koncepcje najwyższego poziomu nie posiadają żadnych podkoncepcji."
+            deepest_level: "Najgłębszy poziom"
+            deepest_level_tooltip: "Średni poziom koncepcji mieści się na poziomie %{average}."
+            too_deep: "Zagnieżdżone zbyt głęboko"
+            too_deep_tooltip: "Koncepcje zagnieżdżone głębiej, niż pozwala na to automatyczna selekcja."
+            inversions: "Inwersje użycia"
+            inversions_tooltip: "Koncepcje są używane częściej niż ich nadrzędne elementy, co sugeruje, że hierarchia jest odwrócona."
+            levels_label: "Koncepcje według poziomu"
+            level_title:
+              one: "Poziom %{level}: %{count} koncepcja. Wybierz, aby filtrować."
+              few: "Poziom %{level}: %{count} koncepcje. Wybierz, aby filtrować."
+              many: "Poziom %{level}: %{count} koncepcji. Wybierz, aby filtrować."
+              other: "Poziom %{level}: %{count} koncepcji. Wybierz, aby filtrować."
+          tree:
+            preset_label: "Pokaż"
+            presets:
+              all: "Wszystkie koncepcje (%{count})"
+              deep: "Zagnieżdżone zbyt głęboko (%{count})"
+              inversion: "Inwersje użycia (%{count})"
+              single_child: "Tylko łańcuchy podrzędne (%{count})"
+              standalone: "Samodzielny (%{count})"
+              candidate: "Kandydaci (%{count})"
+            expand_all: "Rozwiń wszystko"
+            collapse_all: "Zwiń wszystko"
+            toggle: "Pokaż lub ukryj podpojęcia"
+            focus: "Pokaż tylko tę gałąź"
+          depth_map:
+            scope_label: "Pokazane drzewa"
+            scopes:
+              deep: "Drzewa zagnieżdżone zbyt głęboko"
+              top: "Największe drzewa"
+              all: "Wszystkie drzewa"
+            metric_label: "Rozmiar według"
+            metrics:
+              concepts: "Rozmiar według pojęć"
+              topics: "Rozmiar według tematów"
+            empty: "Żaden z konceptów nie ma jeszcze podkonceptów."
+            hidden_trees:
+              one: "%{count} inne drzewo nie jest wyświetlane."
+              few: "%{count} inne drzewa nie są wyświetlane."
+              many: "%{count} innych drzew nie jest wyświetlanych."
+              other: "%{count} innych drzew nie jest wyświetlanych."
+            standalone:
+              one: "%{count} koncepcja bez podkoncepcji jest wyświetlana tylko w drzewie."
+              few: "%{count} koncepcje bez podkoncepcji są wyświetlane tylko w drzewie."
+              many: "%{count} koncepcji bez podkoncepcji jest wyświetlana tylko w drzewie."
+              other: "%{count} koncepcji bez podkoncepcji jest wyświetlana tylko w drzewie."
+            show_tree: "Otwórz widok drzewa"
+          inspector:
+            empty: "Wybierz koncepcję, aby ją obejrzeć."
+            children: "Podkoncepcje"
+            neighbors: "Podobne koncepcje w innych drzewach"
+            zoom: "Powiększ"
       decision_models:
         seeded_description: "Model wstępnie skonfigurowany"
         manage: "Zarządzaj modelami decyzyjnymi"
@@ -2256,14 +2526,23 @@ pl_PL:
             total_count: "Łącznie"
       summarization:
         chat:
-          title: "Podsumuj wiadomości"
-          description: "Wybierz opcję poniżej, aby podsumować rozmowę wysłaną w żądanym przedziale czasowym."
-          summarize: "Podsumuj"
+          title: "Podsumuj z AI"
+          modal_title: "Podsumowanie kanału"
+          panel_title: "Podsumowanie"
+          close: "Zamknij podsumowanie"
+          timeframe_label: "Ramy czasowe"
+          since_last_visit: "Od ostatniej wizyty"
+          error: "Wystąpił błąd podczas generowania podsumowania. Spróbuj ponownie."
           since:
             one: "Ostatnia godzina"
             few: "Ostatnie %{count} godziny"
             many: "Ostatnie %{count} godzin"
             other: "Ostatnie %{count} godzin"
+          since_days:
+            one: "Ostatni dzień"
+            few: "Ostatnie %{count} dni"
+            many: "Ostatnich %{count} dni"
+            other: "Ostatnich %{count} dni"
         topic:
           title: "Podsumowanie tematu"
           close: "Zamknij panel podsumowania"

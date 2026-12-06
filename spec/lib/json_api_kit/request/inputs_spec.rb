@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe JsonApiKit::Request::Inputs do
-  subject(:inputs) { described_class.new(request, resource:) }
+  subject(:inputs) { described_class.for(request, resource:) }
 
   let(:request) { instance_double(ActionDispatch::Request, **request_attributes) }
   let(:request_attributes) do
@@ -20,13 +20,24 @@ RSpec.describe JsonApiKit::Request::Inputs do
       .new(guardian: Guardian.new)
   end
 
-  describe ".new" do
+  describe ".for" do
     context "when the query and body are invalid" do
       let(:parameters) { { "unsupported" => true } }
       let(:json) { "{" }
 
       it "rejects the query before parsing the body" do
         expect { inputs }.to raise_error(JsonApiKit::Request::Invalid, /unsupported/)
+      end
+    end
+
+    context "when the request deletes a resource" do
+      let(:request_attributes) { super().merge(request_method: "DELETE") }
+
+      it "rejects query parameters" do
+        expect { inputs }.to raise_error(
+          JsonApiKit::Request::Invalid,
+          "There is no parameter named fields.",
+        )
       end
     end
   end
@@ -87,6 +98,17 @@ RSpec.describe JsonApiKit::Request::Inputs do
 
       it "rejects the document" do
         expect { body }.to raise_error(JsonApiKit::Request::Invalid, /data must be an object/)
+      end
+    end
+
+    context "when the request deletes a resource" do
+      let(:parameters) { {} }
+      let(:json) { "{" }
+      let(:request_attributes) { super().merge(request_method: "DELETE") }
+
+      it "leaves the request body unread" do
+        body
+        expect(request).not_to have_received(:raw_post)
       end
     end
   end

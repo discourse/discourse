@@ -31,6 +31,7 @@ const ROLE_GROUPS = {
 };
 
 export default class UpcomingChangeItem extends Component {
+  @service adminSiteSettingStore;
   @service site;
   @service toasts;
   @service siteSettingChangeTracker;
@@ -369,6 +370,7 @@ export default class UpcomingChangeItem extends Component {
         }),
       });
 
+      this.adminSiteSettingStore.invalidateCache();
       this.enableAfterSelection = false;
       if (groupNames !== undefined) {
         this.bufferedGroups = persistedGroups;

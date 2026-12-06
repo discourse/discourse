@@ -129,5 +129,25 @@ describe DiscourseAi::Translation::TopicLocalizer do
         )
       }.to_not change { TopicLocalization.count }
     end
+
+    it "stores a safe excerpt when translating an existing localization" do
+      topic_title_translator_stub(
+        { text: topic.title, target_locale: "ja", translated: translated_title },
+      )
+      post_raw_translator_stub(
+        {
+          text: topic.excerpt,
+          target_locale: "ja",
+          translated: "猫 <form action='https://example.com'>Log in</form> **great**",
+        },
+      )
+      localization =
+        Fabricate(:topic_localization, topic:, locale: "ja", excerpt: "old raw <iframe src='x'>")
+
+      described_class.localize(topic, "ja")
+
+      expect(localization.reload.excerpt).to include("猫", "Log in", "great")
+      expect(localization.excerpt).not_to include("<form", "<iframe", "**")
+    end
   end
 end

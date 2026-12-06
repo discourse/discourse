@@ -74,19 +74,65 @@ module PageObjects
         @form ||= PageObjects::Components::FormKit.new("form")
       end
 
-      def select_tool(tool_id, forced: false)
-        selector =
-          PageObjects::Components::SelectKit.new(
-            "#control-#{forced ? "forcedTools" : "tools"} .select-kit",
-          )
-        selector.expand
-        selector.select_row_by_value(tool_id)
-        selector.collapse
+      def select_tool(tool_id)
+        select_tools(tool_id)
+      end
+
+      def select_tools(*tool_ids)
+        open_tools
+        tool_ids.each { |id| page.find(".ai-agent-tools-modal input[data-tool-id='#{id}']").check }
+        apply_tools
+      end
+
+      def deselect_tool(tool_id)
+        open_tools
+        page.find(".ai-agent-tools-modal input[data-tool-id='#{tool_id}']").uncheck
+        apply_tools
+      end
+
+      def open_tools
+        page.find(".ai-agent-tool-summary__manage").click
         self
       end
 
+      def configure_tool(tool_id)
+        page.find(".ai-agent-tools-modal button[data-tool-options='#{tool_id}']").click
+        self
+      end
+
+      def tool_options_form
+        PageObjects::Components::FormKit.new(".ai-agent-tools-modal form")
+      end
+
+      def select_forced_tools(*tool_ids, strategy:)
+        open_tools
+        page.find(".ai-agent-tools-modal [data-tools-view='selected']").click
+        tool_ids.each do |id|
+          page.find(".ai-agent-tools-modal input[data-force-tool='#{id}']").check
+        end
+        tool_options_form.field("forced_tool_count").select(strategy)
+        apply_tools
+      end
+
+      def apply_tools
+        page.find(".ai-agent-tools-modal__apply").click
+        self
+      end
+
+      def has_selected_tool?(name)
+        page.has_css?(".ai-agent-tool-summary__groups", text: name)
+      end
+
       def has_forced_tool?(name)
-        page.has_css?("#control-forcedTools .formatted-selection", text: name)
+        page.has_css?(".ai-agent-tool-summary__forced", text: name)
+      end
+
+      def has_no_forced_tools?
+        page.has_no_css?(".ai-agent-tool-summary__forced")
+      end
+
+      def has_forced_tool_strategy?(name)
+        page.has_css?(".ai-agent-tool-summary__forced-strategy", text: name)
       end
 
       def has_no_subagent_option?(agent)

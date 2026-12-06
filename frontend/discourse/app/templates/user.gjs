@@ -424,7 +424,7 @@ export default <template>
             </div>
 
             <section class="controls">
-              <ul>
+              <ul class="user-profile-controls">
                 {{#if
                   (and
                     @controller.model.can_send_private_message_to_user
@@ -433,16 +433,29 @@ export default <template>
                 }}
                   <li>
                     <DButton
-                      class="btn-primary compose-pm"
+                      class="btn-default compose-pm"
                       @action={{fn
                         (routeAction "composePrivateMessage")
                         @controller.model
                       }}
                       @icon="envelope"
-                      @label="user.private_message"
+                      @translatedAriaLabel={{i18n
+                        "user.private_message_user"
+                        username=@controller.model.username
+                      }}
+                      @translatedTitle={{i18n
+                        "user.private_message_user"
+                        username=@controller.model.username
+                      }}
                     />
                   </li>
                 {{/if}}
+
+                <PluginOutlet
+                  @connectorTagName="li"
+                  @name="user-profile-controls"
+                  @outletArgs={{lazyHash model=@controller.model}}
+                />
 
                 {{#if
                   (and
@@ -459,10 +472,17 @@ export default <template>
                       class="btn-default flag-profile"
                       @action={{@controller.flagProfile}}
                       @icon="flag"
-                      @label="flagging_profile.action"
-                      @title={{unless
+                      @translatedAriaLabel={{i18n
+                        "flagging_profile.flag_user"
+                        username=@controller.model.username
+                      }}
+                      @translatedTitle={{if
                         @controller.currentUser
-                        "anonymous_flagging.title"
+                        (i18n
+                          "flagging_profile.flag_user"
+                          username=@controller.model.username
+                        )
+                        (i18n "anonymous_flagging.title")
                       }}
                     />
                   </li>
@@ -479,19 +499,22 @@ export default <template>
                 {{/if}}
 
                 {{#if @controller.displayTopLevelAdminButton}}
-                  <li><a
-                      class="btn btn-default user-admin"
-                      href={{@controller.model.adminPath}}
-                    >{{dIcon "wrench"}}<span class="d-button-label">{{i18n
-                          "admin.user.show_admin_profile"
-                        }}</span></a></li>
+                  <li>
+                    <DButton
+                      class="btn-default user-admin"
+                      @href={{@controller.model.adminPath}}
+                      @icon="wrench"
+                      @translatedAriaLabel={{i18n
+                        "admin.user.show_admin_profile_for_user"
+                        username=@controller.model.username
+                      }}
+                      @translatedTitle={{i18n
+                        "admin.user.show_admin_profile_for_user"
+                        username=@controller.model.username
+                      }}
+                    />
+                  </li>
                 {{/if}}
-
-                <PluginOutlet
-                  @connectorTagName="li"
-                  @name="user-profile-controls"
-                  @outletArgs={{lazyHash model=@controller.model}}
-                />
 
                 {{#if @controller.canExpandProfile}}
                   <li>

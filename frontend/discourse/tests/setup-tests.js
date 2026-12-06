@@ -314,6 +314,11 @@ export default async function setupTests(config) {
     // never disagree. A consumer whose behaviour depends on windowing therefore needs
     // its own module that opts back in, or its suite says nothing about what ships.
     disableVirtualization();
+
+    Object.defineProperty(window.navigator, "language", {
+      get: () => "en-US",
+      configurable: true,
+    });
   });
 
   QUnit.testDone(function () {

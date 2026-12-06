@@ -5,13 +5,11 @@ import { action } from "@ember/object";
 import { trackedArray, trackedSet } from "@ember/reactive/collections";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
-import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import SiteSetting from "discourse/admin/models/site-setting";
 import AgentPanel from "discourse/components/admin-onboarding/agent-panel";
 import OnboardingStep from "discourse/components/admin-onboarding/step";
 import {
-  AGENT_TAB_HIDDEN_KEY,
   CONNECT_AGENT_STEP,
   CREATE_CATEGORY_STEP,
   isOnboardingStepCompleted,
@@ -89,19 +87,7 @@ const STEPS = [
   class InviteCollaborators extends OnboardingStep {
     static name = "invite_collaborators";
 
-    @service appEvents;
-
     icon = "paper-plane";
-
-    constructor() {
-      super(...arguments);
-      this.appEvents.on("create-invite:saved", this, this.markAsCompleted);
-    }
-
-    willDestroy() {
-      super.willDestroy(...arguments);
-      this.appEvents.off("create-invite:saved", this, this.markAsCompleted);
-    }
 
     @action
     performAction() {
@@ -126,7 +112,6 @@ export default class AdminOnboardingBanner extends Component {
     !!this.currentUser?.admin_onboarding_completed_steps?.includes(
       CONNECT_AGENT_STEP
     );
-  @tracked agentTabHidden = !!this.keyValueStore.get(AGENT_TAB_HIDDEN_KEY);
   @tracked dismissed = false;
   @tracked minimized = false;
   // the key value store isn't reactive, but the progress count must be
@@ -249,24 +234,7 @@ export default class AdminOnboardingBanner extends Component {
   }
 
   get showAgentTab() {
-    return (
-      !!this.currentUser?.admin_onboarding_agent_available &&
-      !this.agentTabHidden
-    );
-  }
-
-  @action
-  hideAgentTab() {
-    this.keyValueStore.set({ key: AGENT_TAB_HIDDEN_KEY, value: true });
-    this.agentTabHidden = true;
-    this.activeTab = "steps";
-
-    // the hide button goes away with the tab, so focus would fall back to the page
-    schedule("afterRender", () => {
-      document
-        .querySelector(".admin-onboarding-banner .onboarding-step__action .btn")
-        ?.focus();
-    });
+    return !!this.currentUser?.admin_onboarding_agent_available;
   }
 
   @action
@@ -331,7 +299,6 @@ export default class AdminOnboardingBanner extends Component {
     this.steps.forEach((Step) => {
       this.keyValueStore.remove(onboardingStepKey(Step.name));
     });
-    this.keyValueStore.remove(AGENT_TAB_HIDDEN_KEY);
     this.completedStepNames.clear();
 
     if (!skipped) {
@@ -414,10 +381,7 @@ export default class AdminOnboardingBanner extends Component {
                       {{i18n "admin_onboarding_banner.agent.tab"}}
                     </:label>
                     <:default>
-                      <AgentPanel
-                        @connected={{this.agentConnected}}
-                        @onHide={{this.hideAgentTab}}
-                      />
+                      <AgentPanel @connected={{this.agentConnected}} />
                     </:default>
                   </tabs.Tab>
                 </DTabs>

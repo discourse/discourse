@@ -1269,7 +1269,6 @@ id:
       maxmind_db_configuration: 'Server telah dikonfigurasi untuk menggunakan database MaxMind untuk pencarian IP terbalik tetapi ID akun MaxMind yang valid belum dikonfigurasi yang dapat mengakibatkan database MaxMind gagal diunduh di masa mendatang. <a href="https://meta.discourse.org/t/configure-maxmind-for-reverse-ip-lookups/173941" target="_blank">Lihat panduan ini untuk mempelajari lebih lanjut</a>.'
   site_settings:
     disabled: "dinonaktifkan"
-    allow_user_locale: "Perbolehkan pengguna untuk memilih bahasa sendiri"
     min_post_length: "Panjang post minimum yang diperbolehkan dalam karakter (tidak termasuk pesan pribadi)"
     min_first_post_length: "Panjang post pertama (isi topik) minimum yang diperbolehkan (tidak termasuk pesan pribadi)"
     min_personal_message_post_length: "Panjang post minimum yang diperbolehkan dalam karakter untuk pesan (postingan pertama dan balasan)"

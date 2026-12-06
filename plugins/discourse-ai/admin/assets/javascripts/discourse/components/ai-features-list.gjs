@@ -42,6 +42,7 @@ export default class AiFeaturesList extends Component {
             @module={{module}}
             @onChange={{@onChange}}
             @status={{module.status}}
+            @targeted={{eq module.module_name @targetModule}}
           />
         {{/each}}
       </tbody>

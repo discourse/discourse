@@ -10,7 +10,7 @@ import { emojiUnescape } from "discourse/lib/text";
 import { TextareaAutocompleteHandler } from "discourse/lib/textarea-text-manipulation";
 import { userPath } from "discourse/lib/url";
 import userSearch, { validateSearchResult } from "discourse/lib/user-search";
-import { escapeExpression } from "discourse/lib/utilities";
+import { escapeExpression, removeAccents } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Post from "discourse/models/post";
 import Site from "discourse/models/site";
@@ -246,6 +246,134 @@ const PM_FILTER_PATTERN = /\bin:(personal|messages|personal-direct|all-pms)\b/i;
 
 export function searchTermScopesToPMs(searchTerm) {
   return PM_FILTER_PATTERN.test(searchTerm || "");
+}
+
+function searchTokens(term) {
+  return ((term || "").match(/(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g) || [])
+    .filter(Boolean)
+    .map((token) => {
+      const block = token.replace(/["']/g, "");
+      return {
+        token,
+        hashtag: block.match(/^#([\p{L}\p{M}0-9\-:=]+)$/iu),
+        named: block.match(/^categor(?:y|ies):(.+)$/i),
+        isFilter:
+          /^(?:#\S+|@\S+|-?[a-z_]+:\S)/i.test(block) || /^[lrtfF]$/.test(block),
+      };
+    });
+}
+
+// For name lookups on the Categories & Tags tab, approximate advanced-filter
+// parsing in Search#process_advanced_search!. Plugins can register filters unknown
+// to the client: over-stripping only broadens a lookup, but missing a filter
+// can yield no results.
+export function stripSearchFilters(term) {
+  return searchTokens(term)
+    .filter(({ isFilter }) => !isFilter)
+    .map(({ token }) => token.replace(/^"([^"]+)"$/, "$1"))
+    .join(" ")
+    .trim();
+}
+
+export function categoryTagLookupTerm(term) {
+  const stripped = stripSearchFilters(term);
+  if (stripped) {
+    return stripped;
+  }
+
+  const tokens = searchTokens(term);
+  if (tokens.some(({ hashtag, named }) => hashtag || named)) {
+    return "";
+  }
+
+  // The generic key:value rule deliberately over-strips; fall back to the
+  // whole query when no category filter is present to find names with colons.
+  return tokens
+    .map(({ token }) => token.replace(/^"([^"]+)"$/, "$1"))
+    .join(" ")
+    .trim();
+}
+
+function normalizeCategoryValue(value) {
+  return removeAccents((value || "").toLowerCase());
+}
+
+/** @returns {number[] | null} */
+export function categoryIdsFromSearchFilters(term) {
+  /** @type {Set<number> | null} */
+  let scope = null;
+  let categories;
+  const normalized = new Map();
+  for (const { hashtag, named } of searchTokens(term)) {
+    if (!hashtag && !named) {
+      continue;
+    }
+
+    if (!categories) {
+      categories = Category.list();
+      for (const category of categories) {
+        normalized.set(category.id, {
+          slug: normalizeCategoryValue(category.slug),
+          name: normalizeCategoryValue(category.name),
+        });
+      }
+    }
+    const ids = new Set();
+    const addMatch = (category, exact) => {
+      for (const id of exact
+        ? [category.id]
+        : category.descendants.map((c) => c.id)) {
+        ids.add(id);
+      }
+    };
+
+    if (hashtag) {
+      const [a = "", b] = hashtag[1].replace(/:+$/, "").split(":");
+      const exact = a.startsWith("=");
+      const slug = normalizeCategoryValue(exact ? a.slice(1) : a);
+      let match;
+      if (b !== undefined) {
+        const childSlug = normalizeCategoryValue(b);
+        if (slug && childSlug) {
+          match = categories.find(
+            (c) =>
+              normalized.get(c.id).slug === childSlug &&
+              normalized.get(c.parent_category_id)?.slug === slug
+          );
+        }
+      } else if (slug) {
+        const matches = categories.filter(
+          (c) => normalized.get(c.id).slug === slug
+        );
+        match = matches.find((c) => !c.parent_category_id) || matches[0];
+      }
+      // Unlike post search, an unresolved hashtag does not fall back to a tag.
+      if (match) {
+        addMatch(match, exact);
+      }
+    } else {
+      for (const member of named[1].split(",")) {
+        const exact = member.startsWith("=");
+        const value = normalizeCategoryValue(exact ? member.slice(1) : member);
+        if (!value) {
+          continue;
+        }
+        for (const category of categories) {
+          if (
+            normalized.get(category.id).slug === value ||
+            normalized.get(category.id).name === value ||
+            (/^\d{1,10}$/.test(value) && category.id === Number(value))
+          ) {
+            addMatch(category, exact);
+          }
+        }
+      }
+    }
+
+    scope =
+      scope === null ? ids : new Set([...scope].filter((id) => ids.has(id)));
+  }
+  return scope === null ? null : [...scope].sort((a, b) => a - b);
 }
 
 export function isValidSearchTerm(searchTerm, siteSettings) {

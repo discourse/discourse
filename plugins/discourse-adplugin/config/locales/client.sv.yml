@@ -8,6 +8,12 @@ sv:
   js:
     adplugin:
       advertisement_label: "ANNONSERING"
+      gam_adunit: "GAM-annonsenhet"
+      gam_adunit_placeholder: "t.ex. /6355419/Travel/Europe/France/Paris"
+      gam_keywords: "GAM-sökord"
+      gam_keywords_placeholder: "Kommaseparerade, t.ex. resor,europa"
+      gtm_taxonomy: "GTM-taxonomi"
+      gtm_taxonomy_placeholder: "t.ex. resor/europa/frankrike/paris"
   admin_js:
     admin:
       site_settings:
@@ -18,6 +24,17 @@ sv:
           amazon_plugin: "Amazon"
           carbonads_plugin: "Carbon Ads"
           adbutler_plugin: "AdButler"
+      dashboard:
+        reports:
+          filters:
+            ad_type:
+              label: "Annonstyp"
+            house_ad_name:
+              label: "Namn på egen annons"
+            ad_placement:
+              label: "Annonsplacering"
+            user_type:
+              label: "Användartyp"
       adplugin:
         house_ads:
           title: "Egna annonser"
@@ -26,17 +43,31 @@ sv:
           new_name: "Ny egen annons"
           save: "Spara"
           delete: "Ta bort"
+          confirm_delete: "Vill du verkligen ta bort den här annonsen?"
           html: "HTML"
           categories: "Kategorier"
+          routes: "Sidor och rutter"
           groups: "Grupper"
+          description: "Skapa och hantera egna annonser som visas på olika platser på webbplatsen."
+          get_started: "Inga egna annonser finns ännu."
           filter_placeholder: "Välj annonser..."
           more_settings: "Fler inställningar"
+          show_to_anons: "Visa för anonyma användare"
+          show_to_logged_in_users: "Visa för inloggade användare"
+          category_chooser_description: "Välj i vilka kategorier annonsen ska visas, eller lämna kategorifältet tomt för att visa den överallt. Inställningen `no_ads_for_categories` har företräde framför den här inställningen."
+          category_chooser_description_with_routes: "Välj i vilka kategorier annonsen ska visas. Om inga kategorier eller rutter väljs visas annonsen överallt. Inställningen `no_ads_for_categories` har företräde framför den här inställningen."
+          route_chooser_description: "Välj de sidor eller rutter där annonsen ska visas. Om inga rutter eller kategorier väljs visas annonsen överallt."
+          group_chooser_description: "Välj vilka grupper som får se annonsen, eller lämna fältet tomt för att visa den för alla inloggade användare."
           preview: "Förhandsgranska"
           back: "Egna annonser"
           name: "Namn"
           edit: "Redigera"
           tabs:
+            ads: "Annonser"
             settings: "Inställningar"
+          above_site_header:
+            title: "Ovanför webbplatsens sidhuvud"
+            description: "Annonser som visas högst upp på sidan, ovanför webbplatsens sidhuvud."
           topic_list_top:
             title: "Annonser i ämneslistans topp"
             description: "Annonser som visas i ämneslistans topp."
@@ -52,3 +83,29 @@ sv:
           topic_list_between:
             title: "Mellan ämnen"
             description: "Annonser att visa mellan ämnen, efter varje N antal ämnen."
+          nested_roots_between:
+            title: "Mellan svar på toppnivå i nästlad vy"
+            description: "Annonser som visas mellan svaren på toppnivå i den nästlade vyn, efter vart N:e sådant svar."
+        dfp_settings:
+          title: "DFP / GAM"
+          nav_title: "DFP / GAM"
+          description: "Ange GAM-annonsenheter, sökord för annonsinriktning och GTM-taxonomier för enskilda kategorier. Kategorier utan en egen post använder de globala DFP-inställningarna."
+          nav_description: "GAM-annonsenheter, sökord och GTM-taxonomier per kategori."
+          category: "Kategori"
+          category_description: "Välj vilken kategori som ska använda konfigurationen. Underkategorier behöver en egen konfiguration."
+          gam_adunit_description: "Den fullständiga sökvägen till annonsenheten i Google Ad Manager. Lämna tomt för att använda den globala annonsenheten."
+          gam_keywords_description: "Värden för annonsinriktning som skickas med annonsförfrågningar för den här kategorin, separerade med kommatecken."
+          gtm_taxonomy_description: "Valfria metadata för temaintegrationer. För att skicka dem till Google Tag Manager krävs en temakomponent."
+          add: "Lägg till kategorikonfiguration"
+          back: "Kategorikonfigurationer"
+          new_title: "Lägg till kategorikonfiguration"
+          edit_title: "Redigera kategorikonfiguration"
+          edit: "Redigera kategorikonfiguration"
+          delete: "Ta bort kategorikonfiguration"
+          confirm_delete: "Vill du ta bort den här kategorikonfigurationen?"
+          empty: "Inga GAM-konfigurationer har lagts till för kategorier ännu."
+          not_set: "Inte inställd"
+          unknown_category: "Okänd kategori"
+          save: "Spara"
+          save_success: "Kategorikonfigurationen har sparats."
+          delete_success: "Kategorikonfigurationen har tagits bort."
