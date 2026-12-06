@@ -11,6 +11,7 @@ import { service } from "@ember/service";
 import MoreTopics from "discourse/components/more-topics";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
+import { visible } from "discourse/lib/dom-utils";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
 import PostStreamViewportTracker from "discourse/modifiers/post-stream-viewport-tracker";
@@ -375,6 +376,10 @@ export default class Nested extends Component {
 
     for (const article of articles) {
       const postElement = article.closest(".nested-post") || article;
+      if (!visible(postElement)) {
+        continue;
+      }
+
       const rect = postElement.getBoundingClientRect();
       const distance = Math.abs(rect.top);
       if (distance < bestDistance) {
