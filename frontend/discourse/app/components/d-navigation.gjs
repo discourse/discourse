@@ -108,13 +108,8 @@ export default class DNavigation extends Component {
     return filterTypeForMode(this.args.filterMode);
   }
 
-  // Some themes/plugins still pass `categories` into this component
   @cached
   get categories() {
-    if (this.args.categories) {
-      return this.args.categories;
-    }
-
     let categories = this.site.categoriesList;
 
     if (!this.siteSettings.allow_uncategorized_topics) {
