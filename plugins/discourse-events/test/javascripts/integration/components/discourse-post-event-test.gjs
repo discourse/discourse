@@ -310,6 +310,27 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     assert.dom(".event-dates").doesNotExist();
   });
 
+  test("the selected date shows its own start time across a daylight saving transition", async function (assert) {
+    const event = buildEvent({
+      recurrence: "every_week",
+      timezone: "America/New_York",
+      show_local_time: true,
+    });
+    const dates = ["2026-03-04", "2026-03-11"].map((date) => ({
+      starts_at: date + "T19:00:00Z",
+    }));
+    stubApi.call(this, event, {
+      async occurrences() {
+        return dates;
+      },
+    });
+    await render(<template><DiscoursePostEvent @event={{event}} /></template>);
+    assert.dom(".event-occurrences__weekday").hasText("Wednesday");
+    assert.dom(".event-dates").includesText("2:00 PM");
+    await click(".event-occurrences__date:nth-child(2)");
+    assert.dom(".event-dates").includesText("3:00 PM");
+  });
+
   test("an all-day calendar entry opens on its civil date", async function (assert) {
     const dates = ["2026-06-04", "2026-06-11"].map((date) => ({
       starts_at: date + "T00:00:00Z",
@@ -337,9 +358,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     assert
       .dom('.event-occurrences__date[aria-pressed="true"]')
       .includesText("Jun 11", "the original calendar date is selected");
-    assert
-      .dom(".event-occurrences__time")
-      .hasText("All day", "all-day events omit a clock time");
+    assert.dom(".event-dates").hasText("All day");
   });
 
   test("read-only mode keeps the card but drops its controls", async function (assert) {

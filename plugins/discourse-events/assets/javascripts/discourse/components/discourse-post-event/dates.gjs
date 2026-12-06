@@ -49,9 +49,9 @@ export default class DiscoursePostEventDates extends Component {
         !this.endsAt ||
         this.startsAt.clone().utc().isSame(this.endsAt.clone().utc(), "day")
       ) {
-        return;
+        return i18n("discourse_post_event.upcoming_events_list.all_day");
       }
-      return i18n("discourse_post_event.occurrences.until_date", {
+      return i18n("discourse_post_event.occurrences.all_day_until", {
         date: this.endsAt.clone().utc().format("ll"),
       });
     }

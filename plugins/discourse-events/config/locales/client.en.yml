@@ -444,7 +444,7 @@ en:
         confirmed_count:
           one: "%{count} confirmed"
           other: "%{count} confirmed"
-        until_date: "Until %{date}"
+        all_day_until: "All day through %{date}"
         add_date_to_calendar: "Add this date to calendar"
         add_series_to_calendar: "Add series to calendar"
         participation_counts: "%{going} · %{interested}"

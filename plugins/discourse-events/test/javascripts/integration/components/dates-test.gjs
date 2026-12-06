@@ -120,13 +120,13 @@ module("Integration | Component | Dates", function (hooks) {
     assert.dom(".event-dates").hasText("11:00 PM → Nov 2, 2025 1:00 AM (UTC)");
   });
 
-  test("a one-day all-day occurrence needs no second date row", async function (assert) {
+  test("labels a one-day all-day occurrence without repeating its date", async function (assert) {
     const event = { allDay: true, timezone: "UTC" };
     const occurrence = { starts_at: "2025-11-01T00:00:00Z", ends_at: null };
     await render(
       <template><Dates @event={{event}} @occurrence={{occurrence}} /></template>
     );
-    assert.dom(".event-dates").doesNotExist();
+    assert.dom(".event-dates").hasText("All day");
   });
 
   module("dates without time", function () {

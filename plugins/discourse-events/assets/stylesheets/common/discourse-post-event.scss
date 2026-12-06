@@ -768,10 +768,11 @@ $show-interested: inherit;
   }
 
   &__day {
+    font-size: var(--font-up-1);
     font-weight: var(--token-font-weight-semibold);
   }
 
-  &__time {
+  &__weekday {
     color: var(--primary-high);
     font-size: var(--font-down-1);
   }

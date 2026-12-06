@@ -232,24 +232,27 @@ export default class DiscoursePostEvent extends Component {
   }
 
   get occurrenceDates() {
-    const formatter = new Intl.DateTimeFormat(getCurrentBcp47Locale(), {
-      weekday: "short",
+    const locale = getCurrentBcp47Locale();
+    const timeZone = this.event.allDay
+      ? "UTC"
+      : this.event.showLocalTime
+        ? this.event.timezone || "UTC"
+        : this.currentUser?.user_option?.timezone || moment.tz.guess();
+    const weekday = new Intl.DateTimeFormat(locale, {
+      weekday: "long",
+      timeZone,
+    });
+    const date = new Intl.DateTimeFormat(locale, {
       day: "numeric",
       month: "short",
-      timeZone: this.event.allDay
-        ? "UTC"
-        : this.event.showLocalTime
-          ? this.event.timezone || "UTC"
-          : this.currentUser?.user_option?.timezone || moment.tz.guess(),
+      timeZone,
     });
-    return this.occurrences.map((occurrence) => {
-      const start = this.getDisplayTime(occurrence.starts_at);
+    return this.occurrences.map(({ starts_at }) => {
+      const start = new Date(starts_at);
       return {
-        ...occurrence,
-        dateLabel: formatter.format(new Date(occurrence.starts_at)),
-        timeLabel: this.event.allDay
-          ? i18n("discourse_post_event.upcoming_events_list.all_day")
-          : start.format("LT"),
+        starts_at,
+        weekday: weekday.format(start),
+        dateLabel: date.format(start),
       };
     });
   }
@@ -686,12 +689,12 @@ export default class DiscoursePostEvent extends Component {
                             date.starts_at
                           }}
                         >
-                          <span class="event-occurrences__day">
-                            {{date.dateLabel}}
-                          </span>
                           <span
-                            class="event-occurrences__time"
-                          >{{date.timeLabel}}</span>
+                            class="event-occurrences__weekday"
+                          >{{date.weekday}}</span>
+                          <span
+                            class="event-occurrences__day"
+                          >{{date.dateLabel}}</span>
                         </DButton>
                       {{/each}}
                     </div>

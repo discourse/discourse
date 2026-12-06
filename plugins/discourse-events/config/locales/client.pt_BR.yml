@@ -391,7 +391,7 @@ pt_BR:
           one: "%{count} pessoa confirmou"
           zero: "Nenhuma confirmação"
           other: "%{count} pessoas confirmaram"
-        until_date: "Até %{date}"
+        all_day_until: "Dia inteiro até %{date}"
         add_date_to_calendar: "Adicionar esta data ao calendário"
         add_series_to_calendar: "Adicionar a série ao calendário"
         participation_counts: "%{going} · %{interested}"
