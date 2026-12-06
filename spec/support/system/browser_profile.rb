@@ -33,9 +33,25 @@ module SystemBrowserProfile
         end
       SystemBrowserProfile.record_launch(context.browser, launch_options)
       @profiles[context] = profile
-      # `closed?` tracks calls to `close`, not browser exits. A context close
-      # event covers both, including contexts closed directly by a hard reset.
-      context.once("close", -> { remove_profile(context) })
+      cleanup = -> { remove_profile(context) }
+      closing = false
+      # The close event can arrive while Chromium is still writing its profile.
+      # Let an explicit close finish before cleaning up. If it raises, only
+      # clean up if Playwright has removed the context from the browser.
+      context.define_singleton_method(:close) do |**close_options|
+        return if closing
+
+        closing = true
+        begin
+          super(**close_options)
+        ensure
+          closing = false
+          cleanup.call if browser.contexts.none?(self)
+        end
+      end
+      # Also handle browser exits outside an explicit close, including after a
+      # close call that failed before the context was actually closed.
+      context.once("close", -> { cleanup.call unless closing })
       # A browser can exit between the launch reply and listener registration.
       remove_profile(context) if context.browser.contexts.none?(context)
       context.pages.each(&:close)

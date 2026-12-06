@@ -4,6 +4,7 @@ import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import { ajax } from "discourse/lib/ajax";
+import { visible } from "discourse/lib/dom-utils";
 import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
 import {
@@ -531,6 +532,10 @@ export default class TopicFromParams extends DiscourseRoute {
     let bestDistance = Infinity;
 
     for (const el of articles) {
+      if (!visible(el)) {
+        continue;
+      }
+
       const rect = el.getBoundingClientRect();
       const distance = Math.abs(rect.top);
       if (distance < bestDistance) {

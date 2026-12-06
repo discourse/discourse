@@ -300,11 +300,28 @@ describe "AI combined search" do
       fab!(:decision_model)
       before { SiteSetting.ai_ask_ai_search_intent_decision_model = decision_model.id }
 
+      def ask_before_intent_timeout(term)
+        previous_count = requests.size
+        search.fill_query(term)
+        page.driver.with_playwright_page do |browser|
+          clock = browser.clock
+          # Pause the tab-selection deadline so CI latency cannot turn this into a late verdict.
+          clock.pause_at(Time.at(browser.evaluate("Date.now()") / 1000.0) + 5.seconds)
+          # Capybara's Enter waits for client settlement, which needs running timers.
+          browser.locator("#welcome-banner-search-input").press("Enter")
+          wait_for_request(term, after: previous_count)
+          yield
+        ensure
+          clock.resume
+        end
+        search.wait_for_intent_reply
+      end
+
       it "lets the reader follow a model's answer, fall back to keywords or stay on an answer they chose" do
         DiscourseAi::Decisions.with_canned_answers(intent: { "answer" => 0.9, "lookup" => 0.1 }) do
           visit "/"
-          ask(query)
-          search.expect_tab("ask")
+          page.driver.with_playwright_page { |browser| browser.clock.install }
+          ask_before_intent_timeout(query) { search.expect_tab("ask") }
           search.expect_counts(active: "ask", counts: { topics: 1 })
           expect_opening(
             query,
@@ -321,8 +338,7 @@ describe "AI combined search" do
 
           # A disjoint query avoids searched_again; a new request clears the tab choice.
           term = "account recovery"
-          ask(term)
-          search.expect_tab("ask")
+          ask_before_intent_timeout(term) { search.expect_tab("ask") }
           expect_opening(term, tab: "ask", reason: "intent_answer")
           empty_answer
           search.expect_tab("topics")
