@@ -181,7 +181,7 @@ async function expectAssertion(assert, action, pattern) {
   const record = (error) => (errors.value = [...errors.value, error]);
   setupOnerror(record);
   try {
-    await action();
+    await action(() => errors.value.length > 0);
   } catch (error) {
     record(error);
   } finally {
@@ -897,8 +897,14 @@ const USES = [
   ),
 ];
 
-/** Drives one public use, including held requests whose assertions must run before settledness. */
-async function drive(row, configuration, observe) {
+/**
+ * Drives one public use, including held requests whose assertions must run before settledness.
+ * `failed` stops a wait for loading feedback that an expected assertion keeps from rendering.
+ */
+async function drive(row, configuration, observe, failed = () => false) {
+  const loadingShown = () =>
+    waitUntil(() => failed() || find(".d-select__skeleton"));
+
   if (row.scenario === "loadingList") {
     const pending = gate();
     const mounting = mount({
@@ -908,7 +914,7 @@ async function drive(row, configuration, observe) {
       loadingStatus: true,
     });
     try {
-      await waitFor(".d-select__skeleton");
+      await loadingShown();
       await observe();
     } finally {
       pending.resolve(ITEMS);
@@ -925,7 +931,7 @@ async function drive(row, configuration, observe) {
     });
     const opening = click(".d-select__trigger");
     try {
-      await waitFor(".d-select__skeleton");
+      await loadingShown();
       if (row.scenario === "stillLoading") {
         press("Enter");
       }
@@ -2062,7 +2068,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
           if (source === "required empty") {
             await expectAssertion(
               assert,
-              () => drive(row, configuration, () => {}),
+              (failed) => drive(row, configuration, () => {}, failed),
               new RegExp(row.key)
             );
           } else {
@@ -2898,7 +2904,8 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         }
         await expectAssertion(
           assert,
-          () => drive(row, { texts: { [key]: " \t\n " } }, () => {}),
+          (failed) =>
+            drive(row, { texts: { [key]: " \t\n " } }, () => {}, failed),
           new RegExp(key)
         );
       });
