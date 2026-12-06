@@ -165,6 +165,26 @@ export default class Post extends Component {
     return i18n("post.accessible_heading", { username, date });
   }
 
+  /** The post's likes and replies, read after its text. */
+  get a11yCountsText() {
+    const { like_count: likes, reply_count: replies } = this.args.post;
+    const counts = [];
+    if (likes > 0) {
+      counts.push(i18n("post.has_likes_title", { count: likes }));
+    }
+    if (replies > 0) {
+      counts.push(i18n("post.has_replies", { count: replies }));
+    }
+    return counts.join(", ");
+  }
+
+  get a11yDescribedBy() {
+    const number = this.args.post.post_number;
+    return this.a11yCountsText
+      ? `post-text-${number} post-counts-${number}`
+      : `post-text-${number}`;
+  }
+
   get repliesShown() {
     return this.filteredRepliesView
       ? this.filteredRepliesShown
@@ -409,8 +429,14 @@ export default class Post extends Component {
   }
 
   <template>
+    {{! The element that receives focus is the post: its name is who and when, its description the text and counts }}
     <div
       ...attributes
+      aria-describedby={{unless @cloaked this.a11yDescribedBy}}
+      aria-labelledby={{unless
+        @cloaked
+        (concat "post-heading-" @post.post_number)
+      }}
       class={{unless
         @cloaked
         (dConcatClass
@@ -450,8 +476,14 @@ export default class Post extends Component {
           This is not ideal, but the post-stream component sets the `id` for the children to ensure
           all cloaked items can be referenced and we need to override it }}
       id={{if @cloaked @elementId}}
+      role={{unless @cloaked "article"}}
     >
       <PostA11yHeading @post={{@post}} @text={{this.a11yHeadingText}} />
+      {{#if this.a11yCountsText}}
+        <span hidden id={{concat "post-counts-" @post.post_number}}>
+          {{this.a11yCountsText}}
+        </span>
+      {{/if}}
       {{#unless @cloaked}}
         {{#let
           (lazyHash
@@ -468,7 +500,6 @@ export default class Post extends Component {
         }}
           <PluginOutlet @name="post-article" @outletArgs={{postOutletArgs}}>
             <article
-              aria-labelledby={{concat "post-heading-" @post.post_number}}
               class={{dConcatClass
                 "boxed"
                 "onscreen-post"
@@ -486,6 +517,7 @@ export default class Post extends Component {
               data-topic-id={{@post.topicId}}
               data-user-id={{@post.user_id}}
               id={{@elementId}}
+              role="presentation"
               {{this.addEventListeners this.customEventListeners}}
             >
               <PluginOutlet
@@ -564,6 +596,7 @@ export default class Post extends Component {
                         <PostCookedHtml
                           @decoratorState={{this.decoratorState}}
                           @highlightTerm={{@highlightTerm}}
+                          @id={{concat "post-text-" @post.post_number}}
                           @post={{@post}}
                           @quoteHighlight={{@quoteHighlight}}
                           @streamElement={{@streamElement}}
