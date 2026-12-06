@@ -80,7 +80,7 @@ module("Integration | Component | TopicListItem", function (hooks) {
       );
   });
 
-  test("a pinned topic's preview is said last, as plain text", async function (assert) {
+  test("a pinned topic's preview is said right after its title, as plain text", async function (assert) {
     const store = this.owner.lookup("service:store");
     const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
     const topics = [
@@ -106,8 +106,8 @@ module("Integration | Component | TopicListItem", function (hooks) {
       .dom(".topic-list-item[data-topic-id='7003']")
       .hasAttribute(
         "aria-label",
-        "A pinned topic, Pinned, 1 reply, 5 views, Last activity 3 days ago, Please pass the salt …",
-        "says the preview last, as plain text with the spaces collapsed"
+        "A pinned topic, Please pass the salt …, Pinned, 1 reply, 5 views, Last activity 3 days ago",
+        "says the preview right after the title, as plain text with the spaces collapsed"
       );
   });
 
