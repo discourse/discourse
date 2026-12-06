@@ -1,4 +1,3 @@
-import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 
@@ -39,7 +38,7 @@ export default {
         if (this.rewind.active) {
           api.addQuickAccessProfileItem({
             icon: "repeat",
-            href: getURL("/my/activity/rewind"),
+            href: "/my/activity/rewind",
             content: i18n("discourse_rewind.profile_link", {
               rewindYear: this.rewind.fetchRewindYear,
             }),
