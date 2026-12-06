@@ -237,6 +237,9 @@ module BulkImport::DiscourseMerge
           web_hook_events
           backup_metadata
         ] + source.fetch("pending_entities").keys + source.fetch("omitted_plugin_entities").keys
+      if source.key?("source_plus_one_likes")
+        omitted += %w[discourse_reactions_reactions discourse_reactions_reaction_users]
+      end
       connection
         .exec("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")
         .filter_map do |row|

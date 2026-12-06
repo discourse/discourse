@@ -4,6 +4,7 @@ require_relative "configuration"
 require_relative "group_mapping"
 require_relative "content_inventory"
 require_relative "matched_avatars"
+require_relative "reaction_likes"
 require_relative "reviewed_post_uploads"
 require_relative "reviewed_revision_uploads"
 
@@ -313,7 +314,7 @@ module BulkImport::DiscourseMerge
       if plugin_tables.include?("discourse_reactions_reactions") &&
            counts.fetch("discourse_reactions_reaction_users", 0).zero? &&
            connection.exec(
-             "SELECT count(*) FROM discourse_reactions_reactions WHERE coalesce(reaction_users_count,0)>0",
+             "SELECT count(*) FROM discourse_reactions_reactions WHERE coalesce(reaction_users_count,0)<>0",
            ).getvalue(0, 0) == "0"
         omitted << "discourse_reactions_reactions"
       end
@@ -324,11 +325,20 @@ module BulkImport::DiscourseMerge
            ).getvalue(0, 0) == "0"
         omitted << "topic_voting_topic_vote_count"
       end
-      {
+      result = {
         "plugin_entities" => counts,
         "omitted_plugin_entities" => counts.slice(*omitted),
         "unsupported_entities" => counts.except(*supported, *omitted),
       }
+      tables = ReactionLikes::TABLES
+      if @configuration&.preserve_source_plus_ones_as_likes? &&
+           tables.all? { |table| counts.key?(table) } &&
+           counts.fetch("discourse_reactions_reaction_users").positive? &&
+           (evidence = ReactionLikes.capture(connection))
+        result["source_plus_one_likes"] = evidence
+        tables.each { |table| result.fetch("unsupported_entities").delete(table) }
+      end
+      result
     end
 
     def inactive_chat_tables(connection, counts)

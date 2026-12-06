@@ -37,6 +37,7 @@ module BulkImport
           upload_hash_discrepancy_ids
           upload_mode
           preserve_destination_uploads
+          preserve_source_plus_ones_as_likes
           preupload_locations
           reviewed_upload_target
           preserved_broken_post_uploads
@@ -52,6 +53,9 @@ module BulkImport
           if [true, false].exclude?(data.fetch(key, true))
             raise Error, "#{key} must be true or false"
           end
+        end
+        if [true, false].exclude?(data.fetch("preserve_source_plus_ones_as_likes", false))
+          raise Error, "preserve_source_plus_ones_as_likes must be true or false"
         end
         if %w[copy preserve_remote preuploaded].exclude?(upload_mode)
           raise Error, "upload_mode must be copy, preserve_remote, or preuploaded"
@@ -148,6 +152,10 @@ module BulkImport
 
       def preserve_destination_uploads?
         data.fetch("preserve_destination_uploads", false)
+      end
+
+      def preserve_source_plus_ones_as_likes?
+        data.fetch("preserve_source_plus_ones_as_likes", false)
       end
 
       def host(side)

@@ -571,6 +571,7 @@ module BulkImport::DiscourseMerge
           "solved_counts" => source.fetch("solved", {}).transform_values(&:size),
           "plugin_entities" => source.fetch("plugin_entities", {}),
           "omitted_plugin_entities" => source.fetch("omitted_plugin_entities", {}),
+          **source.slice("source_plus_one_likes"),
           "canonical_account_matches" => source.fetch("canonical_account_matches", []),
         },
         "policy" => {
@@ -937,6 +938,10 @@ module BulkImport::DiscourseMerge
           ),
         "Import incoming tags: #{@configuration.data.fetch("import_tags", true)}",
       ]
+      if (reactions = plan.dig("source_findings", "source_plus_one_likes"))
+        lines << "Source +1 reactions preserved as ordinary likes: #{reactions.fetch("likes").size}. Original emoji records are not copied."
+        lines << "Inactive reaction rows omitted: #{reactions.fetch("inactive")}."
+      end
       lines += ["", "## Explicit category exclusions", ""]
       excluded_topics =
         plan

@@ -57,6 +57,10 @@ module BulkImport::DiscourseMerge
            )
         raise Error, "A customer report requires verified matched member summaries"
       end
+      if @plan.data.dig("source_findings", "source_plus_one_likes") &&
+           checks["source_plus_one_likes_preserved_once"] != true
+        raise Error, "A customer report requires successful +1 preservation verification"
+      end
       frozen_ledger = run.join("ledger.json").binread
       bound = checks.key?("evidence_sha256")
       if bound || @plan.data.key?("source_categories") || checks.key?("report_summary")
@@ -335,6 +339,10 @@ module BulkImport::DiscourseMerge
       lines << "- Draft and moderation records omitted — #{findings.fetch("pending_entities", {}).values.sum}"
       omitted_plugins = findings.fetch("omitted_plugin_entities", {}).values.sum
       lines << "- Inactive plugin records omitted — #{omitted_plugins}" if omitted_plugins.positive?
+      if (reactions = findings["source_plus_one_likes"])
+        lines << "- Source +1 reactions preserved as ordinary likes — #{reactions.fetch("likes").size}. Original emoji records were not copied."
+        lines << "- Inactive reaction rows omitted — #{reactions.fetch("inactive")}"
+      end
       lines
     end
   end

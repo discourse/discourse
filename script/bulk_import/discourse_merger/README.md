@@ -29,6 +29,8 @@ flowchart TD
 | Profile fields, translations, emoji and published pages | Compatible fields and translations are carried over. A custom emoji name collision keeps the destination artwork. Published pages can keep available paths. | Review skipped values and path conflicts in the plan. |
 | Links and plugin data | Supported links are rewritten for the destination. The merger installs reviewed, namespaced Discourse permalinks and exports forwarding rules for bookmarks on the old host. Features with explicit support, such as solved answers and polls, follow their discussions. | Review skipped paths, collisions and section landings in the preview. The old-domain operator activates forwarding after testing. Read the preview for omitted content. Preflight stops on known unsupported active data that needs an adapter. |
 
+For a reviewed merge, set `preserve_source_plus_ones_as_likes: true` in `merge.yml` if the decision is to retain source `+1` reactions as ordinary likes. Each reacting user must already have exactly one active ordinary like on that post. The merger verifies that like, does not copy the emoji record, and reports inactive reaction rows separately. Other active reactions and inconsistent records still block planning. The setting defaults to `false` and does not change destination reactions.
+
 ## Where will uploads live?
 
 | Mode | When files move | What must remain available |

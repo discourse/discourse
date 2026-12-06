@@ -370,6 +370,13 @@ module BulkImport::DiscourseMerge
       unsupported =
         inventory.fetch("source").fetch("unsupported_entities", {}).select { |_, count| count > 0 }
       raise Error, "Populated entities need an adapter: #{unsupported}" unless unsupported.empty?
+      if (reactions = plan.dig("source_findings", "source_plus_one_likes"))
+        ReactionLikes.verify_scope!(
+          reactions,
+          inventory.fetch("source"),
+          Plan.new(plan).included_ids,
+        )
+      end
       verify_source_files(plan, inventory)
       if inventory.dig("source", "solved")&.values&.any?(&:any?)
         # Earlier Solved versions dual-write both representations through SQL
@@ -538,6 +545,12 @@ module BulkImport::DiscourseMerge
 
     def fingerprints(baseline = nil, adopted_avatar_ids: [])
       tables = %w[users user_profiles user_options topics posts uploads] + ContentPolicy::TABLES
+      if @configuration.preserve_source_plus_ones_as_likes?
+        tables +=
+          ReactionLikes::TABLES.select do |table|
+            DB.query_single("SELECT to_regclass(:table) IS NOT NULL", table: table).first
+          end
+      end
       tables += %w[
         optimized_images
         upload_references
@@ -547,7 +560,7 @@ module BulkImport::DiscourseMerge
         column = %w[user_profiles user_options].include?(table) ? "user_id" : "id"
         maximum =
           (
-            if baseline
+            if baseline && !ReactionLikes::TABLES.include?(table)
               baseline.fetch(table).fetch("maximum")
             else
               DB.query_single("SELECT coalesce(max(#{column}),0) FROM #{table}").first

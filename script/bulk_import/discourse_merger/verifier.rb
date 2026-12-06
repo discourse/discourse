@@ -180,6 +180,21 @@ module BulkImport::DiscourseMerge
       end
       verify_solved
       verify_likes
+      if (reactions = @plan.data.dig("source_findings", "source_plus_one_likes"))
+        check("source_plus_one_likes_preserved_once") do
+          reactions
+            .fetch("likes")
+            .all? do |entry|
+              likes =
+                PostAction.active.where(
+                  post_id: @maps.fetch(:posts).fetch(entry.fetch("post_id")),
+                  user_id: @maps.fetch(:users).fetch(entry.fetch("user_id")),
+                  post_action_type_id: 2,
+                )
+              likes.pluck(:id) == [@maps.fetch(:post_actions).fetch(entry.fetch("like_id"))]
+            end
+        end
+      end
       if (decisions = @plan.data["content"])
         check("reviewed_destination_content_settings") do
           @plan.data.fetch("content_settings") == ContentInventory.destination_settings

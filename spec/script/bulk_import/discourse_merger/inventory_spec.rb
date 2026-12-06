@@ -4,7 +4,13 @@ require "pg"
 require_relative "../../../../script/bulk_import/discourse_merger/inventory"
 
 RSpec.describe BulkImport::DiscourseMerge::Inventory do
-  let(:inventory) { described_class.new(nil) }
+  let(:configuration) do
+    instance_double(
+      BulkImport::DiscourseMerge::Configuration,
+      preserve_source_plus_ones_as_likes?: false,
+    )
+  end
+  let(:inventory) { described_class.new(configuration) }
   let(:connection) { instance_double(PG::Connection) }
   let(:counts) do
     {
@@ -80,5 +86,39 @@ RSpec.describe BulkImport::DiscourseMerge::Inventory do
       "chat_threads" => 1,
       "user_chat_thread_memberships" => 2,
     )
+  end
+
+  context "with active source reactions" do
+    let(:counts) do
+      { "discourse_reactions_reactions" => 36, "discourse_reactions_reaction_users" => 1 }
+    end
+
+    it "keeps the strict default" do
+      result = capture_plugin_inventory
+      expect(result.fetch("unsupported_entities")).to eq(counts)
+      expect(result).not_to have_key("source_plus_one_likes")
+    end
+
+    it "records and exempts only classifier-approved matches after opting in" do
+      allow(configuration).to receive(:preserve_source_plus_ones_as_likes?).and_return(true)
+      evidence = { "inactive" => 35, "likes" => [{ "like_id" => 99 }] }
+      allow(BulkImport::DiscourseMerge::ReactionLikes).to receive(:capture).with(
+        connection,
+      ).and_return(evidence)
+
+      result = capture_plugin_inventory
+      expect(result.fetch("unsupported_entities")).to be_empty
+      expect(result.fetch("omitted_plugin_entities")).to be_empty
+      expect(result.fetch("source_plus_one_likes")).to eq(evidence)
+    end
+
+    it "still rejects unsupported reactions when opted in" do
+      allow(configuration).to receive(:preserve_source_plus_ones_as_likes?).and_return(true)
+      allow(BulkImport::DiscourseMerge::ReactionLikes).to receive(:capture).with(
+        connection,
+      ).and_return(nil)
+
+      expect(capture_plugin_inventory.fetch("unsupported_entities")).to eq(counts)
+    end
   end
 end

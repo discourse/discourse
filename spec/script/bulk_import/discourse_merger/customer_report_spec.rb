@@ -118,6 +118,45 @@ RSpec.describe BulkImport::DiscourseMerge::CLI, ".run" do
     }
   end
 
+  it "requires +1 conversion verification before reporting preserved likes" do
+    plan =
+      legacy_plan.merge(
+        "source_findings" => {
+          "source_plus_one_likes" => {
+            "inactive" => 35,
+            "likes" => [{ "like_id" => 99 }],
+          },
+        },
+      )
+    record_run(plan)
+
+    report = BulkImport::DiscourseMerge::CustomerReport.new(@project)
+    expect { report.write }.to raise_error(BulkImport::DiscourseMerge::Error, /verification/)
+  end
+
+  it "reports verified +1 conversions separately from inactive rows" do
+    plan =
+      legacy_plan.merge(
+        "source_findings" => {
+          "source_plus_one_likes" => {
+            "inactive" => 35,
+            "likes" => [{ "like_id" => 99 }],
+          },
+        },
+      )
+    record_run(plan)
+    path = @run.join("verification.json")
+    path.write(
+      JSON.generate(JSON.parse(path.read).merge("source_plus_one_likes_preserved_once" => true)),
+    )
+
+    report = BulkImport::DiscourseMerge::CustomerReport.new(@project).write.read
+    expect(report).to include(
+      "Source +1 reactions preserved as ordinary likes — 1",
+      "Inactive reaction rows omitted — 35",
+    )
+  end
+
   it "repeats the same private account CSV from verified evidence" do
     plan =
       legacy_plan.merge(
