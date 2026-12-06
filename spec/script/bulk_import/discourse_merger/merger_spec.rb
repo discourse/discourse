@@ -62,7 +62,7 @@ RSpec.describe BulkImport::DiscourseMerge::Merger do
 
   it "maps an automatic plugin group by name when its ID differs across sites" do
     group = Fabricate(:group, name: "discourse_ai_users", automatic: true)
-    canonical_bot = Fabricate(:user, id: -2)
+    canonical_bot = User.find_by(id: -2) || Fabricate(:user, id: -2)
     source = instance_double(PG::Connection)
     allow(source).to receive(:exec).with("SELECT id, name FROM groups WHERE automatic").and_return(
       [{ "id" => "9999", "name" => group.name }],
