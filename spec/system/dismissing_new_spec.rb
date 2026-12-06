@@ -12,7 +12,10 @@ RSpec.describe "Dismissing New" do
 
   describe "when a user has a new reply" do
     fab!(:topic) { Fabricate(:topic, user: user) }
-    fab!(:post1) { create_post(user: user, topic: topic) }
+    fab!(:post1) do
+      # Keep the reply below the viewport so the observing session doesn't mark it as read.
+      create_post(user: user, topic: topic, raw: "A paragraph in the first post.\n\n" * 50)
+    end
     fab!(:post2) { create_post(topic: topic) }
 
     it "lets the user stop tracking replies across sessions" do

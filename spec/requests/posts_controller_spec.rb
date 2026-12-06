@@ -1099,6 +1099,27 @@ RSpec.describe PostsController do
         expect(small_action.reload.edit_reason).to eq("a" * 1000)
       end
 
+      it "runs other Post validations while allowing blank small action edits" do
+        small_action = Fabricate(:small_action, user: user, raw: "some custom reason")
+        Post.define_method(:custom_small_action_check) do
+          errors.add(:base, "blocked") if raw == "blocked"
+        end
+        Post.validate(:custom_small_action_check)
+
+        put "/posts/#{small_action.id}.json", params: { post: { raw: "blocked" } }
+        expect(response.status).to eq(422)
+        expect(small_action.reload.raw).to eq("some custom reason")
+
+        put "/posts/#{small_action.id}.json", params: { post: { raw: "" } }
+        expect(response.status).to eq(200)
+        expect(small_action.reload.raw).to eq("")
+      ensure
+        Post.skip_callback(:validate, :before, :custom_small_action_check)
+        if Post.method_defined?(:custom_small_action_check)
+          Post.undef_method(:custom_small_action_check)
+        end
+      end
+
       it "supports updating posts in deleted topics" do
         first_post = post.topic.ordered_posts.first
         PostDestroyer.new(moderator, first_post).destroy

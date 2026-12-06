@@ -48,10 +48,11 @@ describe "DiscourseRewind | rewind sharing" do
 
         dialog.click_yes
 
-        current_user.reload
-        expect(current_user.user_option.discourse_rewind_share_publicly).to eq(true)
         expect(rewind_page.share_toggle).to be_checked
         expect(rewind_page).to have_copy_link_button
+
+        current_user.reload
+        expect(current_user.user_option.discourse_rewind_share_publicly).to eq(true)
       end
 
       it "does not enable sharing if user cancels confirmation" do
