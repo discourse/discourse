@@ -1400,6 +1400,29 @@ module(
       );
     });
 
+    test("a load step hands the caller's loader the request and its context", async function (assert) {
+      const requests = [];
+      customize((selects) =>
+        selects.forAll((spec) => {
+          spec.load((load) => (query, request) => load(query, request));
+        })
+      );
+      const engine = new SelectEngine({
+        load: (query, request) => {
+          requests.push(request);
+          return [{ id: 1, name: "One" }];
+        },
+        loadContext: { categoryId: 5 },
+      });
+      await engine.loadOptions(engine.loadContext);
+
+      assert.deepEqual(
+        requests.map((request) => request.context),
+        [{ categoryId: 5 }],
+        "the loader is scoped by the load context"
+      );
+    });
+
     for (const envelope of [false, true]) {
       test(`load steps wrap ${envelope ? "envelope" : "array"} results between layers`, async function (assert) {
         const base = {
