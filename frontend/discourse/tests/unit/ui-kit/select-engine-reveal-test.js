@@ -437,6 +437,28 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       assert.false(engine.canRevealMore, "the whole set has been loaded");
     });
 
+    test("a total reported once still holds for pages that leave it out", async function (assert) {
+      const { load, calls } = recordingLoad((offset) => ({
+        options: Array.from({ length: 10 }, (_, i) => ({
+          id: offset + i + 1,
+          name: `Item ${offset + i + 1}`,
+        })),
+        ...(offset === 0 ? { total: 30 } : {}),
+      }));
+      const engine = new SelectEngine({ load });
+
+      await engine.loadOptions(engine.loadContext);
+      engine.revealMore();
+      await engine.loadOptions(engine.loadContext);
+
+      assert.strictEqual(engine.total, 30, "the first page's total stands");
+      assert.true(engine.canRevealMore, "ten more were promised");
+      engine.revealMore();
+      await engine.loadOptions(engine.loadContext);
+      assert.strictEqual(calls.length, 3, "the third page is asked for");
+      assert.false(engine.canRevealMore, "the promised thirty are loaded");
+    });
+
     test("changing the filter discards the accumulated pages", async function (assert) {
       const { load, calls } = recordingLoad((offset) => ({
         options: Array.from({ length: 10 }, (_, i) => ({
