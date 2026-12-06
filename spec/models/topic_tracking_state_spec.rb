@@ -755,7 +755,7 @@ RSpec.describe TopicTrackingState do
               TopicTrackingState.publish_read_indicator_on_write(
                 group_message.id,
                 post_2.post_number,
-                allowed_user.id,
+                allowed_user.user_id,
               )
             end
             .first

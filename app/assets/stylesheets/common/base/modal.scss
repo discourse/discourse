@@ -175,6 +175,10 @@ html:not(.keyboard-visible).mobile-device {
       margin-block-start: 0;
     }
 
+    > p:last-child {
+      margin-block-end: 0;
+    }
+
     input:where(:not(.form-kit__control-input)) {
       width: auto;
 

@@ -64,7 +64,7 @@ class TagsController < ::ApplicationController
 
       grouped_tag_counts =
         tag_counts_json_per_owner(tag_groups).map do |tag_group, group_tags|
-          { id: tag_group.id, name: tag_group.name, tags: group_tags }
+          { id: tag_group.id, name: tag_group.name, tags: group_tags.sort_by { |tag| tag[:id] } }
         end
 
       @tags = self.class.tag_counts_json(ungrouped_tags, guardian)

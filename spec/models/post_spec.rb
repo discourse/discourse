@@ -2209,6 +2209,8 @@ RSpec.describe Post do
       end
 
       it "resets the topic's bumped_at when unhiding the last visible reply" do
+        # The setup bumped the topic through a different Topic instance.
+        last_reply.topic.reload
         last_reply.unhide!
 
         expect(topic.reload.bumped_at).to eq_time(last_reply.created_at)

@@ -570,16 +570,14 @@ RSpec.describe DiscourseWorkflows::ExpressionResolver do
     end
 
     it "propagates workflow budget errors from the shared sandbox" do
-      Process.stubs(:clock_gettime).returns(0.0)
-
-      sandbox =
-        DiscourseWorkflows::JsSandbox.new(
-          {},
-          budget_tracker: DiscourseWorkflows::SandboxBudget.new({}, budget_ms: 10),
-        )
+      budget_state = {}
+      budget_tracker = DiscourseWorkflows::SandboxBudget.new(budget_state)
+      sandbox = DiscourseWorkflows::JsSandbox.new({}, budget_tracker:)
       resolver = described_class.new({ "$json" => { "a" => 1 } }, sandbox: sandbox)
 
-      Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(0.0, 0.02)
+      budget_state[
+        DiscourseWorkflows::SandboxBudget::CONTEXT_KEY
+      ] = DiscourseWorkflows::SandboxBudget::TOTAL_BUDGET_MS + 1
 
       expect { resolver.resolve("={{ $json.a }}") }.to raise_error(
         DiscourseWorkflows::JsSandbox::BudgetExceededError,

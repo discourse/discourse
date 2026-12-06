@@ -8,7 +8,7 @@ const AiLlmSelector = <template>
     @onChange={{@onChange}}
     @options={{hash
       filterable=true
-      none="discourse_ai.ai_agent.no_llm_selected"
+      none=(or @noneLabel "discourse_ai.ai_agent.no_llm_selected")
     }}
     @value={{@value}}
   />
