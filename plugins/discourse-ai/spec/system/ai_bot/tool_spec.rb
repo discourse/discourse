@@ -65,10 +65,8 @@ describe "AI Tool Management" do
     visit "/admin/plugins/discourse-ai/ai-agents/new"
 
     tool_id = AiTool.order("id desc").limit(1).pluck(:id).first
-    tool_selector = PageObjects::Components::SelectKit.new("#control-tools .select-kit")
-    tool_selector.expand
-
-    tool_selector.select_row_by_value("custom-#{tool_id}")
-    expect(tool_selector).to have_selected_value("custom-#{tool_id}")
+    agent_editor_page = PageObjects::Pages::AdminAiAgent.new
+    agent_editor_page.select_tool("custom-#{tool_id}")
+    expect(agent_editor_page).to have_selected_tool(last_tool.name.capitalize)
   end
 end

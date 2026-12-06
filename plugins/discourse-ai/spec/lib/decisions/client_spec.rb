@@ -809,6 +809,8 @@ RSpec.describe DiscourseAi::Decisions::Client do
       )
     end
 
+    after { DiscourseAi::RequestHeaders.reset! }
+
     it "sends typed questions with the API key header and parses answers and usage" do
       request =
         stub_request(:post, decision_model.url).with(

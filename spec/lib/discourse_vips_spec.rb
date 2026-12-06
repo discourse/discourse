@@ -239,8 +239,10 @@ RSpec.describe DiscourseVips do
     end
 
     it "bounds dimensionless SVG filter graphs and keeps the worker available" do
+      # Parsing this filter graph must exceed the worker's one-second CPU limit on a
+      # single thread, so the bound does not depend on the host's core count.
       filter_primitives =
-        10_000
+        100_000
           .times
           .map do |index|
             input = index.zero? ? "SourceGraphic" : "blur#{index - 1}"

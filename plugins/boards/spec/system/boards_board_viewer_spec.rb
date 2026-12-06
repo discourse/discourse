@@ -506,6 +506,11 @@ describe "Boards Board Viewer" do
       board_viewer.click_add_card("To Do")
       expect(board_viewer).to have_card_detail_modal
 
+      # The toolbar can render before the lazy-loaded notes editor is a tab stop.
+      notes_editor =
+        ".discourse-boards-card-detail-modal .form-kit__field[data-name='notes'] .ProseMirror.d-editor-input"
+      expect(page).to have_css(notes_editor)
+
       find(".discourse-boards-card-detail-modal .discourse-boards-editable-title__input").send_keys(
         :tab,
       )
@@ -517,12 +522,7 @@ describe "Boards Board Viewer" do
       )
 
       page.active_element.send_keys(:tab)
-      expect(page.active_element).to eq(
-        first(
-          ".discourse-boards-card-detail-modal .form-kit__field[data-name='notes'] .ProseMirror.d-editor-input",
-          minimum: 1,
-        ),
-      )
+      expect(page.active_element).to eq(first(notes_editor, minimum: 1))
 
       find(".discourse-boards-card-detail-modal .d-modal-cancel").send_keys(:tab)
 

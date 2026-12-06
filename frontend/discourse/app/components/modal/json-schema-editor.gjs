@@ -13,6 +13,7 @@ import { i18n } from "discourse-i18n";
 export default class JsonSchemaEditorModal extends Component {
   /** @type {{ destroy: () => void, validate: () => { message: string }[], getValue: () => unknown } | null} */
   @tracked editor = null;
+  @tracked editorReady = false;
   @tracked value = this.args.model.value;
   @tracked flash;
   @tracked flashType;
@@ -55,7 +56,7 @@ export default class JsonSchemaEditorModal extends Component {
     // Theme settings may hold HTML; keep string values as typed.
     JSONEditor.AbstractEditor.prototype.purify = (value) => value;
 
-    this.editor = new JSONEditor(element, {
+    const editor = new JSONEditor(element, {
       schema: this.args.model.jsonSchema,
       disable_array_delete_all_rows: true,
       disable_array_delete_last_row: true,
@@ -68,6 +69,9 @@ export default class JsonSchemaEditorModal extends Component {
       show_errors: "never",
       startval: this.value ? JSON.parse(this.value) : null,
     });
+    this.editor = editor;
+    await waitForPromise(editor.promise);
+    this.editorReady = true;
   }
 
   <template>
@@ -94,6 +98,7 @@ export default class JsonSchemaEditorModal extends Component {
         <DButton
           class="btn-primary"
           @action={{this.saveChanges}}
+          @disabled={{not this.editorReady}}
           @label="save"
         />
       </:footer>
