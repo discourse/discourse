@@ -1,3 +1,4 @@
+import { tracked } from "@glimmer/tracking";
 import { render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -76,33 +77,33 @@ module("Integration | Helper | boolean-string", function (hooks) {
         const serializeBoolean = globalThis.require(
           "discourse/helpers/boolean-string"
         ).default;
-        this.set("value", false);
+        const state = tracked(false);
 
         await render(
           <template>
             <button
-              aria-expanded={{serializeBoolean this.value omitFalse=false}}
+              aria-expanded={{serializeBoolean state.value omitFalse=false}}
               class="legacy-expanded"
               type="button"
             >Legacy</button>
             <input
-              aria-invalid={{serializeBoolean this.value}}
+              aria-invalid={{serializeBoolean state.value}}
               class="legacy-invalid"
             />
             <button
-              aria-expanded={{if this.value "true" "false"}}
+              aria-expanded={{if state.value "true" "false"}}
               class="inline-expanded"
               type="button"
             >Inline</button>
             <input
-              aria-invalid={{if this.value "true"}}
+              aria-invalid={{if state.value "true"}}
               class="inline-invalid"
             />
           </template>
         );
 
         for (const value of [false, true, false, undefined, true, null]) {
-          this.set("value", value);
+          state.value = value;
           await settled();
 
           for (const selector of [".legacy", ".inline"]) {
