@@ -525,7 +525,7 @@ describe "Tags" do
         discovery.tag_drop.select_value("no-tags")
         expect(page).to have_current_path("/tag/none")
         expect(discovery.tag_drop).to have_option_value("all-tags")
-        expect(discovery.tag_drop).to have_no_selected_option
+        expect(discovery.tag_drop).to have_selected_option_name("No tags")
       end
 
       it "filters to untagged topics with the new select controls no-tags shortcut" do
