@@ -694,7 +694,7 @@ module DiscourseEvents
         return enum_for(__method__, after:, before:) unless block_given?
         return if recurrence.blank?
 
-        if original_starts_at > after
+        if original_starts_at >= after
           return if before && original_starts_at >= before
           yield({ starts_at: original_starts_at, ends_at: original_ends_at })
           after = original_starts_at + 1.second

@@ -41,6 +41,22 @@ RSpec.describe DiscourseEvents::Events::Event do
       end
     end
 
+    it "includes an original start outside the rule when it is the lower bound" do
+      saturday = Time.utc(2026, 5, 2)
+      event =
+        described_class.new(
+          original_starts_at: saturday,
+          recurrence: "every_weekday",
+          timezone: "UTC",
+        )
+
+      expect(
+        event.each_recurring_occurrence(after: saturday, before: saturday + 3.days).pluck(
+          :starts_at,
+        ),
+      ).to eq([saturday, saturday + 2.days])
+    end
+
     it "preserves recurrence dates and durations when seeking old series across DST" do
       %w[UTC America/New_York].each do |timezone|
         zone = Time.find_zone!(timezone)
