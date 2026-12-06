@@ -228,3 +228,5 @@
   - date-picker-past
   - discourse-topic
   - ui-kit/d-date-picker
+- [#47372](https://github.com/discourse/discourse/pull/47372)
+  - d-navigation
