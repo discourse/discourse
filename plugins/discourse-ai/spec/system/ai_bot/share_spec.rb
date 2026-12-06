@@ -55,6 +55,10 @@ RSpec.describe "Share conversation" do
     visit(pm.url)
 
     find("#post_2 .post-action-menu__share-ai").click
+    expect(page).to have_css(
+      "#post_2 .post-action-menu__share-ai .post-action-feedback-alert",
+      exact_text: I18n.t("js.discourse_ai.ai_bot.conversation_shared"),
+    )
 
     clip_text = cdp.read_clipboard
     expect(clip_text).not_to eq("")
