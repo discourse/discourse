@@ -342,7 +342,10 @@ $show-interested: inherit;
       }
 
       .status {
-        &.expired,
+        &.expired {
+          color: var(--primary-high);
+        }
+
         &.closed {
           color: var(--danger-medium);
         }
@@ -357,6 +360,19 @@ $show-interested: inherit;
     padding: 0.75em;
     flex-wrap: wrap;
     border-top: 1px solid var(--primary-low);
+
+    &.event-status.--occurrence {
+      gap: var(--space-2);
+
+      > .btn,
+      .going-button.d-combo-button {
+        flex: 1 0 auto;
+      }
+
+      > .btn {
+        padding-inline: var(--space-2);
+      }
+    }
 
     &.event-status {
       margin: 0;
@@ -699,5 +715,113 @@ $show-interested: inherit;
     font-size: var(--font-down-1);
 
     @include ellipsis;
+  }
+}
+
+.discourse-post-event :where(.discourse-post-event-widget.--selectable-dates) {
+  .event-dates.--occurrence {
+    height: auto;
+    color: var(--primary-high);
+
+    button {
+      justify-self: start;
+      text-align: start;
+    }
+  }
+
+  .event-occurrences__attendance {
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--content-border-color);
+
+    .btn-flat {
+      padding: 0;
+      gap: var(--space-1);
+    }
+  }
+}
+
+.event-occurrences {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: var(--space-2) var(--space-3);
+  scroll-snap-type: inline proximity;
+
+  &__date.btn {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-half);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--d-border-radius-large);
+    scroll-snap-align: start;
+
+    &[aria-pressed="true"] {
+      background: var(--tertiary-very-low);
+
+      .event-occurrences__day {
+        font-weight: var(--token-font-weight-bold);
+      }
+    }
+  }
+
+  &__day {
+    font-weight: var(--token-font-weight-semibold);
+  }
+
+  &__time {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+
+  &__attendance {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+
+    a {
+      display: inline-flex;
+    }
+  }
+}
+
+.event-seats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  &__places {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  &__additional,
+  &__empty {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--d-border-radius-pill);
+  }
+
+  &__empty {
+    border: 1.5px dashed var(--primary-medium);
+  }
+
+  &__additional {
+    padding-inline: var(--space-1);
+    background: var(--primary-low);
+    font-size: var(--font-down-1);
+  }
+
+  &__availability {
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
   }
 }

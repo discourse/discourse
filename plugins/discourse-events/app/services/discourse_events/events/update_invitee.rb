@@ -44,7 +44,7 @@ module DiscourseEvents
       end
 
       def can_update_attendance(guardian:, event:)
-        event.can_user_update_attendance?(guardian.user)
+        event.can_update_current_attendance?(guardian.user)
       end
 
       def has_capacity(event:, invitee:, params:)

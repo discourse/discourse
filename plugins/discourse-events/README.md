@@ -4,7 +4,19 @@ Adds the ability to create a dynamic calendar in the first post of a topic.
 
 Topic discussing the plugin itself can be found here: [https://meta.discourse.org/t/discourse-calendar/97376](https://meta.discourse.org/t/discourse-calendar/97376)
 
+## Attendance at recurring events
+
+Each series shares a topic. Participants can choose an upcoming date to RSVP, see who is attending, or copy a link to that meeting. A participant who selects “This event and all following events” can respond differently to any one date.
+
+`DiscourseEvents::Events::Invitee` holds the current attendance status and the recurring preference. An `OccurrenceResponse` associates an invitee with a scheduled start time and a status. A response for a specific start time takes precedence over the recurring preference. When the series advances, the new current status reflects that meeting’s response.
+
+When a recurring meeting ends, its final RSVPs are saved before the series advances. Its link then shows a read-only participant list, including people who later leave the series. Earlier meetings without a recorded list show the date only. Converting the series to a single event makes the personal calendar and its feed show only the standalone event.
+
+The event’s attendee limit applies independently to each meeting. The card shows individual empty seats for capacities up to five. Larger events show the number of places available and up to five participant avatars. Opening the participant list loads 50 people at a time. The calendar menu can export the selected date or the whole series.
+
 ## Customization
+
+Connectors that replace `discourse-post-event-info` can render its `Dates`, `Invitees` and `Status` components for the displayed meeting. When `outletArgs.usesOccurrences` is true, use `outletArgs.occurrence.starts_at` and `outletArgs.occurrence.status` for date-specific rules. The occurrence is unavailable while dates load. Keep actions and attendance-dependent content hidden during that interval. The `event` argument continues to describe the series.
 
 ### Events
 

@@ -1,0 +1,187 @@
+# frozen_string_literal: true
+
+RSpec.describe DiscourseEvents::OccurrencesController do
+  fab!(:user)
+  fab!(:event) { Fabricate(:event, recurrence: "every_week") }
+  let(:path) { "/discourse-post-event/events/#{event.id}/occurrences.json" }
+
+  before do
+    SiteSetting.discourse_events_enabled = true
+    SiteSetting.discourse_post_event_enabled = true
+    sign_in(user)
+  end
+
+  describe "#index" do
+    it "does not substitute the current date for a link after a schedule change" do
+      old_start = event.starts_at + 1.week
+      event.update!(original_starts_at: event.original_starts_at + 1.hour)
+      get path, params: { starts_at: old_start.iso8601(3) }
+      expect(response.status).to eq(404)
+
+      get path
+      expect(response.parsed_body.fetch("occurrences").first.fetch("starts_at")).to eq(
+        event.reload.starts_at.utc.iso8601(3),
+      )
+    end
+
+    it "counts all reservations and limits the avatar sample on each date" do
+      SiteSetting.displayed_invitees_limit = 25
+      event.update!(max_attendees: 1000)
+      7.times do
+        Fabricate(
+          :post_event_invitee,
+          event:,
+          status: DiscourseEvents::Events::Invitee.statuses[:going],
+          recurring: true,
+        )
+      end
+
+      get path
+      expect(response.status).to eq(200)
+      dates = response.parsed_body.fetch("occurrences")
+      expect(dates.pluck("going").uniq).to eq([7])
+      expect(dates.map { |date| date.fetch("sample_users").size }.uniq).to eq([5])
+    end
+
+    it "keeps attendance private for a visible topic with a hidden invited group" do
+      group =
+        Fabricate(
+          :group,
+          visibility_level: Group.visibility_levels[:owners],
+          members_visibility_level: Group.visibility_levels[:owners],
+        )
+      event.update!(
+        status: DiscourseEvents::Events::Event.statuses[:private],
+        raw_invitees: [group.name],
+      )
+      get path
+      expect(response.status).to eq(200)
+      date = response.parsed_body.fetch("occurrences").first
+      expect(date).to include("status" => nil)
+      expect(date.keys).not_to include("sample_users", "going", "interested")
+      put path, params: { starts_at: date.fetch("starts_at"), status: "going" }
+      expect(response.status).to eq(403)
+    end
+  end
+
+  describe "#update" do
+    it "keeps an ended date read-only on either side of the series rollover" do
+      start = event.starts_at
+      finish = start + 90.minutes
+      event.update!(original_ends_at: finish)
+      freeze_time(finish)
+
+      get path, params: { starts_at: start.iso8601(3) }
+      expect(response.parsed_body["occurrences"].first).to include(
+        "starts_at" => start.iso8601(3),
+        "ended" => true,
+        "current" => true,
+      )
+      put path, params: { starts_at: start.iso8601(3), status: "going" }
+      expect(response.status).to eq(403)
+      post "/discourse-post-event/events/#{event.id}/invitees.json",
+           params: {
+             invitee: {
+               status: "going",
+             },
+           }
+      expect(response.status).to eq(403)
+
+      future = start + 1.week
+      put path, params: { starts_at: future.iso8601(3), status: "going" }
+      expect(response.status).to eq(200)
+      event.set_next_recurrent_event_date
+      get path, params: { starts_at: start.iso8601(3) }
+      expect(response.parsed_body["occurrences"].sole).to include(
+        "starts_at" => start.iso8601(3),
+        "ends_at" => finish.iso8601(3),
+        "ended" => true,
+        "current" => false,
+      )
+      put path, params: { starts_at: start.iso8601(3), status: "going" }
+      expect(response.status).to eq(400)
+    end
+
+    it "resolves the displayed milliseconds to the stored current occurrence" do
+      start = event.starts_at.change(usec: 123_456)
+      event.update!(original_starts_at: start)
+      get path, params: { starts_at: start.iso8601(3) }
+      date = response.parsed_body.fetch("occurrences").first
+      expect(date).to include("current" => true)
+
+      put path, params: { starts_at: date.fetch("starts_at"), status: "going" }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.fetch("occurrences").first).to include(
+        "going" => 1,
+        "status" => "going",
+      )
+      stored = DiscourseEvents::Events::OccurrenceResponse.find_by!(invitee: event.invitees.sole)
+      expect(stored.starts_at.iso8601(6)).to eq(start.iso8601(6))
+
+      put path, params: { starts_at: (start + 1.week).iso8601(3), status: "going" }
+      expect(response.status).to eq(400)
+    end
+
+    it "applies a single exception to a recurring RSVP and removes it on request" do
+      invitee =
+        DiscourseEvents::Events::Invitee.create_attendance!(
+          user.id,
+          event.id,
+          :going,
+          recurring: true,
+        )
+      get path
+      expect(response.status).to eq(200)
+      dates = response.parsed_body.fetch("occurrences")
+      expect(dates.length).to eq(6)
+      expect(dates.first["current"]).to eq(true)
+      second = dates.second.fetch("starts_at")
+      put path, params: { starts_at: second, status: "interested" }
+      expect(response.status).to eq(200)
+      dates = response.parsed_body.fetch("occurrences")
+      expect(dates.second).to include("going" => 0, "interested" => 1, "status" => "interested")
+      expect(dates.third).to include("going" => 1, "interested" => 0, "status" => "going")
+      expect(invitee.reload).to be_recurring
+
+      freeze_time(event.original_starts_at + 1.hour)
+      event.set_next_recurrent_event_date
+      expect(invitee.reload.status).to eq(DiscourseEvents::Events::Invitee.statuses[:interested])
+      expect(invitee).to be_recurring
+
+      put path, params: { starts_at: second, status: nil }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["occurrences"].first).to include(
+        "going" => 1,
+        "status" => "going",
+      )
+      expect(invitee.reload).to be_going
+    end
+
+    it "applies the capacity of the requested date and rejects dates outside the series" do
+      event.update!(max_attendees: 1)
+      first = event.starts_at
+      second = first + 1.week
+      put path, params: { starts_at: (second + 1.day).iso8601, status: "going" }
+      expect(response.status).to eq(400)
+
+      put path, params: { starts_at: second.iso8601, status: "going" }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["occurrences"].second).to include("at_capacity" => true)
+      expect(response.parsed_body["occurrences"].first).to include("going" => 0)
+
+      sign_in(Fabricate(:user))
+      put path, params: { starts_at: second.iso8601, status: "going" }
+      expect(response.status).to eq(422)
+      post "/discourse-post-event/events/#{event.id}/invitees.json",
+           params: {
+             invitee: {
+               status: "going",
+               recurring: true,
+             },
+           }
+      expect(response.status).to eq(422)
+      put path, params: { starts_at: first.iso8601, status: "going" }
+      expect(response.status).to eq(200)
+    end
+  end
+end

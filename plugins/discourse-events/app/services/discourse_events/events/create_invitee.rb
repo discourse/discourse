@@ -39,7 +39,7 @@ module DiscourseEvents
       end
 
       def can_update_attendance(event:, user:)
-        event.can_user_update_attendance?(user)
+        event.can_update_current_attendance?(user)
       end
 
       def can_invite_user(guardian:, event:, user:)
@@ -47,8 +47,9 @@ module DiscourseEvents
         guardian.can_act_on_discourse_post_event?(event)
       end
 
-      def has_capacity(event:, params:)
-        params.status != :going || !event.at_capacity?
+      def has_capacity(event:, params:, user:)
+        params.status != :going || !event.at_capacity? ||
+          event.invitees.with_status(:going).exists?(user_id: user.id)
       end
 
       def create_invitee(user:, event:, params:, guardian:)

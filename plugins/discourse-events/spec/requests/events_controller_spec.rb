@@ -570,8 +570,8 @@ module DiscourseEvents::Events
         fab!(:recurring_event) do
           Fabricate(
             :event,
-            original_starts_at: 1.day.from_now,
-            original_ends_at: 1.day.from_now + 1.hour,
+            original_starts_at: 1.day.from_now.change(usec: 0),
+            original_ends_at: 1.day.from_now.change(usec: 0) + 1.hour,
             recurrence: "every_week",
             name: "Weekly Standup",
           )
@@ -588,6 +588,134 @@ module DiscourseEvents::Events
           event_json = response.parsed_body["events"].find { |e| e["id"] == recurring_event.id }
           expect(event_json["occurrences"].size).to eq(1)
           expect(event_json["occurrences"].first["starts_at"]).to eq(event_json["starts_at"])
+        end
+
+        it "keeps a recorded occurrence in the personal feed after leaving and rescheduling the series" do
+          start = recurring_event.starts_at
+          invitee =
+            Invitee.create_attendance!(target_user.id, recurring_event.id, :going, recurring: true)
+          freeze_time(recurring_event.ends_at + 1.minute)
+          recurring_event.set_next_recurrent_event_date
+          invitee.destroy!
+          recurring_event.update!(
+            original_starts_at: start + 2.weeks,
+            original_ends_at: start + 2.weeks + 1.hour,
+          )
+
+          get "/discourse-post-event/events.ics",
+              params: {
+                attending_user: target_user.username,
+                after: (start - 1.hour).iso8601,
+                before: (start + 1.day).iso8601,
+              }
+          expect(response.body.scan(/^DTSTART:(\w+)/).flatten).to eq(
+            [start.utc.strftime("%Y%m%dT%H%M%SZ")],
+          )
+        end
+
+        it "starts the personal calendar with the current meeting when joining after a recorded meeting" do
+          first = recurring_event.starts_at
+          freeze_time(recurring_event.ends_at + 1.minute)
+          recurring_event.set_next_recurrent_event_date
+          Invitee.create_attendance!(target_user.id, recurring_event.id, :going, recurring: true)
+
+          get "/discourse-post-event/events.json",
+              params: {
+                attending_user: target_user.username,
+                after: (first - 1.hour).iso8601,
+                before: (first + 8.days).iso8601,
+              }
+          expect(
+            response
+              .parsed_body
+              .fetch("events")
+              .sole
+              .fetch("occurrences")
+              .pluck("starts_at")
+              .map(&:to_time),
+          ).to eq([recurring_event.starts_at])
+        end
+
+        it "ignores a future RSVP after the series becomes a single event" do
+          OccurrenceResponse.respond!(
+            event: recurring_event,
+            guardian: target_user.guardian,
+            starts_at: recurring_event.starts_at + 1.week,
+            status: "going",
+          )
+          recurring_event.update!(recurrence: nil)
+          get "/discourse-post-event/events.json", params: { attending_user: target_user.username }
+          expect(response.parsed_body.fetch("events")).to be_empty
+          get "/discourse-post-event/events.ics", params: { attending_user: target_user.username }
+          expect(response.body).not_to include("BEGIN:VEVENT")
+        end
+
+        it "fills the requested page after excluding a series declined for the entire window" do
+          start = recurring_event.starts_at
+          Invitee.create_attendance!(target_user.id, recurring_event.id, :going, recurring: true)
+          OccurrenceResponse.respond!(
+            event: recurring_event,
+            guardian: target_user.guardian,
+            starts_at: start,
+            status: "not_going",
+          )
+          attending = Fabricate(:event, original_starts_at: start + 1.hour)
+          Invitee.create_attendance!(target_user.id, attending.id, :going)
+          filter = {
+            attending_user: target_user.username,
+            after: (start - 1.hour).iso8601,
+            before: (start + 1.day).iso8601,
+            limit: 1,
+          }
+          get "/discourse-post-event/events.json", params: filter
+          expect(response.parsed_body.fetch("events").pluck("id")).to eq([attending.id])
+          get "/discourse-post-event/events.ics", params: filter
+          expect(response.body.scan(/^DTSTART:(\w+)/).flatten).to eq(
+            [attending.starts_at.utc.strftime("%Y%m%dT%H%M%SZ")],
+          )
+        end
+
+        it "includes a future single-date RSVP in the personal calendar and feed" do
+          starts_at = recurring_event.starts_at + 4.weeks
+          put "/discourse-post-event/events/#{recurring_event.id}/occurrences.json",
+              params: {
+                starts_at: starts_at.iso8601,
+                status: "going",
+              }
+          expect(response.status).to eq(200)
+
+          get "/discourse-post-event/events.json",
+              params: {
+                attending_user: target_user.username,
+                limit: 1,
+              }
+          expect(
+            response.parsed_body["events"].sole["occurrences"].sole["starts_at"].to_time,
+          ).to eq(starts_at)
+
+          get "/discourse-post-event/events.ics", params: { attending_user: target_user.username }
+          expect(response.body.scan(/^DTSTART:(\w+)/).flatten).to eq(
+            [starts_at.utc.strftime("%Y%m%dT%H%M%SZ")],
+          )
+        end
+
+        it "excludes a declined occurrence from a recurring subscriber's calendar" do
+          Invitee.create_attendance!(target_user.id, recurring_event.id, :going, recurring: true)
+          starts_at = recurring_event.starts_at
+          put "/discourse-post-event/events/#{recurring_event.id}/occurrences.json",
+              params: {
+                starts_at: (starts_at + 1.week).iso8601,
+                status: "not_going",
+              }
+          expect(response.status).to eq(200)
+
+          get "/discourse-post-event/events.json",
+              params: {
+                attending_user: target_user.username,
+                limit: 2,
+              }
+          dates = response.parsed_body["events"].sole["occurrences"].pluck("starts_at")
+          expect(dates.map(&:to_time)).to eq([starts_at, starts_at + 2.weeks])
         end
 
         it "returns the whole series when they RSVPed to every occurrence" do

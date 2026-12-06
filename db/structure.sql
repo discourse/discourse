@@ -4996,7 +4996,8 @@ CREATE TABLE public.discourse_calendar_post_event_dates (
     event_started_sent_at timestamp without time zone,
     finished_at timestamp without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    attendance_recorded boolean DEFAULT false NOT NULL
 );
 
 
@@ -5017,6 +5018,48 @@ CREATE SEQUENCE public.discourse_calendar_post_event_dates_id_seq
 --
 
 ALTER SEQUENCE public.discourse_calendar_post_event_dates_id_seq OWNED BY public.discourse_calendar_post_event_dates.id;
+
+
+--
+-- Name: discourse_event_attendance_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_event_attendance_history (
+    event_date_id bigint NOT NULL,
+    user_id integer NOT NULL,
+    status integer NOT NULL
+);
+
+
+--
+-- Name: discourse_event_occurrence_responses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_event_occurrence_responses (
+    id bigint NOT NULL,
+    invitee_id bigint NOT NULL,
+    starts_at timestamp(6) without time zone NOT NULL,
+    status integer NOT NULL
+);
+
+
+--
+-- Name: discourse_event_occurrence_responses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.discourse_event_occurrence_responses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: discourse_event_occurrence_responses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.discourse_event_occurrence_responses_id_seq OWNED BY public.discourse_event_occurrence_responses.id;
 
 
 --
@@ -15233,6 +15276,13 @@ ALTER TABLE ONLY public.discourse_calendar_post_event_dates ALTER COLUMN id SET 
 
 
 --
+-- Name: discourse_event_occurrence_responses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_occurrence_responses ALTER COLUMN id SET DEFAULT nextval('public.discourse_event_occurrence_responses_id_seq'::regclass);
+
+
+--
 -- Name: discourse_kanban_board_histories id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17967,6 +18017,22 @@ ALTER TABLE ONLY public.discourse_calendar_disabled_holidays
 
 ALTER TABLE ONLY public.discourse_calendar_post_event_dates
     ADD CONSTRAINT discourse_calendar_post_event_dates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: discourse_event_attendance_history discourse_event_attendance_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_attendance_history
+    ADD CONSTRAINT discourse_event_attendance_history_pkey PRIMARY KEY (event_date_id, user_id);
+
+
+--
+-- Name: discourse_event_occurrence_responses discourse_event_occurrence_responses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_occurrence_responses
+    ADD CONSTRAINT discourse_event_occurrence_responses_pkey PRIMARY KEY (id);
 
 
 --
@@ -20899,6 +20965,13 @@ CREATE UNIQUE INDEX idx_on_decision_model_id_usage_date_85aaac4721 ON public.dec
 
 
 --
+-- Name: idx_on_invitee_id_starts_at_1dafbe63d5; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_invitee_id_starts_at_1dafbe63d5 ON public.discourse_event_occurrence_responses USING btree (invitee_id, starts_at);
+
+
+--
 -- Name: idx_on_llm_model_id_feature_name_2b0b794b27; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -22527,6 +22600,13 @@ CREATE INDEX index_discourse_calendar_post_event_dates_on_event_id_and_dates ON 
 --
 
 CREATE INDEX index_discourse_calendar_post_event_dates_on_finished_at ON public.discourse_calendar_post_event_dates USING btree (finished_at);
+
+
+--
+-- Name: index_discourse_event_attendance_history_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_discourse_event_attendance_history_on_user_id ON public.discourse_event_attendance_history USING btree (user_id);
 
 
 --
@@ -26473,6 +26553,14 @@ ALTER TABLE ONLY public.javascript_caches
 
 
 --
+-- Name: discourse_event_attendance_history fk_rails_72c7e1e790; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_attendance_history
+    ADD CONSTRAINT fk_rails_72c7e1e790 FOREIGN KEY (event_date_id) REFERENCES public.discourse_calendar_post_event_dates(id) ON DELETE CASCADE;
+
+
+--
 -- Name: optimized_videos fk_rails_7c76beeaf4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -26609,6 +26697,14 @@ ALTER TABLE ONLY public.user_profiles
 
 
 --
+-- Name: discourse_event_attendance_history fk_rails_e134aafe51; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_attendance_history
+    ADD CONSTRAINT fk_rails_e134aafe51 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: ask_ai_report_subject_asks fk_rails_e54eb07de5; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -26622,6 +26718,14 @@ ALTER TABLE ONLY public.ask_ai_report_subject_asks
 
 ALTER TABLE ONLY public.ad_plugin_house_ads_categories
     ADD CONSTRAINT fk_rails_ea323de4ce FOREIGN KEY (ad_plugin_house_ad_id) REFERENCES public.ad_plugin_house_ads(id) ON DELETE CASCADE;
+
+
+--
+-- Name: discourse_event_occurrence_responses fk_rails_ebe616be96; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_occurrence_responses
+    ADD CONSTRAINT fk_rails_ebe616be96 FOREIGN KEY (invitee_id) REFERENCES public.discourse_post_event_invitees(id) ON DELETE CASCADE;
 
 
 --
@@ -26663,6 +26767,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206044749'),
+('20261205183509'),
 ('20261113163304'),
 ('20261113130002'),
 ('20261113090951'),

@@ -73,8 +73,12 @@ module DiscourseEvents
         starts_at <= Time.current
       end
 
-      def ended?
+      def self.ended?(starts_at, ends_at)
         (ends_at || starts_at.end_of_day) <= Time.current
+      end
+
+      def ended?
+        self.class.ended?(starts_at, ends_at)
       end
     end
   end
@@ -85,6 +89,7 @@ end
 # Table name: discourse_calendar_post_event_dates
 #
 #  id                       :bigint           not null, primary key
+#  attendance_recorded      :boolean          default(FALSE), not null
 #  ends_at                  :datetime
 #  event_started_sent_at    :datetime
 #  event_will_start_sent_at :datetime

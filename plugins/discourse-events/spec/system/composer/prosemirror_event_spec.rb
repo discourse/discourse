@@ -24,6 +24,21 @@ describe "Composer - ProseMirror - Event Editor" do
       expect(rich.find(".composer-event__max-attendees-input").value).to eq("50")
     end
 
+    it "preserves the series cutoff in the event timezone when editing a recurring event" do
+      open_composer
+      composer.toggle_rich_editor
+      composer.fill_content(<<~EVENT)
+        [event name="Game night" start="2027-01-05 19:00" timezone="Pacific/Auckland" recurrence="every_week" recurrenceUntil="2027-02-02 23:59" maxAttendees="4"]
+        [/event]
+      EVENT
+      composer.toggle_rich_editor
+      rich.find(".composer-event__name-input").fill_in(with: "Board game night")
+      composer.toggle_rich_editor
+      raw = find(".d-editor-input").value
+      expect(raw).to include('name="Board game night"', 'recurrenceUntil="2027-02-02 23:59"')
+      expect(raw).to include("recurrence=every_week")
+    end
+
     it "displays formatted dates correctly" do
       open_composer
       composer.toggle_rich_editor

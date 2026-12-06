@@ -1,5 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { fn } from "@ember/helper";
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import moment from "moment";
@@ -13,10 +15,12 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dReplaceEmoji from "discourse/ui-kit/helpers/d-replace-emoji";
 import { i18n } from "discourse-i18n";
+import { getCurrentBcp47Locale } from "../../lib/calendar-locale.js";
 import {
   recurrenceContext,
   recurrenceRef,
 } from "../../lib/event-recurrence.js";
+import { eventLink, linkedOccurrenceStart } from "../../lib/occurrence-link.js";
 import ChatChannel from "./chat-channel.gjs";
 import Creator from "./creator.gjs";
 import Dates from "./dates.gjs";
@@ -27,6 +31,7 @@ import Invitees from "./invitees.gjs";
 import Livestream from "./livestream.gjs";
 import DiscoursePostEventLocation from "./location.gjs";
 import MoreMenu from "./more-menu.gjs";
+import OccurrenceAttendance from "./occurrence-attendance.gjs";
 import Recording from "./recording.gjs";
 import Status from "./status.gjs";
 import Url from "./url.gjs";
@@ -43,6 +48,17 @@ const InfoSection = <template>
 
     {{yield}}
   </section>
+</template>;
+
+const OccurrenceDate = <template>
+  <InfoSection class="event-dates --occurrence" @icon="calendar-day">
+    <time datetime={{@startsAt}}>{{@label}}</time>
+  </InfoSection>
+</template>;
+
+const OccurrenceDates = <template>
+  <OccurrenceDate @label={{@label}} @startsAt={{@occurrence.starts_at}} />
+  <Dates @event={{@event}} @occurrence={{@occurrence}} />
 </template>;
 
 const CreatorPlaceholder = <template>
@@ -93,6 +109,11 @@ export default class DiscoursePostEvent extends Component {
   @tracked fetchedEvent;
   @tracked isLoading = false;
 
+  @tracked occurrences = [];
+  @tracked occurrenceLoadError;
+  @tracked selectedStart;
+  @tracked savingAttendance = false;
+
   setupMessageBus = modifier(() => {
     const topicId = this.event?.post?.topic?.id;
     if (this.readOnly || !topicId) {
@@ -101,9 +122,14 @@ export default class DiscoursePostEvent extends Component {
 
     const path = `/discourse-post-event/${topicId}`;
     this.messageBus.subscribe(path, async (msg) => {
+      if (Number(msg.id) !== Number(this.event.id)) {
+        return;
+      }
       const eventData = await this.discoursePostEventApi.event(msg.id);
       this.event.updateFromEvent(eventData);
-      if (this.event.isFutureOccurrence) {
+      if (this.usesOccurrences) {
+        await this.loadOccurrences();
+      } else if (this.event.isFutureOccurrence) {
         this.event.filterForFutureOccurrence();
       }
     });
@@ -111,10 +137,14 @@ export default class DiscoursePostEvent extends Component {
     return () => this.messageBus.unsubscribe(path);
   });
 
+  #occurrenceRequest = 0;
+
   constructor() {
     super(...arguments);
     if (this.isPartialEvent && !this.readOnly) {
       this.loadEvent();
+    } else if (this.usesOccurrences) {
+      this.loadOccurrences();
     }
   }
 
@@ -171,14 +201,99 @@ export default class DiscoursePostEvent extends Component {
     return this.args.readOnly ?? false;
   }
 
+  get linkedStart() {
+    if (this.event && !this.args.linkToPost && !this.args.onClose) {
+      return linkedOccurrenceStart(this.event);
+    }
+  }
+
+  get usesOccurrences() {
+    return (
+      !this.readOnly &&
+      (this.linkedStart ||
+        (this.event?.recurrence &&
+          (!this.event.isExpired ||
+            (this.args.onClose && this.isPartialEvent))))
+    );
+  }
+
+  get occurrenceUnavailable() {
+    return this.usesOccurrences && this.occurrenceLoadError === "unavailable";
+  }
+
+  get selectedOccurrence() {
+    if (!this.usesOccurrences || !this.event?.recurrence) {
+      return;
+    }
+    return (
+      this.occurrences.find((date) => date.starts_at === this.selectedStart) ??
+      this.occurrences[0]
+    );
+  }
+
+  get occurrenceDates() {
+    const formatter = new Intl.DateTimeFormat(getCurrentBcp47Locale(), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: this.event.allDay
+        ? "UTC"
+        : this.event.showLocalTime
+          ? this.event.timezone || "UTC"
+          : this.currentUser?.user_option?.timezone || moment.tz.guess(),
+    });
+    return this.occurrences.map((occurrence) => {
+      const start = this.getDisplayTime(occurrence.starts_at);
+      return {
+        ...occurrence,
+        dateLabel: formatter.format(new Date(occurrence.starts_at)),
+        timeLabel: this.event.allDay
+          ? i18n("discourse_post_event.upcoming_events_list.all_day")
+          : start.format("LT"),
+      };
+    });
+  }
+
+  get selectedDateLabel() {
+    if (this.selectedOccurrence) {
+      return this.getDisplayTime(this.selectedOccurrence.starts_at).format(
+        "LL"
+      );
+    }
+  }
+
+  get selectedDates() {
+    return this.selectedOccurrence ? [this.selectedOccurrence] : [];
+  }
+
+  get showOccurrenceStats() {
+    return (
+      !this.event.minimal &&
+      !this.event.isStandalone &&
+      this.selectedOccurrence?.going != null
+    );
+  }
+
   get startsAtMonth() {
-    const displayTime = this.getDisplayTime(this.event.startsAt);
+    const displayTime = this.getDisplayTime(
+      this.selectedOccurrence?.starts_at ?? this.event.startsAt
+    );
     return displayTime.format("MMM");
   }
 
   get startsAtDay() {
-    const displayTime = this.getDisplayTime(this.event.startsAt);
+    const displayTime = this.getDisplayTime(
+      this.selectedOccurrence?.starts_at ?? this.event.startsAt
+    );
     return displayTime.format("D");
+  }
+
+  get topicLink() {
+    return eventLink(
+      this.event,
+      this.selectedOccurrence?.starts_at ?? this.args.event.startsAt,
+      this.event.allDay
+    );
   }
 
   get eventName() {
@@ -190,6 +305,9 @@ export default class DiscoursePostEvent extends Component {
   }
 
   get showStatus() {
+    if (this.selectedOccurrence?.ended) {
+      return false;
+    }
     if (this.currentUser) {
       return this.event.canUpdateAttendance;
     }
@@ -237,6 +355,76 @@ export default class DiscoursePostEvent extends Component {
     }
   }
 
+  @action
+  async loadOccurrences() {
+    const request = ++this.#occurrenceRequest;
+    const start =
+      this.linkedStart ??
+      (this.isPartialEvent ? this.args.event.startsAt : null);
+    const initialStart =
+      start &&
+      (this.event.allDay
+        ? moment.utc(start, "YYYY-MM-DD")
+        : this.getDisplayTime(start)
+      ).toISOString();
+    try {
+      const dates = await this.discoursePostEventApi.occurrences(
+        this.event,
+        initialStart
+      );
+      if (
+        request !== this.#occurrenceRequest ||
+        this.isDestroying ||
+        this.savingAttendance
+      ) {
+        return;
+      }
+      this.occurrences = dates;
+      this.occurrenceLoadError = null;
+      if (!dates.some((date) => date.starts_at === this.selectedStart)) {
+        this.selectedStart = dates.find((date) =>
+          moment.utc(date.starts_at).isSame(initialStart)
+        )?.starts_at;
+      }
+    } catch (error) {
+      if (request === this.#occurrenceRequest && !this.isDestroying) {
+        if (start && error.jqXHR?.status === 404) {
+          this.occurrences = [];
+          this.occurrenceLoadError = "unavailable";
+        } else {
+          this.occurrenceLoadError = "load_error";
+        }
+      }
+    }
+  }
+
+  @action
+  selectOccurrence(startsAt) {
+    this.selectedStart = startsAt;
+  }
+
+  @action
+  async respondToOccurrence(status) {
+    if (this.savingAttendance) {
+      return;
+    }
+    this.savingAttendance = true;
+    const startsAt = this.selectedOccurrence.starts_at;
+    try {
+      const dates = await this.discoursePostEventApi.respondToOccurrence(
+        this.event,
+        startsAt,
+        status,
+        this.occurrences[0].starts_at
+      );
+      this.#occurrenceRequest++;
+      this.occurrences = dates;
+      return dates.find((date) => date.starts_at === startsAt);
+    } finally {
+      this.savingAttendance = false;
+    }
+  }
+
   async loadEvent() {
     if (this.fetchedEvent || !this.args.event) {
       return;
@@ -250,17 +438,14 @@ export default class DiscoursePostEvent extends Component {
       );
       const displayedStartsAt = this.args.event.startsAt;
 
-      if (
-        fetched.recurrence &&
-        displayedStartsAt &&
-        displayedStartsAt !== fetched.startsAt
-      ) {
-        fetched.filterForFutureOccurrence();
+      if (!fetched.recurrence && displayedStartsAt) {
+        fetched.startsAt = displayedStartsAt;
+        fetched.endsAt = this.args.event.endsAt;
       }
-
-      fetched.startsAt = displayedStartsAt;
-      fetched.endsAt = this.args.event.endsAt;
       this.fetchedEvent = fetched;
+      if (this.usesOccurrences) {
+        await this.loadOccurrences();
+      }
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -275,6 +460,7 @@ export default class DiscoursePostEvent extends Component {
           class={{dConcatClass
             "discourse-post-event-widget"
             (if event.isExpired "is-ended")
+            (if this.selectedOccurrence "--selectable-dates")
           }}
         >
           {{#if event}}
@@ -283,18 +469,24 @@ export default class DiscoursePostEvent extends Component {
               @imageUpload={{event.imageUpload}}
               @linkToPost={{@linkToPost}}
               @post={{@post}}
-              @postUrl={{event.post.url}}
+              @postUrl={{this.topicLink}}
+              @recurring={{event.recurrence}}
             />
             <header class="event-header" {{this.setupMessageBus}}>
-              <div class="event-date">
-                <div class="month">{{this.startsAtMonth}}</div>
-                <div class="day">{{this.startsAtDay}}</div>
-              </div>
+              {{#unless
+                (or this.selectedOccurrence this.occurrenceUnavailable)
+              }}
+                <div class="event-date">
+                  <div class="month">{{this.startsAtMonth}}</div>
+                  <div class="day">{{this.startsAtDay}}</div>
+                </div>
+              {{/unless}}
               <div class="event-info">
                 <span class="name">
                   {{#if @linkToPost}}
                     <a
-                      href={{getURL event.post.url}}
+                      class={{if event.recurrence "raw-link"}}
+                      href={{this.topicLink}}
                       rel="noopener noreferrer"
                     >{{dReplaceEmoji this.eventName}}</a>
                   {{else}}
@@ -308,14 +500,21 @@ export default class DiscoursePostEvent extends Component {
                       event=event
                       readOnly=this.readOnly
                       Separator=StatusSeparator
-                      Status=(component EventStatus event=event)
+                      Status=(component
+                        EventStatus
+                        event=event
+                        ended=this.selectedOccurrence.ended
+                      )
                       Creator=(component
                         Creator hosts=event.hosts user=event.creator
                       )
                     }}
                   >
                     {{#if event.creator}}
-                      <EventStatus @event={{event}} />
+                      <EventStatus
+                        @ended={{this.selectedOccurrence.ended}}
+                        @event={{event}}
+                      />
                       <StatusSeparator />
                       <Creator @hosts={{event.hosts}} @user={{event.creator}} />
                     {{else if this.loadingDetails}}
@@ -332,8 +531,10 @@ export default class DiscoursePostEvent extends Component {
                       @composePrivateMessage={{routeAction
                         "composePrivateMessage"
                       }}
+                      @dateLabel={{this.selectedDateLabel}}
                       @event={{event}}
                       @isStandaloneEvent={{this.isStandaloneEvent}}
+                      @occurrence={{this.selectedOccurrence}}
                     />
                   {{/if}}
                 {{/unless}}
@@ -348,10 +549,29 @@ export default class DiscoursePostEvent extends Component {
               </div>
             </header>
 
+            {{#if (and this.usesOccurrences this.occurrenceLoadError)}}
+              <section class="event__section" role="status">
+                {{#if this.occurrenceUnavailable}}
+                  {{i18n "discourse_post_event.occurrences.unavailable"}}
+                  <a class="raw-link" href={{getURL event.post.url}}>{{i18n
+                      "discourse_post_event.occurrences.view_event"
+                    }}</a>
+                {{else}}
+                  {{i18n "discourse_post_event.occurrences.load_error"}}
+                  <DButton
+                    class="btn-flat"
+                    @action={{this.loadOccurrences}}
+                    @label="discourse_post_event.upcoming_events_list.try_again"
+                  />
+                {{/if}}
+              </section>
+            {{/if}}
             <PluginOutlet
               @name="discourse-post-event-info"
               @outletArgs={{lazyHash
                 event=event
+                occurrence=this.selectedOccurrence
+                usesOccurrences=this.usesOccurrences
                 readOnly=this.readOnly
                 Section=(component InfoSection event=event)
                 Url=(component
@@ -367,13 +587,53 @@ export default class DiscoursePostEvent extends Component {
                   event=event
                   superseded=this.locationSuperseded
                 )
-                Dates=(component Dates event=event)
+                Dates=(if
+                  this.selectedOccurrence
+                  (component
+                    OccurrenceDates
+                    event=event
+                    occurrence=this.selectedOccurrence
+                    label=this.selectedDateLabel
+                  )
+                  (unless
+                    this.occurrenceUnavailable (component Dates event=event)
+                  )
+                )
                 Recurrence=(component
                   InfoSection icon="arrows-rotate" class="event-recurrence"
                 )
                 recurrenceLabel=this.recurrenceLabel
-                Invitees=(component Invitees event=event)
-                Status=(component Status event=event)
+                Invitees=(if
+                  this.usesOccurrences
+                  (if
+                    this.showOccurrenceStats
+                    (component
+                      OccurrenceAttendance
+                      event=event
+                      occurrence=this.selectedOccurrence
+                      dateLabel=this.selectedDateLabel
+                    )
+                  )
+                  (component Invitees event=event)
+                )
+                Status=(if
+                  this.usesOccurrences
+                  (if
+                    (and
+                      this.selectedOccurrence
+                      (not this.selectedOccurrence.ended)
+                    )
+                    (component
+                      Status
+                      event=event
+                      occurrence=this.selectedOccurrence
+                      onRespond=this.respondToOccurrence
+                      onSeriesChange=this.loadOccurrences
+                      saving=this.savingAttendance
+                    )
+                  )
+                  (component Status event=event)
+                )
                 ChatChannel=(component ChatChannel event=event)
                 Recording=(component Recording event=event post=@post)
                 Image=(component
@@ -381,16 +641,85 @@ export default class DiscoursePostEvent extends Component {
                   imageUpload=event.imageUpload
                   alt=this.eventName
                   linkToPost=@linkToPost
-                  postUrl=event.post.url
+                  postUrl=this.topicLink
+                  recurring=event.recurrence
                   post=@post
                 )
               }}
             >
-              <Dates @event={{event}} />
+              {{#unless
+                (or this.selectedOccurrence this.occurrenceUnavailable)
+              }}
+                <Dates @event={{event}} />
+              {{/unless}}
               {{#if event.recurrence}}
                 <InfoSection class="event-recurrence" @icon="arrows-rotate">
                   {{this.recurrenceLabel}}
                 </InfoSection>
+              {{/if}}
+              {{#if this.usesOccurrences}}
+                {{#if this.selectedOccurrence}}
+                  {{#if
+                    (and
+                      this.selectedOccurrence.ended
+                      (eq this.occurrences.length 1)
+                    )
+                  }}
+                    <OccurrenceDate
+                      @label={{this.selectedDateLabel}}
+                      @startsAt={{this.selectedOccurrence.starts_at}}
+                    />
+                  {{else}}
+                    <div
+                      aria-label={{i18n
+                        "discourse_post_event.occurrences.dates"
+                      }}
+                      class="event-occurrences"
+                      role="group"
+                    >
+                      {{#each this.occurrenceDates key="starts_at" as |date|}}
+                        <DButton
+                          class="event-occurrences__date btn-flat"
+                          @action={{fn this.selectOccurrence date.starts_at}}
+                          @ariaPressed={{eq
+                            this.selectedOccurrence.starts_at
+                            date.starts_at
+                          }}
+                        >
+                          <span class="event-occurrences__day">
+                            {{date.dateLabel}}
+                          </span>
+                          <span
+                            class="event-occurrences__time"
+                          >{{date.timeLabel}}</span>
+                        </DButton>
+                      {{/each}}
+                    </div>
+                  {{/if}}
+                  {{#each this.selectedDates key="starts_at" as |date|}}
+                    <Dates @event={{event}} @occurrence={{date}} />
+                    {{#if this.showStatus}}
+                      <Status
+                        @attendanceLabel={{i18n
+                          "discourse_post_event.occurrences.attendance"
+                          date=this.selectedDateLabel
+                        }}
+                        @event={{event}}
+                        @occurrence={{date}}
+                        @onRespond={{this.respondToOccurrence}}
+                        @onSeriesChange={{this.loadOccurrences}}
+                        @saving={{this.savingAttendance}}
+                      />
+                    {{/if}}
+                  {{/each}}
+                  {{#if this.showOccurrenceStats}}
+                    <OccurrenceAttendance
+                      @dateLabel={{this.selectedDateLabel}}
+                      @event={{event}}
+                      @occurrence={{this.selectedOccurrence}}
+                    />
+                  {{/if}}
+                {{/if}}
               {{/if}}
               <DiscoursePostEventLocation
                 @event={{event}}
@@ -402,7 +731,7 @@ export default class DiscoursePostEvent extends Component {
               />
               <ChatChannel @event={{event}} />
 
-              {{#unless this.readOnly}}
+              {{#unless (or this.readOnly this.usesOccurrences)}}
                 {{#if event.stats}}
                   <Invitees @event={{event}} />
                 {{else if this.loadingDetails}}
@@ -418,11 +747,13 @@ export default class DiscoursePostEvent extends Component {
               {{/if}}
 
               {{#unless this.readOnly}}
-                {{#if this.showStatus}}
-                  <Status @event={{event}} />
-                {{else if this.loadingDetails}}
-                  <StatusPlaceholder />
-                {{/if}}
+                {{#unless this.usesOccurrences}}
+                  {{#if this.showStatus}}
+                    <Status @event={{event}} />
+                  {{else if this.loadingDetails}}
+                    <StatusPlaceholder />
+                  {{/if}}
+                {{/unless}}
 
                 {{#unless @hideLivestreamVideo}}
                   <Livestream @event={{event}} @post={{@post}} />

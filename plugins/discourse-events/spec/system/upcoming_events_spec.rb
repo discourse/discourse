@@ -65,7 +65,6 @@ describe "Upcoming Events" do
       expect(post_event_page).to have_going_count(2)
       expect(post_event_page).to have_invitee_avatar(going_recurring_user.username)
       expect(post_event_page).to have_invitee_avatar(going_once_user.username)
-      expect(post_event_page).to have_title_link_href(post.relative_url)
 
       post_event_page.close_popup
       upcoming_events.click_event_on("2026-05-21")
@@ -77,11 +76,32 @@ describe "Upcoming Events" do
       post_event_page.open_invitees_modal
       expect(invitees_modal).to have_attendee(going_recurring_user)
       expect(invitees_modal).to have_no_attendee(going_once_user)
+      invitees_modal.close
+
+      upcoming_events.click_event_on("2026-05-21")
+      post_event_page.open_series_invitees
       expect(invitees_modal).to have_selected_scope(:this_event)
 
       invitees_modal.show_first_event_only
       expect(invitees_modal).to have_attendee(going_once_user)
       expect(invitees_modal).to have_no_attendee(going_recurring_user)
+      invitees_modal.close
+
+      upcoming_events.click_event_on("2026-05-21")
+      post_event_page.follow_title_link
+      expect(page).to have_current_path(post.relative_url, ignore_query: true)
+      expect(page).to have_css(".event-occurrences__date[aria-pressed='true']", text: "May 21")
+      post_event_page.going
+      expect(post_event_page).to have_pressed_status(:going)
+      expect(
+        DiscourseEvents::Events::OccurrenceResponse.joins(:invitee).where(
+          starts_at: Time.utc(2026, 5, 21, 4),
+          discourse_post_event_invitees: {
+            post_id: event.id,
+            user_id: admin.id,
+          },
+        ),
+      ).to exist
     end
   end
 
@@ -272,19 +292,13 @@ describe "Upcoming Events" do
 
           find("tr.fc-list-event:nth-child(2) .fc-list-event-title a").click
 
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Thu, Sep 11 8:05 AM (CET) → 10:05 AM (CET)",
-          )
+          expect(page).to have_css(".event__section.event-dates", text: "8:05 AM → 10:05 AM (CEST)")
 
           page.send_keys(:escape)
 
           find("tr.fc-list-event:nth-child(4) .fc-list-event-title a").click
 
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Thu, Sep 18 8:05 AM (CET) → 10:05 AM (CET)",
-          )
+          expect(page).to have_css(".event__section.event-dates", text: "8:05 AM → 10:05 AM (CEST)")
         end
       end
 
@@ -316,10 +330,7 @@ describe "Upcoming Events" do
             text: "Recurring CET event",
           ).click
 
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Tomorrow 1:00 PM → 2:00 PM (New York)",
-          )
+          expect(page).to have_css(".event__section.event-dates", text: "1:00 PM → 2:00 PM (EDT)")
 
           page.send_keys(:escape)
 
@@ -328,10 +339,7 @@ describe "Upcoming Events" do
             text: "Recurring CET event",
           ).click
 
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Thu, Sep 18 1:00 PM → 2:00 PM",
-          )
+          expect(page).to have_css(".event__section.event-dates", text: "1:00 PM → 2:00 PM")
         end
       end
 
@@ -361,19 +369,13 @@ describe "Upcoming Events" do
 
           find("tr.fc-list-event:nth-child(2) .fc-list-event-title a").click
 
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Fri, Sep 12 8:05 AM → 10:05 AM (New York)",
-          )
+          expect(page).to have_css(".event__section.event-dates", text: "8:05 AM → 10:05 AM (EDT)")
 
           page.send_keys(:escape)
 
           find("tr.fc-list-event:nth-child(4) .fc-list-event-title a").click
 
-          expect(page).to have_css(
-            ".event__section.event-dates",
-            text: "Fri, Sep 19 8:05 AM → 10:05 AM",
-          )
+          expect(page).to have_css(".event__section.event-dates", text: "8:05 AM → 10:05 AM")
         end
       end
     end

@@ -984,6 +984,19 @@ after_initialize do
 
   register_anonymous_action("rsvp_event") do |user, params|
     event_id = params["event_id"]
+    if params["occurrence_starts_at"].present?
+      event = DiscourseEvents::Events::Event.find_by(id: event_id)
+      next unless event
+      starts_at =
+        DiscourseEvents::Events::Finder.time_param(params["occurrence_starts_at"], :starts_at)
+      DiscourseEvents::Events::OccurrenceResponse.respond!(
+        event:,
+        guardian: user.guardian,
+        starts_at:,
+        status: params["status"],
+      )
+      next
+    end
     recurring = ActiveModel::Type::Boolean.new.cast(params["recurring"])
     existing_invitee = DiscourseEvents::Events::Invitee.find_by(post_id: event_id, user_id: user.id)
 

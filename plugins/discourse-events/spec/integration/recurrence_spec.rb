@@ -125,6 +125,31 @@ describe "discourse_post_event_recurrence" do
 
     before { post_event_1.update!(recurrence: "every_week") }
 
+    it "keeps the series RSVP while editing the first future occurrence" do
+      event = Fabricate(:event, original_starts_at: 1.day.from_now, recurrence: "every_week")
+      invitee =
+        DiscourseEvents::Events::Invitee.create_attendance!(
+          going_recurring_user.id,
+          event.id,
+          :going,
+          recurring: true,
+        )
+      DiscourseEvents::Events::OccurrenceResponse.respond!(
+        event:,
+        guardian: going_recurring_user.guardian,
+        starts_at: event.starts_at,
+        status: "not_going",
+      )
+
+      event.update!(original_ends_at: event.starts_at + 3.hours)
+      expect(invitee.reload).to be_recurring
+      expect(invitee.status).to eq(DiscourseEvents::Events::Invitee.statuses[:not_going])
+
+      event.update!(original_starts_at: event.starts_at + 1.hour)
+      expect(invitee.reload).to be_going
+      expect(invitee).to be_recurring
+    end
+
     it "clears non-recurring going invitees and keeps recurring ones" do
       DiscourseEvents::Events::Invitee.create_attendance!(
         going_once_user.id,

@@ -11,7 +11,9 @@ import discourseLater from "discourse/lib/later";
 import { applyLocalDates } from "discourse/lib/local-dates";
 import { cook } from "discourse/lib/text";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
 import eventCalendarDetails from "../../lib/event-calendar-details.js";
+import formatEventTimeRange from "../../lib/format-event-time-range.js";
 
 export default class DiscoursePostEventDates extends Component {
   @service siteSettings;
@@ -28,12 +30,51 @@ export default class DiscoursePostEventDates extends Component {
   }
 
   get startsAt() {
-    return moment.tz(this.args.event.startsAt, this.timezone);
+    return moment.tz(
+      this.args.occurrence?.starts_at ?? this.args.event.startsAt,
+      this.timezone
+    );
   }
 
   get endsAt() {
-    const eventEndsAt = this.args.event.endsAt;
+    const eventEndsAt = this.args.occurrence
+      ? this.args.occurrence.ends_at
+      : this.args.event.endsAt;
     return eventEndsAt ? moment.tz(eventEndsAt, this.timezone) : null;
+  }
+
+  get occurrenceTimeLabel() {
+    if (this.args.event.allDay) {
+      if (
+        !this.endsAt ||
+        this.startsAt.clone().utc().isSame(this.endsAt.clone().utc(), "day")
+      ) {
+        return;
+      }
+      return i18n("discourse_post_event.occurrences.until_date", {
+        date: this.endsAt.clone().utc().format("ll"),
+      });
+    }
+    const zone = this.args.event.showLocalTime
+      ? this.timezone
+      : this.currentUser?.user_option?.timezone || moment.tz.guess();
+    return formatEventTimeRange(
+      this.startsAt.tz(zone),
+      this.endsAt?.tz(zone),
+      zone
+    );
+  }
+
+  get occurrenceCalendarData() {
+    const start = this.startsAt;
+    const end = this.endsAt;
+    return {
+      date: start.format("YYYY-MM-DD"),
+      time: start.format("HH:mm"),
+      endDate: end?.format("YYYY-MM-DD"),
+      endTime: end?.format("HH:mm"),
+      ics: bbcodeAttributeEncode(this.generateIcsForEvent()),
+    };
   }
 
   get startsAtFormat() {
@@ -105,7 +146,7 @@ export default class DiscoursePostEventDates extends Component {
     const dates = [{ startsAt, endsAt, timezone: this.timezone }];
     const options = {};
 
-    if (event.rrule) {
+    if (event.rrule && !this.args.occurrence) {
       options.rrule = event.rrule;
     }
 
@@ -153,16 +194,15 @@ export default class DiscoursePostEventDates extends Component {
     if (this.args.event.allDay) {
       const start = moment(this.args.event.startsAt, "YYYY-MM-DD");
       const includeStartYear = !start.isSame(moment(), "year");
-      const startFormat = includeStartYear ? "ddd, MMM D, YYYY" : "ddd, MMM D";
-      let dates = start.format(startFormat);
-
+      let dates = start.format(
+        includeStartYear ? "ddd, MMM D, YYYY" : "ddd, MMM D"
+      );
       if (this.args.event.endsAt) {
         const end = moment(this.args.event.endsAt, "YYYY-MM-DD");
         if (!end.isSame(start, "day")) {
           const includeEndYear =
             !end.isSame(moment(), "year") || !end.isSame(start, "year");
-          const endFormat = includeEndYear ? "ddd, MMM D, YYYY" : "ddd, MMM D";
-          dates += ` → ${end.format(endFormat)}`;
+          dates += ` → ${end.format(includeEndYear ? "ddd, MMM D, YYYY" : "ddd, MMM D")}`;
         }
       }
 
@@ -215,13 +255,52 @@ export default class DiscoursePostEventDates extends Component {
   }
 
   <template>
-    <section
-      class="event__section event-dates"
-      data-event-id={{@event.id}}
-      {{didInsert this.computeDates}}
-    >
-      {{dIcon "clock"}}
-      {{this.htmlDates}}
-    </section>
+    {{#if @occurrence}}
+      {{#if this.occurrenceTimeLabel}}
+        <section class="event__section event-dates --occurrence">
+          {{dIcon "clock"}}
+          {{#if
+            (and
+              this.siteSettings.discourse_local_dates_enabled
+              (not @event.allDay)
+            )
+          }}
+            {{#let this.occurrenceCalendarData as |calendar|}}
+              <button
+                class="btn-link discourse-local-date"
+                data-date={{calendar.date}}
+                data-ics={{calendar.ics}}
+                data-range={{if calendar.endDate "from"}}
+                data-time={{calendar.time}}
+                data-timezone={{this.timezone}}
+                type="button"
+              >{{this.occurrenceTimeLabel}}</button>
+              {{#if calendar.endDate}}
+                {{! The local-date popover reads its range from the paired elements. }}
+                <time
+                  data-date={{calendar.endDate}}
+                  data-range="to"
+                  data-time={{calendar.endTime}}
+                  data-timezone={{this.timezone}}
+                  datetime={{@occurrence.ends_at}}
+                  hidden
+                ></time>
+              {{/if}}
+            {{/let}}
+          {{else}}
+            <span>{{this.occurrenceTimeLabel}}</span>
+          {{/if}}
+        </section>
+      {{/if}}
+    {{else}}
+      <section
+        class="event__section event-dates"
+        data-event-id={{@event.id}}
+        {{didInsert this.computeDates}}
+      >
+        {{dIcon "clock"}}
+        {{this.htmlDates}}
+      </section>
+    {{/if}}
   </template>
 }

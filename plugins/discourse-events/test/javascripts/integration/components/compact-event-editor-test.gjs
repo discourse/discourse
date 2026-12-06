@@ -222,7 +222,7 @@ module("Integration | Component | CompactEventEditor", function (hooks) {
   test("defaults the end date to the day after the start date", async function (assert) {
     const initialState = stateWith({
       allDay: true,
-      startsAt: moment("2027-07-14T00:00:00Z"),
+      startsAt: moment.utc("2027-07-14"),
       endsAt: null,
     });
     let lastState = null;

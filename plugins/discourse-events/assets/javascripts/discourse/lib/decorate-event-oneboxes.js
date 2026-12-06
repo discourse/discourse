@@ -1,5 +1,6 @@
 import moment from "moment";
 import { i18n } from "discourse-i18n";
+import formatEventTimeRange from "./format-event-time-range.js";
 
 const HEX_COLOR = /^[0-9a-f]{6}$/i;
 
@@ -47,7 +48,7 @@ export default function decorateEventOneboxes(
     onebox.querySelector(".discourse-event-onebox__time-text").textContent =
       allDay
         ? formatAllDay(startsAt, endsAt)
-        : formatTimed(startsAt, endsAt, timezone);
+        : formatEventTimeRange(startsAt, endsAt, timezone);
   });
 }
 
@@ -79,27 +80,6 @@ function formatAllDay(startsAt, endsAt) {
     start: startsAt.format("ll"),
     end: endsAt.format("ll"),
   });
-}
-
-function formatTimed(startsAt, endsAt, timezone) {
-  let value = startsAt.format("LT");
-
-  if (endsAt?.isValid()) {
-    const format = startsAt.isSame(endsAt, "day") ? "LT" : "ll LT";
-    value = `${value} → ${endsAt.format(format)}`;
-  }
-
-  return `${value} (${timezoneLabel(startsAt, timezone)})`;
-}
-
-// Zones without a common abbreviation format as a bare offset like "-03", so the location reads better
-function timezoneLabel(date, timezone) {
-  const abbreviation = date.format("z");
-  if (!/^[+-]/.test(abbreviation)) {
-    return abbreviation;
-  }
-
-  return timezone.split("/").pop().replaceAll("_", " ");
 }
 
 function parseDate(value, allDay) {

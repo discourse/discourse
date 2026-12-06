@@ -108,6 +108,27 @@ module("Integration | Component | Dates", function (hooks) {
     );
   });
 
+  test("a selected occurrence shows its hours and zone, retaining the end date across midnight", async function (assert) {
+    const event = { id: 123, timezone: "UTC", showLocalTime: true };
+    const occurrence = {
+      starts_at: "2025-11-01T23:00:00Z",
+      ends_at: "2025-11-02T01:00:00Z",
+    };
+    await render(
+      <template><Dates @event={{event}} @occurrence={{occurrence}} /></template>
+    );
+    assert.dom(".event-dates").hasText("11:00 PM → Nov 2, 2025 1:00 AM (UTC)");
+  });
+
+  test("a one-day all-day occurrence needs no second date row", async function (assert) {
+    const event = { allDay: true, timezone: "UTC" };
+    const occurrence = { starts_at: "2025-11-01T00:00:00Z", ends_at: null };
+    await render(
+      <template><Dates @event={{event}} @occurrence={{occurrence}} /></template>
+    );
+    assert.dom(".event-dates").doesNotExist();
+  });
+
   module("dates without time", function () {
     test("formats weekdays within range 1 day before and 2 days after the specified day", async function (assert) {
       await render(

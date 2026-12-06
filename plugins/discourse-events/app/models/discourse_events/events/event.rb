@@ -180,7 +180,7 @@ module DiscourseEvents
 
       def create_or_update_event_date
         return unless dates_changed?
-        return set_next_recurrent_event_date if advancing_recurrence?
+        return set_next_recurrent_event_date(rescheduling: true) if recurring?
         return unless sync_event_date
 
         reset_non_going_invitees
@@ -188,10 +188,20 @@ module DiscourseEvents
         publish_update!
       end
 
-      def set_next_recurrent_event_date
-        return unless sync_event_date
-
-        reset_invitees_for_next_occurrence
+      def set_next_recurrent_event_date(rescheduling: false)
+        self.class.transaction do
+          self.class.lock.where(id:).pick(:id)
+          previous_date = current_event_date
+          if previous_date && !previous_date.finished_at
+            AttendanceHistory.record!(self, previous_date)
+          end
+          previous = previous_date&.starts_at
+          return unless sync_event_date
+          event_dates.reset
+          if previous && (!rescheduling || previous != starts_at)
+            reset_invitees_for_next_occurrence(previous)
+          end
+        end
         DB.after_commit do
           notify_if_new_event
           publish_update!
@@ -268,6 +278,23 @@ module DiscourseEvents
 
       def starts_at
         current_event_date&.starts_at || original_starts_at
+      end
+
+      def occurrence_at(start, include_past: false)
+        return unless recurring? && start && starts_at
+        if starts_at.utc.floor(3) == start || start == starts_at
+          return { starts_at: starts_at, ends_at: ends_at, event_date: current_event_date }
+        end
+        if start < starts_at
+          return unless include_past && start <= Time.current
+          stored = event_dates.detect { |date| date.starts_at.utc.floor(3) == start }
+          if stored
+            return { starts_at: stored.starts_at, ends_at: stored.ends_at, event_date: stored }
+          end
+        end
+        return unless start.between?(original_starts_at, starts_at + 10.years)
+        date = recurring_occurrences(after: start, limit: 1).first
+        date if date && date[:starts_at] == start
       end
 
       def notification_pause_ends_at
@@ -557,6 +584,10 @@ module DiscourseEvents
         return true if user.admin?
 
         user_in_invited_group?(user, group_names:)
+      end
+
+      def can_update_current_attendance?(user)
+        can_user_update_attendance?(user) && !(recurring? && EventDate.ended?(starts_at, ends_at))
       end
 
       def can_user_update_attendance?(user, group_names: nil)
@@ -858,13 +889,32 @@ module DiscourseEvents
           .update_all(status: nil, notified: false, recurring: false)
       end
 
-      def reset_invitees_for_next_occurrence
-        # Keep the columns qualified: PostgreSQL updates a joined relation through an alias, so an
-        # unqualified name matches two copies of the table.
-        invitees
-          .where.not(status: Invitee.statuses[:going])
-          .or(invitees.where(recurring: false))
-          .update_all(status: nil, notified: false, recurring: false)
+      def reset_invitees_for_next_occurrence(previous)
+        # Remove the previous date's projection before applying the existing
+        # rollover rules to standing and legacy RSVPs.
+        DB.exec(<<~SQL, post_id: id, previous:, going: Invitee.statuses[:going])
+          UPDATE discourse_post_event_invitees AS invitee
+             SET status = CASE WHEN invitee.recurring THEN :going END
+            FROM discourse_event_occurrence_responses AS response
+           WHERE invitee.post_id = :post_id AND response.invitee_id = invitee.id
+             AND response.starts_at = :previous
+        SQL
+        if advancing_recurrence?
+          invitees
+            .where.not(status: Invitee.statuses[:going])
+            .or(invitees.where(recurring: false))
+            .update_all(status: nil, notified: false, recurring: false)
+        else
+          reset_non_going_invitees
+        end
+
+        DB.exec(<<~SQL, post_id: id, starts_at:)
+          UPDATE discourse_post_event_invitees AS invitee
+             SET status = response.status
+            FROM discourse_event_occurrence_responses AS response
+           WHERE invitee.post_id = :post_id AND response.invitee_id = invitee.id
+             AND response.starts_at = :starts_at
+        SQL
       end
 
       def notify_if_new_event

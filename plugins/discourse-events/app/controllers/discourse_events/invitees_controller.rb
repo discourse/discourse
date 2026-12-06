@@ -2,6 +2,12 @@
 
 module DiscourseEvents
   class InviteesController < BaseController
+    rescue_from Events::OccurrenceResponse::AtCapacity do
+      render_json_error(
+        I18n.t("discourse_post_event.errors.models.event.max_attendees_reached"),
+        422,
+      )
+    end
     requires_login except: %i[index]
 
     def index
@@ -73,6 +79,10 @@ module DiscourseEvents
         end
         on_model_not_found(:event) { raise Discourse::NotFound }
         on_model_not_found(:user) { raise Discourse::NotFound }
+        on_model_not_found(:invitee) do |result|
+          raise result.exception if result.exception.is_a?(Events::OccurrenceResponse::AtCapacity)
+          render(json: failed_json, status: :unprocessable_entity)
+        end
         on_failed_contract { raise Discourse::InvalidParameters }
         on_failure { render(json: failed_json, status: :unprocessable_entity) }
       end

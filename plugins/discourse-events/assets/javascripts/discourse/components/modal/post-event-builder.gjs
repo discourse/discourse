@@ -572,7 +572,10 @@ export default class PostEventBuilder extends Component {
     if (!until) {
       this.event.recurrenceUntil = null;
     } else {
-      this.event.recurrenceUntil = moment(until).endOf("day").toDate();
+      this.event.recurrenceUntil = moment(until)
+        .tz(this.event.timezone || "UTC", true)
+        .endOf("day")
+        .toDate();
     }
   }
 

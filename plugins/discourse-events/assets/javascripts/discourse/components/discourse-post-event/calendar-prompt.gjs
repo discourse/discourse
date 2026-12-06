@@ -42,7 +42,7 @@ export default class CalendarPrompt extends Component {
 
   @action
   add() {
-    addEventToCalendar(this.args.event);
+    addEventToCalendar(this.args.event, this.args.occurrence);
     this.dismiss();
   }
 

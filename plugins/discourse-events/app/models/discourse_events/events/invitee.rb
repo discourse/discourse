@@ -25,7 +25,8 @@ module DiscourseEvents
               )
             end
 
-      before_save :clear_recurring_unless_going
+      before_save :clear_recurring_unless_going,
+                  if: -> { will_save_change_to_status? || will_save_change_to_recurring? }
       after_destroy :reset_topic_tracking!
       after_commit :sync_chat_channel_members
 
@@ -37,11 +38,14 @@ module DiscourseEvents
         status = status.to_sym
         event = Event.find(post_id)
 
-        if status == :going && event.at_capacity?
-          raise Discourse::InvalidParameters.new(:max_attendees)
-        end
-
-        invitee = create!(post_id:, user_id:, status: statuses[status], recurring:)
+        invitee =
+          event.with_lock do
+            existing = find_by(post_id:, user_id:)
+            return existing if existing&.status && !recurring
+            invitee = existing || new(event:, user_id:)
+            invitee.persist_attendance!(status, recurring:)
+            invitee
+          end
         invitee.publish_attendance_change!(acting_user:)
         invitee
       rescue ActiveRecord::RecordNotUnique
@@ -52,13 +56,27 @@ module DiscourseEvents
       def update_attendance!(status, recurring: false, acting_user: nil)
         status = status&.to_sym
 
-        if status == :going && event.at_capacity? && !going?
-          raise Discourse::InvalidParameters.new(:max_attendees)
+        event.with_lock do
+          reload
+          persist_attendance!(status, recurring:)
         end
-
-        update!(status: self.class.statuses[status], recurring:)
         publish_attendance_change!(acting_user:)
         self
+      end
+
+      # The caller holds the event row lock across invitee lookup and this write.
+      def persist_attendance!(status, recurring:)
+        recurring = recurring && status == :going
+        OccurrenceResponse.ensure_series_capacity!(event, user_id) if recurring && !recurring?
+        if status == :going && !going? && event.at_capacity?
+          raise OccurrenceResponse::AtCapacity.new(:max_attendees)
+        end
+
+        existing = persisted?
+        update!(status: self.class.statuses[status], recurring:)
+        if existing && event.recurring?
+          OccurrenceResponse.where(invitee: self, starts_at: event.starts_at).delete_all
+        end
       end
 
       def going?

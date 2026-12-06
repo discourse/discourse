@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, render, waitFor } from "@ember/test-helpers";
+import { click, find, render, rerender, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DiscoursePostEvent from "discourse/plugins/discourse-events/discourse/components/discourse-post-event";
@@ -25,11 +25,15 @@ function buildEvent(overrides = {}) {
 module("Integration | Component | DiscoursePostEvent", function (hooks) {
   setupRenderingTest(hooks);
 
-  function stubApi(event) {
+  function stubApi(event, methods = {}) {
     getOwner(this).unregister("service:discourse-post-event-api");
     getOwner(this).register(
       "service:discourse-post-event-api",
       {
+        async occurrences() {
+          return [];
+        },
+        ...methods,
         async event() {
           return event;
         },
@@ -37,6 +41,306 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
       { instantiate: false }
     );
   }
+
+  test("large events show exact availability across dates with a single accessible status", async function (assert) {
+    const event = buildEvent({
+      recurrence: "every_week",
+      max_attendees: 1000,
+      timezone: "UTC",
+      show_local_time: true,
+    });
+    const user = {
+      id: 22,
+      username: "lucas",
+      avatar_template: "/letter_avatar_proxy/v4/letter/l/{size}.png",
+    };
+    const dates = [
+      { starts_at: event.startsAt, going: 0, sample_users: [] },
+      { starts_at: "2026-06-11T14:00:00Z", going: 995, sample_users: [user] },
+      { starts_at: "2026-06-18T14:00:00Z", going: 1000, sample_users: [user] },
+    ].map((date) => ({ ...date, interested: 2 }));
+    stubApi.call(this, event, {
+      async occurrences() {
+        return dates;
+      },
+    });
+    await render(<template><DiscoursePostEvent @event={{event}} /></template>);
+
+    assert.dom(".event-seats__empty").doesNotExist();
+    assert
+      .dom(".event-seats__availability")
+      .hasText("1,000 seats available out of 1,000");
+
+    await click(".event-occurrences__date:nth-child(2)");
+    assert.dom(".event-seats__places [data-user-card='lucas']").exists();
+    assert.dom(".event-seats__additional").doesNotExist();
+    assert.dom(".event-seats__empty").doesNotExist();
+    assert
+      .dom(".event-seats__availability")
+      .hasText("5 seats available out of 1,000");
+    assert
+      .dom('.event-occurrences__attendance [role="status"]')
+      .hasAttribute("aria-atomic", "true");
+    assert
+      .dom('.event-occurrences__attendance [role="status"]')
+      .includesText("995 going · 2 interested");
+    assert
+      .dom(".event-occurrences__attendance button")
+      .hasAttribute("aria-label", /View participants for June 11/);
+
+    await click(".event-occurrences__date:nth-child(3)");
+    assert
+      .dom(".event-seats__availability")
+      .hasText("No seats available (1,000 total)");
+  });
+
+  test("changing dates switches the displayed RSVP, attendance and capacity", async function (assert) {
+    const dates = [
+      {
+        starts_at: "2026-06-04T14:00:00Z",
+        ends_at: "2026-06-04T15:00:00Z",
+        status: "going",
+        going: 2,
+        interested: 0,
+        current: true,
+      },
+      {
+        starts_at: "2026-06-11T14:00:00Z",
+        ends_at: "2026-06-11T15:00:00Z",
+        status: null,
+        going: 4,
+        interested: 2,
+        at_capacity: true,
+      },
+    ];
+    const event = buildEvent({
+      recurrence: "every_week",
+      show_local_time: true,
+      timezone: "UTC",
+      max_attendees: 4,
+      image_upload: { url: "/uploads/event.png" },
+      can_update_attendance: true,
+    });
+    stubApi.call(this, event, {
+      async occurrences() {
+        return dates;
+      },
+      async respondToOccurrence(_event, startsAt, status, windowStartsAt) {
+        assert.strictEqual(
+          windowStartsAt,
+          dates[0].starts_at,
+          "saving retains the displayed date window"
+        );
+        assert.strictEqual(
+          startsAt,
+          dates[1].starts_at,
+          "the response is scoped to the selected date"
+        );
+        assert.strictEqual(
+          status,
+          "not_going",
+          "the selected response is submitted"
+        );
+        return [dates[0], { ...dates[1], status }];
+      },
+    });
+    this.siteSettings.event_participation_buttons =
+      "going|interested|not going";
+    await render(
+      <template>
+        <DiscoursePostEvent @event={{event}} @linkToPost={{true}} />
+      </template>
+    );
+    assert
+      .dom('.event-occurrences__date[aria-pressed="true"]')
+      .includesText("Jun 4", "the current date is selected");
+    assert
+      .dom(".event-seats__empty")
+      .exists({ count: 2 }, "two seats remain on the first date");
+    assert
+      .dom(".event-seats__availability")
+      .hasText("2 seats available", "the available places are labelled");
+    await click(".event-occurrences__date:nth-child(2)");
+    const imageLink = find(".event-image a").href;
+    assert.strictEqual(imageLink, find(".event-info .name a").href);
+    assert.strictEqual(
+      new URL(imageLink).searchParams.get("event_occurrence"),
+      `${event.id}_2026-06-11T14:00:00.000Z`
+    );
+    assert
+      .dom(".event-seats__empty")
+      .doesNotExist("the full date has no open seats");
+    assert
+      .dom(".event-seats__availability")
+      .hasText("No seats available", "the full state is labelled");
+    assert
+      .dom('.event-occurrences__date[aria-pressed="true"]')
+      .includesText("Jun 11", "the newly selected date is marked");
+    assert
+      .dom(".event-occurrences__rsvp-label")
+      .includesText("June 11", "the actions name their date");
+    assert
+      .dom(".going-button")
+      .isDisabled("capacity applies to the selected date");
+    assert
+      .dom(".event-occurrences__attendance")
+      .includesText("4 going", "the count follows the selection");
+    const updates = [];
+    this.owner
+      .lookup("service:app-events")
+      .on("calendar:update-invitee-status", (data) => updates.push(data));
+    await click(".not-going-button");
+    assert.deepEqual(
+      updates,
+      [],
+      "a future RSVP does not change the topic's current attendance"
+    );
+    assert
+      .dom(".not-going-button")
+      .hasAttribute("aria-pressed", "true", "the response is reflected");
+    await click(".event-occurrences__date");
+    assert
+      .dom(".going-button button")
+      .hasAttribute(
+        "aria-pressed",
+        "true",
+        "the first date kept its original response"
+      );
+  });
+
+  test("restores the ordinary card when the organizer removes recurrence", async function (assert) {
+    const event = buildEvent({ recurrence: "every_week" });
+    stubApi.call(this, event, {
+      async occurrences() {
+        return [{ starts_at: event.startsAt }];
+      },
+    });
+    await render(<template><DiscoursePostEvent @event={{event}} /></template>);
+    assert
+      .dom('.event-occurrences__date[aria-pressed="true"]')
+      .exists("the series has a selected date");
+    event.recurrence = null;
+    await rerender();
+    assert.dom(".event-date").exists("the ordinary date badge is restored");
+    assert.dom(".event-dates").exists("the ordinary date details are restored");
+    assert
+      .dom(".event-occurrences__date")
+      .doesNotExist("the removed series has no date selector");
+  });
+
+  test("a series member can leave when someone takes their seat on the current date", async function (assert) {
+    const event = buildEvent({
+      recurrence: "every_week",
+      can_update_attendance: true,
+      watching_invitee: { id: 1, recurring: true, status: "not_going" },
+    });
+    stubApi.call(this, event, {
+      async occurrences() {
+        return [
+          {
+            starts_at: event.startsAt,
+            status: "not_going",
+            current: true,
+            at_capacity: true,
+          },
+        ];
+      },
+    });
+    await render(<template><DiscoursePostEvent @event={{event}} /></template>);
+    assert
+      .dom(".going-button button[aria-pressed]")
+      .isDisabled("a new seat cannot be reserved");
+    await click(".discourse-post-event-going-menu-trigger");
+    assert
+      .dom(".going-once button")
+      .isDisabled("the full date cannot be booked from the menu");
+    assert
+      .dom(".going-leave button")
+      .isEnabled("the member can still leave the series");
+  });
+
+  test("clearing a current exception publishes the effective series response", async function (assert) {
+    const event = buildEvent({
+      recurrence: "every_week",
+      can_update_attendance: true,
+    });
+    const date = {
+      starts_at: event.startsAt,
+      current: true,
+      status: "not_going",
+    };
+    stubApi.call(this, event, {
+      async occurrences() {
+        return [date];
+      },
+      async respondToOccurrence(_event, _startsAt, status) {
+        assert.strictEqual(status, null, "the date override is cleared");
+        return [{ ...date, status: "going" }];
+      },
+    });
+    const updates = [];
+    this.owner
+      .lookup("service:app-events")
+      .on("calendar:update-invitee-status", (data) => updates.push(data));
+    this.siteSettings.event_participation_buttons =
+      "going|interested|not going";
+    await render(<template><DiscoursePostEvent @event={{event}} /></template>);
+    await click(".not-going-button");
+    assert.deepEqual(
+      updates,
+      [{ postId: event.id, status: "going" }],
+      "the topic receives the restored effective status"
+    );
+  });
+
+  test("a missing calendar date offers the event link without RSVP controls", async function (assert) {
+    const event = buildEvent({
+      recurrence: "every_week",
+      can_update_attendance: true,
+    });
+    stubApi.call(this, event, {
+      async occurrences() {
+        throw { jqXHR: { status: 404 } };
+      },
+    });
+    const entry = { id: event.id, startsAt: "2026-06-11T14:00:00Z" };
+    await render(<template><DiscoursePostEvent @event={{entry}} /></template>);
+    assert.dom('[role="status"] a').hasAttribute("href", "/t/foo/1");
+    assert.dom(".going-button").doesNotExist();
+    assert.dom(".event-dates").doesNotExist();
+  });
+
+  test("an all-day calendar entry opens on its civil date", async function (assert) {
+    const dates = ["2026-06-04", "2026-06-11"].map((date) => ({
+      starts_at: date + "T00:00:00Z",
+    }));
+    const event = buildEvent({
+      recurrence: "every_week",
+      all_day: true,
+      starts_at: "2026-06-04",
+      timezone: "America/Sao_Paulo",
+    });
+    stubApi.call(this, event, {
+      async occurrences(_event, start) {
+        assert.strictEqual(
+          start,
+          "2026-06-11T00:00:00.000Z",
+          "the lookup uses the UTC civil date"
+        );
+        return dates;
+      },
+    });
+    const calendarEntry = { id: event.id, startsAt: "2026-06-11" };
+    await render(
+      <template><DiscoursePostEvent @event={{calendarEntry}} /></template>
+    );
+    assert
+      .dom('.event-occurrences__date[aria-pressed="true"]')
+      .includesText("Jun 11", "the original calendar date is selected");
+    assert
+      .dom(".event-occurrences__time")
+      .hasText("All day", "all-day events omit a clock time");
+  });
 
   test("read-only mode keeps the card but drops its controls", async function (assert) {
     const attrs = {

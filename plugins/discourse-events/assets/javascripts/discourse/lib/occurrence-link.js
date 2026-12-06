@@ -1,0 +1,37 @@
+import moment from "moment";
+import getURL from "discourse/lib/get-url";
+
+const parameter = "event_occurrence";
+
+export function occurrenceLink(event, startsAt) {
+  const url = new URL(getURL(event.post.url), window.location.origin);
+  url.searchParams.set(parameter, `${event.id}_${startsAt}`);
+  return url.href;
+}
+
+export function eventLink(event, startsAt, allDay = false) {
+  if (!event.post?.url) {
+    return;
+  }
+  if (!event.recurrence || !startsAt) {
+    return getURL(event.post.url);
+  }
+
+  const start = allDay
+    ? moment.utc(startsAt, "YYYY-MM-DD")
+    : moment.tz(startsAt, event.timezone || "UTC");
+  return occurrenceLink(event, start.toISOString());
+}
+
+export function linkedOccurrenceStart(event) {
+  const value = new URLSearchParams(window.location.search).get(parameter);
+  const prefix = `${event.id}_`;
+  if (!value?.startsWith(prefix)) {
+    return;
+  }
+
+  const start = value.slice(prefix.length);
+  if (/^\d{4}-\d{2}-\d{2}T/.test(start) && Number.isFinite(Date.parse(start))) {
+    return start;
+  }
+}

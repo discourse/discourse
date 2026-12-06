@@ -377,6 +377,11 @@ en:
         topic_id: "Topic ID"
         topic_id_description: "Only trigger for events in this topic. Leave empty to match all events."
     discourse_post_event:
+      occurrence_participants:
+        view: "View participants for %{date}"
+        title: "Participants for %{date}"
+        load_more: "Show more participants"
+        load_error: "Couldn’t load participants."
       new_event: "New Event"
       onebox:
         all_day: "All day"
@@ -431,6 +436,34 @@ en:
         add_invitee: "Add invitee to list"
         this_event: "This event"
         first_event_only: "First event only"
+      occurrences:
+        history:
+          going: "Confirmed"
+          interested: "Interested"
+          not_going: "Declined"
+        confirmed_count:
+          one: "%{count} confirmed"
+          other: "%{count} confirmed"
+        until_date: "Until %{date}"
+        add_date_to_calendar: "Add this date to calendar"
+        add_series_to_calendar: "Add series to calendar"
+        participation_counts: "%{going} · %{interested}"
+        available_seats_with_capacity:
+          one: "%{available} seat available out of %{capacity}"
+          other: "%{available} seats available out of %{capacity}"
+        no_seats_with_capacity: "No seats available (%{capacity} total)"
+        available_seats:
+          one: "%{count} seat available"
+          other: "%{count} seats available"
+        no_seats: "No seats available"
+        copy_link: "Copy link to this date"
+        link_copied: "Link copied"
+        dates: "Choose a date"
+        attendance: "RSVP for %{date}"
+        load_error: "Couldn’t load the dates for this event."
+        unavailable: "This date is no longer on the event schedule."
+        view_event: "View event"
+        leave_series: "Stop attending the series"
       bulk_invite_modal:
         confirm: "confirm"
         text: "Upload CSV file"

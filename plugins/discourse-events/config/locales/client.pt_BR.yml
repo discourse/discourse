@@ -377,6 +377,40 @@ pt_BR:
         filter_placeholder: "Filtrar usuários(as)"
         remove_invitee: "Remover convidado(a) da lista"
         add_invitee: "Adicionar convidado(a) à lista"
+      occurrence_participants:
+        view: "Ver participantes de %{date}"
+        title: "Participantes em %{date}"
+        load_more: "Mostrar mais participantes"
+        load_error: "Não foi possível carregar os participantes."
+      occurrences:
+        history:
+          going: "Confirmados"
+          interested: "Interessados"
+          not_going: "Recusaram"
+        confirmed_count:
+          one: "%{count} pessoa confirmou"
+          zero: "Nenhuma confirmação"
+          other: "%{count} pessoas confirmaram"
+        until_date: "Até %{date}"
+        add_date_to_calendar: "Adicionar esta data ao calendário"
+        add_series_to_calendar: "Adicionar a série ao calendário"
+        participation_counts: "%{going} · %{interested}"
+        available_seats_with_capacity:
+          one: "%{available} vaga livre de %{capacity}"
+          other: "%{available} vagas livres de %{capacity}"
+        no_seats_with_capacity: "Sem vagas (%{capacity} lugares)"
+        available_seats:
+          one: "%{count} vaga livre"
+          other: "%{count} vagas livres"
+        no_seats: "Sem vagas"
+        copy_link: "Copiar link desta data"
+        link_copied: "Link copiado"
+        dates: "Escolha uma data"
+        attendance: "Sua presença em %{date}"
+        load_error: "Não foi possível carregar as datas deste evento."
+        unavailable: "Esta data não faz mais parte da programação do evento."
+        view_event: "Ver evento"
+        leave_series: "Deixar de participar da série"
       bulk_invite_modal:
         confirm: "confirmar"
         text: "Carregar arquivo CSV"
@@ -400,6 +434,7 @@ pt_BR:
         all_events: "Todos os eventos"
         my_events: "Meus eventos"
       upcoming_events_list:
+        all_day: "Dia inteiro"
         title: "Próximos eventos"
         empty: "Nenhum evento próximo"
         error: "Falha ao recuperar eventos"
@@ -415,9 +450,12 @@ pt_BR:
       models:
         invitee:
           no_users: "Nenhum usuário(a) encontrado(a)"
+          this_event: "Só neste encontro"
+          this_and_following: "Neste encontro e nos próximos"
           leave_event: "Sair do evento"
           status:
             going: "Eu vou"
+            not_going: "Não vou"
             interested: "Interessado"
             going_count:
               one: "%{count} vai"
@@ -432,6 +470,7 @@ pt_BR:
               one: "%{count} usuário(a) convidado(a)"
               other: "%{count} usuários(as) convidados(as)"
         event:
+          expired: "Encerrado"
           closed: "Fechados"
           full: "Lotado"
           status:
@@ -507,7 +546,10 @@ pt_BR:
           label: "Recorrência"
           none: "Sem recorrência"
           every_day: "Todos os dias"
-          every_weekday: "Todos os dias da semana"
+          every_weekday: "De segunda a sexta"
+          every_week: "Toda semana (%{weekday})"
+          every_two_weeks: "A cada duas semanas (%{weekday})"
+          every_four_weeks: "A cada quatro semanas (%{weekday})"
           ordinals:
             last: "último"
         max_attendees:
