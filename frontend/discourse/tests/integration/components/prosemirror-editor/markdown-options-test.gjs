@@ -7,6 +7,9 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 // chat's rules: no heading, hr or html
 const RULES = ["list", "backticks", "fence", "emphasis", "link", "newline"];
 
+// two parsers for a token, neither taking it
+const unparsed = { parse: { softbreak: () => false } };
+
 module(
   "Integration | Component | prosemirror-editor - markdown options",
   function (hooks) {
@@ -53,6 +56,26 @@ module(
 
       assert.dom(".ProseMirror img.emoji").exists("emoji stays enabled");
       assert.dom(".ProseMirror a.mention").doesNotExist("mention is left out");
+    });
+
+    test("inserts markdown it can't parse as text without an html block node", async function (assert) {
+      let textManipulation;
+      const handleSetup = (value) => {
+        textManipulation = value;
+      };
+
+      await render(
+        <template>
+          <ProsemirrorEditor
+            @extensions={{array unparsed unparsed}}
+            @onSetup={{handleSetup}}
+          />
+        </template>
+      );
+
+      textManipulation.insertBlock("a\nb");
+
+      assert.strictEqual(textManipulation.view.state.doc.textContent, "a\nb");
     });
   }
 );

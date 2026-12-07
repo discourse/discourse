@@ -418,17 +418,18 @@ export default class ProsemirrorEditor extends Component<ProsemirrorEditorSignat
       didCancel: this.args.toggleRichEditor,
     });
 
-    return this.schema.nodes.paragraph.create(
+    // plain text in schemas without an html_block
+    const { html_block, paragraph } = this.schema.nodes;
+    const block = html_block ?? paragraph;
+
+    return paragraph.create(
       null,
       markdown
         // our html_block avoids double newlines
         // because markdown-it closes the html block parsing at double newlines
         .split("\n\n")
         .filter(Boolean)
-        .map((line) =>
-          // this creates a dependency on having a html_block in the schema
-          this.schema.nodes.html_block.create(null, this.schema.text(line))
-        )
+        .map((line) => block.create(null, this.schema.text(line)))
     );
   }
 
