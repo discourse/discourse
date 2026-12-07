@@ -131,7 +131,7 @@ group :test do
   gem "rails-dom-testing", require: false
   gem "mini_capybara_driver",
       git: "https://github.com/discourse/mini_capybara_driver.git",
-      ref: "98e3bfedda9565f34390c04a6abad029b1fa2b59",
+      ref: "cd22fde0470da8024881d6470bde33619362f47b",
       require: false
   gem "puma", require: false
 end
