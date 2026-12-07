@@ -236,7 +236,7 @@ module TopicGuardian
 
     if deleted == :visible && !can_delete_all_posts_and_topics?
       visible = scope.where(deleted_at: nil)
-      if category_group_moderation_allowed?
+      if category_moderation_allowed?
         visible = visible.or(scope.where(category_id: category_group_moderator_scope.select(:id)))
       end
       scope = visible

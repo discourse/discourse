@@ -521,7 +521,7 @@ RSpec.describe Reviewable, type: :model do
     end
     fab!(:uncategorized) { Fabricate(:reviewable, reviewable_by_moderator: false) }
 
-    before { SiteSetting.enable_category_group_moderation = true }
+    before { SiteSetting.enable_category_moderation_acl = true }
 
     def grant(target, permission)
       AccessControlList.create!(
@@ -556,9 +556,18 @@ RSpec.describe Reviewable, type: :model do
       expect(Reviewable.viewable_by(acl_user, preload: false)).to be_empty
     end
 
-    it "does nothing when the feature is disabled" do
-      grant(category, "moderate")
+    it "works with legacy category group moderation off" do
       SiteSetting.enable_category_group_moderation = false
+      grant(category, "moderate")
+
+      expect(Reviewable.viewable_by(acl_user, preload: false)).to contain_exactly(in_category)
+      expect(Reviewable.list_for(acl_user)).to contain_exactly(in_category)
+    end
+
+    it "does nothing when the ACL setting is disabled, even with legacy moderation on" do
+      SiteSetting.enable_category_group_moderation = true
+      SiteSetting.enable_category_moderation_acl = false
+      grant(category, "moderate")
 
       expect(Reviewable.viewable_by(acl_user, preload: false)).to be_empty
     end

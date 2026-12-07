@@ -22,6 +22,8 @@ RSpec.describe Categories::UpdateCategory do
     let(:acl_entries) { [{ type: :group, id: group.id, permission: "moderate" }] }
     let(:params) { { acl_entries: } }
 
+    before { SiteSetting.enable_category_moderation_acl = true }
+
     context "when a non-admin sends an ACL" do
       let(:guardian) { moderator.guardian }
 

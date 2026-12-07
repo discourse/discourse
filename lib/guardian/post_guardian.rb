@@ -382,7 +382,7 @@ module PostGuardian
 
   def reviewable_post_scope
     return Post.with_deleted if is_admin?
-    return Post.none if !is_staff? && !category_group_moderation_allowed?
+    return Post.none if !is_staff? && !category_moderation_allowed?
 
     topics = visible_topic_scope(Topic.with_deleted.where("topics.id = posts.topic_id"))
     topics = topics.where(category_id: category_group_moderator_scope.select(:id)) if !is_staff?
@@ -411,7 +411,7 @@ module PostGuardian
     conditions = ["posts.hidden = false", "posts.user_id = :user_id"]
     params = { user_id: user.id }
 
-    if category.nil? && category_group_moderation_allowed?
+    if category.nil? && category_moderation_allowed?
       conditions << "#{category_id_column} IN (:moderated_category_ids)"
       params[:moderated_category_ids] = category_group_moderator_scope.select(:id)
     end

@@ -10,8 +10,6 @@ RSpec.describe Guardian do
   fab!(:subcategory) { Fabricate(:category, parent_category: category) }
   fab!(:private_category) { Fabricate(:private_category, group: other_group) }
 
-  before { SiteSetting.enable_category_group_moderation = true }
-
   def grant(target, permission, user: nil, group: nil)
     acl = AccessControlList.find_or_initialize_by(target:, permission:, source: "core")
     acl.allowed_user_ids |= [user.id] if user
@@ -28,6 +26,8 @@ RSpec.describe Guardian do
   end
 
   describe "category ACL moderation grants" do
+    before { SiteSetting.enable_category_moderation_acl = true }
+
     it "lets a directly granted user moderate the category" do
       grant(category, "moderate", user:)
 
@@ -90,32 +90,62 @@ RSpec.describe Guardian do
       )
     end
 
-    it "does not apply when category group moderation is disabled" do
-      grant(category, "moderate", user:)
+    it "applies when the legacy category group moderation setting is off" do
       SiteSetting.enable_category_group_moderation = false
+      grant(category, "moderate", user:)
 
+      guardian = guardian_for(user)
+      expect(moderating?(user, category)).to eq(true)
+      expect(guardian.moderated_category_ids).to contain_exactly(category.id)
+      expect(guardian.category_group_moderator_scope.pluck(:id)).to eq([category.id])
+    end
+
+    it "is ignored when the ACL setting is off, even with legacy moderation on" do
+      SiteSetting.enable_category_group_moderation = true
+      SiteSetting.enable_category_moderation_acl = false
+      grant(category, "moderate", user:)
+
+      guardian = guardian_for(user)
       expect(moderating?(user, category)).to eq(false)
+      expect(guardian.category_acl_moderation_ids).to eq([])
+      expect(guardian.moderated_category_ids).to be_empty
+      expect(guardian.category_group_moderator_scope.pluck(:id)).to eq([])
     end
 
     it "adds no ACL ids for anonymous users" do
+      SiteSetting.enable_category_group_moderation = true
       grant(category, "moderate", user:)
 
       guardian = Guardian.new
       expect(guardian.category_acl_moderation_ids).to eq([])
+      expect(guardian.moderated_category_ids).to be_empty
     end
 
-    it "keeps the scope limited to legacy groups when the feature is disabled" do
+    it "keeps the scope limited to legacy groups when the ACL setting is off" do
+      SiteSetting.enable_category_group_moderation = true
+      SiteSetting.enable_category_moderation_acl = false
       grant(other_category, "moderate", user:)
       Fabricate(:category_moderation_group, category:, group:)
       group.add(user)
-      SiteSetting.enable_category_group_moderation = false
 
       guardian = guardian_for(user)
       expect(guardian.category_acl_moderation_ids).to eq([])
       expect(guardian.category_group_moderator_scope.pluck(:id)).to eq([category.id])
     end
 
+    it "keeps the legacy scope when the ACL setting is off and legacy moderation is off" do
+      SiteSetting.enable_category_group_moderation = false
+      SiteSetting.enable_category_moderation_acl = false
+      Fabricate(:category_moderation_group, category:, group:)
+      group.add(user)
+
+      guardian = guardian_for(user)
+      expect(guardian.moderated_category_ids).to be_empty
+      expect(guardian.category_group_moderator_scope.pluck(:id)).to eq([category.id])
+    end
+
     it "does not change ordinary category access" do
+      SiteSetting.enable_category_group_moderation = true
       grant(private_category, "manage_private_spaces", user:)
 
       guardian = guardian_for(user)
@@ -126,7 +156,10 @@ RSpec.describe Guardian do
   end
 
   describe "legacy moderation groups" do
-    before { Fabricate(:category_moderation_group, category:, group:) }
+    before do
+      SiteSetting.enable_category_group_moderation = true
+      Fabricate(:category_moderation_group, category:, group:)
+    end
 
     it "still grant moderation" do
       group.add(user)
@@ -143,7 +176,29 @@ RSpec.describe Guardian do
       expect(guardian.has_acl_permission?(category, "manage_private_spaces")).to eq(false)
     end
 
+    it "are unaffected by the ACL setting being on or off" do
+      group.add(user)
+
+      SiteSetting.enable_category_moderation_acl = false
+      expect(guardian_for(user).moderated_category_ids).to contain_exactly(category.id)
+
+      SiteSetting.enable_category_moderation_acl = true
+      expect(guardian_for(user).moderated_category_ids).to contain_exactly(category.id)
+    end
+
+    it "grant nothing when legacy moderation is off and only the ACL setting is on" do
+      group.add(user)
+      SiteSetting.enable_category_group_moderation = false
+      SiteSetting.enable_category_moderation_acl = true
+
+      guardian = guardian_for(user)
+      expect(moderating?(user, category)).to eq(false)
+      expect(guardian.moderated_category_ids).to be_empty
+      expect(guardian.category_group_moderator_scope.pluck(:id)).to be_empty
+    end
+
     it "combine with ACL grants on other categories" do
+      SiteSetting.enable_category_moderation_acl = true
       group.add(user)
       grant(other_category, "moderate", user:)
 

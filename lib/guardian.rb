@@ -162,7 +162,7 @@ class Guardian
   private_constant :EMPTY_CATEGORY_ID_SET
 
   def moderated_category_ids
-    return EMPTY_CATEGORY_ID_SET if !category_group_moderation_allowed?
+    return EMPTY_CATEGORY_ID_SET if !category_moderation_allowed?
 
     @moderated_category_ids ||= category_group_moderator_ids
   end
@@ -711,18 +711,20 @@ class Guardian
   # Categories the user moderates through either the legacy moderation groups
   # or a `moderate` (or higher) category ACL grant.
   def category_group_moderator_scope
-    acl_ids = category_acl_moderation_ids
-    return legacy_category_group_moderator_scope if acl_ids.empty?
+    return legacy_category_group_moderator_scope if !category_acl_moderation_allowed?
 
-    Category.where(id: legacy_category_group_moderator_scope.select(:id)).or(
-      Category.where(id: acl_ids),
-    )
+    legacy_scope =
+      category_group_moderation_allowed? ? legacy_category_group_moderator_scope : Category.none
+    acl_ids = category_acl_moderation_ids
+    return legacy_scope if acl_ids.empty?
+
+    Category.where(id: legacy_scope.select(:id)).or(Category.where(id: acl_ids))
   end
 
-  # Only the ACL-granted part, honoring the feature setting and anonymity; the
+  # Only the ACL-granted part, honoring the ACL setting and anonymity; the
   # legacy moderation-group scope is deliberately left as it was.
   def category_acl_moderation_ids
-    return [] if !category_group_moderation_allowed?
+    return [] if !category_acl_moderation_allowed?
 
     target_ids_with_any_acl_permissions(
       Category,
@@ -741,7 +743,8 @@ class Guardian
   private
 
   def category_group_moderator_ids
-    legacy_category_group_moderator_scope.pluck(:id).to_set.merge(category_acl_moderation_ids)
+    ids = category_group_moderation_allowed? ? legacy_category_group_moderator_scope.pluck(:id) : []
+    ids.to_set.merge(category_acl_moderation_ids)
   end
 
   def is_my_own?(obj)
@@ -786,5 +789,13 @@ class Guardian
 
   def category_group_moderation_allowed?
     authenticated? && SiteSetting.enable_category_group_moderation
+  end
+
+  def category_acl_moderation_allowed?
+    authenticated? && SiteSetting.enable_category_moderation_acl
+  end
+
+  def category_moderation_allowed?
+    category_group_moderation_allowed? || category_acl_moderation_allowed?
   end
 end

@@ -1924,6 +1924,8 @@ RSpec.describe CategoriesController do
       put "/categories/#{category.id}.json", params: { name: "Renamed" }.merge(extra), as: :json
     end
 
+    before { SiteSetting.enable_category_moderation_acl = true }
+
     it "leaves the ACL unchanged when acl is omitted" do
       sign_in(admin)
       put_category(acl:)

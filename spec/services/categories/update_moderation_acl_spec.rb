@@ -23,6 +23,8 @@ RSpec.describe Categories::UpdateModerationAcl do
     let(:params) { { category_id: category.id, acl_entries: } }
     let(:dependencies) { { guardian: admin.guardian } }
 
+    before { SiteSetting.enable_category_moderation_acl = true }
+
     context "when the contract is invalid" do
       let(:params) { { category_id: nil, acl_entries: } }
 
