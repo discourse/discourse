@@ -1560,6 +1560,54 @@ module(
       }
     });
 
+    test("Enter with no active row during a reveal says nothing about loading", async function (assert) {
+      disableClearA11yAnnouncementsInTests();
+      let resolve;
+      let requested = false;
+      const pending = new Promise((r) => (resolve = r));
+      const load = (_filter, { offset = 0 }) => {
+        if (offset) {
+          requested = true;
+          return pending;
+        }
+        return {
+          options: Array.from({ length: 50 }, (_, id) => ({
+            id,
+            name: `Row ${id}`,
+          })),
+          total: 100,
+        };
+      };
+      const a11y = this.owner.lookup("service:a11y");
+      await render(
+        <template>
+          <A11yLiveRegions /><EngineProbe @load={{load}} @variant="button" />
+        </template>
+      );
+      await click(".d-select__trigger");
+      assert
+        .dom(".d-select__panel .d-select__filter")
+        .doesNotHaveAttribute("aria-activedescendant", "no row is active");
+      probedEngine().revealMore();
+      try {
+        await waitUntil(() => requested);
+        press("Enter", ".d-select__panel .d-select__filter");
+        const delivery = a11y.announce("Reveal Enter check", "polite");
+        await waitUntil(() =>
+          a11y.announcementHistory.some((r) => r.delivered.includes(delivery))
+        );
+        assert.false(
+          a11y.announcementHistory.some((r) =>
+            r.text.includes("Still loading")
+          ),
+          "the rows on screen stay correct while more load, so Enter is not held"
+        );
+      } finally {
+        resolve({ options: [], hasMore: false });
+        await settled();
+      }
+    });
+
     test("a context reload announces even an unchanged result count", async function (assert) {
       disableClearA11yAnnouncementsInTests();
       const context = tracked({ categoryId: 1 });
