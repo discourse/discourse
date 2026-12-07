@@ -27,6 +27,7 @@ export default class ChatAudioPlayer extends Component {
   @tracked currentTime = 0;
   @tracked duration = 0;
   @tracked hasError = false;
+  @tracked hasStartedPlayback = false;
   @tracked isPlaying = false;
   @tracked isSeekKeyboardFocused = false;
 
@@ -73,6 +74,14 @@ export default class ChatAudioPlayer extends Component {
     this.mediaPlaybackCoordinator.unregister(this.#audioElement);
 
     this.#audioElement?.pause();
+  }
+
+  get showElapsedTime() {
+    return (
+      this.args.draftPreview ||
+      !this.hasStoredWaveform ||
+      this.hasStartedPlayback
+    );
   }
 
   get currentTimeLabel() {
@@ -165,6 +174,7 @@ export default class ChatAudioPlayer extends Component {
 
   @action
   onEnded(event) {
+    this.hasStartedPlayback = false;
     this.isPlaying = false;
     event.currentTarget.currentTime = 0;
     this.currentTime = 0;
@@ -186,6 +196,7 @@ export default class ChatAudioPlayer extends Component {
 
   @action
   onPlay(event) {
+    this.hasStartedPlayback = true;
     this.mediaPlaybackCoordinator.registerPlay(event.currentTarget);
     this.isPlaying = true;
   }
@@ -374,8 +385,10 @@ export default class ChatAudioPlayer extends Component {
             />
           </div>
           <span class="chat-audio-player__time">
-            <span>{{this.currentTimeLabel}}</span>
-            <span aria-hidden="true">/</span>
+            {{#if this.showElapsedTime}}
+              <span>{{this.currentTimeLabel}}</span>
+              <span aria-hidden="true">/</span>
+            {{/if}}
             <span>{{this.durationLabel}}</span>
           </span>
         </div>

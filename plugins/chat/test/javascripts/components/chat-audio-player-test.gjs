@@ -144,6 +144,7 @@ module("Component | ChatAudioPlayer", function (hooks) {
     await render(
       <template>
         <ChatAudioPlayer
+          @durationMs={{120000}}
           @src="/uploads/voice-message.weba"
           @waveform={{this.waveform}}
           @waveformVersion={{1}}
@@ -162,7 +163,12 @@ module("Component | ChatAudioPlayer", function (hooks) {
       writable: true,
     });
     await triggerEvent(audio, "durationchange");
+    assert.dom(".chat-audio-player__time").hasText("2:05");
+
+    await triggerEvent(audio, "play");
+    assert.dom(".chat-audio-player__time").hasText("0:00 / 2:05");
     await triggerEvent(audio, "timeupdate");
+    await triggerEvent(audio, "pause");
 
     assert
       .dom(".chat-audio-player__time")
@@ -174,6 +180,9 @@ module("Component | ChatAudioPlayer", function (hooks) {
       "52%",
       "the waveform reflects continuous playback progress"
     );
+
+    await triggerEvent(audio, "ended");
+    assert.dom(".chat-audio-player__time").hasText("2:05");
   });
 
   test("uses a neutral waveform without stored metadata", async function (assert) {

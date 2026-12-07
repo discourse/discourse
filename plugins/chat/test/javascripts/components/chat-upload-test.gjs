@@ -41,7 +41,7 @@ const VIDEO_FIXTURE = {
 
 const AUDIO_FIXTURE = {
   id: 290,
-  url: null, // Nulled out to avoid actually setting the src - avoids an HTTP request
+  url: "/audio/firelaugh.mp3",
   original_filename: "song.mp3",
   filesize: 172214,
   width: 1024,
@@ -127,6 +127,7 @@ module("Component | ChatUpload", function (hooks) {
     await render(<template><ChatUpload @upload={{this.upload}} /></template>);
 
     assert.dom(".chat-audio-player").exists("displays the custom audio player");
+    assert.dom(".chat-audio-player__time").hasText("0:02");
     assert
       .dom(".chat-audio-player__media")
       .hasAttribute("preload", "none", "stored metadata avoids a media fetch");

@@ -17,6 +17,14 @@
     background: var(--primary-very-low);
   }
 
+  &.--voice-message:not(.--draft) {
+    --chat-audio-bar-color: color-mix(
+      in srgb,
+      var(--primary-low-mid) 65%,
+      var(--primary)
+    );
+  }
+
   &.--draft {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.75rem;
@@ -140,7 +148,7 @@
     inline-size: 100%;
     min-block-size: 2px;
     border-radius: 1px;
-    background: var(--primary-low-mid);
+    background: var(--chat-audio-bar-color, var(--primary-low-mid));
 
     &.--played {
       background: var(--tertiary);
