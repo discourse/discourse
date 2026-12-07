@@ -477,6 +477,28 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       });
     }
 
+    for (const multiple of [true, false]) {
+      test(`reports a removed value with its record's type (multiple: ${multiple})`, function (assert) {
+        const nine = { id: 9, name: "Nine" };
+        const deselected = [];
+        const { engine } = controlled({
+          multiple,
+          // The parent holds the id as a string, as a form field or a URL gives it.
+          value: multiple ? ["9"] : "9",
+          options: [nine],
+          onDeselect: (values) => deselected.push(values),
+        });
+
+        engine.clear();
+
+        assert.deepEqual(
+          deselected,
+          [multiple ? [9] : 9],
+          "the value is typed like the record's, as onChange and onSelect give it"
+        );
+      });
+    }
+
     test("deselectLast drops the last value; a no-op when empty", function (assert) {
       const { engine, changes } = controlled({
         multiple: true,

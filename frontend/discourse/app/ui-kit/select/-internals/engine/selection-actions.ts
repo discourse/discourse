@@ -673,7 +673,10 @@ export default class SelectionActions {
         callback(next, this.#recordsFor(next, lookUp), change);
       }
     } else if (values[0] != null) {
-      callback(values[0], lookUp(values[0]) ?? null, change);
+      const record = lookUp(values[0]);
+      // Typed like the record's value, as a multi-select's values are.
+      const value = record ? this.#args.recordValue(record) : values[0];
+      callback(value ?? values[0], record ?? null, change);
     }
   }
 
