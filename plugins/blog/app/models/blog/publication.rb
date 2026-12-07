@@ -81,6 +81,16 @@ module ::Blog
     scope :articles, -> { where(page: false) }
     scope :pages, -> { where(page: true) }
 
+    # Copies rebaked discussion posts' HTML into their published articles.
+    def self.refresh_rebaked!
+      joins(:published_revision, discussion_topic: :first_post)
+        .where("blog_revisions.data->>'raw' = posts.raw")
+        .where("blog_publications.cooked IS DISTINCT FROM posts.cooked")
+        .preload(:published_revision, :cover_upload, discussion_topic: %i[first_post image_upload])
+        .find_each
+        .count(&:refresh_article!)
+    end
+
     def self.publicly_visible
       return none unless Configuration.public_enabled?
       topics = Topic.secured.visible.listable_topics.where(category_id: Instance.category_ids)
@@ -271,11 +281,12 @@ module ::Blog
       )
     end
 
-    # Rebakes leave published articles alone, so bulk imports that rebake after
-    # publishing copy the discussion post's new HTML across explicitly.
+    # A post whose text no longer matches the published revision was not approved,
+    # so its HTML is not copied.
     def refresh_article!
       post = discussion_topic&.first_post
       return false if !published_revision_id || post.blank? || post.cooked.blank?
+      return false if post.raw != published_revision.raw
       update_columns(
         cooked: post.cooked,
         image_url: Revision.image_url_for(cover_upload || discussion_topic.image_upload),
