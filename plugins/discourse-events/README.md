@@ -10,7 +10,7 @@ Each series shares a topic. Participants can choose an upcoming date to RSVP, se
 
 `DiscourseEvents::Events::Invitee` holds the current attendance status and the recurring preference. An `OccurrenceResponse` stores a participant’s answer for one meeting. That answer takes precedence over the recurring preference. When the series advances, the new current status reflects that meeting’s response.
 
-Changing the time on the same meeting day preserves individual answers, shared links, and calendar feed identifiers. When the organizer changes the recurrence, dates that still occur keep their identity. A date removed and later added again is a new meeting with its own links and answers. Timed meetings use the event’s local day. All-day meetings use their calendar date. This identity lasts for the lifetime of the event block in the post.
+Changing the time on the same meeting day preserves individual answers, shared links, and calendar feed identifiers. When the organizer changes the recurrence, dates that still occur keep their identity. A date removed and later added again is a new meeting with its own links and answers. Timed meetings use the event’s local day. All-day meetings use their calendar date. Removing the event block retires its occurrence links. Recreating the event in the same post gives it new occurrence links and calendar feed identifiers. The topic URL continues to open the post.
 
 When a recurring meeting ends, its final RSVPs are saved before the series advances. Its link then shows a read-only participant list, including people who later leave the series. Earlier meetings without a recorded list show the date only. Converting the series to a single event makes the personal calendar and its feed show only the standalone event.
 

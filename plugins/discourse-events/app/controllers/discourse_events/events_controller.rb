@@ -17,6 +17,7 @@ module DiscourseEvents
         DiscourseEvents::Events::Finder.search(current_user, search_params).includes(
           :event_dates,
           :image_upload,
+          :post_generation,
           post: {
             topic: %i[tags category],
           },
@@ -42,8 +43,9 @@ module DiscourseEvents
                 uid = start&.to_i
                 if event.recurring? && start
                   key, original_start = event.occurrence_identity(start)
-                  generation = key.split(":").first
-                  uid = generation == "0" ? original_start.to_i : key
+                  uid = key.start_with?("0:") ? original_start.to_i : key
+                elsif start && event.occurrence_namespace
+                  uid = "#{event.occurrence_namespace}.#{uid}"
                 end
                 { event:, **date, uid: }
               end

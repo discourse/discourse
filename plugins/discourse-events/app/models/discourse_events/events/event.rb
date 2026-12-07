@@ -29,6 +29,7 @@ module DiscourseEvents
       self.table_name = "discourse_post_event_events"
       self.ignored_columns = %w[starts_at ends_at]
 
+      has_one :post_generation, foreign_key: :post_id
       has_many :event_dates, dependent: :destroy
       # this is a cross plugin dependency, only called if chat is enabled
       belongs_to :chat_channel, class_name: "Chat::Channel"
@@ -288,6 +289,10 @@ module DiscourseEvents
         current_event_date&.starts_at || original_starts_at
       end
 
+      def occurrence_namespace
+        "r#{post_generation.generation}" if post_generation
+      end
+
       def occurrence_identity(starts_at)
         occurrence_schedule.identity(starts_at)
       end
@@ -301,6 +306,7 @@ module DiscourseEvents
       end
 
       def occurrence_for_legacy_start(start, include_past: false)
+        return if !start || occurrence_namespace
         date = occurrence_at(start, include_past:)
         date if date && !occurrence_schedule.ambiguous_start?(date[:starts_at])
       end

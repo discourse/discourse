@@ -4,7 +4,8 @@ module DiscourseEvents
   module Events
     class OccurrenceSchedule
       ATTRIBUTES = %w[original_starts_at recurrence recurrence_until timezone all_day].freeze
-      KEY_FORMAT = /\A(0|[1-9]\d{0,9}):(\d{4}-\d{2}-\d{2})\z/
+      KEY_FORMAT =
+        /\A(?:(?<namespace>r[1-9]\d{0,18})\.)?(?<revision>0|[1-9]\d{0,9}):(?<day>\d{4}-\d{2}-\d{2})\z/
 
       def initialize(event)
         @event = event
@@ -24,7 +25,9 @@ module DiscourseEvents
           original = previous
         end
 
-        ["#{revision}:#{day.iso8601}", original]
+        key = "#{revision}:#{day.iso8601}"
+        namespace = @event.occurrence_namespace
+        [namespace ? "#{namespace}.#{key}" : key, original]
       end
 
       def ambiguous_start?(start)
@@ -40,8 +43,9 @@ module DiscourseEvents
 
       def resolve(key, include_past:)
         match = KEY_FORMAT.match(key.to_s)
-        return unless match && match[1].to_i <= @event.schedule_history.size
-        day = Date.iso8601(match[2])
+        return unless match && match[:namespace] == @event.occurrence_namespace
+        return if match[:revision].to_i > @event.schedule_history.size
+        day = Date.iso8601(match[:day])
         return if day > nominal_day(@event, @event.starts_at) + 10.years
 
         if start = start_on(@event, day)

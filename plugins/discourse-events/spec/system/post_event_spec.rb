@@ -430,6 +430,27 @@ describe "Post event" do
     end
   end
 
+  it "opens only the replacement event’s own links after the post is edited" do
+    freeze_time Time.utc(2026, 8, 31)
+    raw = "[event start='2026-09-01 10:00' status='public' recurrence='every_week']\n[/event]"
+    post = PostCreator.create!(admin, title: "A recurring event in this topic", raw:)
+    second = Time.utc(2026, 9, 8, 10)
+    link = -> do
+      "#{post.url}?event_occurrence=#{post.id}_#{post.reload.event.occurrence_key(second)}"
+    end
+    original_link = link.call
+
+    PostRevisor.new(post).revise!(admin, raw: "The original series has ended.")
+    PostRevisor.new(post.reload).revise!(admin, raw:)
+    visit(original_link)
+    expect(page).to have_link(I18n.t("js.discourse_post_event.occurrences.view_event"))
+    expect(page).to have_no_css(".going-button")
+
+    visit(link.call)
+    expect(page).to have_css(".event-occurrences__date[aria-pressed=true]", text: "Sep 8")
+    expect(post_event_page).to have_going_button
+  end
+
   it "keeps showing the last occurrence of an expired recurring event" do
     freeze_time Time.utc(2026, 8, 31)
     raw = <<~MD

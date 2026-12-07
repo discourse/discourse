@@ -175,6 +175,23 @@ END;
 $$;
 
 
+--
+-- Name: discourse_event_advance_post_generation(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.discourse_event_advance_post_generation() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  INSERT INTO discourse_event_post_generations (post_id, generation)
+  SELECT id, 1 FROM posts WHERE id = OLD.id
+  ON CONFLICT (post_id) DO UPDATE
+  SET generation = discourse_event_post_generations.generation + 1;
+  RETURN NULL;
+END;
+$$;
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -5060,6 +5077,16 @@ CREATE SEQUENCE public.discourse_event_occurrence_responses_id_seq
 --
 
 ALTER SEQUENCE public.discourse_event_occurrence_responses_id_seq OWNED BY public.discourse_event_occurrence_responses.id;
+
+
+--
+-- Name: discourse_event_post_generations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.discourse_event_post_generations (
+    post_id integer NOT NULL,
+    generation bigint NOT NULL
+);
 
 
 --
@@ -18037,6 +18064,14 @@ ALTER TABLE ONLY public.discourse_event_occurrence_responses
 
 
 --
+-- Name: discourse_event_post_generations discourse_event_post_generations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_post_generations
+    ADD CONSTRAINT discourse_event_post_generations_pkey PRIMARY KEY (post_id);
+
+
+--
 -- Name: discourse_kanban_board_histories discourse_kanban_board_histories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -26461,6 +26496,13 @@ CREATE TRIGGER category_settings_require_topic_approval_readonly BEFORE INSERT O
 
 
 --
+-- Name: discourse_post_event_events discourse_event_advance_post_generation; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER discourse_event_advance_post_generation AFTER DELETE ON public.discourse_post_event_events FOR EACH ROW EXECUTE FUNCTION public.discourse_event_advance_post_generation();
+
+
+--
 -- Name: discourse_rss_polling_rss_feeds discourse_rss_polling_rss_feeds_author_readonly; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -26599,6 +26641,14 @@ ALTER TABLE ONLY public.user_security_keys
 
 ALTER TABLE ONLY public.ask_ai_report_subject_asks
     ADD CONSTRAINT fk_rails_969b09bee9 FOREIGN KEY (ask_ai_report_subject_id) REFERENCES public.ask_ai_report_subjects(id) ON DELETE CASCADE;
+
+
+--
+-- Name: discourse_event_post_generations fk_rails_9cb9a3d082; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.discourse_event_post_generations
+    ADD CONSTRAINT fk_rails_9cb9a3d082 FOREIGN KEY (post_id) REFERENCES public.posts(id) ON DELETE CASCADE;
 
 
 --
@@ -26768,6 +26818,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207000841'),
 ('20261206130838'),
 ('20261206044749'),
 ('20261205183509'),

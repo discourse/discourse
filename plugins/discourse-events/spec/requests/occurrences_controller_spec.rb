@@ -80,6 +80,49 @@ RSpec.describe DiscourseEvents::OccurrencesController do
       expect(replacement.fetch("occurrence_key")).not_to eq(removed.fetch("occurrence_key"))
     end
 
+    it "retires occurrence links and calendar UIDs when the event is recreated on its post" do
+      post = event.post
+      start = event.original_starts_at
+      feed = "/discourse-post-event/events.ics"
+      window = {
+        post_id: post.id,
+        after: (start - 1.hour).iso8601,
+        before: (start + 1.hour).iso8601,
+      }
+      keys = []
+      uids = []
+
+      3.times do |generation|
+        get path
+        meeting = response.parsed_body.fetch("occurrences").first
+        key = meeting.fetch("occurrence_key")
+        expect(keys).not_to include(key)
+        keys << key
+        get feed, params: window
+        uid = response.body.lines.find { |line| line.start_with?("UID:") }
+        expect(uid).to be_present
+        expect(uids).not_to include(uid)
+        uids << uid
+        get path, params: { starts_at: meeting.fetch("starts_at") }
+        expect(response.status).to eq(generation.zero? ? 200 : 404)
+        put path, params: { occurrence_key: key, status: "going" }
+        expect(response.status).to eq(200)
+
+        keys
+          .excluding(key)
+          .each do |retired|
+            get path, params: { occurrence_key: retired }
+            expect(response.status).to eq(404)
+            put path, params: { occurrence_key: retired, status: "not_going" }
+            expect(response.status).to eq(400)
+          end
+        break if generation == 2
+
+        post.reload.event.destroy!
+        Fabricate(:event, post:, recurrence: "every_week", original_starts_at: start)
+      end
+    end
+
     it "counts all reservations and limits the avatar sample on each date" do
       SiteSetting.displayed_invitees_limit = 25
       event.update!(max_attendees: 1000)

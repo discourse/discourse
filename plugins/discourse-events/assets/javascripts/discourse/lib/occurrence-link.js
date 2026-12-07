@@ -35,7 +35,7 @@ export function linkedOccurrence(event) {
   }
 
   const start = value.slice(prefix.length);
-  if (/^\d+:\d{4}-\d{2}-\d{2}$/.test(start)) {
+  if (/^(?:r[1-9]\d*\.)?\d+:\d{4}-\d{2}-\d{2}$/.test(start)) {
     return { occurrenceKey: start };
   }
   if (/^\d{4}-\d{2}-\d{2}T/.test(start) && Number.isFinite(Date.parse(start))) {
