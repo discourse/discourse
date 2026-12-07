@@ -33,6 +33,7 @@ en:
       draft_used: "This query draft has already been used or is being saved. Please generate a new draft."
       generation_failed: "The query could not be generated. Please try again or refine your request."
       creation_failed: "The query could not be saved. No query was created."
+      unavailable_prompt: "Data Explorer query creation is not available in this conversation. Reason: %{reason} When an administrator asks you to create a Data Explorer query, tell them this reason. Do not only say that you lack a tool or send them to Data Explorer without explaining why."
       availability:
         available: "Data Explorer query creation is available. Saving requires explicit approval."
         restricted: "Data Explorer query creation is unavailable on this site."
@@ -42,6 +43,9 @@ en:
     mcp:
       query_failed: "The query could not be run: %{message}"
       query_not_found: "Query not found"
+      groups_not_found: "One or more groups do not exist."
+      no_changes: "Provide at least one query field to update."
+      invalid_fields: "Query fields cannot contain null characters. Name and SQL must not be blank."
     ai:
       error_agent_not_configured: "AI agent is not configured. Please check the AI features settings."
       error_no_sql_returned: "AI did not return a valid SQL query. Please try again or write the query manually."
@@ -97,3 +101,4 @@ en:
     oauth:
       scopes:
         mcp_data_explorer_read: "See and run Data Explorer queries"
+        mcp_data_explorer_write: "Create, edit, and delete Data Explorer queries"

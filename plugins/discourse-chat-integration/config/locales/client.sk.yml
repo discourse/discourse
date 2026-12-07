@@ -49,9 +49,6 @@ sk:
         save: "Uložiť kanál"
         cancel: "Zrušiť"
         provider: "Poskytovateľ"
-        channel_validation:
-          ok: "Platné"
-          fail: "Nesprávny formát"
       edit_rule_modal:
         cancel: Zrušiť
         provider: Poskytovateľ

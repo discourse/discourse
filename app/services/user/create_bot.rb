@@ -3,6 +3,13 @@
 class User::CreateBot
   include Service::Base
 
+  def self.rate_limit!(user)
+    RateLimiter.new(user, "create-bot", 10, 1.minute, apply_limit_to_staff: true).performed!
+  end
+
+  # Callers can persist dependent records after the bot and optional key exist, before commit.
+  options { attribute :after_creation }
+
   policy :can_create_bot
   policy :site_not_archived
 
@@ -46,9 +53,14 @@ class User::CreateBot
       model :api_key, :create_api_key
       step :log_api_key_creation
     end
+    step :finish_creation
   end
 
   private
+
+  def finish_creation(options:, user:)
+    options.after_creation&.call(user, context[:api_key])
+  end
 
   def can_create_bot(guardian:)
     guardian.is_admin?

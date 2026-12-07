@@ -44,8 +44,104 @@ import {
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 import DReorderableListGroup from "discourse/ui-kit/d-reorderable-list-group";
 
+module(
+  "Integration | Component | UiKit::DReorderableList | row actions",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("separates movement commands from custom actions", async function (assert) {
+      const items = objectItems();
+      const menuActions = () => [
+        { label: "Edit", icon: "pencil", action: noop },
+      ];
+      await render(
+        <template>
+          <DMenus />
+          <DReorderableList
+            @items={{items}}
+            @key="id"
+            @label={{label}}
+            @menuActions={{menuActions}}
+            @onMove={{noop}}
+          >
+            <:row as |item|>{{item.name}}</:row>
+          </DReorderableList>
+        </template>
+      );
+      await click(handleSelector("alpha"));
+      assert
+        .dom(`${MENU_SELECTOR} li:has(hr) + li [role="menuitem"]`)
+        .hasText("Edit");
+    });
+
+    test("a lone row can be removed from its actions menu", async function (assert) {
+      const items = trackedArray([{ id: "alpha", name: "Alpha" }]);
+      const remove = () => items.pop();
+      const menuActions = () => [];
+      const menuOnly = () => true;
+      await render(
+        <template>
+          <DMenus />
+          <DReorderableList
+            @items={{items}}
+            @key="id"
+            @label={{label}}
+            @menuActions={{menuActions}}
+            @menuOnly={{menuOnly}}
+            @onMove={{noop}}
+            @onRemove={{remove}}
+          >
+            <:row as |item|>{{item.name}}</:row>
+          </DReorderableList>
+        </template>
+      );
+
+      assert
+        .dom(".d-reorderable-list__remove")
+        .doesNotExist("remove is in the menu");
+      await click(handleSelector("alpha"));
+      const command = `${MENU_SELECTOR} [role="menuitem"]`;
+      assert
+        .dom(command)
+        .hasText(
+          "Remove Alpha",
+          "removal is available without any move destinations"
+        );
+      assert.dom(command).isFocused("keyboard focus enters the menu");
+      await click(command);
+      assert
+        .dom(rowSelector("alpha"))
+        .doesNotExist("choosing remove deletes the row");
+    });
+  }
+);
+
 module("Integration | ui-kit | DReorderableList", function (hooks) {
   setupRenderingTest(hooks);
+
+  test("renaming a sibling preserves focus on the current row's handle", async function (assert) {
+    const items = trackedArray(objectItems());
+    await render(
+      <template>
+        <DReorderableList
+          @controls="manual"
+          @items={{items}}
+          @key="id"
+          @label={{label}}
+          @onMove={{noop}}
+        >
+          <:row as |item controls|>{{item.name}}<controls.handle /></:row>
+        </DReorderableList>
+      </template>
+    );
+    find(handleSelector("alpha")).focus();
+    items.splice(1, 1, { ...items[1], name: "Renamed" });
+    await settled();
+    assert.dom(handleSelector("alpha")).isFocused();
+    assert
+      .dom(handleSelector(items[1].id))
+      .hasAttribute("aria-label", /Renamed/);
+  });
 
   test("renders the default shell, rows, controls, labels, and row metadata", async function (assert) {
     const items = objectItems();

@@ -35,5 +35,14 @@ module DiscourseDataExplorer
         on_failure { render_service_failure(result) }
       end
     end
+
+    def destroy
+      DestroyQuery.call(service_params) do |result|
+        on_success { head :no_content }
+        on_failed_policy(:can_destroy_query) { raise Discourse::InvalidAccess }
+        on_model_not_found(:query) { raise Discourse::NotFound }
+        on_failure { render_service_failure(result) }
+      end
+    end
   end
 end

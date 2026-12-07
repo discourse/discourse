@@ -360,24 +360,24 @@ module PostGuardian
 
     return scope if is_admin?
 
-    scope = scope.where("posts.post_type IN (?)", visible_post_types)
     topics = visible_topic_scope(Topic.unscoped.where("topics.id = posts.topic_id"))
 
-    if !is_moderator?
-      post_rules = visible_post_state_sql
-      if moderated_category_ids.present?
-        moderated_topics =
-          Topic
-            .unscoped
-            .where(category_id: moderated_category_ids)
-            .where("topics.id = posts.topic_id")
-        scope = scope.where("(#{post_rules}) OR EXISTS (#{moderated_topics.select(1).to_sql})")
-      else
-        scope = scope.where(post_rules)
-      end
-    end
+    filter_visible_posts_without_topic_check(scope).where("EXISTS (#{topics.select(1).to_sql})")
+  end
 
-    scope.where("EXISTS (#{topics.select(1).to_sql})")
+  def filter_visible_posts_without_topic_check(scope)
+    return scope if is_admin?
+
+    scope = scope.where("posts.post_type IN (?)", visible_post_types)
+    return scope if is_moderator?
+
+    post_rules = visible_post_state_sql
+    return scope.where(post_rules) if moderated_category_ids.blank?
+
+    moderated_topics =
+      Topic.unscoped.where(category_id: moderated_category_ids).where("topics.id = posts.topic_id")
+
+    scope.where("(#{post_rules}) OR EXISTS (#{moderated_topics.select(1).to_sql})")
   end
 
   def reviewable_post_scope
@@ -463,7 +463,12 @@ module PostGuardian
 
   def can_wiki?(post)
     return false unless authenticated?
-    return true if is_staff? || @user.has_trust_level?(TrustLevel[4])
+    return true if is_staff?
+
+    if @user.has_trust_level?(TrustLevel[4])
+      return false if !post || post.hidden?
+      return can_view_edit_history?(post)
+    end
 
     if @user.in_any_groups?(SiteSetting.self_wiki_allowed_groups_map) && is_my_own?(post)
       return false if post.hidden?

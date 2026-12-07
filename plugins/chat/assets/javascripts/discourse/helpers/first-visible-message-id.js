@@ -1,6 +1,10 @@
 import { checkMessageBottomVisibility } from "discourse/plugins/chat/discourse/lib/check-message-visibility";
 
 export default function firstVisibleMessageId(container) {
+  if (!container) {
+    return null;
+  }
+
   let _found;
   const messages = container.querySelectorAll(
     ":scope .chat-messages-container > [data-id]"

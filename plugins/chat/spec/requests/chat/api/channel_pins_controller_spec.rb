@@ -216,6 +216,33 @@ RSpec.describe Chat::Api::ChannelPinsController do
       end
     end
 
+    context "when user can only see a readonly category channel" do
+      fab!(:readonly_group) { Fabricate(:group, users: [user]) }
+      fab!(:channel) do
+        category =
+          Fabricate(
+            :private_category,
+            group: readonly_group,
+            permission_type: CategoryGroup.permission_types[:readonly],
+          )
+        Fabricate(:category_channel, chatable: category)
+      end
+      fab!(:message) { Fabricate(:chat_message, chat_channel: channel) }
+
+      before do
+        group = Fabricate(:group, users: [user])
+        SiteSetting.chat_pinning_messages_allowed_groups = group.id.to_s
+        sign_in(user)
+      end
+
+      it "does not let them pin a message" do
+        post "/chat/api/channels/#{channel.id}/messages/#{message.id}/pin"
+
+        expect(response.status).to eq(403)
+        expect(Chat::PinnedMessage.exists?(chat_message_id: message.id)).to eq(false)
+      end
+    end
+
     context "when the message is a reply whose thread original message was trashed" do
       fab!(:thread_channel) { Fabricate(:category_channel, threading_enabled: true) }
       fab!(:original_message) do
@@ -270,6 +297,34 @@ RSpec.describe Chat::Api::ChannelPinsController do
         delete "/chat/api/channels/#{channel.id}/messages/#{message.id}/pin"
 
         expect(response.status).to eq(403)
+      end
+    end
+
+    context "when user can only see a readonly category channel" do
+      fab!(:readonly_group) { Fabricate(:group, users: [user]) }
+      fab!(:channel) do
+        category =
+          Fabricate(
+            :private_category,
+            group: readonly_group,
+            permission_type: CategoryGroup.permission_types[:readonly],
+          )
+        Fabricate(:category_channel, chatable: category)
+      end
+      fab!(:message) { Fabricate(:chat_message, chat_channel: channel) }
+
+      before do
+        Fabricate(:chat_pinned_message, chat_channel: channel, chat_message: message)
+        group = Fabricate(:group, users: [user])
+        SiteSetting.chat_pinning_messages_allowed_groups = group.id.to_s
+        sign_in(user)
+      end
+
+      it "does not let them unpin the message" do
+        delete "/chat/api/channels/#{channel.id}/messages/#{message.id}/pin"
+
+        expect(response.status).to eq(403)
+        expect(Chat::PinnedMessage.exists?(chat_message_id: message.id)).to eq(true)
       end
     end
   end

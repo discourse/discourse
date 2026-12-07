@@ -678,7 +678,7 @@ class Admin::UsersController < Admin::StaffController
   private
 
   def rate_limit_bot_creation
-    RateLimiter.new(current_user, "create-bot", 10, 1.minute, apply_limit_to_staff: true).performed!
+    User::CreateBot.rate_limit!(current_user)
   end
 
   def fetch_user

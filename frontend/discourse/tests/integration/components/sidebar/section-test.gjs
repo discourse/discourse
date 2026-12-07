@@ -8,6 +8,7 @@ import {
   rerender,
   settled,
   triggerEvent,
+  waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import Section from "discourse/components/sidebar/section";
@@ -55,6 +56,43 @@ function belowAllLinks() {
 
 module("Integration | Component | Sidebar | Section", function (hooks) {
   setupRenderingTest(hooks);
+
+  test("a clipped heading stays on one line as focus moves to its action", async function (assert) {
+    const actions = [{ id: "options", title: "Options", action() {} }];
+    await render(
+      <template>
+        <div style="width: 160px">
+          <Section
+            @collapsable={{true}}
+            @headerActions={{actions}}
+            @headerActionsIcon="ellipsis-vertical"
+            @headerActionsInline={{true}}
+            @headerLinkText="Starred channels"
+            @sectionName="test"
+          />
+        </div>
+      </template>
+    );
+
+    const heading = find(".sidebar-section-header");
+    const label = find(".sidebar-section-header-text");
+    const row = find(".sidebar-section-header-wrapper");
+    const height = row.offsetHeight;
+    heading.focus({ focusVisible: true });
+    const scrolls = window.matchMedia(
+      "(prefers-reduced-motion: no-preference) and (forced-colors: none)"
+    ).matches;
+    if (scrolls) {
+      await waitUntil(() => label.scrollLeft !== 0);
+    }
+    assert.true(label.scrollWidth > label.clientWidth, "the title overflows");
+    assert.strictEqual(label.scrollLeft !== 0, scrolls);
+    assert.strictEqual(row.offsetHeight, height, "the row stays one line");
+
+    await focus('[data-sidebar-action-id="options"]');
+    assert.strictEqual(label.scrollLeft, 0, "the title returns to its start");
+    assert.dom('[data-sidebar-action-id="options"]').isFocused();
+  });
 
   test("inline header actions retain individual icons and callbacks", async function (assert) {
     this.headerActions = [

@@ -44,6 +44,7 @@ he:
           other: "מנהלים"
       manage:
         name: "שם"
+        board_description: "תיאור"
         slug: "מזהה ייצוגי"
         constraint_categories: "קטגוריות"
         constraint_tags: "תגיות"

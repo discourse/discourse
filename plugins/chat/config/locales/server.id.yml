@@ -6,8 +6,6 @@
 
 id:
   site_settings:
-    chat_enabled: "Aktifkan obrolan."
-    enable_public_channels: "Aktifkan saluran publik berdasarkan kategori."
     chat_dm_retention_days: "Pesan obrolan di kanal obrolan pribadi akan dipertahankan selama beberapa hari ini. Setel ke '0' untuk mempertahankan pesan selamanya."
     chat_auto_silence_duration: "Jumlah menit pengguna akan disenyapkan ketika mereka melebihi batas tingkat pembuatan pesan obrolan. Setel ke '0' untuk menonaktifkan senyap otomatis."
     chat_allowed_messages_for_trust_level_0: "Jumlah pesan yang diizinkan untuk dikirim oleh pengguna trust level 0 dalam 30 detik. Setel ke '0' untuk menonaktifkan batas."
@@ -15,8 +13,6 @@ id:
     chat_silence_user_sensitivity: "Kemungkinan pengguna yang ditandai dalam obrolan akan disenyapkan secara otomatis."
     chat_auto_silence_from_flags_duration: "Jumlah menit pengguna akan disenyapkan ketika mereka disenyapkan secara otomatis karena pesan chat yang ditandai."
     chat_duplicate_message_sensitivity: "Kemungkinan pesan duplikat oleh pengirim yang sama akan diblokir dalam waktu singkat. Angka desimal antara 0 dan 1.0, dengan 1.0 sebagai setelan tertinggi (memblokir pesan lebih sering dalam waktu yang lebih singkat). Setel ke `0` untuk mengizinkan pesan duplikat."
-    chat_minimum_message_length: "Jumlah minimum karakter untuk pesan obrolan."
-    chat_allow_uploads: "Izinkan unggahan di kanal obrolan publik dan kanal pesan langsung."
     chat_archive_destination_topic_status: "Status topik tujuan setelah arsip kanal selesai. Ini hanya berlaku bila topik tujuan adalah topik baru, bukan topik yang sudah ada."
     direct_message_enabled_groups: "Izinkan pengguna dalam grup ini untuk membuat Obrolan Pribadi pengguna-ke-pengguna. Catatan: staf selalu dapat membuat Obrolan Pribadi, dan pengguna akan dapat membalas Obrolan Pribadi yang dimulai oleh pengguna yang memiliki izin untuk membuatnya."
     max_mentions_per_chat_message: "Jumlah maksimum notifikasi @nama yang dapat digunakan pengguna dalam pesan obrolan."

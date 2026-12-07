@@ -281,6 +281,16 @@ pt:
           deleted_stage: "Eliminado"
           save: "Guardar"
       ai_agent:
+        external:
+          replies: "Respostas:"
+          bot: "Robô"
+          access: "Acesso"
+          title_model: "Modelo"
+          status: "Estado"
+          no_groups: "Nenhuma"
+          list_status:
+            disabled: "Desativado"
+            active: "Ativo"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -360,6 +370,12 @@ pt:
           primary: "Principal"
           relevance: "Relevância"
         primary_badge: "Principal"
+        hierarchy:
+          topics_count:
+            one: "%{count} tópico"
+            other: "%{count} tópicos"
+          tree:
+            preset_label: "Mostrar"
       decision_models:
         no_preset: "Nenhuma"
         display_name: "Nome"
@@ -475,7 +491,7 @@ pt:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Resumir"
+          panel_title: "Resumo"
         topic:
           regenerate_summaries_option: "Resumos de tópico"
       ai_search:

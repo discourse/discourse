@@ -1,6 +1,7 @@
 import {
   click,
   fillIn,
+  settled,
   triggerEvent,
   triggerKeyEvent,
   visit,
@@ -31,6 +32,28 @@ acceptance("Composer - Messages", function (needs) {
         time_ago: "1 year ago",
       });
     });
+  });
+
+  test("shows messages sent through app events and closes them on Escape", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+    const appEvents = this.container.lookup("service:app-events");
+
+    appEvents.trigger("composer-messages:create", {
+      extraClass: "custom-body",
+      templateName: "education",
+      body: "Mind the gap",
+    });
+    await settled();
+    assert
+      .dom(".composer-popup.custom-body")
+      .includesText("Mind the gap", "shows the created message");
+
+    await triggerKeyEvent("#reply-title", "keydown", "Escape");
+    assert
+      .dom(".composer-popup.custom-body")
+      .doesNotExist("Escape closes the top message");
+    assert.dom("#reply-control.open").exists("keeps the composer open");
   });
 
   test("Shows warning in composer if user hasn't been seen in a long time.", async function (assert) {

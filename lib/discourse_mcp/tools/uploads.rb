@@ -8,19 +8,28 @@ module DiscourseMcp
     class UploadFile
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       UPLOAD_TYPES = %w[avatar profile_background card_background composer].freeze
+      INPUT_SCHEMA =
+        SchemaDefinition.object(
+          required: %w[upload_type],
+          upload_type: SchemaDefinition.string(enum: UPLOAD_TYPES),
+          image_data: SchemaDefinition.string(min_length: 1),
+          url: SchemaDefinition.string(min_length: 1, max_length: 2_048),
+          filename: SchemaDefinition.string(min_length: 1, max_length: 255),
+          user_id: SchemaDefinition.integer(minimum: 1),
+        )
       OUTPUT_SCHEMA =
-        OutputSchema.object(
+        SchemaDefinition.object(
           optional: %w[short_url short_path extension width height filesize human_filesize],
-          id: OutputSchema::INTEGER,
-          url: OutputSchema::STRING,
-          short_url: OutputSchema::STRING,
-          short_path: OutputSchema::STRING,
-          original_filename: OutputSchema::STRING,
-          extension: OutputSchema::STRING_OR_NULL,
-          width: OutputSchema::INTEGER_OR_NULL,
-          height: OutputSchema::INTEGER_OR_NULL,
-          filesize: OutputSchema::INTEGER,
-          human_filesize: OutputSchema::STRING,
+          id: SchemaDefinition.integer,
+          url: SchemaDefinition.string,
+          short_url: SchemaDefinition.string,
+          short_path: SchemaDefinition.string,
+          original_filename: SchemaDefinition.string,
+          extension: SchemaDefinition.string(nullable: true),
+          width: SchemaDefinition.integer(nullable: true),
+          height: SchemaDefinition.integer(nullable: true),
+          filesize: SchemaDefinition.integer,
+          human_filesize: SchemaDefinition.string,
         )
 
       def self.call(arguments:, request_context:)

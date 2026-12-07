@@ -70,10 +70,19 @@
   }
 
   &__handle.btn {
+    /* Keeps the screen-reader description positioned inside the handle.
+       Positioned against an ancestor beyond a scrolled list, it stays put
+       while the row scrolls, and Chrome stretches the row's drag image to
+       cover it. */
+    position: relative;
     border: 0;
     background: none;
     color: var(--primary-low-mid);
     cursor: grab;
+
+    &.--menu-only {
+      cursor: pointer;
+    }
 
     .d-icon {
       color: var(--primary-low-mid);
@@ -153,6 +162,21 @@ td .d-reorderable-list__handle.btn {
 
 .d-reorderable-list__move-item {
   justify-content: start;
+}
+
+.dropdown-menu.d-reorderable-list__destinations {
+  min-width: 0;
+  padding: 0;
+
+  .d-reorderable-list__destinations {
+    margin-inline-start: var(--space-4);
+  }
+}
+
+.d-reorderable-list__destination-parent {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  color: var(--token-color-text-subtle);
 }
 
 /* Inside a menu, focus is the cursor, and a pointer press does not set

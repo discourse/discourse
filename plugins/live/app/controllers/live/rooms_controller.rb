@@ -115,13 +115,14 @@ module Live
     def update
       guardian.ensure_can_manage_live_room!(@room)
 
-      name_changed = room_params[:name].present? && room_params[:name] != @room.name
-
       if @room.update(room_params)
         Live::StageRoles.sync_room_type_change!(@room) if @room.saved_change_to_room_type?
         Live::DirectoryBroadcaster.broadcast(action: :updated, room: @room)
-        refresh_participant_statuses(@room) if name_changed
         Live::ParticipantEvictor.evict_unauthorized!(@room)
+        if @room.saved_change_to_public? ||
+             (@room.saved_change_to_name? && @room.public? && !@room.ephemeral?)
+          Live::UserStatusManager.refresh_room_statuses(@room)
+        end
         render_serialized @room, Live::RoomSerializer, root: :room
       else
         render_json_error @room
@@ -934,17 +935,6 @@ module Live
                 custom_message: "live.errors.chat_requires_presence",
               )
       end
-    end
-
-    def refresh_participant_statuses(room)
-      Live::ParticipantTracker
-        .user_ids(room.id)
-        .each do |uid|
-          user = User.find_by(id: uid)
-          next unless user
-          next unless Live::UserStatusManager.live_status_active?(user)
-          Live::UserStatusManager.set_live_status(user, room)
-        end
     end
 
     def video_publisher_count(room, exclude_user_id: nil)

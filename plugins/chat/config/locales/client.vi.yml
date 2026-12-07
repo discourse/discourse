@@ -5,6 +5,20 @@
 # https://translate.discourse.org/
 
 vi:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Chung"
+        units:
+          messages:
+            other: "tin nhắn"
+        chat_preferred_index:
+          channels: "Các kênh"
+        chat_archive_destination_topic_status:
+          archived: "Đã lưu trữ"
+          open: "Mở"
+          closed: "Đã đóng"
   js:
     admin:
       site_settings:

@@ -209,6 +209,7 @@ export default class LiveVideoTile extends Component {
           {{didUpdate
             (fn this.liveWebrtc.attachVideoStream this.stream)
             this.stream
+            this.liveWebrtc.remoteStreamsRevision
           }}
           {{this.trackVideoAspect this.handleAspect}}
         ></video>

@@ -42,6 +42,20 @@ describe "Assign | Assigning posts" do
       expect(topic_page).to have_post_assignment(post1, staff_user.username)
       expect(topic_page).to have_post_assignment(post2, staff_user.username)
 
+      # Use short polling after the reload. An update published between the backlog
+      # snapshot and live registration otherwise waits for the long poll to expire.
+      page.driver.with_playwright_page do |browser_page|
+        browser_page.add_init_script(script: <<~JS)
+          Object.defineProperty(window, "MessageBus", {
+            configurable: true,
+            set(bus) {
+              delete window.MessageBus;
+              window.MessageBus = bus;
+              bus.enableLongPolling = false;
+            },
+          });
+        JS
+      end
       visit "/t/#{topic.id}"
 
       expect(topic_page).to have_post_assignment(post2, staff_user.username)
