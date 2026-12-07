@@ -1,6 +1,5 @@
-// Parts are adapted from @codemirror/lang-liquid 6.3.3,
-// Copyright (C) 2018-2023 by Marijn Haverbeke and others, MIT License; see
-// LICENSE.
+// Parts of this file are based on @codemirror/lang-liquid, Copyright (C)
+// 2018-2023 by Marijn Haverbeke and others, MIT License
 
 import {
   insertCompletionText,
