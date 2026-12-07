@@ -144,6 +144,8 @@ class ApplicationController < ActionController::Base
   end
 
   rescue_from RenderEmpty do
+    # Rescued responses skip after_action callbacks.
+    add_noindex_header if !SiteSetting.allow_index_in_robots_txt
     with_resolved_locale { render "default/empty" }
   end
 
