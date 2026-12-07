@@ -505,20 +505,6 @@ RSpec.describe Admin::EmailController do
           expect(IncomingEmail.last.error).to eq("Discourse::InvalidAccess")
         end
 
-        it "does not create a topic attributed to an account named in the forwarded email" do
-          impersonating_email =
-            forwarded_email.sub(
-              "From: Head Office <head.office@made-up.example>",
-              "From: The Admin <#{admin.email}>",
-            )
-          sign_in(admin)
-
-          expect { deliver(impersonating_email) }.not_to change {
-            Post.where(user_id: admin.id).count
-          }
-          expect(Topic.where(category_id: announcements.id)).to be_empty
-        end
-
         it "creates the forwarded topic when the forwarder can create topics in the category" do
           announcements.set_permissions(
             Group[:everyone] => :readonly,

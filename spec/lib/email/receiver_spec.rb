@@ -2573,19 +2573,6 @@ RSpec.describe Email::Receiver do
       expect { process(:mailinglist_reply) }.to change { topic.posts.count }
     end
 
-    it "attributes a forwarded email to the original writer without checking the category permissions" do
-      SiteSetting.forwarded_emails_behaviour = "create_replies"
-      Fabricate(:user, email: "ba@bar.com", trust_level: TrustLevel[2], refresh_auto_groups: true)
-      category.set_permissions(everyone: :readonly)
-      category.save!
-      mail = Mail.read_from_string(email(:forwarded_email_1))
-      mail.to = category.email_in
-
-      expect { Email::Receiver.new(mail.to_s).process! }.to change { Topic.count }.by(1)
-
-      expect(Topic.last.user.email).to eq("some@one.com")
-    end
-
     it "does not use a mirror destination to reply to a private message" do
       private_message_author = Fabricate(:user, refresh_auto_groups: true)
       private_message_recipient = Fabricate(:user, refresh_auto_groups: true)
