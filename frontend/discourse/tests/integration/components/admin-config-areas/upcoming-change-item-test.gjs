@@ -44,6 +44,37 @@ async function selectGroup(name) {
 module("Integration | Component | UpcomingChangeItem", function (hooks) {
   setupRenderingTest(hooks);
 
+  test("links each dependency to the page where it can be configured", async function (assert) {
+    this.siteSettings.currentUserUpcomingChanges = { upcoming_parent: false };
+    const change = buildChange({
+      depends_on: ["upcoming_parent", "ordinary_parent"],
+      depends_on_met: false,
+    });
+
+    await render(
+      <template>
+        <table>
+          <tbody><UpcomingChangeItem @change={{change}} /></tbody>
+        </table>
+      </template>
+    );
+
+    assert
+      .dom(".upcoming-change__depends-on-notice a:nth-of-type(1)")
+      .hasAttribute(
+        "href",
+        "/admin/config/upcoming-changes?changeNamesFilter=upcoming_parent",
+        "a disabled upcoming change links to its filtered listing"
+      );
+    assert
+      .dom(".upcoming-change__depends-on-notice a:nth-of-type(2)")
+      .hasAttribute(
+        "href",
+        "/admin/site_settings/category/all_results?filter=ordinary_parent",
+        "an ordinary dependency links to site settings"
+      );
+  });
+
   test("renders dependent settings link when dependents exist and enabled", async function (assert) {
     const change = buildChange({
       dependents: ["other_setting"],

@@ -1,3 +1,5 @@
+import getURL from "discourse/lib/get-url";
+
 export function adminRouteValid(router, adminRoute) {
   try {
     if (adminRoute.use_new_show_route) {
@@ -9,4 +11,10 @@ export function adminRouteValid(router, adminRoute) {
   } catch {
     return false;
   }
+}
+
+export function urlForUpcomingChange(settingName) {
+  return getURL(
+    `/admin/config/upcoming-changes?changeNamesFilter=${encodeURIComponent(settingName)}`
+  );
 }
