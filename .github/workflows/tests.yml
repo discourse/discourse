@@ -87,27 +87,21 @@ jobs:
       fail-fast: false
 
       matrix:
-        include:
-          - target: core
-            build_type: backend
-          - target: core
-            build_type: frontend
-          - target: core
-            build_type: system
-          - target: plugins
-            build_type: backend
-          - target: plugins
-            build_type: frontend
-          - target: core-plugins
-            build_type: system
-          - target: chat
-            build_type: system
-          - target: official-plugins
-            build_type: system
-          - target: themes
-            build_type: frontend
-          - target: themes
-            build_type: system
+        include: >-
+          ${{ github.event_name == 'workflow_dispatch'
+            && fromJSON('[{"target":"themes","build_type":"system"}]')
+            || fromJSON('[
+              {"target":"core","build_type":"backend"},
+              {"target":"core","build_type":"frontend"},
+              {"target":"core","build_type":"system"},
+              {"target":"plugins","build_type":"backend"},
+              {"target":"plugins","build_type":"frontend"},
+              {"target":"core-plugins","build_type":"system"},
+              {"target":"chat","build_type":"system"},
+              {"target":"official-plugins","build_type":"system"},
+              {"target":"themes","build_type":"frontend"},
+              {"target":"themes","build_type":"system"}
+            ]') }}
 
     steps:
       - name: Set working directory owner
@@ -398,6 +392,7 @@ jobs:
         if: matrix.build_type == 'system' && matrix.target == 'themes'
         env:
           CHECKOUT_TIMEOUT: 10
+          SPEC_OPTS: --require ./script/concord-timing-probe.rb
         run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation tmp/themes/*/spec/system themes/*/spec/system
 
       - name: Prepare JS deprecation reports
