@@ -110,8 +110,9 @@ RSpec.describe "AI Bot docked composer" do
     end
   end
 
-  shared_examples "a keyboard-anchored draft" do |mode|
+  shared_examples "a keyboard-anchored draft" do |mode, width, height, divisor|
     it "keeps a growing and shrinking #{mode} draft above the mobile keyboard", mobile: true do
+      page.current_window.resize_to(width, height)
       user.user_option.update!(composition_mode: UserOption.composition_mode_types[mode])
       topic_page.visit_topic(pm)
       editor = find(".ai-bot-docked-composer")
@@ -124,9 +125,9 @@ RSpec.describe "AI Bot docked composer" do
       # Simulate the space taken by the on-screen keyboard in a headless browser.
       page.execute_script(<<~JS)
         // iOS can shrink innerHeight while the fixed containing block keeps its height.
-        window.innerHeight = 380;
+        window.innerHeight = 480;
         Object.defineProperties(visualViewport, {
-          height: { configurable: true, value: 300 },
+          height: { configurable: true, value: 400 },
           offsetTop: { configurable: true, value: 20 }
         });
         visualViewport.dispatchEvent(new Event("resize"));
@@ -139,18 +140,26 @@ RSpec.describe "AI Bot docked composer" do
       input.set(("A line of draft text " * 200).strip)
       try_until_success do
         send_button = editor.find(".docked-composer__submit-btn")
-        expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 320
+        expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 420
         expect(editor.evaluate_script("this.offsetHeight")).to be > short_height
       end
 
       editor.find(".ai-bot-docked-composer__toolbar-toggle").click
 
       try_until_success do
-        expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 20
+        header =
+          page.evaluate_script(
+            'parseFloat(document.documentElement.style.getPropertyValue("--header-offset"))',
+          )
+        expect(editor.evaluate_script("this.offsetHeight")).to be_within(1).of(
+          (400 - header) / divisor,
+        )
         expect(editor.evaluate_script("this.getBoundingClientRect().bottom")).to be_within(1).of(
-          320,
+          420,
         )
         expect(scroller.evaluate_script("this.scrollHeight > this.clientHeight")).to eq(true)
+        send_button = editor.find(".docked-composer__submit-btn")
+        expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 420
       end
 
       editor.find(".ai-bot-docked-composer__toolbar-toggle").click
@@ -158,7 +167,7 @@ RSpec.describe "AI Bot docked composer" do
       try_until_success do
         expect(editor.evaluate_script("this.offsetHeight")).to be_within(1).of(short_height)
         expect(editor.evaluate_script("this.getBoundingClientRect().bottom")).to be_within(1).of(
-          320,
+          420,
         )
       end
 
@@ -174,8 +183,8 @@ RSpec.describe "AI Bot docked composer" do
     end
   end
 
-  include_examples "a keyboard-anchored draft", :markdown
-  include_examples "a keyboard-anchored draft", :rich
+  include_examples "a keyboard-anchored draft", :markdown, 620, 540, 3
+  include_examples "a keyboard-anchored draft", :rich, 390, 844, 2
 
   it "does not render the docked composer on regular topics" do
     topic_page.visit_topic(regular_topic)

@@ -59,6 +59,10 @@ body.has-ai-bot-docked-composer {
   @include viewport.until(sm) {
     --docked-composer-content-offset: 0px;
     --docked-composer-max-width: 100%;
+
+    @media (orientation: portrait) {
+      --ai-composer-height-divisor: 2;
+    }
   }
 
   @include viewport.from(sm) {
@@ -71,7 +75,8 @@ body.has-ai-bot-docked-composer {
     right: 0;
     box-sizing: border-box;
     max-height: calc(
-      var(--ai-composer-viewport-height) - var(--header-offset, 0px)
+      (var(--ai-composer-viewport-height) - var(--header-offset, 0px)) /
+        var(--ai-composer-height-divisor, 3)
     );
     padding-bottom: 0;
     margin-top: 0;
@@ -94,7 +99,7 @@ body.has-ai-bot-docked-composer {
     }
 
     textarea.d-editor-input {
-      min-height: min(var(--docked-composer-input-min-height), 100%);
+      min-height: 0;
     }
 
     .ProseMirror.d-editor-input {
