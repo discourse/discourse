@@ -14,7 +14,7 @@ Changing the time on the same meeting day preserves individual answers, shared l
 
 When a recurring meeting ends, its final RSVPs are saved before the series advances. Its link then shows a read-only participant list, including people who later leave the series. Earlier meetings without a recorded list show the date only. Converting the series to a single event makes the personal calendar and its feed show only the standalone event.
 
-The event’s attendee limit applies independently to each meeting. The card shows individual empty seats for capacities up to five. Larger events show the number of places available and up to five participant avatars. Opening the participant list loads 50 people at a time. The calendar menu can export the selected date or the whole series.
+The event’s attendee limit applies independently to each meeting. Opening the participant list loads 50 people at a time. The calendar menu can export the selected date or the whole series.
 
 ## Customization
 

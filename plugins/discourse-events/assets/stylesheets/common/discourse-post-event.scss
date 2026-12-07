@@ -787,42 +787,9 @@ $show-interested: inherit;
       display: inline-flex;
     }
   }
-}
 
-.event-seats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-
-  &__places {
+  &__avatars {
     display: flex;
-    align-items: center;
     gap: var(--space-1);
-  }
-
-  &__additional,
-  &__empty {
-    display: inline-grid;
-    place-items: center;
-    box-sizing: border-box;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    border-radius: var(--d-border-radius-pill);
-  }
-
-  &__empty {
-    border: 1.5px dashed var(--primary-medium);
-  }
-
-  &__additional {
-    padding-inline: var(--space-1);
-    background: var(--primary-low);
-    font-size: var(--font-down-1);
-  }
-
-  &__availability {
-    font-size: var(--font-down-1);
-    color: var(--primary-high);
   }
 }

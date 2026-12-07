@@ -448,14 +448,6 @@ en:
         add_date_to_calendar: "Add this date to calendar"
         add_series_to_calendar: "Add series to calendar"
         participation_counts: "%{going} · %{interested}"
-        available_seats_with_capacity:
-          one: "%{available} seat available out of %{capacity}"
-          other: "%{available} seats available out of %{capacity}"
-        no_seats_with_capacity: "No seats available (%{capacity} total)"
-        available_seats:
-          one: "%{count} seat available"
-          other: "%{count} seats available"
-        no_seats: "No seats available"
         copy_link: "Copy link to this date"
         link_copied: "Link copied"
         dates: "Choose a date"

@@ -395,14 +395,6 @@ pt_BR:
         add_date_to_calendar: "Adicionar esta data ao calendário"
         add_series_to_calendar: "Adicionar a série ao calendário"
         participation_counts: "%{going} · %{interested}"
-        available_seats_with_capacity:
-          one: "%{available} vaga livre de %{capacity}"
-          other: "%{available} vagas livres de %{capacity}"
-        no_seats_with_capacity: "Sem vagas (%{capacity} lugares)"
-        available_seats:
-          one: "%{count} vaga livre"
-          other: "%{count} vagas livres"
-        no_seats: "Sem vagas"
         copy_link: "Copiar link desta data"
         link_copied: "Link copiado"
         dates: "Escolha uma data"

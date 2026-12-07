@@ -42,10 +42,9 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     );
   }
 
-  test("large events show exact availability across dates with a single accessible status", async function (assert) {
+  test("selecting a date updates the participant preview and accessible attendance count", async function (assert) {
     const event = buildEvent({
       recurrence: "every_week",
-      max_attendees: 1000,
       timezone: "UTC",
       show_local_time: true,
     });
@@ -57,7 +56,6 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     const dates = [
       { starts_at: event.startsAt, going: 0, sample_users: [] },
       { starts_at: "2026-06-11T14:00:00Z", going: 995, sample_users: [user] },
-      { starts_at: "2026-06-18T14:00:00Z", going: 1000, sample_users: [user] },
     ].map((date) => ({ ...date, interested: 2 }));
     stubApi.call(this, event, {
       async occurrences() {
@@ -66,18 +64,10 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     });
     await render(<template><DiscoursePostEvent @event={{event}} /></template>);
 
-    assert.dom(".event-seats__empty").doesNotExist();
-    assert
-      .dom(".event-seats__availability")
-      .hasText("1,000 seats available out of 1,000");
-
     await click(".event-occurrences__date:nth-child(2)");
-    assert.dom(".event-seats__places [data-user-card='lucas']").exists();
-    assert.dom(".event-seats__additional").doesNotExist();
-    assert.dom(".event-seats__empty").doesNotExist();
     assert
-      .dom(".event-seats__availability")
-      .hasText("5 seats available out of 1,000");
+      .dom(".event-occurrences__attendance [data-user-card='lucas']")
+      .exists();
     assert
       .dom('.event-occurrences__attendance [role="status"]')
       .hasAttribute("aria-atomic", "true");
@@ -87,11 +77,6 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     assert
       .dom(".event-occurrences__attendance button")
       .hasAttribute("aria-label", /View participants for June 11/);
-
-    await click(".event-occurrences__date:nth-child(3)");
-    assert
-      .dom(".event-seats__availability")
-      .hasText("No seats available (1,000 total)");
   });
 
   test("changing dates switches the displayed RSVP, attendance and capacity", async function (assert) {
@@ -156,12 +141,6 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
     assert
       .dom('.event-occurrences__date[aria-pressed="true"]')
       .includesText("Jun 4", "the current date is selected");
-    assert
-      .dom(".event-seats__empty")
-      .exists({ count: 2 }, "two seats remain on the first date");
-    assert
-      .dom(".event-seats__availability")
-      .hasText("2 seats available", "the available places are labelled");
     await click(".event-occurrences__date:nth-child(2)");
     const imageLink = find(".event-image a").href;
     assert.strictEqual(imageLink, find(".event-info .name a").href);
@@ -169,12 +148,6 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
       new URL(imageLink).searchParams.get("event_occurrence"),
       `${event.id}_0:2026-06-11`
     );
-    assert
-      .dom(".event-seats__empty")
-      .doesNotExist("the full date has no open seats");
-    assert
-      .dom(".event-seats__availability")
-      .hasText("No seats available", "the full state is labelled");
     assert
       .dom('.event-occurrences__date[aria-pressed="true"]')
       .includesText("Jun 11", "the newly selected date is marked");
