@@ -1,14 +1,14 @@
 export default function decorateMediaPlayback(element, { owner }) {
-  let lastVideo;
+  const played = new Set();
   const coordinator = owner.lookup("service:media-playback-coordinator");
 
   function onPlay({ target }) {
     if (
-      target instanceof HTMLVideoElement &&
+      target instanceof HTMLMediaElement &&
       target.controls &&
       !target.muted
     ) {
-      lastVideo = target;
+      played.add(target);
       coordinator.registerPlay(target);
     }
   }
@@ -17,8 +17,6 @@ export default function decorateMediaPlayback(element, { owner }) {
   element.addEventListener("play", onPlay, true);
   return () => {
     element.removeEventListener("play", onPlay, true);
-    if (lastVideo) {
-      coordinator.unregister(lastVideo);
-    }
+    played.forEach((media) => coordinator.unregister(media));
   };
 }

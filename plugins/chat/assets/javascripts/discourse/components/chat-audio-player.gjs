@@ -34,7 +34,6 @@ export default class ChatAudioPlayer extends Component {
   @tracked hasError = false;
   @tracked hasStartedPlayback = false;
   @tracked isPlaying = false;
-  @tracked isSeekKeyboardFocused = false;
 
   applyPlaybackRate = modifier((element, [rate]) => {
     element.defaultPlaybackRate = rate;
@@ -71,7 +70,6 @@ export default class ChatAudioPlayer extends Component {
   });
 
   #audioElement;
-  #isSeekPointerActive = false;
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -219,19 +217,7 @@ export default class ChatAudioPlayer extends Component {
   }
 
   @action
-  onSeekBlur() {
-    this.#isSeekPointerActive = false;
-    this.isSeekKeyboardFocused = false;
-  }
-
-  @action
-  onSeekFocus() {
-    this.isSeekKeyboardFocused = !this.#isSeekPointerActive;
-  }
-
-  @action
   onSeekKeyDown(event) {
-    this.isSeekKeyboardFocused = true;
     const rtl = event.currentTarget.matches(":dir(rtl)");
     const directions = {
       ArrowUp: 1,
@@ -252,17 +238,6 @@ export default class ChatAudioPlayer extends Component {
       event.currentTarget.value = position;
       this.onSeek(event);
     }
-  }
-
-  @action
-  onSeekPointerDown() {
-    this.#isSeekPointerActive = true;
-    this.isSeekKeyboardFocused = false;
-  }
-
-  @action
-  onSeekPointerEnd() {
-    this.#isSeekPointerActive = false;
   }
 
   @action
@@ -356,10 +331,7 @@ export default class ChatAudioPlayer extends Component {
               }}</span>
           {{/if}}
           <div
-            class={{dConcatClass
-              "chat-audio-player__waveform"
-              (if this.isSeekKeyboardFocused "is-keyboard-focused")
-            }}
+            class="chat-audio-player__waveform"
             {{this.updateWaveform
               this.effectiveDuration
               this.isPlaying
@@ -393,8 +365,6 @@ export default class ChatAudioPlayer extends Component {
 
             <span aria-hidden="true" class="chat-audio-player__position"></span>
 
-            {{! Pointer-down identifies pointer focus before the focus event fires. }}
-            {{! eslint-disable ember/template-no-pointer-down-event-binding }}
             <input
               aria-label={{i18n "chat.audio_player.seek_label"}}
               aria-valuetext={{this.seekLabel}}
@@ -405,13 +375,8 @@ export default class ChatAudioPlayer extends Component {
               step="0.01"
               type="range"
               value={{this.currentTime}}
-              {{on "blur" this.onSeekBlur}}
-              {{on "focus" this.onSeekFocus}}
               {{on "input" this.onSeek}}
               {{on "keydown" this.onSeekKeyDown}}
-              {{on "pointercancel" this.onSeekPointerEnd}}
-              {{on "pointerdown" this.onSeekPointerDown}}
-              {{on "pointerup" this.onSeekPointerEnd}}
             />
           </div>
           <span class="chat-audio-player__time">

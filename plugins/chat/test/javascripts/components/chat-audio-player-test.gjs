@@ -21,8 +21,10 @@ module("Component | ChatAudioPlayer", function (hooks) {
     this.waveform = Array.from({ length: 40 }, (_, index) => index * 6);
   });
 
-  test("chat audio and a topic video pause one another", async function (assert) {
-    const post = { cooked: "<video controls></video>" };
+  test("chat audio and topic media pause one another", async function (assert) {
+    const post = {
+      cooked: "<video controls></video><audio controls></audio>",
+    };
     await render(
       <template>
         <PostCookedHtml @post={{post}} />
@@ -36,6 +38,10 @@ module("Component | ChatAudioPlayer", function (hooks) {
     assert.true(video.pause.calledOn(video));
     await triggerEvent(video, "play", { bubbles: false });
     assert.true(audio.pause.calledOn(audio));
+
+    video.pause.resetHistory();
+    await triggerEvent(find(".cooked audio"), "play", { bubbles: false });
+    assert.true(video.pause.calledOn(video), "topic audio pauses topic video");
   });
 
   test("loads the media source after insertion on iOS", async function (assert) {

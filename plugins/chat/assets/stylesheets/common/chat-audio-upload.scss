@@ -1,7 +1,16 @@
+@use "sass:math";
+
+$chat-waveform-bar-width: 0.125rem;
+$chat-waveform-bar-pitch: math.div(25rem, 96);
+
+@function chat-waveform-width($bars) {
+  @return ($bars - 1) * $chat-waveform-bar-pitch + $chat-waveform-bar-width;
+}
+
 .chat-audio-player,
 .chat-voice-recorder {
-  --chat-waveform-bar-width: 0.125rem;
-  --chat-waveform-bar-pitch: calc(25rem / 96);
+  --chat-waveform-bar-width: #{$chat-waveform-bar-width};
+  --chat-waveform-bar-pitch: #{$chat-waveform-bar-pitch};
 }
 
 .chat-audio-player {
@@ -113,7 +122,7 @@
     min-inline-size: 0;
     border-radius: var(--d-border-radius);
 
-    &.is-keyboard-focused {
+    &:has(.chat-audio-player__seek:focus-visible) {
       outline: 2px solid var(--tertiary);
       outline-offset: 1px;
     }
@@ -248,7 +257,7 @@
   }
 }
 
-@container (max-width: 10.3rem) {
+@container (max-width: #{chat-waveform-width(40)}) {
   .chat-audio-player__waveform {
     --chat-waveform-bar-count: 30;
 
@@ -258,7 +267,7 @@
   }
 }
 
-@container (max-width: 7.7rem) {
+@container (max-width: #{chat-waveform-width(30)}) {
   .chat-audio-player__waveform {
     --chat-waveform-bar-count: 20;
 
@@ -268,7 +277,7 @@
   }
 }
 
-@container (max-width: 5.1rem) {
+@container (max-width: #{chat-waveform-width(20)}) {
   .chat-audio-player__waveform {
     --chat-waveform-bar-count: 10;
 
