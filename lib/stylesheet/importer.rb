@@ -231,10 +231,9 @@ module Stylesheet
     def font_css(font)
       contents = +""
 
-      variants = font[:subset_variants].presence || font[:variants]
-      if variants.present?
+      if font[:variants].present?
         fonts_dir = UrlHelper.absolute("#{Discourse.base_path}/fonts")
-        variants.each do |variant|
+        font[:variants].each do |variant|
           src =
             (
               if variant[:src]

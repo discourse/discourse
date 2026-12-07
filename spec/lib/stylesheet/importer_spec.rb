@@ -51,19 +51,16 @@ RSpec.describe Stylesheet::Importer do
       expect(compile_css("wizard").scan(/\.heading-font-/).count).to eq(DiscourseFonts.fonts.count)
 
       expect(compile_css("wizard").scan(/@font-face/).count).to eq(
-        DiscourseFonts.fonts.sum do |font|
-          (font[:subset_variants].presence || font[:variants]).to_a.size
-        end,
+        DiscourseFonts.fonts.map { |f| f[:variants]&.count || 0 }.sum,
       )
     end
   end
 
   describe "#font_css" do
-    it "emits subset files in order with their Unicode ranges" do
+    it "emits files in order with their Unicode ranges" do
       font = {
         name: "Test",
-        variants: [{ filename: "full.woff2", format: "woff2", weight: "100 900" }],
-        subset_variants: [
+        variants: [
           { filename: "ext.woff2", format: "woff2", weight: "100 900", unicode_range: "U+0-24F" },
           { filename: "latin.woff2", format: "woff2", weight: "100 900", unicode_range: "U+0-FF" },
         ],
@@ -74,14 +71,13 @@ RSpec.describe Stylesheet::Importer do
       expect(css).to match(
         /ext\.woff2.*unicode-range: U\+0-24F;.*latin\.woff2.*unicode-range: U\+0-FF;/m,
       )
-      expect(css).not_to include("full.woff2")
       expect(css).not_to include("font-display")
     end
 
     it "sets font-display only on variants that declare it" do
       font = {
         name: "Test",
-        subset_variants: [
+        variants: [
           { filename: "ext.woff2", format: "woff2", weight: "100 900", font_display: "swap" },
           { filename: "latin.woff2", format: "woff2", weight: "100 900" },
         ],
@@ -91,16 +87,6 @@ RSpec.describe Stylesheet::Importer do
       faces = css.split("@font-face").reject(&:blank?)
       expect(faces.map { |face| face[/font-display: (\w+);/, 1] }).to eq(["swap", nil])
       expect(css).not_to include("unicode-range")
-    end
-
-    it "falls back to the full font files when no subsets are listed" do
-      font = {
-        name: "Test",
-        variants: [{ filename: "full.woff2", format: "woff2", weight: "100 900" }],
-        subset_variants: [],
-      }
-
-      expect(described_class.new({}).font_css(font)).to include("full.woff2")
     end
   end
 
