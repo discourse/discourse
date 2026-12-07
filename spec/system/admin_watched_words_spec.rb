@@ -56,28 +56,28 @@ describe "Admin Watched Words" do
   context "with the new select controls" do
     with_select_controls(true)
 
-    include_examples "adding watched words"
+    # The "outputs HTML" example is left out here: it involves no select.
+    it "refuses a word past the character limit, then saves a word and a tagged word" do
+      Fabricate(:tag, name: "greeting")
 
-    it "doesn't offer a word past the character limit" do
       ww_page.visit
       words = PageObjects::Components::UiKit::DSelect.by_identifier("watched-words")
       words.search("a" * 101)
 
       expect(words).to have_no_option_name("a" * 101)
       expect(page).to have_text(I18n.t("admin_js.admin.watched_words.form.too_long", max: 100))
-    end
 
-    it "creates a watched word with the tag action type with the new select controls" do
-      Fabricate(:tag, name: "greeting")
+      ww_page.visit
+      ww_page.add_word "foo"
+      expect(ww_page).to have_word
+      ww_page.visit
+      expect(ww_page).to have_word
 
       ww_page.visit(action: "tag")
-
       expect(page).to have_css(".watched-word-input .tag-chooser.d-select")
-
       ww_page.add_word_with_tag("hello", "greeting")
 
       expect(ww_page).to have_word
-
       watched_word = WatchedWord.find_by(word: "hello")
       expect(watched_word).to be_present
       expect(watched_word.action).to eq(WatchedWord.actions[:tag])
