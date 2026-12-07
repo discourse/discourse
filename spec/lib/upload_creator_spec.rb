@@ -1061,8 +1061,8 @@ RSpec.describe UploadCreator do
         expect(upload.extension).to eq("webp")
         expect(upload.original_filename).to eq("animated.webp")
         expect(upload.animated).to eq(true)
-        # 320x320 source fits down into the 100x100 cap
-        expect(upload).to have_attributes(width: 100, height: 100)
+        # 320x320 source fits down into the 128x128 cap
+        expect(upload).to have_attributes(width: 128, height: 128)
         expect(FastImage.animated?(File.open(Discourse.store.path_for(upload)))).to eq(true)
       end
 
@@ -1109,8 +1109,8 @@ RSpec.describe UploadCreator do
 
         expect(upload.errors.full_messages).to be_empty
         expect(upload.animated).to eq(true)
-        # 4:1 source is fitted into the 100x100 box without stretching
-        expect(upload).to have_attributes(width: 100, height: 25)
+        # 4:1 source is fitted into the 128x128 box without stretching
+        expect(upload).to have_attributes(width: 128, height: 32)
       end
 
       it "does not convert animated WebP already within the size cap" do

@@ -689,7 +689,7 @@ class UploadCreator
     jpeg_tempfile&.close! unless @file.equal?(jpeg_tempfile)
   end
 
-  ANIMATED_EMOJI_MAX_DIMENSION = 100
+  ANIMATED_EMOJI_MAX_DIMENSION = 128
   ANIMATED_EMOJI_WEBP_QUALITY = 80
 
   # Checked at both `should_optimize?` and `optimize!`: the generic optimize path admits non-candidates.
