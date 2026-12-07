@@ -72,15 +72,21 @@ class VideoAssetSerializer < ApplicationSerializer
   end
 
   def include_manifest_url?
-    !object.signed_playback? && object.state_ready?
+    shows_public_files?
   end
 
   def include_storyboard_url?
-    !object.signed_playback? && object.state_ready? && object.public_storyboard_url.present?
+    shows_public_files? && object.public_storyboard_url.present?
   end
 
   def include_fallback_mp4_url?
-    !object.signed_playback? && object.state_ready? && object.public_fallback_mp4_url.present?
+    shows_public_files? && object.public_fallback_mp4_url.present?
+  end
+
+  def shows_public_files?
+    return false if object.signed_playback? || !object.state_ready?
+
+    !object.files_withheld_from_visitors? || scope&.authenticated?
   end
 
   def include_video_tracks?

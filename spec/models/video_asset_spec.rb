@@ -235,6 +235,66 @@ RSpec.describe VideoAsset do
       expect(post_upload_ids).to contain_exactly(video_upload.id, other_image.id, poster_upload.id)
       expect(post.topic.reload.image_upload_id).to eq(poster_upload.id)
     end
+
+    it "has the poster's readers checked against the post the video is kept for" do
+      post = Fabricate(:private_message_post, user: user)
+      video_upload =
+        Fabricate(
+          :video_upload,
+          user: user,
+          skip_video_conversion: true,
+          access_control_post_id: post.id,
+        )
+      poster_upload = Fabricate(:image_upload, user: user)
+      UploadReference.ensure_exist!(upload_ids: [video_upload.id], target: post)
+      asset =
+        VideoAsset.create!(
+          upload: video_upload,
+          video_provider: provider,
+          poster_upload: poster_upload,
+          state: :ready,
+        )
+
+      asset.link_poster_to_references!
+
+      expect(poster_upload.reload.access_control_post_id).to eq(post.id)
+    end
+  end
+
+  describe "a video whose files the web server sends" do
+    let(:asset) do
+      VideoAsset.create!(
+        upload: Fabricate(:video_upload, user: user, skip_video_conversion: true),
+        video_provider: provider,
+        state: :ready,
+        storage_prefix: "uploads/default/videos/aa/aaa111",
+        manifest_path: "master.m3u8",
+        fallback_mp4_path: "fallback.mp4",
+      )
+    end
+
+    def serialized_for(guardian)
+      VideoAssetSerializer.new(asset, scope: guardian, root: false).as_json
+    end
+
+    it "gives everyone the addresses of its files" do
+      expect(serialized_for(Guardian.new)).to include(:manifest_url, :fallback_mp4_url)
+
+      messages =
+        MessageBus.track_publish(asset.message_bus_channel) { asset.publish_status_update! }
+      expect(messages.first.group_ids).to be_nil
+    end
+
+    it "keeps the addresses from visitors of a site that does not let them download files" do
+      SiteSetting.prevent_anons_from_downloading_files = true
+
+      expect(serialized_for(Guardian.new)).not_to include(:manifest_url, :fallback_mp4_url)
+      expect(serialized_for(user.guardian)).to include(:manifest_url, :fallback_mp4_url)
+
+      messages =
+        MessageBus.track_publish(asset.message_bus_channel) { asset.publish_status_update! }
+      expect(messages.first.group_ids).to contain_exactly(Group::AUTO_GROUPS[:trust_level_0])
+    end
   end
 
   describe "#original_playable?" do

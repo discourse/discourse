@@ -119,6 +119,13 @@ class VideoAsset < ActiveRecord::Base
     end
   end
 
+  # The web server sends these to anyone who has their address, so the addresses are kept
+  # from visitors of a site that does not let them download files.
+  def files_withheld_from_visitors?
+    SiteSetting.prevent_anons_from_downloading_files && !Discourse.store.external? &&
+      video_provider.storage_mode_discourse_store?
+  end
+
   def publish_status_update!
     payload = {
       token: token,
@@ -147,6 +154,13 @@ class VideoAsset < ActiveRecord::Base
 
   def link_poster_to_references!
     return if poster_upload_id.blank? || upload.blank?
+
+    # Readers of a secure upload are checked against the post it is kept for.
+    if upload.access_control_post_id.present?
+      Upload.where(id: poster_upload_id, access_control_post_id: nil).update_all(
+        access_control_post_id: upload.access_control_post_id,
+      )
+    end
 
     now = Time.zone.now
     UploadReference.insert_all(
@@ -250,7 +264,10 @@ class VideoAsset < ActiveRecord::Base
   end
 
   def message_bus_targets
-    return [{}] unless secure?
+    if !secure?
+      return [{ group_ids: [Group::AUTO_GROUPS[:trust_level_0]] }] if files_withheld_from_visitors?
+      return [{}]
+    end
 
     if upload&.access_control_post.present?
       post = upload.access_control_post
