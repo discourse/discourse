@@ -162,7 +162,7 @@ GEM
       colored2 (>= 4.0)
       samovar (>= 2.5)
     discourse-emojis (1.0.48)
-    discourse-fonts (0.0.19)
+    discourse-fonts (0.0.20)
     discourse-seed-fu (2.3.12)
       activerecord (>= 3.1)
       activesupport (>= 3.1)
@@ -1004,7 +1004,7 @@ CHECKSUMS
   digest (3.3.0) sha256=4444251235d992671247bd14d88683bd328bbfea8ca026e22cb87d0a205fb4c4
   discourse-disco-cli (0.3.0) sha256=549bcdbadb72a825aba8c2166dfbc71a23f0495d1ee2dca578da04a42aad46fe
   discourse-emojis (1.0.48) sha256=43599e626c490eebfb30c0de75604070fdc97beb3edf7e2148b0030c07077708
-  discourse-fonts (0.0.19) sha256=78d4ddd671615908303a675427039d8d787c935e6deae184c6e143c18c6e0033
+  discourse-fonts (0.0.20) sha256=4be0ab6cdb01431c054d44b2c439930490e67f2accadbdaafbc5a2251f7b67b7
   discourse-seed-fu (2.3.12) sha256=4f61d95c11ed54609046cd04eb3a51b531c5fa863fa86d1bea7d74264e5c75e4
   discourse_ai-tokenizers (0.4.2) sha256=61c2f254582a3ae69255115b2b072904361003612b5b0f52aa64773817aae413
   discourse_dev_assets (0.0.6) sha256=4dfe7946927aa3d61a4ba89b5aef39d6daaeb70e35d7125dc481806a5c0aea4e
