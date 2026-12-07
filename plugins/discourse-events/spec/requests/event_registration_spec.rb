@@ -409,50 +409,6 @@ RSpec.describe "Event registration" do
     expect(event.registrations).to be_empty
   end
 
-  it "removes the old account email line from generated PMs and revisions, preserving answers" do
-    definition["fields"] << {
-      "id" => "contact",
-      "type" => "text",
-      "label" => "Team contact",
-      "required" => false,
-    }
-    event.update!(registration_form: definition)
-    # The member can still choose to enter an address in a free-text answer.
-    submission = payload.merge(answers: answers.merge("contact" => member.email))
-    post url, params: { invitee: { status: "going", registration: submission.to_json } }
-    expect(response).to have_http_status(:ok)
-    Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
-    registration = event.registrations.sole
-    post = Post.find(registration.report_post_id)
-    # Reports used to be an indented block that listed the account email.
-    clean = <<~RAW.chomp.lines.map { |line| "    #{line}" }.join
-      Member: #{member.username}
-      Submitted at: #{registration.created_at.utc.iso8601}
-      Team contact: #{member.email}
-    RAW
-    legacy = clean.sub("    Submitted at:", "    Email: #{member.email}\n    Submitted at:")
-    cooked = post.cook(legacy, topic_id: post.topic_id)
-    post.update_columns(raw: legacy, cooked:)
-    revision =
-      PostRevision.create!(
-        post:,
-        user: Discourse.system_user,
-        number: 2,
-        modifications: {
-          "raw" => [legacy, legacy],
-          "cooked" => [cooked, cooked],
-        },
-      )
-    post.topic.trash!(host)
-    event.update_column(:registration_topic_id, nil)
-    2.times { Jobs::RedactLegacyEventRegistrationEmails.new.execute_onceoff({}) }
-    expect(post.reload.raw).to eq(clean)
-    expect(post.cooked).to include("Team contact: #{member.email}")
-    expect(post.cooked).not_to include("Email: #{member.email}")
-    expect(revision.reload.modifications.fetch("raw")).to eq([clean, clean])
-    expect(revision.modifications.fetch("cooked").join).not_to include("Email: #{member.email}")
-  end
-
   it "formats the host PM with a mention, local dates and answers that render literally" do
     question = {
       "id" => "notes",
