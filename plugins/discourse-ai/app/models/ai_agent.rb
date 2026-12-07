@@ -23,6 +23,8 @@ class AiAgent < ActiveRecord::Base
   MAX_SUBAGENTS = 20
   MAX_RAG_DOCUMENT_SOURCES = 100
 
+  attr_reader :pending_rag_upload_ids_queued_on_save
+
   validates :name, presence: true, uniqueness: true, length: { maximum: 100 }
   validates :description, presence: true, length: { maximum: 2000 }
   validates :system_prompt, presence: true, length: { maximum: 10_000_000 }, unless: :external_bot?
@@ -547,6 +549,7 @@ class AiAgent < ActiveRecord::Base
   end
 
   def regenerate_rag_fragments
+    @pending_rag_upload_ids_queued_on_save = []
     return unless saved_change_to_rag_chunk_tokens? || saved_change_to_rag_chunk_overlap_tokens?
 
     pending_upload_ids = DB.query_single(<<~SQL, agent_id: id)
@@ -566,6 +569,7 @@ class AiAgent < ActiveRecord::Base
     pending_upload_ids.each do |upload_id|
       Jobs.enqueue(:digest_rag_upload, target_id: id, target_type: "AiAgent", upload_id:)
     end
+    @pending_rag_upload_ids_queued_on_save = pending_upload_ids
   end
 
   # This system agent discovers its tools at runtime rather than using the stored selection.

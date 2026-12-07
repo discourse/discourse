@@ -1095,6 +1095,30 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         )
       end
 
+      it "queues one digest per upload when a refresh reuses the active upload" do
+        source_upload = refresh_source
+        generate_embeddings
+        expect(refresh_source.id).to eq(source_upload.id)
+        expect(source.reload).to have_attributes(
+          upload_id: source_upload.id,
+          pending_upload_id: source_upload.id,
+        )
+        Jobs::DigestRagUpload.jobs.clear
+
+        put agent_url,
+            params: {
+              ai_agent: {
+                rag_chunk_tokens: ai_agent.rag_chunk_tokens + 1,
+              },
+            },
+            as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(
+          Jobs::DigestRagUpload.jobs.map { |job| job["args"].first["upload_id"] },
+        ).to contain_exactly(source_upload.id, manual_upload.id)
+      end
+
       it "digests the source again when the chunk settings change during a refresh" do
         pending_upload = refresh_source
 

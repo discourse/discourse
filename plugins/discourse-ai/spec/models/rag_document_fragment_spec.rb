@@ -29,7 +29,10 @@ RSpec.describe RagDocumentFragment do
 
     it "queues a job for each upload to generate fragments" do
       expect {
-        described_class.link_target_and_uploads(agent, [upload_1.id, upload_2.id])
+        described_class.link_target_and_uploads(
+          agent,
+          [upload_1.id, upload_1.id.to_s, false, upload_2.id],
+        )
       }.to change(Jobs::DigestRagUpload.jobs, :size).by(2)
     end
 

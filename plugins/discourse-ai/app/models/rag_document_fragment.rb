@@ -8,14 +8,17 @@ class RagDocumentFragment < ActiveRecord::Base
   belongs_to :target, polymorphic: true
 
   class << self
-    def link_target_and_uploads(target, upload_ids)
+    def link_target_and_uploads(target, upload_ids, already_queued: [])
       return if target.blank?
       return if upload_ids.blank?
       return if !DiscourseAi::Embeddings.enabled?
 
       UploadReference.ensure_exist!(upload_ids: upload_ids, target: target)
 
-      upload_ids.each do |upload_id|
+      id_type = UploadReference.type_for_attribute("upload_id")
+      digest_upload_ids =
+        upload_ids.compact_blank.filter_map { |id| id_type.serialize(id) }.uniq - already_queued
+      digest_upload_ids.each do |upload_id|
         Jobs.enqueue(
           :digest_rag_upload,
           target_id: target.id,
@@ -25,11 +28,11 @@ class RagDocumentFragment < ActiveRecord::Base
       end
     end
 
-    def update_target_uploads(target, upload_ids)
+    def update_target_uploads(target, upload_ids, already_queued: [])
       return if target.blank?
       return if !DiscourseAi::Embeddings.enabled?
 
-      # URL source uploads stay unreferenced until indexed, so they're never in the saved list.
+      # Preserve pending fragments even when the saved list only includes the active upload.
       pending_upload_ids =
         RagDocumentSource.where(target:).where.not(pending_upload_id: nil).pluck(:pending_upload_id)
 
@@ -41,7 +44,7 @@ class RagDocumentFragment < ActiveRecord::Base
       if upload_ids.blank?
         UploadReference.where(target: target).destroy_all
       else
-        link_target_and_uploads(target, upload_ids)
+        link_target_and_uploads(target, upload_ids, already_queued:)
       end
     end
 
