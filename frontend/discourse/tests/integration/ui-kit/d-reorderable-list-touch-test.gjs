@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, render, settled, waitUntil } from "@ember/test-helpers";
+import { click, find, render, settled, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -69,6 +69,39 @@ function pressGrip(key, root) {
 
 module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
   setupRenderingTest(hooks);
+
+  test("a menu-only row moves from its menu and still accepts dragged siblings", async function (assert) {
+    const items = objectItems();
+    const menuOnly = (item) => item.id === "alpha";
+    const onMove = sinon.spy();
+    await render(
+      <template>
+        <List @items={{items}} @menuOnly={{menuOnly}} @onMove={{onMove}} />
+      </template>
+    );
+
+    const row = rowSelector("alpha");
+    const handle = handleSelector("alpha");
+    assert.dom(row).doesNotHaveAttribute("data-drag-source");
+    assert.dom(handle).doesNotHaveAttribute("draggable");
+    const touch = pressGrip("alpha");
+    const end = dropCoordinates(rowSelector("charlie"), "after");
+    touch("pointermove", end);
+    touch("pointerup", end);
+    assert.false(onMove.called);
+
+    await click(handle);
+    await click(".d-reorderable-list__move-item.--bottom");
+    assert.strictEqual(onMove.firstCall.args[0].item, items[0]);
+    assert.strictEqual(onMove.firstCall.args[0].toIndex, 2);
+
+    const siblingTouch = pressGrip("bravo");
+    const start = dropCoordinates(row, "before");
+    siblingTouch("pointermove", start);
+    siblingTouch("pointerup", start);
+    assert.strictEqual(onMove.secondCall.args[0].item, items[1]);
+    assert.strictEqual(onMove.secondCall.args[0].toIndex, 0);
+  });
 
   test("a held grip keeps its drag when the host replaces the rows", async function (assert) {
     const items = tracked(objectItems());
@@ -266,6 +299,38 @@ module("Integration | ui-kit | DReorderableList | touch", function (hooks) {
     assert
       .dom(last)
       .doesNotHaveClass("--drag-below", "release clears the indicator");
+  });
+
+  test("touch rechecks the destination when its permission changes during a drag", async function (assert) {
+    let allowed = false;
+    const canMoveTo = (item, listId) =>
+      listId !== "second" || (item === scrollItems[0] && allowed);
+    const onMove = sinon.spy();
+    await render(
+      <template>
+        <DReorderableListGroup
+          @canMoveTo={{canMoveTo}}
+          @onMove={{onMove}}
+          as |group|
+        >
+          <ScrollableList id="first" @group={{group}} @listId="first" />
+          <ScrollableList id="second" @group={{group}} @listId="second" />
+        </DReorderableListGroup>
+      </template>
+    );
+    const target = rowSelector("0", "#second");
+    const point = dropCoordinates(target, "after");
+    const touch = pressGrip("0", "#first");
+    touch("pointermove", point);
+    await settleGestureFrame();
+    assert.dom(target).doesNotHaveClass("--drag-below");
+    allowed = true;
+    touch("pointermove", point);
+    await settleGestureFrame();
+    assert.dom(target).hasClass("--drag-below");
+    allowed = false;
+    touch("pointerup", point);
+    assert.false(onMove.called);
   });
 
   test("crossing between grouped lists scrolls the list under the finger", async function (assert) {

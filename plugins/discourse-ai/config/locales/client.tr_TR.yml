@@ -653,6 +653,25 @@ tr_TR:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Araçlar"
+        tool_groups:
+          content: "İçerik"
+          categories_tags: "Kategoriler ve etiketler"
+          moderation: "Moderasyon"
+          site_settings: "Site ayarları"
+          appearance: "Görünüm"
+          users: "Kullanıcılar"
+        tool_summary:
+          more: "+%{count} tane daha"
+          fewer: "Daha az göster"
+        tools_modal:
+          configured_status: "Yapılandırılmış"
+          group: "Grup"
+          tool: "Araç"
+          selected: "(%{count}) seçildi"
+          all_groups: "Tüm gruplar"
+          group_count: "%{name} (%{count})"
+          configure: "Yapılandır"
+          back: "Araçlara geri dön"
         mcp_servers: "MCP sunucuları"
         mcp_server_tools_help: "Seçilen MCP sunucuları, varsayılan olarak tüm araçlarını kullanıma sunar. Jeton kullanımını azaltmak ve araç seçimini odaklı tutmak için bunları aracı başına daraltın."
         mcp_server_tool_count:
@@ -682,7 +701,6 @@ tr_TR:
         description: "Açıklama"
         no_llm_selected: "Dil modeli seçilmedi"
         use_parent_llm: "Ajanın dil modelini kullan"
-        compression_threshold_help: "Otomatik sıkıştırmanın devreye girdiği bağlam kullanım yüzdesi (20–99). Daha düşük değerler sıkıştırmayı daha erken tetikler ve daha fazla boşluk bırakır."
         vision_max_pixel_sizes:
           low: Düşük kalite - en ucuz (256x256)
           medium: Orta kalite (512x512)
@@ -712,14 +730,9 @@ tr_TR:
         saved: "Ajan kaydedildi"
         enabled: "Etkin mi?"
         tools: "Etkinleştirilmiş araçlar"
-        tokens: "jetonlar"
-        context_cost: "Bağlam Maliyeti"
-        token_usage: "Jeton Kullanımı"
-        tool_count: "Alet Sayısı"
         tool_count_value:
           one: "%{count} araç"
           other: "%{count} araç"
-        tool_tokens_total: "~%{tokens} Jetonlar"
         mcp_server_cost_name: "%{name} (MCP sunucusu)"
         mcp_server_cost_value:
           one: "~%{tokens} belirteç, %{count} araç"

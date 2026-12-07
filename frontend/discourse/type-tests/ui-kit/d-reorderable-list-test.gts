@@ -1,6 +1,8 @@
 import DReorderableList, {
+  type ReorderableDestination,
   type ReorderableGroupApi,
   type ReorderableGroupMember,
+  type ReorderableMenuAction,
   type ReorderableMove,
   type ReorderableRowApi,
 } from "discourse/ui-kit/d-reorderable-list";
@@ -13,12 +15,19 @@ interface Section {
 
 declare const sections: Section[];
 declare function applyMove(move: ReorderableMove<Section>): void;
+declare function canMoveTo(section: Section, listId: string): boolean;
+declare function destinationTree(
+  listIds: readonly string[]
+): ReorderableDestination[];
 declare function label(section: Section): string;
 declare function movable(section: Section): boolean;
+declare function menuActions(
+  section: Section
+): readonly ReorderableMenuAction[] | undefined;
 declare function removeSection(section: Section, index: number): void;
 declare const group: ReorderableGroupApi;
 
-// The four interfaces are re-exported from the component's own module path,
+// The interfaces are re-exported from the component's own module path,
 // which is the only thing keeping the group's `import type` working. Nothing
 // else in the repo pins that, so these two lines are the guard.
 declare const member: ReorderableGroupMember;
@@ -44,6 +53,8 @@ const Test = <template>
     @items={{sections}}
     @key="id"
     @label={{label}}
+    @menuActions={{menuActions}}
+    @menuOnly={{movable}}
     @movable={{movable}}
     @onMove={{applyMove}}
     @onRemove={{removeSection}}
@@ -93,7 +104,12 @@ const Test = <template>
   </DReorderableList>
 
   {{! A member list routes its moves through the group instead }}
-  <DReorderableListGroup @onMove={{applyMove}} as |groupApi|>
+  <DReorderableListGroup
+    @canMoveTo={{canMoveTo}}
+    @destinationTree={{destinationTree}}
+    @onMove={{applyMove}}
+    as |groupApi|
+  >
     <DReorderableList
       @group={{groupApi}}
       @items={{sections}}

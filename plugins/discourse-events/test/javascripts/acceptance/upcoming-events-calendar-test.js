@@ -2,7 +2,10 @@ import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { tomorrow } from "discourse/lib/time-utils";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
 acceptance("Upcoming Events Calendar", function (needs) {
@@ -94,6 +97,43 @@ acceptance("Upcoming Events Calendar", function (needs) {
       .exists("Upcoming Events calendar is shown");
 
     assert.dom(".fc").exists("FullCalendar is loaded");
+  });
+
+  test("switching from Month to Year only loads the agenda", async function (assert) {
+    const requests = [];
+    pretender.get("/discourse-post-event/events", () => {
+      requests.push("events");
+      return response({ events: [] });
+    });
+    pretender.get("/discourse-post-event/events/agenda", () => {
+      requests.push("agenda");
+      return response({ events: [], has_earlier: false, has_later: false });
+    });
+
+    await visit("/upcoming-events/month/2026/5/1");
+    await click(".fc-listYear-button");
+
+    assert.strictEqual(currentURL(), "/upcoming-events/year/2026/1/1");
+    assert.deepEqual(requests, ["events", "agenda"]);
+  });
+
+  test("keeps the selected month across Year in any timezone", async function (assert) {
+    const currentUser = this.owner.lookup("service:current-user");
+    updateCurrentUser({
+      user_option: {
+        ...currentUser.user_option,
+        timezone: "Pacific/Pago_Pago",
+      },
+    });
+    pretender.get("/discourse-post-event/events/agenda", () =>
+      response({ events: [], has_earlier: false, has_later: false })
+    );
+
+    await visit("/upcoming-events/month/2026/5/1");
+    await click(".fc-listYear-button");
+    await click(".fc-dayGridMonth-button");
+
+    assert.strictEqual(currentURL(), "/upcoming-events/month/2026/5/1");
   });
 
   test("upcoming events category colors", async function (assert) {

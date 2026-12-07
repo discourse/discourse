@@ -86,6 +86,9 @@ module Chat
     end
 
     def publish_channel_update(channel:, guardian:)
+      # Only broadcast changes to fields carried by the channel-edit message.
+      return if !channel.saved_changes.keys.intersect?(%w[name description slug])
+
       Chat::Publisher.publish_chat_channel_edit(channel, guardian.user)
     end
 

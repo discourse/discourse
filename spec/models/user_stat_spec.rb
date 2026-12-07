@@ -49,15 +49,15 @@ RSpec.describe UserStat do
       like!(Fabricate(:post, user: author))
       like!(Fabricate(:post, user: author, hidden: true))
       DirectoryItem.refresh_period!(:all, force: true)
-      directory_counts =
-        UserStat.where(user_id: [liker.id, author.id]).pluck(:likes_given, :likes_received)
-      UserStat.where(user_id: [liker.id, author.id]).update_all(likes_given: 9, likes_received: 9)
+      user_stats = UserStat.where(user_id: [liker.id, author.id])
+      directory_counts = user_stats.order(:user_id).pluck(:likes_given, :likes_received)
+      user_stats.update_all(likes_given: 9, likes_received: 9)
 
       UserStat.recalculate_likes!([liker.id, author.id])
 
-      expect(
-        UserStat.where(user_id: [liker.id, author.id]).pluck(:likes_given, :likes_received),
-      ).to eq(directory_counts)
+      expect(user_stats.order(:user_id).pluck(:likes_given, :likes_received)).to eq(
+        directory_counts,
+      )
     end
   end
 

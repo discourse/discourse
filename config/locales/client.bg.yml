@@ -32,8 +32,8 @@ bg:
         access_permission_remove: "Премахване"
     number:
       format:
-        separator: "."
-        delimiter: ", "
+        separator: ","
+        delimiter: " "
       human:
         storage_units:
           format: "%n %u"
@@ -214,6 +214,7 @@ bg:
     skip_user_nav: "Преминаване към съдържанието на профила"
     reorder:
       removed: "Премахнат %{label}"
+      move_to: "премести в"
     emails_are_disabled: "Всички изходящи имейли са изцяло забранени от администратора. Няма да бъдат изпращани никакви имейл известия."
     emails_are_disabled_non_staff: "Изходящият имейл е деактивиран за потребители, които не са от екипа"
     software_update_prompt:
@@ -221,6 +222,8 @@ bg:
     back_button: "Назад"
     welcome_banner:
       header:
+        new_members: "Добре дошли, %{preferred_display_name}!"
+        logged_in_members: "Добре дошли отново, %{preferred_display_name}!"
         anonymous_members: "Добре дошли в %{site_name}!"
       search_placeholder: "Търсене"
     themes:
@@ -1025,7 +1028,7 @@ bg:
       mute: "Заглуши"
       edit: "Редактирай настройките"
       download_archive:
-        title: "Експортирайте вашите данни"
+        title: "Изнесете вашите данни"
         description: "Изтеглете архив на активността и предпочитанията на вашия акаунт."
         button_text: "Заявяване за архив"
         confirm: "Наистина ли искате да изтеглите архив на активността и предпочитанията на вашия акаунт?"
@@ -1338,7 +1341,7 @@ bg:
         delete_backup_codes_confirm_title: "Изтриване на резервни кодове"
         delete_backup_codes_confirm_message: "Изтривате резервни кодове. Не можете да отмените това действие. Ако промените решението си, трябва да генерирате повторно резервните кодове."
         save: "Запази"
-        edit: "Редактирай"
+        edit: "Редактиране"
         edit_title: "Редактиране на Authenticator"
         edit_description: "Име на Authenticator"
         enable_security_key_description: |
@@ -1362,7 +1365,10 @@ bg:
           edit_description: "Име на физическия ключ за сигурност"
           name_required_error: "Трябва да посочите име за вашия ключ за сигурност."
       passkeys:
-        save: "Запази "
+        rename_passkey: "Преименуване на ключа за достъп"
+        add_passkey: "Добавяне на ключ за достъп"
+        save: "Запазване"
+        title: "Ключове за достъп"
         added_date: "Добавен %{date}"
       change_about:
         title: "Смяна на За мен"
@@ -1671,18 +1677,18 @@ bg:
         ok: "Вашата парола изглежда добре."
         required: "Моля, въведете парола"
       summary:
-        title: "Сумарно"
+        title: "Общо"
         stats: "Статистика"
-        time_read: "Време за прочитане"
+        time_read: "време на четене"
         time_read_title: "%{duration} (за всички времена)"
-        recent_time_read: "продължителност на четене напоследък"
+        recent_time_read: "време на четене напоследък"
         recent_time_read_title: "%{duration} (през последните 60 дни)"
         topic_count:
-          one: "Създадена тема"
-          other: "Създадени теми"
+          one: "създадена тема"
+          other: "създадени теми"
         post_count:
-          one: "Създадена публикация"
-          other: "Създадени публикации "
+          one: "създадена публикация"
+          other: "създадени публикации"
         likes_given:
           one: "дадени"
           other: "дадени"
@@ -1690,31 +1696,31 @@ bg:
           one: "получени"
           other: "получени"
         days_visited:
-          one: "Посетен ден"
-          other: "Посетени дни"
+          one: "посетен ден"
+          other: "посетени дни"
         topics_entered:
-          one: "разглеждана тема"
-          other: "разглеждани теми"
+          one: "разгледана тема"
+          other: "разгледани теми"
         posts_read:
-          one: "Прочетена публикация"
-          other: "Прочетени публикации "
+          one: "прочетена публикация"
+          other: "прочетени публикации"
         bookmark_count:
           one: "маркер"
           other: "маркери"
-        top_replies: "Най-отговаряни"
+        top_replies: "Най-добри отговори"
         no_replies: "Все още няма отговори."
         more_replies: "Още отговори"
         top_topics: "Най-добри теми"
         no_topics: "Все още няма теми."
         more_topics: "Още теми"
-        top_badges: "С най-много значки"
+        top_badges: "Топ значки"
         no_badges: "Все още няма значки."
         more_badges: "Още значки"
         top_links: "Най-добри връзки"
-        no_links: "Все още няма линкове."
-        most_liked_by: "По най-харесвани"
+        no_links: "Все още няма връзки."
+        most_liked_by: "Най-много харесвания от"
         most_liked_users: "Най-харесвани"
-        most_replied_to_users: "По най-отговаряни"
+        most_replied_to_users: "Най-много отговори до"
         no_likes: "Все още няма харесвания."
         top_categories: "Топ категории"
         topics: "Теми"
@@ -1754,6 +1760,9 @@ bg:
       what_are_you_doing: "Какво правиш?"
       pause_notifications: "Пауза на известията"
       remove_status: "Премахване на статуса"
+    presence_toggle:
+      online: "На линия"
+      offline: "Извън линия"
     user_tips:
       button: "Схванах го!"
       first_notification:
@@ -1931,6 +1940,7 @@ bg:
       security_key_description: "Когато сте подготвили своя физически ключ за сигурност или съвместимо мобилно устройство, натиснете бутона Удостоверяване с ключ за сигурност по-долу."
       security_key_alternative: "Опитайте друг начин"
       security_key_authenticate: "Удостоверяване с ключ за сигурност"
+      use_passkey: "Използване на ключ за достъп"
       security_key_not_allowed_error: "Процесът на удостоверяване на ключа за сигурност или изтече, или беше анулиран."
       security_key_no_matching_credential_error: "В предоставения ключ за сигурност не бяха намерени съответстващи идентификационни данни."
       security_key_support_missing_error: "Вашето текущо устройство или браузър не поддържа използването на ключове за сигурност. Моля, използвайте различен метод."
@@ -1951,6 +1961,7 @@ bg:
       not_allowed_from_ip_address: "Не можете да влезете от този IP адрес."
       admin_not_allowed_from_ip_address: "Не може да влезете като админ от този IP адрес."
       resend_activation_email: "Натиснете тук, за да изпратите повторен имейл за активация."
+      works_with: "Работи с"
       activate_account: "Активирай профила"
       resend_title: "Изпрати отново активационен имейл "
       change_email: "Смени имейл адреса"
@@ -1961,6 +1972,8 @@ bg:
       to_continue: "Моля влезте"
       preferences: "Трябва да сте влезли, за да можете да променяте потребителските си настройки."
       not_approved: "Вашият профил все още не е одобрен. Ще бъдете уведомени с имейл, когато е възможно влизането Ви. "
+      discourse_id:
+        title: "Влезте с Discourse ID"
       google_oauth2:
         name: "Google"
         title: "Влезте с Google"
@@ -1981,6 +1994,11 @@ bg:
         name: "Discord"
         title: "Влезте с Discord"
         sr_title: "Влезте с Discord"
+      linkedin_oidc:
+        title: "Влезте с LinkedIn"
+        sr_title: "Влезте с LinkedIn"
+      passkey:
+        name: "Влезте с ключ за достъп"
       second_factor_toggle:
         totp: "Вместо това използвайте приложение за удостоверяване"
         backup_code: "Вместо това използвайте резервен код"
@@ -3115,7 +3133,7 @@ bg:
     views: "Прегледи"
     views_lowercase:
       one: "преглед"
-      other: "прегледи"
+      other: "прегледа"
     replies: "Отговори"
     activity: "Активност"
     likes: "Харесвания"
@@ -3163,14 +3181,17 @@ bg:
       unseen:
         title: "Непрегледани"
         lower_title: "непрегледани"
+      hot:
+        title: "Актуални"
+        lower_title: "актуални"
       new:
         lower_title_with_count:
-          one: "%{count} нов"
+          one: "%{count} ново"
           other: "%{count} нови"
         lower_title: "нови"
-        title: "Нов"
+        title: "Нови"
         title_with_count:
-          one: "Нов (%{count})"
+          one: "Ново (%{count})"
           other: "Нови (%{count})"
         help: "теми създадени през последните няколко дни"
         all: "Всички"
@@ -3188,7 +3209,7 @@ bg:
           other: "%{categoryName} (%{count})"
         help: "последни теми в категория %{categoryName}"
       top:
-        title: "Топ"
+        title: "Най-добри"
         help: "Най-активни теми в последната година, месец, седмица или ден"
         yearly:
           title: "Годишно"
@@ -3901,7 +3922,7 @@ bg:
             learn_more: "Научете повече"
             edit: "Редактирай"
             preview: "Преглед"
-            export: "Експорт "
+            export: "Изнасяне"
             delete: "Изтрий"
             filter_by_all: "Всички"
         user_fields:
@@ -3984,7 +4005,7 @@ bg:
       export_csv:
         success: "Експорта е стартиран, Вие ще бъдете информирани чрез лично съобщение когато процесът завърши."
         failed: "Експорта се провали. Моля, проверете логовете. "
-        button_text: "Експорт "
+        button_text: "Изнасяне"
         button_title:
           user: "Експортирайте списъка с потребители в CSV файл. "
           staff_action: "Експортирайте пълния списък с действия на екипа в CSV файл. "

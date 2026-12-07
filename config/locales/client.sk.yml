@@ -289,6 +289,7 @@ sk:
       removed: "Odstránené %{label}"
       move_up: "Posunúť sa nahor"
       move_down: "Posunúť sa nadol"
+      move_to: "presunúť do"
       position: "%{position} z %{total}"
     emails_are_disabled: "Odosielanie emailov bolo globálne vypnuté administrátorom. Žiadne emailové notifikácie nebudú odoslané."
     emails_are_disabled_non_staff: "Odchádzajúca pošta bola zakázaná pre používateľov, ktorí nie sú personál."

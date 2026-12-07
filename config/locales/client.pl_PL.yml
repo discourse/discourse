@@ -487,6 +487,8 @@ pl_PL:
       announcement: "Przeniesiono %{label} na pozycję %{position} z %{total}"
       announcement_cross_list: "Przeniesiono %{label} do %{list}, pozycja %{position} z %{total}"
       handle: "Zmień kolejność %{label}"
+      actions: "Czynności dotyczące %{label}"
+      actions_description: "Używaj klawiszy strzałek, żeby przechodzić między wierszami. Naciśnij Enter, żeby wykonać czynność."
       handle_description: "Użyj klawiszy strzałek, aby poruszać się między wierszami. Naciśnij Enter, aby wyświetlić opcje przesuwania."
       handle_description_drag_only: "Przeciągnij, aby przesunąć ten wiersz."
       remove: "Usuń %{label}"
@@ -495,6 +497,7 @@ pl_PL:
       move_down: "Przenieś niżej"
       move_to_top: "Przenieś na górę"
       move_to_bottom: "Przenieś na dół"
+      move_to: "Przenieś do"
       move_to_list: "Przenieś do %{list}"
       position: "%{position} z %{total}"
       at_start: "%{label} jest już pierwszy"
@@ -1905,10 +1908,10 @@ pl_PL:
       private_message_user: "Wiadomość %{username}"
       private_messages: "Wiadomości"
       filter_posts_in_topic:
-        one: "Pokaż %{count} wpis użytkownika %{username} w tym temacie"
-        few: "Pokaż %{count} wpisy użytkownika %{username} w tym temacie"
-        many: "Pokaż %{count} wpisów użytkownika %{username} w tym temacie"
-        other: "Pokaż %{count} wpisów użytkownika %{username} w tym temacie"
+        one: "Pokaż %{count} wpis użytkownika %{username} tego tematu"
+        few: "Pokaż %{count} wpisy użytkownika %{username} tego tematu"
+        many: "Pokaż %{count} wpisów użytkownika %{username} tego tematu"
+        other: "Pokaż %{count} wpisów użytkownika %{username} tego tematu"
       delete_user: "Usuń %{username}"
       upcoming_changes:
         title: "Nadchodzące zmiany"
@@ -7060,6 +7063,7 @@ pl_PL:
       select_template: "Wybierz szablony formularzy"
     form_templates:
       upload_field:
+        type_and_extension_required: "Wybierz plik pasujący do %{types} z jednym z następujących rozszerzeń: %{extensions}."
         upload: "Prześlij"
         uploading: "Wgrywanie"
       errors:

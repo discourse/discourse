@@ -248,6 +248,20 @@ fa_IR:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          moderation: "نظارت"
+          site_settings: "تنظیمات سایت"
+          appearance: "ظاهر"
+          users: "کاربران"
+        tool_summary:
+          more: "+%{count} مورد دیگر"
+          fewer: "کمتر نشان بده"
+        tools_modal:
+          group: "گروه"
+          tool: "ابزار"
+          selected: "انتخاب شده (%{count}) "
+          all_groups: "همه گروه‌ها"
+          group_count: "%{name} (%{count})"
         name: "نام"
         edit: "ویرایش"
         export: "خروجی گرفتن"

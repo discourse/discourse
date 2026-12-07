@@ -275,6 +275,7 @@ zh_CN:
       user_will_not_have_permission: "如果您删除此 ACL 条目，您将失去对该实体的访问权限。"
       user_will_not_have_permission_on_create: "如果您使用这些权限创建此实体，您将无法访问它。是否继续？"
   topic_category_changed: "从 %{from} 到 %{to}"
+  topic_category_changed_from: "来自%{from}"
   topic_tag_changed:
     added_and_removed: "%{added}添加，%{removed}移除"
     added: "%{added}添加"
@@ -1940,7 +1941,6 @@ zh_CN:
       s3_upload_config: '{{setting:enable_s3_uploads}} 已启用，但 %{missing_settings} 仍需设置。 <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">请参阅“如何设置图像上传到 S3？”以了解更多信息</a>。'
       s3_backup_config: '{{setting:backup_location}} 已设置为 S3，但 %{missing_settings} 仍必须设置。 <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">请参阅“如何设置图像上传到 S3？”以了解更多信息</a>。'
       s3_cdn: '服务器被配置为将文件上传到 S3，但未配置 S3 CDN。这可能会导致昂贵的 S3 成本和网站性能降低。<a href="https://meta.discourse.org/t/-/148916" target="_blank">请参阅“使用对象存储进行上传”以了解详情</a>。'
-      image_magick: '服务器被配置为创建大图片缩略图，但是未安装 ImageMagick。使用您喜爱的软件包管理器安装 ImageMagick 或<a href="https://www.imagemagick.org/script/download.php" target="_blank">下载最新版</a>。'
       failing_emails: '%{num_failed_jobs} 个电子邮件作业失败。请检查您的 app.yml 并确保邮件服务器设置正确。<a href="%{base_path}/sidekiq/retries" target="_blank">在 Sidekiq 中查看失败的作业</a>。'
       subfolder_ends_in_slash: "您的子目录设置不正确；DISCOURSE_RELATIVE_URL_ROOT 以斜杠结尾。"
       translation_overrides: "您的某些翻译替换已过时。请检查您的<a href='%{base_path}/admin/customize/site_texts?outdated=true'>文本自定义</a>。"
@@ -4879,7 +4879,6 @@ zh_CN:
     empty: "抱歉，您提供的文件是空的。"
     failed: "抱歉，上传失败。请再试一次。"
     ico_as_avatar: "抱歉，ICO 图片不能用作头像。"
-    png_to_jpg_conversion_failure_message: "从 PNG 转换为 JPG 时出错。"
     optimize_failure_message: "优化上传的图片时出错。"
     download_failure: "从外部提供商下载文件失败。"
     size_mismatch_failure: "上传到 S3 的文件大小与外部上传文件的预期大小不匹配。%{additional_detail}"

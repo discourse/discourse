@@ -1825,7 +1825,6 @@ cs:
       queue_size: "Počet čekajících úloh je %{queue_size}, což je příliš mnoho. Mohlo by to indikovat problém se službou Sidekiq, nebo je zapotřebí spustit více Sidekiq worker procesů."
       ram: "Váš server má méně než 1 GB paměti. Doporučená konfigurace je alespoň 1 GB paměti."
       s3_cdn: 'Server je nakonfigurován pro odesílání souborů do S3, ale není nakonfigurováno žádné S3 CDN. To může vést k vysokým nákladům na S3 a pomalejšímu výkonu webu. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Další informace naleznete v části „Použití úložiště objektů pro nahrávání“</a>.'
-      image_magick: 'Server je nakonfigurován pro vytváření miniatur velkých obrázků, ale není nainstalován ImageMagick. Nainstalujte ImageMagick pomocí svého oblíbeného správce balíčků nebo <a href="https://www.imagemagick.org/script/download.php" target="_blank">si stáhněte nejnovější verzi</a>.'
       failing_emails: 'Existuje %{num_failed_jobs} e-mailových úloh, které se nezdařily. Zkontrolujte svůj app.yml a ujistěte se, že nastavení poštovního serveru je správné. <a href="%{base_path}/sidekiq/retries" target="_blank">Podívejte se na neúspěšné úlohy v Sidekiq</a>.'
       subfolder_ends_in_slash: "Nastavení podsložky je nesprávné; DISCOURSE_RELATIVE_URL_ROOT končí lomítkem."
       translation_overrides: "Některé z vašich přepsaných překladů jsou zastaralé. Zkontrolujte prosím své <a href='%{base_path}/admin/customize/site_texts?outdated=true'>úpravy textů</a>."
@@ -3771,7 +3770,6 @@ cs:
     file_missing: "Litujeme, musíte zadat soubor, který chcete nahrát."
     empty: "Omlouváme se, ale vámi zadaný soubor je prázdný."
     failed: "Omlouváme se, ale vaše nahrávání se nezdařilo. Zkuste to prosím znovu."
-    png_to_jpg_conversion_failure_message: "Při převodu z PNG do JPG došlo k chybě."
     optimize_failure_message: "Při optimalizaci nahraného obrázku došlo k chybě."
     download_failure: "Stažení souboru od externího poskytovatele se nezdařilo."
     checksum_mismatch_failure: "Kontrolní součet nahraného souboru nesouhlasí. Obsah souboru se mohl při nahrávání změnit. Zkuste to prosím znovu."

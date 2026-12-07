@@ -356,7 +356,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response).to have_http_status(:ok)
       expect(queries.grep(/FROM "api_keys"/i).size).to eq(1)
       expect(queries.grep(/MAX\("posts"\."created_at"\).*FROM "posts"/i).size).to eq(1)
-      expect(queries.grep(/FROM "plugin_store_rows".*external_agent_api_keys/i).size).to eq(1)
+      expect(queries.grep(/FROM "plugin_store_rows"/i).size).to eq(1)
       external_agents = response.parsed_body["ai_agents"].select { |agent| agent["external_bot"] }
       expect(external_agents.map { |agent| agent["id"] }).to match_array(agents.map(&:id))
       expect(external_agents.map { |agent| agent.dig("setup", "api_keys", "global") }).to eq(
@@ -914,6 +914,73 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
         expect(response).to have_http_status(:ok)
         expect(ai_agent.reload.uploads.pluck(:id)).to eq([upload.id])
         expect(RagDocumentFragment.exists?(fragment.id)).to eq(false)
+      end
+    end
+
+    context "with indexed RAG uploads" do
+      fab!(:indexed_upload, :upload)
+
+      before do
+        UploadReference.ensure_exist!(target: ai_agent, upload_ids: [indexed_upload.id])
+        fragment = Fabricate(:rag_document_fragment, target: ai_agent, upload: indexed_upload)
+        DiscourseAi::Embeddings::Schema.for(RagDocumentFragment).store(
+          fragment,
+          [0.1] * embedding_definition.dimensions,
+          "digest",
+        )
+      end
+
+      it "does not reindex uploads when saving an unchanged upload list" do
+        expect_not_enqueued_with(job: :digest_rag_upload) do
+          put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+              params: {
+                ai_agent: {
+                  rag_uploads: [{ id: indexed_upload.id }],
+                },
+              },
+              as: :json
+        end
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "only indexes newly added uploads" do
+        new_upload = Fabricate(:upload)
+
+        put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+            params: {
+              ai_agent: {
+                rag_uploads: [{ id: indexed_upload.id }, { id: new_upload.id }],
+              },
+            },
+            as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(
+          Jobs::DigestRagUpload.jobs.map { |job| job["args"].first["upload_id"] },
+        ).to contain_exactly(new_upload.id)
+      end
+
+      it "reindexes uploads when the chunk settings change" do
+        expect_enqueued_with(
+          job: :digest_rag_upload,
+          args: {
+            target_id: ai_agent.id,
+            target_type: "AiAgent",
+            upload_id: indexed_upload.id,
+          },
+        ) do
+          put "/admin/plugins/discourse-ai/ai-agents/#{ai_agent.id}.json",
+              params: {
+                ai_agent: {
+                  rag_chunk_tokens: ai_agent.rag_chunk_tokens + 1,
+                  rag_uploads: [{ id: indexed_upload.id }],
+                },
+              },
+              as: :json
+        end
+
+        expect(response).to have_http_status(:ok)
       end
     end
 

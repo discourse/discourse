@@ -49,9 +49,17 @@ RSpec.describe "Last visit" do
   it "keeps the last visit line when loading more messages" do
     past_limit = Chat::MessagesQuery::PAST_MESSAGE_LIMIT
 
-    # more than a page of older messages, then the last read, then a couple
-    # of unread messages for the last visit line
-    messages = Fabricate.times(past_limit + 4, :chat_message, chat_channel: channel_1, user: user_1)
+    # Make the initial page overflow so the older messages only load after scrolling.
+    # The last two messages are unread, so the last visit line appears before them.
+    messages =
+      Array.new(past_limit + 4) do |index|
+        Fabricate(
+          :chat_message,
+          chat_channel: channel_1,
+          user: user_1,
+          message: "Message #{index}\n\nSecond line\n\nThird line",
+        )
+      end
     channel_1.membership_for(current_user).update!(last_read_message_id: messages[-3].id)
     first_unread = messages[-2]
 

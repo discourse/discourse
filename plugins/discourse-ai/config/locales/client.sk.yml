@@ -487,6 +487,24 @@ sk:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Nástroje"
+        tool_groups:
+          content: "Obsah"
+          categories_tags: "Kategórie a značky"
+          moderation: "Moderovanie"
+          site_settings: "Nastavenia stránky"
+          appearance: "Vzhľad"
+          users: "Používatelia"
+        tool_summary:
+          more: "+%{count} ďalší"
+          fewer: "Zobraziť menej"
+        tools_modal:
+          configured_status: "Nakonfigurované"
+          group: "Skupina"
+          tool: "Nástroj"
+          selected: "označených (%{count})"
+          all_groups: "Všetky skupiny"
+          group_count: "%{name} (%{count})"
+          configure: "Konfigurovať"
         tool_strategies:
           all: "Použiť na všetky odpovede"
           replies:

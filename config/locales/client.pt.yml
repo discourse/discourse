@@ -328,6 +328,7 @@ pt:
       removed: "Removeu %{label}"
       move_up: "Mover para cima"
       move_down: "Mover para baixo"
+      move_to: "mover para"
       position: "%{position} de %{total}"
     emails_are_disabled: "Todas as mensagens a enviar foram globalmente desativadas por um administrador. Não será enviada nenhuma mensagem de notificações."
     emails_are_disabled_non_staff: "Mensagem a enviar foi desativado para os utilizadores que não são funcionários."

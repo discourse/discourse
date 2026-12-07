@@ -411,6 +411,7 @@ zh_CN:
       move_down: "下移"
       move_to_top: "返回顶部"
       move_to_bottom: "移至底部"
+      move_to: "移至"
       move_to_list: "移至 %{list}"
       position: "%{position}/%{total}"
       at_start: "%{label} 已经是第一个"
