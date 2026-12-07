@@ -1924,7 +1924,7 @@ module(
       disableVirtualization();
     });
 
-    test("fix oracle: Enter activates the new create row after the virtual window changes", async function (assert) {
+    test("Enter activates the new create row after the virtual window changes", async function (assert) {
       const load = async (filter) => (filter ? [] : LOADED_ITEMS);
       const createOption = (filter) => ({ id: filter, name: filter });
       const onChange = sinon.spy();

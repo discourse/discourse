@@ -34,7 +34,7 @@ const FRUITS = [
 module("Integration | ui-kit | DModal", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("fix oracle: opening a second select keeps focus on it", async function (assert) {
+  test("opening a second select keeps focus on it", async function (assert) {
     const onChange = () => {};
     await render(
       <template>
