@@ -58,10 +58,21 @@ const DEPRECATION_SINCE = "2026.7.0";
 
 type CallbackKind = "content" | "onChange";
 
-/** TODO (select-kit-replacement-cleanup): Names targeted by the deprecated bridge only. */
+/**
+ * TODO (select-kit-replacement-cleanup): Names targeted by the deprecated bridge only. A select
+ * that replaces a select-kit component also answers to the kind every such component inherited,
+ * `single-select` or `multi-select`.
+ */
 export function legacySelectKitIdentifiers(engine: SelectEngine): string[] {
+  const inherited = engine.legacyKinds.length
+    ? [engine.multiple ? "multi-select" : "single-select"]
+    : [];
   return [
-    ...new Set([...(engine.kind ? [engine.kind] : []), ...engine.legacyKinds]),
+    ...new Set([
+      ...(engine.kind ? [engine.kind] : []),
+      ...engine.legacyKinds,
+      ...inherited,
+    ]),
   ];
 }
 

@@ -31,8 +31,8 @@ module(
         api.modifySelectKit("old-select").appendContent((component) => {
           assert.deepEqual(
             component.pluginApiIdentifiers,
-            ["old-select"],
-            "the facade exposes aliases without a kind"
+            ["old-select", "single-select"],
+            "the facade exposes aliases without a kind, and the kind they inherited"
           );
           return { id: "legacy", name: "Legacy" };
         });
@@ -49,6 +49,43 @@ module(
       assert.true(
         onChange.calledOnce,
         "the alias-only change callback runs once"
+      );
+    });
+
+    test("a select that replaces a select-kit component answers to the kind it inherited", function (assert) {
+      const singleChange = sinon.spy();
+      withPluginApi((api) => {
+        api.modifySelectKit("single-select").onChange(singleChange);
+        api
+          .modifySelectKit("multi-select")
+          .appendContent(() => ({ id: "added", name: "Added" }));
+      });
+
+      const single = new SelectEngine({
+        legacyKinds: ["combo-box"],
+        options: [{ id: 1, name: "One" }],
+      });
+      single.select({ id: 1, name: "One" });
+      assert.true(
+        singleChange.calledOnce,
+        "a single select is a single-select"
+      );
+
+      const multi = new SelectEngine({
+        legacyKinds: ["tag-chooser"],
+        multiple: true,
+      });
+      assert.deepEqual(
+        multi.buildRows([]).map((row) => row.value),
+        ["added"],
+        "a multi-select is a multi-select"
+      );
+
+      const fresh = new SelectEngine({ options: [{ id: 1, name: "One" }] });
+      fresh.select({ id: 1, name: "One" });
+      assert.true(
+        singleChange.calledOnce,
+        "a select that replaces no select-kit component answers to neither"
       );
     });
 
