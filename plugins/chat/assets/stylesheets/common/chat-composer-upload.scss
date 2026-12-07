@@ -55,6 +55,33 @@
     }
   }
 
+  &.--voice-draft {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    inline-size: 22rem;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    border-radius: var(--d-border-radius-large);
+    background: var(--primary-very-low);
+  }
+
+  &__discard {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--d-border-radius-large);
+  }
+
+  &__voice-progress {
+    position: absolute;
+    inset-inline-start: 0.75rem;
+    inset-block-end: 0;
+    inline-size: calc(100% - 1.5rem);
+    block-size: 2px;
+    accent-color: var(--tertiary);
+  }
+
   &:last-child {
     margin-right: 0;
   }

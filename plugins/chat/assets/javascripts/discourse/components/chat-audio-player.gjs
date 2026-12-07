@@ -4,7 +4,7 @@ import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
-import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
 import DMenu from "discourse/float-kit/components/d-menu";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -13,7 +13,6 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import { isSupportedAudioWaveform } from "discourse/plugins/chat/discourse/lib/audio-waveform";
 
-const PLAYBACK_RATES = [1, 1.5, 2];
 const FALLBACK_WAVEFORM = [
   2, 2, 3, 2, 4, 3, 5, 4, 7, 8, 6, 4, 3, 2, 3, 4, 3, 2, 2, 3, 2, 2, 3, 4, 5, 4,
   3, 2, 3, 4, 3, 2, 4, 3, 2, 3, 2, 2, 3, 2,
@@ -22,6 +21,7 @@ const FALLBACK_WAVEFORM = [
 export default class ChatAudioPlayer extends Component {
   @service a11y;
   @service capabilities;
+  @service chatPlaybackPreferences;
   @service mediaPlaybackCoordinator;
 
   @tracked currentTime = 0;
@@ -29,7 +29,40 @@ export default class ChatAudioPlayer extends Component {
   @tracked hasError = false;
   @tracked isPlaying = false;
   @tracked isSeekKeyboardFocused = false;
-  @tracked playbackRate = PLAYBACK_RATES[0];
+
+  applyPlaybackRate = modifier((element, [rate]) => {
+    element.defaultPlaybackRate = rate;
+    element.playbackRate = rate;
+  });
+
+  updateWaveform = modifier((element, [duration, playing, time]) => {
+    let frame;
+    const draw = (position) => {
+      const progress = duration
+        ? Math.min(100, Math.max(0, (position / duration) * 100))
+        : 0;
+      element.style.setProperty("--chat-audio-player-progress", `${progress}%`);
+      element.style.setProperty(
+        "--chat-audio-player-unplayed",
+        `${100 - progress}%`
+      );
+    };
+    const tick = () => {
+      draw(this.#audioElement.currentTime);
+      frame = requestAnimationFrame(tick);
+    };
+
+    if (
+      playing &&
+      this.#audioElement &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      tick();
+    } else {
+      draw(time);
+    }
+    return () => cancelAnimationFrame(frame);
+  });
 
   #audioElement;
   #isSeekPointerActive = false;
@@ -75,28 +108,16 @@ export default class ChatAudioPlayer extends Component {
 
   get playbackRateLabel() {
     return i18n("chat.audio_player.playback_rate", {
-      rate: this.playbackRate,
+      rate: this.chatPlaybackPreferences.rate,
     });
   }
 
   get playbackRateText() {
-    return `${this.playbackRate}×`;
+    return `${this.chatPlaybackPreferences.rate}×`;
   }
 
   get preload() {
     return Number(this.args.durationMs) > 0 ? "none" : "metadata";
-  }
-
-  get playbackProgressStyle() {
-    const progress = this.effectiveDuration
-      ? Math.min(
-          100,
-          Math.max(0, (this.currentTime / this.effectiveDuration) * 100)
-        )
-      : 0;
-    return trustHTML(
-      `--chat-audio-player-progress: ${progress}%; --chat-audio-player-unplayed: ${100 - progress}%`
-    );
   }
 
   get seekLabel() {
@@ -129,17 +150,6 @@ export default class ChatAudioPlayer extends Component {
     return this.args.waveform.map((value) =>
       Math.max(1, Math.ceil((value / 255) * 8))
     );
-  }
-
-  @action
-  cyclePlaybackRate() {
-    const currentIndex = PLAYBACK_RATES.indexOf(this.playbackRate);
-    this.playbackRate =
-      PLAYBACK_RATES[(currentIndex + 1) % PLAYBACK_RATES.length];
-
-    if (this.#audioElement) {
-      this.#audioElement.playbackRate = this.playbackRate;
-    }
   }
 
   @action
@@ -226,7 +236,6 @@ export default class ChatAudioPlayer extends Component {
   @action
   setupAudio(element) {
     this.#audioElement = element;
-    element.playbackRate = this.playbackRate;
 
     if (this.capabilities.isSafari || this.capabilities.isIOS) {
       element.load();
@@ -264,6 +273,7 @@ export default class ChatAudioPlayer extends Component {
       class={{dConcatClass
         "chat-audio-player"
         (if this.hasStoredWaveform "--voice-message")
+        (if @draftPreview "--draft")
       }}
       ...attributes
     >
@@ -272,6 +282,7 @@ export default class ChatAudioPlayer extends Component {
         preload={{this.preload}}
         src={{@src}}
         {{didInsert this.setupAudio}}
+        {{this.applyPlaybackRate this.chatPlaybackPreferences.rate}}
         {{on "durationchange" this.onDurationChange}}
         {{on "ended" this.onEnded}}
         {{on "error" this.onError}}
@@ -296,12 +307,21 @@ export default class ChatAudioPlayer extends Component {
         </span>
       {{else}}
         <div class="chat-audio-player__timeline">
+          {{#if @draftPreview}}
+            <span class="chat-audio-player__draft-label">{{i18n
+                "chat.voice_recorder.preview"
+              }}</span>
+          {{/if}}
           <div
             class={{dConcatClass
               "chat-audio-player__waveform"
               (if this.isSeekKeyboardFocused "is-keyboard-focused")
             }}
-            style={{this.playbackProgressStyle}}
+            {{this.updateWaveform
+              this.effectiveDuration
+              this.isPlaying
+              this.currentTime
+            }}
           >
             <div aria-hidden="true" class="chat-audio-player__waveform-bars">
               {{#each this.waveformBars as |height|}}
@@ -363,36 +383,38 @@ export default class ChatAudioPlayer extends Component {
 
       <DButton
         class="btn-transparent chat-audio-player__speed"
-        @action={{this.cyclePlaybackRate}}
+        @action={{this.chatPlaybackPreferences.cycleRate}}
         @disabled={{this.hasError}}
         @translatedAriaLabel={{this.playbackRateLabel}}
         @translatedLabel={{this.playbackRateText}}
         @translatedTitle={{this.playbackRateLabel}}
       />
 
-      <DMenu
-        @ariaLabel={{i18n "chat.audio_player.more_actions"}}
-        @icon="ellipsis-vertical"
-        @identifier="chat-audio-player-menu"
-        @placement="top-end"
-        @title={{i18n "chat.audio_player.more_actions"}}
-        @triggerClass="btn-transparent chat-audio-player__more"
-      >
-        <:content as |menu|>
-          <DDropdownMenu as |dropdown|>
-            <dropdown.item>
-              <DButton
-                class="btn-transparent chat-audio-player__download"
-                download
-                @href={{this.downloadUrl}}
-                @icon="download"
-                @translatedLabel={{i18n "chat.audio_player.download"}}
-                {{on "click" menu.close}}
-              />
-            </dropdown.item>
-          </DDropdownMenu>
-        </:content>
-      </DMenu>
+      {{#unless @draftPreview}}
+        <DMenu
+          @ariaLabel={{i18n "chat.audio_player.more_actions"}}
+          @icon="ellipsis-vertical"
+          @identifier="chat-audio-player-menu"
+          @placement="top-end"
+          @title={{i18n "chat.audio_player.more_actions"}}
+          @triggerClass="btn-transparent chat-audio-player__more"
+        >
+          <:content as |menu|>
+            <DDropdownMenu as |dropdown|>
+              <dropdown.item>
+                <DButton
+                  class="btn-transparent chat-audio-player__download"
+                  download
+                  @href={{this.downloadUrl}}
+                  @icon="download"
+                  @translatedLabel={{i18n "chat.audio_player.download"}}
+                  {{on "click" menu.close}}
+                />
+              </dropdown.item>
+            </DDropdownMenu>
+          </:content>
+        </DMenu>
+      {{/unless}}
     </div>
   </template>
 }

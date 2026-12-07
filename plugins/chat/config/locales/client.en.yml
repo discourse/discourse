@@ -627,6 +627,8 @@ en:
         cancelled: "Recording discarded"
         empty: "Nothing was recorded. Check your microphone and try again."
         finish: "Finish recording"
+        stop: "Stop"
+        preview: "Voice message"
         pause: "Pause recording"
         paused: "Recording paused"
         resume: "Resume recording"

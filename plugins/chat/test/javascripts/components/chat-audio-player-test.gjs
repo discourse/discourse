@@ -311,6 +311,29 @@ module("Component | ChatAudioPlayer", function (hooks) {
       .hasText("1.5×", "the updated speed is visible");
   });
 
+  test("the posted player uses the speed selected in the draft", async function (assert) {
+    await render(
+      <template>
+        <ChatAudioPlayer
+          @draftPreview={{true}}
+          @durationMs={{3000}}
+          @src="/draft.weba"
+        />
+      </template>
+    );
+    await click(".chat-audio-player__speed");
+    await click(".chat-audio-player__speed");
+    await render(
+      <template>
+        <ChatAudioPlayer @durationMs={{3000}} @src="/posted.weba" />
+      </template>
+    );
+    assert.dom(".chat-audio-player__speed").hasText("2×");
+    assert.strictEqual(find("audio").playbackRate, 2);
+    await click(".chat-audio-player__speed");
+    assert.strictEqual(find("audio").playbackRate, 1);
+  });
+
   test("shows the seek focus ring only for keyboard input", async function (assert) {
     await render(
       <template>

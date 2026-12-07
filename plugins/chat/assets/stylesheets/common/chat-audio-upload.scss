@@ -17,6 +17,37 @@
     background: var(--primary-very-low);
   }
 
+  &.--draft {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+
+    .chat-audio-player__timeline {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      column-gap: 0.5rem;
+    }
+
+    .chat-audio-player__waveform {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      block-size: 1.5rem;
+    }
+
+    .chat-audio-player__time {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+
+  &__draft-label {
+    font-size: var(--font-down-1);
+    font-weight: 600;
+  }
+
   &__media {
     display: none;
   }
@@ -81,10 +112,6 @@
       html.rtl & {
         clip-path: inset(0 0 0 var(--chat-audio-player-unplayed));
       }
-
-      @media (prefers-reduced-motion: no-preference) {
-        transition: clip-path 200ms linear;
-      }
     }
   }
 
@@ -103,10 +130,6 @@
     border-radius: 50%;
     background: var(--tertiary);
     pointer-events: none;
-
-    @media (prefers-reduced-motion: no-preference) {
-      transition: inset-inline-start 200ms linear;
-    }
 
     html.rtl & {
       transform: translate(50%, -50%);

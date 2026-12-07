@@ -8,6 +8,7 @@ import {
   authorizedExtensions,
   authorizesAllExtensions,
 } from "discourse/lib/uploads";
+import DButton from "discourse/ui-kit/d-button";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import Button from "discourse/plugins/chat/discourse/components/chat/composer/button";
@@ -20,7 +21,7 @@ const MAX_RECORDING_DURATION_MS = 10 * 60 * 1000;
 const MEDIA_RECORDER_TIMESLICE_MS = 1000;
 const TIMER_INTERVAL_MS = 250;
 const WAVEFORM_SAMPLE_INTERVAL_MS = 50;
-const LIVE_WAVEFORM_BARS = 32;
+const LIVE_WAVEFORM_BARS = 96;
 const RECORDING_FORMATS = [
   { extension: "weba", mimeType: "audio/webm;codecs=opus" },
   { extension: "m4a", mimeType: "audio/mp4" },
@@ -543,7 +544,7 @@ export default class ChatVoiceRecorder extends Component {
     this.liveWaveform = recent
       .map((level, index) => {
         const x = LIVE_WAVEFORM_BARS - recent.length + index + 0.5;
-        const height = Math.max(0.5, rmsToPercent(level) / 10);
+        const height = Math.max(0.5, Math.sqrt(rmsToPercent(level)));
         return `M${x} ${11 - height}v${height * 2}`;
       })
       .join(" ");
@@ -611,7 +612,7 @@ export default class ChatVoiceRecorder extends Component {
               aria-hidden="true"
               class="chat-voice-recorder__indicator"
             ></span>
-            <span class="sr-only">{{i18n
+            <span class="chat-voice-recorder__label">{{i18n
                 (if
                   this.isPaused
                   "chat.voice_recorder.paused"
@@ -619,14 +620,16 @@ export default class ChatVoiceRecorder extends Component {
                 )
               }}</span>
             {{#if this.liveWaveform}}
-              <svg
-                aria-hidden="true"
-                class="chat-voice-recorder__waveform"
-                preserveAspectRatio="none"
-                viewBox="0 0 32 22"
-              >
-                <path d={{this.liveWaveform}} />
-              </svg>
+              <span class="chat-voice-recorder__track">
+                <svg
+                  aria-hidden="true"
+                  class="chat-voice-recorder__waveform"
+                  preserveAspectRatio="none"
+                  viewBox="0 0 96 22"
+                >
+                  <path d={{this.liveWaveform}} />
+                </svg>
+              </span>
             {{/if}}
             <time class="chat-voice-recorder__duration">
               {{this.durationLabel}}
@@ -642,13 +645,13 @@ export default class ChatVoiceRecorder extends Component {
             {{on "click" this.togglePause}}
           />
 
-          <Button
-            aria-label={{i18n "chat.voice_recorder.finish"}}
-            class="chat-voice-recorder__finish"
-            disabled={{this.isStopping}}
-            title={{i18n "chat.voice_recorder.finish"}}
+          <DButton
+            class="btn-primary chat-voice-recorder__finish"
+            @action={{this.finishRecording}}
+            @disabled={{this.isStopping}}
             @icon={{if this.isStopping "spinner" "circle-stop"}}
-            {{on "click" this.finishRecording}}
+            @label="chat.voice_recorder.stop"
+            @title="chat.voice_recorder.finish"
           />
         {{else}}
           <Button

@@ -85,14 +85,9 @@ export default class ChatComposerUpload extends Component {
   }
 
   get isRecordedAudio() {
-    const upload = this.args.upload;
     return (
-      this.args.isDone &&
-      isAudio(this.fileName) &&
-      isSupportedAudioWaveform(
-        upload.audio_waveform,
-        upload.audio_waveform_version
-      )
+      this.hasAudioPreview &&
+      isSupportedAudioWaveform(this.waveform, this.waveformVersion)
     );
   }
 
@@ -147,6 +142,7 @@ export default class ChatComposerUpload extends Component {
           (if this.isImage "chat-composer-upload--image")
           (if (isAudio this.fileName) "--audio")
           (if this.hasAudioPreview "--audio-preview")
+          (if this.isRecordedAudio "--voice-draft")
           (if this.isVideo "chat-composer-upload--video")
           (if this.hasPreview "chat-composer-upload--with-preview")
           (unless @isDone "chat-composer-upload--in-progress")
@@ -193,6 +189,7 @@ export default class ChatComposerUpload extends Component {
             {{else if (isAudio this.fileName)}}
               {{#if this.hasAudioPreview}}
                 <ChatAudioPlayer
+                  @draftPreview={{this.isRecordedAudio}}
                   @durationMs={{this.durationMs}}
                   @shortPath={{@upload.short_path}}
                   @src={{this.previewSrc}}
@@ -208,7 +205,16 @@ export default class ChatComposerUpload extends Component {
           </div>
         {{/if}}
 
-        {{#unless this.isRecordedAudio}}
+        {{#if this.isRecordedAudio}}
+          {{#unless @isDone}}
+            <progress
+              aria-label={{i18n "uploading"}}
+              class="upload-progress chat-composer-upload__voice-progress"
+              max="100"
+              value={{@upload.progress}}
+            ></progress>
+          {{/unless}}
+        {{else}}
           <span class="data">
             {{#unless this.hasPreview}}
               <div class="top-data">
@@ -239,12 +245,16 @@ export default class ChatComposerUpload extends Component {
               {{/if}}
             </div>
           </span>
-        {{/unless}}
+        {{/if}}
 
         <DButton
-          class="btn-flat chat-composer-upload__remove-btn"
+          class={{if
+            this.isRecordedAudio
+            "btn-transparent chat-composer-upload__discard"
+            "btn-flat chat-composer-upload__remove-btn"
+          }}
           @action={{@onCancel}}
-          @icon="xmark"
+          @icon={{if this.isRecordedAudio "trash-can" "xmark"}}
           @title="chat.remove_upload"
         />
       </div>
