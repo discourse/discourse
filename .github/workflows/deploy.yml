@@ -1,0 +1,36 @@
+name: Auto-Deploy Buzz to Vultr
+
+on:
+  push:
+    branches: ["production"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull & Sync into Discourse app container
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VULTR_HOST }}
+          username: ${{ secrets.VULTR_USER }}
+          key: ${{ secrets.VULTR_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/wisbees-buzz
+            git fetch origin production
+            git reset --hard origin/production
+
+            docker cp app/controllers/wisbees_reminders_controller.rb app:/var/www/discourse/app/controllers/
+            docker cp app/mailers/wisbees_reminder_mailer.rb app:/var/www/discourse/app/mailers/
+            docker cp config/routes.rb app:/var/www/discourse/config/routes.rb
+            docker cp script/send_daily_wisbees_reminders.rb app:/var/www/discourse/script/
+            docker cp script/publish_scraped_bse_ipos.rb app:/var/www/discourse/script/
+
+            if [ -f tmp/theme_164_clean.scss ] && [ -f tmp/theme_header_clean.js ]; then
+              docker cp tmp/theme_164_clean.scss app:/var/www/discourse/tmp/theme_164_clean.scss
+              docker cp tmp/theme_header_clean.js app:/var/www/discourse/tmp/theme_header_clean.js
+              docker cp tmp/update_and_compile.rb app:/var/www/discourse/tmp/update_and_compile.rb
+              docker exec -u discourse app bash -c "cd /var/www/discourse && RAILS_ENV=production bin/rails runner tmp/update_and_compile.rb"
+            fi
+
+            docker exec app sv restart unicorn
