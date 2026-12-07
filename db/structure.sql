@@ -14395,7 +14395,7 @@ CREATE TABLE public.video_providers (
     storage_mode integer DEFAULT 0 NOT NULL,
     enabled boolean DEFAULT true NOT NULL,
     is_default boolean DEFAULT false NOT NULL,
-    encrypted_credentials text,
+    credentials jsonb DEFAULT '{}'::jsonb NOT NULL,
     config jsonb DEFAULT '{}'::jsonb NOT NULL,
     source_retention_policy integer DEFAULT 0 NOT NULL,
     source_retention_days integer,

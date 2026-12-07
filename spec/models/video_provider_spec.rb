@@ -109,8 +109,8 @@ RSpec.describe VideoProvider do
     end
   end
 
-  describe "encrypted credentials and seeded providers" do
-    it "encrypts credentials at rest and merges updates without clobbering existing keys" do
+  describe "credentials and seeded providers" do
+    it "keeps credentials and merges updates without clobbering existing keys" do
       provider =
         described_class.create!(
           name: "Mux",
@@ -121,10 +121,8 @@ RSpec.describe VideoProvider do
           },
         )
 
-      expect(provider.encrypted_credentials).to be_present
-      expect(provider.encrypted_credentials).not_to include("super_secret_xyz")
-
       reloaded = described_class.find(provider.id)
+      expect(reloaded.inspect).not_to include("super_secret_xyz")
       expect(reloaded.credentials[:token_id]).to eq("tid_123")
       expect(reloaded.credentials[:token_secret]).to eq("super_secret_xyz")
       expect(reloaded.configured_credential_keys).to contain_exactly("token_id", "token_secret")

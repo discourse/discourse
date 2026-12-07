@@ -5,6 +5,9 @@ class VideoProvider < ActiveRecord::Base
   CLEANUP_JOB = "Jobs::DeleteVideoAssetStorage"
   CLEANUP_QUEUE = "low"
 
+  # Keeps secrets out of logs and error reports that print the record.
+  self.filter_attributes += %i[credentials]
+
   enum :storage_mode, { discourse_store: 0, provider_managed: 1 }, prefix: true
   enum :source_retention_policy,
        { keep_forever: 0, archive_after_days: 1, delete_after_days: 2 },
@@ -54,20 +57,11 @@ class VideoProvider < ActiveRecord::Base
       end
     end
 
-    @decrypted_credentials ||=
-      VideoPlatform::CredentialEncryptor.decrypt(encrypted_credentials).with_indifferent_access
+    (super || {}).with_indifferent_access
   end
 
   def credentials=(hash)
-    cleaned =
-      if hash.is_a?(Hash)
-        hash.deep_stringify_keys.reject { |_, v| v.nil? || v == "" }
-      else
-        {}
-      end
-    @decrypted_credentials = cleaned.with_indifferent_access
-    self.encrypted_credentials =
-      cleaned.empty? ? nil : VideoPlatform::CredentialEncryptor.encrypt(cleaned)
+    super(hash.is_a?(Hash) ? hash.deep_stringify_keys.reject { |_, v| v.nil? || v == "" } : {})
   end
 
   def merge_credentials!(updates)
@@ -195,8 +189,8 @@ end
 #  adapter                 :string(64)       not null
 #  backup_to_store         :boolean          default(FALSE), not null
 #  config                  :jsonb            not null
+#  credentials             :jsonb            not null
 #  enabled                 :boolean          default(TRUE), not null
-#  encrypted_credentials   :text
 #  is_default              :boolean          default(FALSE), not null
 #  name                    :string(100)      not null
 #  source_retention_days   :integer

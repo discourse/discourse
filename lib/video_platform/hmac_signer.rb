@@ -105,7 +105,7 @@ module VideoPlatform
 
     # Key derivation is deliberately slow and these are read on every media request.
     def self.derived_secret(salt)
-      secret_base = VideoPlatform::CredentialEncryptor.secret_base
+      secret_base = Rails.application.secret_key_base.presence || GlobalSetting.safe_secret_key_base
       @derived_secrets ||= {}
       @derived_secrets[[secret_base, salt]] ||= ActiveSupport::KeyGenerator
         .new(secret_base)

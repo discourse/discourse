@@ -8,7 +8,7 @@ class CreateVideoPlatformTables < ActiveRecord::Migration[8.0]
       t.integer :storage_mode, null: false, default: 0
       t.boolean :enabled, null: false, default: true
       t.boolean :is_default, null: false, default: false
-      t.text :encrypted_credentials
+      t.jsonb :credentials, null: false, default: {}
       t.jsonb :config, null: false, default: {}
       t.integer :source_retention_policy, null: false, default: 0
       t.integer :source_retention_days
