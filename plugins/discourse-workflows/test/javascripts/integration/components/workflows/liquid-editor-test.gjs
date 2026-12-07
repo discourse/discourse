@@ -548,6 +548,11 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
           path: "forloop.rindex0",
         },
         {
+          loops: ["for entry in items limit: 2 reversed"],
+          id: "$itemIndex",
+          path: "forloop.index0",
+        },
+        {
           loops: ["for entry in items offset: 1"],
           id: "$itemIndex",
           path: null,
@@ -628,6 +633,10 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
       "{% raw %}{% for entry in items %}◊{% endraw %}",
       '{{ "◊" }}',
       "{{ existing◊ }}",
+      "{{ existing ◊ }}",
+      "{% assign value = 1 ◊ %}",
+      "{% if existing ◊ %}{% endif %}",
+      "{% liquid\n◊\n%}",
     ]) {
       const pos = marked.indexOf("◊");
       const doc = marked.replace("◊", "");

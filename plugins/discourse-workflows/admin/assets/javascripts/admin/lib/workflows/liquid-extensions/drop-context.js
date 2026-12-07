@@ -7,6 +7,19 @@ function sourceRoot(node, doc) {
     : null;
 }
 
+function insideDelimiters(tree, pos) {
+  for (let node = tree.resolve(pos, -1); node; node = node.parent) {
+    if (
+      ["Tag", "EndTag", "Interpolation"].includes(node.name) &&
+      node.from < pos &&
+      (pos < node.to || !["}}", "%}"].includes(node.lastChild?.name))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // The placeholder lets the parser recognize an unfinished expression without
 // committing an edit or interpreting the template ourselves.
 export function liquidDropContext(state, pos, cmLanguage) {
@@ -27,6 +40,14 @@ export function liquidDropContext(state, pos, cmLanguage) {
     at.name === "VariableName" && at.from === pos && at.to === end;
   if (!expression && at.name !== "Text") {
     return null;
+  }
+  // Where the placeholder cannot continue a tag, the parser ends the tag
+  // early and reads the rest as text.
+  if (!expression) {
+    const current = cmLanguage.ensureSyntaxTree(state, pos);
+    if (!current || insideDelimiters(current, pos)) {
+      return null;
+    }
   }
 
   const directives = [];
@@ -121,7 +142,8 @@ export function liquidDropContext(state, pos, cmLanguage) {
     loops.push({
       name,
       path,
-      reversed: parameters.includes("reversed"),
+      // The renderer only reverses when the keyword follows the collection.
+      reversed: parameters[0] === "reversed",
       offset: parameters.includes("offset"),
     });
   }
