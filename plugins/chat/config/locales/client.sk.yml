@@ -320,6 +320,7 @@ sk:
         none: "Žiadny"
       title: "chat"
       title_capitalized: "Chat"
+      chat_with_user: "Chatovať s %{username}"
       upload: "Priložiť súbor"
       upload_to_channel: "Nahrať do %{title}"
       upload_to_thread: "Nahrať do vlákna"

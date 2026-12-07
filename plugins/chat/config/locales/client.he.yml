@@ -319,6 +319,7 @@ he:
         none: "ללא"
       title: "צ׳אט"
       title_capitalized: "צ׳אט"
+      chat_with_user: "צ׳אט עם %{username}"
       upload: "צירוף קובץ"
       upload_to_channel: "העלאה אל %{title}"
       upload_to_thread: "העלאה לשרשור"

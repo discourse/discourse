@@ -292,6 +292,7 @@ ja:
         none: "なし"
       title: "チャット"
       title_capitalized: "チャット"
+      chat_with_user: "%{username} とチャット"
       upload: "ファイルを添付する"
       upload_to_channel: "%{title} にアップロード"
       upload_to_thread: "スレッドにアップロード"

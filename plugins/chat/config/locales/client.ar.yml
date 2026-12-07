@@ -415,6 +415,7 @@ ar:
         ethereal: "زجاج أثيري"
       title: "دردشة"
       title_capitalized: "الدردشة"
+      chat_with_user: "الدردشة مع %{username}"
       disabled:
         title: "لقد عطَّلت الدردشة"
         body: "فعِّلها مرة أخرى لعرض القنوات والرسائل."

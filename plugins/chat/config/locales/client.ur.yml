@@ -289,6 +289,7 @@ ur:
         none: "کوئی نہیں"
       title: "گفتگو"
       title_capitalized: "گفتگو"
+      chat_with_user: "%{username} کے ساتھ گفتگو کریں"
       upload: "ایک فائل منسلک کریں"
       upload_to_channel: "%{title}پر اپ لوڈ کریں"
       upload_to_thread: "دھاگے پر اپ لوڈ کریں"

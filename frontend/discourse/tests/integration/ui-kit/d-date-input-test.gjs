@@ -97,4 +97,27 @@ module("Integration | ui-kit | DDateInput", function (hooks) {
     await rerender();
     assert.dom(".date-picker").hasValue("2023-05-05");
   });
+
+  test("shows a sample date placeholder on Android", async function (assert) {
+    this.owner.lookup("service:capabilities").isAndroid = true;
+
+    await render(<template><DDateInput /></template>);
+
+    const placeholder = document
+      .querySelector(".date-picker")
+      .getAttribute("placeholder");
+    const year = String(new Date().getFullYear());
+    assert.true(
+      ["12", "31", year].every((part) => placeholder.includes(part)),
+      `contains every date field (${placeholder})`
+    );
+  });
+
+  test("keeps an explicit placeholder on Android", async function (assert) {
+    this.owner.lookup("service:capabilities").isAndroid = true;
+
+    await render(<template><DDateInput @placeholder="from date" /></template>);
+
+    assert.dom(".date-picker").hasAttribute("placeholder", "from date");
+  });
 });

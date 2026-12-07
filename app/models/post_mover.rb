@@ -33,6 +33,7 @@ class PostMover
     @guardian.ensure_can_move_posts!(original_topic)
     topic = Topic.find_by_id(id)
     @guardian.ensure_can_create_post_on_topic!(topic)
+    ensure_review_not_bypassed!(topic.category, %i[reply])
 
     @move_type = PostMover.move_types[:existing_topic]
     @creating_new_topic = false
@@ -52,6 +53,11 @@ class PostMover
   def to_new_topic(title, category_id = nil, tag_ids: nil, tags: nil)
     @guardian.ensure_can_move_posts!(original_topic)
     @guardian.ensure_can_create_topic_on_category!(category_id) if category_id.present?
+
+    if !@move_to_pm
+      category = Category.find_by(id: category_id || SiteSetting.uncategorized_category_id)
+      ensure_review_not_bypassed!(category, post_ids.one? ? %i[topic] : %i[topic reply])
+    end
 
     @move_type = PostMover.move_types[:new_topic]
     @creating_new_topic = true
@@ -87,6 +93,18 @@ class PostMover
   end
 
   private
+
+  def ensure_review_not_bypassed!(category, post_types)
+    return if @guardian.is_staff? || @guardian.is_category_group_moderator?(category)
+
+    if post_types.include?(:topic) && @guardian.topic_posting_review_required?(category)
+      raise Discourse::InvalidAccess
+    end
+
+    if post_types.include?(:reply) && @guardian.reply_posting_review_required?(category)
+      raise Discourse::InvalidAccess
+    end
+  end
 
   def update_topic_excerpt(topic)
     topic.update_excerpt(topic.first_post.excerpt_for_topic)

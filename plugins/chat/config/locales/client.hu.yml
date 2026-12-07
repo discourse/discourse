@@ -267,6 +267,7 @@ hu:
         none: "Egyik sem"
       title: "csevegés"
       title_capitalized: "Csevegés"
+      chat_with_user: "Csevegés velük: %{username}"
       upload: "Fájl csatolása"
       upload_to_channel: "Feltöltés ide: %{title}"
       upload_to_thread: "Feltöltés a szálba"

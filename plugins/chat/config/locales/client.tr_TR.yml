@@ -328,6 +328,7 @@ tr_TR:
         none: "Hiçbiri"
       title: "sohbet"
       title_capitalized: "Sohbet"
+      chat_with_user: "%{username} ile sohbet edin"
       upload: "Dosya ekle"
       upload_to_channel: "%{title} başlığına yükle"
       upload_to_thread: "Konuya yükle"

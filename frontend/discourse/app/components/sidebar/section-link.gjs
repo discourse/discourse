@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -11,7 +9,7 @@ import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import SectionLinkLabel from "./section-link-label.gjs";
+import SectionLabel from "./section-label.gjs";
 import SectionLinkPrefix from "./section-link-prefix.gjs";
 
 /**
@@ -274,10 +272,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <SectionLinkLabel class={{@contentCSSClass}}>
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </SectionLinkLabel>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -339,10 +337,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <SectionLinkLabel class={{@contentCSSClass}}>
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </SectionLinkLabel>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">

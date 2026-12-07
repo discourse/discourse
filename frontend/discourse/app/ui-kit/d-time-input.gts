@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { type TrustedHTML, trustHTML } from "@ember/template";
 import { isPresent } from "@ember/utils";

@@ -11,7 +11,6 @@ class BrowserPageviewEvent < ActiveRecord::Base
   MAX_NORMALIZED_LANGUAGE_LENGTH = 13
   MAX_NORMALIZED_REFERRER_LENGTH = 2000
   MAX_NORMALIZED_URL_LENGTH = 2000
-  RETENTION_PERIOD = 3.months
   BROWSER_UNKNOWN = 0
   BROWSERS = {
     unknown: BROWSER_UNKNOWN,
@@ -215,7 +214,7 @@ class BrowserPageviewEvent < ActiveRecord::Base
   has_one :browser_pageview_event_score, foreign_key: :event_id, dependent: :delete
 
   def self.retention_cutoff
-    RETENTION_PERIOD.ago.beginning_of_day
+    SiteSetting.browser_pageview_retention_months.months.ago.beginning_of_day
   end
 
   def self.rollup_count_sql

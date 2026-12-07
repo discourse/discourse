@@ -585,12 +585,37 @@ ja:
         external:
           replies: "返信:"
           bot: "ボット"
-          read: "既読:"
-          reply: "返信:"
           access: "アクセス"
           title_model: "モデル"
           status: "ステータス"
+          no_groups: "なし"
+          list_status:
+            disabled: "無効"
+            active: "アクティブ"
+          notice:
+            no_one: "対象者なし"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "ツール"
+        tool_groups:
+          content: "コンテンツ"
+          categories_tags: "カテゴリとタグ"
+          moderation: "モデレーション"
+          site_settings: "サイトの設定"
+          appearance: "外観"
+          users: "ユーザー"
+        tool_summary:
+          more: "他 %{count}"
+          fewer: "表示を減らす"
+        tools_modal:
+          configured_status: "構成済み"
+          group: "グループ"
+          tool: "ツール"
+          selected: "選択済み (%{count})"
+          all_groups: "すべてのグループ"
+          group_count: "%{name} (%{count})"
+          configure: "構成"
         tool_strategies:
           all: "すべての返信に適用"
           replies:

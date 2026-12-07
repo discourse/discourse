@@ -14,6 +14,7 @@ import ThemeTranslation from "discourse/admin/components/theme-translation";
 import SiteSetting from "discourse/admin/models/site-setting";
 import ThemeSettings from "discourse/admin/models/theme-settings";
 import ThemeSiteSettings from "discourse/admin/models/theme-site-settings";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import Site from "discourse/models/site";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
@@ -628,6 +629,67 @@ module("Integration | Component | SiteSetting", function (hooks) {
     );
   });
 
+  test("reorders, removes, and restores registered mobile footer tabs", async function (assert) {
+    const settingName = "mobile_footer_navigation_tabs";
+    const body = captureSave(settingName);
+    this.siteSettings.enable_new_reordering_controls = false;
+
+    withPluginApi((api) => {
+      api.registerMobileFooterTab({
+        key: "example",
+        label: "mobile_tab_bar.label",
+      });
+    });
+
+    await renderSetting({
+      setting: settingName,
+      value: "*",
+      default: "*",
+      type: "list",
+      list_type: "mobile_footer_tabs",
+    });
+
+    assert
+      .dom(".simple-list .value:first-child .value-input")
+      .hasText(i18n("mobile_tab_bar.topics"), "starts with the built-in tab");
+    assert
+      .dom(".simple-list .value:nth-child(2) .value-input")
+      .hasText(
+        i18n("mobile_tab_bar.label"),
+        "includes tabs the admin cannot personally access"
+      );
+
+    await click(".simple-list .value:nth-child(2) .shift-up-value-btn");
+    await click(".setting-controls__ok");
+    assert.true(
+      body[settingName].startsWith("example|main"),
+      "saves panel keys in order"
+    );
+
+    await click(".simple-list .value:first-child .remove-value-btn");
+    await click(".setting-controls__ok");
+    assert.false(
+      body[settingName].split("|").includes("example"),
+      "removes the tab from the saved list"
+    );
+
+    const tabs = selectKit(".simple-list .add-value-input");
+    await tabs.expand();
+
+    assert.strictEqual(
+      tabs.rowByValue("example").name(),
+      i18n("mobile_tab_bar.label"),
+      "offers the removed tab by name"
+    );
+    await tabs.selectRowByValue("example");
+    await click(".setting-controls__ok");
+
+    assert.true(
+      body[settingName].endsWith("|example"),
+      "adds the tab back at the end"
+    );
+  });
+
   test("selecting specific interface languages replaces all languages", async function (assert) {
     this.siteSettings.default_locale = "en";
     let body;
@@ -1137,6 +1199,33 @@ module(
         .dom(".setting-depends-on-notice__text")
         .includesText(
           "This setting only applies when Parent setting is set to a compatible value."
+        );
+    });
+
+    test("links upcoming change dependencies to the Upcoming Changes page", async function (assert) {
+      this.siteSettings.currentUserUpcomingChanges = { upcoming_parent: false };
+
+      await renderSetting({
+        setting: "dependent_setting",
+        value: "1",
+        type: "integer",
+        depends_on: ["upcoming_parent", "ordinary_parent"],
+        depends_on_humanized_names: ["Upcoming parent", "Ordinary parent"],
+      });
+
+      assert
+        .dom(".setting-depends-on-notice__text a:nth-of-type(1)")
+        .hasAttribute(
+          "href",
+          "/admin/config/upcoming-changes?changeNamesFilter=upcoming_parent",
+          "a disabled upcoming change links to its filtered listing"
+        );
+      assert
+        .dom(".setting-depends-on-notice__text a:nth-of-type(2)")
+        .hasAttribute(
+          "href",
+          "/admin/site_settings/category/all_results?filter=ordinary_parent",
+          "an ordinary dependency links to site settings"
         );
     });
 

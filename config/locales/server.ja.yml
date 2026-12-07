@@ -1600,7 +1600,6 @@ ja:
       queue_size: "キューに入れられたジョブの数は %{queue_size} で、これは高い数字です。Sidekiq プロセスに問題があるか、Sidekiq ワーカーを増やす必要があります。"
       ram: "現在サーバーは 1 GB 未満の総メモリで実行しています。推奨メモリサイズは 1 GB 以上です。"
       s3_cdn: 'サーバーはファイルを S3 にアップロードするように構成されていますが、S3 CDN が構成されていません。これにより、S3 のコストが高くなり、サイトパフォーマンスが低下する可能性があります。<a href="https://meta.discourse.org/t/-/148916" target="_blank">詳しくは、「アップロードにオブジェクトストレージを使用する」をご覧ください</a>。'
-      image_magick: 'サーバーは大きな画像のサムネイルを作成するように構成されていますが、ImageMagick がインストールされていません。パッケージマネージャーを使用して ImageMagick をインストールするか、<a href="https://www.imagemagick.org/script/download.php" target="_blank">最新リリースをダウンロード</a>してください。'
       failing_emails: '失敗したメールジョブが %{num_failed_jobs} 件あります。app.yml を確認し、メールサーバーの設定が正しいことを確認してください。<a href="%{base_path}/sidekiq/retries" target="_blank">Sidekiq で失敗したジョブを参照</a>してください。'
       subfolder_ends_in_slash: "サブフォルダのセットアップが誤っています。DISCOURSE_RELATIVE_URL_ROOT はスラッシュで終了します。"
       translation_overrides: "翻訳の上書きの一部が古くなっています。<a href='%{base_path}/admin/customize/site_texts?outdated=true'>テキストのカスタマイズ</a>を確認してください。"
@@ -4001,7 +4000,6 @@ ja:
     file_missing: "アップロードするファイルを指定する必要があります。"
     empty: "指定されたファイルは空です。"
     failed: "アップロードに失敗しました。もう一度お試しください。"
-    png_to_jpg_conversion_failure_message: "PNG から JPG への変換中にエラーが発生しました。"
     optimize_failure_message: "アップロードされた画像を最適化中にエラーが発生しました。"
     download_failure: "外部プロバイダーからのファイルのダウンロードに失敗しました。"
     size_mismatch_failure: "S3 にアップロードされたファイルのサイズが、外部アップロードの意図したサイズに一致しませんでした。%{additional_detail}"

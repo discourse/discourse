@@ -106,16 +106,15 @@ export default class AdminOnboardingAgentPanel extends Component {
               @label="admin_onboarding_banner.agent.copy_prompt"
             />
           </div>
+
+          <p class="admin-onboarding-agent__restart-note">
+            {{i18n "admin_onboarding_banner.agent.restart_note"}}
+          </p>
         {{/if}}
       </div>
 
       <div class="admin-onboarding-agent__footer">
         <p class="admin-onboarding-agent__note">{{this.safetyNote}}</p>
-        <DButton
-          class="btn-transparent btn-small admin-onboarding-agent__hide"
-          @action={{@onHide}}
-          @label="admin_onboarding_banner.agent.hide"
-        />
       </div>
     </div>
   </template>

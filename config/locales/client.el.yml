@@ -366,6 +366,7 @@ el:
       removed: "Αφαίρεσε την ομάδα %{label}"
       move_up: "Μετακίνηση πάνω"
       move_down: "Μετακίνηση κάτω"
+      move_to: "μετακίνηση σε"
       position: "%{position} από %{total}"
     emails_are_disabled: "Όλα τα εξερχόμενα emails έχουν απενεργοποιηθεί καθολικά από κάποιον διαχειριστή. Δε θα σταλεί καμία ειδοποίηση email."
     emails_are_disabled_no_smtp: "Όλα τα εξερχόμενα email είναι απενεργοποιημένα επειδή δεν έχει ρυθμιστεί κανένας διακομιστής SMTP. Δεν είναι δυνατή η αποστολή κανενός είδους email."
@@ -3794,9 +3795,6 @@ el:
       new_topic: "Νέο θέμα"
       new_message: "Νέο μήνυμα"
     topic:
-      filter_to:
-        one: "%{count} ανάρτηση σε θέμα"
-        other: "%{count} αναρτήσεις σε θέμα"
       create: "Νέο Θέμα"
       create_shared_draft: "Νέο κοινόχρηστο σχέδιο"
       create_long: "Δημιουργία νέου θέματος"
@@ -6578,7 +6576,6 @@ el:
         save: "Αποθήκευση"
         cancel: "Ακύρωση"
         continue: "Συνεχίστε"
-        copy_key: "Αντιγραφή"
         key_copied_to_clipboard: "Το κλειδί API αντιγράφηκε στο πρόχειρο"
         back: "Επιστροφή στα κλειδιά API"
         revoke: "Ανακάλεσε"
@@ -6615,7 +6612,6 @@ el:
         user_placeholder: Εισαγωγή ονόματος χρήστη
         description_placeholder: Σε τι χρησιμεύει αυτό το κλειδί;
         save: Αποθήκευση
-        new_key: Νέο κλειδί API
         revoked: Ανακλήθηκε
         delete: Μόνιμη διαγραφή
         not_shown_again: Αυτό το κλειδί δε θα εμφανιστεί ξανά. Βεβαιωθείτε ότι έχετε λάβει ένα αντίγραφο πριν συνεχίσετε.
@@ -7993,7 +7989,6 @@ el:
         admin: "Διαχειριστής;"
         suspended: "Αποβλημένος;"
         staged: "Στάδιο Μετάβασης;"
-        show_admin_profile: "Διαχείριση"
         manage_user: "Διαχείριση χρήστη"
         show_public_profile: "Εμφάνισε το Δημόσιο Προφίλ"
         action_logs: "Καταγραφές Ενεργειών"
@@ -8149,9 +8144,8 @@ el:
         confirm_cancel_penalty: "Σίγουρα θέλετε να απορρίψετε την ποινή;"
         trust_level_2_users: "Χρήστες Επιπέδου Εμπιστοσύνης 2"
         trust_level_3_requirements: "Προϋποθέσεις Επιπέδου Εμπιστοσύνης 3"
-        trust_level_locked_tip: "το επίπεδο εμπιστοσύνης κλειδώθηκε, το σύστημα δεν θα προβιβάσει ή υποβιβάσει τον χρήστη"
-        lock_trust_level: "Κλείδωσε το επίπεδο εμπιστοσύνης"
-        unlock_trust_level: "Ξεκλείδωσε το επίπεδο εμπιστοσύνης"
+        trust_level_locked: "Κλειδωμένη"
+        trust_level_automatic: "Αυτόματα"
         silenced_count: "Σιγήθηκαν"
         suspended_count: "Αποβλημένοι"
         last_six_months: "Τελευταίοι 6 μήνες"

@@ -166,10 +166,10 @@ class HashtagAutocompleteService
     conflicting_refs =
       higher_ranked_types
         .flat_map { |candidate| lookup_for_type(candidate, guardian, slugs) }
-        .to_set { |item| UrlHelper.unencode(item.ref).downcase }
+        .to_set { |item| UrlHelper.unencode(item.ref).downcase(:fold) }
 
     slugs.map do |slug|
-      ref = conflicting_refs.include?(slug.downcase) ? "#{slug}::#{type}" : slug
+      ref = conflicting_refs.include?(slug.downcase(:fold)) ? "#{slug}::#{type}" : slug
       HashtagRewriter.usable_ref?(ref) ? "##{ref}" : slug
     end
   end

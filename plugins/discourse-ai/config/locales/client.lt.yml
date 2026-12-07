@@ -425,11 +425,32 @@ lt:
       ai_agent:
         external:
           replies: "Atsakymai:"
-          read: "Skaitykite:"
-          reply: "Atsakyti:"
           access: "Prieiga"
           title_model: "Modelis"
           status: "Statusas"
+          no_groups: "Nėra"
+          list_status:
+            disabled: "Išjungta"
+            active: "Aktyvus"
+          notice:
+            no_one: "niekas"
+        tool_groups:
+          content: "Turinys"
+          categories_tags: "Kategorijos ir žymos"
+          moderation: "Moderavimas"
+          site_settings: "Svetainės nustatymai"
+          appearance: "Išvaizda"
+          users: "Vartotojai"
+        tool_summary:
+          more: "+dar %{count}"
+          fewer: "Rodyti mažiau"
+        tools_modal:
+          group: "Grupė"
+          tool: "Įrankis"
+          selected: "pasirinkta (%{count})"
+          all_groups: "Visos grupės"
+          group_count: "%{name} (%{count})"
+          configure: "Konfigūruoti"
         name: "Vardas"
         edit: "Redaguoti"
         export: "Eksportuoti"

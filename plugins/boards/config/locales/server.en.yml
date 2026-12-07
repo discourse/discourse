@@ -33,6 +33,9 @@ en:
       column_not_found: "Column not found"
       column_move_out_of_bounds: "Column cannot be moved further in that direction"
       card_not_found: "Card not found"
+      notes_too_long:
+        one: "Notes can't be longer than %{count} character."
+        other: "Notes can't be longer than %{count} characters."
       invalid_card_type: "Invalid card type"
       unknown_group_ids: "Unknown group ids: %{group_ids}"
       unknown_category_ids: "Unknown category ids: %{category_ids}"

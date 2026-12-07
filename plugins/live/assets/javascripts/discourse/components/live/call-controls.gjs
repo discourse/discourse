@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
@@ -100,6 +98,13 @@ export default class LiveCallControls extends Component {
   get cameraDisabled() {
     return (
       !this.cameraActive && !this.liveWebrtc.canPublishCamera(this.room?.id)
+    );
+  }
+
+  get cameraShortcutEnabled() {
+    return (
+      this.liveWebrtc.canToggleCamera &&
+      Number(this.liveWebrtc.activeRoomId) === Number(this.room?.id)
     );
   }
 
@@ -273,6 +278,13 @@ export default class LiveCallControls extends Component {
   @action
   toggleDeafen() {
     this.liveWebrtc.toggleDeafen();
+  }
+
+  @action
+  cameraTitleFor(shortcutLabel) {
+    return shortcutLabel
+      ? `${this.cameraTitle} (${shortcutLabel})`
+      : this.cameraTitle;
   }
 
   @action
@@ -653,22 +665,28 @@ export default class LiveCallControls extends Component {
     throws NotAllowedError. }}
     {{#if this.videoAllowed}}
       <div class="live-call-controls__combo">
-        <button
-          aria-label={{this.cameraTitle}}
-          class={{dConcatClass
-            "btn btn-icon no-text btn-default live-call-controls__combo-main"
-            (if this.cameraActive "--active")
-          }}
-          disabled={{this.cameraDisabled}}
-          title={{this.cameraTitle}}
-          type="button"
-          {{on "click" this.toggleCamera}}
+        <DShortcut
+          @keys={{if this.cameraShortcutEnabled "mod+e"}}
+          as |shortcut|
         >
-          {{dIcon (if this.cameraActive "video" "video-slash")}}
-          {{! Zero-width space: matches DButton so an icon-only button keeps
-          full button height and aligns with its DButton siblings. }}
-          <span aria-hidden="true">&#8203;</span>
-        </button>
+          <button
+            aria-keyshortcuts={{shortcut.aria}}
+            aria-label={{this.cameraTitle}}
+            class={{dConcatClass
+              "btn btn-icon no-text btn-default live-call-controls__combo-main"
+              (if this.cameraActive "--active")
+            }}
+            disabled={{this.cameraDisabled}}
+            title={{this.cameraTitleFor shortcut.label}}
+            type="button"
+            {{on "click" this.toggleCamera}}
+          >
+            {{dIcon (if this.cameraActive "video" "video-slash")}}
+            {{! Zero-width space: matches DButton so an icon-only button keeps
+            full button height and aligns with its DButton siblings. }}
+            <span aria-hidden="true">&#8203;</span>
+          </button>
+        </DShortcut>
         <DMenu
           @ariaLabel={{i18n "live.room.video_options"}}
           @icon="angle-down"
