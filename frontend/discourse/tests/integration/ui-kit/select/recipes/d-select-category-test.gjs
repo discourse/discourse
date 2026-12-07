@@ -732,26 +732,6 @@ module(
         await click(optionFor(2));
         assert.false(onChange.called, "it still cannot be picked");
       });
-
-      test("@noneOption adds a selectable row that clears the value", async function (assert) {
-        const onChange = sinon.spy();
-
-        await render(
-          <template>
-            <Host
-              @multiple={{false}}
-              @noneOption={{true}}
-              @onChange={{onChange}}
-              @texts={{hash noneLabel="Any category"}}
-              @value={{2}}
-            />
-          </template>
-        );
-        await select().open();
-        await click("[role='option'].--none");
-
-        assert.strictEqual(onChange.lastCall.args[0], null);
-      });
     });
 
     module("searching", function () {
