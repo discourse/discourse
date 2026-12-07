@@ -418,6 +418,7 @@ acceptance(`Composer`, function (needs) {
     replyControl.style.maxHeight = `${initialWindowHeight - headerHeight}px`;
     await click("#create-topic");
 
+    replyControl.style.height = "400px";
     const initialComposerHeight = replyControl.offsetHeight;
 
     innerHeightStub.value(expandedWindowHeight);
