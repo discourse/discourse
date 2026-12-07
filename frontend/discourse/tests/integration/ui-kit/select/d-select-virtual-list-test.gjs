@@ -1189,6 +1189,40 @@ module("Integration | ui-kit | select | DSelect grouping", function (hooks) {
         "the controller points aria-activedescendant at the last logical option"
       );
   });
+
+  test("End reaches the last option when headers outnumber what the window overscans", async function (assert) {
+    // A header for every two options puts the last option thirty rows past its logical index.
+    const items = Array.from({ length: 60 }, (_, index) => ({
+      id: index,
+      name: `Item ${index}`,
+      group: `Group ${Math.floor(index / 2)}`,
+    }));
+    const lastLogicalSelector = `[role="option"][data-logical-index="${items.length - 1}"]`;
+
+    await render(
+      <template>
+        {{! eslint-disable-next-line ember/template-no-forbidden-elements }}
+        <style>
+          .d-virtual-list {
+            height: 200px;
+            overflow-y: auto;
+          }
+        </style>
+        <DSelect
+          @groupBy="group"
+          @groupHeader={{identityLabel}}
+          @options={{items}}
+          @variant="static"
+        />
+      </template>
+    );
+    await openSelect();
+    await triggerKeyEvent("[role='combobox']", "keydown", "End");
+
+    assert
+      .dom(lastLogicalSelector)
+      .hasClass("--active", "the true last option becomes the highlight");
+  });
 });
 
 module(
