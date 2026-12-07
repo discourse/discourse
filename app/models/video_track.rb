@@ -12,6 +12,9 @@ class VideoTrack < ActiveRecord::Base
   validates :label, presence: true, length: { maximum: 100 }
   validates :language, uniqueness: { scope: %i[video_asset_id kind] }
 
+  after_destroy :release_upload
+  after_save :hold_upload, if: :saved_change_to_upload_id?
+
   # Always an address on the site: a browser refuses a track from another origin, such as
   # a bucket or a CDN, unless the video itself is loaded with CORS.
   def public_url
@@ -29,6 +32,38 @@ class VideoTrack < ActiveRecord::Base
   end
 
   private
+
+  # An uploaded track is an upload no post refers to. Its tie to the video's upload is
+  # what keeps it, and nothing else removes that tie.
+  def hold_upload
+    release_upload(upload_id_before_last_save)
+    return if upload_id.blank?
+
+    now = Time.zone.now
+    UploadReference.insert_all(
+      [
+        {
+          upload_id: upload_id,
+          target_type: "Upload",
+          target_id: video_asset.upload_id,
+          created_at: now,
+          updated_at: now,
+        },
+      ],
+    )
+  end
+
+  def release_upload(released_upload_id = upload_id)
+    return if released_upload_id.blank?
+    # Two tracks given the same file share one upload.
+    return if video_asset.video_tracks.where(upload_id: released_upload_id).where.not(id:).exists?
+
+    UploadReference.where(
+      upload_id: released_upload_id,
+      target_type: "Upload",
+      target_id: video_asset.upload_id,
+    ).delete_all
+  end
 
   # The store finds the file by its stored address, which on a multisite names the site.
   def uploaded_content
