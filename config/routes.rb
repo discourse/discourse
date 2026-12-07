@@ -10,6 +10,11 @@ USERNAME_ROUTE_FORMAT = /[%\w.\-]+?/ unless defined?(USERNAME_ROUTE_FORMAT)
 BACKUP_ROUTE_FORMAT = /.+\.(sql\.gz|tar\.gz|tgz)/i unless defined?(BACKUP_ROUTE_FORMAT)
 
 Discourse::Application.routes.draw do
+  get "ipo" => redirect("/c/ipo-nfo/5")
+  get "ipo-dashboard" => redirect("/c/ipo-nfo/5")
+  get "wisbees/reminders" => "wisbees_reminders#index"
+  post "wisbees/reminders" => "wisbees_reminders#create"
+  delete "wisbees/reminders" => "wisbees_reminders#destroy"
   def patch(*)
   end # Disable PATCH requests
 
