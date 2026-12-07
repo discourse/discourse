@@ -89,7 +89,7 @@ module VideoPlatform
       encoded_payload = Base64.urlsafe_encode64(payload.deep_stringify_keys.to_json, padding: false)
       signing_input = "#{encoded_header}.#{encoded_payload}"
 
-      key = OpenSSL::PKey::RSA.new(private_key_pem)
+      key = OpenSSL::PKey::RSA.new(with_line_breaks(private_key_pem))
       signature = key.sign(OpenSSL::Digest.new("SHA256"), signing_input)
       encoded_sig = Base64.urlsafe_encode64(signature, padding: false)
       "#{signing_input}.#{encoded_sig}"
@@ -113,5 +113,19 @@ module VideoPlatform
         .unpack1("H*")
     end
     private_class_method :derived_secret
+
+    # A key pasted into a field of one line arrives without its line breaks, which a PEM
+    # cannot be read without.
+    def self.with_line_breaks(pem)
+      pem = pem.to_s.strip
+      return pem if pem.include?("\n")
+
+      parts = pem.match(/\A(-----BEGIN [A-Z ]+-----)(.*?)(-----END [A-Z ]+-----)\z/)
+      return pem if parts.nil?
+
+      opening, body, closing = parts.captures
+      "#{opening}\n#{body.gsub(/\s+/, "").scan(/.{1,64}/).join("\n")}\n#{closing}\n"
+    end
+    private_class_method :with_line_breaks
   end
 end
