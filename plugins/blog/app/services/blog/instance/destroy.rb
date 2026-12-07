@@ -20,6 +20,8 @@ class Blog::Instance::Destroy
     step :log_deletion
   end
 
+  step :sync_discussion_embedding
+
   private
 
   def can_manage_blogs(guardian:)
@@ -48,5 +50,9 @@ class Blog::Instance::Destroy
       blog_id: blog.id,
       name: blog.name,
     )
+  end
+
+  def sync_discussion_embedding
+    Blog::DiscussionEmbedding.sync
   end
 end
