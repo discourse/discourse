@@ -746,11 +746,31 @@ class User < ActiveRecord::Base
   end
 
   def ignored_user_ids
-    @ignored_user_ids ||= ignored_users.pluck(:id)
+    @ignored_user_ids ||=
+      if new_record? || association(:ignored_users).loaded?
+        ignored_users.pluck(:id)
+      else
+        DB.query_single(<<~SQL, user_id: id)
+          SELECT u.id
+          FROM ignored_users ig
+          INNER JOIN users u ON u.id = ig.ignored_user_id
+          WHERE ig.user_id = :user_id
+        SQL
+      end
   end
 
   def muted_user_ids
-    @muted_user_ids ||= muted_users.pluck(:id)
+    @muted_user_ids ||=
+      if new_record? || association(:muted_users).loaded?
+        muted_users.pluck(:id)
+      else
+        DB.query_single(<<~SQL, user_id: id)
+          SELECT u.id
+          FROM muted_users m
+          INNER JOIN users u ON u.id = m.muted_user_id
+          WHERE m.user_id = :user_id
+        SQL
+      end
   end
 
   def notification_feed
