@@ -51,6 +51,7 @@ class AccessControlList::Apply
   model :current_acl
   model :initial_owner, optional: true
   policy :has_initial_owner
+  policy :owners_are_permitted
   policy :can_change_owners
   model :replacement
   policy :has_at_least_one_owner
@@ -117,6 +118,16 @@ class AccessControlList::Apply
       target: acl_target,
       current_acl:,
     )
+  end
+
+  # Targets may declare `exclusive_acl_owner_user_ids` to pin ownership to a fixed set of users.
+  def owners_are_permitted(params:, acl_target:, current_acl:, initial_owner:)
+    return true if !acl_target.class.respond_to?(:exclusive_acl_owner_user_ids)
+
+    resulting_owner_user_ids =
+      params.owner_user_ids || current_acl.permission_user_ids(Acl::Permissions::OWNER)
+    resulting_owner_user_ids += [initial_owner.id] if initial_owner
+    (resulting_owner_user_ids - acl_target.class.exclusive_acl_owner_user_ids).empty?
   end
 
   def can_change_owners(params:, guardian:, current_acl:)

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.describe AccessControlList::Apply do
-  class ApplyAclTargetSpecTarget < Category
+  class ApplyAclTargetSpecTarget < ActiveRecord::Base
     include AclTarget
 
     self.table_name = "categories"
@@ -273,9 +273,48 @@ RSpec.describe AccessControlList::Apply do
               }
 
         expect(UserHistory.last).to have_attributes(
-          subject: "Category (#{target.id})",
+          subject: "#{target.class.name} (#{target.id})",
           target_user_id: target_owner.id,
         )
+      end
+    end
+
+    context "when the target pins ownership to specific users" do
+      before do
+        ApplyAclTargetSpecTarget.stubs(:exclusive_acl_owner_user_ids).returns(
+          [Discourse::SYSTEM_USER_ID],
+        )
+      end
+
+      context "when seeding an initial owner outside the permitted set" do
+        it { is_expected.to fail_a_policy(:owners_are_permitted) }
+      end
+
+      context "when seeding a permitted initial owner" do
+        let(:params) { super().merge(initial_owner_user_id: Discourse::SYSTEM_USER_ID) }
+
+        it { is_expected.to run_successfully }
+      end
+
+      context "when an admin requests a different owner set" do
+        let(:owner_user_ids) { [co_owner.id] }
+
+        it { is_expected.to fail_a_policy(:owners_are_permitted) }
+      end
+
+      context "when the existing owners are kept" do
+        let(:params) { super().merge(initial_owner_user_id: Discourse::SYSTEM_USER_ID) }
+
+        before { described_class.call(params:, guardian: admin.guardian) }
+
+        it "keeps the permitted owner when the ACL is replaced" do
+          expect(
+            described_class.call(params: params.merge(acl_entries: []), guardian: admin.guardian),
+          ).to run_successfully
+          expect(target.reload.permission_acl.permission_user_ids(Acl::Permissions::OWNER)).to eq(
+            [Discourse::SYSTEM_USER_ID],
+          )
+        end
       end
     end
   end

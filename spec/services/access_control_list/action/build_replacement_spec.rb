@@ -5,7 +5,7 @@ RSpec.describe AccessControlList::Action::BuildReplacement do
     described_class.call(acl_entries:, initial_owner:, owner_user_ids:, target:, current_acl:)
   end
 
-  class BuildReplacementAclTargetSpecTarget < Category
+  class BuildReplacementAclTargetSpecTarget < ActiveRecord::Base
     include AclTarget
 
     self.table_name = "categories"

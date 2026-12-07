@@ -12,6 +12,15 @@ class Category < ActiveRecord::Base
   include AnonCacheInvalidator
   include HasDestroyedWebHook
   include Localizable
+  include AclTarget
+
+  # Ordered from least to most privileged; each permission also grants every
+  # permission before it.
+  ACL_PERMISSIONS = Acl::Permissions.new(:moderate, :manage_private_spaces)
+  ACL_PERMISSION_HIERARCHY = [
+    ACL_PERMISSIONS.moderate,
+    ACL_PERMISSIONS.manage_private_spaces,
+  ].freeze
 
   SLUG_REF_SEPARATOR = ":"
   DEFAULT_TEXT_COLORS = %w[FFFFFF 000000]
@@ -1182,6 +1191,27 @@ class Category < ActiveRecord::Base
 
   def moderating_group_ids
     category_moderation_groups.pluck(:group_id)
+  end
+
+  # Permissions that satisfy the given one, itself included. Owners satisfy
+  # every permission implicitly and are handled by the ACL lookups.
+  def self.acl_permissions_granting(permission)
+    index = ACL_PERMISSION_HIERARCHY.index(permission.to_s)
+    raise ArgumentError, "Unknown category ACL permission: #{permission}" if index.nil?
+
+    ACL_PERMISSION_HIERARCHY.drop(index)
+  end
+
+  # Category ACLs are owned exclusively by the system user.
+  def self.exclusive_acl_owner_user_ids
+    [Discourse::SYSTEM_USER_ID]
+  end
+
+  # Grants that reach every visitor would make everyone a moderator.
+  def self.banned_acl
+    %i[everyone anonymous_users logged_in_users]
+      .product(ACL_PERMISSION_HIERARCHY)
+      .map { |group, permission| { type: :group, id: Group::AUTO_GROUPS[group], permission: } }
   end
 
   def self.find_by_slug_path(slug_path)
