@@ -6,7 +6,9 @@ class Assignment < ActiveRecord::Base
   VALID_TYPES = %w[topic post].freeze
 
   belongs_to :topic
-  belongs_to :assigned_to, polymorphic: true
+  belongs_to :assigned_to,
+             ->(assignment) { includes(:flair_upload) if assignment.assigned_to_type == "Group" },
+             polymorphic: true
   belongs_to :assigned_by_user, class_name: "User"
   belongs_to :target, polymorphic: true
 

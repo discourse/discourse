@@ -8,6 +8,9 @@ export interface TopicAssignment {
     username?: string;
     name?: string | null;
     avatar_template?: string;
+    flair_url?: string | null;
+    flair_bg_color?: string | null;
+    flair_color?: string | null;
   };
   note: string | null;
   /** Omitted when assignment statuses are disabled. */

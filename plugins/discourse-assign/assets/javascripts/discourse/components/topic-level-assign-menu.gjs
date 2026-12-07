@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
+import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
@@ -53,9 +54,7 @@ class TopicLevelAssignDropdown extends Component {
   }
 
   get triggerAvatars() {
-    return this.assignees
-      .filter((assignee) => assignee.username)
-      .slice(0, MAX_TRIGGER_AVATARS);
+    return this.assignees.slice(0, MAX_TRIGGER_AVATARS);
   }
 
   get overflowCount() {
@@ -104,7 +103,7 @@ class TopicLevelAssignDropdown extends Component {
       {
         key: "unassign",
         kind: "topic",
-        assignee: topic.assigned_to_user,
+        assignee: topic.assigned_to_user || topic.assigned_to_group,
         isUser: !!topic.assigned_to_user,
         groupIcon: "group-plus",
         name,
@@ -121,14 +120,13 @@ class TopicLevelAssignDropdown extends Component {
       .slice(0, MAX_POST_ROWS)
       .map(([postId, assignment]) => {
         const isUser = !!assignment.assigned_to.username;
-        const name = isUser
-          ? assignment.assigned_to.username
-          : assignment.assigned_to.name;
+        const assignee = assignment.assigned_to;
+        const name = isUser ? assignment.assigned_to.username : assignee.name;
         return {
           key: `unassign-from-post-${postId}`,
           kind: "post",
           id: postId,
-          assignee: assignment.assigned_to,
+          assignee,
           isUser,
           groupIcon: "users",
           name,
@@ -209,8 +207,30 @@ class TopicLevelAssignDropdown extends Component {
     >
       <:trigger>
         <span class="assignment-avatars">
-          {{#each this.triggerAvatars as |user|}}
-            {{dAvatar user imageSize="tiny"}}
+          {{#each this.triggerAvatars as |assignee|}}
+            {{#if assignee.username}}
+              {{dAvatar assignee imageSize="tiny"}}
+            {{else if assignee.flair_url}}
+              <DAvatarFlair
+                aria-label={{assignee.name}}
+                class="assignment-avatars__group"
+                role="img"
+                title={{assignee.name}}
+                @flairBgColor={{assignee.flair_bg_color}}
+                @flairColor={{assignee.flair_color}}
+                @flairName={{assignee.name}}
+                @flairUrl={{assignee.flair_url}}
+              />
+            {{else}}
+              <span
+                aria-label={{assignee.name}}
+                class="assignment-avatars__group"
+                role="img"
+                title={{assignee.name}}
+              >
+                {{dIcon "group-plus"}}
+              </span>
+            {{/if}}
           {{/each}}
           {{#if this.overflowCount}}
             <span
@@ -255,6 +275,17 @@ class TopicLevelAssignDropdown extends Component {
               >
                 {{#if row.isUser}}
                   {{dAvatar row.assignee imageSize="small"}}
+                {{else if row.assignee.flair_url}}
+                  <DAvatarFlair
+                    aria-label={{row.assignee.name}}
+                    class="topic-assign-menu__group-avatar"
+                    role="img"
+                    title={{row.assignee.name}}
+                    @flairBgColor={{row.assignee.flair_bg_color}}
+                    @flairColor={{row.assignee.flair_color}}
+                    @flairName={{row.assignee.name}}
+                    @flairUrl={{row.assignee.flair_url}}
+                  />
                 {{else}}
                   {{dIcon row.groupIcon}}
                 {{/if}}

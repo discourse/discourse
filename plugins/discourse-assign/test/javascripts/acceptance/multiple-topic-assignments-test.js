@@ -222,4 +222,50 @@ acceptance("Multiple topic assignments", function (needs) {
         "the footer reflects the saved assignments"
       );
   });
+
+  [null, "/uploads/default/original/1X/reviewers.png"].forEach((flairUrl) => {
+    test(`shows a group ${flairUrl ? "avatar" : "icon"} in the assignment modal`, async function (assert) {
+      assignments.push({
+        id: 103,
+        target_id: 44,
+        target_type: "Topic",
+        assigned_to_type: "Group",
+        assigned_to: {
+          id: 42,
+          name: "reviewers",
+          flair_url: flairUrl,
+        },
+      });
+
+      await visit("/t/assignment-topic/44");
+      await click(".topic-assign-menu-trigger");
+      await click("[data-menu-option-id='reassign'] .btn");
+
+      assert
+        .dom(".d-modal .topic-assignments-editor__name")
+        .includesText("martin", "user assignments remain visible");
+      assert
+        .dom(".d-modal")
+        .includesText("reviewers", "the group uses its name");
+      if (flairUrl) {
+        assert
+          .dom(
+            ".d-modal .topic-assignments-editor__group-avatar.avatar-flair-image"
+          )
+          .exists("the modal shows the group's image");
+        assert
+          .dom(".d-modal .topic-assignments-editor__group-avatar")
+          .hasAttribute("title", "reviewers", "the avatar uses the group name");
+      } else {
+        assert
+          .dom(".d-modal .topic-assignments-editor__group-avatar")
+          .doesNotExist("no empty avatar is rendered");
+        assert
+          .dom(
+            ".d-modal .topic-assignments-editor__person > .d-icon-group-plus"
+          )
+          .exists("the modal falls back to the group icon");
+      }
+    });
+  });
 });

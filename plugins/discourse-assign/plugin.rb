@@ -229,7 +229,7 @@ after_initialize do
     users_map = User.where(id: user_ids).select(UserLookup.lookup_columns).index_by(&:id)
 
     group_ids = assignments.filter(&:assigned_to_group?).map(&:assigned_to_id)
-    groups_map = Group.where(id: group_ids).index_by(&:id)
+    groups_map = Group.where(id: group_ids).includes(:flair_upload).index_by(&:id)
 
     topics.each do |topic|
       topic.preload_topic_assignments(

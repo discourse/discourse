@@ -97,6 +97,9 @@ export default class EditTopicAssignments extends Component {
                 ? assignment.assigned_to.name
                 : null,
             avatar_template: assignment.assigned_to.avatar_template,
+            flair_url: assignment.assigned_to.flair_url,
+            flair_bg_color: assignment.assigned_to.flair_bg_color,
+            flair_color: assignment.assigned_to.flair_color,
             note: assignment.note || "",
             status: assignment.status,
             showNote: Boolean(assignment.note),

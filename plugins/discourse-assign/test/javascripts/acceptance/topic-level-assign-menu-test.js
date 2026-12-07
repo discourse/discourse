@@ -134,12 +134,12 @@ acceptance("Topic level assign menu | Avatar overflow", function (needs) {
       assert
         .dom(`${stack} .avatar`)
         .exists(
-          { count: total === 3 ? 2 : 3 },
-          "shows up to three user avatars"
+          { count: 2 },
+          "users share the first three slots with the group"
         );
       assert
         .dom(`${stack} .assignment-avatars__group`)
-        .doesNotExist("groups do not appear in the avatar stack");
+        .exists("the group has a slot in the avatar stack");
       if (total === 3) {
         assert
           .dom(`${stack} .assignment-avatars__overflow`)
@@ -154,9 +154,91 @@ acceptance("Topic level assign menu | Avatar overflow", function (needs) {
 
       await click(".topic-assign-menu-trigger");
       assert
+        .dom(
+          "[data-menu-option-id='unassign-assignment-102'] .topic-assign-menu__name"
+        )
+        .hasText("reviewers", "group rows use the name");
+      assert
+        .dom(
+          "[data-menu-option-id='unassign-assignment-102'] .d-icon-group-plus"
+        )
+        .exists("the menu keeps the icon when no group avatar exists");
+      assert
         .dom("[data-menu-option-id^='unassign-assignment-']")
         .exists({ count: total }, "the menu retains every direct assignment");
     });
+  });
+
+  test("shows group avatars in the trigger and topic and post menu rows", async function (assert) {
+    Object.assign(assignments[1].assigned_to, {
+      flair_url: "/uploads/default/original/1X/reviewers.png",
+      flair_bg_color: "ffffff",
+      flair_color: "000000",
+    });
+
+    await visit("/t/assignment-topic/44");
+
+    assert
+      .dom(".assignment-avatars__group.avatar-flair-image")
+      .exists("the trigger displays the group image");
+    await click(".topic-assign-menu-trigger");
+    assert
+      .dom(
+        "[data-menu-option-id='unassign-assignment-102'] .topic-assign-menu__group-avatar"
+      )
+      .exists("the topic assignment displays the group avatar");
+    assert
+      .dom(
+        "[data-menu-option-id='unassign-assignment-102'] .topic-assign-menu__name"
+      )
+      .hasText("reviewers", "the topic row uses the name");
+    assert
+      .dom(
+        "[data-menu-option-id^='unassign-from-post-'] .topic-assign-menu__group-avatar"
+      )
+      .exists("the post assignment displays the group avatar");
+    assert
+      .dom(
+        "[data-menu-option-id^='unassign-from-post-'] .topic-assign-menu__group-avatar"
+      )
+      .hasAttribute("title", "reviewers", "the post avatar uses the name");
+  });
+
+  test("uses the group name and icon when no avatar is available", async function (assert) {
+    await visit("/t/assignment-topic/44");
+    assert
+      .dom(".assignment-avatars__group .d-icon-group-plus")
+      .exists("the trigger falls back to the group icon");
+    await click(".topic-assign-menu-trigger");
+    assert
+      .dom(
+        "[data-menu-option-id='unassign-assignment-102'] .topic-assign-menu__name"
+      )
+      .hasText("reviewers", "the group name is displayed");
+  });
+
+  test("shows the group avatar and name for a single topic assignment", async function (assert) {
+    this.owner.lookup(
+      "service:site-settings"
+    ).assign_allow_multiple_topic_assignees = false;
+    assignments = [assignments[1]];
+    assignments[0].assigned_to.flair_url =
+      "/uploads/default/original/1X/reviewers.png";
+    topicWithAssignments.assigned_to_group = assignments[0].assigned_to;
+    topicWithAssignments.indirectly_assigned_to = {};
+
+    await visit("/t/assignment-topic/44");
+
+    assert
+      .dom(".assignment-avatars__group.avatar-flair-image")
+      .exists("the single assigned group has an avatar in the trigger");
+    await click(".topic-assign-menu-trigger");
+    assert
+      .dom("[data-menu-option-id='unassign'] .topic-assign-menu__group-avatar")
+      .exists("the single assignment row displays the avatar");
+    assert
+      .dom("[data-menu-option-id='unassign'] .topic-assign-menu__name")
+      .hasText("reviewers", "the single assignment row uses the name");
   });
 
   test("includes assignees found only on posts in the overflow", async function (assert) {
@@ -207,6 +289,6 @@ acceptance("Topic level assign menu | Avatar overflow", function (needs) {
       .doesNotExist("the count updates after removing an assignee");
     assert
       .dom(".assignment-avatars__group")
-      .doesNotExist("groups stay out of the avatar stack");
+      .exists("the group stays in the avatar stack");
   });
 });

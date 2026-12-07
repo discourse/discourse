@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import Form from "discourse/components/form";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
+import DAvatarFlair from "discourse/ui-kit/d-avatar-flair";
 import DButton from "discourse/ui-kit/d-button";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -91,6 +92,9 @@ export default class TopicAssignments extends Component {
         username: group ? null : name,
         group_name: group ? name : null,
         avatar_template: item?.avatar_template,
+        flair_url: item?.flair_url,
+        flair_bg_color: item?.flair_bg_color,
+        flair_color: item?.flair_color,
         note: "",
         status: this.statusOptions[0]?.id,
         showNote: false,
@@ -147,7 +151,18 @@ export default class TopicAssignments extends Component {
                   class="topic-assignments-editor__name"
                 >{{assignment.username}}</span>
               {{else}}
-                {{dIcon "group-plus"}}
+                {{#if assignment.flair_url}}
+                  <DAvatarFlair
+                    class="topic-assignments-editor__group-avatar"
+                    title={{assignment.group_name}}
+                    @flairBgColor={{assignment.flair_bg_color}}
+                    @flairColor={{assignment.flair_color}}
+                    @flairName={{assignment.group_name}}
+                    @flairUrl={{assignment.flair_url}}
+                  />
+                {{else}}
+                  {{dIcon "group-plus"}}
+                {{/if}}
                 <span
                   class="topic-assignments-editor__name"
                 >{{assignment.group_name}}</span>
