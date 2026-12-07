@@ -1714,6 +1714,35 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       }
     });
 
+    test("a snapshot a config step was given keeps rendering the texts of its own steps", async function (assert) {
+      let given;
+      customize((selects) => {
+        selects.forAll((spec) =>
+          spec.config((previous) => {
+            given = previous;
+            return {};
+          })
+        );
+        selects.forIdentifier("texts-test", (spec) =>
+          spec.config(() => ({ texts: { placeholder: "identifier" } }))
+        );
+      });
+      await mount({ texts: { placeholder: "call" } });
+
+      assert
+        .dom(".d-select__input")
+        .hasAttribute(
+          "placeholder",
+          "identifier",
+          "the select shows the last step's text"
+        );
+      assert.strictEqual(
+        renderSelectText(given, "placeholder"),
+        "call",
+        "the earlier snapshot never sees a layer added after it"
+      );
+    });
+
     for (const tier of ["forAll", "forKind", "forIdentifier"]) {
       test(`registration order within ${tier} is respected`, async function (assert) {
         customize((selects) => {
