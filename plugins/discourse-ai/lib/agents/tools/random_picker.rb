@@ -26,18 +26,14 @@ module DiscourseAi
           "random_picker"
         end
 
-        def options
-          parameters[:options]
-        end
-
         def invoke
           result = nil
           # can be a naive list of strings
-          if options.none? { |option| option.match?(/\A\d+-\d+\z/) || option.include?(",") }
-            result = options.sample
+          if choices.none? { |choice| choice.match?(/\A\d+-\d+\z/) || choice.include?(",") }
+            result = choices.sample
           else
             result =
-              options.map do |option|
+              choices.map do |option|
                 case option
                 when /\A\d+-\d+\z/ # Range format, e.g., "1-6"
                   random_range(option)
@@ -50,10 +46,14 @@ module DiscourseAi
           end
 
           @last_result = result
-          { options: options, result: result }
+          { options: choices, result: result }
         end
 
         private
+
+        def choices
+          parameters[:options]
+        end
 
         def random_range(range_str)
           low, high = range_str.split("-").map(&:to_i)
@@ -65,7 +65,7 @@ module DiscourseAi
         end
 
         def description_args
-          { options: options, result: @last_result }
+          { options: choices, result: @last_result }
         end
       end
     end

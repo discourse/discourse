@@ -34,6 +34,32 @@ RSpec.describe DiscourseAi::Agents::Bot do
   end
 
   describe "#reply" do
+    it "passes the random pick to the model and completes the reply" do
+      record = Fabricate(:ai_agent, tools: ["RandomPicker"])
+      agent_bot = described_class.as(bot_user, agent: record.class_instance.new, model: gpt_4)
+      context =
+        DiscourseAi::Agents::BotContext.new(
+          user: user,
+          messages: [{ type: :user, content: "Pick a flower" }],
+        )
+      tool_call =
+        DiscourseAi::Completions::ToolCall.new(
+          id: "pick",
+          name: "random_picker",
+          parameters: {
+            options: ["orchid"],
+          },
+        )
+
+      DiscourseAi::Completions::Llm.with_prepared_responses(
+        [tool_call, "I picked orchid."],
+      ) do |_, _, prompts|
+        expect(agent_bot.reply(context).last.first).to eq("I picked orchid.")
+        result = prompts.last.messages.find { |message| message[:type] == :tool }
+        expect(JSON.parse(result[:content])).to eq("options" => ["orchid"], "result" => "orchid")
+      end
+    end
+
     it "loads selected tools for one conversational turn without offering unavailable tools" do
       record =
         Fabricate(
