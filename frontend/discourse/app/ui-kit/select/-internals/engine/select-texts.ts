@@ -233,28 +233,23 @@ export interface SelectTextLayer {
 /** Notices already given for one select, so each warns or reports once. */
 export class SelectTextNotices {
   #given = new Set<string>();
-  #reported = new Set<string>();
 
   /** Warns once per id and key for this select. */
   warn(message: string, id: string, key: string): void {
-    if (!DEBUG) {
-      return;
+    if (DEBUG && this.#once(`warn:${id}:${key}`)) {
+      warn(message, false, { id });
     }
-    const token = `${id}:${key}`;
-    if (this.#given.has(token)) {
-      return;
-    }
-    this.#given.add(token);
-    warn(message, false, { id });
   }
 
   /** Whether an invalid text is this select's first report for its key. */
   firstReport(key: string): boolean {
-    if (this.#reported.has(key)) {
-      return false;
-    }
-    this.#reported.add(key);
-    return true;
+    return this.#once(`report:${key}`);
+  }
+
+  #once(token: string): boolean {
+    const first = !this.#given.has(token);
+    this.#given.add(token);
+    return first;
   }
 }
 
@@ -309,8 +304,15 @@ export class SelectTextResolver {
   #init: SelectTextResolverInit;
   #evaluating = new Set<string>();
 
+  /** The engine defaults, then the select's layers, lowest first. */
+  #layers: readonly SelectTextLayer[];
+
   constructor(init: SelectTextResolverInit) {
     this.#init = init;
+    this.#layers = [
+      { source: "default", texts: DEFAULT_SELECT_TEXTS },
+      ...init.layers,
+    ];
   }
 
   /** Renders a text with its wrapper: what is drawn or spoken. */
@@ -332,50 +334,44 @@ export class SelectTextResolver {
 
   /** Whether a layer above the engine default sets a non-blank text. */
   explicit(key: string): boolean {
-    const text = this.#from(key, {}, this.#init.layers.length - 1, false);
+    const text = this.#from(key, {}, this.#layers.length - 1, 1, false);
     return !!text?.trim();
   }
 
   /** Renders a text from every layer, without its wrapper. */
   #merged(key: string, values: object = {}): string {
-    return (
-      this.#from(key, values, this.#init.layers.length - 1) ??
-      this.#fromDefault(key, values) ??
-      ""
-    );
+    return this.#from(key, values, this.#layers.length - 1) ?? "";
   }
 
   /**
-   * Renders a text from `index` down to the engine default, or `undefined` when unset. An empty
-   * required text is reported and skipped, so the layer below it shows.
+   * Renders a text from `index` down to `floor`, or `undefined` when none sets it. An empty
+   * required text above the engine default is reported and skipped, so the layer below it shows.
    */
   #from(
     key: string,
     values: object,
     index: number,
+    floor = 0,
     report = true
   ): string | undefined {
-    for (let layer = index; layer >= 0; layer--) {
-      const entry = this.#init.layers[layer]!.texts[key];
+    for (let layer = index; layer >= floor; layer--) {
+      const texts = this.#layers[layer]!.texts;
+      const entry = Object.hasOwn(texts, key) ? texts[key] : undefined;
       if (entry === null || entry === undefined) {
         continue;
       }
+      // What a text reads as the text below it always reaches the default.
       const result = this.#evaluate(
         key,
         values,
         entry,
         `layer ${layer}`,
-        (passed = values) =>
-          (layer > 0
-            ? this.#from(key, passed, layer - 1, report)
-            : undefined) ??
-          this.#fromDefault(key, passed) ??
-          ""
+        (passed = values) => this.#from(key, passed, layer - 1, 0, report) ?? ""
       );
       if (result === undefined) {
         continue;
       }
-      if (this.#isRequired(key) && !result.trim()) {
+      if (layer > 0 && this.#isRequired(key) && !result.trim()) {
         if (report) {
           this.#invalid(key, this.#emptyMessage(key));
         }
@@ -384,20 +380,6 @@ export class SelectTextResolver {
       return result;
     }
     return undefined;
-  }
-
-  /** Renders the engine default, or `undefined` for a key with none. */
-  #fromDefault(key: string, values: object): string | undefined {
-    if (!isCoreTextKey(key)) {
-      return undefined;
-    }
-    return this.#evaluate(
-      key,
-      values,
-      DEFAULT_SELECT_TEXTS[key],
-      "default",
-      () => ""
-    );
   }
 
   /** Renders one entry; `undefined` defers to the layer below. */
@@ -553,7 +535,7 @@ export class SelectTextResolver {
   #checked(key: string, text: string, merged: string, values: object): string {
     if (this.#isRequired(key) && !text.trim()) {
       this.#invalid(key, this.#emptyMessage(key));
-      return merged.trim() ? merged : (this.#fromDefault(key, values) ?? text);
+      return merged.trim() ? merged : (this.#from(key, values, 0) ?? text);
     }
     return text;
   }
