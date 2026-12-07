@@ -1,3 +1,9 @@
+.chat-audio-player,
+.chat-voice-recorder {
+  --chat-waveform-bar-width: 0.125rem;
+  --chat-waveform-bar-pitch: calc(25rem / 96);
+}
+
 .chat-audio-player {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -92,6 +98,14 @@
   }
 
   &__waveform {
+    --chat-waveform-bar-count: 40;
+    inline-size: min(
+      100%,
+      calc(
+        (var(--chat-waveform-bar-count) - 1) * var(--chat-waveform-bar-pitch) +
+          var(--chat-waveform-bar-width)
+      )
+    );
     position: relative;
     display: flex;
     align-items: center;
@@ -109,7 +123,10 @@
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: repeat(40, 0.125rem);
+    grid-template-columns: repeat(
+      var(--chat-waveform-bar-count),
+      var(--chat-waveform-bar-width)
+    );
     align-items: center;
     justify-content: space-between;
     pointer-events: none;
@@ -246,9 +263,9 @@
   }
 }
 
-@container (max-width: 9.875rem) {
-  .chat-audio-player__waveform-bars {
-    grid-template-columns: repeat(30, 0.125rem);
+@container (max-width: 10.3rem) {
+  .chat-audio-player__waveform {
+    --chat-waveform-bar-count: 30;
 
     .chat-audio-player__bar:nth-child(4n) {
       display: none;
@@ -256,9 +273,9 @@
   }
 }
 
-@container (max-width: 7.375rem) {
-  .chat-audio-player__waveform-bars {
-    grid-template-columns: repeat(20, 0.125rem);
+@container (max-width: 7.7rem) {
+  .chat-audio-player__waveform {
+    --chat-waveform-bar-count: 20;
 
     .chat-audio-player__bar:nth-child(even) {
       display: none;
@@ -266,9 +283,9 @@
   }
 }
 
-@container (max-width: 4.875rem) {
-  .chat-audio-player__waveform-bars {
-    grid-template-columns: repeat(10, 0.125rem);
+@container (max-width: 5.1rem) {
+  .chat-audio-player__waveform {
+    --chat-waveform-bar-count: 10;
 
     .chat-audio-player__bar:not(:nth-child(4n + 1)) {
       display: none;

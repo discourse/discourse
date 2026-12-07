@@ -46,11 +46,11 @@
 
   &__waveform {
     flex: none;
-    inline-size: max(100%, 25rem);
+    inline-size: calc(96 * var(--chat-waveform-bar-pitch));
     block-size: 1.875rem;
     overflow: hidden;
     stroke: var(--tertiary);
-    stroke-width: 0.125rem;
+    stroke-width: var(--chat-waveform-bar-width);
 
     path {
       vector-effect: non-scaling-stroke;
