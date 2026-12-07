@@ -96,7 +96,6 @@ nl:
     ai_embeddings_semantic_related_age_time_scale: "Tijdschaal in dagen voor het berekenen van de ouderdomsstrafcorrectie. Topics die zoveel dagen inactief zijn krijgen ~50% straf met penalty=1.0. Gebruik 365 voor de jaarlijkse schaal, 90 voor de driemaandelijkse schaal."
     ai_embeddings_per_post_enabled: Insluitingen genereren voor elk bericht
     ai_summarization_enabled: "Schakel de samenvattingsfunctie in"
-    ai_summarization_agent: "De te gebruiken agent voor de samenvattingsfunctie"
     ai_pm_summarization_allowed_groups: "Groepen mogen samenvattingen maken en bekijken in PB's."
     ai_summary_gists_enabled: "Genereer automatisch korte samenvattingen van de nieuwste reacties in topics"
     ai_bot_enabled: "Schakel de AI-botmodule in."
@@ -366,7 +365,6 @@ nl:
       agents:
         cannot_delete_system_agent: "Systeemagenten kunnen niet worden verwijderd. Schakel deze in plaats daarvan uit."
         cannot_edit_system_agent: "Systeemagenten kunnen alleen worden hernoemd. Je kunt tools of systeemprompts niet bewerken. Je kunt ze wel uitschakelen en een kopie maken."
-        cannot_have_duplicate_tools: "Mag geen dubbele tools hebben"
         github_helper:
           name: "GitHub-helper"
           description: "AI-bot gespecialiseerd in het assisteren bij GitHub-gerelateerde taken en vragen"

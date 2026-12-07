@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import ExpressionWrapper from "./expression-wrapper.gjs";

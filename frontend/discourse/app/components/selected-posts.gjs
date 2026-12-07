@@ -1,4 +1,3 @@
-import { on } from "@ember/modifier";
 import routeAction from "discourse/helpers/route-action";
 import DButton from "discourse/ui-kit/d-button";
 import DCountI18n from "discourse/ui-kit/d-count-i18n";

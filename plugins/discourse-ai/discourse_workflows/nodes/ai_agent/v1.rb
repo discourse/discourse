@@ -173,6 +173,7 @@ if defined?(DiscourseWorkflows)
           def self.agent_options
             agents =
               ::AiAgent
+                .with_llm_replies
                 .where(enabled: true)
                 .order(:name)
                 .pluck(:id, :name, :default_llm_id, :force_default_llm, :response_format)
@@ -271,7 +272,7 @@ if defined?(DiscourseWorkflows)
 
           def resolve_agent(exec_ctx)
             agent_id = exec_ctx.get_node_parameter("agent_id", 0)
-            record = ::AiAgent.find_by(id: agent_id)
+            record = ::AiAgent.with_llm_replies.find_by(id: agent_id)
             raise_node_error!("AI Agent with id #{agent_id} not found") if record.nil?
             raise_node_error!("AI Agent '#{record.name}' is disabled") if !record.enabled
 

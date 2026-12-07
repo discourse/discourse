@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Textarea } from "@ember/component";
-import { fn, hash } from "@ember/helper";
 import EmberObject, { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";

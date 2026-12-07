@@ -7,8 +7,10 @@ en:
             ai:
               search: "Allows AI search"
               stream_completion: "Allows streaming AI agent completions"
+              check_access: "Allows an external bot to check whether a user can use its agent"
               update_agents: "Allows updating AI agents"
               manage_artifacts: "Allows managing AI artifacts (list, view, create, update, delete)"
+              author_artifacts: "Allows creating, reading and revising the user's own AI artifacts. The user must also be allowed to author artifacts."
 
       site_settings:
         categories:
@@ -504,7 +506,9 @@ en:
           available_in: "Available in"
           column: "Chatbot"
           toggle: "Use %{name} as a chatbot"
+          toggle_external: "Enable external agent %{name}"
           any_llm: "Chosen by the user"
+          external_llm: "Managed externally"
           new_agent: "New agent"
           manage_agents: "Manage agents"
           places:
@@ -728,7 +732,7 @@ en:
         settings:
           content_localization_supported_locales:
             label: "Translate into"
-            description: "Content is translated into these languages. Your site's default language is always included."
+            description: "Content is translated into these languages. Your site's default language is always included. Content translation languages must also be allowed interface languages. The site default is always included."
           ai_translation_category_scope:
             label: "Categories"
             description: "Which categories to translate. Personal messages are set separately."
@@ -1117,15 +1121,223 @@ en:
             finite: "Payloads kept %{detailed} days, summaries %{summary} days, then deleted"
 
       ai_agent:
+        external:
+          connect: "Connect bot"
+          connect_description: "Answer AI conversations with a bot you run."
+          connected_toast: "Bot connected"
+          label: "External bot"
+          replies: "Replies:"
+          bot: "Bot"
+          bot_description: "Your service replies as this bot."
+          existing_bot: "Use an existing bot"
+          new_bot: "Create a new bot"
+          bot_user: "Bot user"
+          bot_unavailable: "The linked account must be an active interactive bot without staff permissions."
+          choose_bot: "Choose a bot…"
+          picker_hint: "Only interactive bots are listed. You can also %{link}."
+          no_candidates: "There are no interactive bots available to connect yet. Choose ‘Create a new bot’, or %{link}."
+          manage_bots: "manage bots"
+          has_api_key: "Has API key"
+          no_api_key: "No API key"
+          api_key_unused: "API key not used yet"
+          used_by: "Used by %{name}"
+          api_key_last_used: "API key last used %{time}"
+          description_help: "Shown in the agent picker."
+          trust_level_description: "Trust level 2 is the lowest that is never limited as a new user."
+          generate_api_key: "Generate an API key"
+          generate_key_description: "Creates a key for this bot's account. You can copy it separately after connecting."
+          access: "Access"
+          access_description: "Controls who sees this agent. Your bot can still be messaged directly, so check access there if it matters."
+          titles: "Titles"
+          generate_titles: "Generate conversation titles"
+          title_model: "Model"
+          titles_no_models: "Conversation titles need a language model."
+          add_model: "Add a model"
+          status: "Status"
+          settings: "Agent settings"
+          disconnect: "Disconnect bot"
+          disconnect_confirm: "Disconnect this bot? Its user account and API keys will be kept."
+          disconnect_confirm_with_keys: "Disconnect this bot? Its user account will be kept."
+          revoke_keys:
+            one: "Also revoke the %{count} API key created for this connection"
+            other: "Also revoke the %{count} API keys created for this connection"
+          no_groups: "None"
+          list_status:
+            disabled: "Disabled"
+            needs_setup: "Needs setup"
+            key_unused: "Key never used"
+            active: "Active"
+          notice:
+            title: "AI bot is turned off"
+            connecting: "A bot you connect can still be mentioned or messaged, but it is not offered in AI conversations."
+            connected: "People can still mention or message this bot, but it is not offered in AI conversations."
+            ai_agents:
+              one: "Turning it on also offers up to %{count} AI agent in AI conversations to %{groups}."
+              other: "Turning it on also offers up to %{count} AI agents in AI conversations to %{groups}."
+            no_one: "no one"
+            models:
+              one: "It answers using %{models}."
+              other: "They answer using %{models}."
+            no_models:
+              one: "It cannot answer until %{model} is added."
+              other: "They cannot answer until %{model} is added."
+            model: "a model"
+            bot_accounts:
+              one: "It creates %{count} bot account."
+              other: "It creates %{count} bot accounts."
+            no_agents: "No other AI agents would be added to AI conversations."
+            sidebar_link: "Members of the allowed groups get an AI bot link in their sidebar."
+            header_button: "Members of the allowed groups get an AI bot button in the header."
+            enable: "Enable AI bot"
+            review: "Review in Features"
+            refresh: "Refresh this page to see the AI bot link in the sidebar."
+          setup:
+            title: "Setup"
+            feature_on: "AI bot is on"
+            feature_on_detail: "People in the allowed groups can start conversations with this bot."
+            account: "Bot account"
+            account_detail: "· Trust level %{level} · Active and interactive"
+            keys:
+              one: "%{count} API key"
+              other: "%{count} API keys"
+            no_key_detail: "Your service needs a key to listen and reply as this bot."
+            granular_keys: "Granular keys cannot listen for messages. Generate a key here to connect your bot."
+            generate_key: "Generate key"
+            access: "Who can use this bot?"
+            mention_or_message: "Mentions or direct messages:"
+            ai_conversations: "AI conversations page:"
+            combined_groups: "%{agent_groups} plus (%{site_groups})"
+            no_access: "No eligible groups"
+            site_setting: "Site setting"
+            posted: "Posted since connecting"
+            not_posted: "No posts since connecting"
+            last_post: "Last post %{time}"
+            test_message: "Give your bot its instructions, then send a test message."
+            test_message_no_key: "Generate a key and give your bot its instructions, then send a test message."
+            talk: "Talk to this bot"
+          api_key: "Bot API key"
+          instructions:
+            title: "Instructions for your bot"
+            description: "Paste these instructions into the agent or service that runs your bot. Provide the API key separately through its secret configuration."
+            copy: "Copy instructions"
+            copied: "Instructions copied"
+            copy_failed: "Could not copy instructions"
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+            text: |-
+              You are "%{name}", a bot on the Discourse site %{base_url}.
+              People mention you, reply to you and send you personal messages there. You answer through the site's API.
+
+              Site:          %{base_url}
+              Bot username:  %{username}
+              Bot user ID:   %{user_id}
+
+              Use the API key from your configured secret store. Send these two headers with every request:
+                Api-Key: <your bot API key>
+                Api-Username: %{username}
+
+              1. Check the key
+                 GET /session/current.json returns your account in current_user when the key works.
+
+              2. Listen for messages
+                 POST /message-bus/<a client id you choose>/poll
+                 Send a form field named /notification-alert/%{user_id}, with the last message_id for that channel as its value.
+                 On the first poll, send -1 to skip the backlog and start at the cursor in the /__status frame's data for that channel.
+                 Use ?dlp=t for an immediate test poll; a healthy idle poll can return no alerts.
+                 Each topic alert has data.topic_id and data.post_number. For chat, also subscribe to /chat/notification-alert/%{user_id} and keep a separate cursor.
+
+              3. Read the conversation
+                 GET /t/<topic_id>.json?post_number=<post_number>
+                 Find the post by post_number in post_stream.posts and take its username, not the username in the alert.
+                 For chat, read data.channel_id and data.chat_message_id from the alert, then GET /chat/api/channels/<channel_id>/messages?target_message_id=<chat_message_id> and take user.username from the matching message.
+
+              4. Check the author may use you
+                 GET /discourse-ai/ai-bot/check-access.json?username=<author>
+                 Reply only when it returns {"allowed": true}.
+
+              5. Reply
+                 POST /posts.json with topic_id and raw. For chat, POST /chat/<channel_id>.json with message and in_reply_to_id.
+                 You must be a member of the chat channel to receive channel mentions and reply.
+                 On a 429, wait the wait_seconds in the response (or the Retry-After header if the response has no JSON), then try again.
+
+              Optional: send the header "Discourse-Present: true" so you show as online. To show typing in a topic, POST /presence/update with client_id and present_channels[]=/discourse-presence/reply/<topic_id>.
+
+              Keep the API key secret. Never repeat it in a reply.
         automatic_image_tools: "Automatically uses all enabled image-generation tools"
         no_image_tools: "No enabled image-generation tools."
+        external_bot_option:
+          label: "External AI bot"
+          description: "Connects a bot you run yourself. Your service listens and replies as this account through the API."
         new_bot_option:
           label: "AI agent"
           description: "Creates the bot together with its language model, prompt, tools, and permissions."
         ai_tools: "Tools"
+        tool_groups:
+          content: "Content"
+          categories_tags: "Categories & tags"
+          moderation: "Moderation"
+          site_settings: "Site settings"
+          appearance: "Appearance"
+          users: "Users"
+          data: "Data"
+          workflows: "Workflows"
+          model: "Language model tools"
+          custom: "Custom tools"
+          uncategorized: "Other tools"
+        tool_summary:
+          context_estimate: "Context cost · ~%{tokens} tokens"
+          on_demand_estimate: "On-demand tools · ~%{tokens} tokens at the start of a reply"
+          discovery_tool: "Tool discovery"
+          on_demand_cost_explanation: "All selected tools would cost ~%{tokens} tokens if loaded upfront. Tool discovery is enabled, and reduces the starting cost. Forced tools still load upfront."
+          forced: "Forced tools: %{names}"
+          empty: "No tools selected"
+          count:
+            one: "%{count} tool selected"
+            other: "%{count} tools selected"
+          manage: "Manage tools"
+          more: "+%{count} more"
+          fewer: "Show fewer"
+          more_groups:
+            one: "+%{count} more group"
+            other: "+%{count} more groups"
+          fewer_groups: "Show fewer groups"
+          approval_required: "Moderation approval required"
+          approval_off: "Moderation approval off"
+        tools_modal:
+          added:
+            one: "%{count} tool added"
+            other: "%{count} tools added"
+          removed:
+            one: "%{count} tool removed"
+            other: "%{count} tools removed"
+          configured_count:
+            one: "%{count} tool configured"
+            other: "%{count} tools configured"
+          forced_changed: "Forced tools changed"
+          approval_changed: "Moderation approval changed"
+          require_on: "Require tools on"
+          forced_status: "Forced"
+          force_tool: "Force %{name}"
+          configured_status: "Configured"
+          group: "Group"
+          tool: "Tool"
+          browse: "Browse catalog"
+          forced_help: "Choose from the tools selected for this agent. The strategy determines which replies require them."
+          catalog: "Catalog"
+          selected: "Selected (%{count})"
+          search: "Search tools"
+          groups: "Tool groups"
+          all_groups: "All groups"
+          group_count: "%{name} (%{count})"
+          configure: "Configure"
+          configure_tool: "Configure %{name}"
+          back: "Back to tools"
+          empty: "No matching tools"
+          apply: "Apply changes"
         native_tools_help: "Provider-native tools, such as web search or page fetch, appear when \"Always use default language model\" is enabled and the selected default language model supports them."
         mcp_servers: "MCP servers"
         subagents: "Subagents"
+        subagent_selection: "Agents to delegate to"
         subagents_help: "Allow this agent to delegate tasks to selected agents. A spawn tool is added only when at least one selected agent is available."
         subagents_summary:
           one: "This agent can delegate to %{count} agent."
@@ -1168,8 +1380,8 @@ en:
         use_parent_llm: "Use agent's language model"
         max_turn_tokens: "Turn work allowance"
         max_turn_tokens_help: "Limits new output and tool results per reply, shared with child agents. Previous conversation does not count. This is not a spending limit. Leave empty to use 500,000 tokens."
-        compression_threshold: "Compression threshold"
-        compression_threshold_help: "Percentage of context usage (20–99) at which automatic compression kicks in. Lower values trigger compression earlier, preserving more headroom."
+        compression_threshold: "Context compression threshold (%)"
+        compression_threshold_help: "When the prompt reaches this percentage of the model's context capacity, the agent starts compressing earlier conversation turns. Lower values start compression sooner."
         vision_enabled: Include image uploads
         vision_enabled_help: If enabled, this agent can include images from posts and chats when the selected model uses native image input or delegates image handling to another model.
         vision_max_pixels: Maximum image size
@@ -1203,14 +1415,9 @@ en:
         saved: "Agent saved"
         enabled: "Enabled?"
         tools: "Enabled tools"
-        tokens: "tokens"
-        context_cost: "Context Cost"
-        token_usage: "Token Usage"
-        tool_count: "Tool Count"
         tool_count_value:
           one: "%{count} tool"
           other: "%{count} tools"
-        tool_tokens_total: "~%{tokens} Tokens"
         mcp_server_cost_name: "%{name} (MCP server)"
         mcp_server_cost_value:
           one: "~%{tokens} tokens, %{count} tool"
@@ -1226,9 +1433,6 @@ en:
             one: "%{count} of %{total} tool selected"
             other: "%{count} of %{total} tools selected"
           empty: "No tools match this filter."
-        tool_severity_medium: "Moderate capacity"
-        tool_severity_high: "High capacity"
-        tool_severity_too_many: "Too many tools"
         tool_tokens_warning: "Excess tools degrade AI performance by taking up valuable conversation memory. Consider removing non-essential tools."
         tool_count_warning: "Each tool's definition is sent to the model on every request. Having many tools increases token usage and can confuse the model, leading to worse tool selection. Only keep tools this agent actually needs."
         forced_tools: "Forced tools"
@@ -1525,6 +1729,87 @@ en:
             one: "Created tag \"%{tag}\" and queued tagging for up to %{count} topic."
             other: "Created tag \"%{tag}\" and queued tagging for up to %{count} topics."
           success_none: "Created tag \"%{tag}\"."
+        views:
+          label: "Concept views"
+          list: "List"
+          tree: "Tree"
+          depth_map: "Depth map"
+        hierarchy:
+          heading: "Hierarchy"
+          lineage_label: "Parent concepts"
+          all_concepts: "All concepts"
+          filter_placeholder: "Filter by name or alias…"
+          level: "Level %{level}"
+          level_short: "L%{level}"
+          percent: "%{value}%"
+          topics_count:
+            one: "%{count} topic"
+            other: "%{count} topics"
+          inversion: "Usage inversion"
+          inversion_description: "Used %{ratio}× more than its parent \"%{parent}\". The broader concept is probably nested under the narrower one."
+          single_child: "Only child chain"
+          single_child_description: "This concept has a single sub-concept that carries the rest of the branch, so this level may be unnecessary."
+          deep_description: "This concept is nested deeper than automatic curation allows. Deep chains are harder to curate and browse; consider moving it up."
+          move_up: "Move up one level"
+          moved_up: "Moved \"%{name}\" under \"%{parent}\"."
+          detach: "Detach to top level"
+          detached: "\"%{name}\" is now a top-level concept."
+          view_in_depth_map: "View in depth map"
+          columns:
+            level: "Level"
+            subtree_topics: "Topics in branch"
+            sub_concepts: "Sub-concepts"
+          summary:
+            concepts: "Concepts"
+            concepts_tooltip: "%{active} active and %{candidate} candidate concepts. Retired concepts are not shown."
+            trees: "Trees"
+            trees_tooltip: "Top-level concepts that have sub-concepts. Another %{standalone} top-level concepts have none."
+            deepest_level: "Deepest level"
+            deepest_level_tooltip: "The average concept sits at level %{average}."
+            too_deep: "Nested too deep"
+            too_deep_tooltip: "Concepts nested deeper than automatic curation allows."
+            inversions: "Usage inversions"
+            inversions_tooltip: "Concepts used far more than their parent, which suggests the hierarchy is upside down."
+            levels_label: "Concepts by level"
+            level_title:
+              one: "Level %{level}: %{count} concept. Select to filter."
+              other: "Level %{level}: %{count} concepts. Select to filter."
+          tree:
+            preset_label: "Show"
+            presets:
+              all: "All concepts (%{count})"
+              deep: "Nested too deep (%{count})"
+              inversion: "Usage inversions (%{count})"
+              single_child: "Only child chains (%{count})"
+              standalone: "Standalone (%{count})"
+              candidate: "Candidates (%{count})"
+            expand_all: "Expand all"
+            collapse_all: "Collapse all"
+            toggle: "Show or hide sub-concepts"
+            focus: "Show only this branch"
+          depth_map:
+            scope_label: "Trees shown"
+            scopes:
+              deep: "Trees nested too deep"
+              top: "Largest trees"
+              all: "All trees"
+            metric_label: "Size by"
+            metrics:
+              concepts: "Size by concepts"
+              topics: "Size by topics"
+            empty: "No concepts have sub-concepts yet."
+            hidden_trees:
+              one: "%{count} other tree is not shown."
+              other: "%{count} other trees are not shown."
+            standalone:
+              one: "%{count} concept without sub-concepts is only listed in the tree."
+              other: "%{count} concepts without sub-concepts are only listed in the tree."
+            show_tree: "Open the tree view"
+          inspector:
+            empty: "Select a concept to inspect it."
+            children: "Sub-concepts"
+            neighbors: "Similar concepts in other trees"
+            zoom: "Zoom in"
 
       decision_models:
         seeded_description: "Pre-configured model"

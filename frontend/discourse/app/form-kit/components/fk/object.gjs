@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import FKCollection from "discourse/form-kit/components/fk/collection";
 import FKField from "discourse/form-kit/components/fk/field";
 

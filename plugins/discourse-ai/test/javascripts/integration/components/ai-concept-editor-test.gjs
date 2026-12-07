@@ -482,4 +482,73 @@ module("Integration | Component | AiConceptEditor", function (hooks) {
       .dom(".ai-concept-editor__promote-tag-btn")
       .doesNotExist("hides button when concept is retired");
   });
+
+  test("shows the concept's lineage and moves it up the hierarchy", async function (assert) {
+    const payloads = [];
+    const ancestors = [
+      { id: 10, name: "Platform", status: "active" },
+      { id: 20, name: "Deployment", status: "active" },
+      { id: 30, name: "Containers", status: "active" },
+      { id: 40, name: "Reverse proxy", status: "active" },
+    ];
+    const concept = {
+      id: 50,
+      name: "NGINX",
+      slug: "nginx",
+      description: "Reverse proxy",
+      aliases: [],
+      status: "active",
+      parent_id: 40,
+      parent_name: "Reverse proxy",
+    };
+
+    pretender.put("/admin/plugins/discourse-ai/ai-concepts/50.json", (req) => {
+      const parentId = JSON.parse(req.requestBody).ai_concept.parent_id;
+      payloads.push(parentId);
+      return response(200, {
+        ai_concept: { ...concept, parent_id: parentId },
+        ancestors: parentId ? ancestors.slice(0, 3) : [],
+      });
+    });
+
+    const model = {
+      isNew: false,
+      concept,
+      ancestors,
+      maxDepth: 3,
+      children: [],
+      topics: [],
+      neighborConcepts: [],
+      coOccurringConcepts: [],
+    };
+
+    await render(<template><AiConceptEditor @model={{model}} /></template>);
+
+    assert
+      .dom(".ai-concept-editor__hierarchy-card .ai-concepts-lineage__ancestor")
+      .exists({ count: 4 }, "links every ancestor");
+    assert
+      .dom(".ai-concept-editor__hierarchy-card .ai-concepts-level")
+      .hasText("Level 5", "shows the concept's level");
+    assert
+      .dom(".ai-concept-editor__depth-notice")
+      .exists("warns that the concept is nested too deep");
+
+    await click(".ai-concept-editor__move-up-btn");
+
+    assert.deepEqual(payloads, [30], "reparents under the grandparent");
+    assert
+      .dom(".ai-concept-editor__hierarchy-card .ai-concepts-lineage__ancestor")
+      .exists({ count: 3 }, "updates the lineage from the response");
+    assert
+      .dom(".ai-concept-editor__depth-notice")
+      .doesNotExist("drops the warning once the concept is shallow enough");
+
+    await click(".ai-concept-editor__detach-btn");
+
+    assert.deepEqual(payloads, [30, null], "detaches to the top level");
+    assert
+      .dom(".ai-concept-editor__hierarchy-card")
+      .doesNotExist("hides the card for a top-level concept");
+  });
 });

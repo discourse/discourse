@@ -1419,7 +1419,6 @@ vi:
     heading_font: "Phông chữ để sử dụng cho các tiêu đề trên trang web. Chủ đề có thể ghi đè thông qua thuộc tính tùy chỉnh CSS `--heading-font-family`."
     enable_sitemap: "Tạo sơ đồ trang web cho trang web của bạn và đưa nó vào tệp robots.txt."
     sitemap_page_size: "Số lượng URL để bao gồm trong mỗi trang sơ đồ trang web. Tối đa 50.000"
-    suggest_weekends_in_date_pickers: "Bao gồm các ngày cuối tuần (Thứ Bảy và Chủ Nhật) trong đề xuất chọn ngày (tắt tính năng này nếu bạn chỉ sử dụng Discourse vào các ngày trong tuần, thứ Hai đến thứ Sáu)."
     enable_composer_redesign: "Bật giao diện khung soạn thảo mới."
     prioritize_recently_used_tags: "Khi thêm thẻ (Tag) lúc tạo hoặc sửa bài viết, hiển thị các thẻ người dùng đã sử dụng gần đây lên đầu danh sách, trước các thẻ phổ biến nhất của diễn đàn."
     nested_replies_hot_sort_enabled: "Cho phép người dùng sắp xếp phản hồi phân cấp theo điểm nổi bật (Hot score). Điểm nổi bật được tính toán ngầm chỉ đối với các bài viết có yêu cầu sắp xếp nổi bật."

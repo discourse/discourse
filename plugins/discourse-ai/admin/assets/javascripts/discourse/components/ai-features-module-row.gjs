@@ -5,6 +5,7 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
+import dScrollIntoView from "discourse/ui-kit/modifiers/d-scroll-into-view";
 import { i18n } from "discourse-i18n";
 import { enabledSettingControl } from "../lib/ai-feature-enabled-setting.js";
 import { dedicatedSettingsRoute } from "../lib/ai-feature-settings-route.js";
@@ -14,6 +15,7 @@ import AiFeaturesChatbotAgents from "./ai-features-chatbot-agents.gjs";
 import AiFeaturesFeatureRow from "./ai-features-feature-row.gjs";
 import AiFeaturesStatus from "./ai-features-status.gjs";
 
+const TARGET_SCROLL_OPTIONS = { block: "start", behavior: "instant" };
 const AUTOMATION_MODULES = ["automation_reports", "automation_triage"];
 const MODULES_WITHOUT_GROUPS = [
   "spam",
@@ -36,7 +38,9 @@ export default class AiFeaturesModuleRow extends Component {
   @tracked _expanded = null;
 
   get isExpanded() {
-    return this.args.forceExpanded || (this._expanded ?? false);
+    return (
+      this.args.forceExpanded || (this._expanded ?? this.args.targeted ?? false)
+    );
   }
 
   get isAutomation() {
@@ -216,6 +220,7 @@ export default class AiFeaturesModuleRow extends Component {
         {{if this.isExpanded '--expanded'}}
         {{if @enabled '--enabled'}}"
       data-module-name={{@module.module_name}}
+      {{dScrollIntoView @targeted TARGET_SCROLL_OPTIONS}}
     >
       <td class="d-table__cell --overview ai-features-module-row__overview">
         <DButton

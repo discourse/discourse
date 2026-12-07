@@ -262,4 +262,47 @@ describe "Admin AI concepts" do
   ensure
     DiscourseAi::InferredConcepts::Seeder.reset_status!
   end
+
+  it "explores the hierarchy in the tree and depth map views and detaches a nested concept" do
+    visit "/admin/plugins/discourse-ai/ai-concepts"
+
+    find("[data-view='tree']").click
+
+    expect(page).to have_css(".ai-concepts-summary")
+    expect(page).to have_css(
+      ".ai-concepts-tree__row[data-concept-id='#{kubernetes.id}']",
+      text: "Kubernetes",
+    )
+    expect(page).to have_no_css(".ai-concepts-tree__row[data-concept-id='#{legacy_vm.id}']")
+
+    find("[data-view='depth_map']").click
+    find(".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}']").click
+
+    expect(page).to have_css(".ai-concepts-inspector__name", text: "Helm")
+    expect(page).to have_css(
+      ".ai-concepts-inspector__description",
+      text: "Package manager for Kubernetes charts",
+    )
+
+    find(".ai-concepts-inspector__detach-btn").click
+
+    expect(page).to have_no_css(".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}']")
+    expect(helm.reload.parent_id).to be_nil
+  end
+
+  it "shows a concept's lineage on its edit page and opens it in the depth map" do
+    visit "/admin/plugins/discourse-ai/ai-concepts/#{helm.id}/edit"
+
+    expect(page).to have_css(
+      ".ai-concept-editor__hierarchy-card .ai-concepts-lineage__ancestor",
+      text: "Infrastructure",
+    )
+
+    find(".ai-concept-editor__depth-map-link").click
+
+    expect(page).to have_css(".ai-concepts-inspector__name", text: "Helm")
+    expect(page).to have_css(
+      ".ai-concepts-depth-map__cell[data-concept-id='#{helm.id}'][aria-pressed='true']",
+    )
+  end
 end

@@ -1,7 +1,6 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers, ember/require-tagless-components */
 import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { cancel, schedule, scheduleOnce } from "@ember/runloop";
@@ -785,10 +784,11 @@ export default class DEditor extends Component {
             {{if this.disabled 'disabled'}}
             {{if this.isEditorFocused 'in-focus'}}"
         >
+          {{! Toolbar actions need the editor's text manipulation instance. }}
           <DConditionalInElement
             @append={{true}}
-            @element={{@toolbarPortalTarget}}
-            @inline={{not @toolbarPortalTarget}}
+            @element={{if this.textManipulation @toolbarPortalTarget}}
+            @inline={{if this.textManipulation (not @toolbarPortalTarget)}}
           >
             {{#if this.replacedToolbarInstance}}
               <DOverflowControls

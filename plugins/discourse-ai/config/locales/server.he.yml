@@ -283,7 +283,6 @@ he:
         reject_label: "לא"
         empty_value: "ריק"
       agents:
-        cannot_have_duplicate_tools: "לא יכולים להיות כלים כפולים"
         github_helper:
           name: "מסייע GitHub"
           description: "בוט בינה מלאכותית שמסייע במשימות ובשאלות שקשורות ב־GitHub"

@@ -64,6 +64,7 @@ class TopicLink < ActiveRecord::Base
       link: "ftl",
       target_topic: "ft",
       target_posts: "target_posts",
+      target_category: "c",
     )
     builder.where("ftl.extension IS NULL OR ftl.extension NOT IN ('png','jpg','gif')")
     builder.where(
@@ -110,6 +111,7 @@ class TopicLink < ActiveRecord::Base
       link: "l",
       target_topic: "t",
       target_posts: "target_posts",
+      target_category: "c",
     )
     builder.where(
       "COALESCE(t.archetype, 'regular') <> :archetype",
@@ -227,10 +229,18 @@ class TopicLink < ActiveRecord::Base
   end
   private_class_method :visible_source_post_ids
 
-  def self.apply_link_visibility_filters(builder, guardian, link:, target_topic:, target_posts:)
+  def self.apply_link_visibility_filters(
+    builder,
+    guardian,
+    link:,
+    target_topic:,
+    target_posts:,
+    target_category:
+  )
     builder.where(<<~SQL)
       #{target_topic}.deleted_at IS NULL
       AND (#{target_topic}.id IS NULL OR #{target_topic}.visible = true)
+      AND (#{target_topic}.category_id IS NULL OR #{target_category}.id IS NOT NULL)
       AND (#{link}.internal = false OR #{target_topic}.id IS NOT NULL)
       AND (#{link}.link_post_id IS NULL OR (#{target_posts}.id IS NOT NULL AND #{target_posts}.deleted_at IS NULL))
     SQL

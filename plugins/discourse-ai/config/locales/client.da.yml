@@ -213,6 +213,30 @@ da:
           deleted_stage: "Slettet"
           save: "Gem"
       ai_agent:
+        external:
+          replies: "Svar:"
+          access: "Adgang"
+          title_model: "Model"
+          status: "Status"
+          no_groups: "Ingen"
+          list_status:
+            disabled: "Deaktiveret"
+            active: "Aktiv"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          moderation: "Moderation"
+          appearance: "Udseende"
+          users: "Brugere"
+        tool_summary:
+          more: "+%{count} mere"
+          fewer: "Vis færre"
+        tools_modal:
+          group: "Gruppe"
+          selected: "valgt (%{count})"
+          all_groups: "Alle grupper"
+          group_count: "%{name} (%{count})"
         name: "Navn"
         edit: "Rediger"
         export: "Eksporter"
@@ -289,6 +313,16 @@ da:
           primary: "Primær"
           relevance: "Relevans"
         primary_badge: "Primær"
+        promote_to_tag:
+          tag_name: "Mærke navn"
+        hierarchy:
+          topics_count:
+            one: "%{count} emne"
+            other: "%{count} emner"
+          columns:
+            level: "Niveau"
+          tree:
+            preset_label: "Vis"
       decision_models:
         no_preset: "Ingen"
         display_name: "Navn"
@@ -412,7 +446,7 @@ da:
             total_count: "Total"
       summarization:
         chat:
-          summarize: "Opsummer"
+          panel_title: "Statistik"
       ai_search:
         related_replies:
           one: "%{count} svar"

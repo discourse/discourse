@@ -1,6 +1,4 @@
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import GoogleSearch from "discourse/components/google-search";
 import PluginOutlet from "discourse/components/plugin-outlet";

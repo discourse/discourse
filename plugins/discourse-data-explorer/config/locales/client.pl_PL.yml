@@ -7,6 +7,12 @@
 pl_PL:
   admin_js:
     admin:
+      logs:
+        staff_actions:
+          actions:
+            data_explorer_query_created: "Utwórz zapytanie Eksploratora danych"
+            data_explorer_query_updated: "Aktualizuj zapytanie Eksploratora danych"
+            data_explorer_query_deleted: "Usuń zapytanie Eksploratora danych"
       site_settings:
         categories:
           discourse_data_explorer: "Eksplorator danych Discourse"

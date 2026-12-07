@@ -136,6 +136,8 @@ module DiscourseAi
 
         plugin.on(:post_destroyed) { |post, _, user| invalidate_summaries(post, actor: user) }
 
+        plugin.on(:post_hidden) { |post| AiSummary.drop_since!(post.topic_id) }
+
         plugin.on(:post_revision_hidden) do |post_revision|
           AiSummary.drop_for_post!(post_revision.post_id)
         end

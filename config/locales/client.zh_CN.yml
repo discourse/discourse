@@ -411,6 +411,7 @@ zh_CN:
       move_down: "下移"
       move_to_top: "返回顶部"
       move_to_bottom: "移至底部"
+      move_to: "移至"
       move_to_list: "移至 %{list}"
       position: "%{position}/%{total}"
       at_start: "%{label} 已经是第一个"
@@ -908,26 +909,6 @@ zh_CN:
         enable_plugins: "启用插件"
         delete_confirm: "确定要删除所有由禁用插件创建的审核队列条目吗？"
         ignore_success: "所有由禁用插件创建的审核队列条目均已被删除。"
-      explain:
-        why: "解释为什么此条目最终进入队列"
-        title: "审核队列条目评分"
-        formula: "公式"
-        subtotal: "小计"
-        total: "总计"
-        min_score_visibility: "公开的最低分数"
-        score_to_hide: "隐藏帖子的触发分数"
-        take_action_bonus:
-          name: "采取行动"
-          title: "当管理人员选择采取行动时，举报会获得加分。"
-        user_accuracy_bonus:
-          name: "用户准确性"
-          title: "所提交的举报一直都获得同意的用户将获得加分。"
-        trust_level_bonus:
-          name: "信任级别"
-          title: "由较高信任级别的用户创建的举报具有较高的分数。"
-        type_bonus:
-          name: "奖励加分"
-          title: "某些举报类型可由管理人员指定加分，以使其具有更高的优先级。"
       revise_and_reject_post:
         title: "修订"
         reason: "原因"
@@ -994,15 +975,6 @@ zh_CN:
           reason_placeholder: "原因…"
           confirm_button: "确认移除"
           cancel_button: "取消"
-      user_percentage:
-        summary:
-          other: "%{agreed}，%{disagreed}，%{ignored}（共 %{count} 个举报）"
-        agreed:
-          other: "%{count}% 同意"
-        disagreed:
-          other: "%{count}% 不同意"
-        ignored:
-          other: "%{count}% 忽略"
       topics:
         topic: "话题"
         reviewable_count: "计数"
@@ -1249,6 +1221,8 @@ zh_CN:
       this_weekend: "本周末"
       start_of_next_business_week: "星期一"
       start_of_next_business_week_alt: "下周一"
+      start_of_next_business_week_saturday: "星期六"
+      start_of_next_business_week_sunday: "星期日"
       next_week: "下周"
       two_weeks: "两周"
       next_month: "下个月"
@@ -1739,7 +1713,6 @@ zh_CN:
         perm_default: "启用通知"
         perm_denied_btn: "权限被拒绝"
         perm_denied_expl: "您拒绝了通知的权限。通过您的浏览器设置允许通知。"
-        disable: "禁用通知"
         enable: "启用通知"
         enable_failed: "无法启用通知。您的浏览器阻止了该请求，或者其推送服务不可用。"
         each_browser_note: "注意：您必须在使用的每个浏览器上更改此设置。如果您从用户菜单暂停通知，则无论此设置如何，所有通知都将被禁用。"
@@ -2135,7 +2108,6 @@ zh_CN:
         never_used: "从未使用"
         not_allowed_error: "通行密钥注册过程超时、被取消或不被允许。"
         already_added_error: "您已注册此通行密钥，无需再次注册。"
-        confirm_button: "或使用通行密钥"
       change_about:
         title: "更改自我介绍"
         error: "更改此值时出错。"
@@ -2869,7 +2841,6 @@ zh_CN:
       use_password_instead: "改用密码登录"
       email_me_code: "通过电子邮件向我发送一次性登录代码"
       signup_title: "创建您的帐户"
-      signup_instructions: "输入您的电子邮件地址即可加入此社区。我们将向您发送验证码，验证通过后您就可以加入了！"
       user_fields_title: "即将完成"
       user_fields_instructions: "只需再填写一些详细信息，即可完成帐户创建。"
       signup_details_title: "选择您的用户名和头像"
@@ -3978,8 +3949,6 @@ zh_CN:
         convert_to_public_topic: "设为公开话题…"
         convert_to_private_message: "设为个人消息"
         notification_level: "更新通知"
-        change_notification_level: "更改通知级别"
-        choose_new_category: "为话题选择新类别："
         selected_count:
           other: "已选择 %{count} 个"
         manage_tags: "管理标签"
@@ -4169,8 +4138,6 @@ zh_CN:
       add_to_reply: "添加到回复中"
       added_to_reply: "已保存。下次打开回复时，将自动添加该内容。"
     topic:
-      filter_to:
-        other: "话题中的 %{count} 个帖子"
       create: "新建话题"
       create_shared_draft: "新建共享草稿"
       create_long: "创建新话题"
@@ -7625,7 +7592,6 @@ zh_CN:
         save: "保存"
         cancel: "取消"
         continue: "继续"
-        copy_key: "复制"
         key_copied_to_clipboard: "API 密钥已复制到剪贴板"
         back: "返回到 API 密钥"
         revoke: "撤销"
@@ -7662,7 +7628,6 @@ zh_CN:
         user_placeholder: 输入用户名
         description_placeholder: 此密钥将被如何使用？
         save: 保存
-        new_key: 新建 API 密钥
         revoked: 已撤消
         delete: 永久删除
         not_shown_again: 此密钥将不会再显示。在继续之前，请务必进行备份。
@@ -8053,22 +8018,17 @@ zh_CN:
             title: "更多选项"
         themes_and_components:
           breadcrumb_title: "自定义"
-          install: "安装"
           theme_site_settings:
             title: "主题站点设置"
             description: "允许主题通过覆盖一小部分核心站点设置对整个站点体验拥有更大控制的设置。"
           themes:
             title: "主题"
             description: "可为所有用户改变站点的整体外观和风格的站点范围主题。"
-            themes_intro: "安装新主题以开始，或使用这些资源从头开始创建自己的主题。"
-            new_theme: "新主题"
             back: "返回主题"
             install: "安装"
           components:
             title: "组件"
             description: "更改论坛设计的表面元素或添加额外的前端功能的自定义"
-            components_intro: "安装新组件以开始，或使用这些资源从头开始创建自己的组件。"
-            new_component: "新组件"
             back: "返回组件"
             install: "安装"
             name: "名称"
@@ -8271,9 +8231,6 @@ zh_CN:
         install: "安装"
         delete: "删除"
         delete_confirm: '确定要删除“%{theme_name}”吗？'
-        bulk_delete: "确定吗？"
-        bulk_themes_delete_confirm: "这将卸载以下主题，您站点上的任何用户将无法再使用它们："
-        bulk_components_delete_confirm: "这将卸载以下组件，您站点上的任何用户将无法再使用它们："
         color: "颜色"
         opacity: "不透明度"
         copy: "复制"
@@ -8315,9 +8272,6 @@ zh_CN:
           themes_intro_new: "安装新主题以开始，或使用这些资源从头开始创建自己的主题。"
           components_intro_new: "安装新组件以开始，或使用这些资源从头开始创建自己的组件。"
           themes_intro_img_alt: "新主题占位符"
-          beginners_guide_title: "Discourse 主题初学者使用指南"
-          developers_guide_title: "Discourse 主题开发者指南"
-          browse_themes: "浏览社区主题"
           install_more_themes: "安装更多主题"
           install_more_themes_description: "浏览热门社区主题，或从文件或 Git 仓库安装主题。"
           customize_desc: "自定义："
@@ -8383,15 +8337,9 @@ zh_CN:
           selected:
             other: "已选择 %{count} 个"
           cancel: "取消"
-          broken_theme_tooltip: "此主题的 CSS、HTML 或 YAML 中存在错误"
           broken_theme: "禁用损坏的主题"
-          disabled_component_tooltip: "此组件已被禁用"
-          default_theme_tooltip: "此主题是网站的默认主题"
           updates_available_tooltip: "此主题有可用更新"
           update_available: "需要更新"
-          and_x_more:
-            other: "和其他 %{count} 个。"
-          collapse: 收起
           uploads: "上传"
           no_uploads: "您可以上传与您的主题相关的资源文件，例如字体和图片"
           add_upload: "添加上传"
@@ -9297,7 +9245,6 @@ zh_CN:
         admin: "管理员？"
         suspended: "已封禁？"
         staged: "暂存？"
-        show_admin_profile: "管理员"
         manage_user: "管理用户"
         show_public_profile: "显示公开个人资料"
         action_logs: "操作日志"
@@ -9455,10 +9402,8 @@ zh_CN:
         confirm_cancel_penalty: "确定要舍弃惩罚吗？"
         trust_level_2_users: "信任级别 2 用户"
         trust_level_3_requirements: "信任级别 3 要求"
-        trust_level_locked_tip: "信任级别已被锁定，系统将不会升降用户的信任级别"
-        trust_level_unlocked_tip: "信任级别已被解锁，系统可能会升降用户的信任级别"
-        lock_trust_level: "锁定信任级别"
-        unlock_trust_level: "解锁信任级别"
+        trust_level_locked: "已锁定"
+        trust_level_automatic: "自动"
         silenced_count: "被禁言"
         suspended_count: "被封禁"
         last_six_months: "过去 6 个月"
@@ -9650,6 +9595,31 @@ zh_CN:
             label: "添加表情符号"
         nav_title: "设置"
         no_results: "找不到结果。"
+        sections:
+          ungrouped: "其他"
+        units:
+          days:
+            other: "天"
+          hours:
+            other: "小时"
+          mentions:
+            other: "提及"
+          minutes:
+            other: "分钟"
+          months:
+            other: "个月"
+          percent:
+            other: "百分比"
+          posts:
+            other: "帖子"
+          seconds:
+            other: "秒"
+          tags:
+            other: "标签"
+          topics:
+            other: "话题"
+          users:
+            other: "用户"
         more_site_setting_results:
           other: "结果超过 %{count} 个。请优化您的搜索或选择一个类别。"
         clear_filter: "清除"

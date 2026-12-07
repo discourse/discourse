@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import FlagModal from "discourse/components/modal/flag";
@@ -8,6 +7,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import DShortcut from "discourse/ui-kit/d-shortcut";
 import { i18n } from "discourse-i18n";
 import { humanKeyName } from "../lib/live/ptt-utils.js";
 import LiveFlag from "../lib/live-flag.js";
@@ -254,8 +254,8 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   }
 
   @action
-  sendFile() {
-    this.args.close();
+  async sendFile() {
+    await this.args.close();
     this.modal.show(LiveSendFileModal, {
       model: { room: this.room, participant: this.participant },
     });
@@ -299,8 +299,8 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   }
 
   @action
-  flag() {
-    this.args.close();
+  async flag() {
+    await this.args.close();
     this.modal.show(FlagModal, {
       model: {
         flagTarget: new LiveFlag(this.room),
@@ -312,6 +312,16 @@ export default class LiveParticipantSidebarContextMenu extends Component {
         setHidden: () => {},
       },
     });
+  }
+
+  @action
+  micTitleFor(shortcutLabel) {
+    if (this.micDisabledByPtt) {
+      return i18n("live.ptt.controlled_by_ptt");
+    }
+    return shortcutLabel
+      ? `${this.micLabel} (${shortcutLabel})`
+      : this.micLabel;
   }
 
   @action
@@ -330,8 +340,8 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   }
 
   @action
-  openVoiceSettings() {
-    this.args.close();
+  async openVoiceSettings() {
+    await this.args.close();
     this.modal.show(LiveVoiceSettingsModal);
   }
 
@@ -478,19 +488,21 @@ export default class LiveParticipantSidebarContextMenu extends Component {
       {{#if this.isCurrentUser}}
         {{#unless this.isListenerInStage}}
           <dropdown.item>
-            <DButton
-              class="live-participant-sidebar-context-menu__mic-btn
-                {{if this.micDisabledByPtt '--disabled-by-ptt'}}"
-              @action={{this.toggleMic}}
-              @disabled={{this.micDisabledByPtt}}
-              @icon={{this.micIcon}}
-              @translatedLabel={{this.micLabel}}
-              @translatedTitle={{if
-                this.micDisabledByPtt
-                (i18n "live.ptt.controlled_by_ptt")
-                this.micLabel
-              }}
-            />
+            <DShortcut
+              @keys={{unless this.micDisabledByPtt "mod+d"}}
+              as |shortcut|
+            >
+              <DButton
+                aria-keyshortcuts={{shortcut.aria}}
+                class="live-participant-sidebar-context-menu__mic-btn
+                  {{if this.micDisabledByPtt '--disabled-by-ptt'}}"
+                @action={{this.toggleMic}}
+                @disabled={{this.micDisabledByPtt}}
+                @icon={{this.micIcon}}
+                @translatedLabel={{this.micLabel}}
+                @translatedTitle={{this.micTitleFor shortcut.label}}
+              />
+            </DShortcut>
             {{#if this.micDisabledByPtt}}
               <span
                 class="live-participant-sidebar-context-menu__ptt-hint"
