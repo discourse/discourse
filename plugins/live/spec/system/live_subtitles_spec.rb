@@ -2,7 +2,7 @@
 
 require_relative "../support/live_fake_media"
 
-describe "Live subtitles", browser_features: :document_preload do
+describe "Live subtitles" do
   fab!(:user)
   fab!(:admin)
   fab!(:room) { Fabricate(:live_room, name: "Live Room", creator: admin, public: true) }

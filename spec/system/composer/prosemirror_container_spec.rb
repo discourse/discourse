@@ -38,8 +38,7 @@ describe "Composer - ProseMirror - Container" do
     expect(composer).to have_rich_editor_active
   end
 
-  it "handles uploads and disables the editor toggle while uploading",
-     browser_features: :network_interception do
+  it "handles uploads and disables the editor toggle while uploading" do
     open_composer
 
     file_path = file_from_fixtures("logo.png", "images").path

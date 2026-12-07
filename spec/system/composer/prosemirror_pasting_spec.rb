@@ -172,7 +172,7 @@ describe "Composer - ProseMirror - Pasting content" do
     expect(composer).to have_value("```\n~~~\n```\n**bold**")
   end
 
-  it "ignores text/html content if Files are present", browser_features: :image_clipboard do
+  it "ignores text/html content if Files are present" do
     open_composer
     paste_and_click_image
     expect(composer).to have_no_animated_images
@@ -212,10 +212,10 @@ describe "Composer - ProseMirror - Pasting content" do
     expect(rich).to have_css("img[alt='img1'][data-orig-src]", count: 2)
   end
 
-  context "when unauthorized to upload", browser_features: :clipboard do
+  context "when unauthorized to upload" do
     before { SiteSetting.authorized_extensions = "" }
 
-    it "avoids triggering upload for paste", browser_features: :image_clipboard do
+    it "avoids triggering upload for paste" do
       open_composer
       cdp.allow_clipboard
       cdp.copy_test_image
@@ -347,7 +347,7 @@ describe "Composer - ProseMirror - Pasting content" do
     expect(rich).to have_no_css("code", text: "word")
   end
 
-  context "when pasting tables", browser_features: :clipboard do
+  context "when pasting tables" do
     it "normalizes pasted tables and handles empty rows" do
       cdp.allow_clipboard
       open_composer

@@ -15,8 +15,7 @@ RSpec.describe "Unfollow DM channel" do
     sign_in(current_user)
   end
 
-  context "when receiving a message after unfollowing",
-          browser_features: :simultaneous_browser_sessions do
+  context "when receiving a message after unfollowing" do
     it "correctly shows the channel" do
       visit("/")
       chat_sidebar_page.remove_channel(dm_channel_1)

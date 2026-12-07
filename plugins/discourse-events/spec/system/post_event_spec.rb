@@ -79,7 +79,7 @@ describe "Post event" do
       expect(post_event_page).to have_no_description_toggle
     end
 
-    it "correctly builds a multiline description", browser_features: :browser_clock do
+    it "correctly builds a multiline description" do
       timezone = "Europe/Paris"
       admin.user_option.update!(timezone:)
 
@@ -197,7 +197,7 @@ describe "Post event" do
   end
 
   context "when showing local time" do
-    it "correctly shows month/day", browser_features: :browser_clock do
+    it "correctly shows month/day" do
       page.driver.with_browser_page do |browser_page|
         browser_page.clock.install(time: Time.new(2025, 6, 5, 22, 0, 0))
       end
@@ -639,7 +639,7 @@ describe "Post event" do
   end
 
   context "with add to calendar from more menu" do
-    it "includes rrule for recurring events", browser_features: :completed_downloads do
+    it "includes rrule for recurring events" do
       admin.user_option.update!(default_calendar: "ics")
 
       title = "Weekly standup"

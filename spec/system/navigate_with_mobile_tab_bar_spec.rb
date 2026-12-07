@@ -218,8 +218,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(topic_page).to have_topic_title_editor
   end
 
-  it "gives the docked title room on scroll down and brings the header buttons back on scroll up",
-     browser_features: :browser_clock do
+  it "gives the docked title room on scroll down and brings the header buttons back on scroll up" do
     topic = Fabricate(:post, raw: "Scrollable post content\n\n" * 50).topic
     page.driver.with_browser_page { |browser_page| browser_page.clock.install }
     actions = ".d-header .search-dropdown, .d-header #toggle-current-user"
@@ -285,8 +284,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_css("#reply-control.open .composer-action-title", text: topic.title)
   end
 
-  it "tucks the list's views away while scrolling down, and brings them back on the way up",
-     browser_features: :browser_clock do
+  it "tucks the list's views away while scrolling down, and brings them back on the way up" do
     Fabricate.times(12, :post)
     page.driver.with_browser_page { |browser_page| browser_page.clock.install }
 

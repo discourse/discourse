@@ -35,7 +35,6 @@ module PageObjects
     include RSpec::Matchers
 
     def allow_clipboard
-      require_browser_feature(:clipboard)
       page.driver.with_browser_page do |browser_page|
         if browser_page.respond_to?(:prepare_clipboard)
           browser_page.prepare_clipboard
@@ -71,7 +70,6 @@ module PageObjects
     end
 
     def copy_test_image
-      require_browser_feature(:image_clipboard)
       image_path = "spec/fixtures/images/logo.png"
       image_data = File.read(image_path)
       image_base64 = Base64.strict_encode64(image_data)
@@ -105,7 +103,6 @@ module PageObjects
     end
 
     def with_network_disconnected
-      require_browser_feature(:offline_emulation)
       window = page.current_window
       page.driver.with_browser_page do |browser_page|
         context = browser_page.context
@@ -120,7 +117,6 @@ module PageObjects
 
     # Holds matching requests in-flight for the duration of the block.
     def with_pending_requests(pattern)
-      require_browser_feature(:network_interception)
       page.driver.with_browser_page do |browser_page|
         browser_page.route(pattern, ->(_route, _request) {})
         begin
@@ -132,7 +128,6 @@ module PageObjects
     end
 
     def with_paused_request(pattern)
-      require_browser_feature(:network_interception)
       paused_request = PausedRequest.new
       handler = paused_request.method(:intercept)
 
@@ -150,7 +145,6 @@ module PageObjects
     private
 
     def evaluate_clipboard(script, *args)
-      require_browser_feature(:clipboard)
       if page.driver.respond_to?(:evaluate_clipboard)
         page.driver.evaluate_clipboard(script, *args)
       else

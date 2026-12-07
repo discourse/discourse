@@ -4,7 +4,7 @@ describe "Standalone scripts" do
   fab!(:topic)
   fab!(:post) { Fabricate(:post, topic:) }
 
-  it "serves the health check without loading Ember", browser_features: :navigation_status do
+  it "serves the health check without loading Ember" do
     visit "/srv/status"
 
     expect(page.status_code).to eq(200)
@@ -41,7 +41,7 @@ describe "Standalone scripts" do
     end
   end
 
-  context "with Google analytics scripts", browser_features: :network_interception do
+  context "with Google analytics scripts" do
     before do
       page.driver.with_browser_page do |browser_page|
         browser_page.route(
@@ -94,8 +94,7 @@ describe "Standalone scripts" do
   end
 
   describe "print-page.js" do
-    it "triggers the browser print dialog on the topic print page",
-       browser_features: :document_preload do
+    it "triggers the browser print dialog on the topic print page" do
       page.driver.with_browser_page do |browser_page|
         browser_page.add_init_script(
           script: "window.print = () => { window.__printCalled = true; };",
@@ -108,7 +107,7 @@ describe "Standalone scripts" do
     end
   end
 
-  describe "pageview.js", browser_features: :request_events do
+  describe "pageview.js" do
     it "sends a beacon pageview tracking request on a non-ember page" do
       pageview_requests = []
       page.driver.with_browser_page do |browser_page|
@@ -148,8 +147,7 @@ describe "Standalone scripts" do
 
     before { SiteSetting.enable_page_publishing = true }
 
-    it "renders a published page without script errors",
-       browser_features: :document_start_diagnostics do
+    it "renders a published page without script errors" do
       page_errors = []
       page.driver.with_browser_page do |browser_page|
         browser_page.on("pageerror", ->(error) { page_errors << error.message })
@@ -166,7 +164,7 @@ describe "Standalone scripts" do
   describe "embed-application.js" do
     before { SiteSetting.embed_any_origin = true }
 
-    it "posts a resize message to the parent frame", browser_features: :document_preload do
+    it "posts a resize message to the parent frame" do
       page.driver.with_browser_page do |browser_page|
         browser_page.add_init_script(
           script:

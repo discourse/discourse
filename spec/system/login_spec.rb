@@ -473,8 +473,7 @@ RSpec.describe "System test sign-in navigation" do
     "/session/#{user.encoded_username}/become.json?redirect=false"
   end
 
-  it "uses the app response, updates the browser session and adds an entry to history",
-     browser_features: :navigation_status do
+  it "uses the app response, updates the browser session and adds an entry to history" do
     visit "/about"
     sign_in(user)
 
@@ -498,8 +497,7 @@ RSpec.describe "System test sign-in navigation" do
     ).to eq(admin.username)
   end
 
-  it "reports a failed sign-in as such, despite the page still navigating",
-     browser_features: :navigation_status do
+  it "reports a failed sign-in as such, despite the page still navigating" do
     expect { sign_in(inactive) }.to raise_error(
       RSpec::Expectations::ExpectationNotMetError,
       /is not active/,

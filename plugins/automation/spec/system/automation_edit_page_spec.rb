@@ -54,7 +54,6 @@ describe "DiscourseAutomation | Edit page" do
       expect(automation_page.enabled_toggle).to be_unchecked
       expect(automation_page.enabled_toggle).to be_disabled
 
-      # Move off the switch before hovering its new tooltip trigger.
       automation_page.form.hover
       automation_page.enabled_toggle.label_component.hover
       expect(tooltip).to be_present(

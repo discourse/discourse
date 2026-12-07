@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "capybara"
-require "open3"
 
 require "mini_capybara_driver"
 require "mini_capybara_driver/chromium_installation"
@@ -38,61 +37,13 @@ module SystemDrivers
     time: "browser clock overrides",
     timezone: "browser timezone overrides",
   }.freeze
-  CHROMIUM_BROWSERS = %i[chromium edge].freeze
-  BROWSER_FEATURES = {
-    clipboard: ["system clipboard access", %i[chromium edge firefox]],
-    image_clipboard: ["native image clipboard access", %i[chromium edge firefox]],
-    browser_clock: ["browser clock overrides", %i[chromium edge firefox]],
-    virtual_authenticator: ["a virtual WebAuthn authenticator", CHROMIUM_BROWSERS],
-    native_drag: ["native HTML drag interception", CHROMIUM_BROWSERS],
-    network_interception: ["network request interception", %i[chromium edge firefox]],
-    offline_emulation: ["offline emulation", %i[chromium edge firefox]],
-    simultaneous_browser_sessions: [
-      "simultaneous browser sessions",
-      %i[chromium edge firefox webkit],
-    ],
-    document_preload: ["document preload scripts", %i[chromium edge firefox]],
-    request_events: ["browser request events", %i[chromium edge firefox]],
-    navigation_status: ["navigation response status", %i[chromium edge firefox]],
-    browser_permissions: ["browser permission overrides", CHROMIUM_BROWSERS],
-    print_media: ["print media emulation", CHROMIUM_BROWSERS],
-    document_start_diagnostics: ["document start diagnostics", %i[chromium edge firefox]],
-    completed_downloads: ["completed downloads", %i[chromium edge firefox safari]],
-  }.freeze
-  private_constant :CLASSIC_WEBDRIVER_LIMITS, :CHROMIUM_BROWSERS, :BROWSER_FEATURES
-
-  def self.feature_skip_reason(feature)
-    description, browsers = BROWSER_FEATURES.fetch(feature)
-    browser = browser_type
-    if browsers.exclude?(browser)
-      return "Requires #{description}, unavailable in the #{browser} driver"
-    end
-    if feature == :simultaneous_browser_sessions && browser == :webkit &&
-         ENV["WEBKIT_WEBDRIVER_URL"].present?
-      return "A remote WebKitWebDriver endpoint serves one session at a time"
-    end
-    if feature == :completed_downloads && browser == :safari &&
-         ENV["SAFARI_DOWNLOAD_DIRECTORY"].blank?
-      return "Safari download examples require SAFARI_DOWNLOAD_DIRECTORY"
-    end
-    return unless browser == :firefox && %i[clipboard image_clipboard].include?(feature)
-
-    if !headless? || ENV["BIDI_BROWSER_URL"].present?
-      return "Firefox clipboard tests require a locally launched headless browser"
-    end
-    if feature == :image_clipboard && (version = firefox_major_version) && version < 158
-      "Native image clipboard requires Firefox 158 or later in headless mode"
-    end
-  end
+  private_constant :CLASSIC_WEBDRIVER_LIMITS
 
   def self.skip_reason(metadata)
     browser = browser_type
     reason = metadata[:browser_skip]&.[](browser)
     return reason if reason
 
-    Array(metadata[:browser_features]).each do |feature|
-      return reason if (reason = feature_skip_reason(feature))
-    end
     return if %i[safari webkit].exclude?(browser)
 
     _, capability = CLASSIC_WEBDRIVER_LIMITS.find { |key, _| metadata[key] }
@@ -202,10 +153,9 @@ module SystemDrivers
   private_class_method :browser_options
 
   def self.browser_type
-    browser = ENV.fetch("DISCOURSE_SYSTEM_BROWSER", "chromium").to_sym
+    browser = ENV.fetch("SYSTEM_TEST_BROWSER", "chromium").to_sym
     if %i[chromium edge firefox safari webkit].exclude?(browser)
-      raise ArgumentError,
-            "DISCOURSE_SYSTEM_BROWSER must be chromium, edge, firefox, safari, or webkit"
+      raise ArgumentError, "SYSTEM_TEST_BROWSER must be chromium, edge, firefox, safari, or webkit"
     end
     browser
   end
@@ -241,18 +191,6 @@ module SystemDrivers
     @chromium_headless_shell_executable = nil
   end
   private_class_method :chromium_headless_shell_executable
-
-  def self.firefox_major_version
-    @firefox_versions ||= {}
-    executable = firefox_executable
-    @firefox_versions.fetch(executable) do
-      output, _stderr, status = Open3.capture3(executable, "--version")
-      @firefox_versions[executable] = status.success? ? output[/\bFirefox (\d+)/, 1]&.to_i : nil
-    rescue Errno::ENOENT
-      @firefox_versions[executable] = nil
-    end
-  end
-  private_class_method :firefox_major_version
 
   def self.firefox_executable
     ENV["FIREFOX_PATH"].presence || MiniCapybaraDriver::BiDiBrowser.executable

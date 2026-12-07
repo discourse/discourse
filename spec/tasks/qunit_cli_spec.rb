@@ -78,11 +78,7 @@ describe "bin/qunit" do
       ],
     )
     expect(result.env).to match(
-      default_watchdog_env.merge(
-        "UNICORN_PORT" => a_truthy_value,
-        "TESTEM_DEFAULT_BROWSER" => a_truthy_value,
-        "LOAD_PLUGINS" => "0",
-      ),
+      default_watchdog_env.merge("UNICORN_PORT" => a_truthy_value, "LOAD_PLUGINS" => "0"),
     )
   end
 
@@ -107,11 +103,7 @@ describe "bin/qunit" do
       ],
     )
     expect(result.env).to match(
-      default_watchdog_env.merge(
-        "UNICORN_PORT" => a_truthy_value,
-        "TESTEM_DEFAULT_BROWSER" => a_truthy_value,
-        "LOAD_PLUGINS" => "0",
-      ),
+      default_watchdog_env.merge("UNICORN_PORT" => a_truthy_value, "LOAD_PLUGINS" => "0"),
     )
   end
 
@@ -136,7 +128,6 @@ describe "bin/qunit" do
     expect(result.env).to match(
       default_watchdog_env.merge(
         "UNICORN_PORT" => a_truthy_value,
-        "TESTEM_DEFAULT_BROWSER" => a_truthy_value,
         "LOAD_PLUGINS" => "1",
         "PLUGIN_TARGETS" => a_string_matching(/,/),
       ),
@@ -165,7 +156,6 @@ describe "bin/qunit" do
     expect(result.env).to match(
       default_watchdog_env.merge(
         "UNICORN_PORT" => a_truthy_value,
-        "TESTEM_DEFAULT_BROWSER" => a_truthy_value,
         "LOAD_PLUGINS" => "1",
         "PLUGIN_TARGETS" => "chat,discourse-local-dates",
       ),
@@ -193,11 +183,7 @@ describe "bin/qunit" do
       ],
     )
     expect(result.env).to match(
-      default_watchdog_env.merge(
-        "UNICORN_PORT" => a_truthy_value,
-        "TESTEM_DEFAULT_BROWSER" => a_truthy_value,
-        "LOAD_PLUGINS" => "1",
-      ),
+      default_watchdog_env.merge("UNICORN_PORT" => a_truthy_value, "LOAD_PLUGINS" => "1"),
     )
   end
 
@@ -318,7 +304,6 @@ describe "bin/qunit" do
             "MINI_CAPYBARA_BROWSER_IMAGE_CACHE" => nil,
             "CHROMIUM_PATH" => nil,
             "GITHUB_ACTIONS" => nil,
-            "TESTEM_DEFAULT_BROWSER" => "Chromium",
           },
           "bin/qunit",
           core_test_file,

@@ -22,7 +22,7 @@ describe "Uploading files in the composer" do
     expect(composer.preview).to have_css(".image-wrapper", count: 2)
   end
 
-  it "allows uploading again after cancelling an upload", browser_features: :network_interception do
+  it "allows uploading again after cancelling an upload" do
     visit "/new-topic"
     expect(composer).to be_opened
 

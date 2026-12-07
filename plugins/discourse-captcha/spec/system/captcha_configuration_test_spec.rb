@@ -19,8 +19,7 @@ describe "CAPTCHA admin configuration" do
     )
   end
 
-  it "reports working keys and a low score without asking the admin to solve a challenge",
-     browser_features: :document_preload do
+  it "reports working keys and a low score without asking the admin to solve a challenge" do
     SiteSetting.discourse_captcha_enabled = true
     SiteSetting.discourse_captcha_provider = "recaptcha_v3"
     SiteSetting.recaptcha_v3_site_key = "v3-site-key"

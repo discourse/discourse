@@ -174,8 +174,7 @@ describe "Single thread in side panel" do
         expect(thread_page).to have_notification_level("tracking")
       end
 
-      it "handles updates from multiple users sending messages in the thread",
-         browser_features: :simultaneous_browser_sessions do
+      it "handles updates from multiple users sending messages in the thread" do
         using_session(:tab_1) do
           sign_in(current_user)
           chat_page.visit_channel(channel)

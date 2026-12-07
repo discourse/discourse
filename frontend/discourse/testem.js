@@ -12,9 +12,6 @@ const {
 require("./patch-testem-output")();
 require("./patch-testem-browser-watchdog")();
 
-const requestedBrowser = process.env.TESTEM_DEFAULT_BROWSER || "Chrome";
-const browser = requestedBrowser === "Chromium" ? "Chrome" : requestedBrowser;
-
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
 function chromiumPath() {
@@ -24,6 +21,7 @@ function chromiumPath() {
   return execFileSync(path.join(REPO_ROOT, "script/test-chromium"), {
     cwd: REPO_ROOT,
     encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
   }).trim();
 }
 
@@ -275,7 +273,8 @@ class Reporter extends TapReporter {
 module.exports = {
   test_page: "tests?hidepassed",
   disable_watching: true,
-  launch_in_ci: [browser],
+  launch_in_ci: ["Chrome"],
+  browser_paths: { Chrome: chromiumPath() },
   tap_failed_tests_only: false,
   parallel: parseInt(process.env.QUNIT_PARALLEL || 1, 10),
   socket_server_options: {
@@ -303,22 +302,12 @@ module.exports = {
       "--js-flags=--max_old_space_size=4096 --no-enable-lazy-source-positions",
       "--disable-background-networking",
       // Without it, macOS asks for the login keychain password whenever Chromium needs its
-      // storage encryption key, and Playwright passes it for the same reason.
+      // storage encryption key.
       "--use-mock-keychain",
     ].filter(Boolean),
-    Firefox: ["-headless", "--width=1440", "--height=900"],
   },
   reporter: Reporter,
 };
-
-if (browser === "Chrome") {
-  module.exports.browser_paths = { Chrome: chromiumPath() };
-}
-
-if (process.env.TESTEM_FIREFOX_PATH) {
-  module.exports.browser_paths ||= {};
-  module.exports.browser_paths["Firefox"] = process.env.TESTEM_FIREFOX_PATH;
-}
 
 const target = `http://127.0.0.1:${process.env.UNICORN_PORT || "3000"}`;
 

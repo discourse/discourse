@@ -25,9 +25,7 @@ require_relative "../support/live_fake_media"
 # getUserMedia here — the service acquires media itself (through the fakes)
 # and hands the SDK finished MediaStreamTracks via publishTrack, exactly as
 # it hands them to RTCPeerConnection on the mesh path.
-describe "Live LiveKit rooms",
-         if: ENV["LIVE_LIVEKIT_TEST_URL"],
-         browser_features: %i[simultaneous_browser_sessions document_preload] do
+describe "Live LiveKit rooms", if: ENV["LIVE_LIVEKIT_TEST_URL"] do
   fab!(:admin)
   fab!(:alice) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:bob) { Fabricate(:user, trust_level: TrustLevel[2]) }

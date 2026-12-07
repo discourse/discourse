@@ -50,8 +50,7 @@ shared_examples "forgot password scenarios" do
     end
 
     context "when user only has security key configured" do
-      it "allows resetting the password with a security key",
-         browser_features: :virtual_authenticator do
+      it "allows resetting the password with a security key" do
         with_security_key(user) do
           visit_reset_password_link
 

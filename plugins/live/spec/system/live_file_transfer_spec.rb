@@ -9,9 +9,7 @@ require_relative "../support/live_fake_media"
 # remote-debugging-port, which otherwise prevents launching the second browser.
 # Core blocks DNS by default; allow only local mDNS ICE host candidates so the
 # two browser processes can connect without relying on external STUN/TURN.
-describe "Live mesh file transfers",
-         allow_network: ["*.local"],
-         browser_features: %i[simultaneous_browser_sessions document_preload] do
+describe "Live mesh file transfers", allow_network: ["*.local"] do
   fab!(:alice) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:bob) { Fabricate(:user, trust_level: TrustLevel[2]) }
   fab!(:sender_group) { Fabricate(:group).tap { |group| group.add(alice) } }
@@ -372,8 +370,7 @@ describe "Live mesh file transfers",
     end
   end
 
-  it "requires acceptance before binary bytes and completes binary and empty files with matching bytes",
-     browser_features: %i[simultaneous_browser_sessions document_preload completed_downloads] do
+  it "requires acceptance before binary bytes and completes binary and empty files with matching bytes" do
     join_both
     bytes = [0, 255, 128, 13, 10, 0, 42] * 5000
     binary_wire_bytes = 0

@@ -334,8 +334,7 @@ describe "Composer Form Templates" do
     expect(form_template_chooser).to have_selected_name(form_template_2.name)
   end
 
-  it "allows uploading from paste after switching from a template category to a non-template category",
-     browser_features: :image_clipboard do
+  it "allows uploading from paste after switching from a template category to a non-template category" do
     category_page.visit(category_with_template_1)
     category_page.new_topic_button.click
     expect(composer).to have_no_composer_input

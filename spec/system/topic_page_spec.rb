@@ -43,7 +43,7 @@ describe "Topic page" do
   context "when printing with the sidebar enabled" do
     let(:topic_page) { PageObjects::Pages::Topic.new }
 
-    it "uses the full content width and hides navigation", browser_features: :print_media do
+    it "uses the full content width and hides navigation" do
       SiteSetting.navigation_menu = "sidebar"
       sign_in(admin)
       topic_page.visit_topic(topic)

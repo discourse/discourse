@@ -140,8 +140,7 @@ RSpec.describe "Signup with captcha" do
       expect(captcha).to have_no_hcaptcha_container
     end
 
-    it "completes signup using the renamed v2 provider and keys",
-       browser_features: :document_preload do
+    it "completes signup using the renamed v2 provider and keys" do
       page.driver.with_browser_page { |browser_page| browser_page.add_init_script(script: <<~JS) }
         window.grecaptcha = {
           render: (_element, options) => {
@@ -170,7 +169,7 @@ RSpec.describe "Signup with captcha" do
     end
   end
 
-  context "with reCaptcha v3", browser_features: :document_preload do
+  context "with reCaptcha v3" do
     before do
       SiteSetting.discourse_captcha_provider = DiscourseCaptcha::CaptchaProvider::RECAPTCHA_V3
       SiteSetting.recaptcha_v3_site_key = "v3-site-key"
@@ -210,7 +209,7 @@ RSpec.describe "Signup with captcha" do
     end
   end
 
-  context "with reCaptcha v3 signup retries", browser_features: :document_preload do
+  context "with reCaptcha v3 signup retries" do
     before do
       SiteSetting.discourse_captcha_provider = DiscourseCaptcha::CaptchaProvider::RECAPTCHA_V3
       SiteSetting.recaptcha_v3_site_key = "v3-site-key"

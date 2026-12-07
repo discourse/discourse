@@ -93,7 +93,7 @@ describe "Admin Dashboard Configure menu" do
         expect(dashboard.section_ids_in_order.first(2)).to eq(%w[reports highlights])
       end
 
-      it "reorders sections with a real browser drag", browser_features: :native_drag do
+      it "reorders sections with a real browser drag" do
         dashboard.visit
         dashboard.open_configure_menu
 

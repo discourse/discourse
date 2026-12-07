@@ -4,13 +4,7 @@ require "highline/import"
 module SystemHelpers
   include RSpec::Core::Pending
 
-  def require_browser_feature(feature)
-    if (reason = SystemDrivers.feature_skip_reason(feature))
-      skip reason
-    end
-  end
-
-  MACOS_KEYBOARD = /darwin/i.match?(RUBY_PLATFORM) || ENV["DISCOURSE_SYSTEM_BROWSER"] == "safari"
+  MACOS_KEYBOARD = /darwin/i.match?(RUBY_PLATFORM) || ENV["SYSTEM_TEST_BROWSER"] == "safari"
   private_constant :MACOS_KEYBOARD
   PLATFORM_KEY_MODIFIER = MACOS_KEYBOARD ? :meta : :control
 
@@ -361,7 +355,6 @@ module SystemHelpers
   end
 
   def with_virtual_authenticator(options = {})
-    require_browser_feature(:virtual_authenticator)
     page.driver.with_browser_page do |browser_page|
       cdp_client = browser_page.context.new_cdp_session(browser_page)
       cdp_client.send_message("WebAuthn.enable")
@@ -491,7 +484,6 @@ module SystemHelpers
   # Capybara node methods. Direct browser calls bypass it. Assert
   # through a retrying matcher, not a value read once.
   def drag_and_drop(source:, target:, source_position: nil, target_position: nil, steps: nil)
-    require_browser_feature(:native_drag)
     page.driver.with_browser_page do |browser_page|
       options = {}
       options[:sourcePosition] = source_position if source_position
@@ -516,7 +508,6 @@ module SystemHelpers
   # Like `drag_and_drop`, this bypasses Capybara's client-settle wait, so assert
   # through a retrying matcher rather than a value read once.
   def drag_and_hold(from:, over:, to:, steps: 10)
-    require_browser_feature(:native_drag)
     page.driver.with_browser_page do |browser_page|
       session = browser_page.context.new_cdp_session(browser_page)
       session.send_message("Input.setInterceptDrags", params: { "enabled" => true })

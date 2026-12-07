@@ -167,8 +167,7 @@ RSpec.describe "AI Bot - Homepage" do
       expect(page).to have_no_css(".ai-bot-upload")
     end
 
-    it "shows an error when trying to submit while uploads are in progress",
-       browser_features: :network_interception do
+    it "shows an error when trying to submit while uploads are in progress" do
       ai_pm_homepage.visit
       expect(ai_pm_homepage).to have_homepage
 

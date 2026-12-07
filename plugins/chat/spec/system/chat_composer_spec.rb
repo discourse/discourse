@@ -200,7 +200,7 @@ RSpec.describe "Chat composer" do
     end
   end
 
-  context "when upload is in progress", browser_features: :network_interception do
+  context "when upload is in progress" do
     it "doesn’t allow to send" do
       chat_page.visit_channel(channel_1)
 

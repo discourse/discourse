@@ -73,8 +73,7 @@ describe "Composer - ProseMirror - Uploads" do
       expect(rich).to have_css("a[href]")
     end
 
-    it "shows both placeholders simultaneously during mixed upload",
-       browser_features: :network_interception do
+    it "shows both placeholders simultaneously during mixed upload" do
       open_composer
 
       file_path_1 = file_from_fixtures("logo.png", "images").path
@@ -88,7 +87,7 @@ describe "Composer - ProseMirror - Uploads" do
     end
   end
 
-  describe "upload cancellation", browser_features: :network_interception do
+  describe "upload cancellation" do
     it "removes image placeholder when upload is cancelled" do
       open_composer
 
@@ -148,7 +147,7 @@ describe "Composer - ProseMirror - Uploads" do
     end
   end
 
-  describe "progress indicator", browser_features: :network_interception do
+  describe "progress indicator" do
     it "shows progress overlay on image placeholder" do
       open_composer
 

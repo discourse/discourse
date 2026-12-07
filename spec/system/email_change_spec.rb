@@ -67,7 +67,7 @@ describe "Changing email" do
     expect(user.reload.primary_email.email).to eq(new_email)
   end
 
-  it "works when user has webauthn 2fa", browser_features: :virtual_authenticator do
+  it "works when user has webauthn 2fa" do
     with_security_key(user) do
       sign_in user
       visit generate_confirm_link

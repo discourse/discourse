@@ -100,7 +100,7 @@ describe "Admin Dashboard Redesign | Reports section" do
       expect(modal.enabled_identifiers).to eq(%w[core_report:signups core_report:topics])
     end
 
-    it "reorders reports with a real browser drag", browser_features: :native_drag do
+    it "reorders reports with a real browser drag" do
       AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
       AdminDashboardReport.create!(source: "core_report", identifier: "topics", position: 1)
 

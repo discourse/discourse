@@ -27,8 +27,7 @@ describe "Back to live room button" do
     sign_in(user)
   end
 
-  it "takes the user from a session thread straight into its live room",
-     browser_features: :document_preload do
+  it "takes the user from a session thread straight into its live room" do
     install_live_fake_media
 
     session = Live::ChatSession.post_message!(room, user, "hi from the room")
