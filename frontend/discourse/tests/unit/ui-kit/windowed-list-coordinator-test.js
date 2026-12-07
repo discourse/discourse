@@ -2,9 +2,9 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
 
-function coordinator() {
+function coordinator(engine = { hasValue: false, filter: "" }) {
   return new WindowedListCoordinator({
-    engine: { hasValue: false, filter: "" },
+    engine,
     feedback: {},
     getListboxId: () => "listbox",
     isStaticModal: () => false,
@@ -12,8 +12,8 @@ function coordinator() {
   });
 }
 
-function row(key) {
-  return { key, isSkeleton: false, flags: {}, item: { id: key } };
+function row(key, flags = {}, groupOrdinal) {
+  return { key, isSkeleton: false, flags, groupOrdinal, item: { id: key } };
 }
 
 /** An option element as the roving modifier reports it. */
@@ -68,6 +68,34 @@ module("Unit | ui-kit | WindowedListCoordinator | kept row", function (hooks) {
       list.mountedRows(["a", "b", "c", "d"].map(row))([]),
       [2],
       "without its key in the rows, the cursor keeps its position"
+    );
+  });
+
+  test("the cursor row is kept over the held selection", function (assert) {
+    const list = coordinator({ hasValue: true, filter: "" });
+    const rows = [row("a", { selected: true }), row("b"), row("tail")];
+    list.trackActiveOption(optionElement("tail", 2));
+
+    assert.deepEqual(
+      list.mountedRows(rows)([]),
+      [2],
+      "the row aria-activedescendant names stays mounted"
+    );
+  });
+
+  test("every mounted option keeps its group's text boundaries mounted", function (assert) {
+    const list = coordinator();
+    const rows = [
+      row("first", { textBoundary: true }, 0),
+      row("a", {}, 0),
+      row("second", { textBoundary: true }, 1),
+      row("b", {}, 1),
+    ];
+
+    assert.deepEqual(
+      list.mountedRows(rows)([1, 3]),
+      [0, 2],
+      "each option's description points at a mounted heading"
     );
   });
 });
