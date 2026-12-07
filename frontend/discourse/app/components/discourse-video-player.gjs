@@ -628,13 +628,18 @@ export default class DiscourseVideoPlayer extends Component {
     this.#sourceUrl = url;
     videoEl.src = url;
     if (startTime > 0) {
+      // Playback asked for any sooner can begin at the start of the video.
       videoEl.addEventListener(
         "loadedmetadata",
-        () => (videoEl.currentTime = startTime),
+        () => {
+          videoEl.currentTime = startTime;
+          this.#attemptAutoplay();
+        },
         { once: true }
       );
+    } else {
+      this.#attemptAutoplay();
     }
-    this.#attemptAutoplay();
   }
 
   #attemptAutoplay() {
