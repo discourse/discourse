@@ -1833,9 +1833,8 @@ en:
         favorite: "Favorite"
         earned_on: "Earned %{date}"
         earned_times:
-          one: "Earned %{number} time"
-          other: "Earned %{number} times"
-        last_earned_on: "last on %{date}"
+          one: "Earned %{number} time (last in %{date})"
+          other: "Earned %{number} times (last in %{date})"
         times: "%{number}×"
         more_badges_count: "+%{number}"
         more_badges_label:

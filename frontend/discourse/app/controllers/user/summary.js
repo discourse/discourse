@@ -98,24 +98,16 @@ export default class UserSummaryController extends Controller {
       return;
     }
 
+    const date = moment(badge.granted_at).format(i18n("dates.timeline_date"));
+
     if (badge.count > 1) {
-      return {
-        times: i18n("user.profile_badges.earned_times", {
-          count: badge.count,
-          number: I18n.toNumber(badge.count, { precision: 0 }),
-        }),
-        date: i18n("user.profile_badges.last_earned_on", {
-          date: moment(badge.granted_at).format(
-            i18n("dates.full_with_year_no_time")
-          ),
-        }),
-      };
+      return i18n("user.profile_badges.earned_times", {
+        count: badge.count,
+        number: I18n.toNumber(badge.count, { precision: 0 }),
+        date,
+      });
     }
 
-    return {
-      date: i18n("user.profile_badges.earned_on", {
-        date: moment(badge.granted_at).format(i18n("dates.timeline_date")),
-      }),
-    };
+    return i18n("user.profile_badges.earned_on", { date });
   }
 }

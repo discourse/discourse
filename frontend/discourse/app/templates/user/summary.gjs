@@ -53,14 +53,6 @@ export default <template>
                       @controller.user.username_lower
                     }}
                   >
-                    {{#if (gt favorite.badge.count 1)}}
-                      <div class="user-profile-badges__times">
-                        {{i18n
-                          "user.profile_badges.times"
-                          number=favorite.badge.count
-                        }}
-                      </div>
-                    {{/if}}
                     <div class="user-profile-badges__icon">
                       {{dIconOrImage favorite.badge}}
                     </div>
@@ -80,11 +72,7 @@ export default <template>
                     </div>
                     {{#if favorite.earned}}
                       <div class="user-profile-badges__earned">
-                        {{#if favorite.earned.times}}
-                          <div>{{favorite.earned.times}}</div>
-                          <div class="dot-separator"></div>
-                        {{/if}}
-                        <div>{{favorite.earned.date}}</div>
+                        {{favorite.earned}}
                       </div>
                     {{/if}}
                   </a>

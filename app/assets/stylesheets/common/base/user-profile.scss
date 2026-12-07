@@ -390,14 +390,13 @@
   }
 
   &__favorites {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--space-3);
-    justify-content: space-between;
-    flex-basis: 50%;
 
     @include viewport.until(sm) {
-      flex-direction: column;
-      gap: var(--space-3);
+      grid-auto-flow: row;
     }
   }
 
@@ -514,10 +513,6 @@
   &__favorite {
     flex-shrink: 0;
     color: var(--gold);
-  }
-
-  &__description {
-    color: var(--token-color-text-subtle);
   }
 
   &__earned {
