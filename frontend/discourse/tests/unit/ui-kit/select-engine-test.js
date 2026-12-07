@@ -3383,6 +3383,24 @@ module("Unit | ui-kit | SelectEngine | maxLoaded and cursor", function (hooks) {
       "the current cursor keeps its identity"
     );
   });
+
+  test("a superseded response never replaces the record a value resolves to", async function (assert) {
+    const gate = deferred();
+    const engine = new SelectEngine({
+      load: (query) => (query ? [B] : gate.promise),
+    });
+    const stale = engine.loadOptions(engine.loadContext);
+    await Promise.resolve();
+    engine.setFilter("current");
+    await engine.loadOptions(engine.loadContext);
+    gate.resolve([{ id: 2, name: "Stale two" }]);
+    await stale;
+    assert.strictEqual(
+      engine.resolveSelection(2),
+      B,
+      "the value keeps the record the current query sent"
+    );
+  });
 });
 
 module("Unit | ui-kit | SelectAnnouncer | reveal reports", function (hooks) {
