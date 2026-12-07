@@ -1,0 +1,283 @@
+import {
+  click,
+  currentURL,
+  fillIn,
+  triggerKeyEvent,
+  visit,
+} from "@ember/test-helpers";
+import { test } from "qunit";
+import searchFixtures from "discourse/tests/fixtures/search-fixtures";
+import {
+  acceptance,
+  metaModifier,
+} from "discourse/tests/helpers/qunit-helpers";
+
+acceptance("Command Center - Disabled", function (needs) {
+  needs.user();
+  needs.settings({ enable_command_center: false });
+
+  test("does not open on shortcut when upcoming change is disabled", async function (assert) {
+    await visit("/latest");
+    assert
+      .dom(".command-center-toggle")
+      .doesNotExist("header trigger is hidden");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("command center stays closed when disabled");
+
+    await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
+    assert
+      .dom(".keyboard-shortcuts-modal")
+      .exists("keyboard shortcuts help modal opens");
+    assert
+      .dom(".keyboard-shortcuts-modal")
+      .doesNotContainText(
+        "Open command center",
+        "command center is hidden from keyboard help modal"
+      );
+  });
+});
+
+acceptance("Command Center - Enabled", function (needs) {
+  needs.user();
+  needs.settings({
+    enable_command_center: true,
+    tagging_enabled: true,
+    allow_uncategorized_topics: true,
+  });
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({
+        users: [
+          {
+            username: "alice",
+            name: "Alice Example",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/a/8c91f0/{size}.png",
+          },
+        ],
+        groups: [
+          {
+            id: 10,
+            name: "alice-team",
+            full_name: "Alice Team",
+          },
+        ],
+      })
+    );
+
+    server.get("/search/query", () =>
+      helper.response(searchFixtures["search/query"])
+    );
+
+    server.post("/t/280/notifications", () => helper.response({}));
+  });
+
+  test("toggles via Cmd/Ctrl+K with no header icon and respects text inputs unless Alt is held", async function (assert) {
+    await visit("/latest");
+
+    assert
+      .dom(".command-center-toggle")
+      .doesNotExist("does not render header icon when enabled");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert
+      .dom(".command-center-modal")
+      .exists("opens command center with primary modifier + K");
+    assert
+      .dom(".command-center__modes")
+      .doesNotExist("does not render mode chips bar");
+    assert
+      .dom(".command-center__footer")
+      .doesNotExist("does not render footer hints bar");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes command center when pressed again");
+
+    await click("#create-topic");
+    assert.dom(".d-editor-input").exists("composer textarea is open");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("does not hijack plain mod+K inside composer textarea");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    assert
+      .dom(".command-center-modal")
+      .exists("opens command center inside textarea when Alt is held");
+  });
+
+  test("navigates to discovered routes and records recent history", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "categories");
+    assert.strictEqual(
+      document.querySelector(
+        '[data-command-id="nav:categories"] .command-center__item-label'
+      ).textContent,
+      "Categories",
+      "renders no extra space after highlight match"
+    );
+
+    await click('[data-command-id="nav:categories"]');
+
+    assert.strictEqual(
+      currentURL(),
+      "/categories",
+      "transitions to selected route"
+    );
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes modal after navigation");
+
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert
+      .dom('[data-group="recent"] [data-command-id="nav:categories"]')
+      .exists("shows recently visited route on next open");
+  });
+
+  test("surfaces contextual topic actions and notification sub-menu", async function (assert) {
+    await visit("/t/internationalization-localization/280");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom('[data-group="contextual"] [data-command-id="topic:reply"]')
+      .exists("includes contextual reply action on topic page");
+    assert
+      .dom('[data-group="contextual"] [data-command-id="topic:copy-link"]')
+      .exists("includes contextual copy link action on topic page");
+
+    await click('[data-command-id="topic:notifications"]');
+    assert
+      .dom('[data-command-id="topic:notify-watching"]')
+      .exists("opens topic notification level sub-menu");
+
+    await click('[data-command-id="topic:notify-watching"]');
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes modal after changing notification level");
+  });
+
+  test("matches commands, tags, users, groups, and topics in main flow plus keyboard help", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "log out");
+    assert
+      .dom('[data-command-id="action:logout"]')
+      .exists("matches commands directly in main flow");
+
+    await fillIn(".command-center__input", "monkey");
+    assert
+      .dom('[data-group="tags"] [data-command-id="tag:monkey"]')
+      .exists("loads matching tags in main flow without prefix");
+
+    await fillIn(".command-center__input", "#monkey");
+    assert
+      .dom(".command-center__scope-label")
+      .doesNotExist("does not convert # into a scope pill");
+    assert
+      .dom('[data-group="tags"] [data-command-id="tag:monkey"]')
+      .exists("still matches tags when # prefix is typed");
+
+    await fillIn(".command-center__input", "alice");
+    assert
+      .dom('[data-command-id="user:alice"]')
+      .exists("loads matching users in main flow");
+    assert
+      .dom('[data-command-id="group:alice-team"]')
+      .exists("loads matching groups in main flow");
+
+    await fillIn(".command-center__input", "vagrant");
+    assert
+      .dom('[data-group="topics"] .command-center__item')
+      .exists("loads async topic search results in main flow");
+    assert
+      .dom('[data-group="search"] .command-center__item')
+      .exists("shows full-page search fallback option");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
+    assert
+      .dom(".keyboard-shortcuts-modal")
+      .includesText(
+        "Open command center",
+        "lists command center in keyboard shortcuts help modal"
+      );
+  });
+});
+
+acceptance("Command Center - Admin Reports", function (needs) {
+  needs.user({ admin: true, moderator: true });
+  needs.settings({ enable_command_center: true });
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+  });
+
+  test("surfaces admin reports from forum pages for admins", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "logins");
+
+    assert
+      .dom(
+        '[data-group="reports"] [data-command-id="admin:report:admin_logins"]'
+      )
+      .exists("shows matching report under Reports group for admin");
+    assert.strictEqual(
+      document.querySelector(
+        '[data-command-id="admin:report:admin_logins"] .command-center__item-label'
+      ).textContent,
+      "Admin Logins",
+      "renders report label without extra highlight spacing"
+    );
+  });
+});
+
+acceptance("Command Center - Moderator Reports Excluded", function (needs) {
+  needs.user({ admin: false, moderator: true });
+  needs.settings({ enable_command_center: true });
+
+  let adminSearchCalled = false;
+
+  needs.pretender((server, helper) => {
+    server.get("/u/search/users", () =>
+      helper.response({ users: [], groups: [] })
+    );
+
+    server.get("/admin/search/all.json", () => {
+      adminSearchCalled = true;
+      return helper.response(403, {});
+    });
+  });
+
+  test("does not fetch or show admin reports for non-admin moderators", async function (assert) {
+    adminSearchCalled = false;
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    await fillIn(".command-center__input", "logins");
+
+    assert.false(
+      adminSearchCalled,
+      "does not request /admin/search/all.json for non-admin moderator"
+    );
+    assert
+      .dom('[data-group="reports"]')
+      .doesNotExist("does not render Reports group for non-admin moderator");
+  });
+});

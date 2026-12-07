@@ -112,6 +112,16 @@ const DEFAULT_BINDINGS = {
   "command+right": { handler: "webviewKeyboardForward", anonymous: true },
   "command+]": { handler: "webviewKeyboardForward", anonymous: true },
   "mod+p": { handler: "printTopic", anonymous: true },
+  [`${PLATFORM_KEY_MODIFIER}+k`]: {
+    handler: "openCommandCenter",
+    anonymous: true,
+    global: true,
+  },
+  [`${PLATFORM_KEY_MODIFIER}+alt+k`]: {
+    handler: "openCommandCenter",
+    anonymous: true,
+    global: true,
+  },
   d: { postAction: "deletePostWithConfirmation" },
   e: { handler: "editPost" },
   end: { handler: "goToLastPost", anonymous: true },
@@ -190,6 +200,7 @@ function preventKeyboardEvent(event) {
 
 export default class KeyboardShortcutLib extends Service {
   @service appEvents;
+  @service commandCenter;
   @service composer;
   @service currentUser;
   @service router;
@@ -633,6 +644,25 @@ export default class KeyboardShortcutLib extends Service {
   showHelpModal(event) {
     event.preventDefault();
     this.modal.show(KeyboardShortcutsHelp);
+  }
+
+  openCommandCenter(event) {
+    if (!this.siteSettings.enable_command_center) {
+      return;
+    }
+
+    const target = event?.target;
+    const isEditable =
+      ["input", "textarea", "select"].includes(
+        target?.tagName?.toLowerCase()
+      ) || !!target?.closest?.('[contenteditable="true"]');
+
+    if (!event?.altKey && !this.commandCenter.isOpen && isEditable) {
+      return;
+    }
+
+    preventKeyboardEvent(event);
+    this.commandCenter.toggle();
   }
 
   setTrackingToMuted() {

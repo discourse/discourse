@@ -1,0 +1,540 @@
+import {
+  getExternalActions,
+  getExternalProviders,
+} from "discourse/lib/command-center/registry";
+import { isUserRoute } from "discourse/lib/sidebar/user-nav-sidebar";
+import DiscourseURL from "discourse/lib/url";
+import {
+  highlightSegments,
+  scoreCommandItem,
+} from "discourse/static/command-center/fuzzy-match";
+import { actionsProvider } from "discourse/static/command-center/providers/actions-provider";
+import { adminProvider } from "discourse/static/command-center/providers/admin-provider";
+import { navigationProvider } from "discourse/static/command-center/providers/navigation-provider";
+import { searchProvider } from "discourse/static/command-center/providers/search-provider";
+import { i18n } from "discourse-i18n";
+
+const RECENTS_STORE_KEY = "command-center-recents";
+const MAX_RECENT_ITEMS = 8;
+const MAX_SYNC_RESULTS = 30;
+
+const GROUP_ORDER = [
+  "contextual",
+  "recent",
+  "actions",
+  "navigation",
+  "user",
+  "categories",
+  "tags",
+  "admin",
+  "reports",
+  "topics",
+  "users",
+  "groups",
+  "search",
+];
+
+const CORE_GROUP_SET = new Set(GROUP_ORDER);
+const NON_DEDUP_GROUPS = new Set(["recent", "contextual", "search"]);
+const SCOPE_FALLBACK_GROUPS = {
+  commands: "actions",
+  entities: "categories",
+  users: "users",
+  admin: "admin",
+};
+
+const CORE_SYNC_PROVIDERS = new Set([navigationProvider, actionsProvider]);
+// Cache autodiscovered navigation/action snapshots for the lifetime of a modal open.
+const coreSyncCache = new WeakMap();
+
+function stripQueryPrefix(query) {
+  const trimmed = query.trim();
+  if (
+    trimmed.startsWith(">") ||
+    trimmed.startsWith("#") ||
+    trimmed.startsWith("@")
+  ) {
+    return trimmed.slice(1).trim();
+  }
+  return trimmed;
+}
+
+function normalizeUrl(url) {
+  if (!url) {
+    return null;
+  }
+
+  const trimmed = url.trim();
+  if (trimmed === "/") {
+    return "/";
+  }
+
+  return trimmed.replace(/\/+$/, "");
+}
+
+function readRecentsStore(keyValueStore) {
+  return keyValueStore?.getObject(RECENTS_STORE_KEY) || {};
+}
+
+function frecencyBonus(itemId, counts) {
+  const entry = counts?.[itemId];
+  if (!entry) {
+    return 0;
+  }
+
+  const ageMs = Date.now() - (entry.lastUsedAt || 0);
+  let recencyBoost = 0;
+  if (ageMs < 24 * 60 * 60 * 1000) {
+    recencyBoost = 5;
+  } else if (ageMs < 7 * 24 * 60 * 60 * 1000) {
+    recencyBoost = 2;
+  }
+
+  return Math.min(15, (entry.count || 0) * 2 + recencyBoost);
+}
+
+function matchesScope(item, scope) {
+  if (!scope) {
+    return !item.modes || item.modes.includes("default");
+  }
+
+  if (item.modes) {
+    return item.modes.includes(scope);
+  }
+
+  return item.group === SCOPE_FALLBACK_GROUPS[scope];
+}
+
+function emptyQueryItems(scopedItems, scope, store) {
+  const withPlainSegments = (item) => ({
+    ...item,
+    labelSegments: [{ text: item.label || "", match: false }],
+  });
+
+  if (scope === "commands") {
+    return scopedItems.map(withPlainSegments);
+  }
+
+  if (scope === "entities") {
+    return scopedItems.slice(0, 15).map(withPlainSegments);
+  }
+
+  if (scope) {
+    return [];
+  }
+
+  const recentItems = (store.recents || []).slice(0, 4).map((recent) => ({
+    ...recent,
+    group: "recent",
+    modes: ["default"],
+    labelSegments: [{ text: recent.label || "", match: false }],
+  }));
+
+  const contextual = [];
+  const actions = [];
+  const navigation = [];
+  const pluginGroups = new Map();
+
+  for (const item of scopedItems) {
+    if (item.group === "contextual") {
+      contextual.push(withPlainSegments(item));
+    } else if (item.group === "actions") {
+      if (actions.length < 4) {
+        actions.push(withPlainSegments(item));
+      }
+    } else if (item.group === "navigation") {
+      if (navigation.length < 6) {
+        navigation.push(withPlainSegments(item));
+      }
+    } else if (!CORE_GROUP_SET.has(item.group)) {
+      const list = pluginGroups.get(item.group) || [];
+      if (list.length < 4) {
+        list.push(withPlainSegments(item));
+        pluginGroups.set(item.group, list);
+      }
+    }
+  }
+
+  return [
+    ...contextual,
+    ...recentItems,
+    ...actions,
+    ...navigation,
+    ...Array.from(pluginGroups.values()).flat(),
+  ];
+}
+
+function runSyncProvider(
+  provider,
+  query,
+  effectiveContext,
+  activeMode,
+  cacheKey
+) {
+  if (CORE_SYNC_PROVIDERS.has(provider) && cacheKey) {
+    let providerCache = coreSyncCache.get(cacheKey);
+    if (!providerCache) {
+      providerCache = new Map();
+      coreSyncCache.set(cacheKey, providerCache);
+    }
+
+    const entryKey = `${provider.id}:${activeMode}`;
+    if (providerCache.has(entryKey)) {
+      return providerCache.get(entryKey);
+    }
+
+    const result = provider.getItems("", effectiveContext);
+    const items = Array.isArray(result) ? result : [];
+    providerCache.set(entryKey, items);
+    return items;
+  }
+
+  return provider.getItems(query, effectiveContext);
+}
+
+export function buildContext(owner) {
+  const router = owner?.lookup("service:router");
+  const discovery = owner?.lookup("service:discovery");
+  const routeName = router?.currentRouteName;
+  const isAdmin = Boolean(routeName?.startsWith("admin"));
+
+  const topic = routeName?.startsWith("topic.")
+    ? owner.lookup("controller:topic")?.model || null
+    : null;
+
+  const category = discovery?.category || null;
+
+  const user =
+    router?.currentRoute && isUserRoute(router.currentRoute)
+      ? owner.lookup("controller:user")?.model || null
+      : null;
+
+  return {
+    owner,
+    routeName,
+    currentURL: router?.currentURL,
+    isAdmin,
+    topic,
+    category,
+    user,
+    scope: null,
+    a11y: owner?.lookup("service:a11y"),
+    appEvents: owner?.lookup("service:app-events"),
+    composer: owner?.lookup("service:composer"),
+    currentUser: owner?.lookup("service:current-user"),
+    interfaceColor: owner?.lookup("service:interface-color"),
+    keyboardShortcuts: owner?.lookup("service:keyboard-shortcuts"),
+    keyValueStore: owner?.lookup("service:key-value-store"),
+    modal: owner?.lookup("service:modal"),
+    router,
+    scoreCommandItem,
+    sidebarState: owner?.lookup("service:sidebar-state"),
+    site: owner?.lookup("service:site"),
+    siteSettings: owner?.lookup("service:site-settings"),
+  };
+}
+
+export function getSyncItems({
+  query = "",
+  scope = null,
+  context,
+  owner,
+} = {}) {
+  const resolvedContext = context || buildContext(owner);
+  const effectiveContext = {
+    ...resolvedContext,
+    scope: scope || null,
+  };
+  const activeMode = scope || "default";
+  const providers = [
+    navigationProvider,
+    actionsProvider,
+    ...getExternalProviders().filter((provider) => !provider.async),
+  ].sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50));
+
+  const rawItems = [];
+
+  for (const provider of providers) {
+    if (provider.modes && !provider.modes.includes(activeMode)) {
+      continue;
+    }
+
+    try {
+      const result = runSyncProvider(
+        provider,
+        query,
+        effectiveContext,
+        activeMode,
+        context || null
+      );
+      if (Array.isArray(result)) {
+        rawItems.push(...result);
+      }
+    } catch {
+      // Keep the palette resilient if an extension provider throws.
+    }
+  }
+
+  for (const action of getExternalActions()) {
+    const modes = action.modes || ["default", "commands"];
+    if (!modes.includes(activeMode)) {
+      continue;
+    }
+    if (action.condition && !action.condition(effectiveContext)) {
+      continue;
+    }
+    rawItems.push({
+      group: "actions",
+      ...action,
+      modes,
+    });
+  }
+
+  const scopedItems = rawItems.filter((item) => matchesScope(item, scope));
+  const trimmed = query.trim();
+  const store = readRecentsStore(effectiveContext.keyValueStore);
+
+  if (!trimmed) {
+    return emptyQueryItems(scopedItems, scope, store);
+  }
+
+  const matchQuery = stripQueryPrefix(trimmed);
+  if (!matchQuery) {
+    return [];
+  }
+
+  const scored = [];
+  for (const item of scopedItems) {
+    const match = scoreCommandItem(item, matchQuery);
+    if (!match) {
+      continue;
+    }
+
+    const bonus =
+      frecencyBonus(item.id, store.counts) +
+      (item.group === "contextual" ? 15 : 0);
+
+    scored.push({
+      ...item,
+      score: match.score + bonus,
+      labelSegments: highlightSegments(item.label, match.labelRanges),
+    });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, MAX_SYNC_RESULTS);
+}
+
+export async function getAsyncItems({
+  query = "",
+  scope = null,
+  context,
+  owner,
+  signal,
+} = {}) {
+  const effectiveContext = {
+    ...(context || buildContext(owner)),
+    scope: scope || null,
+  };
+  const activeMode = scope || "default";
+  const providers = [
+    adminProvider,
+    searchProvider,
+    ...getExternalProviders().filter((provider) => provider.async),
+  ].sort((a, b) => (a.priority ?? 50) - (b.priority ?? 50));
+
+  const matchingProviders = providers.filter(
+    (provider) => !provider.modes || provider.modes.includes(activeMode)
+  );
+
+  const settled = await Promise.allSettled(
+    matchingProviders.map((provider) =>
+      Promise.resolve(provider.getItems(query, effectiveContext, signal))
+    )
+  );
+
+  if (signal?.aborted) {
+    return [];
+  }
+
+  const trimmed = query.trim();
+  const matchQuery = stripQueryPrefix(trimmed);
+  const store = readRecentsStore(effectiveContext.keyValueStore);
+  const items = [];
+
+  for (const entry of settled) {
+    if (entry.status !== "fulfilled" || !Array.isArray(entry.value)) {
+      continue;
+    }
+
+    for (const item of entry.value) {
+      if (!matchesScope(item, scope)) {
+        continue;
+      }
+
+      if (matchQuery) {
+        const match = scoreCommandItem(item, matchQuery);
+        items.push({
+          ...item,
+          score: (match?.score || 100) + frecencyBonus(item.id, store.counts),
+          labelSegments: match
+            ? highlightSegments(item.label, match.labelRanges)
+            : [{ text: item.label || "", match: false }],
+        });
+      } else {
+        items.push({
+          ...item,
+          labelSegments: [{ text: item.label || "", match: false }],
+        });
+      }
+    }
+  }
+
+  return items;
+}
+
+export function groupItems(items) {
+  const seenIds = new Set();
+  const seenNavUrlItems = new Map();
+  const groupsMap = new Map();
+
+  for (const item of items) {
+    if (!item || seenIds.has(item.id)) {
+      continue;
+    }
+
+    const groupKey = item.group || "navigation";
+    const normalizedUrl = normalizeUrl(item.url);
+    const isDedupEligible = normalizedUrl && !NON_DEDUP_GROUPS.has(groupKey);
+
+    if (isDedupEligible && seenNavUrlItems.has(normalizedUrl)) {
+      const existing = seenNavUrlItems.get(normalizedUrl);
+      if (existing.groupKey === "navigation" && groupKey !== "navigation") {
+        const navGroup = groupsMap.get("navigation");
+        if (navGroup) {
+          const existingIndex = navGroup.items.indexOf(existing.item);
+          if (existingIndex !== -1) {
+            navGroup.items.splice(existingIndex, 1);
+          }
+          if (navGroup.items.length === 0) {
+            groupsMap.delete("navigation");
+          }
+        }
+      } else {
+        continue;
+      }
+    }
+
+    seenIds.add(item.id);
+    if (isDedupEligible) {
+      seenNavUrlItems.set(normalizedUrl, { groupKey, item });
+    }
+
+    if (!groupsMap.has(groupKey)) {
+      const label =
+        item.groupLabel ||
+        (CORE_GROUP_SET.has(groupKey)
+          ? i18n(`command_center.groups.${groupKey}`)
+          : groupKey);
+      groupsMap.set(groupKey, { key: groupKey, label, items: [] });
+    }
+
+    groupsMap.get(groupKey).items.push(item);
+  }
+
+  const unknownGroupOrder = GROUP_ORDER.indexOf("tags") + 0.5;
+  const groupIndex = (key) => {
+    const idx = GROUP_ORDER.indexOf(key);
+    return idx === -1 ? unknownGroupOrder : idx;
+  };
+
+  return Array.from(groupsMap.values()).sort(
+    (a, b) => groupIndex(a.key) - groupIndex(b.key)
+  );
+}
+
+export function recordSelection(item, keyValueStore) {
+  if (!item?.id || !keyValueStore) {
+    return;
+  }
+
+  const store = readRecentsStore(keyValueStore);
+  const counts = store.counts || {};
+  const prev = counts[item.id]?.count || 0;
+  const now = Date.now();
+
+  counts[item.id] = {
+    count: prev + 1,
+    lastUsedAt: now,
+  };
+
+  let recents = store.recents || [];
+  if (item.url && item.group !== "search") {
+    recents = [
+      {
+        id: item.id,
+        label: item.label,
+        subtitle: item.subtitle,
+        icon: item.icon,
+        color: item.color,
+        url: item.url,
+        lastUsedAt: now,
+      },
+      ...recents.filter(
+        (recent) =>
+          recent.id !== item.id &&
+          normalizeUrl(recent.url) !== normalizeUrl(item.url)
+      ),
+    ].slice(0, MAX_RECENT_ITEMS);
+  }
+
+  keyValueStore.setObject({
+    key: RECENTS_STORE_KEY,
+    value: { counts, recents },
+  });
+}
+
+export function getRecentItems(keyValueStore) {
+  const store = readRecentsStore(keyValueStore);
+  return (store.recents || []).map((recent) => ({
+    ...recent,
+    group: "recent",
+    modes: ["default"],
+    labelSegments: [{ text: recent.label || "", match: false }],
+  }));
+}
+
+export async function executeItem(
+  item,
+  { owner, context, newTab = false, onClose } = {}
+) {
+  if (!item) {
+    return;
+  }
+
+  const effectiveContext = context || (owner ? buildContext(owner) : null);
+  recordSelection(
+    item,
+    effectiveContext?.keyValueStore || owner?.lookup("service:key-value-store")
+  );
+  const closePalette =
+    onClose || (() => owner?.lookup("service:modal")?.close());
+
+  if (newTab && item.url) {
+    window.open(item.url, "_blank", "noopener");
+    closePalette();
+    return;
+  }
+
+  if (typeof item.perform === "function") {
+    // Close the palette first so actions that open another modal aren't dismissed by close().
+    closePalette();
+    await item.perform(effectiveContext);
+    return;
+  }
+
+  if (item.url) {
+    closePalette();
+    DiscourseURL.routeTo(item.url);
+  }
+}

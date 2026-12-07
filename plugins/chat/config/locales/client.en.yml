@@ -863,6 +863,12 @@ en:
         options:
           frequent: "Most frequently used chat reactions"
           custom: "Custom reactions"
+      command_center:
+        group: "Chat"
+        channel_subtitle: "Chat channel"
+        dm_subtitle: "Direct message"
+        new_message: "New chat message"
+        toggle_drawer: "Toggle chat drawer"
     notifications:
       chat_invitation: "invited you to join a chat channel"
       chat_invitation_html: "<span>%{username}</span> <span>invited you to join a chat channel</span>"

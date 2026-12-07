@@ -1,0 +1,123 @@
+import { setupTest } from "ember-qunit";
+import { module, test } from "qunit";
+import {
+  fuzzyMatch,
+  highlightSegments,
+  scoreCommandItem,
+} from "discourse/static/command-center/fuzzy-match";
+
+module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
+  setupTest(hooks);
+
+  test("ranks exact, prefix, word boundary, substring, and subsequence matches", function (assert) {
+    const exact = fuzzyMatch("latest", "Latest");
+    const prefix = fuzzyMatch("late", "Latest topics");
+    const boundary = fuzzyMatch("topic", "New topic");
+    const substring = fuzzyMatch("opic", "New topic");
+    const acronym = fuzzyMatch("nt", "New topic");
+    const noMatch = fuzzyMatch("xyz", "New topic");
+
+    assert.true(
+      exact.score > prefix.score,
+      "exact match ranks higher than prefix"
+    );
+    assert.true(
+      prefix.score > boundary.score,
+      "prefix match ranks higher than word boundary"
+    );
+    assert.true(
+      boundary.score > substring.score,
+      "word boundary match ranks higher than mid-word substring"
+    );
+    assert.true(
+      substring.score > acronym.score,
+      "contiguous substring ranks higher than acronym subsequence"
+    );
+    assert.strictEqual(noMatch, null, "non-matching query returns null");
+    assert.deepEqual(
+      acronym.ranges,
+      [
+        [0, 1],
+        [4, 5],
+      ],
+      "captures matched character ranges for subsequence"
+    );
+  });
+
+  test("highlightSegments splits plain and matched text safely", function (assert) {
+    const segments = highlightSegments("New <topic>", [
+      [0, 1],
+      [4, 5],
+    ]);
+
+    assert.deepEqual(
+      segments,
+      [
+        { text: "N", match: true },
+        { text: "ew ", match: false },
+        { text: "<", match: true },
+        { text: "topic>", match: false },
+      ],
+      "preserves exact text slices without mutating HTML characters"
+    );
+
+    assert.deepEqual(
+      highlightSegments("Bookmarks", []),
+      [{ text: "Bookmarks", match: false }],
+      "returns single unmatched segment when ranges are empty"
+    );
+  });
+
+  test("scoreCommandItem handles multi-token queries and field weighting", function (assert) {
+    const labelHit = scoreCommandItem(
+      { label: "Dark mode", subtitle: "Appearance", keywords: ["theme"] },
+      "dark"
+    );
+    const subtitleHit = scoreCommandItem(
+      { label: "Switch theme", subtitle: "Dark mode", keywords: [] },
+      "dark"
+    );
+    const keywordHit = scoreCommandItem(
+      { label: "Appearance", subtitle: "Settings", keywords: ["dark"] },
+      "dark"
+    );
+
+    assert.true(
+      labelHit.score > subtitleHit.score,
+      "label matches score higher than subtitle matches"
+    );
+    assert.true(
+      subtitleHit.score > keywordHit.score,
+      "subtitle matches score higher than keyword matches"
+    );
+
+    const multi = scoreCommandItem(
+      {
+        label: "Switch to dark mode",
+        subtitle: "Appearance",
+        keywords: ["color"],
+      },
+      "dark color"
+    );
+    assert.notStrictEqual(
+      multi,
+      null,
+      "matches across label and keywords for multiple tokens"
+    );
+    assert.deepEqual(
+      multi.labelRanges,
+      [[10, 14]],
+      "collects highlight ranges from label-matching tokens"
+    );
+
+    const failedMulti = scoreCommandItem(
+      { label: "Dark mode", subtitle: "Appearance", keywords: [] },
+      "dark missing"
+    );
+    assert.strictEqual(
+      failedMulti,
+      null,
+      "returns null when any token fails to match"
+    );
+  });
+});
