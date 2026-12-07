@@ -329,6 +329,25 @@ class CategoriesController < ApplicationController
     end
   end
 
+  def update_moderation_acl
+    raise Discourse::InvalidParameters.new(:owner_user_ids) if params.key?(:owner_user_ids)
+
+    Categories::UpdateModerationAcl.call(
+      service_params.deep_merge(
+        params: {
+          category_id: params[:category_id],
+          acl_entries: params.permit(acl: %i[type id permission])[:acl]&.map(&:to_h) || [],
+        },
+      ),
+    ) do
+      on_success { render json: success_json }
+      on_failed_contract { |contract| render_json_error(contract.errors.full_messages) }
+      on_model_not_found(:category) { raise Discourse::NotFound }
+      on_failed_policy(:can_assign_moderation_acl) { raise Discourse::InvalidAccess }
+      on_failure { render_json_error(I18n.t("categories.moderation_acl.update_failed")) }
+    end
+  end
+
   def update_slug
     @category = Category.find(params[:category_id].to_i)
     guardian.ensure_can_edit!(@category)

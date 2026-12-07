@@ -1482,6 +1482,7 @@ Discourse::Application.routes.draw do
       post "/move" => "categories#move"
       post "/notifications" => "categories#set_notifications"
       put "/slug" => "categories#update_slug"
+      put "/moderation_acl" => "categories#update_moderation_acl"
     end
 
     get "category/*path" => "categories#redirect"
