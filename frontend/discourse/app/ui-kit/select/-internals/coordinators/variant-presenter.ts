@@ -308,11 +308,6 @@ export default class VariantPresenter
     return this.isTypeahead && !this.overlayIsModal;
   }
 
-  /** Whether the trigger field contains a query input. */
-  get fieldRendersInput(): boolean {
-    return this.isDesktopTypeahead;
-  }
-
   /** Only uncapped desktop typeaheads offer removal in the trigger. */
   get triggerChipsInteractive(): boolean {
     return this.isDesktopTypeahead && this.maxVisibleChips === undefined;
@@ -544,7 +539,7 @@ export default class VariantPresenter
     if (!this.#engine.hasValue) {
       return this.#engine.pending ? undefined : this.triggerPlaceholder;
     }
-    return this.fieldRendersInput
+    return this.isDesktopTypeahead
       ? (this.#addMorePlaceholder() ?? undefined)
       : undefined;
   }
@@ -571,7 +566,7 @@ export default class VariantPresenter
 
   /** The trigger's prompt while nothing is held. A drawn caption replaces it outside an input. */
   get triggerPlaceholder(): string | undefined {
-    return this.caption && !this.fieldRendersInput
+    return this.caption && !this.isDesktopTypeahead
       ? undefined
       : this.placeholder;
   }

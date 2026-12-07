@@ -883,7 +883,7 @@ export default class DSelect extends Component<DSelectSignature> {
               @editing={{this.interaction.queryActive}}
               @engine={{this.engine}}
               @expanded={{menuArgs.expanded}}
-              @fieldRendersInput={{this.presenter.fieldRendersInput}}
+              @fieldRendersInput={{this.presenter.isDesktopTypeahead}}
               @focusChip={{this.interaction.focusChip}}
               @focusInput={{this.interaction.focusInput}}
               @hasSelectionBlock={{has-block "selection"}}
