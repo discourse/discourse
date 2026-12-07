@@ -1130,6 +1130,31 @@ module("Integration | ui-kit | DModal", function (hooks) {
     });
   });
 
+  module("Escape in the modal's own search field", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.closed = 0;
+      this.closeModal = () => this.closed++;
+    });
+
+    test("text in the field keeps the modal open until the field is empty", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="own-search" type="search" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".own-search", "app");
+      await triggerKeyEvent(".own-search", "keydown", "Escape");
+      assert.strictEqual(this.closed, 0, "the modal stays open");
+
+      await fillIn(".own-search", "");
+      await triggerKeyEvent(".own-search", "keydown", "Escape");
+      assert.strictEqual(this.closed, 1, "an empty field closes the modal");
+    });
+  });
+
   module("escape in a DSelectList", function (innerHooks) {
     innerHooks.beforeEach(function () {
       this.closed = 0;
