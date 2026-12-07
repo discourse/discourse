@@ -311,7 +311,7 @@ class PostSerializer < BasicPostSerializer
   def post_video_assets_records
     return @post_video_assets_records if defined?(@post_video_assets_records)
 
-    @post_video_assets_records =
+    assets =
       if @topic_view.present?
         @topic_view.post_video_assets[object.id] || []
       elsif object.cooked&.include?("video-placeholder-container")
@@ -328,6 +328,13 @@ class PostSerializer < BasicPostSerializer
         end
       else
         []
+      end
+
+    # A post can refer to a video kept for another post, one its reader may not see.
+    @post_video_assets_records =
+      assets.select do |asset|
+        post_id = asset.upload.access_control_post_id
+        post_id.blank? || post_id == object.id || scope.can_see_upload?(asset.upload)
       end
   end
 

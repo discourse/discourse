@@ -298,14 +298,19 @@ class TopicView
   def post_video_assets
     @post_video_assets ||=
       begin
+        post_ids =
+          @posts
+            .to_a
+            .select { |post| post.cooked&.include?("video-placeholder-container") }
+            .map(&:id)
         refs =
-          if @posts.blank?
+          if post_ids.empty?
             []
           else
             VideoAsset
               .active
               .joins("JOIN upload_references ur ON ur.upload_id = video_assets.upload_id")
-              .where(ur: { target_type: "Post", target_id: @posts.map(&:id) })
+              .where(ur: { target_type: "Post", target_id: post_ids })
               .pluck("ur.target_id", "video_assets.id")
           end
 

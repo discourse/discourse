@@ -39,6 +39,7 @@ RSpec.describe VideosController do
           access_control_post_id: pm_post.id,
         )
       UploadReference.ensure_exist!(upload_ids: [upload.id], target: pm_post)
+      pm_post.update_columns(cooked: "<div class=\"video-placeholder-container\"></div>")
 
       asset =
         VideoAsset.create!(
