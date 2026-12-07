@@ -428,7 +428,16 @@ RSpec.describe "AI Composer helper" do
       )
     end
 
-    it "suggests tags in topic edit without the ones already on the topic" do
+    it "offers no tag suggestion without embeddings, then suggests and applies tags in topic edit" do
+      SiteSetting.ai_embeddings_enabled = false
+
+      topic_page.visit_topic(topic)
+      page.find(".edit-topic", visible: false).click
+      edit_tag_chooser.open
+
+      expect(edit_tag_chooser).to have_no_option_value("ai-tag-suggest")
+
+      SiteSetting.ai_embeddings_enabled = true
       response =
         [cloud, feedback, review, video, music].map { |t| { id: t.id, name: t.name, count: 1 } }
       DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
@@ -443,17 +452,7 @@ RSpec.describe "AI Composer helper" do
       expect(edit_tag_chooser).to have_option_name(cloud.name)
       expect(edit_tag_chooser).to have_no_option_name(video.name)
       expect(edit_tag_chooser).to have_no_option_name(music.name)
-    end
 
-    it "applies a suggested tag in topic edit and stops offering it" do
-      response = [cloud, feedback].map { |t| { id: t.id, name: t.name, count: 1 } }
-      DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
-
-      topic_page.visit_topic(topic)
-      page.find(".edit-topic", visible: false).click
-
-      edit_tag_chooser.open
-      edit_tag_chooser.select_value("ai-tag-suggest")
       edit_tag_chooser.select_name(cloud.name)
 
       expect(page).to have_css(
@@ -464,33 +463,7 @@ RSpec.describe "AI Composer helper" do
       expect(edit_tag_chooser).to have_option_name(feedback.name)
     end
 
-    it "offers no suggestion when embeddings are disabled" do
-      SiteSetting.ai_embeddings_enabled = false
-
-      topic_page.visit_topic(topic)
-      page.find(".edit-topic", visible: false).click
-      edit_tag_chooser.open
-
-      expect(edit_tag_chooser).to have_no_option_value("ai-tag-suggest")
-    end
-
-    it "suggests tags in the composer and applies the selected one" do
-      response = [{ id: cloud.id, name: cloud.name, count: 1 }]
-      DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
-
-      visit("/latest")
-      page.find("#create-topic").click
-      composer.fill_content(input)
-
-      composer_tag_chooser.open
-      composer_tag_chooser.select_value("ai-tag-suggest")
-      expect(composer_tag_chooser).to have_option_value("ai-tag-exit")
-      composer_tag_chooser.select_name(cloud.name)
-
-      expect(composer_tag_chooser).to have_selected_name(cloud.name)
-    end
-
-    it "shows a toast when the composer gets no tag suggestions" do
+    it "shows a toast when the composer gets no tag suggestions, then applies a suggested one" do
       DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns([])
 
       visit("/latest")
@@ -503,6 +476,16 @@ RSpec.describe "AI Composer helper" do
       expect(toasts).to have_error(
         I18n.t("js.discourse_ai.ai_helper.suggest_errors.no_suggestions"),
       )
+
+      response = [{ id: cloud.id, name: cloud.name, count: 1 }]
+      DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:tags).returns(response)
+
+      composer_tag_chooser.open
+      composer_tag_chooser.select_value("ai-tag-suggest")
+      expect(composer_tag_chooser).to have_option_value("ai-tag-exit")
+      composer_tag_chooser.select_name(cloud.name)
+
+      expect(composer_tag_chooser).to have_selected_name(cloud.name)
     end
   end
 
@@ -594,7 +577,16 @@ RSpec.describe "AI Composer helper" do
       end
     end
 
-    it "applies the best suggestion in topic edit and closes the list" do
+    it "offers no category suggestion without embeddings, then applies the best one in topic edit" do
+      SiteSetting.ai_embeddings_enabled = false
+
+      topic_page.visit_topic(topic)
+      page.find(".edit-topic", visible: false).click
+      edit_category_chooser.open
+
+      expect(edit_category_chooser).to have_no_option_value("ai-category-suggest")
+
+      SiteSetting.ai_embeddings_enabled = true
       DiscourseAi::AiHelper::SemanticCategorizer
         .any_instance
         .stubs(:categories)
@@ -610,24 +602,7 @@ RSpec.describe "AI Composer helper" do
       expect(edit_category_chooser).not_to be_expanded
     end
 
-    it "applies the best suggestion in the composer and closes the list" do
-      DiscourseAi::AiHelper::SemanticCategorizer
-        .any_instance
-        .stubs(:categories)
-        .returns(suggested(category, category_2))
-
-      visit("/latest")
-      page.find("#create-topic").click
-      composer.fill_content(input)
-
-      composer_category_chooser.open
-      composer_category_chooser.select_value("ai-category-suggest")
-
-      expect(composer_category_chooser).to have_selected_name(category.name)
-      expect(composer_category_chooser).not_to be_expanded
-    end
-
-    it "shows a toast when the composer gets no category suggestions" do
+    it "shows a toast when the composer gets no category suggestions, then applies the best one" do
       DiscourseAi::AiHelper::SemanticCategorizer.any_instance.stubs(:categories).returns([])
 
       visit("/latest")
@@ -640,16 +615,17 @@ RSpec.describe "AI Composer helper" do
       expect(toasts).to have_error(
         I18n.t("js.discourse_ai.ai_helper.suggest_errors.no_suggestions"),
       )
-    end
 
-    it "does not offer a suggestion when embeddings are disabled" do
-      SiteSetting.ai_embeddings_enabled = false
+      DiscourseAi::AiHelper::SemanticCategorizer
+        .any_instance
+        .stubs(:categories)
+        .returns(suggested(category, category_2))
 
-      topic_page.visit_topic(topic)
-      page.find(".edit-topic", visible: false).click
-      edit_category_chooser.open
+      composer_category_chooser.open
+      composer_category_chooser.select_value("ai-category-suggest")
 
-      expect(edit_category_chooser).to have_no_option_value("ai-category-suggest")
+      expect(composer_category_chooser).to have_selected_name(category.name)
+      expect(composer_category_chooser).not_to be_expanded
     end
   end
 end
