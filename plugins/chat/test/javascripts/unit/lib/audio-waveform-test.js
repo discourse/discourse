@@ -59,6 +59,11 @@ module("Unit | Lib | audio-waveform", function (hooks) {
     };
 
     assert.strictEqual(getVoiceMessageUpload([upload]), upload);
+    const durationOnly = {
+      original_filename: "voice-message.weba",
+      audio_duration_ms: 3000,
+    };
+    assert.strictEqual(getVoiceMessageUpload([durationOnly]), durationOnly);
     assert.strictEqual(
       getVoiceMessageUpload([{ ...upload, original_filename: "photo.jpg" }]),
       undefined,

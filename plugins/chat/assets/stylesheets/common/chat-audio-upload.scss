@@ -247,6 +247,17 @@
   }
 }
 
+.chat-audio-player__volume {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+
+  input {
+    width: 6rem;
+  }
+}
+
 .chat-audio-player__download {
   inline-size: 100%;
 }

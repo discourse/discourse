@@ -582,6 +582,9 @@ en:
         message_in_channel: "Channel"
 
       audio_player:
+        mute: "Mute audio"
+        unmute: "Unmute audio"
+        volume: "Volume"
         download: "Download audio"
         error: "This audio couldn't be played."
         more_actions: "More audio actions"
@@ -623,6 +626,7 @@ en:
         broadcast_label_dm: "Also send in main DM"
 
       voice_recorder:
+        retry: "Retry upload"
         cancel: "Discard recording"
         cancelled: "Recording discarded"
         empty: "Nothing was recorded. Check your microphone and try again."

@@ -676,7 +676,7 @@ class Upload < ActiveRecord::Base
 
   def validate_audio_metadata
     values = [audio_duration_ms, audio_waveform, audio_waveform_version]
-    return if values.all?(&:nil?)
+    return if audio_waveform.nil? && audio_waveform_version.nil?
 
     if values.any?(&:nil?) || audio_waveform.bytesize != AUDIO_WAVEFORM_SAMPLES
       errors.add(:audio_waveform, :invalid)

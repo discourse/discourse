@@ -26,6 +26,8 @@ export default class ChatAudioPlayer extends Component {
 
   @tracked currentTime = 0;
   @tracked duration = 0;
+  @tracked volume = 1;
+  @tracked muted = false;
   @tracked hasError = false;
   @tracked hasStartedPlayback = false;
   @tracked isPlaying = false;
@@ -224,8 +226,25 @@ export default class ChatAudioPlayer extends Component {
   }
 
   @action
-  onSeekKeyDown() {
+  onSeekKeyDown(event) {
     this.isSeekKeyboardFocused = true;
+    const rtl = event.currentTarget.matches(":dir(rtl)");
+    const directions = {
+      ArrowUp: 1,
+      ArrowDown: -1,
+      ArrowRight: rtl ? -1 : 1,
+      ArrowLeft: rtl ? 1 : -1,
+    };
+    const direction = directions[event.key];
+    if (direction && this.#audioElement && !this.seekDisabled) {
+      event.preventDefault();
+      const position = Math.min(
+        this.effectiveDuration,
+        Math.max(0, this.#audioElement.currentTime + direction * 5)
+      );
+      event.currentTarget.value = position;
+      this.onSeek(event);
+    }
   }
 
   @action
@@ -237,6 +256,23 @@ export default class ChatAudioPlayer extends Component {
   @action
   onSeekPointerEnd() {
     this.#isSeekPointerActive = false;
+  }
+
+  @action
+  onVolumeChange(event) {
+    this.volume = event.currentTarget.volume;
+    this.muted = event.currentTarget.muted;
+  }
+
+  @action
+  setVolume(event) {
+    this.#audioElement.volume = Number(event.currentTarget.value);
+    this.#audioElement.muted = false;
+  }
+
+  @action
+  toggleMute() {
+    this.#audioElement.muted = !this.#audioElement.muted;
   }
 
   @action
@@ -301,6 +337,7 @@ export default class ChatAudioPlayer extends Component {
         {{on "pause" this.onPause}}
         {{on "play" this.onPlay}}
         {{on "timeupdate" this.onTimeUpdate}}
+        {{on "volumechange" this.onVolumeChange}}
       ></audio>
 
       <DButton
@@ -414,6 +451,30 @@ export default class ChatAudioPlayer extends Component {
         >
           <:content as |menu|>
             <DDropdownMenu as |dropdown|>
+              <dropdown.item>
+                <DButton
+                  class="btn-transparent chat-audio-player__mute"
+                  @action={{this.toggleMute}}
+                  @label={{if
+                    this.muted
+                    "chat.audio_player.unmute"
+                    "chat.audio_player.mute"
+                  }}
+                />
+              </dropdown.item>
+              <dropdown.item>
+                <label class="chat-audio-player__volume">
+                  {{i18n "chat.audio_player.volume"}}
+                  <input
+                    max="1"
+                    min="0"
+                    step="0.05"
+                    type="range"
+                    value={{if this.muted 0 this.volume}}
+                    {{on "input" this.setVolume}}
+                  />
+                </label>
+              </dropdown.item>
               <dropdown.item>
                 <DButton
                   class="btn-transparent chat-audio-player__download"

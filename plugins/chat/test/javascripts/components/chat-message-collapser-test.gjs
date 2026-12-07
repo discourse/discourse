@@ -111,6 +111,29 @@ module("Component | chat message collapser", function (hooks) {
     );
   });
 
+  test("replacing a failed voice clip resets its player", async function (assert) {
+    const clip = {
+      id: 1,
+      original_filename: "voice.weba",
+      url: "/uploads/one.weba",
+      audio_duration_ms: 3000,
+      audio_waveform_version: 1,
+      audio_waveform: Array(40).fill(1),
+    };
+    const uploads = tracked([clip]);
+    await render(
+      <template><ChatMessageCollapser @uploads={{uploads.value}} /></template>
+    );
+    const original = find("audio");
+    original.dispatchEvent(new Event("error"));
+    await settled();
+    assert.dom(".chat-audio-player__playback").isDisabled();
+    uploads.value = [{ ...clip, id: 2, url: "/uploads/two.weba" }];
+    await settled();
+    assert.notStrictEqual(find("audio"), original);
+    assert.dom(".chat-audio-player__playback").isNotDisabled();
+  });
+
   test("keeps ordinary audio in the attachment collapser", async function (assert) {
     this.uploads = [
       {

@@ -200,7 +200,9 @@ export default class ChatMessageCollapser extends Component {
 
         {{#if this.waveformAudioUpload}}
           <div class="chat-uploads --voice-message">
-            <ChatUpload @upload={{this.waveformAudioUpload}} />
+            {{#each @uploads key="id" as |upload|}}
+              <ChatUpload @upload={{upload}} />
+            {{/each}}
           </div>
         {{else}}
           <Collapser

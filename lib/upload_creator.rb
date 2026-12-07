@@ -548,8 +548,18 @@ class UploadCreator
 
   def add_audio_metadata!
     return if @upload.audio_waveform.present?
-    return if @opts[:audio_waveform].blank?
+    if %i[audio_waveform audio_duration_ms audio_waveform_version].all? { |key| @opts[key].blank? }
+      return
+    end
     return if !FileHelper.is_supported_audio?(@upload.original_filename)
+
+    duration = @opts[:audio_duration_ms].to_s
+    if !duration.match?(/\A[1-9]\d{0,9}\z/) || duration.to_i > 2_147_483_647
+      @upload.errors.add(:audio_waveform, :invalid)
+      return
+    end
+    @upload.audio_duration_ms = duration.to_i
+    return if @opts[:audio_waveform].blank? && @opts[:audio_waveform_version].blank?
 
     encoded_waveform = @opts[:audio_waveform]
     if !encoded_waveform.is_a?(String) || encoded_waveform.bytesize != AUDIO_WAVEFORM_BASE64_LENGTH
@@ -563,17 +573,13 @@ class UploadCreator
       return
     end
 
-    duration = @opts[:audio_duration_ms].to_s
-    version = @opts[:audio_waveform_version].to_s
-    if !duration.match?(/\A[1-9]\d{0,9}\z/) || duration.to_i > 2_147_483_647 ||
-         version != Upload::AUDIO_WAVEFORM_VERSION.to_s
+    if @opts[:audio_waveform_version].to_s != Upload::AUDIO_WAVEFORM_VERSION.to_s
       @upload.errors.add(:audio_waveform, :invalid)
       return
     end
 
-    @upload.audio_duration_ms = duration.to_i
     @upload.audio_waveform = waveform
-    @upload.audio_waveform_version = version.to_i
+    @upload.audio_waveform_version = Upload::AUDIO_WAVEFORM_VERSION
   rescue ArgumentError
     @upload.errors.add(:audio_waveform, :invalid)
   end

@@ -245,12 +245,18 @@ module("Component | ChatVoiceRecorder", function (hooks) {
   });
 
   test("pausing freezes the live waveform and excludes paused time from the recording", async function (assert) {
+    const player = document.createElement("audio");
+    const pause = sinon.stub(player, "pause");
+    this.owner
+      .lookup("service:media-playback-coordinator")
+      .registerPlay(player);
     const clock = performance.now.bind(performance);
     let offset = 0;
     sinon.stub(performance, "now").callsFake(() => clock() + offset);
     await renderRecorder(this);
     await click(".chat-voice-recorder__start");
     assert.dom(".chat-voice-recorder__waveform path").hasAttribute("d", /M/);
+    assert.true(pause.calledOnce, "starting capture pauses playing media");
     const path = find(".chat-voice-recorder__waveform path");
     const analyser = FakeAudioContext.lastInstance.analyser;
     const samples = sinon
@@ -269,6 +275,7 @@ module("Component | ChatVoiceRecorder", function (hooks) {
     assert.strictEqual(samples.callCount, sampleCount);
     offset += 30000;
     await click(".chat-voice-recorder__pause");
+    assert.true(pause.calledTwice, "resuming capture pauses playing media");
     assert.true(this.track.enabled);
     assert.strictEqual(FakeMediaRecorder.lastInstance.state, "recording");
     offset += 1000;

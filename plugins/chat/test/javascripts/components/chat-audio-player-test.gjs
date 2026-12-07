@@ -282,7 +282,7 @@ module("Component | ChatAudioPlayer", function (hooks) {
   test("seeks and changes playback speed", async function (assert) {
     await render(
       <template>
-        <ChatAudioPlayer @src="/uploads/voice-message.weba" />
+        <ChatAudioPlayer @durationMs={{120000}} @src="/audio/firelaugh.mp3" />
       </template>
     );
 
@@ -307,6 +307,11 @@ module("Component | ChatAudioPlayer", function (hooks) {
       30,
       "the audio seeks to the selected time"
     );
+
+    await triggerKeyEvent(seek, "keydown", "ArrowRight");
+    assert.strictEqual(audio.currentTime, 35);
+    await triggerKeyEvent(seek, "keydown", "ArrowLeft");
+    assert.strictEqual(audio.currentTime, 30);
 
     await click(".chat-audio-player__speed");
 
@@ -341,6 +346,23 @@ module("Component | ChatAudioPlayer", function (hooks) {
     assert.strictEqual(find("audio").playbackRate, 2);
     await click(".chat-audio-player__speed");
     assert.strictEqual(find("audio").playbackRate, 1);
+  });
+
+  test("controls the volume of an audio attachment", async function (assert) {
+    await render(
+      <template>
+        <ChatAudioPlayer @durationMs={{10000}} @src="/audio/firelaugh.mp3" />
+      </template>
+    );
+    const audio = find("audio");
+    await click(".chat-audio-player__more");
+    await click(".chat-audio-player__mute");
+    assert.true(audio.muted);
+    const range = find(".chat-audio-player__volume input");
+    range.value = "0.4";
+    await triggerEvent(range, "input");
+    assert.false(audio.muted);
+    assert.strictEqual(audio.volume, 0.4);
   });
 
   test("shows the seek focus ring only for keyboard input", async function (assert) {

@@ -31,6 +31,7 @@ const RECORDING_FORMATS = [
 export default class ChatVoiceRecorder extends Component {
   @service a11y;
   @service currentUser;
+  @service mediaPlaybackCoordinator;
   @service siteSettings;
   @service toasts;
 
@@ -176,6 +177,7 @@ export default class ChatVoiceRecorder extends Component {
   togglePause() {
     if (this.isPaused) {
       this.#mediaRecorder.resume();
+      this.mediaPlaybackCoordinator.pauseActive();
       this.#stream.getAudioTracks().forEach((track) => (track.enabled = true));
       this.#startedAt = performance.now();
       this.state = "recording";
@@ -446,6 +448,7 @@ export default class ChatVoiceRecorder extends Component {
       recorder.onstop = () => this.#completeRecording(recorder, draft);
 
       recorder.start(MEDIA_RECORDER_TIMESLICE_MS);
+      this.mediaPlaybackCoordinator.pauseActive();
       this.state = "recording";
       this.#timer = window.setInterval(
         () => this.#updateDuration(),

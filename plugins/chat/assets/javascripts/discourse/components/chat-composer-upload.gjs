@@ -58,6 +58,10 @@ export default class ChatComposerUpload extends Component {
     }
   }
 
+  get isUploading() {
+    return !this.args.isDone;
+  }
+
   get fileName() {
     return this.args.isDone
       ? this.args.upload.original_filename
@@ -87,7 +91,9 @@ export default class ChatComposerUpload extends Component {
   get isRecordedAudio() {
     return (
       this.hasAudioPreview &&
-      isSupportedAudioWaveform(this.waveform, this.waveformVersion)
+      (this.args.isRecording ||
+        this.durationMs > 0 ||
+        isSupportedAudioWaveform(this.waveform, this.waveformVersion))
     );
   }
 
@@ -206,14 +212,20 @@ export default class ChatComposerUpload extends Component {
         {{/if}}
 
         {{#if this.isRecordedAudio}}
-          {{#unless @isDone}}
+          {{#if @onRetry}}
+            <DButton
+              class="btn-flat chat-composer-upload__retry"
+              @action={{@onRetry}}
+              @label="chat.voice_recorder.retry"
+            />
+          {{else if this.isUploading}}
             <progress
               aria-label={{i18n "uploading"}}
               class="upload-progress chat-composer-upload__voice-progress"
               max="100"
               value={{@upload.progress}}
             ></progress>
-          {{/unless}}
+          {{/if}}
         {{else}}
           <span class="data">
             {{#unless this.hasPreview}}

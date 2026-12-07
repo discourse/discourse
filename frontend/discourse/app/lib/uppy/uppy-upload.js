@@ -284,8 +284,14 @@ export default class UppyUpload {
     this.uppyWrapper.uppyInstance.on("upload-success", (file, response) => {
       if (this.#usingS3Uploads) {
         Object.assign(this, { uploading: false, processing: true });
+        const pending = this.inProgressUploads.find(
+          (upload) => upload.id === file.id
+        );
         this.#completeExternalUpload(file)
           .then((completeResponse) => {
+            if (!this.inProgressUploads.includes(pending)) {
+              return;
+            }
             this.#removeInProgressUpload(file.id);
             this.appEvents.trigger(
               `upload-mixin:${this.config.id}:upload-success`,
@@ -303,6 +309,9 @@ export default class UppyUpload {
             }
           })
           .catch((errResponse) => {
+            if (!this.inProgressUploads.includes(pending)) {
+              return;
+            }
             this.#removeInProgressUpload(file.id);
             this.#bufferUploadError(errResponse, file.name);
 

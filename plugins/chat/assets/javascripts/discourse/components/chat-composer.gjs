@@ -125,7 +125,8 @@ export default class ChatComposer extends Component {
     return (
       (this.hasContent || this.draft?.editing) &&
       !this.pane.sending &&
-      !this.inProgressUploadsCount > 0
+      !this.inProgressUploadsCount &&
+      !this.draft?.localRecordings?.length
     );
   }
 
@@ -294,11 +295,7 @@ export default class ChatComposer extends Component {
       throw new Error("Chat uploads are not ready");
     }
 
-    const addedFileIds = await this.#uploadsApi.addFiles([file], {
-      meta: metadata,
-    });
-
-    if (addedFileIds.length !== 1) {
+    if (!(await this.#uploadsApi.addRecording(file, metadata))) {
       throw new Error("The voice recording could not be added");
     }
   }
@@ -977,6 +974,7 @@ export default class ChatComposer extends Component {
       {{#if this.canAttachUploads}}
         <ChatComposerUploads
           @composerInputEl={{this.composer.textarea.element}}
+          @draft={{this.draft}}
           @existingUploads={{this.draft.uploads}}
           @fileUploadElementId={{this.fileUploadElementId}}
           @onRegisterApi={{this.registerUploadsApi}}

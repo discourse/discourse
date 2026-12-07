@@ -976,6 +976,19 @@ RSpec.describe UploadCreator do
     context "when audio metadata is provided" do
       before { SiteSetting.authorized_extensions = "weba" }
 
+      it "preserves measured duration when waveform sampling is unavailable" do
+        upload =
+          described_class.new(
+            file_from_contents("recorded voice", "voice-message.weba"),
+            "voice-message.weba",
+            audio_duration_ms: 2_000,
+          ).create_for(user.id)
+        expect(upload.reload.audio_duration_ms).to eq(2_000)
+        serialized = UploadSerializer.new(upload, root: false).as_json
+        expect(serialized[:audio_duration_ms]).to eq(2_000)
+        expect(serialized).not_to have_key(:audio_waveform)
+      end
+
       it "stores the waveform on a supported audio upload" do
         waveform = Array.new(Upload::AUDIO_WAVEFORM_SAMPLES) { |index| index }
         upload =

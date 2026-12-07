@@ -67,7 +67,15 @@
     background: var(--primary-very-low);
   }
 
+  &__retry {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
   &__discard {
+    grid-column: 2;
+    grid-row: 1;
     min-width: 2.75rem;
     min-height: 2.75rem;
     border-radius: var(--d-border-radius-large);

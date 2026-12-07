@@ -11,10 +11,14 @@ export function getVoiceMessageUpload(uploads) {
   const upload = uploads[0];
   if (
     isAudio(upload.original_filename) &&
-    isSupportedAudioWaveform(
+    (isSupportedAudioWaveform(
       upload.audio_waveform,
       upload.audio_waveform_version
-    )
+    ) ||
+      (upload.audio_waveform == null &&
+        upload.audio_waveform_version == null &&
+        Number.isInteger(upload.audio_duration_ms) &&
+        upload.audio_duration_ms > 0))
   ) {
     return upload;
   }
