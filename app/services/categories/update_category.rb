@@ -1,10 +1,16 @@
 # frozen_string_literal: true
 
 module Categories
-  # Applies a normal category edit. Every persisted change (position, category
-  # types and their settings, ACL, the save itself) runs in one transaction, so a
-  # failure anywhere rolls all of it back. When `acl_entries` is given, the moderation ACL
-  # (see Categories::UpdateModerationAcl) is replaced in that same transaction.
+  # Applies a normal category edit. When `acl_entries` is given, the moderation
+  # ACL (see Categories::UpdateModerationAcl) is replaced in the same transaction
+  # as the ordinary save, so a failed save leaves the ACL untouched and vice versa.
+  #
+  # The steps before that transaction (position, category types and their
+  # settings) stay outside it on purpose: they can change site settings, whose
+  # in-memory values and client notifications would not be rolled back with the
+  # database. They persist even if the save fails, as they did before this
+  # service existed.
+  #
   # `nil` leaves the ACL alone, `[]` clears the grants. The caller provides the
   # `category` instance, which may already carry request-scoped state (such as
   # plugin param callback values).
@@ -41,13 +47,13 @@ module Categories
     policy :can_assign_moderation_acl
     step :snapshot_custom_fields
     step :ensure_category_types_available
+    step :move_category
+    step :update_category_site_settings
+    step :change_category_types
+    step :configure_category_type_settings
+    step :merge_custom_fields
 
     transaction do
-      step :move_category
-      step :update_category_site_settings
-      step :change_category_types
-      step :configure_category_type_settings
-      step :merge_custom_fields
       step :apply_acl
       step :save_category
     end
