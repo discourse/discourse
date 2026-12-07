@@ -165,8 +165,6 @@ class VideoTranscoderCallbacksController < ApplicationController
         h.slice("height", "width", "bitrate", "codec", "playlist")
       end
 
-    was_ready = @asset.state_ready?
-
     @asset.update!(
       state: :ready,
       progress_percent: 100,
@@ -191,12 +189,11 @@ class VideoTranscoderCallbacksController < ApplicationController
       hdr_format: params[:hdr_format].presence&.to_s&.truncate(32) || @asset.hdr_format,
       total_output_bytes: params[:total_output_bytes].presence&.to_i,
       renditions: renditions,
-      completed_at: @asset.completed_at || Time.zone.now,
       error_code: nil,
       error_message: nil,
     )
 
-    if !was_ready
+    if @asset.claim_completion!
       @adapter.import_poster_from_storage(@asset, poster_path) if poster_path.present?
       @asset.record_encode_usage!
       # A file sent after the upload's security changed has the access it was signed for.

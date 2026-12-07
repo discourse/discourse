@@ -203,6 +203,17 @@ class VideoAsset < ActiveRecord::Base
       end
   end
 
+  # A webhook and the job that asks after a video can find it finished at the same moment.
+  # Only the first of them is told so here, and goes on to record the encode.
+  def claim_completion!
+    now = Time.zone.now
+    return false if VideoAsset.where(id: id, completed_at: nil).update_all(completed_at: now) == 0
+
+    self.completed_at = now
+    clear_attribute_changes(%w[completed_at])
+    true
+  end
+
   def record_encode_usage!
     seconds = [(duration_ms.to_i / 1000.0).ceil, 1].max
     VideoUsageEvent.create!(

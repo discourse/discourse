@@ -213,6 +213,18 @@ RSpec.describe VideoAsset do
     end
   end
 
+  describe "#claim_completion!" do
+    it "is given to the first to ask for it only" do
+      SiteSetting.authorized_extensions = "mp4"
+      asset = Fabricate(:video_asset)
+      loaded_before = VideoAsset.find(asset.id)
+
+      expect(asset.claim_completion!).to eq(true)
+      expect(loaded_before.claim_completion!).to eq(false)
+      expect(asset).to have_attributes(completed_at: be_present, changed?: false)
+    end
+  end
+
   describe "#link_poster_to_references!" do
     it "adds the poster UploadReference to referencing posts without removing existing post uploads" do
       post = Fabricate(:post, user: user)

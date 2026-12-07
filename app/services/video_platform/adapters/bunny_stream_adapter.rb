@@ -159,7 +159,6 @@ module VideoPlatform
             )
           end
 
-          was_ready = asset.state_ready?
           asset.update!(
             state: :ready,
             progress_percent: 100,
@@ -167,11 +166,10 @@ module VideoPlatform
             width: data["width"] || asset.width,
             height: data["height"] || asset.height,
             manifest_path: public_manifest_url(asset),
-            completed_at: asset.completed_at || Time.zone.now,
             error_code: nil,
             error_message: nil,
           )
-          if !was_ready
+          if asset.claim_completion!
             if !asset.secure? && cdn_hostname.present?
               import_poster_from_url(asset, cdn_url(guid, "thumbnail.jpg"), headers: site_referer)
             end

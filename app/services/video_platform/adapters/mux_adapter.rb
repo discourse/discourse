@@ -438,7 +438,6 @@ module VideoPlatform
       end
 
       def apply_mux_ready!(asset, data)
-        was_ready = asset.state_ready?
         asset.external_asset_id = data["id"].presence || asset.external_asset_id
         duration_ms = (data["duration"].to_f * 1000).round if data["duration"].present?
         return if reject_overlong!(asset, duration_ms)
@@ -456,12 +455,11 @@ module VideoPlatform
           height: video_track["max_height"] || asset.height,
           frame_rate: video_track["max_frame_rate"] || asset.frame_rate,
           has_audio: audio_track.present?,
-          completed_at: asset.completed_at || Time.zone.now,
           error_code: nil,
           error_message: nil,
         )
 
-        if !was_ready
+        if asset.claim_completion!
           if !asset.secure?
             import_poster_from_url(asset, "https://image.mux.com/#{playback_id}/thumbnail.jpg")
           end

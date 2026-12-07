@@ -408,7 +408,6 @@ module VideoPlatform
           # Only an upload from a browser is held to a length by the provider itself.
           return if reject_overlong!(asset, duration_ms)
 
-          was_ready = asset.state_ready?
           asset.update!(
             state: :ready,
             progress_percent: 100,
@@ -419,11 +418,10 @@ module VideoPlatform
             height: data.dig("input", "height") || asset.height,
             manifest_path: data.dig("playback", "hls").presence || public_manifest_url(asset),
             dash_manifest_path: data.dig("playback", "dash"),
-            completed_at: asset.completed_at || Time.zone.now,
             error_code: nil,
             error_message: nil,
           )
-          if !was_ready
+          if asset.claim_completion!
             thumb_url = data["thumbnail"]
             import_poster_from_url(asset, thumb_url) if thumb_url.present? && !asset.secure?
             asset.record_encode_usage!

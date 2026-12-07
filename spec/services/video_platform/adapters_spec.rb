@@ -1020,6 +1020,32 @@ RSpec.describe VideoPlatform::Adapters do
       expect(asset.reload).to have_attributes(state: "ready", duration_ms: 30_000)
     end
 
+    it "records the encode once when the video is found ready twice at the same moment" do
+      found_ready_meanwhile = false
+      stub_request(:get, "https://api.mux.com/video/v1/assets/mux_asset_1").to_return do
+        if !found_ready_meanwhile
+          found_ready_meanwhile = true
+          other = VideoAsset.find(asset.id)
+          other.adapter_instance.poll_status(other)
+        end
+        {
+          status: 200,
+          body: {
+            data: {
+              id: "mux_asset_1",
+              status: "ready",
+              duration:,
+              playback_ids: [{ id: "pb_public", policy: "public" }],
+            },
+          }.to_json,
+        }
+      end
+
+      poll_status
+
+      expect(VideoUsageEvent.where(video_asset_id: asset.id, event_type: :encode).count).to eq(1)
+    end
+
     context "when the video is longer than the site allows" do
       let(:duration) { 61.5 }
 

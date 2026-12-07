@@ -475,14 +475,15 @@ module VideoPlatform
           height: job_details[:height] || asset.height,
           duration_ms: job_details[:duration_ms] || asset.duration_ms,
           renditions: job_details[:renditions].presence || default_renditions_summary,
-          completed_at: Time.zone.now,
           error_code: nil,
           error_message: nil,
         }
 
         asset.update!(attrs)
-        import_poster_from_storage(asset, poster_rel) if poster_rel.present?
-        asset.record_encode_usage!
+        if asset.claim_completion!
+          import_poster_from_storage(asset, poster_rel) if poster_rel.present?
+          asset.record_encode_usage!
+        end
         asset.publish_status_update!
       end
 
