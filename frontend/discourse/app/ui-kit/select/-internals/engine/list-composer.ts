@@ -681,7 +681,19 @@ export default class ListComposer {
     // Legacy `modifySelectKit(id).{prepend,append,replace}Content` extensions run in
     // their own stage, after native customizations, so ordering is deterministic and
     // does not depend on global registration order.
-    return this.#applyLegacyContent(options);
+    const seen = new Set<string>();
+    // A step can list a value the source already has; its first listing is the one shown.
+    return this.#applyLegacyContent(options).filter((option) => {
+      const key = this.#keyOf(option);
+      if (key == null) {
+        return true;
+      }
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
   }
 
   /**

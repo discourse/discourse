@@ -466,6 +466,24 @@ module("Unit | ui-kit | select-customizations", function (hooks) {
       );
     });
 
+    test("a content step that repeats a value lists it once", function (assert) {
+      customize((selects) =>
+        selects.forAll((spec) =>
+          spec.content((options) => [
+            ...options,
+            { id: 1, name: "Apple again" },
+          ])
+        )
+      );
+      const engine = new SelectEngine({ options: ITEMS });
+
+      assert.deepEqual(
+        values(engine, ITEMS),
+        [1, 2],
+        "the first listing of a value wins"
+      );
+    });
+
     test("a content step that returns no array keeps the previous list", function (assert) {
       customize((selects) => {
         selects.forAll((spec) => spec.content(() => undefined));
