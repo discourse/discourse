@@ -20,6 +20,29 @@ function insideDelimiters(tree, pos) {
   return false;
 }
 
+function outerDelimiters(node) {
+  let outer;
+  for (; node; node = node.parent) {
+    if (["Tag", "Interpolation"].includes(node.name)) {
+      outer = node;
+    }
+  }
+  return outer;
+}
+
+function isClosed(node) {
+  return ["}}", "%}"].includes(node?.lastChild?.name);
+}
+
+function hasError(node) {
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    if (child.type.isError) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // The placeholder lets the parser recognize an unfinished expression without
 // committing an edit or interpreting the template ourselves.
 export function liquidDropContext(state, pos, cmLanguage) {
@@ -43,11 +66,20 @@ export function liquidDropContext(state, pos, cmLanguage) {
   }
   // Where the placeholder cannot continue a tag, the parser ends the tag
   // early and reads the rest as text.
-  if (!expression) {
-    const current = cmLanguage.ensureSyntaxTree(state, pos);
-    if (!current || insideDelimiters(current, pos)) {
+  const current = cmLanguage.ensureSyntaxTree(state, pos);
+  if (!current) {
+    return null;
+  }
+  if (expression) {
+    // A value already after the position would be cut off by the new one.
+    if (
+      isClosed(outerDelimiters(current.resolve(pos, -1))) &&
+      !isClosed(outerDelimiters(at))
+    ) {
       return null;
     }
+  } else if (insideDelimiters(current, pos)) {
+    return null;
   }
 
   const directives = [];
@@ -65,7 +97,8 @@ export function liquidDropContext(state, pos, cmLanguage) {
     }
     if (node.name === "ForDirective") {
       const tag = node.firstChild;
-      if (pos < tag.to) {
+      // The renderer still applies parameters the parser gave up on.
+      if (pos < tag.to || hasError(tag)) {
         return null;
       }
       if (
