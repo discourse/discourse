@@ -34,7 +34,7 @@
     "postcss-nesting": "^14.0.3",
     "postcss-value-parser": "^4.2.0",
     "rolldown": "1.2.19",
-    "source-map-js": "^1.2.4",
+    "source-map-js": "^1.3.0",
     "strip-test-selectors": "^0.1.0",
     "terser": "^5.51.4"
   },
