@@ -288,6 +288,25 @@ RSpec.describe VideosController do
       expect(response.parsed_body.dig("video_asset", "state")).to eq("queued")
     end
 
+    it "holds a video to the size limit for videos, not the one for other files" do
+      sign_in(user)
+      SiteSetting.max_attachment_size_kb = 1024
+      SiteSetting.video_max_size_kb = 10_240
+      stub_request(:post, "https://api.mux.com/video/v1/uploads").to_return(
+        status: 201,
+        body: { data: { id: "mux_up_10", url: "https://storage.googleapis.com/mux-10" } }.to_json,
+      )
+
+      post "/videos/direct-uploads.json", params: { filename: "demo.mov", filesize: 5.megabytes }
+      expect(response.status).to eq(200)
+
+      post "/videos/direct-uploads.json", params: { filename: "long.mov", filesize: 11.megabytes }
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to include(
+        I18n.t("upload.attachments.too_large_humanized", max_size: "10 MB"),
+      )
+    end
+
     it "keeps nothing of an upload the provider would not take" do
       sign_in(user)
       stub_request(:post, "https://api.mux.com/video/v1/uploads").to_return(

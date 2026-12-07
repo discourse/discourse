@@ -325,7 +325,10 @@ class UploadsController < ApplicationController
                 "upload.attachments.too_large_humanized",
                 max_size:
                   ActiveSupport::NumberHelper.number_to_human_size(
-                    UploadsController.max_attachment_size_for_user(current_user).kilobytes,
+                    UploadsController.max_attachment_size_for_user(
+                      current_user,
+                      file_name,
+                    ).kilobytes,
                   ),
               ),
             )
@@ -412,11 +415,11 @@ class UploadsController < ApplicationController
 
   private
 
-  def self.max_attachment_size_for_user(user)
+  def self.max_attachment_size_for_user(user, file_name = nil)
     if user.id == Discourse::SYSTEM_USER_ID && !SiteSetting.system_user_max_attachment_size_kb.zero?
       SiteSetting.system_user_max_attachment_size_kb
     else
-      SiteSetting.max_attachment_size_kb
+      FileHelper.max_attachment_size_kb(file_name)
     end
   end
 
@@ -425,7 +428,7 @@ class UploadsController < ApplicationController
   # they may have already been reduced in size by preprocessors)
   def attachment_too_big?(file_name, file_size)
     !FileHelper.is_supported_image?(file_name) &&
-      file_size >= UploadsController.max_attachment_size_for_user(current_user).kilobytes
+      file_size >= UploadsController.max_attachment_size_for_user(current_user, file_name).kilobytes
   end
 
   # Gifs are not resized on the client and not reduced in size by UploadCreator

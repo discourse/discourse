@@ -1398,6 +1398,37 @@ RSpec.describe UploadsController do
         )
       end
 
+      it "holds a video to the size limit for videos while the video platform is on" do
+        SiteSetting.max_attachment_size_kb = 1024
+        SiteSetting.video_max_size_kb = 10_240
+        SiteSetting.video_platform_enabled = true
+        stub_create_multipart_request
+
+        post "/uploads/create-multipart.json",
+             **{ params: { file_name: "clip.mp4", file_size: 9_999_999, upload_type: "composer" } }
+        expect(response.status).to eq(200)
+
+        post "/uploads/create-multipart.json",
+             **{
+               params: {
+                 file_name: "long.mp4",
+                 file_size: 11.megabytes,
+                 upload_type: "composer",
+               },
+             }
+        expect(response.status).to eq(422)
+        expect(response.body).to include(
+          I18n.t("upload.attachments.too_large_humanized", max_size: "10 MB"),
+        )
+
+        post "/uploads/create-multipart.json",
+             **{ params: { file_name: "test.zip", file_size: 9_999_999, upload_type: "composer" } }
+        expect(response.status).to eq(422)
+        expect(response.body).to include(
+          I18n.t("upload.attachments.too_large_humanized", max_size: "1 MB"),
+        )
+      end
+
       it "returns a sensible error if the file size is 0 bytes" do
         SiteSetting.authorized_extensions = "*"
         stub_create_multipart_request

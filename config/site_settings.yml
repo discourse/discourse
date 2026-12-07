@@ -2895,6 +2895,12 @@ files:
     max: 43200
     client: true
     area: "video"
+  video_max_size_kb:
+    client: true
+    default: 0
+    max: 10485760
+    type: file_size_restriction
+    area: "video"
   video_allow_original_download:
     default: false
     client: true

@@ -2734,6 +2734,7 @@ en:
 
     video_platform_enabled: "Enable the rebuilt adaptive video platform with pluggable video providers, CMAF/HLS streaming, and live processing."
     video_max_duration_seconds: "Maximum allowed video duration in seconds for uploaded videos."
+    video_max_size_kb: "Maximum size of an uploaded video while {{setting:video_platform_enabled}} is on. At 0, a video is held to {{setting:max_attachment_size_kb}}, like any other file. A video uploaded through the site, rather than straight to a provider or to S3, is also held to the upload limit of the web server."
     video_allow_original_download: "Allow users to download the fallback MP4 or original video file from the video player."
     video_cdn_auth_mode: "How the CDN in front of the uploads store authorizes requests for the files of secure videos. With none, those files are fetched from the store through signed URLs instead of the CDN."
     video_cdn_auth_secret: "Shared HMAC secret used to sign path-scoped CDN edge tokens when video_cdn_auth_mode is enabled."

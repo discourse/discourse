@@ -272,6 +272,19 @@ function uploadTypeFromFileName(fileName) {
       : "attachment";
 }
 
+// Videos can be given a size limit of their own while the video platform is on.
+function maxSizeKb(type, fileName, siteSettings) {
+  if (
+    type === "attachment" &&
+    isVideo(fileName) &&
+    siteSettings.video_platform_enabled &&
+    siteSettings.video_max_size_kb > 0
+  ) {
+    return siteSettings.video_max_size_kb;
+  }
+  return siteSettings[`max_${type}_size_kb`];
+}
+
 export function allowsImages(staff, siteSettings) {
   return (
     authorizesAllExtensions(staff, siteSettings) ||
@@ -412,7 +425,7 @@ function displayErrorByResponseStatus(status, body, fileName, siteSettings) {
       if (type === "backup") {
         dialog.alert(i18n("post.errors.backup_too_large"));
       } else {
-        const max_size_kb = siteSettings[`max_${type}_size_kb`];
+        const max_size_kb = maxSizeKb(type, fileName, siteSettings);
         dialog.alert(
           i18n("post.errors.file_too_large_humanized", {
             max_size: I18n.toHumanSize(max_size_kb * 1024),
