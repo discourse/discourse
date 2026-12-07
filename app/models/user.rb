@@ -1212,19 +1212,34 @@ class User < ActiveRecord::Base
     UserAvatar.local_avatar_template(hostname, username.downcase, uploaded_avatar_id)
   end
 
+  SYSTEM_AVATAR_PLACEHOLDER_REGEX = /\{(?:color|username|first_letter|hostname)\}/
+  private_constant :SYSTEM_AVATAR_PLACEHOLDER_REGEX
+
   def self.system_avatar_template(username)
     normalized_username = normalize_username(username)
+    external_url = SiteSetting.external_system_avatars_url
 
     # TODO it may be worth caching this in a distributed cache, should be benched
-    if SiteSetting.external_system_avatars_url.present?
-      url = SiteSetting.external_system_avatars_url.dup
-      url = +"#{Discourse.base_path}#{url}" unless url =~ %r{\Ahttps?://}
-      url.gsub! "{color}", letter_avatar_color(normalized_username)
-      url.gsub! "{username}", UrlHelper.encode_component(username)
-      url.gsub! "{first_letter}",
-                UrlHelper.encode_component(normalized_username.grapheme_clusters.first)
-      url.gsub! "{hostname}", Discourse.current_hostname
-      url
+    if external_url.present?
+      base_url =
+        if external_url.start_with?("http://", "https://")
+          external_url
+        else
+          "#{Discourse.base_path}#{external_url}"
+        end
+
+      base_url.gsub(SYSTEM_AVATAR_PLACEHOLDER_REGEX) do |match|
+        case match
+        when "{color}"
+          letter_avatar_color(normalized_username)
+        when "{username}"
+          UrlHelper.encode_component(username)
+        when "{first_letter}"
+          UrlHelper.encode_component(normalized_username&.[](/\X/))
+        when "{hostname}"
+          Discourse.current_hostname
+        end
+      end
     else
       "#{Discourse.base_path}/letter_avatar/#{normalized_username}/{size}/#{LetterAvatar.version}.png"
     end
