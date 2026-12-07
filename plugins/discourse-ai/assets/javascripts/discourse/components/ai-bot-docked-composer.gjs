@@ -33,6 +33,7 @@ export default class AiBotDockedComposer extends Component {
   @service aiBotDockedSubmit;
   @service aiBotStreamingState;
   @service appEvents;
+  @service capabilities;
   @service currentUser;
   @service siteSettings;
   @service store;
@@ -514,6 +515,7 @@ export default class AiBotDockedComposer extends Component {
       @onSubmit={{this.onSubmit}}
       @placeholder={{i18n "discourse_ai.ai_bot.conversations.placeholder"}}
       @show={{this.isBotPm}}
+      @submitOnEnter={{if this.capabilities.isMobileDevice false}}
       @submitTitle={{i18n "discourse_ai.ai_bot.conversations.header"}}
       @topicId={{this.topicId}}
       @uploaderId="ai-bot-docked-file-uploader"

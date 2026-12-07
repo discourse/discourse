@@ -110,6 +110,34 @@ RSpec.describe "AI Bot docked composer" do
     end
   end
 
+  it "inserts a newline on mobile and sends the draft with the send button", mobile: true do
+    topic_page.visit_topic(pm)
+    editor = find(".ai-bot-docked-composer")
+    input = editor.find("textarea.d-editor-input")
+    input.fill_in(with: "First line")
+    input.send_keys(:enter, "Second line")
+
+    expect(input.value).to eq("First line\nSecond line")
+    DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply"]) do
+      editor.find(".docked-composer__submit-btn").click
+      expect(page).to have_css(".cooked", text: "First line\nSecond line")
+    end
+  end
+
+  it "honors the modified Enter preference on desktop" do
+    user.user_option.update!(send_shortcut: "meta_enter")
+    topic_page.visit_topic(pm)
+    input = find(".ai-bot-docked-composer textarea.d-editor-input")
+    input.fill_in(with: "Desktop reply")
+    input.send_keys(:enter)
+    expect(input.value).to eq("Desktop reply\n")
+
+    DiscourseAi::Completions::Llm.with_prepared_responses(["Bot reply"]) do
+      input.send_keys(%i[control enter])
+      expect(page).to have_css(".cooked", text: "Desktop reply")
+    end
+  end
+
   it "does not render the docked composer on regular topics" do
     topic_page.visit_topic(regular_topic)
 
