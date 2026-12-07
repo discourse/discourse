@@ -223,6 +223,32 @@ module(
             );
         });
 
+        test("tag-list settings take more tags than a topic allows", async function (assert) {
+          this.siteSettings.max_tags_per_topic = 1;
+          const definition = { key: "tags", label: "Tags", type: "tag_list" };
+          const data = { tags: "bug" };
+          await render(
+            <template>
+              <Form @data={{data}} as |form formData|>
+                <SettingDefinitionField
+                  @definition={{definition}}
+                  @form={{form}}
+                />
+                <span class="value-probe" data-value={{formData.tags}}></span>
+              </Form>
+            </template>
+          );
+          await click(".d-select__trigger");
+          await click(optionNamed("ui"));
+          assert
+            .dom(".value-probe")
+            .hasAttribute(
+              "data-value",
+              "bug|ui",
+              "the topic tag limit does not cap a setting"
+            );
+        });
+
         test("advanced search uses stored names from translated tags", async function (assert) {
           stubSearch([{ id: 1, name: "戦略", original_name: "strategy" }]);
           const change = sinon.spy();
