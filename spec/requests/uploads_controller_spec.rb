@@ -664,6 +664,16 @@ RSpec.describe UploadsController do
 
         expect(response.status).to eq(404)
       end
+
+      it "is not found by a visitor on a site that requires login" do
+        UploadReference.create!(upload:, target: public_post)
+        SiteSetting.login_required = true
+        delete "/session/#{user.username}.json"
+
+        get upload.short_path
+
+        expect(response.status).to eq(404)
+      end
     end
 
     describe "s3 store" do

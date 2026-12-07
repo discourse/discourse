@@ -297,6 +297,8 @@ class UploadsController < ApplicationController
   # A video hosted by its provider has no file to send, so its address leads to a post
   # that plays it.
   def redirect_to_post_showing(upload)
+    return render_404 if SiteSetting.login_required && current_user.nil?
+
     post =
       Post
         .where(id: upload.upload_references.where(target_type: "Post").select(:target_id))
