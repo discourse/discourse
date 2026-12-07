@@ -67,8 +67,7 @@ module("Integration | Component | ThemeSettingEditor", function (hooks) {
       );
   });
 
-  test("a color list setting edits its colors in a color list with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
+  test("a color list setting edits its colors in a color list", async function (assert) {
     const setting = ThemeSettings.create({
       setting: "brand_colors",
       humanized_name: "Brand colors",

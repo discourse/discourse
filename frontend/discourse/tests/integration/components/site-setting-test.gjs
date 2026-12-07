@@ -786,8 +786,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     );
   });
 
-  test("a color list setting saves its colors in order with the new select controls", async function (assert) {
-    this.siteSettings.enable_new_select_controls = true;
+  test("a color list setting saves its colors in order", async function (assert) {
     let body;
     pretender.put("/admin/site_settings/test_colors", (request) => {
       body = parsePostData(request.requestBody);
