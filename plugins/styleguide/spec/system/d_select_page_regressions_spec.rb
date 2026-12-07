@@ -19,7 +19,7 @@ describe "UiKit | DSelect page regressions" do
   # for that to half-work — escaping the string before looking for backticks removes the very
   # character being looked for, and the page then renders literal backticks with no complaint
   # from any other gate.
-  it "renders backticked identifiers in card prose as inline code" do
+  it "renders card prose identifiers as code, and keeps every seeded hero chip when opened" do
     visit "/styleguide/molecules/select?group=start"
 
     # Addressed by class: layer 7's reviewed component emits a test hook on the title only, so
@@ -27,6 +27,30 @@ describe "UiKit | DSelect page regressions" do
     description = find(".styleguide-example__description", match: :first)
     expect(description).to have_css("code", text: "@value")
     expect(description).to have_no_text("`")
+
+    # The held value must survive the first open. The hero's tag picker dropped its first chip the
+    # moment the panel opened, because the item list was rebuilt on every read and the engine
+    # reconciled the selection against a set whose identities had changed underneath it.
+    # The failing path is a click on the trigger BODY, not on the query input: the hero wrapped each
+    # field in a `label`, and a label forwards its clicks to the first labelable descendant — which
+    # in a multi-select is the first chip's remove button. So aiming at the control deleted a chip.
+    # Clicking the caret did it too, which is why this has to exercise both.
+    tags = PageObjects::Components::UiKit::DSelect.by_identifier("sg-hero-tags")
+    caret = "[data-identifier='sg-hero-tags'][data-trigger] .d-select__caret"
+
+    expect(tags.chip_labels).to eq(%w[theming accessibility])
+
+    # The middle of the field can be a chip's remove button, so aim at the padding in its corner.
+    tags.trigger.click(x: 4, y: 4)
+    sleep 0.6
+    expect(tags.trigger["aria-expanded"] || tags.input["aria-expanded"]).to eq("true")
+    expect(tags.chip_labels).to eq(%w[theming accessibility])
+
+    tags.press(:escape)
+    sleep 0.4
+    find(caret).click
+    sleep 0.6
+    expect(tags.chip_labels).to eq(%w[theming accessibility])
   end
 
   # Closing and reopening is the most ordinary thing a reader does, and it was broken: the panel
@@ -55,39 +79,12 @@ describe "UiKit | DSelect page regressions" do
     expect(combobox).to have_listbox
   end
 
-  # The held value must survive the first open. The hero's tag picker dropped its first chip the
-  # moment the panel opened, because the item list was rebuilt on every read and the engine
-  # reconciled the selection against a set whose identities had changed underneath it.
-  # The failing path is a click on the trigger BODY, not on the query input: the hero wrapped each
-  # field in a `label`, and a label forwards its clicks to the first labelable descendant — which
-  # in a multi-select is the first chip's remove button. So aiming at the control deleted a chip.
-  # Clicking the caret did it too, which is why this has to exercise both.
-  it "keeps every seeded chip when the hero tag picker is opened" do
-    visit "/styleguide/molecules/select?group=start"
-    tags = PageObjects::Components::UiKit::DSelect.by_identifier("sg-hero-tags")
-    caret = "[data-identifier='sg-hero-tags'][data-trigger] .d-select__caret"
-
-    expect(tags.chip_labels).to eq(%w[theming accessibility])
-
-    # The middle of the field can be a chip's remove button, so aim at the padding in its corner.
-    tags.trigger.click(x: 4, y: 4)
-    sleep 0.6
-    expect(tags.trigger["aria-expanded"] || tags.input["aria-expanded"]).to eq("true")
-    expect(tags.chip_labels).to eq(%w[theming accessibility])
-
-    tags.press(:escape)
-    sleep 0.4
-    find(caret).click
-    sleep 0.6
-    expect(tags.chip_labels).to eq(%w[theming accessibility])
-  end
-
   # The footer card's control strip is the only way to reach the empty and error states it
   # documents, so a button that does nothing makes the card's whole claim unverifiable.
   # The card's whole claim is that the footer survives states with no rows. Each state is its own
   # control, because a select captures its source when its engine is built — a switch that swaps
   # `@load` underneath a live control silently does nothing, which is how this shipped broken.
-  it "renders the footer over the populated, empty and failing states alike" do
+  it "renders the footer over every state, marks styled selected rows, and compares time zones" do
     visit "/styleguide/molecules/select?group=content"
 
     populated = PageObjects::Components::UiKit::DSelect.by_identifier("sg-footer")
@@ -106,14 +103,12 @@ describe "UiKit | DSelect page regressions" do
     broken.open
     expect(page).to have_css(broken.in_panel(".d-select__error"), wait: 10)
     expect(page).to have_css(broken.in_panel(".d-select__footer"))
-  end
+    broken.press(:escape)
 
-  # A selected row was marked only by `font-weight`, which is inherited — so any custom `:item`
-  # that styled its own label overrode it and the selection stopped being visible. That is every
-  # rich row, so a reader could not tell what was already chosen. The marker is now the row's own
-  # surface, which consumer markup cannot reach.
-  it "marks the selected row even when the consumer styles the row content" do
-    visit "/styleguide/molecules/select?group=content"
+    # A selected row was marked only by `font-weight`, which is inherited — so any custom `:item`
+    # that styled its own label overrode it and the selection stopped being visible. That is every
+    # rich row, so a reader could not tell what was already chosen. The marker is now the row's own
+    # surface, which consumer markup cannot reach.
     combobox = PageObjects::Components::UiKit::DSelect.by_identifier("sg-selection")
 
     combobox.open
@@ -144,10 +139,7 @@ describe "UiKit | DSelect page regressions" do
         })()
       JS
     expect(marked["background"]).not_to eq(unselected)
-  end
 
-  it "lets the user compare timezone offsets without repeating decorative icons" do
-    visit "/styleguide/molecules/select?group=content"
     examples = PageObjects::Components::SelectExamples.new
 
     begin
