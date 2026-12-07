@@ -417,9 +417,9 @@ export default class SelectPanel<State> extends Component<
           <:content as |content|>
             {{#let
               (@listbox.buildListRows content.options content.filter)
-              as |items|
+              as |list|
             }}
-              {{#if items.length}}
+              {{#if list.rows.length}}
                 {{#unless @engine.atCapWithMore}}
                   {{#let (@presenter.typeHint content.filter true) as |hint|}}
                     {{#if hint}}
@@ -460,15 +460,15 @@ export default class SelectPanel<State> extends Component<
             fights a reader who has scrolled. Centred rather than aligned to the top:
             a selection pinned to the first row hides the options around it, which are
             the reason the list was opened. }}
-                  @initialIndex={{@listbox.revealRowIndex items}}
-                  @items={{items}}
-                  @keepMounted={{@listbox.mountedRows items}}
+                  @initialIndex={{@listbox.revealRowIndex list.rows}}
+                  @items={{list.rows}}
+                  @keepMounted={{@listbox.mountedRows list.rows}}
                   @key="key"
                   @onReachEnd={{@engine.revealMore}}
                   @onRegisterApi={{@listbox.registerListboxApi}}
                   @ownedRow={{true}}
                   @role="listbox"
-                  @stickyCount={{@listbox.stickyCount items}}
+                  @stickyCount={{list.stickyCount}}
                   {{! The options are reached with the arrow keys from the combobox controller, so the
             scroll viewport must not also be a tab stop: in active roving mode the rows carry no
             tabindex, which is exactly the shape a browser adopts the scroller for, and it would
@@ -489,22 +489,22 @@ export default class SelectPanel<State> extends Component<
                     (if @presenter.usesActiveRoving @filterInput)
                   }}
                   {{willDestroy @listbox.releaseListbox}}
-                  {{didInsert @feedback.recordRowCount items.length}}
-                  {{didUpdate @feedback.recordRowCount items.length}}
+                  {{didInsert @feedback.recordRowCount list.rows.length}}
+                  {{didUpdate @feedback.recordRowCount list.rows.length}}
                   {{didInsert
                     @announcer.announceCountOnEntry
-                    (@listbox.setSizeOf items)
+                    list.setSize
                     @engine.total
                     content.query
-                    (@listbox.selectedCountOf items)
+                    list.selectedCount
                     content.filter
                   }}
                   {{didUpdate
                     @announcer.announceCount
-                    (@listbox.setSizeOf items)
+                    list.setSize
                     @engine.total
                     content.query
-                    (@listbox.selectedCountOf items)
+                    list.selectedCount
                     content.filter
                   }}
                   {{didUpdate
@@ -524,9 +524,9 @@ export default class SelectPanel<State> extends Component<
                     )
                     disabledItems="focusable"
                     itemSelector="[role=option]"
-                    itemsKey=(@presenter.rovingItemsKey items)
+                    itemsKey=(@presenter.rovingItemsKey list.rows)
                     resetKey=content.query
-                    logicalCount=(@listbox.navigableCount items)
+                    logicalCount=list.navigableCount
                     onActivate=@listbox.activateElement
                     onActiveChange=@listbox.trackActiveOption
                     onJump=@listbox.handleJump
@@ -639,10 +639,7 @@ export default class SelectPanel<State> extends Component<
                             }}
                             @limitId={{if @limitMessage @limitId}}
                             @locked={{@presenter.isLocked}}
-                            @stickyLast={{@listbox.isLastSticky
-                              items
-                              row.index
-                            }}
+                            @stickyLast={{eq row.index list.lastStickyIndex}}
                             {{place}}
                             {{row.measure}}
                             {{! Static in the mobile modal moves DOM focus into the list once its rows mount. }}

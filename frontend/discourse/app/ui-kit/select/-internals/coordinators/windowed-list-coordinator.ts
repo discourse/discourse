@@ -3,7 +3,6 @@ import { assert } from "@ember/debug";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { cancel, next as nextRunloop, schedule } from "@ember/runloop";
-import { bind } from "discourse/lib/decorators";
 import type { DVirtualListApi } from "discourse/ui-kit/d-virtual-list";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
 import LoadFeedbackTracker, {
@@ -32,6 +31,21 @@ interface OptionRow extends SelectRow {
 /** A rendered list row: a navigable engine row or a frontier skeleton. */
 export type ListRow = OptionRow | SkeletonRow;
 
+/** The rows of one rendered list, with the facts the list reads about them. */
+export interface ListView {
+  rows: readonly ListRow[];
+  /** The option set size the first option reports, or 0 without options. */
+  setSize: number;
+  /** How many listed options are selected. */
+  selectedCount: number;
+  /** How many rows the cursor can land on, disabled ones included. */
+  navigableCount: number;
+  /** How many leading rows are sticky. */
+  stickyCount: number;
+  /** The index of the last sticky row, which draws the seam; -1 without sticky rows. */
+  lastStickyIndex: number;
+}
+
 interface WindowedListCoordinatorInit {
   engine: SelectEngine;
   feedback: LoadFeedbackTracker;
@@ -57,13 +71,18 @@ export default class WindowedListCoordinator {
    * replaces the set rather than extending it). `buildItems` is recomputed per render on
    * purpose — its output reflects live selection/special state as well as the displayed query.
    *
+   * The facts are counted in the same pass. Structural rows and frontier skeletons carry no
+   * option position, so they count neither towards the cursor nor the set. A non-empty list
+   * also records the option to raw index map, so a logical jump target translates back to the
+   * row's raw array index for the virtualizer scroll.
+   *
    * @param options - The displayed source rows.
    * @param filter - The query that produced those rows.
    */
   buildListRows = (
     options: SelectOption[] | undefined,
     filter: string | undefined
-  ): readonly ListRow[] => {
+  ): ListView => {
     // The list source always resolves to an object carrying `options`; the async
     // content wrapper's yield type just can't express that.
     assert("The list content resolves before its rows are built", options);
@@ -99,33 +118,50 @@ export default class WindowedListCoordinator {
           groupDescribedBy: ids.length ? ids.join(" ") : undefined,
         };
       });
-    if (this.#feedback.showRevealPlaceholder) {
-      return [...rows, ...this.#feedback.frontierSkeletons];
+    const all: readonly ListRow[] = this.#feedback.showRevealPlaceholder
+      ? [...rows, ...this.#feedback.frontierSkeletons]
+      : rows;
+    const view = {
+      rows: all,
+      setSize: 0,
+      selectedCount: 0,
+      navigableCount: 0,
+      stickyCount: all.length,
+      lastStickyIndex: -1,
+    };
+    const optionRawIndices: number[] = [];
+    let sized = false;
+    all.forEach((row, index) => {
+      const option = this.optionRow(row);
+      if (!option?.flags.sticky && view.stickyCount === all.length) {
+        view.stickyCount = index;
+      }
+      if (option?.logicalIndex != null) {
+        optionRawIndices.push(index);
+      }
+      if (!option || option.flags.textBoundary || option.flags.divider) {
+        return;
+      }
+      if (!sized) {
+        sized = true;
+        view.setSize = option.setSize ?? 0;
+      }
+      if (option.flags.selected) {
+        view.selectedCount++;
+      }
+    });
+    view.navigableCount = optionRawIndices.length;
+    view.lastStickyIndex = view.stickyCount - 1;
+    if (all.length) {
+      this.#optionRawIndices = optionRawIndices;
+      this.#logicalNavCount = optionRawIndices.length;
     }
-    return rows;
+    return view;
   };
 
   /** Estimated row height for the windowing engine before a row is measured. */
   estimateRowSize = (): number => ROW_HEIGHT_ESTIMATE;
 
-  /**
-   * The count of navigable options, including disabled rows. Structural headers/dividers and
-   * frontier skeletons are excluded, so this equals the number of rows the roving modifier can
-   * actually land on. Also records the option→raw index map: a logical jump target is translated
-   * back to the row's raw array index for the virtualizer scroll.
-   */
-  navigableCount = (rows: readonly ListRow[]): number => {
-    const optionRawIndices: number[] = [];
-    rows.forEach((row, index) => {
-      const option = this.optionRow(row);
-      if (option?.logicalIndex != null) {
-        optionRawIndices.push(index);
-      }
-    });
-    this.#optionRawIndices = optionRawIndices;
-    this.#logicalNavCount = optionRawIndices.length;
-    return optionRawIndices.length;
-  };
   optionRow = (row: ListRow): OptionRow | undefined =>
     row.isSkeleton === true ? undefined : row;
 
@@ -201,7 +237,7 @@ export default class WindowedListCoordinator {
   // (logical) can be scrolled through the virtualizer (which addresses rows by raw index).
   #optionRawIndices: number[] = [];
 
-  // The navigable option count, written by `navigableCount` as the list renders and read by
+  // The navigable option count, written by `buildListRows` as the list renders and read by
   // the jump handler to clamp a target. Kept off the template so a jump never clamps against a
   // stale window.
   #logicalNavCount = 0;
@@ -393,46 +429,6 @@ export default class WindowedListCoordinator {
   resetListScroll(): void {
     cancel(this.#jumpTimer);
     this.#listboxApi?.scrollToOffset(0, { behavior: "auto" });
-  }
-
-  /** Counts the contiguous leading sticky options. */
-  @bind
-  stickyCount(rows: readonly ListRow[]): number {
-    const firstScrolling = rows.findIndex(
-      (row) => !this.optionRow(row)?.flags.sticky
-    );
-    return firstScrolling === -1 ? rows.length : firstScrolling;
-  }
-
-  /** Whether the row at `index` is the last of the leading sticky options. */
-  @bind
-  isLastSticky(rows: readonly ListRow[], index: number): boolean {
-    return index === this.stickyCount(rows) - 1;
-  }
-
-  /** Counts the selected options among the rows, skipping structural and placeholder rows. */
-  @bind
-  selectedCountOf(rows: readonly ListRow[]): number {
-    return rows.filter((row) => {
-      const option = this.optionRow(row);
-      return (
-        option?.flags.selected &&
-        !option.flags.textBoundary &&
-        !option.flags.divider
-      );
-    }).length;
-  }
-
-  /** Reads the complete option set size, skipping structural and placeholder rows. */
-  @bind
-  setSizeOf(rows: readonly ListRow[]): number {
-    for (const row of rows) {
-      const option = this.optionRow(row);
-      if (option && !option.flags.textBoundary && !option.flags.divider) {
-        return option.setSize ?? 0;
-      }
-    }
-    return 0;
   }
 
   /**
