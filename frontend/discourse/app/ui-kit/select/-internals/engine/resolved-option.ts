@@ -311,14 +311,14 @@ export class ResolvedOptions {
    *
    * @param keep - The keys whose held resolved options stay memoised.
    */
-  pruneHeld(keep: ReadonlySet<string>): void {
+  pruneHeld(keep: ReadonlySet<string | null>): void {
     prune(this.#memos.held, keep);
   }
 }
 
 function prune(
   memo: Map<string, SelectResolvedOption>,
-  keep: ReadonlySet<string>
+  keep: ReadonlySet<string | null>
 ) {
   for (const key of [...memo.keys()]) {
     if (!keep.has(key)) {

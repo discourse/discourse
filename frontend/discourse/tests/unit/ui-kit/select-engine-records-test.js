@@ -3836,6 +3836,45 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     );
   });
 
+  test("a held option is let go once its value leaves, so returning gives a fresh one", function (assert) {
+    const sam = { id: "sam", name: "Sam" };
+    const alex = { id: "alex", name: "Alex" };
+    const state = trackedObject({ value: ["sam", "alex"] });
+    const engine = new SelectEngine({
+      multiple: true,
+      options: [sam, alex],
+      get value() {
+        return state.value;
+      },
+    });
+    const first = engine.heldOption(sam);
+    const stayed = engine.heldOption(alex);
+    assert.strictEqual(
+      engine.heldOption(sam),
+      first,
+      "an unchanged held value keeps its option"
+    );
+    state.value = ["alex"];
+    engine.heldOption(alex);
+    state.value = ["alex", "sam"];
+    const returned = engine.heldOption(sam);
+    assert.notStrictEqual(
+      returned,
+      first,
+      "the option kept while Sam was held was let go when Sam left"
+    );
+    assert.strictEqual(
+      returned.label,
+      "Sam",
+      "the fresh option shows the same value"
+    );
+    assert.strictEqual(
+      engine.heldOption(alex),
+      stayed,
+      "a value that stayed held keeps its option"
+    );
+  });
+
   test("typing cannot borrow live list properties or its memo", function (assert) {
     const record = { id: "a", name: "Record" };
     const input = selectOption(record, { description: "Source detail" });

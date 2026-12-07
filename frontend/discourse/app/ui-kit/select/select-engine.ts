@@ -209,6 +209,9 @@ export default class SelectEngine {
    */
   #heldView = createCache(() => this.#composeHeldView());
 
+  /** The held keys the held options' memo was last pruned to. */
+  #memoHeldKeys?: ReadonlySet<string | null>;
+
   /** The extras at rest, built for an empty query and rebuilt when what they read changes. */
   #extrasAtRest = createCache(() => this.#listComposer.extraOptionsAtRest());
   #selectionUpdates: SelectionUpdates;
@@ -1046,6 +1049,12 @@ export default class SelectEngine {
    */
   @bind
   heldOption(record: SelectRecord): SelectResolvedOption {
+    const held = this.#heldKeys;
+    if (held !== this.#memoHeldKeys) {
+      // Keys the value let go, and keys looked up while not held, stop keeping an option.
+      this.#memoHeldKeys = held;
+      this.#resolved.pruneHeld(held);
+    }
     const key = this.#args.valueKey(this.#args.recordValue(record));
     if (key == null) {
       return this.#resolved.rowOption(selectOption(record));
