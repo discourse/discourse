@@ -4,6 +4,13 @@ en:
       llm_model:
         name: "Model ID"
         max_prompt_tokens: "Context window"
+    errors:
+      models:
+        ai_agent:
+          attributes:
+            tools:
+              duplicate_tool: "include %{tool} more than once. Select it only once."
+              conflicting_tool_names: "include %{builtin_tool} and %{custom_tool}. Both use the tool name %{tool_name}. Select one."
   dashboard:
     problem:
       ai_spam_scan_errors: "AI spam detection could not scan posts because its AI model failed to respond. Check for model configuration, provider availability, or credit issues. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Review spam detection settings</a>."
@@ -801,7 +808,6 @@ en:
         bot_user_unsupported: "This agent is used internally by a feature and cannot have a bot user"
         cannot_delete_system_agent: "System agents cannot be deleted, please disable it instead"
         cannot_edit_system_agent: "System agents can only be renamed, you may not edit tools or system prompt, instead disable and make a copy"
-        cannot_have_duplicate_tools: "Can not have duplicate tools"
         native_tool_requires_forced_llm: "Provider-native tools require a default LLM with \"Force default LLM\" enabled"
         native_tool_unsupported_by_llm: "The selected default LLM does not support one of the enabled provider-native tools"
         invalid_subagent_ids: "Subagent IDs must be a list of integers"
