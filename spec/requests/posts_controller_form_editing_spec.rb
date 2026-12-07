@@ -217,6 +217,28 @@ RSpec.describe PostsController do
   end
 
   describe "#revert" do
+    it "keeps the previous owner's answers out of a transferred post, including after a revert" do
+      admin = Fabricate(:admin)
+      new_owner = Fabricate(:user)
+      changed = submission.with_answers(answers.merge("description" => "Updated invitation."))
+      PostRevisor.new(form_post).revise!(
+        user,
+        { raw: changed.render, form_data: changed.to_h },
+        force_new_version: true,
+      )
+
+      form_post.set_owner(new_owner, admin)
+      expect(form_post.reload.user_id).to eq(new_owner.id)
+      expect(form_post.raw).to eq(changed.render)
+      expect(form_post.form_data).to be_nil
+
+      sign_in(admin)
+      put "/posts/#{form_post.id}/revisions/2/revert.json"
+      expect(response.status).to eq(200)
+      expect(form_post.reload.raw).to eq(submission.render)
+      expect(form_post.form_data).to be_nil
+    end
+
     it "reverts a change to an answer the output template omits" do
       changed = submission.with_answers(answers.merge("confirmed" => true))
       PostRevisor.new(form_post).revise!(
