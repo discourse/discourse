@@ -7,7 +7,11 @@ import { showUserNotes } from "../../lib/user-notes.js";
 
 export default class ShowNotesOnProfile extends Component {
   static shouldRender(args, { siteSettings, currentUser }) {
-    return siteSettings.user_notes_enabled && currentUser?.staff;
+    return (
+      siteSettings.user_notes_enabled &&
+      currentUser?.staff &&
+      !siteSettings.user_profile_redesign
+    );
   }
 
   @service store;

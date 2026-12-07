@@ -70,6 +70,8 @@
     grid-column: 2;
     justify-self: end;
     align-self: start;
+    display: flex;
+    gap: var(--space-2);
   }
 
   &__background {
@@ -475,7 +477,6 @@
   }
 
   &__more {
-    border: 1px dashed var(--primary-medium);
     color: var(--tertiary);
     gap: 0;
   }

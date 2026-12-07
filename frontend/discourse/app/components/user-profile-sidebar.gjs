@@ -383,21 +383,27 @@ export default class UserProfileSidebar extends Component {
           </div>
         {{/if}}
         <UserProfileAvatar @user={{this.user}} />
-        {{#if @showAdminButton}}
-          <DButton
-            class="btn-default user-admin user-profile-sidebar__admin"
-            @href={{this.user.adminPath}}
-            @icon="wrench"
-            @translatedAriaLabel={{i18n
-              "admin.user.show_admin_profile_for_user"
-              username=this.user.username
-            }}
-            @translatedTitle={{i18n
-              "admin.user.show_admin_profile_for_user"
-              username=this.user.username
-            }}
+        <div class="user-profile-sidebar__admin">
+          <PluginOutlet
+            @name="user-profile-admin-actions"
+            @outletArgs={{lazyHash model=this.user}}
           />
-        {{/if}}
+          {{#if @showAdminButton}}
+            <DButton
+              class="btn-default user-admin"
+              @href={{this.user.adminPath}}
+              @icon="wrench"
+              @translatedAriaLabel={{i18n
+                "admin.user.show_admin_profile_for_user"
+                username=this.user.username
+              }}
+              @translatedTitle={{i18n
+                "admin.user.show_admin_profile_for_user"
+                username=this.user.username
+              }}
+            />
+          {{/if}}
+        </div>
         <div class="user-profile-sidebar__name">{{this.primaryName}}</div>
         {{#if (or this.secondaryName this.user.title)}}
           <div class="user-profile-sidebar__meta">
