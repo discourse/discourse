@@ -1261,6 +1261,12 @@ module Email
         if user.groups.any? && !user.in_any_groups?(SiteSetting.email_in_allowed_groups_map)
           return false
         end
+        # the forwarder is the accountable sender, so a registered user needs the
+        # same permission to create topics here that the ordinary email path checks
+        if !user.staged? && !sent_to_mailinglist_mirror?(destination) &&
+             !user.guardian.can_create?(Topic, destination)
+          return false
+        end
 
         topic_user = embedded_user&.call || user
         create_topic(
