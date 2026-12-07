@@ -2,9 +2,9 @@
 
 describe "Admin API Keys Page" do
   fab!(:current_user, :admin)
+  fab!(:bot)
 
   let(:api_keys_page) { PageObjects::Pages::AdminApiKeys.new }
-  let(:dialog) { PageObjects::Components::Dialog.new }
 
   before do
     Fabricate(:api_key, description: "Integration")
@@ -12,15 +12,12 @@ describe "Admin API Keys Page" do
     sign_in(current_user)
   end
 
-  it "shows a list of API keys" do
+  it "lets an admin list, create, edit, revoke, restore and delete API keys" do
     api_keys_page.visit_page
 
     expect(api_keys_page).to have_api_key_listed("Integration")
-  end
 
-  it "can add a new API key" do
-    api_keys_page.visit_page
-    api_keys_page.add_api_key(description: "Second Integration")
+    api_keys_page.add_api_key(description: "New service")
 
     expect(api_keys_page).to have_generated_api_key
     expect(api_keys_page).to have_copy_button
@@ -28,45 +25,112 @@ describe "Admin API Keys Page" do
 
     api_keys_page.click_continue
 
-    expect(api_keys_page).to have_api_key_listed("Second Integration")
-  end
+    expect(api_keys_page).to have_api_key_listed("New service")
+    expect(api_keys_page).to have_api_key_listed("Integration")
 
-  it "can edit existing API keys" do
-    api_keys_page.visit_page
+    api_keys_page.click_edit("New service")
+    api_keys_page.click_revoke
+    api_keys_page.click_delete
+    expect(api_keys_page).to have_no_api_key_listed("New service")
+
     api_keys_page.click_edit("Integration")
     api_keys_page.edit_description("Old Integration")
     api_keys_page.click_back
 
     expect(api_keys_page).to have_api_key_listed("Old Integration")
-  end
 
-  it "can revoke API keys" do
-    api_keys_page.visit_page
-    api_keys_page.click_edit("Integration")
+    api_keys_page.click_edit("Old Integration")
     api_keys_page.click_revoke
     api_keys_page.click_back
 
-    expect(api_keys_page).to have_revoked_api_key_listed("Integration")
-  end
+    expect(api_keys_page).to have_revoked_api_key_listed("Old Integration")
 
-  it "can undo revocation of API keys" do
-    api_keys_page.visit_page
-    api_keys_page.click_edit("Integration")
-    api_keys_page.click_revoke
+    api_keys_page.click_edit("Old Integration")
     api_keys_page.click_unrevoke
     api_keys_page.click_back
 
-    expect(api_keys_page).to have_unrevoked_api_key_listed("Integration")
-  end
+    expect(api_keys_page).to have_unrevoked_api_key_listed("Old Integration")
 
-  it "can permanently delete revoked API keys" do
-    api_keys_page.visit_page
-    api_keys_page.click_edit("Integration")
+    api_keys_page.click_edit("Old Integration")
     api_keys_page.click_revoke
     api_keys_page.click_delete
 
     expect(api_keys_page).to have_current_path("/admin/api/keys")
-    expect(api_keys_page).to have_no_api_key_listed("Integration")
+    expect(api_keys_page).to have_no_api_key_listed("Old Integration")
+    expect(page).to have_css(
+      ".admin-api_keys .admin-config-area-empty-list",
+      text: I18n.t("admin_js.admin.api_keys.no_api_keys"),
+    )
+  end
+
+  it "keeps the username filter when loading more keys and lets the admin clear it" do
+    first_key = Fabricate(:api_key, user: bot, description: "First bot key")
+    second_key = Fabricate(:api_key, user: bot, description: "Second bot key")
+    other_key = Fabricate(:api_key, user: current_user, description: "Unrelated key")
+
+    stub_const(Admin::ApiController, :INDEX_LIMIT, 1) do
+      visit "/admin/api/keys?username=#{bot.username}"
+
+      expect(page).to have_css(
+        ".admin-api_keys__filter",
+        text: I18n.t("admin_js.admin.api_keys.filtered_by_username", username: bot.username),
+      )
+      expect(api_keys_page).to have_api_key_listed(second_key.description)
+      expect(api_keys_page).to have_no_api_key_listed(first_key.description)
+
+      click_button I18n.t("admin_js.admin.api_keys.load_more")
+
+      expect(api_keys_page).to have_api_key_listed(first_key.description)
+      expect(api_keys_page).to have_no_api_key_listed(other_key.description)
+      expect(page).to have_no_button(I18n.t("admin_js.admin.api_keys.load_more"))
+
+      click_link I18n.t("admin_js.admin.api_keys.show_all")
+
+      expect(page).to have_current_path("/admin/api/keys")
+      expect(page).to have_no_css(".admin-api_keys__filter")
+      expect(api_keys_page).to have_api_key_listed(other_key.description)
+    end
+  end
+
+  it "prefills and creates a key for the account from the URL" do
+    visit "/admin/api/keys/new?username=#{bot.username}"
+    form = PageObjects::Components::FormKit.new(".form-kit")
+
+    expect(form.field("user_mode")).to have_value("single")
+    expect(form.field("user").component).to have_css(
+      ".select-kit-header[data-value='#{bot.username}']",
+    )
+
+    form.field("description").fill_in("Bot integration")
+    form.submit
+
+    expect(api_keys_page).to have_generated_api_key
+    expect(ApiKey.find_by!(description: "Bot integration").user).to eq(bot)
+
+    api_keys_page.click_continue
+    expect(page).to have_current_path("/admin/api/keys?username=#{bot.username}")
+    expect(api_keys_page).to have_api_key_listed("Bot integration")
+
+    click_button I18n.t("admin_js.admin.api_keys.add")
+
+    expect(page).to have_current_path("/admin/api/keys/new?username=#{bot.username}")
+    expect(form.field("user_mode")).to have_value("single")
+  end
+
+  it "requires a user when the username from the URL does not exist" do
+    visit "/admin/api/keys/new?username=missing-account"
+    form = PageObjects::Components::FormKit.new(".form-kit")
+
+    expect(form.field("user_mode")).to have_value("single")
+    expect(form.field("user").component).to have_no_css(
+      ".select-kit-header[data-value]:not([data-value=''])",
+    )
+
+    form.field("description").fill_in("Must be single user")
+    form.submit
+
+    expect(form.field("user")).to have_errors(I18n.t("js.form_kit.errors.required"))
+    expect(ApiKey.exists?(description: "Must be single user")).to eq(false)
   end
 
   it "displays scopes when viewing a granular API key from the list" do

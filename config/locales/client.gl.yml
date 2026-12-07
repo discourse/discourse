@@ -410,23 +410,6 @@ gl:
     review:
       order_by: "Ordenar por"
       in_reply_to: "en resposta a"
-      explain:
-        why: "explica por que este elemento acabou na fila de espera"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Puntuación mínima para visibilidade"
-        score_to_hide: "Puntuación para agochar publicación"
-        take_action_bonus:
-          name: "tomou medidas"
-          title: "Cando un membro do equipo escolle tomar medidas, a alerta recibe unha bonificación."
-        user_accuracy_bonus:
-          name: "precisión do usuario"
-          title: "Os usuarios con alertas que fosen repetidamente aceptadas reciben unha bonificación."
-        trust_level_bonus:
-          name: "nivel de confianza"
-        type_bonus:
-          name: "tipo de bonificación"
       revise_and_reject_post:
         reason: "Motivo"
         optional: "opcional"
@@ -467,19 +450,6 @@ gl:
         scrub_record:
           reason_placeholder: "Razón..."
           cancel_button: "Cancelar"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (%{count} alertas en total)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (%{count} alertas en total)"
-        agreed:
-          one: "%{count}% concordou"
-          other: "%{count}% concordaron"
-        disagreed:
-          one: "%{count}% non concordou"
-          other: "%{count}% non concordaron"
-        ignored:
-          one: "%{count}% ignorou"
-          other: "%{count}% ignoraron"
       topics:
         topic: "Tema"
         reviewable_count: "Número"
@@ -540,6 +510,8 @@ gl:
       context_question:
         delimiter: "ou"
       types:
+        reviewable_flagged_profile:
+          noun: "perfil"
         reviewable_flagged_post:
           title: "Publicación sinalada"
           flagged_by: "Sinalado por"
@@ -612,6 +584,8 @@ gl:
       this_weekend: "Esta fin de semana"
       start_of_next_business_week: "Luns"
       start_of_next_business_week_alt: "O vindeiro luns"
+      start_of_next_business_week_saturday: "Sábado"
+      start_of_next_business_week_sunday: "Domingo"
       next_week: "A vindeira semana"
       two_weeks: "Dúas semanas"
       next_month: "O vindeiro mes"
@@ -1199,9 +1173,6 @@ gl:
           Escanee este código QR nunha aplicación compatíbel (<a href="https://www.google.com/search?q=authenticator+apps+for+android" target="_blank">Android</a> - <a href="https://www.google.com/search?q=authenticator+apps+for+ios" target="_blank">iOS</a>) e escriba o código de autenticación.
         disable_description: "Escriba o código de autenticación da súa aplicación"
         show_key_description: "Introducilo manualmente"
-        extended_description: |
-          A autenticación de dobre paso reforza a seguranza da sús conta, ao requirir un código dun só uso ademais do contrasinal. Os tokens pódense xear en dispositivos <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> e <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a>.
-        oauth_enabled_warning: "Repare en que a activación na súa conta da autenticación de dobre paso implica a desactivación do inicio de sesión a través de redes sociais."
         use: "Usar app de autenticador"
         enforced_notice: "Requírese activar a autenticación de dobre paso para acceder a este sitio."
         disable: "Desactivar"
@@ -1518,6 +1489,8 @@ gl:
             <p>Enviaráselle un convite a cada enderezo de correo que conteña o ficheiro CSV que suba e poderá xestionalo máis adiante.</p>
           success: "O ficheiro cargouse correctamente. Notificaráselle por mensaxe cando o proceso quede completado."
           error: "O ficheiro ten que ter formato CSV."
+      confirm_access:
+        confirm_code: "Confirmar"
       password:
         title: "Contrasinal"
         common: "Ese contrasinal é demasiado habitual."
@@ -1753,7 +1726,6 @@ gl:
       not_allowed_from_ip_address: "Non pode iniciar sesión desde este enderezo IP."
       admin_not_allowed_from_ip_address: "Non pode acceder como administrador desde ese enderezo IP."
       resend_activation_email: "Prema aquí para enviar outro correo de activación."
-      omniauth_disallow_totp: "A súa conta ten activada a autenticación de dobre paso. Inicie sesión co seu contrasinal."
       activate_account: "Activar conta"
       resend_title: "Reenviar correo electrónico de activación"
       change_email: "Cambiar enderezo de correo"
@@ -1869,6 +1841,10 @@ gl:
     composer:
       emoji: "Emoji :)"
       options: "Opcións"
+      ai_content:
+        code: "Código"
+        quote: "Cita"
+        details: "Detalles"
       whisper: "rumor"
       unlist: "fóra da lista"
       add_warning: "Este é un aviso oficial."
@@ -2203,8 +2179,6 @@ gl:
         toggle: "cambiar a selección en bloque dos temas"
         actions: "Accións en bloque"
         move_messages_to_inbox: "Mover á caixa de entrada"
-        change_notification_level: "Cambiar o nivel de notificacións"
-        choose_new_category: "Seleccionar a nova categoría dos temas:"
         progress:
           one: "Progreso: <strong>%{count}</strong> tema"
           other: "Progreso: <strong>%{count}</strong> temas"
@@ -2253,9 +2227,6 @@ gl:
     share_target:
       new_message: "Nova mensaxe"
     topic:
-      filter_to:
-        one: "%{count} publicación no tema"
-        other: "%{count} publicacións no tema"
       create: "Novo tema"
       open_draft: "Abrir borrador"
       private_message: "Iniciar unha mensaxe"
@@ -2370,7 +2341,7 @@ gl:
         back_description: "Volver á última publicación pendente de lectura"
         replies_short: "%{current} / %{total}"
       progress:
-        title: progreso do tema
+        title: "progreso do tema"
         jump_prompt_of:
           one: "de %{count} publicación"
           other: "de %{count} publicacións"
@@ -2597,10 +2568,8 @@ gl:
           label: "seleccionado"
           title: "Prema para eliminar a publicación da selección"
         select_replies:
-          label: "seleccionar +respostas"
           title: "Engadir a publicación e todas as respostas asociadas á selección"
         select_below:
-          label: "seleccione +seguintes"
           title: "Engadir publicación e todas as posteriores á selección"
         delete: eliminar seleccionados
         cancel: cancelar a selección
@@ -2854,18 +2823,12 @@ gl:
       validations:
         icon_required: "Seleccionar unha icona."
       description: "Descrición"
-      icon: "Icona"
-      emoji: "Emoji"
       background_color: "Cor"
       color_validations:
         cant_be_empty: "non pode quedar en branco"
       styles:
         icon: "Icona"
         emoji: "Emoji"
-        options:
-          icon: "Icona"
-          emoji: "Emoji"
-      color_placeholder: "Calquera cor web"
       delete_confirm: "Confirma a eliminación desta categoría?"
       delete_error: "Produciuse un erro elimando esta categoría."
       no_description: "Engada unha descrición a esta categoría."
@@ -2990,6 +2953,8 @@ gl:
         left:
           one: "Queda %{count}"
           other: "Quedan %{count}"
+    flagging_profile:
+      action: "Sinalar"
     flagging_topic:
       action: "Sinalar o tema"
       notify_action: "Mensaxe"
@@ -3333,6 +3298,12 @@ gl:
       forward: "Reenviar"
       share: "Compartir"
       dismiss: "Desbotar"
+    mobile_tab_bar:
+      new_topic: "Novo tema"
+      create: "Crear"
+      more: "Máis"
+      back: "Volver"
+      topics: "Temas"
     safe_mode:
       enabled: "O modo seguro está activado; para saír do modo seguro peche esta xanela do navegador"
     image_removed: "(imaxe retirada)"
@@ -3879,7 +3850,6 @@ gl:
         save: "Gardar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         revoke: "Revogar"
         revoked: "Revogada"
       api:
@@ -3903,7 +3873,6 @@ gl:
         user_placeholder: Escribe un nome de usuario
         description_placeholder: Para que se usa esta chave?
         save: Gardar
-        new_key: Nova clave API
         revoked: Revogada
         not_shown_again: Esta clave non se amosará de novo. Asegúrese de ter unha copia antes de continuar.
         continue: Continuar
@@ -4059,7 +4028,6 @@ gl:
           delete: "Eliminar"
         themes_and_components:
           breadcrumb_title: "Personalizar"
-          install: "Instalar"
           themes:
             title: "Temas"
             install: "Instalar"
@@ -4204,9 +4172,6 @@ gl:
           theme_name: "Nome do tema"
           component_name: "Nome do compoñente"
           themes_intro: "Seleccione un tema existente ou instale un novo para comezar"
-          beginners_guide_title: "Guía de uso dos temas do Discourse para principiantes"
-          developers_guide_title: "Guía de uso dos temas do Discourse para desenvolvedores"
-          browse_themes: "Explorar temas da comunidade"
           customize_desc: "Personalizar:"
           title: "Temas"
           create: "Crear"
@@ -4244,14 +4209,7 @@ gl:
           inactive_themes: "Temas inactivos:"
           inactive_components: "Compoñentes non utilizados:"
           cancel: "Cancelar"
-          broken_theme_tooltip: "Este tema ten erros no CSS, HTML ou YAML"
-          disabled_component_tooltip: "Este compoñente foi desactivado"
-          default_theme_tooltip: "Este tema é o predeterminado do sitio"
           updates_available_tooltip: "Hai actualizacións dispoñíbeis para este tema"
-          and_x_more:
-            one: "e %{count} máis."
-            other: "e %{count} máis."
-          collapse: Reducir
           uploads: "Cargas"
           no_uploads: "Pode cargar recursos asociados co seu tema como tipos de letra e imaxes"
           add_upload: "Engadir carga"
@@ -4750,7 +4708,6 @@ gl:
         silence_modal_title: "Silenciar o usuario"
         silence_duration: "Canto tempo estará silenciado o usuario?"
         silence_reason_placeholder: "Razón do silencio"
-        silence_message: "Mensaxe de correo"
         suspended_until: "(ata %{until})"
         cant_suspend: "Este usuario non pode estar suspendido."
         delete_posts_failed: "Produciuse un erro ao eliminar as publicacións."
@@ -4773,7 +4730,6 @@ gl:
         admin: "Administrador?"
         suspended: "Suspendido?"
         staged: "Transitorio?"
-        show_admin_profile: "Administración"
         show_public_profile: "Amosar o perfil público"
         action_logs: "Rexistros de accións"
         ip_lookup: "Busca de IP"
@@ -4883,9 +4839,7 @@ gl:
         confirm_cancel_penalty: "Confirma que quere eliminar a penalización?"
         trust_level_2_users: "Usuarios con nivel 2 de confianza"
         trust_level_3_requirements: "Requirimentos para o nivel de confianza 3"
-        trust_level_locked_tip: "o nivel de confianza está bloqueado, o sistema non promocionará nin rebaixará o usuario"
-        lock_trust_level: "Bloquear o nivel de confianza"
-        unlock_trust_level: "Desbloquear o nivel de confianza"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado"
         suspended_count: "Suspendido"
         other_matches_list:
@@ -4963,6 +4917,8 @@ gl:
           dropdown: "Despregábel"
       site_text:
         search_label: "Buscar"
+        preview:
+          default: "Predeterminado"
         theme_disabled: "Desactivado"
         filters: "Filtros"
         edit: "Editar"
@@ -4982,6 +4938,36 @@ gl:
       site_settings:
         nav_title: "Configuración"
         no_results: "Non se atoparon resultados."
+        sections:
+          ungrouped: "Outro"
+        units:
+          days:
+            one: "día"
+            other: "días"
+          hours:
+            one: "hora"
+            other: "horas"
+          minutes:
+            one: "minuto"
+            other: "minutos"
+          months:
+            one: "mes"
+            other: "meses"
+          percent:
+            one: "porcentaxe"
+            other: "porcentaxe"
+          posts:
+            one: "publicación"
+            other: "publicacións"
+          tags:
+            one: "etiqueta"
+            other: "etiquetas"
+          topics:
+            one: "tema"
+            other: "temas"
+          users:
+            one: "usuario"
+            other: "usuarios"
         clear_filter: "Borrar"
         add_url: "engadir URL"
         add_host: "engadir servidor"
@@ -5051,7 +5037,7 @@ gl:
           modal_title: Grupos de insignias
         granted_by: Concedido por
         granted_at: Concedido
-        reason_help: (Ligazón a unha publicación ou tema)
+        reason_help: Ligazón a unha publicación ou tema
         save: Gardar
         delete: Eliminar
         delete_confirm: Confirma a eliminación desta insignia?

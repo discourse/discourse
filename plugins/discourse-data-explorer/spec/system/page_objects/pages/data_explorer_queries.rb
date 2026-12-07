@@ -25,7 +25,8 @@ module PageObjects
       end
 
       def has_groups?(query, groups)
-        groups.all? { page.has_css?("#{row(query)} .query-group-names a", exact_text: it.name) }
+        links = page.all("#{row(query)} .query-group-names a", count: groups.size)
+        links.map(&:text).map(&:strip).sort == groups.map(&:name).sort
       end
 
       def has_last_run?(query)

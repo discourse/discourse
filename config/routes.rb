@@ -46,7 +46,7 @@ Discourse::Application.routes.draw do
         "t/:slug/:topic_id" => "topics#show",
       }.each do |path, action|
         # Require the format so HTML URL generation cannot select a Markdown route.
-        get "#{path}.:format", to: action, constraints: { format: /md/ }
+        get "#{path}.:format", to: action, constraints: { format: "md" }
         get path,
             to: action,
             defaults: {
@@ -68,7 +68,19 @@ Discourse::Application.routes.draw do
   get "secure-media-uploads/*path" => "uploads#_show_secure_deprecated", :format => false
   get "secure-uploads/*path" => "uploads#show_secure", :format => false
 
-  scope path: nil, constraints: { format: %r{(json|html|\*/\*)} } do
+  get "svg-sprite/search/:keyword" => "svg_sprite#search",
+      :format => false,
+      :constraints => {
+        keyword: /[-a-z0-9\s\%]+/,
+      }
+  get "favicon/proxied" => "static#favicon", :format => false
+
+  # Apple accepts either of these paths for the apple-app-site-association file
+  # Might as well support both
+  get "apple-app-site-association" => "metadata#app_association_ios", :format => false
+  get ".well-known/apple-app-site-association" => "metadata#app_association_ios", :format => false
+
+  scope path: nil, constraints: { format: %w[json html] } do
     relative_url_root =
       (
         if defined?(Rails.configuration.relative_url_root) && Rails.configuration.relative_url_root
@@ -216,6 +228,7 @@ Discourse::Application.routes.draw do
         put "unsilence"
         put "trust_level"
         put "trust_level_lock"
+        put "interactive_bot", constraints: AdminConstraint.new
         put "primary_group"
         post "groups" => "users#add_group", :constraints => AdminConstraint.new
         delete "groups/:group_id" => "users#remove_group", :constraints => AdminConstraint.new
@@ -561,6 +574,7 @@ Discourse::Application.routes.draw do
           collection do
             get "/themes" => "customize#themes"
             get "/components" => "customize#components"
+            get "/popular-themes" => "customize#popular_themes"
             get "/theme-site-settings" => "customize#theme_site_settings"
           end
         end
@@ -730,6 +744,13 @@ Discourse::Application.routes.draw do
 
       get "#{root_path}/trusted-session" => "users#trusted_session"
       post "#{root_path}/confirm-session" => "users#confirm_session"
+      post "#{root_path}/confirm-session/email-code" => "users#send_confirm_session_email_code"
+      post(
+        **{
+          "#{root_path}/confirm-session/second-factor" =>
+            "users#complete_confirm_session_second_factor",
+        }.merge(index == 1 ? { as: :confirm_session_second_factor } : {}),
+      )
 
       post "#{root_path}/second_factors" => "users#list_second_factors"
       put "#{root_path}/second_factor" => "users#update_second_factor"
@@ -1000,6 +1021,10 @@ Discourse::Application.routes.draw do
           :constraints => {
             username: RouteFormat.username,
           }
+      post "#{root_path}/:username/profile-flags" => "user_profile_flags#create",
+           :constraints => {
+             username: RouteFormat.username,
+           }
       put "#{root_path}/:username/notification_level" => "users#notification_level",
           :constraints => {
             username: RouteFormat.username,
@@ -1152,11 +1177,6 @@ Discourse::Application.routes.draw do
           version: /\h{40}/,
           theme_id: /(-?[0-9]+)?/,
           format: :js,
-        }
-    get "svg-sprite/search/:keyword" => "svg_sprite#search",
-        :format => false,
-        :constraints => {
-          keyword: /[-a-z0-9\s\%]+/,
         }
     get "svg-sprite/picker-search" => "svg_sprite#icon_picker_search",
         :defaults => {
@@ -1414,6 +1434,11 @@ Discourse::Application.routes.draw do
     end
 
     match "/auth/failure", to: "users/omniauth_callbacks#failure", via: %i[get post]
+    post "/auth/second-factor" => "users/omniauth_callbacks#complete_second_factor",
+         :as => :omniauth_second_factor
+    post "/auth/confirm-session/second-factor" =>
+           "users/omniauth_callbacks#complete_confirm_session_second_factor",
+         :as => :omniauth_confirm_session_second_factor
     get "/auth/:provider", to: "users/omniauth_callbacks#confirm_request"
     post "/auth/discourse_id/revoke" => "users/discourse_id#revoke"
     match "/auth/:provider/callback", to: "users/omniauth_callbacks#complete", via: %i[get post]
@@ -1784,20 +1809,15 @@ Discourse::Application.routes.draw do
           format: /.*/,
         }
 
-    get "favicon/proxied" => "static#favicon", :format => false
-
     get "robots.txt" => "robots_txt#index"
     get "robots-builder.json" => "robots_txt#builder"
     get "llms.txt" => "static#llms_txt"
+    get "agent-setup.md" => "agent_setup#show"
     get "offline.html" => "offline#index"
     get "manifest.webmanifest" => "metadata#manifest", :as => :manifest
     get "manifest.json" => "metadata#manifest"
     get ".well-known/assetlinks.json" => "metadata#app_association_android"
     get ".well-known/discourse-id-challenge" => "metadata#discourse_id_challenge"
-    # Apple accepts either of these paths for the apple-app-site-association file
-    # Might as well support both
-    get "apple-app-site-association" => "metadata#app_association_ios", :format => false
-    get ".well-known/apple-app-site-association" => "metadata#app_association_ios", :format => false
     get "opensearch" => "metadata#opensearch", :constraints => { format: :xml }
 
     # Tag Routes - Canonical vs Legacy
@@ -1883,7 +1903,7 @@ Discourse::Application.routes.draw do
       delete "/unused" => "tags#destroy_unused"
 
       # canonical slug/id format for category+tag routes
-      constraints(tag_id: /\d+/, format: /json|rss/) do
+      constraints(tag_id: /\d+/, format: %w[json rss]) do
         scope path: "/c/*category_slug_path_with_id" do
           Discourse.filters.each do |filter|
             get "/none/:tag_slug/:tag_id/l/#{filter}" => "tags#show_#{filter}",
@@ -1919,7 +1939,7 @@ Discourse::Application.routes.draw do
       end
 
       # legacy name-based format for category+tag routes
-      constraints(tag_name: %r{[^/]+?}, format: /json|rss/) do
+      constraints(tag_name: %r{[^/]+?}, format: %w[json rss]) do
         scope path: "/c/*category_slug_path_with_id" do
           Discourse.filters.each do |filter|
             get "/none/:tag_name/l/#{filter}" => "tags#show_#{filter}",
@@ -2007,6 +2027,7 @@ Discourse::Application.routes.draw do
 
     get "/oauth2/mcp/authorize" => "mcp_oauth_authorizations#show", :as => :oauth2_mcp_authorize
     post "/oauth2/mcp/authorize" => "mcp_oauth_authorizations#create"
+    post "/oauth2/mcp/register" => "mcp_oauth_registrations#create"
     post "/oauth2/mcp/token" => "mcp_oauth_tokens#create"
     post "/oauth2/mcp/revoke" => "mcp_oauth_tokens#revoke"
 

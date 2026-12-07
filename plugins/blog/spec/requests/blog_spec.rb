@@ -27,7 +27,7 @@ RSpec.describe "Blog publication", type: :request do
     end
 
     it "serves the blog under /blog when the blog URL is the forum's own hostname" do
-      SiteSetting.blog_url = "https://test.localhost"
+      update_default_blog(url: "https://test.localhost")
       sign_in(admin)
       get "/blog-editor.json"
       expect(response.status).to eq(200)
@@ -99,7 +99,7 @@ RSpec.describe "Blog publication", type: :request do
       end
     end
 
-    it "rejects drafts categories that ordinary groups can read" do
+    it "makes a drafts category that ordinary groups can read private again" do
       group = Fabricate(:group)
       drafts.set_permissions(group.name => :full, :staff => :full)
       drafts.save!
@@ -109,8 +109,10 @@ RSpec.describe "Blog publication", type: :request do
               excerpt: "A draft",
             },
           }
-      expect(response.status).to eq(400)
-      expect(Blog::Publication.where(topic_id: topic.id)).not_to exist
+      expect(response.status).to eq(200)
+      expect(drafts.reload.category_groups.pluck(:group_id)).to contain_exactly(
+        Group::AUTO_GROUPS[:staff],
+      )
     end
   end
 
@@ -236,6 +238,17 @@ RSpec.describe "Blog publication", type: :request do
 
       get "https://blog.example.com/sitemap.xml"
       expect(response.body).not_to include(publication.url)
+    end
+
+    it "leaves a live article's topic out of the forum sitemap until the article is unpublished" do
+      other_topic = Fabricate(:topic, category:)
+
+      expect(Sitemap.indexable_topics).to include(other_topic)
+      expect(Sitemap.indexable_topics).not_to include(publication.discussion_topic)
+
+      unpublish_blog_article(publication, admin)
+
+      expect(Sitemap.indexable_topics).to include(publication.discussion_topic)
     end
 
     it "shows an article's cover above the body and uses it for link previews" do
@@ -404,7 +417,7 @@ RSpec.describe "Blog publication", type: :request do
     end
 
     it "serves robots, the About page, and tag pages from the same published set" do
-      SiteSetting.blog_about = "We publish **field notes** from the team."
+      update_default_blog(about: "We publish **field notes** from the team.")
       DiscourseTagging.tag_topic_by_names(
         publication.discussion_topic,
         Guardian.new(admin),
@@ -458,7 +471,7 @@ RSpec.describe "Blog publication", type: :request do
       expect(response.body).to include(publication.url)
       expect(html.at_css('meta[name="description"]')["content"]).to eq("Writes about the field.")
 
-      SiteSetting.blog_description = "Notes from the team."
+      update_default_blog(description: "Notes from the team.")
       SiteSetting.hide_user_profiles_from_public = true
       get author_url
       expect(response.status).to eq(200)

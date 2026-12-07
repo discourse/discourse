@@ -3,9 +3,9 @@ import { tracked } from "@glimmer/tracking";
 import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import { modifier } from "ember-modifier";
 import moment from "moment";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import helperFn from "discourse/helpers/helper-fn";
 import lazyHash from "discourse/helpers/lazy-hash";
 import routeAction from "discourse/helpers/route-action";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -117,7 +117,7 @@ export default class DiscoursePostEvent extends Component {
   @tracked selectedReference;
   @tracked savingAttendance = false;
 
-  setupMessageBus = modifier(() => {
+  setupMessageBus = helperFn((_, on) => {
     const topicId = this.event?.post?.topic?.id;
     if (this.readOnly || !topicId) {
       return;
@@ -137,7 +137,7 @@ export default class DiscoursePostEvent extends Component {
       }
     });
 
-    return () => this.messageBus.unsubscribe(path);
+    on.cleanup(() => this.messageBus.unsubscribe(path));
   });
 
   #occurrenceRequest = 0;
@@ -495,7 +495,8 @@ export default class DiscoursePostEvent extends Component {
               @postUrl={{this.topicLink}}
               @recurring={{event.recurrence}}
             />
-            <header class="event-header" {{this.setupMessageBus}}>
+            {{this.setupMessageBus}}
+            <header class="event-header">
               {{#unless
                 (or this.selectedOccurrence this.occurrenceUnavailable)
               }}

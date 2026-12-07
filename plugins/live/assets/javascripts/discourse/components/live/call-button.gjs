@@ -10,6 +10,10 @@ import { unlockAudio } from "../../lib/live/sound-effects.js";
 export default class LiveCallButton extends Component {
   @service("live-calls") liveCalls;
 
+  get label() {
+    return i18n("live.call.call_user", { username: this.args.user.username });
+  }
+
   // A plain button: the click must synchronously unlock the AudioContext so
   // the waiting tone can play once the call request round-trips, and deferred
   // action wrappers can outlive that activation.
@@ -25,12 +29,14 @@ export default class LiveCallButton extends Component {
 
   <template>
     <button
-      class="btn btn-icon-text btn-primary live-call-button__button"
+      aria-label={{this.label}}
+      class="btn btn-default no-text live-call-button__button"
+      title={{this.label}}
       type="button"
       {{on "click" this.call}}
     >
       {{icon "phone"}}
-      <span class="d-button-label">{{i18n "live.call.button"}}</span>
+      <span aria-hidden="true">&#8203;</span>
     </button>
   </template>
 }

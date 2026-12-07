@@ -5,6 +5,27 @@
 # https://translate.discourse.org/
 
 sv:
+  reports:
+    ad_plugin_house_ads_performance:
+      title: Visningar av egna annonser
+      description: "Rapport över visningar av egna annonser"
+    ad_plugin_ad_impressions:
+      title: Annonsvisningar
+      description: "Rapport över annonsvisningar"
+    ad_plugin_impressions_by_user:
+      title: Annonsvisningar per användare
+      description: "Annonsvisningar grupperade per användare"
+    ad_plugin_click_through_rate:
+      title: Annonsresultat
+      description: "Annonsresultat per annons och annonsplacering"
+    ad_plugin_click_through_rate_by_placement:
+      title: Annonsresultat per annonsplacering
+      description: "Rapport över annonsresultat per placering"
+    ad_plugin_click_through_rate_by_ad_type:
+      title: Annonsresultat per annonstyp
+      description: "Rapport över annonsresultat per annonstyp"
+  errors:
+    already_clicked: "Klick redan registrerat"
   site_settings:
     discourse_adplugin_enabled: Aktivera discourse-annonseringstillägget.
     no_ads_for_personal_messages: "Visa inte annonser när du läser personliga meddelanden"
@@ -14,9 +35,18 @@ sv:
     no_ads_for_tags: "Visa inte annonser på ämneslista och ämnessidor som tillhör dessa taggar."
     house_ads_after_nth_topic: 'Om egna annonser "Mellan ämnen" har definierats, visa en annons efter var N:e ämne, där N är detta värde.'
     house_ads_after_nth_post: 'Om egna annonser "Mellan inlägg" har definierats, visa en annons efter var N:e inlägg, där N är detta värde.'
+    house_ads_after_nth_root: 'Om egna annonser "Mellan svar på toppnivå i nästlad vy" har definierats, visa en annons efter vart N:e svar på toppnivå i den nästlade vyn, där N är detta värde.'
     house_ads_frequency: "Hur ofta husannonser ska visas, uttryckt i procent, om andra annonsnätverk har konfigurerats för att visas på en annonsplats."
+    ads_txt: "Innehållet i filen ads.txt. Mer information finns på <a href='https://support.google.com/adsense/answer/7532444?hl=en' target='_blank'>den här hjälpsidan för Google AdSense</a>."
+    ad_plugin_routes_enabled: "Aktivera inriktning efter sidor och rutter för egna annonser"
+    dfp_publisher_id: "Ange din nätverkskod för Google Ad Manager (tidigare DFP). Du hittar den i nätverksinställningarna. OBS! Du måste uppdatera inställningen {{setting:content_security_policy_script_src}}. Se <a href='https://meta.discourse.org/t/33734' target='_blank'>det här ämnet</a> för de senaste anvisningarna."
     dfp_publisher_id_mobile: "(Valfritt) Om du vill använda ett annat utgivar-ID för Ad Manager för webbplatsens mobila version anger du det här. Lämna tomt om du vill använda dfp_publisher_id på mobilen."
     dfp_through_trust_level: "Visa dina annonser för användare baserat på förtroendenivå. Användare med en förtroendenivå som är högre än detta värde ser inga annonser."
+    dfp_exclude_groups: "Annonser visas inte för medlemmar i dessa grupper"
+    dfp_above_site_header_code: "Ange den unika koden för annonsenheten som ska visas ovanför webbplatsens sidhuvud. Det här är den korta kod (högst 100 tecken) som tilldelades annonsenheten när den skapades, inte JavaScript-koden."
+    dfp_above_site_header_ad_sizes: "Välj annonsstorlek för annonsenheten ovanför webbplatsens sidhuvud."
+    dfp_mobile_above_site_header_code: "Ange den unika koden för annonsenheten som ska visas ovanför webbplatsens sidhuvud i mobilvyn. Det här är den korta kod (högst 100 tecken) som tilldelades annonsenheten när den skapades, inte JavaScript-koden."
+    dfp_mobile_above_site_header_ad_sizes: "Välj annonsstorlek för annonsenheten ovanför webbplatsens sidhuvud i mobilvyn."
     dfp_target_above_site_header_key_code: "Ange anpassade målnycklar - inventeringsnivå"
     dfp_target_above_site_header_value_code: "Ange anpassade målvärden - inventeringsnivå"
     dfp_topic_list_top_code: "Ange den unika koden för annonsenheten för att visa ovanstående ämneslistor. Detta är den korta koden (max 100 tecken) som givits till annonsenheten när den skapades, inte JavaScript-koden."
@@ -44,7 +74,11 @@ sv:
     dfp_mobile_post_bottom_ad_sizes: "Välj din annonsstorlek för annonsenheten som visas mellan inlägg i mobilvyn."
     dfp_target_post_bottom_key_code: "Ange anpassade målnycklar - inventeringsnivå"
     dfp_target_post_bottom_value_code: "Ange anpassade målvärden - inventeringsnivå"
+    adsense_publisher_code: "Ditt utgivar-ID. Ange endast numret, utan prefixet 'pub-'. OBS! Du måste uppdatera inställningen {{setting:content_security_policy_script_src}}. Se <a href='https://meta.discourse.org/t/33734' target='_blank'>det här ämnet</a> för de senaste anvisningarna."
     adsense_through_trust_level: "Visa dina annonser för användare baserat på förtroendenivå. Användare med en förtroendenivå som är högre än detta värde ser inga annonser."
+    adsense_exclude_groups: "Annonser visas inte för medlemmar i dessa grupper"
+    adsense_above_site_header_code: "Ange koden för annonsenheten som ska visas ovanför webbplatsens sidhuvud. Det här är numret som tilldelats annonsenheten, inte JavaScript-koden."
+    adsense_mobile_above_site_header_code: "Ange koden för annonsenheten som ska visa annonser ovanför webbplatsens sidhuvud i mobilvyn. Det här är numret som tilldelats annonsenheten, inte JavaScript-koden."
     adsense_above_site_header_ad_sizes: "Välj din annonsstorlek"
     adsense_mobile_above_site_header_ad_size: "Välj din annonsstorlek"
     adsense_topic_list_top_code: "Ange koden för annonsenheten som ska visas på ämneslistans översta plats. Detta är det nummer som tilldelades annonsenheten, inte JavaScript-koden."
@@ -65,8 +99,11 @@ sv:
     adsense_mobile_post_bottom_ad_size: "Välj din annonsstorlek"
     adsense_nth_post_code: "Visa en annons efter vart N:e inlägg, där N är detta värde."
     amazon_through_trust_level: "Visa dina annonser för användare baserat på förtroendenivå. Användare med en förtroendenivå som är högre än detta värde ser inga annonser."
+    amazon_exclude_groups: "Annonser visas inte för medlemmar i dessa grupper"
+    amazon_above_site_header_src_code: "Ange webbadressen från annonsens src-attribut för placeringen ovanför webbplatsens sidhuvud"
     amazon_above_site_header_ad_width_code: "Ange din annonsbredd"
     amazon_above_site_header_ad_height_code: "Ange din annonshöjd"
+    amazon_mobile_above_site_header_src_code: "Ange webbadressen från annonsens src-attribut för placeringen ovanför webbplatsens sidhuvud i mobilvyn"
     amazon_mobile_above_site_header_ad_width_code: "Ange din annonsbredd (mobil)"
     amazon_mobile_above_site_header_ad_height_code: "Ange din annonshöjd (mobil)"
     amazon_topic_list_top_src_code: "Ange källkod för att visa annonser överst i ämneslistan"
@@ -97,8 +134,13 @@ sv:
     carbonads_serve_id: "Ditt Carbon Ads Serve-ID"
     carbonads_placement: "Din Carbon Ads-placering"
     carbonads_through_trust_level: "Visa dina annonser för användare baserat på förtroendenivå. Användare med en förtroendenivå som är högre än detta värde ser inga annonser."
+    carbonads_exclude_groups: "Annonser visas inte för medlemmar i dessa grupper"
+    carbonads_above_site_header_enabled: "Visa en annons ovanför webbplatsens sidhuvud"
     carbonads_topic_list_top_enabled: "Visa en annons ovanför ämneslistan"
     carbonads_above_post_stream_enabled: "Visa en annons ovanför inläggsflödet"
+    adbutler_publisher_id: "Utgivar-ID för AdButler. OBS! Du kan behöva uppdatera inställningen {{setting:content_security_policy_script_src}}. Se <a href='https://meta.discourse.org/t/33734' target='_blank'>det här ämnet</a> för de senaste anvisningarna."
+    adbutler_above_site_header_zone_id: "Zon-ID för placeringen ovanför webbplatsens sidhuvud"
+    adbutler_mobile_above_site_header_zone_id: "Zon-ID för placeringen ovanför webbplatsens sidhuvud i mobilvyn"
     adbutler_mobile_topic_list_top_zone_id: "Zon-ID för mobil-ämneslistans topplacering"
     adbutler_mobile_topic_above_post_stream_zone_id: "Zon-ID för mobil-ämne över inläggsflödets placering"
     adbutler_mobile_post_bottom_zone_id: "Zon-ID för mobil-placering längst ner i inlägget"
@@ -109,4 +151,5 @@ sv:
     adbutler_topic_above_suggested_zone_id: "Zon-ID för ämne över föreslagen plats"
     adbutler_nth_post: "Visa en annons efter vart N:e inlägg, där N är detta värde."
     adbutler_through_trust_level: "Visa dina annonser för användare baserat på förtroendenivå. Användare med en förtroendenivå som är högre än detta värde ser inga annonser."
+    adbutler_exclude_groups: "Annonser visas inte för medlemmar i dessa grupper"
     adbutler_adserver_hostname: "Värdnamnet som AdButler visar dina annonser från"

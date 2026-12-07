@@ -75,7 +75,7 @@ class Post < ActiveRecord::Base
   validates :edit_reason, length: { maximum: MAX_EDIT_REASON_LENGTH }
 
   before_save :ensure_edit_reason_length
-
+  before_create :enforce_interactive_bot_post_limits
   after_commit :index_search
 
   # We can pass several creating options to a post via attributes
@@ -92,6 +92,7 @@ class Post < ActiveRecord::Base
   NOTICE = "notice"
 
   SHORT_POST_CHARS = 1200
+  WORD_PATTERN = /[[:word:]]+/
 
   register_custom_field_type(MISSING_UPLOADS, :json)
   register_custom_field_type(MISSING_UPLOADS_IGNORED, :boolean)
@@ -227,6 +228,10 @@ class Post < ActiveRecord::Base
     )
   end
 
+  def self.count_words(raw)
+    raw.scan(WORD_PATTERN).size
+  end
+
   def self.find_by_detail(key, value)
     includes(:post_details).find_by(post_details: { key: key, value: value })
   end
@@ -245,6 +250,10 @@ class Post < ActiveRecord::Base
 
   def add_detail(key, value, extra = nil)
     post_details.build(key: key, value: value, extra: extra)
+  end
+
+  def default_rate_limiter
+    super unless user&.interactive_bot?
   end
 
   def limit_posts_per_day
@@ -373,7 +382,12 @@ class Post < ActiveRecord::Base
     # user to be present. The last editing user of the post will be more
     # generally up to date than the creating user.
     options[:user_id] = last_editor_id
-    options[:hashtag_user_ids] = [user_id, last_editor_id, *post_revisions.pluck(:user_id)].compact
+    options[:hashtag_user_ids] = [
+      user_id,
+      last_editor_id,
+      *post_revisions.pluck(:user_id),
+      *system_message_recipient_ids,
+    ].compact
     options[:omit_nofollow] = true if omit_nofollow?
     options[:post_id] = id
     options
@@ -420,10 +434,16 @@ class Post < ActiveRecord::Base
     new_cooked
   end
 
-  def onebox_allowed?(url, onebox, doc)
+  def cook_localization(raw, localizer_id)
+    post_analyzer.cook(raw, cooking_options || {}) do |url, onebox, doc|
+      onebox_allowed?(url, onebox, doc, extra_writer_id: localizer_id)
+    end
+  end
+
+  def onebox_allowed?(url, onebox, doc, extra_writer_id: nil)
     return true if !PostAnalyzer.unvalidated_media?(onebox, url)
 
-    limit = unvalidated_media_limit
+    limit = unvalidated_media_limit(extra_writer_id)
     limit.nil? || PostAnalyzer.embedded_media_count(doc) < limit
   end
 
@@ -616,6 +636,10 @@ class Post < ActiveRecord::Base
     post_number.blank? ? topic.try(:highest_post_number) == 0 : post_number == 1
   end
 
+  def system_message?
+    is_first_post? && topic&.subtype == TopicSubtype.system_message
+  end
+
   def is_last_reply?
     topic.try(:highest_post_number) == post_number && post_number != 1
   end
@@ -698,7 +722,7 @@ class Post < ActiveRecord::Base
       topic_including_deleted.read_restricted_category?
   end
 
-  def hide!(post_action_type_id, reason = nil, custom_message: nil)
+  def hide!(post_action_type_id, reason = nil, custom_message: nil, message_options: {})
     return if hidden?
 
     reason ||=
@@ -719,6 +743,11 @@ class Post < ActiveRecord::Base
 
       update!(hidden: true, hidden_at: Time.zone.now, hidden_reason_id: reason)
 
+      if is_first_post?
+        topic.update_excerpt(nil)
+        topic.localizations.update_all(excerpt: nil)
+      end
+
       any_visible_posts_in_topic =
         Post.exists?(topic_id: topic_id, hidden: false, post_type: Post.types[:regular])
 
@@ -735,32 +764,29 @@ class Post < ActiveRecord::Base
       # We need to do this because TopicStatusUpdater also does the decrement
       # and we don't want to double count for the OP.
       UserStatCountUpdater.decrement!(self) if should_update_user_stat
+
+      DiscourseEvent.trigger(:post_hidden, self)
     end
 
     # inform user
     if user.present?
+      message_type = (custom_message || (hiding_again ? :post_hidden_again : :post_hidden)).to_s
+      appeal_options =
+        message_type == "queued_by_staff" ? {} : Dsa::AppealInstructions.message_options
+
       options = {
-        **Dsa::AppealInstructions.message_options,
+        **appeal_options,
         url: url,
         edit_delay: SiteSetting.cooldown_minutes_after_hiding_posts,
-        flag_reason:
-          I18n.t(
-            "flag_reasons.#{post_action_type_view.types[post_action_type_id]}",
-            locale: SiteSetting.default_locale,
-            base_path: Discourse.base_path,
-            default: PostActionType.names[post_action_type_id],
-          ),
+        **message_options,
       }
 
-      message = custom_message
-      message = hiding_again ? :post_hidden_again : :post_hidden if message.nil?
-
-      Jobs.enqueue_in(
-        5.seconds,
-        :send_system_message,
-        user_id: user.id,
-        message_type: message.to_s,
+      ModerationNotice.enqueue(
+        delay: 5.seconds,
+        user: user,
+        message_type: message_type,
         message_options: options,
+        post_action_type_id:,
       )
     end
 
@@ -770,6 +796,7 @@ class Post < ActiveRecord::Base
   def unhide!
     Post.transaction do
       update!(hidden: false)
+      restore_topic_excerpts if is_first_post?
       should_update_user_stat = true
 
       # NOTE: We have to consider `nil` a valid reason here because historically
@@ -1281,20 +1308,47 @@ class Post < ActiveRecord::Base
     PrettyText.extract_mentions(Nokogiri::HTML5.fragment(cooked))
   end
 
-  private
-
-  def unvalidated_media_limit
-    writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id)]
-
-    User.where(id: writer_ids).filter_map { |writer| embedded_media_limit(writer) }.min
-  end
-
   def embedded_media_limit(writer)
     return if writer.staff?
     return 0 if !writer.guardian.can_embed_media?
     return 0 if !writer.in_any_groups?(SiteSetting.skip_review_media_groups_map)
 
     SiteSetting.newuser_max_embedded_media if writer.trust_level == TrustLevel[0]
+  end
+
+  private
+
+  def enforce_interactive_bot_post_limits
+    return unless user&.interactive_bot? && !user.staff?
+
+    # Keep the bot throttled even when validations are skipped or its posts are deleted.
+    RateLimiter.new(user, "create_interactive_bot_post", 1, 1.second).performed!
+    RateLimiter.new(
+      user,
+      "interactive_bot_posts_per_day",
+      SiteSetting.max_interactive_bot_posts_per_day,
+      1.day,
+    ).performed!
+  end
+
+  def restore_topic_excerpts
+    topic.update_excerpt(excerpt_for_topic)
+    topic.localizations.each do |topic_localization|
+      cooked = localizations.find_by(locale: topic_localization.locale)&.cooked
+      topic_localization.update_excerpt(cooked:)
+    end
+  end
+
+  def system_message_recipient_ids
+    return [] if !system_message?
+
+    topic.topic_allowed_users.pluck(:user_id)
+  end
+
+  def unvalidated_media_limit(extra_writer_id)
+    writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id), extra_writer_id]
+
+    User.where(id: writer_ids).filter_map { |writer| embedded_media_limit(writer) }.min
   end
 
   def ensure_edit_reason_length

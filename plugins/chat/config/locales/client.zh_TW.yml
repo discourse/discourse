@@ -10,6 +10,17 @@ zh_TW:
       site_settings:
         categories:
           chat: 聊天
+        sections:
+          chat_general: "常規"
+        units:
+          messages:
+            other: "訊息"
+        chat_preferred_index:
+          channels: "頻道"
+        chat_archive_destination_topic_status:
+          archived: "已歸檔"
+          open: "開放"
+          closed: "已關閉"
   js:
     admin:
       site_settings:
@@ -336,6 +347,7 @@ zh_TW:
         ethereal: "空靈的玻璃"
       title: "聊天"
       title_capitalized: "聊天"
+      chat_with_user: "與 %{username} 聊天"
       disabled:
         title: "您已禁用聊天"
         body: "重新打開它，即可查看頻道和消息。"
@@ -691,19 +703,6 @@ zh_TW:
         notify_moderators: "由于上面未列出的另一個原因，此消息需要管理人員加以注意。"
       flagging:
         action: "檢舉消息"
-      emoji_picker:
-        favorites: "常用"
-        smileys_&_emotion: "笑臉和情感"
-        objects: "物件"
-        people_&_body: "人和身體"
-        travel_&_places: "旅行和地點"
-        animals_&_nature: "動物和自然"
-        food_&_drink: "食品和飲料"
-        activities: "活動"
-        flags: "檢舉"
-        symbols: "符號"
-        search_placeholder: "按表情符號名稱和別名搜尋…"
-        no_results: "沒有結果"
       thread:
         title: "標題"
         view_thread: 查看消息串

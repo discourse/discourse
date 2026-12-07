@@ -9,8 +9,12 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import sinon from "sinon";
+import { formatShortcut } from "discourse/lib/shortcut-format";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 import LiveCallWidget from "discourse/plugins/live/discourse/components/live/call-widget";
 
 class LiveRoomsStub extends Service {
@@ -39,6 +43,7 @@ class LiveWebrtcStub extends Service {
   @tracked activeRoomId = 1;
   @tracked audioEnabled = true;
   @tracked callWidgetHidden = false;
+  @tracked cameraPermissionGranted = true;
   @tracked deafened = false;
   @tracked localVideoKind = null;
   @tracked pttEnabled = false;
@@ -50,6 +55,15 @@ class LiveWebrtcStub extends Service {
 
   get activeRoom() {
     return this.liveRooms.roomById(this.activeRoomId);
+  }
+
+  get canToggleCamera() {
+    return (
+      !!this.activeRoomId &&
+      (this.localVideoKind === "camera" ||
+        (this.cameraPermissionGranted &&
+          this.canPublishCamera(this.activeRoomId)))
+    );
   }
 
   videoAllowedIn() {
@@ -86,6 +100,11 @@ class LiveWebrtcStub extends Service {
 
   remoteStreamFor(roomId, userId) {
     return this.videoStreams.get(`${roomId}:${userId}`);
+  }
+
+  acquireVideoWatch(roomId, { keepVideo } = {}) {
+    this.setWatching(roomId, true);
+    return () => this.setWatching(roomId, false, { keepVideo });
   }
 
   setWatching(roomId, watching, options = {}) {
@@ -222,6 +241,11 @@ module("Integration | Component | live/call-widget", function (hooks) {
       .dom(".live-call-widget")
       .doesNotExist("hides on the room's own page, regardless of query params");
 
+    assert.false(
+      this.liveWebrtc.watchingCalls.at(-1).watching,
+      "releases the widget lease when returning to the active room page"
+    );
+
     router.currentRoute = { name: "discovery.latest", params: {} };
     await settled();
 
@@ -241,12 +265,58 @@ module("Integration | Component | live/call-widget", function (hooks) {
       .dom(".live-call-widget")
       .doesNotExist("hides while the preference is on");
 
+    assert.false(
+      this.liveWebrtc.watchingCalls.at(-1).watching,
+      "hidden widget does not keep subscribing"
+    );
+
     this.liveWebrtc.callWidgetHidden = false;
     await settled();
+    assert.true(
+      this.liveWebrtc.watchingCalls.at(-1).watching,
+      "showing the widget reacquires its watch"
+    );
 
     assert
       .dom(".live-call-widget")
       .exists("shows again once the preference is turned off");
+  });
+
+  test("releases the old room when the active widget room changes", async function (assert) {
+    const secondRoom = {
+      ...this.liveRooms.rooms[0],
+      id: 2,
+      slug: "second-room",
+    };
+    this.liveRooms.rooms = [...this.liveRooms.rooms, secondRoom];
+    await render(<template><LiveCallWidget /></template>);
+
+    this.liveWebrtc.activeRoomId = 2;
+    await settled();
+
+    assert.deepEqual(
+      this.liveWebrtc.watchingCalls.slice(-2),
+      [
+        { roomId: 1, watching: false, options: { keepVideo: true } },
+        { roomId: 2, watching: true, options: {} },
+      ],
+      "releases the captured old room and acquires the new one"
+    );
+    assert.dom(".live-call-widget").hasAttribute("data-room-id", "2");
+  });
+
+  test("a different room page does not hide or release the active widget", async function (assert) {
+    await render(<template><LiveCallWidget /></template>);
+    const calls = this.liveWebrtc.watchingCalls.length;
+    this.owner.lookup("service:router").currentRoute = {
+      name: "live-room",
+      params: { slug: "another-room" },
+    };
+    await settled();
+
+    assert.dom(".live-call-widget").exists();
+    assert.strictEqual(this.liveWebrtc.watchingCalls.length, calls);
+    assert.true(this.liveWebrtc.watchingCalls.at(-1).watching);
   });
 
   test("collapses a crowd into a +N overflow tile", async function (assert) {
@@ -411,7 +481,17 @@ module("Integration | Component | live/call-widget", function (hooks) {
       "keeps the extra minimized widget pinned to the bottom-right corner"
     );
 
+    assert.false(
+      this.liveWebrtc.watchingCalls.at(-1).watching,
+      "extra minimized widget has no video tiles and releases its watch"
+    );
+
     await click(".live-call-widget__expand");
+
+    assert.true(
+      this.liveWebrtc.watchingCalls.at(-1).watching,
+      "expanding reacquires video watching"
+    );
 
     assert
       .dom(".live-call-widget")
@@ -428,5 +508,187 @@ module("Integration | Component | live/call-widget", function (hooks) {
       ),
       "expands from the bottom-right corner instead of the old resize position"
     );
+  });
+
+  test("announces the mute shortcut on the mic button when available", async function (assert) {
+    const shortcut = formatShortcut("mod+d");
+    const micButton =
+      ".live-call-controls__mic-combo .live-call-controls__combo-main";
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(micButton)
+      .hasAttribute(
+        "aria-keyshortcuts",
+        shortcut.aria,
+        "sets aria-keyshortcuts when unmuted"
+      )
+      .hasAttribute(
+        "title",
+        `${i18n("live.room.mic_on")} (${shortcut.label})`,
+        "includes the mute shortcut in the unmuted title"
+      );
+
+    this.liveWebrtc.audioEnabled = false;
+    await settled();
+
+    assert
+      .dom(micButton)
+      .hasAttribute(
+        "title",
+        `${i18n("live.room.mic_off")} (${shortcut.label})`,
+        "includes the mute shortcut in the muted title"
+      );
+
+    this.liveWebrtc.pttEnabled = true;
+    await settled();
+
+    assert
+      .dom(micButton)
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts while Push to Talk controls the mic"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.ptt.controlled_by_ptt"),
+        "shows the PTT title while Push to Talk is enabled"
+      );
+
+    this.liveWebrtc.pttEnabled = false;
+    this.liveWebrtc.audioEnabled = true;
+    sinon.stub(capabilities, "hasKeyboard").get(() => false);
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(micButton)
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts when no physical keyboard is present"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.room.mic_on"),
+        "drops the shortcut hint from the title without a keyboard"
+      );
+  });
+
+  test("announces the camera shortcut on the camera button when available", async function (assert) {
+    const shortcut = formatShortcut("mod+e");
+    const cameraButtonSelector = () =>
+      `.live-call-controls__combo button[aria-label="${
+        this.liveWebrtc.localVideoKind === "camera"
+          ? i18n("live.video.camera_off")
+          : i18n("live.video.camera_on")
+      }"]`;
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(cameraButtonSelector())
+      .hasAttribute(
+        "aria-label",
+        i18n("live.video.camera_on"),
+        "keeps aria-label free of the shortcut text when off"
+      )
+      .hasAttribute(
+        "aria-keyshortcuts",
+        shortcut.aria,
+        "sets aria-keyshortcuts when camera can be enabled"
+      )
+      .hasAttribute(
+        "title",
+        `${i18n("live.video.camera_on")} (${shortcut.label})`,
+        "includes the camera shortcut in the title when off"
+      );
+
+    this.liveWebrtc.localVideoKind = "camera";
+    await settled();
+
+    assert
+      .dom(cameraButtonSelector())
+      .hasAttribute(
+        "aria-label",
+        i18n("live.video.camera_off"),
+        "updates aria-label cleanly when camera is active"
+      )
+      .hasAttribute(
+        "title",
+        `${i18n("live.video.camera_off")} (${shortcut.label})`,
+        "includes the camera shortcut in the title when active"
+      );
+
+    this.liveWebrtc.localVideoKind = null;
+    this.liveWebrtc.cameraPermissionGranted = false;
+    await settled();
+
+    assert
+      .dom(cameraButtonSelector())
+      .doesNotHaveAttribute(
+        "disabled",
+        "keeps the camera button clickable so first-time users can grant permission"
+      )
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts without browser camera permission"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.video.camera_on"),
+        "drops the shortcut hint from the title without browser camera permission"
+      );
+
+    this.liveWebrtc.localVideoKind = "camera";
+    await settled();
+
+    assert
+      .dom(cameraButtonSelector())
+      .hasAttribute(
+        "aria-keyshortcuts",
+        shortcut.aria,
+        "keeps aria-keyshortcuts when camera is active even without browser permission"
+      )
+      .hasAttribute(
+        "title",
+        `${i18n("live.video.camera_off")} (${shortcut.label})`,
+        "keeps the shortcut hint when camera is active"
+      );
+
+    this.liveWebrtc.cameraPermissionGranted = true;
+    this.liveWebrtc.localVideoKind = null;
+    this.liveWebrtc.canPublishCamera = () => false;
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(cameraButtonSelector())
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts when camera publishing is disabled"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.video.camera_on"),
+        "drops the shortcut hint from the title when camera is disabled"
+      );
+
+    this.liveWebrtc.canPublishCamera = () => true;
+    sinon.stub(capabilities, "hasKeyboard").get(() => false);
+
+    await render(<template><LiveCallWidget /></template>);
+
+    assert
+      .dom(cameraButtonSelector())
+      .doesNotHaveAttribute(
+        "aria-keyshortcuts",
+        "drops aria-keyshortcuts when no physical keyboard is present"
+      )
+      .hasAttribute(
+        "title",
+        i18n("live.video.camera_on"),
+        "drops the shortcut hint from the title without a keyboard"
+      );
   });
 });

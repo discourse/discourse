@@ -32,6 +32,7 @@ te:
           other: "యజమానులు"
       manage:
         name: "పేరు"
+        board_description: "వివరణ"
         slug: "స్లగ్"
         constraint_categories: "వర్గాలు"
         constraint_tags: "ట్యాగులు"
@@ -40,5 +41,6 @@ te:
           column_title: "శీర్షిక"
           icon: "చిహ్నం"
           color: "రంగు"
+          icon_search_placeholder: "శోధించండి…"
           tag: "ట్యాగ్"
           move_to_status_closed: "మూసివేయబడినవి"

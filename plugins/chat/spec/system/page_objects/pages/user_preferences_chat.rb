@@ -8,6 +8,22 @@ module PageObjects
         self
       end
 
+      def open_from_preferences_nav(user)
+        # The Chat link can be ready before unrelated assets finish loading.
+        page.driver.with_playwright_page do |browser_page|
+          browser_page.goto(
+            "#{page.server.base_url}/u/#{user.username}/preferences",
+            waitUntil: "domcontentloaded",
+          )
+        end
+        find(".user-nav__preferences-chat a").click
+        self
+      end
+
+      def has_saved?
+        has_css?(".save-controls .saved")
+      end
+
       def emoji_picker_triggers
         all(".emoji-picker-trigger", visible: true)
       end

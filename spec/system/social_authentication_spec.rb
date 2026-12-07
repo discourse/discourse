@@ -135,7 +135,7 @@ shared_examples "social authentication scenarios" do
       before { enable_auth_provider(:twitter) }
       after { reset_omniauth_config(:twitter) }
 
-      it "fills the signup form" do
+      it "asks for an email and requires verification when the provider does not supply one" do
         mock_twitter_auth
         signup_page.open.click_social_button("twitter")
         expect(signup_page).to be_open
@@ -146,20 +146,6 @@ shared_examples "social authentication scenarios" do
         expect(signup_page).to have_no_right_side_column
         signup_page.click_create_account
         expect(page).to have_css(".account-created")
-      end
-
-      context "when the email is not verified" do
-        it "needs to verify email" do
-          mock_twitter_auth(verified: false)
-          signup_page.open.click_social_button("twitter")
-          expect(signup_page).to be_open
-          expect(signup_page).to have_no_password_input
-          signup_page.fill_email(OmniauthHelpers::EMAIL)
-          expect(signup_page).to have_valid_username
-          expect(signup_page).to have_valid_email
-          signup_page.click_create_account
-          expect(page).to have_css(".account-created")
-        end
       end
     end
 
@@ -205,7 +191,7 @@ shared_examples "social authentication scenarios" do
 
       it "fills the signup form" do
         mock_google_auth
-        signup_page.open.click_social_button("google_oauth2")
+        login_page.open.click_social_button("google_oauth2")
         expect(signup_page).to be_open
         expect(signup_page).to have_no_password_input
         expect(signup_page).to have_valid_username
@@ -279,23 +265,18 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = true
           mock_google_auth
 
-          visit("/login")
-          expect(signup_page).to be_open
-          expect(signup_page).to have_no_password_input
-          expect(signup_page).to have_valid_username
-          expect(signup_page).to have_valid_email
+          %w[/login /signup /].each do |path|
+            # The entry page can navigate away for external auth while Capybara's
+            # visit is still waiting for Ember. Wait for the resulting form instead.
+            page.driver.with_playwright_page do |browser_page|
+              browser_page.goto("#{page.server_url}#{path}", waitUntil: "commit")
+            end
 
-          visit("/signup")
-          expect(signup_page).to be_open
-          expect(signup_page).to have_no_password_input
-          expect(signup_page).to have_valid_username
-          expect(signup_page).to have_valid_email
-
-          visit("/")
-          expect(signup_page).to be_open
-          expect(signup_page).to have_no_password_input
-          expect(signup_page).to have_valid_username
-          expect(signup_page).to have_valid_email
+            expect(signup_page).to be_open
+            expect(signup_page).to have_no_password_input
+            expect(signup_page).to have_valid_username
+            expect(signup_page).to have_valid_email
+          end
 
           signup_page.click_create_account
           expect(page).to have_css(".header-dropdown-toggle.current-user")
@@ -305,7 +286,11 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = false
           mock_google_auth
 
-          visit("/login")
+          # /login starts a full-page OAuth redirect. Wait for the resulting signup
+          # form instead of probing for Ember boot on the transient login page.
+          page.driver.with_playwright_page do |pw_page|
+            pw_page.goto("#{page.server.base_url}/login", waitUntil: "commit")
+          end
           expect(signup_page).to be_open
 
           visit("/")
@@ -343,7 +328,15 @@ shared_examples "social authentication scenarios" do
           SiteSetting.auth_immediately = true
           mock_google_auth
 
-          visit("/login")
+          if is_mobile?
+            visit("/login")
+          else
+            # Auto-signup can replace the callback document during visit's Ember boot check.
+            # Start the navigation and let the assertion wait for the signed-in page instead.
+            page.driver.with_playwright_page do |pw_page|
+              pw_page.goto("#{page.server.base_url}/login", waitUntil: "commit")
+            end
+          end
           expect(page).to have_css(".header-dropdown-toggle.current-user")
         end
       end
@@ -359,13 +352,22 @@ shared_examples "social authentication scenarios" do
         expect(signup_page).to have_valid_username
         expect(signup_page).to have_valid_email
 
-        visit("/login")
+        # These routes submit the OAuth form during boot. Wait for the callback's
+        # document instead of running Capybara's boot check on the one it replaces.
+        visit_auth_route = ->(path) do
+          page.driver.with_playwright_page do |browser_page|
+            browser_page.goto(URI.join(browser_page.url, path).to_s, waitUntil: "commit")
+            browser_page.locator("#data-authentication").wait_for(state: "attached")
+          end
+        end
+
+        visit_auth_route.call("/login")
         expect(signup_page).to be_open
         expect(signup_page).to have_no_password_input
         expect(signup_page).to have_valid_username
         expect(signup_page).to have_valid_email
 
-        visit("/signup")
+        visit_auth_route.call("/signup")
         expect(signup_page).to be_open
         expect(signup_page).to have_no_password_input
         expect(signup_page).to have_valid_username
@@ -419,8 +421,6 @@ shared_examples "social authentication scenarios" do
 
       it "removes destination_url cookie if present after setting up redirect" do
         mock_facebook_auth
-        visit("/")
-
         category = Fabricate(:category)
 
         signup_page.open

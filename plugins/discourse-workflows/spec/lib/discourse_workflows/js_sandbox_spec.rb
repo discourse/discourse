@@ -149,35 +149,39 @@ RSpec.describe DiscourseWorkflows::JsSandbox do
     it "shares elapsed sandbox time through workflow context" do
       budget_state = {}
 
-      Process.stubs(:clock_gettime).returns(0.0)
+      # Only the sandboxes should consume these simulated timestamps.
+      clock = Module.new { const_set(:CLOCK_MONOTONIC, Process::CLOCK_MONOTONIC) }
+      stub_const(described_class, :Process, clock) do
+        clock.stubs(:clock_gettime).returns(0.0)
 
-      first_sandbox =
-        described_class.new(
-          workflow_context,
-          user: user,
-          vars: vars,
-          budget_tracker: DiscourseWorkflows::SandboxBudget.new(budget_state, budget_ms: 100),
+        first_sandbox =
+          described_class.new(
+            workflow_context,
+            user: user,
+            vars: vars,
+            budget_tracker: DiscourseWorkflows::SandboxBudget.new(budget_state, budget_ms: 100),
+          )
+        second_sandbox =
+          described_class.new(
+            workflow_context,
+            user: user,
+            vars: vars,
+            budget_tracker: DiscourseWorkflows::SandboxBudget.new(budget_state, budget_ms: 100),
+          )
+
+        clock.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(0.0, 0.06, 0.06, 0.12)
+
+        first_sandbox.eval("1 + 1")
+
+        expect { second_sandbox.eval("2 + 2") }.to raise_error(
+          described_class::BudgetExceededError,
+          /100ms/,
         )
-      second_sandbox =
-        described_class.new(
-          workflow_context,
-          user: user,
-          vars: vars,
-          budget_tracker: DiscourseWorkflows::SandboxBudget.new(budget_state, budget_ms: 100),
-        )
-
-      Process.stubs(:clock_gettime).with(Process::CLOCK_MONOTONIC).returns(0.0, 0.06, 0.06, 0.12)
-
-      first_sandbox.eval("1 + 1")
-
-      expect { second_sandbox.eval("2 + 2") }.to raise_error(
-        described_class::BudgetExceededError,
-        /100ms/,
-      )
-      expect(budget_state[DiscourseWorkflows::SandboxBudget::CONTEXT_KEY]).to be > 100
-    ensure
-      first_sandbox&.dispose
-      second_sandbox&.dispose
+        expect(budget_state[DiscourseWorkflows::SandboxBudget::CONTEXT_KEY]).to be > 100
+      ensure
+        first_sandbox&.dispose
+        second_sandbox&.dispose
+      end
     end
   end
 

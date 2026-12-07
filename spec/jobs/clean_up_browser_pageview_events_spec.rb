@@ -41,12 +41,13 @@ RSpec.describe Jobs::CleanUpBrowserPageviewEvents do
     expect(BrowserPageviewEventScore.pluck(:event_id)).to contain_exactly(fresh_event.id)
   end
 
-  it "keeps all events on the retention cutoff day" do
+  it "keeps all events on the configured six-month cutoff day" do
+    SiteSetting.browser_pageview_retention_months = 6
     SiteSetting.clean_up_browser_pageview_events = true
 
     freeze_time Time.zone.local(2026, 5, 28, 12, 30) do
-      cutoff_day_start = 3.months.ago.beginning_of_day
-      cutoff_day_end = 3.months.ago.end_of_day
+      cutoff_day_start = 6.months.ago.beginning_of_day
+      cutoff_day_end = 6.months.ago.end_of_day
 
       Fabricate(:browser_pageview_event, created_at: cutoff_day_start - 1.second)
       cutoff_day_first_event = Fabricate(:browser_pageview_event, created_at: cutoff_day_start)

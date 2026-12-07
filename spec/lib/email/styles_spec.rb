@@ -239,6 +239,46 @@ RSpec.describe Email::Styles do
     end
   end
 
+  describe "HTML at Nokogiri's parser limits" do
+    it "styles an element at the attribute limit" do
+      attributes = (1..Nokogiri::Gumbo::DEFAULT_MAX_ATTRIBUTES).map { |i| "data-a#{i}" }.join(" ")
+
+      styler = Email::Styles.new("<ul><li #{attributes}>hello</li></ul>")
+      styler.format_basic
+      styler.format_html
+      styled = styler.to_html
+
+      # Email::Sender parses the styled email one more time before sending it
+      expect(Email::Styles.new(styled).to_html).to include("padding-bottom")
+    end
+
+    it "styles content at the tree depth limit" do
+      styler = Email::Styles.new("<div>" * 400 + "hello" + "</div>" * 400)
+      styler.format_basic
+      styler.format_html
+
+      expect(styler.to_html.scan("<div").size).to eq(400)
+    end
+
+    it "converts a quote whose contents are at the attribute limit" do
+      attributes = (1..Nokogiri::Gumbo::DEFAULT_MAX_ATTRIBUTES).map { |i| "data-a#{i}" }.join(" ")
+      html = <<~HTML
+        <aside class="quote">
+          <div class="title">someone:</div>
+          <blockquote><ul><li #{attributes}>hello</li></ul></blockquote>
+        </aside>
+      HTML
+
+      styler = Email::Styles.new(html)
+      styler.format_basic
+      styler.format_html
+      styled = styler.to_html
+
+      expect(styled).to include("blockquote")
+      expect(styled.scan(/data-a\d+/).size).to eq(Nokogiri::Gumbo::DEFAULT_MAX_ATTRIBUTES)
+    end
+  end
+
   describe "dark mode emails" do
     it "adds dark_mode_styles when site setting active" do
       frag = html_fragment('<div class="body">test</div>')
@@ -291,6 +331,14 @@ RSpec.describe Email::Styles do
           '<aside class="quote"> <div class="title"> <div class="quote-controls"> <i class="fa fa-chevron-down" title="expand/collapse"></i><a href="/t/xyz/123" title="go to the quoted post" class="back"></a> </div> <img alt="" width="20" height="20" src="https://cdn-enterprise.discourse.org/boingboing/user_avatar/bbs.boingboing.net/techapj/40/54379_1.png" class="avatar">techAPJ: </div> <blockquote> <p>lorem ipsum</p> </blockquote> </aside>',
         )
       expect(fragment.to_s.squish).to match(%r{^<blockquote.+</blockquote>$})
+    end
+
+    it "renders nested quotes once, each as a <blockquote>" do
+      fragment =
+        html_fragment(
+          '<aside class="quote"><div class="title">alice:</div><blockquote><p>outer</p><aside class="quote"><div class="title">bob:</div><blockquote><p>inner</p></blockquote></aside></blockquote></aside>',
+        )
+      expect(fragment.css("blockquote").map(&:text)).to eq(%w[alice:outerbob:inner bob:inner])
     end
 
     it "sets an explicit text color on quotes and code so it doesn't inherit a client's dark-theme text color" do

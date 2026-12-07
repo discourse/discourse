@@ -126,7 +126,16 @@ module Oneboxer
 
   def self.invalidate(url)
     Discourse.cache.delete(onebox_cache_key(url))
+    Discourse.cache.delete(onebox_cache_key(url, external_only: true))
     Discourse.cache.delete(onebox_failed_cache_key(url))
+  end
+
+  def self.external_url?(url)
+    uri = Addressable::URI.parse(url.to_s).normalize
+    uri.scheme.in?(%w[http https]) && uri.hostname.present? &&
+      !HostnameNormalizer.equivalent?(uri.hostname, Discourse.current_hostname)
+  rescue Addressable::URI::InvalidURIError
+    false
   end
 
   def self.inline_data_for(url)
@@ -296,10 +305,11 @@ module Oneboxer
     { preview: "", onebox: "" }
   end
 
-  def self.onebox_cache_key(url)
+  def self.onebox_cache_key(url, external_only: false)
     policy =
       "#{Digest::SHA1.hexdigest(PrettyText.allowed_src_pattern.source)}__" if SiteSetting.block_hotlinked_media
-    "onebox__#{policy}#{url}"
+    scope = "external__" if external_only
+    "onebox__#{scope}#{policy}#{url}"
   end
 
   def self.onebox_failed_cache_key(url)
@@ -308,7 +318,12 @@ module Oneboxer
 
   def self.onebox_raw(url, opts = {})
     url = UrlHelper.normalized_encode(url).to_s
-    local_onebox(url, opts) || external_onebox(url)
+    if opts[:external_only]
+      return blank_onebox unless external_url?(url)
+      external_onebox(url, external_only: true)
+    else
+      local_onebox(url, opts) || external_onebox(url)
+    end
   rescue => e
     # no point warning here, just cause we have an issue oneboxing a url
     # we can later hunt for failed oneboxes by searching logs if needed
@@ -533,13 +548,18 @@ module Oneboxer
     allowed += SiteSetting.allowed_iframes.split("|")
   end
 
-  def self.external_onebox(url, available_strategies = nil)
-    key = onebox_cache_key(url)
+  def self.external_onebox(url, available_strategies = nil, external_only: false)
+    # Only reuse cached previews generated under the same destination policy.
+    key = onebox_cache_key(url, external_only:)
     cached = Discourse.cache.read(key)
     return cached if cached
 
-    result = compute_external_onebox(url, available_strategies)
-    if key == onebox_cache_key(url)
+    policy = method(:external_url?) if external_only
+    result =
+      FinalDestination.with_url_policy(policy) do
+        compute_external_onebox(url, available_strategies)
+      end
+    if key == onebox_cache_key(url, external_only:)
       Discourse.cache.write(key, result, expires_in: external_onebox_ttl(result))
     end
     result

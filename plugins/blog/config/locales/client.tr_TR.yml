@@ -17,6 +17,14 @@ tr_TR:
         desktop: Masaüstü
         mobile: Mobil
         save: Kaydet
+        about_tab: Hakkında
+        blog_slug: Kısa ad
+        settings_tab: Ayarlar
+        theme_tab: Tema
+        column_name: Ad
+        column_category: Kategori
+        column_status: Durum
+        needs_attention: İlgiye ihtiyaç var
         path_formats:
           custom: Özel
         back_to_themes: Temalara geri dön
@@ -41,6 +49,7 @@ tr_TR:
           title: başlık
           body: gövde
           tags: etiketler
+        settings_button: Ayarlar
       review:
         create: Bağlantı oluştur
         copy: Kopyala
@@ -57,7 +66,13 @@ tr_TR:
         edit: Düzenle
         status: Durum
         replies: Yanıtlar
+        title: Başlık
+        page: Sayfa
+      all: Tümü
       drafts: Taslaklar
+      pages: Sayfa
       preview: Ön izle
+      article_settings:
+        kind_page: Sayfa
       unpublish: Yayından kaldır
       appearance_link: Görünüm

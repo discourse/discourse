@@ -79,6 +79,12 @@ hr:
       edit_category:
         errors:
           not_found: "Kategorija nije pronađena."
+      set_category_permissions:
+        errors:
+          not_found: "Kategorija nije pronađena."
+      delete_category:
+        errors:
+          not_found: "Kategorija nije pronađena."
       change_topic_category:
         errors:
           not_found: "Tema nije pronađena."

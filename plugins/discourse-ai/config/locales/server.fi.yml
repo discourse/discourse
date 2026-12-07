@@ -196,8 +196,6 @@ fi:
         replace_dates: "Älykkäät päivämäärät"
     share_ai:
       read_more: "Lue koko transkriptio"
-      onebox_title: "Tekoälykeskustelu LLM:n %{llm_name} kanssa"
-      formatted_excerpt: "Tekoälykeskustelu LLM:n %{llm_name} kanssa:\n %{excerpt}"
       title: "%{title} – Tekoälykeskustelu – %{site_name}"
       errors:
         not_allowed: "Sinulla ei ole oikeutta jakaa tätä ketjua"
@@ -513,6 +511,12 @@ fi:
       edit_category:
         errors:
           not_found: "Aluetta ei löytynyt."
+      set_category_permissions:
+        errors:
+          not_found: "Aluetta ei löytynyt."
+      delete_category:
+        errors:
+          not_found: "Aluetta ei löytynyt."
       change_topic_category:
         errors:
           not_found: "Ketjua ei löytynyt."
@@ -530,6 +534,8 @@ fi:
         errors:
           not_found: "Ketjua ei löytynyt."
     appearance_authoring:
+      component_on: "Käytössä"
+      component_off: "Pois käytöstä"
       default_theme: "Oletusteema"
       colors:
         light:

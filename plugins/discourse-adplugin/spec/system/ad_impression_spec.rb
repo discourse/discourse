@@ -6,10 +6,11 @@ describe "AdPlugin::AdImpression" do
   describe "when a user sees an ad" do
     fab!(:house_ad)
 
+    fab!(:topics) { Fabricate.times(2, :topic) }
+
     before do
       SiteSetting.house_ads_after_nth_topic = 1
       SiteSetting.ad_plugin_enable_tracking = true
-      10.times { Fabricate(:topic) }
 
       PluginStoreRow.create!(
         plugin_name: "discourse-adplugin",
@@ -33,13 +34,11 @@ describe "AdPlugin::AdImpression" do
   describe "house ad impression tracking visibility" do
     fab!(:house_ad)
 
+    fab!(:topics) { Fabricate.times(20, :topic) }
+
     before do
       SiteSetting.ad_plugin_enable_tracking = true
       SiteSetting.house_ads_after_nth_topic = 20
-      20.times { Fabricate(:topic) }
-
-      AdPlugin::HouseAdSetting.all["topic_list_between"] = house_ad.name
-      AdPlugin::HouseAdSetting.publish_settings
 
       PluginStoreRow.create!(
         plugin_name: "discourse-adplugin",
@@ -51,6 +50,7 @@ describe "AdPlugin::AdImpression" do
 
     it "does not record impression before scrolling into view" do
       visit "/latest"
+      expect(page).to have_css(".house-ad.find-a-mechanic", visible: :all)
 
       expect(AdPlugin::AdImpression.count).to eq(0)
 
@@ -66,17 +66,18 @@ describe "AdPlugin::AdImpression" do
   describe "house ad impression tracking respects site setting" do
     fab!(:house_ad)
 
+    fab!(:topics) { Fabricate.times(2, :topic) }
+
     before do
-      10.times { Fabricate(:topic) }
       SiteSetting.ad_plugin_enable_tracking = false
       SiteSetting.house_ads_after_nth_topic = 1
 
-      AdPlugin::HouseAdSetting.all["topic_list_between"] = house_ad.name
-      AdPlugin::HouseAdSetting.publish_settings
+      AdPlugin::HouseAdSetting.update(:topic_list_between, house_ad.name)
     end
 
     it "does not record an impression when ad_plugin_enable_tracking is false" do
       visit "/latest"
+      expect(page).to have_css(".house-ad.find-a-mechanic")
 
       page.execute_script("window.scrollTo(0, document.body.scrollHeight);")
 
@@ -109,10 +110,11 @@ describe "AdPlugin::AdImpression" do
       JS
     end
 
+    fab!(:topics) { Fabricate.times(10, :topic) }
+
     before do
       SiteSetting.house_ads_after_nth_topic = 9
       SiteSetting.ad_plugin_enable_tracking = true
-      10.times { Fabricate(:topic) }
 
       PluginStoreRow.create!(
         plugin_name: "discourse-adplugin",
@@ -120,21 +122,6 @@ describe "AdPlugin::AdImpression" do
         type_name: "JSON",
         value: house_ad.name,
       )
-    end
-
-    it "records a click when user clicks on a link in the house ad" do
-      visit "/latest"
-
-      impression = wait_for_impression
-      prevent_link_navigation
-
-      expect(impression.clicked_at).to be_nil
-
-      find(".test-ad-link").click
-      wait_for { impression.reload.clicked_at.present? }
-
-      expect(impression.clicked?).to eq(true)
-      expect(impression.clicked_at).to be_within(5.seconds).of(Time.zone.now)
     end
 
     it "does not track clicks on non-link elements in house ads" do
@@ -155,17 +142,20 @@ describe "AdPlugin::AdImpression" do
       expect(impression.clicked_at).to be_nil
     end
 
-    it "only records one click per impression even with multiple clicks" do
+    it "records the first link click and does not replace it on a second click" do
       visit "/latest"
 
       impression = wait_for_impression
       prevent_link_navigation
 
       expect(page).to have_css(".test-ad-link")
+      expect(impression.clicked_at).to be_nil
 
       find(".test-ad-link").click
       wait_for { impression.reload.clicked_at.present? }
 
+      expect(impression.clicked?).to eq(true)
+      expect(impression.clicked_at).to be_within(5.seconds).of(Time.zone.now)
       first_click_time = impression.clicked_at
 
       find(".test-ad-link").click

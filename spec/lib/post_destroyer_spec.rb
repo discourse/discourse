@@ -241,6 +241,16 @@ RSpec.describe PostDestroyer do
           PostDestroyer.new(@user, @reply.reload).recover
         end
 
+        it "restores media whose addition would need review" do
+          media_reply = create_post(topic: post.topic, user: @user, raw: "hello world ![](/a.png)")
+          SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:trust_level_4]
+          PostDestroyer.new(@user, media_reply).destroy
+
+          PostDestroyer.new(@user, media_reply.reload).recover
+
+          expect(media_reply.reload.raw).to eq("hello world ![](/a.png)")
+        end
+
         it "does not recover a post that was not deleted by its author" do
           PostRevisor.new(@reply).revise!(
             admin,
@@ -1475,6 +1485,59 @@ RSpec.describe PostDestroyer do
       it "approves flagged replies" do
         delete_with_replies
         expect(reviewable_reply.reload).to be_approved
+      end
+
+      it "uses the flagged reply's own notice title when notifications for replies removed with a parent are disabled" do
+        SiteSetting.notify_users_after_responses_deleted_on_flagged_post = false
+        Jobs::SendSystemMessage.clear
+
+        PostDestroyer.delete_with_replies(
+          reporter,
+          post,
+          post.reviewable_flag.id,
+          defer_reply_flags: false,
+          message_options: {
+            message_title: "Parent moderation decision",
+          },
+        )
+
+        notices = Jobs::SendSystemMessage.jobs.map { |job| job["args"].first }
+        expect(notices.size).to eq(2)
+        parent_notice = notices.find { |notice| notice["user_id"] == post.user_id }
+        Jobs::SendSystemMessage.new.perform(parent_notice)
+        expect(Post.last.topic.title).to eq("Parent moderation decision")
+
+        reply_notice = notices.find { |notice| notice["user_id"] == reply.user_id }
+        Jobs::SendSystemMessage.new.perform(reply_notice)
+        expect(Post.last.topic.title).to eq(
+          I18n.t("system_messages.flags_agreed_and_post_deleted.subject_template"),
+        )
+      end
+
+      it "uses the flagged reply's own notice title when no parent reviewable ID is passed" do
+        SiteSetting.notify_users_after_responses_deleted_on_flagged_post = true
+        Jobs::SendSystemMessage.clear
+
+        PostDestroyer.delete_with_replies(
+          reporter,
+          post,
+          defer_reply_flags: false,
+          message_options: {
+            message_title: "Parent moderation decision",
+          },
+        )
+
+        notices = Jobs::SendSystemMessage.jobs.map { |job| job["args"].first }
+        expect(notices.size).to eq(2)
+        parent_notice = notices.find { |notice| notice["user_id"] == post.user_id }
+        Jobs::SendSystemMessage.new.perform(parent_notice)
+        expect(Post.last.topic.title).to eq("Parent moderation decision")
+
+        reply_notice = notices.find { |notice| notice["user_id"] == reply.user_id }
+        Jobs::SendSystemMessage.new.perform(reply_notice)
+        expect(Post.last.topic.title).to eq(
+          I18n.t("system_messages.flags_agreed_and_post_deleted.subject_template"),
+        )
       end
     end
   end

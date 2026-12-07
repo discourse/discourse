@@ -61,6 +61,12 @@ be:
       edit_category:
         errors:
           not_found: "Катэгорыя не знойдзена."
+      set_category_permissions:
+        errors:
+          not_found: "Катэгорыя не знойдзена."
+      delete_category:
+        errors:
+          not_found: "Катэгорыя не знойдзена."
       change_topic_category:
         errors:
           not_found: "Тэма не знойдзена."

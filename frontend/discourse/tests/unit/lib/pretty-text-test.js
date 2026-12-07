@@ -112,6 +112,20 @@ module("Unit | Utility | pretty-text", function (hooks) {
     );
   });
 
+  test("the AI attribute labels a bbcode quote", function (assert) {
+    assert.cooked(
+      "[quote ai]\nQuoted text\n[/quote]",
+      `<aside class="quote no-group">\n<blockquote data-ai-generated="true">\n${aiBadge}<p>Quoted text</p>\n</blockquote>\n</aside>`,
+      "a bare quote gets the label"
+    );
+
+    assert.cooked(
+      '[quote="sam, post:1, topic:2" ai]\nQuoted text\n[/quote]',
+      `<aside class="quote no-group" data-username="sam" data-post="1" data-topic="2">\n<div class="title">\n<div class="quote-controls"></div>\n sam:</div>\n<blockquote data-ai-generated="true">\n${aiBadge}<p>Quoted text</p>\n</blockquote>\n</aside>`,
+      "a quote with a source gets the label"
+    );
+  });
+
   test("buildOptions", function (assert) {
     assert.true(
       build({ siteSettings: { enable_emoji: true } }).options.discourse.features
@@ -1618,6 +1632,39 @@ var bar = 'bar';
       "<p><strong>bold</strong></p>",
       "applies bold markdown when rule is enabled"
     );
+  });
+
+  test("custom cook functions defer engine setup only when requested", function (assert) {
+    let setups = 0;
+    let cookAuxiliary;
+
+    const primary = DiscourseMarkdownIt.withFeatures([
+      {
+        id: "auxiliary-cook",
+        priority: 0,
+        setup(helper) {
+          helper.registerPlugin(() => setups++);
+          helper.buildCookFunction((_, generateCookFunction) => {
+            generateCookFunction({}, () => {});
+            assert.strictEqual(setups, 2, "the default builds a second engine");
+
+            generateCookFunction({ lazy: true }, (cook) => {
+              cookAuxiliary = cook;
+            });
+          });
+        },
+      },
+    ]).withOptions({ siteSettings: {} });
+
+    primary.cook("Ordinary Markdown");
+    assert.strictEqual(setups, 2, "the lazy engine is still uninitialized");
+    assert.strictEqual(
+      cookAuxiliary("**Hello**"),
+      "<p><strong>Hello</strong></p>",
+      "the lazy cook renders Markdown on first use"
+    );
+    cookAuxiliary("Again");
+    assert.strictEqual(setups, 3, "repeated cooks reuse the same engine");
   });
 
   test("features override", function (assert) {

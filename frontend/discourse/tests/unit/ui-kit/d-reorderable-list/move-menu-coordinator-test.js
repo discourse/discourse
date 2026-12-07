@@ -35,7 +35,7 @@ module(
           }
           return handles.get(key);
         },
-        rowFor: () => undefined,
+        rowFor: () => ({ hasMenu: true }),
         siblings: () => [],
         move: () => {},
         canSpill: () => false,

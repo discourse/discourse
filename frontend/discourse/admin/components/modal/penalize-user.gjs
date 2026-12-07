@@ -2,6 +2,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { fn } from "@ember/helper";
+import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -30,6 +31,7 @@ export default class PenalizeUser extends Component {
   @tracked reason;
   @tracked message;
   @tracked readyToDeleteAll = false;
+  @tracked removeProfileContent = false;
   #beforeCompleted = false;
 
   constructor() {
@@ -103,6 +105,8 @@ export default class PenalizeUser extends Component {
         post_edit: this.postEdit,
         other_user_ids: this.otherUserIds,
         reviewable_id: this.args.model.reviewableId,
+        remove_profile_content:
+          this.args.model.canRemoveProfileContent && this.removeProfileContent,
         ...additionalData,
       };
 
@@ -160,6 +164,11 @@ export default class PenalizeUser extends Component {
   @action
   similarUsersChanged(userIds) {
     this.otherUserIds = userIds;
+  }
+
+  @action
+  toggleRemoveProfileContent(event) {
+    this.removeProfileContent = event.target.checked;
   }
 
   @action
@@ -233,7 +242,18 @@ export default class PenalizeUser extends Component {
                 @onChangeMessage={{fn (mut this.message)}}
                 @onChangeReason={{fn (mut this.reason)}}
                 @penaltyType={{@model.penaltyType}}
-              />
+              >
+                {{#if @model.canRemoveProfileContent}}
+                  <label class="penalty-remove-profile-content">
+                    <input
+                      checked={{this.removeProfileContent}}
+                      type="checkbox"
+                      {{on "change" this.toggleRemoveProfileContent}}
+                    />
+                    {{i18n "admin.user.penalty_remove_profile_content"}}
+                  </label>
+                {{/if}}
+              </AdminPenaltyReason>
               {{#if @model.postId}}
                 <AdminPenaltyPostAction
                   @onChangePostAction={{fn (mut this.postAction)}}

@@ -127,6 +127,11 @@
     display: inline-block; // Ensure dimensions are maintained even after load error
   }
 
+  img.avatar:not(aside.onebox img) {
+    max-width: 30px;
+    max-height: 30px;
+  }
+
   svg {
     max-height: 2000px;
   }
@@ -780,12 +785,16 @@ blockquote {
 }
 
 .ai-badge {
-  padding: 2px 6px 0;
-  background: var(--primary-medium);
+  display: inline-block;
+  padding: 1px 6px;
+  background: var(--primary-high);
   color: var(--secondary);
+  border: 1px solid transparent;
+  border-radius: var(--d-border-radius);
   font-family: var(--font-family);
-  font-size: var(--font-down-2);
-  line-height: var(--cooked-line-height);
+  font-size: var(--font-down-1);
+  font-weight: 400;
+  line-height: var(--line-height-medium);
   white-space: nowrap;
 
   &::before {
@@ -793,7 +802,8 @@ blockquote {
   }
 }
 
-blockquote > .ai-badge {
+blockquote > .ai-badge,
+blockquote > .post__contents-cooked-quote > .ai-badge {
   float: inline-end;
   margin-inline-start: 0.75em;
 }
@@ -814,6 +824,7 @@ pre[data-code-ai="true"] {
   .codeblock-button-wrapper {
     align-items: center;
     padding-inline-end: 1rem;
+    padding-top: calc(1.5 * var(--space-1));
 
     > .ai-badge {
       margin-inline-start: 0.5rem;
@@ -839,7 +850,7 @@ aside.quote {
     color: var(--primary-high-or-secondary-low);
     padding: 0.8em 0.8em 0 0.8em;
     background: var(--d-post-aside-background);
-    border-left: var(--d-post-aside-border-left);
+    border-inline-start: var(--d-post-aside-border-left);
 
     @include unselectable;
 
@@ -909,7 +920,11 @@ aside.quote {
   aside {
     .quote,
     .title,
-    blockquote,
+    blockquote {
+      background: var(--primary-very-low);
+      border-inline-start: 5px solid var(--primary-low);
+    }
+
     .onebox,
     .onebox-result {
       background: var(--primary-very-low);
@@ -918,7 +933,7 @@ aside.quote {
 
     aside.quote > blockquote,
     aside.quote > .title {
-      border-left: 0;
+      border-inline-start: 0;
     }
   }
 }
@@ -1318,7 +1333,7 @@ pre {
 
   @include viewport.until(sm) {
     > code {
-      padding-right: 2.75em;
+      padding-inline-end: 2.75em;
     }
   }
 
@@ -1692,6 +1707,10 @@ a.reply-to-tab {
 
   .d-icon {
     color: var(--primary-medium);
+  }
+
+  .d-icon-reply {
+    transform: scaleX(-1);
   }
 }
 

@@ -57,6 +57,10 @@ module PageObjects
         self
       end
 
+      def click_summary
+        find("#quick-access-profile .summary a").click
+      end
+
       def click_logout_button
         find("#quick-access-profile .logout .btn").click
         has_css?(".d-header .login-button")
@@ -64,12 +68,23 @@ module PageObjects
       end
 
       def click_bookmark(bookmark)
-        find("#quick-access-bookmarks .bookmark a[href='#{bookmark.bookmarkable.url}']").click
+        # Refreshing the bookmarks can replace the cached links while the menu is open.
+        locator("#quick-access-bookmarks .bookmark a[href='#{bookmark.bookmarkable.url}']").click(
+          timeout: Capybara.default_max_wait_time * 1000,
+        )
+        self
+      end
+
+      def click_topic_bookmark(topic)
+        find("#quick-access-bookmarks .bookmark a", text: topic.title).click
         self
       end
 
       def click_notification_with_href(href_substring)
-        find(".user-menu .notification a[href*='#{href_substring}']").click
+        # Refreshing the notification list can replace the link while Playwright is about to click it.
+        locator(".user-menu .notification a[href*='#{href_substring}']").click(
+          timeout: Capybara.default_max_wait_time * 1000,
+        )
         self
       end
 

@@ -934,6 +934,12 @@
       .discourse-tags {
         display: inline;
         vertical-align: bottom;
+
+        // gap has no effect while the list is inline
+        .discourse-tag.box {
+          margin-top: var(--space-half);
+          margin-right: var(--space-1);
+        }
       }
 
       .badge-wrapper {

@@ -38,12 +38,6 @@ nl:
         description: "Triageer berichten met behulp van een groot taalmodel"
         notify_author_pm:
           subject: "Je bericht is tijdelijk verwijderd voor beoordeling."
-          body: |
-            Hallo @%{username},
-
-            Je bericht in '%{topic_title}' is tijdelijk verwijderd en in onze beoordelingswachtrij geplaatst zodat een moderator ernaar kan kijken. Als het wordt goedgekeurd, wordt het automatisch hersteld.
-
-            Referentie: %{post_url}
       llm_report:
         title: Periodiek rapport met AI
         description: "Periodiek rapport op basis van een groot taalmodel"
@@ -102,7 +96,6 @@ nl:
     ai_embeddings_semantic_related_age_time_scale: "Tijdschaal in dagen voor het berekenen van de ouderdomsstrafcorrectie. Topics die zoveel dagen inactief zijn krijgen ~50% straf met penalty=1.0. Gebruik 365 voor de jaarlijkse schaal, 90 voor de driemaandelijkse schaal."
     ai_embeddings_per_post_enabled: Insluitingen genereren voor elk bericht
     ai_summarization_enabled: "Schakel de samenvattingsfunctie in"
-    ai_summarization_agent: "De te gebruiken agent voor de samenvattingsfunctie"
     ai_pm_summarization_allowed_groups: "Groepen mogen samenvattingen maken en bekijken in PB's."
     ai_summary_gists_enabled: "Genereer automatisch korte samenvattingen van de nieuwste reacties in topics"
     ai_bot_enabled: "Schakel de AI-botmodule in."
@@ -302,8 +295,6 @@ nl:
         replace_dates: "Slimme datums"
     share_ai:
       read_more: "Volledig transcript lezen"
-      onebox_title: "AI-conversatie met %{llm_name}"
-      formatted_excerpt: "AI-conversatie met %{llm_name}:\n%{excerpt}"
       title: "%{title} - AI-conversatie - %{site_name}"
       errors:
         not_allowed: "Je mag dit topic niet delen"
@@ -558,6 +549,7 @@ nl:
         edit_tag: "Tag bewerken"
         create_category: "Categorie maken"
         edit_category: "Categorie bewerken"
+        delete_category: "Categorie verwijderen"
         set_topic_timer: "Topictimer instellen"
         set_slow_mode: "Langzame modus instellen"
         move_posts: "Berichten verplaatsen"
@@ -753,6 +745,12 @@ nl:
       edit_category:
         errors:
           not_found: "Categorie niet gevonden."
+      set_category_permissions:
+        errors:
+          not_found: "Categorie niet gevonden."
+      delete_category:
+        errors:
+          not_found: "Categorie niet gevonden."
       change_topic_category:
         errors:
           not_found: "Topic niet gevonden."
@@ -830,6 +828,8 @@ nl:
           not_allowed: "Je hebt geen toegang tot de beoordelingswachtrij."
           not_found: "Item in de beoordelingswachtrij niet gevonden"
     appearance_authoring:
+      component_on: "Aan"
+      component_off: "Uit"
       default_theme: "Standaardthema"
       colors:
         light:

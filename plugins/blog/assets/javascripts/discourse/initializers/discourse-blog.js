@@ -8,6 +8,7 @@ export default {
   initialize(container) {
     const appEvents = container.lookup("service:app-events");
     const settings = container.lookup("service:site-settings");
+    const site = container.lookup("service:site");
     if (!settings.blog_enabled) {
       return;
     }
@@ -22,17 +23,24 @@ export default {
         });
       }
       api.renderInOutlet("topic-above-post-stream", BlogPublicationPanel);
+      // Set by "New draft" in the editor.
+      api.serializeOnCreate("blog_id", "blogId");
+      api.serializeToDraft("blogId");
+      api.serializeOnCreate("blog_page", "blogPage");
+      api.serializeToDraft("blogPage");
       // Article titles like "Contact" are shorter than a forum topic title needs to be.
-      const blogCategoryIds = [
-        settings.blog_category,
-        settings.blog_drafts_category,
-      ]
-        .map((id) => parseInt(id, 10))
-        .filter(Boolean);
+      // Read the settings each time: the blog creates its categories mid-session.
       api.registerValueTransformer(
         "composer-minimum-title-length",
-        ({ value, context }) =>
-          blogCategoryIds.includes(context.composer.categoryId) ? 1 : value
+        ({ value, context }) => {
+          const blogCategoryIds = [
+            ...(site.blogs || []).map((blog) => blog.category_id),
+            parseInt(settings.blog_drafts_category, 10),
+          ];
+          return blogCategoryIds.includes(context.composer.categoryId)
+            ? 1
+            : value;
+        }
       );
       // Inline title edits don't fire an app event, so tell the panel to recheck its status.
       api.registerBehaviorTransformer(

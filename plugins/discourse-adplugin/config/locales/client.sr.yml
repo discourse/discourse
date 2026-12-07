@@ -19,3 +19,6 @@ sr:
           edit: "Izmeni"
           tabs:
             settings: "Podešavanje"
+        dfp_settings:
+          category: "Kategorija"
+          save: "Sačuvaj"

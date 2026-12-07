@@ -38,12 +38,6 @@ es:
         description: "Triaje de publicaciones utilizando un gran modelo lingüístico"
         notify_author_pm:
           subject: "Tu publicación se ha eliminado temporalmente para revisarse"
-          body: |
-            Hola, @%{username}:
-
-            Tu publicación en «%{topic_title}» se ha eliminado temporalmente y se ha puesto en nuestra cola de revisión para que un moderador la revise. Si se aprueba, se restaurará automáticamente.
-
-            Referencia: %{post_url}
       llm_report:
         title: Informe periódico mediante IA
         description: "Informe periódico basado en un modelo lingüístico de gran tamaño"
@@ -102,7 +96,6 @@ es:
     ai_embeddings_semantic_related_age_time_scale: "Escala de tiempo en días para el cálculo de la penalización por antigüedad. Los temas inactivos durante esta cantidad de días reciben ~50 % de penalización con penalización=1.0. Utiliza 365 para la escala anual y 90 para la escala trimestral."
     ai_embeddings_per_post_enabled: Generar incrustaciones para cada publicación
     ai_summarization_enabled: "Activa la función de resumen"
-    ai_summarization_agent: "Agente que se utilizará para la característica de resumen"
     ai_pm_summarization_allowed_groups: "Grupos autorizados a crear y ver resúmenes en MP."
     ai_summary_gists_enabled: "Genera automáticamente breves resúmenes de las últimas respuestas en los temas"
     ai_bot_enabled: "Activar el módulo Bot de IA."
@@ -302,8 +295,6 @@ es:
         replace_dates: "Fechas inteligentes"
     share_ai:
       read_more: "Leer la transcripción completa"
-      onebox_title: "Conversación de IA con %{llm_name}"
-      formatted_excerpt: "Conversación de IA con %{llm_name}:\n %{excerpt}"
       title: "%{title} - Conversación IA - %{site_name}"
       errors:
         not_allowed: "No tienes permiso para compartir este tema."
@@ -558,6 +549,7 @@ es:
         edit_tag: "Editar etiqueta"
         create_category: "Crear categoría"
         edit_category: "Editar categoría"
+        delete_category: "Eliminar categoría"
         set_topic_timer: "Editar temporizador de tema"
         set_slow_mode: "Establecer modo lento"
         move_posts: "Mover publicaciones"
@@ -753,6 +745,12 @@ es:
       edit_category:
         errors:
           not_found: "Categoría no encontrada."
+      set_category_permissions:
+        errors:
+          not_found: "Categoría no encontrada."
+      delete_category:
+        errors:
+          not_found: "Categoría no encontrada."
       change_topic_category:
         errors:
           not_found: "Tema no encontrado."
@@ -830,6 +828,8 @@ es:
           not_allowed: "No tienes permiso para acceder a la cola de revisión"
           not_found: "No se ha encontrado el elemento en la cola de revisión"
     appearance_authoring:
+      component_on: "Activado"
+      component_off: "Desactivado"
       default_theme: "Tema predeterminado"
       colors:
         light:
