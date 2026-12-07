@@ -1153,6 +1153,21 @@ module("Integration | ui-kit | DModal", function (hooks) {
       await triggerKeyEvent(".own-search", "keydown", "Escape");
       assert.strictEqual(this.closed, 1, "an empty field closes the modal");
     });
+
+    test("a plain text field with text does not hold Escape", async function (assert) {
+      await render(
+        <template>
+          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
+            <:body><input class="plain" type="text" /></:body>
+          </DModal>
+        </template>
+      );
+
+      await fillIn(".plain", "draft");
+      await triggerKeyEvent(".plain", "keydown", "Escape");
+
+      assert.strictEqual(this.closed, 1);
+    });
   });
 
   module("escape in a DSelectList", function (innerHooks) {
@@ -1187,21 +1202,6 @@ module("Integration | ui-kit | DModal", function (hooks) {
         1,
         "an empty query leaves Escape to the modal"
       );
-    });
-
-    test("Escape in a plain text field with text still closes the modal", async function (assert) {
-      await render(
-        <template>
-          <DModal @closeModal={{this.closeModal}} @inline={{true}}>
-            <:body><input class="plain" type="text" /></:body>
-          </DModal>
-        </template>
-      );
-
-      await fillIn(".plain", "draft");
-      await triggerKeyEvent(".plain", "keydown", "Escape");
-
-      assert.strictEqual(this.closed, 1);
     });
 
     test("a list that is the modal's first field takes focus as the modal opens", async function (assert) {
