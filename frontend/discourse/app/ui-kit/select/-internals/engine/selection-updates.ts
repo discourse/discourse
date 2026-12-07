@@ -112,6 +112,9 @@ export default class SelectionUpdates {
     origin: SelectionOrigin | undefined,
     value: SelectValue
   ): boolean {
+    if (isDestroying(this.#engine)) {
+      return false;
+    }
     const record = origin?.record;
     if (!record) {
       return true;

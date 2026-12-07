@@ -2268,6 +2268,111 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     );
   });
 
+  test("a deferred change never commits once a newer change exists", async function (assert) {
+    const queued = [];
+    withPluginApi((api) => {
+      api.registerValueTransformer(
+        "select-customizations",
+        ({ value: selects }) =>
+          selects.forAll((spec) =>
+            spec.change((next) => {
+              queued.push(next);
+            })
+          )
+      );
+    });
+
+    const alone = controlled({ options: [A, B] });
+    alone.engine.select(A);
+    queued.shift()();
+    assert.deepEqual(
+      alone.changes.map(([value]) => value),
+      [1],
+      "a late change with no newer pick commits"
+    );
+
+    const onSelect = sinon.spy();
+    const picks = controlled({ options: [A, B], onSelect });
+    picks.engine.select(A);
+    picks.engine.select(B);
+    const [olderPick, newerPick] = queued.splice(0);
+    newerPick();
+    olderPick();
+    assert.deepEqual(
+      picks.changes.map(([value]) => value),
+      [2],
+      "an older pick's late change does not undo the newer pick"
+    );
+    assert.deepEqual(
+      onSelect.args.map(([values]) => values),
+      [2],
+      "the dropped pick reports no selection"
+    );
+
+    const pending = controlled({ options: [A, B] });
+    pending.engine.select(A);
+    pending.engine.select(B);
+    const [first, second] = queued.splice(0);
+    first();
+    second();
+    assert.deepEqual(
+      pending.changes.map(([value]) => value),
+      [2],
+      "a newer pick still waiting on its own change already outranks an older one"
+    );
+
+    const adds = controlled({ options: [A, B, C], multiple: true, value: [1] });
+    adds.engine.select(B);
+    adds.engine.select(C);
+    const [addB, addC] = queued.splice(0);
+    addC();
+    addB();
+    assert.deepEqual(
+      adds.changes.map(([value]) => value),
+      [[1, 3]],
+      "an older add is neither replayed nor merged into the newer one"
+    );
+
+    const destroyed = controlled({ options: [A, B] });
+    destroyed.engine.select(A);
+    destroy(destroyed.engine);
+    queued.shift()();
+    assert.deepEqual(
+      destroyed.changes,
+      [],
+      "a select destroyed before the late change commits nothing"
+    );
+  });
+
+  test("an ended update's deferred change never overwrites a newer pick", async function (assert) {
+    const queued = [];
+    withPluginApi((api) => {
+      api.registerValueTransformer(
+        "select-customizations",
+        ({ value: selects }) =>
+          selects.forAll((spec) =>
+            spec.change((next) => {
+              queued.push(next);
+            })
+          )
+      );
+    });
+
+    const ended = controlled({ options: [A, B] });
+    await ended.engine.control.update(async (scope) => {
+      scope.select(A);
+    });
+    ended.engine.select(B);
+    const [updateNext, pickNext] = queued.splice(0);
+    pickNext();
+    updateNext();
+    assert.deepEqual(
+      ended.changes.map(([value]) => value),
+      [2],
+      "an ended update's late change does not undo a newer pick"
+    );
+  });
+
   test("in a multi-select a manual add drops the async add", async function (assert) {
     const { engine, changes } = controlled({
       options: [A, B, C],

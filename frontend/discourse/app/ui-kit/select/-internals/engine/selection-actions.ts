@@ -54,6 +54,9 @@ const NO_LOCKED_KEYS: LockedKeys = Object.freeze({
 
 export default class SelectionActions {
   #args: SelectArgsView;
+
+  /** The newest proposed change, so a deferred one can tell that it was outranked. */
+  #newestChange: { record?: object } | null = null;
   #onIntent: (origin?: SelectionOrigin) => void;
   #beforeEmit: (
     origin: SelectionOrigin | undefined,
@@ -574,10 +577,16 @@ export default class SelectionActions {
     // The selection-side-effect extension point: the default behavior emits the
     // controlled `onChange`; registered change middleware wraps it (and
     // may run `next()` to proceed or skip it).
+    const proposal = (this.#newestChange = { record: origin?.record });
     this.#runChange(() => {
       // Checked here as well as by each action, against the live value and locks: middleware
       // may run this step later, and programmatic writes reach it without a removal action.
+      // A later run also yields to any change proposed since, which it would otherwise undo,
+      // unless both are writes of one update, which commit in the order the update made them.
+      const newest = this.#newestChange;
       if (
+        (newest === proposal ||
+          (proposal.record != null && proposal.record === newest?.record)) &&
         !this.#dropsLockedValue(nextValue) &&
         this.#beforeEmit(origin, nextValue) &&
         !this.#args.locked
