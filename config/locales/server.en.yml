@@ -804,6 +804,7 @@ en:
     other: "Sorry, you can only include %{count} quotes in a post."
   contains_blocked_word: "Sorry, you can't post the word '%{word}'; it's not allowed."
   contains_blocked_words: "Sorry, you can't post that. Not allowed: %{words}."
+  edit_adds_words_needing_approval: "Sorry, your edit includes words that need to be reviewed. Post them in a new reply instead."
 
   spamming_host: "Sorry you cannot post a link to that host."
   user_is_suspended: "Suspended users are not allowed to post."

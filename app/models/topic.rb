@@ -217,6 +217,8 @@ class Topic < ActiveRecord::Base
                   !SiteSetting.allow_uncategorized_topics && (t.archetype.nil? || t.regular?)
               }
 
+  validate :title_edit_adds_words_needing_approval, on: :update, if: :title_changed?
+
   validates :featured_link, allow_nil: true, url: true
   validate if: :featured_link do
     if featured_link_changed? && !Guardian.new(user).can_edit_featured_link?(category_id)
@@ -2334,6 +2336,16 @@ class Topic < ActiveRecord::Base
   end
 
   private
+
+  def title_edit_adds_words_needing_approval
+    return if acting_user.nil? || acting_user.staff? || acting_user.bot? || private_message?
+
+    raw = Post.where(topic_id: id, post_number: 1).pick(:raw)
+    watcher = WordWatcher.new("#{title} #{raw}")
+    return if !watcher.adds_words_requiring_approval?("#{title_was} #{raw}")
+
+    errors.add(:base, I18n.t(:edit_adds_words_needing_approval))
+  end
 
   def moved_to_read_restricted_category?
     saved_change_to_category_id? && category&.read_restricted?
