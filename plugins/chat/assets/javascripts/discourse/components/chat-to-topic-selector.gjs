@@ -1,6 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { fn, hash } from "@ember/helper";
 import { action, computed, set } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import TimezoneInput from "discourse/select-kit/components/timezone-input";
 import DSelectTimezone from "discourse/ui-kit/select/recipes/timezones/d-select-timezone";

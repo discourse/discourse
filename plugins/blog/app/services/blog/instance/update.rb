@@ -20,6 +20,8 @@ class Blog::Instance::Update
     step :log_update
   end
 
+  step :sync_discussion_embedding
+
   private
 
   def can_manage_blogs(guardian:)
@@ -55,5 +57,9 @@ class Blog::Instance::Update
       blog_id: blog.id,
       changes: blog.saved_changes.except("updated_at").keys.join(", "),
     )
+  end
+
+  def sync_discussion_embedding
+    Blog::DiscussionEmbedding.sync
   end
 end

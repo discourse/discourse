@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import Form from "discourse/components/form";
 import legacyPickOne from "discourse/lib/legacy-pick-one";
 import UserChooser from "discourse/select-kit/components/user-chooser";

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { untrack } from "@glimmer/validator";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { modifier } from "ember-modifier";

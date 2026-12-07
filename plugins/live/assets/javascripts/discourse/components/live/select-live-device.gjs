@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import DPill from "discourse/ui-kit/d-pill";
 import DSelect from "discourse/ui-kit/select/d-select";

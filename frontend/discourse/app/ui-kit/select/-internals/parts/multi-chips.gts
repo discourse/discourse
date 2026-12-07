@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
-import { concat, fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { cancel, schedule } from "@ember/runloop";

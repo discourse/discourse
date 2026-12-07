@@ -1,8 +1,6 @@
 /* eslint-disable ember/no-classic-components */
 import { tracked } from "@glimmer/tracking";
 import Component, { Input } from "@ember/component";
-import { array, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { service } from "@ember/service";
 import { tagName } from "@ember-decorators/component";
@@ -410,7 +408,7 @@ export default class SearchAdvancedOptions extends Component {
         this.set("searchedTerms.tags", updatedTags);
         this.set("showAllTagsCheckbox", !!(updatedTags.length > 1));
       }
-    } else if (!tags) {
+    } else if (tags) {
       this.set("searchedTerms.tags", null);
     }
   }
@@ -850,6 +848,7 @@ export default class SearchAdvancedOptions extends Component {
               @connectorTagName="div"
               @name="advanced-search-options-above"
               @outletArgs={{lazyHash
+                searchTerm=this.searchTerm
                 searchedTerms=this.searchedTerms
                 onChangeSearchedTermField=this.onChangeSearchedTermField
               }}
@@ -1150,6 +1149,7 @@ export default class SearchAdvancedOptions extends Component {
               @connectorTagName="div"
               @name="advanced-search-options-below"
               @outletArgs={{lazyHash
+                searchTerm=this.searchTerm
                 searchedTerms=this.searchedTerms
                 onChangeSearchedTermField=this.onChangeSearchedTermField
               }}

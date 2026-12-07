@@ -1,5 +1,3 @@
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import DSelect from "discourse/ui-kit/select/d-select";

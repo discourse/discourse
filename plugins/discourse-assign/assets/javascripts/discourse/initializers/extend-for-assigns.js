@@ -614,6 +614,14 @@ export default {
           "component:search-advanced-options",
           (Superclass) =>
             class extends Superclass {
+              didReceiveAttrs() {
+                super.didReceiveAttrs(...arguments);
+                this.setSearchedTermValue(
+                  "searchedTerms.assigned",
+                  REGEXP_USERNAME_PREFIX
+                );
+              }
+
               updateSearchTermForAssignedUsername() {
                 const match = this.filterBlocks(REGEXP_USERNAME_PREFIX);
                 const userFilter = this.searchedTerms?.assigned;

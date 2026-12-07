@@ -1,6 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
-
 /** Native labels only forward clicks to labelable elements. */
 function focusControl(fieldId, event) {
   const label = event.currentTarget;

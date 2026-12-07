@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import type { TemplateOnlyComponent } from "@ember/component/template-only";
 import { assert } from "@ember/debug";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";

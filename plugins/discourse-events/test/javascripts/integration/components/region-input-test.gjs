@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import EmberObject from "@ember/object";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";

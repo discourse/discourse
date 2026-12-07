@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import CategoryNotificationsTracking from "discourse/components/category-notifications-tracking";
 import BaseField from "./da-base-field.gjs";
 import DAFieldDescription from "./da-field-description.gjs";

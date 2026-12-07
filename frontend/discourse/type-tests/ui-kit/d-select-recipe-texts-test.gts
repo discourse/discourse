@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";

@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { i18n } from "discourse-i18n";
 import { USER_GROUPS } from "../../../../../lib/select-fixtures.js";

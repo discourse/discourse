@@ -59,8 +59,10 @@ after_initialize do
   end
 
   add_to_serializer(:topic_view, :can_vote) { object.topic.can_vote? }
-  add_to_serializer(:topic_view, :vote_count) { object.topic.vote_count }
-  add_to_serializer(:topic_view, :user_voted) do
+  add_to_serializer(:topic_view, :vote_count, include_condition: -> { object.topic.can_vote? }) do
+    object.topic.vote_count
+  end
+  add_to_serializer(:topic_view, :user_voted, include_condition: -> { object.topic.can_vote? }) do
     scope.user ? object.topic.user_voted?(scope.user) : false
   end
 

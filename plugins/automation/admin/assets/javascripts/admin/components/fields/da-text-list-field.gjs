@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import { i18n } from "discourse-i18n";

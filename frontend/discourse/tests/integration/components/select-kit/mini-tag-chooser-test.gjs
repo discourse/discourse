@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
 import { click, findAll, render, triggerKeyEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";

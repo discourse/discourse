@@ -1,6 +1,6 @@
 /* eslint-disable ember/no-classic-components */
 import Component from "@ember/component";
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { computed, set } from "@ember/object";
 import { compare } from "@ember/utils";
 import { tagName } from "@ember-decorators/component";

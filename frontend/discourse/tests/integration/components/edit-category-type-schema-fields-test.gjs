@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import EditCategoryTypeSchemaFields from "discourse/components/edit-category-type-schema-fields";

@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { service } from "@ember/service";

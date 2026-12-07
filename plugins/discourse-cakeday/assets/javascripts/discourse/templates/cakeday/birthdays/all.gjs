@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DLoadMore from "discourse/ui-kit/d-load-more";

@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { DEBUG } from "@glimmer/env";
 import { warn } from "@ember/debug";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { continueWith } from "discourse/lib/continue-with";

@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import type { DTabsTabSignature } from "discourse/ui-kit/d-tabs/types";

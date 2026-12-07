@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import { click, find, findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";

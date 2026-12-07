@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import DButton from "discourse/ui-kit/d-button";

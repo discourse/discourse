@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import DSelect from "discourse/ui-kit/select/d-select";

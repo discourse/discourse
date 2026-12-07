@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import type { TOC } from "@ember/component/template-only";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import {

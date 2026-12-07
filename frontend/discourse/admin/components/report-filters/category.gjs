@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import FilterComponent from "discourse/admin/components/report-filters/filter";

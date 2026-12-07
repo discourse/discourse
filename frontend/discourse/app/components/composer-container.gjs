@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -720,6 +718,7 @@ export default class ComposerContainer extends Component {
                     />
 
                     <ComposerSaveButton
+                      disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @action={{this.composer.saveAction}}
                       @disableSubmit={{this.composer.disableSubmit}}
                       @forwardEvent={{true}}
@@ -755,6 +754,7 @@ export default class ComposerContainer extends Component {
 
                 <div class="save-or-cancel">
                   <ComposerSaveButton
+                    disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @action={{this.composer.saveAction}}
                     @disableSubmit={{this.composer.disableSubmit}}
                     @forwardEvent={{true}}

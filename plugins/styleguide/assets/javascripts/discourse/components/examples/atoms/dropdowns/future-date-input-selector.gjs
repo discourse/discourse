@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import FutureDateInputSelector from "discourse/select-kit/components/future-date-input-selector";
 import DFutureDateInput from "discourse/ui-kit/d-future-date-input";

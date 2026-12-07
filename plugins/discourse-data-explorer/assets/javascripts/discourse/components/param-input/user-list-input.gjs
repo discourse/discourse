@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";

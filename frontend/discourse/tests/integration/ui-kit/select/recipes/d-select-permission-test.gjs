@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { click, find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import loadAccessibleName from "discourse/lib/load-accessible-name";

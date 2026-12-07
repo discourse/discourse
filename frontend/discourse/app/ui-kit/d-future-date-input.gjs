@@ -1,7 +1,5 @@
 /* eslint-disable ember/no-classic-components */
 import Component, { Input } from "@ember/component";
-import { fn, hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import { isEmpty } from "@ember/utils";

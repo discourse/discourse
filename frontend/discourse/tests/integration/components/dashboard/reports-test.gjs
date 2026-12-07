@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
 import { getOwner } from "@ember/owner";
 import {
   find,

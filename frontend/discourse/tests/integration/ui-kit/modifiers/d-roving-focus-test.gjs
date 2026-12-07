@@ -1,6 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import {
   click,
   find,
@@ -291,7 +289,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
           {{dRovingFocus
             orientation="horizontal"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -484,7 +482,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -1044,7 +1042,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             controllerElement=".search"
             itemSelector="[role=option]"
             activeClass="--active"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>
@@ -1137,7 +1135,7 @@ module("Integration | ui-kit | Modifier | dRovingFocus", function (hooks) {
             entryFocus="none"
             controllerElement=".search"
             itemSelector="[role=option]"
-            onActivate=(fn onActivate)
+            onActivate=onActivate
           }}
         >
           <button class="a" role="option">A</button>

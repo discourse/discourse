@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import TypedValuesSelect from "../typed-values-select.gjs";

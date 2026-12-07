@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import DSelect from "discourse/ui-kit/select/d-select";

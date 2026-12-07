@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { trackedObject } from "@ember/reactive/collections";
 import { click, render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";

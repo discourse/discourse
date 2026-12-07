@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import FontSelector from "discourse/select-kit/components/font-selector";
 import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";

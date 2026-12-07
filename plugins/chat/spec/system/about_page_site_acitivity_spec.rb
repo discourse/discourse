@@ -16,7 +16,10 @@ describe "Chat messages site activity in the about page" do
   end
 
   it "displays the number of chat messages in the last 7 days" do
-    about_page.visit
+    # The activity assertions wait for the rendered stats, not for fonts and other assets.
+    page.driver.with_playwright_page do |pw_page|
+      pw_page.goto("#{page.server_url}/about", waitUntil: "domcontentloaded")
+    end
 
     expect(about_page.site_activities.custom("chat-messages")).to have_custom_count(
       I18n.t("js.about.activities.chat_messages", count: 3, formatted_number: "3"),

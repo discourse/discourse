@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import DSelect from "discourse/ui-kit/select/d-select";

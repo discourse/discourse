@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
 import { find, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";

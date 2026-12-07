@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import Chart from "discourse/admin/components/chart";

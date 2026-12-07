@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { associateDestroyableChild } from "@ember/destroyable";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { guidFor } from "@ember/object/internals";
 import Owner, { getOwner } from "@ember/owner";

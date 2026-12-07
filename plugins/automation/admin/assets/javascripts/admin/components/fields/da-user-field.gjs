@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import legacyPickOne from "discourse/lib/legacy-pick-one";

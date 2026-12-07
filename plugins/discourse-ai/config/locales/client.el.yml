@@ -320,6 +320,23 @@ el:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "Περιεχόμενο"
+          categories_tags: "Κατηγορίες & ετικέτες"
+          moderation: "Συντονισμός"
+          site_settings: "Ρυθμίσεις ιστότοπου"
+          appearance: "Εμφάνιση"
+          users: "Χρήστες"
+        tool_summary:
+          more: "+%{count} περισσότερο"
+          fewer: "Εμφάνιση λιγότερων"
+        tools_modal:
+          group: "Ομάδα"
+          selected: "επιλεγμένες (%{count})"
+          all_groups: "Όλες οι ομάδες"
+          group_count: "%{name} (%{count})"
+          configure: "Διαμόρφωση"
+          back: "Πίσω στα εργαλεία"
         mcp_server_enabled_tools:
           one: "%{count} από %{total} εργαλείο ενεργοποιημένο"
           other: "%{count} από %{total} εργαλεία ενεργοποιημένα"

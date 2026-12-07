@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { cancel } from "@ember/runloop";
 import { type TrustedHTML, trustHTML } from "@ember/template";
 import type { WithBoundArgs } from "@glint/template";

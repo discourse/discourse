@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { trackedObject } from "@ember/reactive/collections";
 import {
   click,

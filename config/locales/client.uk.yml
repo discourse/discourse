@@ -495,6 +495,7 @@ uk:
       move_down: "Посунути вниз"
       move_to_top: "Перемістити вгору"
       move_to_bottom: "Перемістити вниз"
+      move_to: "перемістити в"
       move_to_list: "Перейти до %{list}"
       position: "%{position} з %{total}"
       at_start: "%{label} вже перший"

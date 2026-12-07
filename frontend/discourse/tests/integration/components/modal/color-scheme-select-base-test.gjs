@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { click, findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ColorSchemeSelectBase from "discourse/admin/components/modal/color-scheme-select-base";

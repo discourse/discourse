@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { array, hash } from "@ember/helper";
 import { trackedObject } from "@ember/reactive/collections";
 import {
   click,

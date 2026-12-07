@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import legacyPickOne from "discourse/lib/legacy-pick-one";

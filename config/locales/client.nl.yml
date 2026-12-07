@@ -359,6 +359,7 @@ nl:
       removed: "%{label} verwijderd"
       move_up: "Omhoog verplaatsen"
       move_down: "Omlaag verplaatsen"
+      move_to: "verplaatsen naar"
       position: "%{position} van %{total}"
     emails_are_disabled: "Alle uitgaande e-mail is uitgeschakeld door een beheerder. Er wordt geen enkele e-mailmelding gestuurd."
     emails_are_disabled_no_smtp: "Alle uitgaande e-mail is uitgeschakeld omdat er geen SMTP-server is geconfigureerd. Er kan geen enkele e-mail worden verzonden."

@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action, get } from "@ember/object";
 import { service } from "@ember/service";
 import IgnoreDurationModal from "discourse/components/modal/ignore-duration-with-username";

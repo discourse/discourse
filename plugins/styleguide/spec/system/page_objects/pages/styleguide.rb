@@ -4,7 +4,11 @@ module PageObjects
   module Pages
     class Styleguide < PageObjects::Pages::Base
       def visit_index
-        visit("/styleguide")
+        # Wait for the styleguide UI rather than unrelated resources such as fonts.
+        page.driver.with_playwright_page do |browser_page|
+          browser_page.goto("#{page.server.base_url}/styleguide", waitUntil: "domcontentloaded")
+        end
+        find(".styleguide-contents .d-page-header__title")
         self
       end
 

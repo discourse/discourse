@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import DSelectLocale from "discourse/ui-kit/select/recipes/locales/d-select-locale";
 

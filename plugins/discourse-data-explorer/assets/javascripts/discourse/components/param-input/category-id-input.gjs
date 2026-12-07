@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { service } from "@ember/service";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DSelectCategory from "discourse/ui-kit/select/recipes/categories/d-select-category";

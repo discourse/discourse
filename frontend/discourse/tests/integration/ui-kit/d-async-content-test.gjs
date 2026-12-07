@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { click, render, rerender, settled, waitFor } from "@ember/test-helpers";
 import { TrackedAsyncData } from "ember-async-data";
