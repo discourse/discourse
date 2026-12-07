@@ -36,6 +36,7 @@ module DiscourseEvents
       DiscourseEvents::Events::UpdateInvitee.call(
         params: {
           status: params.dig(:invitee, :status),
+          current_occurrence_key: params.dig(:invitee, :current_occurrence_key),
           recurring: params.dig(:invitee, :recurring) || false,
           event_id: params[:event_id],
           invitee_id: params[:invitee_id],
@@ -63,6 +64,7 @@ module DiscourseEvents
       DiscourseEvents::Events::CreateInvitee.call(
         params: {
           status: params[:invitee][:status],
+          current_occurrence_key: params[:invitee][:current_occurrence_key],
           recurring: params[:invitee][:recurring] || false,
           user_id: params[:invitee][:user_id],
           event_id: params[:event_id],
@@ -82,7 +84,7 @@ module DiscourseEvents
         on_model_not_found(:event) { raise Discourse::NotFound }
         on_model_not_found(:user) { raise Discourse::NotFound }
         on_model_not_found(:invitee) do |result|
-          raise result.exception if result.exception.is_a?(Events::OccurrenceResponse::AtCapacity)
+          raise result.exception if result.exception.is_a?(Discourse::InvalidParameters)
           render(json: failed_json, status: :unprocessable_entity)
         end
         on_failed_contract { raise Discourse::InvalidParameters }

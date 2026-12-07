@@ -1011,6 +1011,7 @@ after_initialize do
           invitee_id: existing_invitee.id,
           status: params["status"],
           recurring: recurring,
+          current_occurrence_key: params["current_occurrence_key"],
         },
         guardian: user.guardian,
       )
@@ -1020,6 +1021,7 @@ after_initialize do
           event_id: event_id,
           status: params["status"],
           recurring: recurring,
+          current_occurrence_key: params["current_occurrence_key"],
           user_id: user.id,
         },
         guardian: user.guardian,

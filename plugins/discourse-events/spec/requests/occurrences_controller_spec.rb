@@ -95,6 +95,7 @@ RSpec.describe DiscourseEvents::OccurrencesController do
       3.times do |generation|
         get path
         meeting = response.parsed_body.fetch("occurrences").first
+        expect(meeting.fetch("going")).to eq(0)
         key = meeting.fetch("occurrence_key")
         expect(keys).not_to include(key)
         keys << key
@@ -118,7 +119,9 @@ RSpec.describe DiscourseEvents::OccurrencesController do
           end
         break if generation == 2
 
+        user.update!(suspended_till: 1.day.from_now)
         post.reload.event.destroy!
+        user.update!(suspended_till: nil)
         Fabricate(:event, post:, recurrence: "every_week", original_starts_at: start)
       end
     end

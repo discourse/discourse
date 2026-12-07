@@ -34,12 +34,20 @@ module DiscourseEvents
         @statuses ||= Enum.new(going: 0, interested: 1, not_going: 2)
       end
 
-      def self.create_attendance!(user_id, post_id, status, recurring: false, acting_user: nil)
+      def self.create_attendance!(
+        user_id,
+        post_id,
+        status,
+        recurring: false,
+        acting_user: nil,
+        current_occurrence_key: nil
+      )
         status = status.to_sym
         event = Event.find(post_id)
 
         invitee =
           event.with_lock do
+            event.ensure_current_occurrence!(current_occurrence_key)
             existing = find_by(post_id:, user_id:)
             return existing if existing&.status && !recurring
             invitee = existing || new(event:, user_id:)
@@ -53,10 +61,16 @@ module DiscourseEvents
         find_by(post_id:, user_id:)
       end
 
-      def update_attendance!(status, recurring: false, acting_user: nil)
+      def update_attendance!(
+        status,
+        recurring: false,
+        acting_user: nil,
+        current_occurrence_key: nil
+      )
         status = status&.to_sym
 
         event.with_lock do
+          event.ensure_current_occurrence!(current_occurrence_key)
           reload
           persist_attendance!(status, recurring:)
         end

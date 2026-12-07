@@ -7,6 +7,7 @@ module DiscourseEvents
 
       params do
         attribute :event_id, :integer
+        attribute :current_occurrence_key, :string
         attribute :invitee_id, :integer
         attribute :status, :symbol
         attribute :recurring, :boolean, default: false
@@ -55,6 +56,7 @@ module DiscourseEvents
         invitee.update_attendance!(
           params.status,
           recurring: params.recurring,
+          current_occurrence_key: params.current_occurrence_key,
           acting_user: guardian.user,
         )
       end

@@ -301,6 +301,11 @@ module DiscourseEvents
         occurrence_identity(starts_at).first
       end
 
+      def ensure_current_occurrence!(key)
+        return if key.nil? || (recurring? && key == occurrence_key(starts_at))
+        raise Discourse::InvalidParameters.new(:current_occurrence_key)
+      end
+
       def occurrence_for_key(key, include_past: false)
         occurrence_schedule.resolve(key, include_past:)
       end

@@ -252,6 +252,26 @@ module DiscourseEvents::Events
         expect(Invitee).to exist(user_id: user.id, status: Invitee.statuses[:going])
       end
 
+      it "rejects a series RSVP from a card opened before the event was replaced" do
+        event.update!(recurrence: "every_week")
+        old_key = event.occurrence_key(event.starts_at)
+        start = event.starts_at
+        event.destroy!
+        replacement =
+          Fabricate(:event, post: post_1, original_starts_at: start, recurrence: "every_week")
+        path = "/discourse-post-event/events/#{replacement.id}/invitees.json"
+        invitee = { status: "going", recurring: true, current_occurrence_key: old_key }
+
+        post path, params: { invitee: }
+        expect(response.status).to eq(400)
+        expect(replacement.invitees).to be_empty
+
+        invitee[:current_occurrence_key] = replacement.occurrence_key(replacement.starts_at)
+        post path, params: { invitee: }
+        expect(response.status).to eq(200)
+        expect(replacement.invitees.reload.sole).to be_recurring
+      end
+
       it "allows staff to invite another user" do
         other_user = Fabricate(:user)
 

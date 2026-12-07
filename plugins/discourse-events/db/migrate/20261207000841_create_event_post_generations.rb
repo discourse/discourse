@@ -13,6 +13,7 @@ class CreateEventPostGenerations < ActiveRecord::Migration[8.1]
       CREATE FUNCTION discourse_event_advance_post_generation() RETURNS trigger
       LANGUAGE plpgsql AS $$
       BEGIN
+        DELETE FROM discourse_post_event_invitees WHERE post_id = OLD.id;
         INSERT INTO discourse_event_post_generations (post_id, generation)
         SELECT id, 1 FROM posts WHERE id = OLD.id
         ON CONFLICT (post_id) DO UPDATE

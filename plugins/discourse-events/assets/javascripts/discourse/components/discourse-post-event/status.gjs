@@ -259,6 +259,13 @@ export default class DiscoursePostEventStatus extends Component {
   }
 
   async #setAttendance(payload) {
+    if (payload.recurring !== undefined && this.args.occurrence) {
+      payload = {
+        ...payload,
+        current_occurrence_key: this.args.occurrence.occurrence_key,
+      };
+    }
+
     if (!this.currentUser) {
       if (!payload.status) {
         return;
@@ -268,7 +275,7 @@ export default class DiscoursePostEventStatus extends Component {
       const register = () =>
         deferAnonymousAction(this, "rsvp_event", {
           event_id: event.id,
-          status: payload.status,
+          ...payload,
           recurring: payload.recurring ?? false,
           ...(payload.recurring === undefined &&
             this.args.occurrence && {

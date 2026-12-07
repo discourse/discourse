@@ -7,6 +7,7 @@ module DiscourseEvents
 
       params do
         attribute :event_id, :integer
+        attribute :current_occurrence_key, :string
         attribute :status, :symbol
         attribute :user_id, :integer
         attribute :recurring, :boolean, default: false
@@ -58,6 +59,7 @@ module DiscourseEvents
           event.id,
           params.status,
           recurring: params.recurring,
+          current_occurrence_key: params.current_occurrence_key,
           acting_user: guardian.user,
         )
       end
