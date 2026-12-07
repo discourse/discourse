@@ -112,8 +112,11 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     await rerender();
 
     assert
-      .dom(".upcoming-events-agenda [role=status]")
+      .dom(".upcoming-events-agenda .spinner")
       .isVisible("indicates that the first page is loading");
+    assert
+      .dom(".upcoming-events-agenda")
+      .hasAttribute("aria-busy", "true", "marks the agenda as busy");
     assert
       .dom(".fc-list-empty")
       .isNotVisible("waits for the response before declaring the year empty");
@@ -122,8 +125,11 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     await rendering;
 
     assert
-      .dom(".upcoming-events-agenda [role=status]")
+      .dom(".upcoming-events-agenda .spinner")
       .doesNotExist("clears the loading indicator");
+    assert
+      .dom(".upcoming-events-agenda")
+      .doesNotHaveAttribute("aria-busy", "clears the busy state");
     assert
       .dom(".fc-list-empty")
       .isVisible("shows the calendar's empty state for an empty response");
@@ -198,6 +204,15 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     const scrollport = find(".scrollport");
     scrollport.scrollTop = 40;
     assert.strictEqual(scrollport.scrollTop, 40, "scrolls during the request");
+    assert
+      .dom(".upcoming-events-agenda__earlier")
+      .hasText(
+        i18n("discourse_post_event.upcoming_events.agenda.show_earlier"),
+        "keeps the label while loading"
+      );
+    assert
+      .dom(".upcoming-events-agenda__earlier .loading-icon")
+      .exists("shows a spinner on the button while loading");
     const row = '.fc-list-event-title a[href="/t/-/1/1"]';
     const top = find(row).getBoundingClientRect().top;
     pretender.resolve(pendingRequest);
@@ -379,7 +394,7 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     fail = true;
     await click(".upcoming-events-agenda__later");
     assert
-      .dom(".fc ~ [role=alert]")
+      .dom(".fc ~ .upcoming-events-agenda__error [role=alert]")
       .exists("shows the error below the calendar beside the later control");
     assert
       .dom(".upcoming-events-agenda")

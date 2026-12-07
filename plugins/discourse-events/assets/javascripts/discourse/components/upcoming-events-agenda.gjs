@@ -8,17 +8,21 @@ import moment from "moment";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
+import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import { i18n } from "discourse-i18n";
 import formatEventForCalendar from "../lib/format-event-for-calendar.js";
 import DiscoursePostEventEvent from "../models/discourse-post-event-event.js";
 import FullCalendar from "./full-calendar.gjs";
 
 const PageError = <template>
-  <p role="alert">{{@message}}</p>
-  <DButton
-    @action={{@retry}}
-    @label="discourse_post_event.upcoming_events_list.try_again"
-  />
+  <div class="upcoming-events-agenda__error">
+    <DFlashMessage role="alert" @flash={{@message}} @type="error" />
+    <DButton
+      @action={{@retry}}
+      @label="discourse_post_event.upcoming_events_list.try_again"
+    />
+  </div>
 </template>;
 
 export default class UpcomingEventsAgenda extends Component {
@@ -234,6 +238,7 @@ export default class UpcomingEventsAgenda extends Component {
 
   <template>
     <div
+      aria-busy={{if this.loading "true"}}
       aria-label={{i18n "discourse_post_event.upcoming_events.title"}}
       class="upcoming-events-agenda {{if this.hasLoaded 'has-loaded'}}"
       role="region"
@@ -256,7 +261,7 @@ export default class UpcomingEventsAgenda extends Component {
       >
         <:beforeEvents>
           {{#unless (or this.hasLoaded this.error)}}
-            <p role="status">{{i18n "loading"}}</p>
+            <DConditionalLoadingSpinner @condition={{true}} />
           {{/unless}}
           {{#if (and this.error (not this.hasLaterError))}}
             <PageError @message={{this.error}} @retry={{this.retry}} />
@@ -268,11 +273,8 @@ export default class UpcomingEventsAgenda extends Component {
                 @action={{this.showEarlier}}
                 @disabled={{this.loading}}
                 @icon="chevron-up"
-                @label={{if
-                  (eq this.loading "earlier")
-                  "loading"
-                  "discourse_post_event.upcoming_events.agenda.show_earlier"
-                }}
+                @isLoading={{eq this.loading "earlier"}}
+                @label="discourse_post_event.upcoming_events.agenda.show_earlier"
               />
             </div>
           {{/if}}
@@ -288,11 +290,8 @@ export default class UpcomingEventsAgenda extends Component {
             @action={{this.showLater}}
             @disabled={{this.loading}}
             @icon="chevron-down"
-            @label={{if
-              (eq this.loading "later")
-              "loading"
-              "discourse_post_event.upcoming_events.agenda.show_later"
-            }}
+            @isLoading={{eq this.loading "later"}}
+            @label="discourse_post_event.upcoming_events.agenda.show_later"
           />
         </div>
       {{/if}}
