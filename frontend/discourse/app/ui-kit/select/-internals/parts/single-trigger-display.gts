@@ -5,8 +5,7 @@ import DSkeleton from "discourse/ui-kit/d-skeleton";
 import type VariantPresenter from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
-import SelectionIcon from "discourse/ui-kit/select/-internals/parts/selection-icon";
-import SelectionLabel from "discourse/ui-kit/select/-internals/parts/selection-label";
+import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import SelectEngine, {
   SelectLoadRequest,
   SelectRecord,
@@ -123,26 +122,20 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
               {{#unless @editing}}
                 <span class="d-select__presentation">
                   {{#if selected}}
-                    {{#unless @presenter.icon}}
-                      <SelectionIcon @engine={{@engine}} @record={{selected}} />
-                    {{/unless}}
-                    {{#if (@engine.isHeldUnresolved selected)}}
-                      {{#if @hasUnresolvedBlock}}
-                        {{yield (@engine.heldOption selected) to="unresolved"}}
-                      {{else}}
-                        <SelectionLabel
-                          @engine={{@engine}}
-                          @record={{selected}}
-                        />
-                      {{/if}}
-                    {{else if @hasSelectionBlock}}
-                      {{yield (@engine.heldOption selected) to="selection"}}
-                    {{else}}
-                      <SelectionLabel
-                        @engine={{@engine}}
-                        @record={{selected}}
-                      />
-                    {{/if}}
+                    <HeldValue
+                      @engine={{@engine}}
+                      @icon={{not @presenter.icon}}
+                      @record={{selected}}
+                      @selectionBlock={{@hasSelectionBlock}}
+                      @unresolvedBlock={{@hasUnresolvedBlock}}
+                    >
+                      <:selection as |option|>
+                        {{~yield option to="selection"~}}
+                      </:selection>
+                      <:unresolved as |option|>
+                        {{~yield option to="unresolved"~}}
+                      </:unresolved>
+                    </HeldValue>
                   {{/if}}
                 </span>
               {{/unless}}
@@ -184,7 +177,12 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
               {{! The label moves into the input on focus, so the icon stays beside it. }}
               {{#if selected}}
                 {{#unless (or @editing @presenter.icon)}}
-                  <SelectionIcon @engine={{@engine}} @record={{selected}} />
+                  <HeldValue
+                    @engine={{@engine}}
+                    @icon={{true}}
+                    @label={{false}}
+                    @record={{selected}}
+                  />
                 {{/unless}}
               {{/if}}
               {{#if (and (not @editing) (or @pending (not @triggerFocused)))}}
@@ -193,23 +191,20 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
                   id={{@selectionId}}
                 >
                   {{#if selected}}
-                    {{#if (@engine.isHeldUnresolved selected)}}
-                      {{#if @hasUnresolvedBlock}}
-                        {{yield (@engine.heldOption selected) to="unresolved"}}
-                      {{else}}
-                        <SelectionLabel
-                          @engine={{@engine}}
-                          @record={{selected}}
-                        />
-                      {{/if}}
-                    {{else if @hasSelectionBlock}}
-                      {{yield (@engine.heldOption selected) to="selection"}}
-                    {{else}}
-                      <SelectionLabel
-                        @engine={{@engine}}
-                        @record={{selected}}
-                      />
-                    {{/if}}
+                    <HeldValue
+                      @engine={{@engine}}
+                      @icon={{false}}
+                      @record={{selected}}
+                      @selectionBlock={{@hasSelectionBlock}}
+                      @unresolvedBlock={{@hasUnresolvedBlock}}
+                    >
+                      <:selection as |option|>
+                        {{~yield option to="selection"~}}
+                      </:selection>
+                      <:unresolved as |option|>
+                        {{~yield option to="unresolved"~}}
+                      </:unresolved>
+                    </HeldValue>
                   {{/if}}
                 </span>
               {{/if}}
@@ -233,7 +228,12 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
             {{! The label is the input's value, which is empty while a change is pending. }}
             {{#if selected}}
               {{#unless (or @editing @pending @presenter.icon)}}
-                <SelectionIcon @engine={{@engine}} @record={{selected}} />
+                <HeldValue
+                  @engine={{@engine}}
+                  @icon={{true}}
+                  @label={{false}}
+                  @record={{selected}}
+                />
               {{/unless}}
             {{/if}}
           </:content>
@@ -305,20 +305,20 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
         <:content as |selected|>
           {{#if selected}}
             <span class="d-select__value">
-              {{#unless @presenter.icon}}
-                <SelectionIcon @engine={{@engine}} @record={{selected}} />
-              {{/unless}}
-              {{#if (@engine.isHeldUnresolved selected)}}
-                {{#if @hasUnresolvedBlock}}
-                  {{yield (@engine.heldOption selected) to="unresolved"}}
-                {{else}}
-                  <SelectionLabel @engine={{@engine}} @record={{selected}} />
-                {{/if}}
-              {{else if @hasSelectionBlock}}
-                {{yield (@engine.heldOption selected) to="selection"}}
-              {{else}}
-                <SelectionLabel @engine={{@engine}} @record={{selected}} />
-              {{/if}}
+              <HeldValue
+                @engine={{@engine}}
+                @icon={{not @presenter.icon}}
+                @record={{selected}}
+                @selectionBlock={{@hasSelectionBlock}}
+                @unresolvedBlock={{@hasUnresolvedBlock}}
+              >
+                <:selection as |option|>
+                  {{~yield option to="selection"~}}
+                </:selection>
+                <:unresolved as |option|>
+                  {{~yield option to="unresolved"~}}
+                </:unresolved>
+              </HeldValue>
             </span>
           {{/if}}
         </:content>

@@ -17,8 +17,7 @@ import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import dRovingFocus, {
   type DRovingFocusApi,
 } from "discourse/ui-kit/modifiers/d-roving-focus";
-import SelectionIcon from "discourse/ui-kit/select/-internals/parts/selection-icon";
-import SelectionLabel from "discourse/ui-kit/select/-internals/parts/selection-label";
+import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import SelectEngine, {
   SelectHeldRow,
   SelectLoadRequest,
@@ -288,30 +287,20 @@ export default class SelectionStrip extends Component<SelectionStripSignature> {
                     class="d-select__strip-label"
                     id="{{this.idPrefix}}-{{index}}-label"
                   >
-                    <SelectionIcon
+                    <HeldValue
                       @engine={{@engine}}
+                      @icon={{true}}
                       @record={{chip.record}}
-                    />
-                    {{#if (@engine.isHeldUnresolved chip.record)}}
-                      {{#if @hasUnresolvedBlock}}
-                        {{yield
-                          (@engine.heldOption chip.record)
-                          to="unresolved"
-                        }}
-                      {{else}}
-                        <SelectionLabel
-                          @engine={{@engine}}
-                          @record={{chip.record}}
-                        />
-                      {{/if}}
-                    {{else if @hasSelectionBlock}}
-                      {{yield (@engine.heldOption chip.record) to="selection"}}
-                    {{else}}
-                      <SelectionLabel
-                        @engine={{@engine}}
-                        @record={{chip.record}}
-                      />
-                    {{/if}}
+                      @selectionBlock={{@hasSelectionBlock}}
+                      @unresolvedBlock={{@hasUnresolvedBlock}}
+                    >
+                      <:selection as |option|>
+                        {{~yield option to="selection"~}}
+                      </:selection>
+                      <:unresolved as |option|>
+                        {{~yield option to="unresolved"~}}
+                      </:unresolved>
+                    </HeldValue>
                   </span>
                   <span class="sr-only" id="{{this.idPrefix}}-{{index}}-hint">
                     {{~#if locked~}}

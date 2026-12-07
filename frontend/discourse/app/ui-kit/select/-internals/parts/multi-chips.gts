@@ -20,8 +20,7 @@ import dRovingFocus, {
 import type VariantPresenter from "discourse/ui-kit/select/-internals/coordinators/variant-presenter";
 import keepAboveKeyboard from "discourse/ui-kit/select/-internals/modifiers/keep-above-keyboard";
 import ComboboxQueryInput from "discourse/ui-kit/select/-internals/parts/combobox-query-input";
-import SelectionIcon from "discourse/ui-kit/select/-internals/parts/selection-icon";
-import SelectionLabel from "discourse/ui-kit/select/-internals/parts/selection-label";
+import HeldValue from "discourse/ui-kit/select/-internals/parts/held-value";
 import SelectEngine, {
   SelectHeldRow,
   type SelectResolvedOption,
@@ -440,30 +439,20 @@ export default class MultiChips extends Component<MultiChipsSignature> {
                     class="d-select__chip-label"
                     id="{{this.chipIdPrefix}}-{{index}}-label"
                   >
-                    <SelectionIcon
+                    <HeldValue
                       @engine={{@engine}}
+                      @icon={{true}}
                       @record={{chip.record}}
-                    />
-                    {{#if (@engine.isHeldUnresolved chip.record)}}
-                      {{#if @hasUnresolvedBlock}}
-                        {{yield
-                          (@engine.heldOption chip.record)
-                          to="unresolved"
-                        }}
-                      {{else}}
-                        <SelectionLabel
-                          @engine={{@engine}}
-                          @record={{chip.record}}
-                        />
-                      {{/if}}
-                    {{else if @hasSelectionBlock}}
-                      {{yield (@engine.heldOption chip.record) to="selection"}}
-                    {{else}}
-                      <SelectionLabel
-                        @engine={{@engine}}
-                        @record={{chip.record}}
-                      />
-                    {{/if}}
+                      @selectionBlock={{@hasSelectionBlock}}
+                      @unresolvedBlock={{@hasUnresolvedBlock}}
+                    >
+                      <:selection as |option|>
+                        {{~yield option to="selection"~}}
+                      </:selection>
+                      <:unresolved as |option|>
+                        {{~yield option to="unresolved"~}}
+                      </:unresolved>
+                    </HeldValue>
                   </span>
                   {{#if @triggerChipsInteractive}}
                     <button

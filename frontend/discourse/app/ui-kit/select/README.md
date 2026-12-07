@@ -529,7 +529,7 @@ entirely on `d-select.gts` and `select-engine.ts`.
   sticky rows, and jump navigation), `interaction-coordinator.ts` (open/close, focus, and
   pointer session), `load-feedback.ts` (loading timers and skeleton sizing).
 - `-internals/parts/`: the rendering subcomponents: trigger pieces (`trigger-frame`,
-  `combobox-query-input`, `multi-chips`, `single-trigger-display`, `selection-label`),
+  `combobox-query-input`, `multi-chips`, `single-trigger-display`, `held-value`),
   the panel both hosts share (`select-panel`: its search field slot, limit hint, strip, async
   list shell, windowed listbox and rows), the option element (`select-option-content`), and the
   selection strip kept by the static and capped variants (`selection-strip`).
