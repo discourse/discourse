@@ -395,7 +395,10 @@ module("Integration | Component | UpcomingEventsAgenda", function (hooks) {
     await click(".upcoming-events-agenda__later");
     assert
       .dom(".fc ~ .upcoming-events-agenda__error [role=alert]")
-      .exists("shows the error below the calendar beside the later control");
+      .hasText(
+        i18n("discourse_post_event.upcoming_events_list.error"),
+        "shows the error below the calendar beside the later control"
+      );
     assert
       .dom(".upcoming-events-agenda")
       .includesText("Event 1", "keeps loaded events");

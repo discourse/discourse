@@ -6,10 +6,9 @@ import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import moment from "moment";
 import { ajax } from "discourse/lib/ajax";
-import { extractError } from "discourse/lib/ajax-error";
+import { extractError, isRateLimitError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import { i18n } from "discourse-i18n";
 import formatEventForCalendar from "../lib/format-event-for-calendar.js";
 import DiscoursePostEventEvent from "../models/discourse-post-event-event.js";
@@ -17,8 +16,9 @@ import FullCalendar from "./full-calendar.gjs";
 
 const PageError = <template>
   <div class="upcoming-events-agenda__error">
-    <DFlashMessage role="alert" @flash={{@message}} @type="error" />
+    <p role="alert">{{@message}}</p>
     <DButton
+      class="btn-link"
       @action={{@retry}}
       @label="discourse_post_event.upcoming_events_list.try_again"
     />
@@ -212,7 +212,9 @@ export default class UpcomingEventsAgenda extends Component {
       }
     } catch (error) {
       if (generation === this.#generation) {
-        this.error = extractError(error);
+        this.error = isRateLimitError(error)
+          ? extractError(error)
+          : i18n("discourse_post_event.upcoming_events_list.error");
       }
     } finally {
       if (generation === this.#generation) {
