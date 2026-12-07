@@ -1,0 +1,13 @@
+/* Carousel block — the shared carousel primitive, with the slides sized so
+   `perView` of them share the track. */
+
+.d-block-carousel .d-block-carousel__viewport {
+  gap: 1rem;
+}
+
+.d-block-carousel .d-block-carousel__slide {
+  flex-basis: calc(
+    (100% - (var(--d-block-carousel-per-view, 1) - 1) * 1rem) /
+      var(--d-block-carousel-per-view, 1)
+  );
+}

@@ -439,6 +439,28 @@ RSpec.describe ListController do
       expect(parsed["topic_list"]["topics"].length).to eq(1)
     end
 
+    it "serializes topic excerpts only when they are explicitly requested" do
+      post = create_post
+      post.topic.update!(excerpt: "A hand-picked excerpt")
+
+      get "/latest.json", params: { topic_ids: post.topic_id.to_s }
+      expect(response.parsed_body["topic_list"]["topics"].first["excerpt"]).to eq(nil)
+
+      get "/latest.json", params: { topic_ids: post.topic_id.to_s, include_excerpts: "false" }
+      expect(response.parsed_body["topic_list"]["topics"].first["excerpt"]).to eq(nil)
+
+      get "/latest.json", params: { topic_ids: post.topic_id.to_s, include_excerpts: "true" }
+      expect(response.parsed_body["topic_list"]["topics"].first["excerpt"]).to eq(
+        "A hand-picked excerpt",
+      )
+    end
+
+    it "returns a 400 response when `include_excerpts` is not a boolean" do
+      get "/latest.json?include_excerpts=yes"
+
+      expect(response.status).to eq(400)
+    end
+
     it "leaves a search shorter than the minimum length unlimited" do
       RateLimiter.enable
       SiteSetting.rate_limit_search_anon_user_per_minute = 1

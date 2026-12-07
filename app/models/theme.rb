@@ -104,6 +104,7 @@ class Theme < ActiveRecord::Base
   before_update :check_editable_attributes, if: :system?
   after_update :unlink_relatives_for_type, if: :saved_change_to_component?
   before_destroy :raise_invalid_parameters, if: :system?
+  after_commit :trigger_theme_destroyed_event, on: :destroy
 
   scope :user_selectable, -> { where("user_selectable OR id = ?", SiteSetting.default_theme_id) }
 
@@ -301,6 +302,12 @@ class Theme < ActiveRecord::Base
     Theme.expire_site_cache!
   end
 
+  # Fired after the destroy transaction commits so external tooling can clean up
+  # records keyed by this theme.
+  def trigger_theme_destroyed_event
+    DiscourseEvent.trigger(:theme_destroyed, self)
+  end
+
   def self.compiler_version
     get_set_cache "compiler_version" do
       dependencies = [
@@ -417,6 +424,16 @@ class Theme < ActiveRecord::Base
 
       all_ids - disabled_ids
     end
+  end
+
+  # Returns `base` if no theme already uses it, otherwise appends the lowest
+  # free ` 2`/` 3`/… suffix — e.g. "My theme (copy)" → "My theme (copy) 2".
+  def self.uniquify_name(base)
+    return base unless Theme.where(name: base).exists?
+
+    suffix = 2
+    suffix += 1 while Theme.where(name: "#{base} #{suffix}").exists?
+    "#{base} #{suffix}"
   end
 
   def set_default!
@@ -762,6 +779,24 @@ class Theme < ActiveRecord::Base
       end
     end
     field
+  end
+
+  # Per-request memo so serializing many themes doesn't query once per theme.
+  class ManagedComponentIds < ActiveSupport::CurrentAttributes
+    attribute :ids
+  end
+
+  def self.managed_component_ids
+    ManagedComponentIds.ids ||=
+      DiscoursePluginRegistry
+        .managed_theme_component_sources
+        .select { |source| source[:plugin].enabled? }
+        .flat_map { |source| source[:block].call.to_a }
+        .to_set
+  end
+
+  def managed_component?
+    component? && Theme.managed_component_ids.include?(id)
   end
 
   def child_theme_ids=(theme_ids)

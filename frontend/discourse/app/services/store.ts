@@ -200,7 +200,8 @@ export interface StoreAdapter {
   findAll(
     store: StoreService,
     type: string,
-    findArgs?: object
+    findArgs?: object,
+    opts?: object
   ): Promise<RestPayload>;
   find(
     store: StoreService,
@@ -328,15 +329,16 @@ export default class StoreService extends Service {
   /** Resolves to undefined when the response lacks the collection key. */
   findAll<K extends string>(
     type: K,
-    findArgs?: object
+    findArgs?: object,
+    opts?: object
   ): Promise<ResultSetOf<ModelFor<K>> | undefined>;
 
-  findAll(type: string, findArgs?: object) {
+  findAll(type: string, findArgs?: object, opts?: object) {
     const adapter = this.adapterFor(type);
 
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- Preserve the lookup callback's receiver in this types-only port.
     const store = this;
-    return adapter.findAll(this, type, findArgs).then(async (result) => {
+    return adapter.findAll(this, type, findArgs, opts).then(async (result) => {
       let results = this._resultSet(type, result);
       if (adapter.afterFindAll) {
         results = adapter.afterFindAll(results, {
@@ -354,14 +356,15 @@ export default class StoreService extends Service {
   /** Builds a single model directly from the response, without a ResultSet. */
   findFiltered<K extends string>(
     type: K,
-    findArgs: object
+    findArgs: object,
+    opts?: object
   ): Promise<ModelFor<K>>;
 
-  findFiltered(type: string, findArgs: object) {
+  findFiltered(type: string, findArgs: object, opts?: object) {
     const adapter = this.adapterFor(type);
     findArgs = cleanNullQueryParams(findArgs);
     return adapter
-      .find(this, type, findArgs)
+      .find(this, type, findArgs, opts)
       .then((result) => this._build(type, result))
       .then(async (result) => {
         await adapter.applyTransformations?.([result]);

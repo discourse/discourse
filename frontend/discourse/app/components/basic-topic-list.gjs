@@ -31,6 +31,7 @@ export default class BasicTopicList extends Component {
             @changeSort={{@changeSort}}
             @expandExcerpts={{@expandExcerpts}}
             @focusLastVisitedTopic={{@focusLastVisitedTopic}}
+            @hiddenColumns={{@hiddenColumns}}
             @hideCategory={{@hideCategory}}
             @listContext={{@listContext}}
             @order={{@order}}
