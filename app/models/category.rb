@@ -1194,9 +1194,11 @@ class Category < ActiveRecord::Base
     [Discourse::SYSTEM_USER_ID]
   end
 
-  # Grants that reach every visitor would make everyone a moderator.
+  # Automatic groups other than the staff ones are too broad to moderate a
+  # category (trust_level_0 alone is every user), so only staff groups and
+  # custom groups can receive a grant.
   def self.banned_acl
-    %i[everyone anonymous_users logged_in_users]
+    (Group::AUTO_GROUPS.keys - Group::STAFF_GROUPS)
       .product([ACL_PERMISSIONS.moderate, ACL_PERMISSIONS.manage_private_spaces])
       .map { |group, permission| { type: :group, id: Group::AUTO_GROUPS[group], permission: } }
   end
