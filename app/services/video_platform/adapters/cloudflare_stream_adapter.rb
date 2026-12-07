@@ -402,14 +402,19 @@ module VideoPlatform
         end
 
         if ready_to_stream
+          # A video whose length is not known yet is given a negative one.
+          duration_ms =
+            data["duration"].to_f > 0 ? (data["duration"].to_f * 1000).round : asset.duration_ms
+          # Only an upload from a browser is held to a length by the provider itself.
+          return if reject_overlong!(asset, duration_ms)
+
           was_ready = asset.state_ready?
           asset.update!(
             state: :ready,
             progress_percent: 100,
             external_asset_id: data["uid"].presence || asset.external_asset_id,
             external_playback_id: data["uid"].presence || asset.external_playback_id,
-            duration_ms:
-              data["duration"].present? ? (data["duration"].to_f * 1000).round : asset.duration_ms,
+            duration_ms: duration_ms,
             width: data.dig("input", "width") || asset.width,
             height: data.dig("input", "height") || asset.height,
             manifest_path: data.dig("playback", "hls").presence || public_manifest_url(asset),

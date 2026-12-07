@@ -680,6 +680,68 @@ RSpec.describe VideoPlatform::Adapters do
     end
 
     describe "#poll_status" do
+      context "when the provider has the video ready" do
+        let(:duration) { 30 }
+
+        before do
+          SiteSetting.video_max_duration_seconds = 60
+          asset.update!(state: :processing, external_asset_id: "cf_uid_99")
+          stub_request(
+            :get,
+            "https://api.cloudflare.com/client/v4/accounts/acct_123/stream/cf_uid_99",
+          ).to_return(
+            status: 200,
+            body: {
+              success: true,
+              result: {
+                uid: "cf_uid_99",
+                readyToStream: true,
+                duration:,
+                status: {
+                  state: "ready",
+                },
+              },
+            }.to_json,
+          )
+        end
+
+        it "makes the video ready" do
+          Jobs::PollVideoAssetStatus.new.execute(video_asset_id: asset.id, attempt: 1)
+
+          expect(asset.reload).to have_attributes(state: "ready", duration_ms: 30_000)
+        end
+
+        context "when its length is not known yet" do
+          let(:duration) { -1 }
+
+          it "records no length" do
+            Jobs::PollVideoAssetStatus.new.execute(video_asset_id: asset.id, attempt: 1)
+
+            expect(asset.reload).to have_attributes(state: "ready", duration_ms: nil)
+          end
+        end
+
+        context "when the video is longer than the site allows" do
+          let(:duration) { 61.5 }
+
+          it "turns the video down and has the provider drop it" do
+            Jobs::PollVideoAssetStatus.new.execute(video_asset_id: asset.id, attempt: 1)
+
+            expect(asset.reload).to have_attributes(
+              state: "failed",
+              error_code: "duration_exceeded",
+            )
+            expect_job_enqueued(
+              job: :delete_video_asset_storage,
+              args: {
+                video_provider_id: provider.id,
+                external_asset_id: "cf_uid_99",
+              },
+            )
+          end
+        end
+      end
+
       it "keeps the reason the provider gives for a video it could not encode" do
         asset.update!(state: :processing, external_asset_id: "cf_uid_99")
         stub_request(
