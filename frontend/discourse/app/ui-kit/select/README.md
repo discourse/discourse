@@ -1916,15 +1916,8 @@ second pick until the first is removed. It shares
 DSelect's sources, creation, paste parsing, customizations, selection limits, grouping
 (`@groupBy` and `@groupHeader`, with text headers) and value resolution. It has no trigger, overlay lifecycle callbacks or mobile modal.
 
-`@virtualized` defaults to `true`: the windowed body handles large result sets and
-pagination. Set `@virtualized={{false}}` for a short list whose rows need normal flow,
-including wrapping pills. The static body mounts every loaded row and never paginates;
-a paginating source warns in debug and only its first page is shown. Both bodies scroll
+The list windows its rows, so it handles large result sets and pagination, and scrolls
 within `--d-select-list-max-height` (default `20em`).
-After the loading-feedback delay, the static body replaces each displayed row with
-an inert `li.d-select__option.--placeholder` containing a text skeleton in the same
-`ul.d-select__options`, marked `aria-busy="true"`. Its first load uses the same row
-markup. Virtualized lists keep the separate skeleton list.
 
 `@hideSelected` omits held records from results; a multiple list keeps them as chips in the
 search field.
