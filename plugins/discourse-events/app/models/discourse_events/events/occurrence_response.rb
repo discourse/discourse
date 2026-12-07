@@ -34,10 +34,11 @@ module DiscourseEvents
       end
 
       def self.ensure_series_capacity!(event, user_id)
-        return unless event.max_attendees && event.recurring?
+        return unless event.recurring?
+        limit = event.effective_max_attendees
         others = event.invitees.except(:includes).where.not(user_id:)
         regulars = others.where(recurring: true).count
-        raise AtCapacity.new(:max_attendees) if regulars >= event.max_attendees
+        raise AtCapacity.new(:max_attendees) if regulars >= limit
 
         # Only dates with explicit responses can differ from the standing reservations.
         full_dates =
@@ -47,7 +48,7 @@ module DiscourseEvents
             .where(invitee_id: others.select(:id))
             .where("starts_at > ?", event.starts_at)
             .group(:starts_at)
-            .having(<<~SQL, regulars, Invitee.statuses[:going], event.max_attendees)
+            .having(<<~SQL, regulars, Invitee.statuses[:going], limit)
             ? + SUM((discourse_event_occurrence_responses.status = ?)::int
                 - discourse_post_event_invitees.recurring::int) >= ?
           SQL
@@ -99,9 +100,8 @@ module DiscourseEvents
             new_status = requested || (Invitee.statuses[:going] if invitee.recurring?)
             return if status.nil? && response.new_record? && effective == new_status
             if new_status == Invitee.statuses[:going] && effective != new_status &&
-                 event.max_attendees &&
                  attendance(event, starts_at).where("effective.status = ?", new_status).count >=
-                   event.max_attendees
+                   event.effective_max_attendees
               raise AtCapacity.new(:max_attendees)
             end
 

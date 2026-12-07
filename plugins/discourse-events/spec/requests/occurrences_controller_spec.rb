@@ -259,8 +259,8 @@ RSpec.describe DiscourseEvents::OccurrencesController do
       expect(invitee.reload).to be_going
     end
 
-    it "applies the capacity of the requested date and rejects dates outside the series" do
-      event.update!(max_attendees: 1)
+    it "applies the site capacity to each date and rejects dates outside the series" do
+      SiteSetting.discourse_post_event_max_attendees_limit = 1
       first = event.starts_at
       second = first + 1.week
       put path, params: { starts_at: (second + 1.day).iso8601, status: "going" }

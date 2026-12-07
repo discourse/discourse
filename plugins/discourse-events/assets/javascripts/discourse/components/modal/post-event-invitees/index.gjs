@@ -63,13 +63,16 @@ export default class PostEventInviteesModal extends Component {
 
   get canManage() {
     return (
+      !(
+        this.args.model.occurrenceKey && this.recurrenceScope === "this_event"
+      ) &&
       !this.args.model.readOnlyOccurrence &&
       this.args.model.event.canActOnDiscoursePostEvent
     );
   }
 
   get hasSuggestedUsers() {
-    return this.inviteesList?.suggestedUsers?.length > 0;
+    return this.canManage && this.inviteesList?.suggestedUsers?.length > 0;
   }
 
   get hasResults() {
@@ -115,6 +118,7 @@ export default class PostEventInviteesModal extends Component {
       return;
     }
     this.type = type;
+    this.recurrenceScope = "this_event";
     this.#reload();
   }
 

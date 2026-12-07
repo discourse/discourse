@@ -531,8 +531,11 @@ module DiscourseEvents
       end
 
       def at_capacity?
-        going_count >=
-          [max_attendees, SiteSetting.discourse_post_event_max_attendees_limit].compact.min
+        going_count >= effective_max_attendees
+      end
+
+      def effective_max_attendees
+        [max_attendees, SiteSetting.discourse_post_event_max_attendees_limit].compact.min
       end
 
       def self.statuses

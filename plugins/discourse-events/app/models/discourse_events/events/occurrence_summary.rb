@@ -45,7 +45,7 @@ module DiscourseEvents
             going = counts.fetch(starts_at, 0)
             item.merge!(
               going:,
-              at_capacity: @event.max_attendees.present? && going >= @event.max_attendees,
+              at_capacity: going >= @event.effective_max_attendees,
               sample_users: samples.fetch(starts_at, []),
             )
           end

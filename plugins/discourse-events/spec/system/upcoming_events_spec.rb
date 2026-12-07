@@ -81,6 +81,8 @@ describe "Upcoming Events" do
       expect(invitees_modal).to have_attendee(going_recurring_user)
       expect(invitees_modal).to have_no_attendee(going_once_user)
 
+      expect(page).to have_no_css(".remove-invitee")
+
       invitees_modal.show_first_event_only
       expect(invitees_modal).to have_attendee(going_once_user)
       expect(invitees_modal).to have_no_attendee(going_recurring_user)
