@@ -3,6 +3,7 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -295,16 +296,20 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
 
     /** A paging engine whose pages are the given row lists, in order. */
     function pagedEngine(pages, extra = {}) {
-      return new SelectEngine({
-        load: (_filter, opts = {}) =>
-          Promise.resolve({
-            options: pages[opts.page - 1] ?? [],
-            hasMore: opts.page < pages.length,
-          }),
-        groupBy: "group",
-        groupHeader: identityLabel,
-        ...extra,
-      });
+      return new SelectEngine(
+        mergeArgs(
+          {
+            load: (_filter, opts = {}) =>
+              Promise.resolve({
+                options: pages[opts.page - 1] ?? [],
+                hasMore: opts.page < pages.length,
+              }),
+            groupBy: "group",
+            groupHeader: identityLabel,
+          },
+          extra
+        )
+      );
     }
 
     async function loadAll(engine, pageCount) {
@@ -366,7 +371,9 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
           options: produce,
           multiple: true,
           hideSelected: true,
-          getValue: () => value,
+          get value() {
+            return value;
+          },
           groupBy: "group",
           groupHeader: identityLabel,
         });
@@ -388,10 +395,7 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
 
       test("the none row never shares a key with a record", function (assert) {
         const records = [{ id: "__row:0", name: "Looks synthetic" }];
-        const engine = new SelectEngine({
-          options: records,
-          getArgs: () => ({ noneOption: true }),
-        });
+        const engine = new SelectEngine({ options: records, noneOption: true });
 
         const keys = engine.buildRows(records).map((row) => row.key);
 
@@ -965,7 +969,9 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
           {
             multiple: true,
             hideSelected: true,
-            getValue: () => value,
+            get value() {
+              return value;
+            },
           }
         );
         const loaded = await loadAll(engine, 1);
@@ -1181,7 +1187,7 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
           options: produce,
           multiple: true,
           hideSelected: true,
-          getValue: () => [2],
+          value: [2],
           groupBy: (item, resolved) => {
             groupByOptions = resolved;
             return item.group;
@@ -1330,7 +1336,7 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
           options: produce,
           multiple: true,
           maximum: 1,
-          getValue: () => [1],
+          value: [1],
           groupBy: "group",
           groupHeader: bulk,
           groupFooter: bulk,
@@ -1476,7 +1482,9 @@ module("Unit | ui-kit | SelectEngine | source normalization", function (hooks) {
             {
               multiple: true,
               hideSelected: true,
-              getValue: () => value,
+              get value() {
+                return value;
+              },
               groupFooter: ending,
             }
           );

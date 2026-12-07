@@ -78,20 +78,24 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
   // Builds an engine wired for the bridge with a resolvable owner and a live element.
   function engineFor(owner: Owner | undefined, opts: SelectEngineInit = {}) {
     const element = document.createElement("div");
-    return new SelectEngine({
-      kind: opts.kind ?? "test-select",
-      legacyKinds: opts.legacyKinds,
-      identifier: opts.identifier,
-      options: opts.options ?? [],
-      multiple: opts.multiple ?? false,
-      onChange: opts.onChange ?? (() => {}),
-      getValue: () => (opts.multiple ? [] : null),
-      legacy: {
-        owner,
-        getElement: () => element,
-        isDestroyed: () => false,
+    return new SelectEngine(
+      {
+        kind: opts.kind ?? "test-select",
+        legacyKind: opts.legacyKind,
+        identifier: opts.identifier,
+        options: opts.options ?? [],
+        multiple: opts.multiple ?? false,
+        value: opts.multiple ? [] : null,
       },
-    });
+      {
+        onChange: opts.onChange ?? (() => {}),
+        legacy: {
+          owner,
+          getElement: () => element,
+          isDestroyed: () => false,
+        },
+      }
+    );
   }
 
   test("applies content callbacks in prepend → append → replace-wins order", function (assert) {
@@ -178,7 +182,7 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
 
     const engine = engineFor(getOwner(this), {
       kind: "select-tag",
-      legacyKinds: ["mini-tag-chooser"],
+      legacyKind: ["mini-tag-chooser"],
     });
     const items = engine.buildRows([{ id: "core", name: "Core" }]);
 
@@ -201,7 +205,7 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
 
     const engine = engineFor(getOwner(this), {
       kind: "select-tag",
-      legacyKinds: ["tag-dropdown"],
+      legacyKind: ["tag-dropdown"],
       options: [{ id: 7, name: "Seven" }],
     });
     engine.buildRows([]);
@@ -220,7 +224,7 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
 
     const engine = engineFor(getOwner(this), {
       kind: "select-tag",
-      legacyKinds: ["mini-tag-chooser"],
+      legacyKind: ["mini-tag-chooser"],
     });
     engine.buildRows([]);
     await settled();
@@ -244,7 +248,7 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
 
     const engine = engineFor(getOwner(this), {
       kind: "select-tag-filter",
-      legacyKinds: ["tags-intersection-chooser", "mini-tag-chooser"],
+      legacyKind: ["tags-intersection-chooser", "mini-tag-chooser"],
     });
     const items = engine.buildRows([{ id: "core", name: "Core" }]);
 
@@ -373,16 +377,16 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
         });
     });
 
-    const engine = new SelectEngine({
-      kind: "test-select",
-      options: [],
-      getValue: () => null,
-      legacy: {
-        owner: getOwner(this),
-        getElement: () => element,
-        isDestroyed: () => false,
-      },
-    });
+    const engine = new SelectEngine(
+      { kind: "test-select", options: [], value: null },
+      {
+        legacy: {
+          owner: getOwner(this),
+          getElement: () => element,
+          isDestroyed: () => false,
+        },
+      }
+    );
     engine.buildRows([]);
 
     assert.strictEqual(
@@ -428,17 +432,25 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
 
     let multiple = false;
     const element = document.createElement("div");
-    const engine = new SelectEngine({
-      kind: "test-select",
-      options: [],
-      getMultiple: () => multiple,
-      getValue: () => (multiple ? [] : null),
-      legacy: {
-        owner: getOwner(this),
-        getElement: () => element,
-        isDestroyed: () => false,
+    const engine = new SelectEngine(
+      {
+        kind: "test-select",
+        options: [],
+        get multiple() {
+          return multiple;
+        },
+        get value() {
+          return multiple ? [] : null;
+        },
       },
-    });
+      {
+        legacy: {
+          owner: getOwner(this),
+          getElement: () => element,
+          isDestroyed: () => false,
+        },
+      }
+    );
 
     engine.buildRows([]);
     multiple = true;
@@ -600,11 +612,10 @@ module("Unit | ui-kit | modify-select-kit bridge", function (hooks) {
       );
     });
 
-    const engine = new SelectEngine({
-      options: [{ id: 3, name: "Three" }],
-      getValue: () => null,
-      onChange: (value) => (changedTo = value),
-    });
+    const engine = new SelectEngine(
+      { options: [{ id: 3, name: "Three" }], value: null },
+      { onChange: (value) => (changedTo = value) }
+    );
     engine.select({ id: 3, name: "Three" });
 
     assert.strictEqual(
@@ -645,21 +656,25 @@ module(
           .appendContent(() => ({ id: "post", name: "Append", sticky: true }));
       });
       const element = document.createElement("div");
-      const engine = new SelectEngine({
-        kind: "sticky-select",
-        getArgs: () => ({ noneOption: true }),
-        extraOptions: () => [
-          selectOption(
-            { id: "special", name: "Special" },
-            { position: "sticky" }
-          ),
-        ],
-        legacy: {
-          owner: getOwner(this),
-          getElement: () => element,
-          isDestroyed: () => false,
+      const engine = new SelectEngine(
+        {
+          kind: "sticky-select",
+          noneOption: true,
+          extraOptions: () => [
+            selectOption(
+              { id: "special", name: "Special" },
+              { position: "sticky" }
+            ),
+          ],
         },
-      });
+        {
+          legacy: {
+            owner: getOwner(this),
+            getElement: () => element,
+            isDestroyed: () => false,
+          },
+        }
+      );
       const rows = engine.buildRows([{ id: "core", name: "Core" }]);
       assert.deepEqual(
         ids(rows),

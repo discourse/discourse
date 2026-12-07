@@ -745,7 +745,9 @@ module(
         multiple: true,
         maximum: 3,
         minimum: 2,
-        getValue: () => state.value,
+        get value() {
+          return state.value;
+        },
       });
 
       assert.strictEqual(
@@ -788,11 +790,11 @@ module(
       const limited = new SelectEngine({
         multiple: true,
         maximum: 2,
-        getValue: () => [null, 1],
+        value: [null, 1],
       });
       const uncapped = new SelectEngine({
         multiple: true,
-        getValue: () => [1],
+        value: [1],
       });
 
       // A null entry still resolves to a displayed, removable chip, so it occupies a slot like

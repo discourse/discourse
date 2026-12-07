@@ -1445,7 +1445,7 @@ module(
           total: 100,
           hasMore: true,
         }),
-        getArgs: () => ({ noneOption: true }),
+        noneOption: true,
         extraOptions: () => [
           selectOption(
             { id: "special", name: "Special" },
@@ -1923,7 +1923,9 @@ module("Unit | ui-kit | SelectEngine | held value reuse", function (hooks) {
     const engine = new SelectEngine({
       options: items,
       multiple: true,
-      getValue: () => state.value,
+      get value() {
+        return state.value;
+      },
     });
 
     reads = 0;
@@ -1974,7 +1976,9 @@ module("Unit | ui-kit | SelectEngine | held value reuse", function (hooks) {
     const engine = new SelectEngine({
       options: items,
       multiple: true,
-      getValue: () => value,
+      get value() {
+        return value;
+      },
     });
 
     conversions = 0;
@@ -1999,13 +2003,17 @@ module("Unit | ui-kit | SelectEngine | held value reuse", function (hooks) {
     const items = clientItems(5);
     const value = trackedArray([1, 2]);
     const changes = [];
-    const engine = new SelectEngine({
-      options: items,
-      multiple: true,
-      hideSelected: true,
-      getValue: () => value,
-      onChange: (next) => changes.push(next),
-    });
+    const engine = new SelectEngine(
+      {
+        options: items,
+        multiple: true,
+        hideSelected: true,
+        get value() {
+          return value;
+        },
+      },
+      { onChange: (next) => changes.push(next) }
+    );
     const before = engine.value;
     assert.deepEqual(
       engine.buildRows(items).map((row) => row.value),
@@ -2060,14 +2068,18 @@ module("Unit | ui-kit | SelectEngine | held value reuse", function (hooks) {
     const items = clientItems(5);
     const state = trackedObject({ value: trackedArray([1]) });
     const changes = [];
-    const engine = new SelectEngine({
-      options: items,
-      multiple: true,
-      maximum: 2,
-      minimum: 2,
-      getValue: () => state.value,
-      onChange: (next) => changes.push(next),
-    });
+    const engine = new SelectEngine(
+      {
+        options: items,
+        multiple: true,
+        maximum: 2,
+        minimum: 2,
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange: (next) => changes.push(next) }
+    );
     assert.true(engine.belowMinimum, "the initial value is below the minimum");
     assert.strictEqual(engine.remaining, 1, "one slot starts available");
     state.value.push(2);
@@ -2091,8 +2103,12 @@ module("Unit | ui-kit | SelectEngine | held value reuse", function (hooks) {
     const value = [2];
     const engine = new SelectEngine({
       options: clientItems(5),
-      getMultiple: () => multiple,
-      getValue: () => value,
+      get multiple() {
+        return multiple;
+      },
+      get value() {
+        return value;
+      },
     });
     assert.deepEqual(engine.value, [2], "multi mode starts with an array");
     multiple = false;
@@ -2117,9 +2133,13 @@ module("Unit | ui-kit | SelectEngine | held value reuse", function (hooks) {
     });
     const engine = new SelectEngine({
       options: items,
-      getMultiple: () => state.multiple,
-      getValue: () => state.value,
-      getArgs: () => ({ noneOption: true }),
+      get multiple() {
+        return state.multiple;
+      },
+      get value() {
+        return state.value;
+      },
+      noneOption: true,
     });
     assert.deepEqual(
       engine.value,

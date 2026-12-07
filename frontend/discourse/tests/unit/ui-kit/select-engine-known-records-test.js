@@ -3,6 +3,7 @@ import { trackedArray, trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -78,11 +79,17 @@ module("Unit | ui-kit | SelectEngine | known records", function (hooks) {
           const result = value === recorded.id ? recorded : undefined;
           return outcome === "asynchronous" ? Promise.resolve(result) : result;
         });
-        const engine = new SelectEngine({
-          ...sourceArgs(source, () => state.rows),
-          getValueRecords: () => state.valueRecords,
-          resolveValue,
-        });
+        const engine = new SelectEngine(
+          mergeArgs(
+            sourceArgs(source, () => state.rows),
+            {
+              get valueRecords() {
+                return state.valueRecords;
+              },
+              resolveValue,
+            }
+          )
+        );
 
         assert.strictEqual(
           await engine.resolveSelection(recorded.id),
@@ -166,12 +173,20 @@ module("Unit | ui-kit | SelectEngine | known records", function (hooks) {
       const selected = { id: listed.id, name: "Selected" };
       const provided = { id: listed.id, name: "Provided" };
       const state = trackedObject({ value: null, valueRecords: [] });
-      const engine = new SelectEngine({
-        ...sourceArgs(source, () => [listed]),
-        getValue: () => state.value,
-        getValueRecords: () => state.valueRecords,
-        onChange: (value) => (state.value = value),
-      });
+      const engine = new SelectEngine(
+        mergeArgs(
+          sourceArgs(source, () => [listed]),
+          {
+            get value() {
+              return state.value;
+            },
+            get valueRecords() {
+              return state.valueRecords;
+            },
+          }
+        ),
+        { onChange: (value) => (state.value = value) }
+      );
       await engine.loadOptions(engine.loadContext);
       assert.strictEqual(
         engine.resolveSingleSync(listed.id),
@@ -210,13 +225,19 @@ module("Unit | ui-kit | SelectEngine | known records", function (hooks) {
       const duplicateStaff = { key: "staff", name: "Later staff duplicate" };
       const state = trackedObject({ valueRecords: [] });
       const resolveValue = sinon.spy();
-      const engine = new SelectEngine({
-        ...sourceArgs(source, () => [numeric, staff]),
-        valueField: "key",
-        normalizeKey: (key) => key.toLowerCase(),
-        getValueRecords: () => state.valueRecords,
-        resolveValue,
-      });
+      const engine = new SelectEngine(
+        mergeArgs(
+          sourceArgs(source, () => [numeric, staff]),
+          {
+            valueField: "key",
+            normalizeKey: (key) => key.toLowerCase(),
+            get valueRecords() {
+              return state.valueRecords;
+            },
+            resolveValue,
+          }
+        )
+      );
       await engine.loadOptions(engine.loadContext);
 
       for (const value of [1, "1"]) {
@@ -269,13 +290,19 @@ module("Unit | ui-kit | SelectEngine | known records", function (hooks) {
         const replacement = { id: first.id, name: "Replacement arrival" };
         const state = trackedObject({ records: [] });
         const resolveValue = sinon.spy();
-        const engine = new SelectEngine({
-          ...sourceArgs(source, () => []),
-          ...(form === "getter"
-            ? { getValueRecords: () => state.records }
-            : { valueRecords: () => state.records }),
-          resolveValue,
-        });
+        const engine = new SelectEngine(
+          mergeArgs(
+            sourceArgs(source, () => []),
+            form === "getter"
+              ? {
+                  get valueRecords() {
+                    return state.records;
+                  },
+                }
+              : { valueRecords: () => state.records },
+            { resolveValue }
+          )
+        );
         await engine.resolveSelection(first.id);
         const fallback = engine.resolveSingleSync(first.id);
         assert.deepEqual(
@@ -324,11 +351,12 @@ module("Unit | ui-kit | SelectEngine | known records", function (hooks) {
 
     test(`does not rescan array valueRecords for ${source} sources`, async function (assert) {
       const counted = countedRecords(64);
-      const engine = new SelectEngine({
-        ...sourceArgs(source, () => []),
-        valueField: "value",
-        valueRecords: counted.records,
-      });
+      const engine = new SelectEngine(
+        mergeArgs(
+          sourceArgs(source, () => []),
+          { valueField: "value", valueRecords: counted.records }
+        )
+      );
       await engine.loadOptions(engine.loadContext);
 
       assertNoRescans(assert, engine, counted, `${source} valueRecords`);

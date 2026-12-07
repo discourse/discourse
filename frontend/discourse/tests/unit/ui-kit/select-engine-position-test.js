@@ -64,7 +64,7 @@ module(
           ),
           beet,
         ],
-        getArgs: () => ({ noneOption: true }),
+        noneOption: true,
         allowCreate: true,
         createOption: (filter) => ({
           id: `create-${filter}`,
@@ -232,8 +232,10 @@ module(
           options: pages[offset],
           total: 4,
         }),
-        getValue: () => "c",
-        getValueRecords: () => [held],
+        value: "c",
+        get valueRecords() {
+          return [held];
+        },
       });
 
       const first = await build(engine);
@@ -609,7 +611,7 @@ module(
           selectOption({ id: "held", name: "Held" }, { divider: "after" }),
           { id: "b", name: "B" },
         ],
-        getValue: () => "held",
+        value: "held",
         hideSelected: true,
       });
       assert.deepEqual(

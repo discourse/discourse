@@ -4,6 +4,7 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
+import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -55,17 +56,24 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const sources = {
         array: { valueRecords: [provided] },
         record: { valueRecords: provided },
-        getter: { getValueRecords: () => [provided] },
+        getter: {
+          get valueRecords() {
+            return [provided];
+          },
+        },
         builder: { valueRecords: () => [provided] },
       };
       const resolveValue = sinon.spy();
-      const engine = new SelectEngine({
-        ...sources[form],
-        getValue: () => provided.id,
-        options: [listed],
-        extraOptions: () => [{ ...listed, name: "Extra" }],
-        resolveValue,
-      });
+      const engine = new SelectEngine(
+        mergeArgs(sources[form], {
+          get value() {
+            return provided.id;
+          },
+          options: [listed],
+          extraOptions: () => [{ ...listed, name: "Extra" }],
+          resolveValue,
+        })
+      );
 
       assertRecord(assert, engine, provided, copy);
       assert.false(
@@ -81,12 +89,16 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const full = { ...thin, name: "Full", detail: "Locally available" };
       const state = trackedObject({ rows: [], value: null });
       const resolveValue = sinon.spy(() => thin);
-      const engine = new SelectEngine({
-        options: () => state.rows,
-        getValue: () => state.value,
-        onChange: (value) => (state.value = value),
-        resolveValue,
-      });
+      const engine = new SelectEngine(
+        {
+          options: () => state.rows,
+          get value() {
+            return state.value;
+          },
+          resolveValue,
+        },
+        { onChange: (value) => (state.value = value) }
+      );
       if (origin === "pick") {
         engine.select(thin);
       } else {
@@ -117,7 +129,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     const local = { id: answer.id, name: "Local" };
     const state = trackedObject({ rows: [], extras: [] });
     const engine = new SelectEngine({
-      getValue: () => answer.id,
+      get value() {
+        return answer.id;
+      },
       options: () => state.rows,
       extraOptions: () => state.extras,
       resolveValue: () => answer,
@@ -144,7 +158,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       snapshot.filter === "" ? [all] : [queryOnly]
     );
     const engine = new SelectEngine({
-      getValue: () => all.id,
+      get value() {
+        return all.id;
+      },
       options: [],
       extraOptions,
       resolveValue,
@@ -165,7 +181,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     const state = trackedObject({ value: null });
     const resolveValue = sinon.spy();
     const engine = new SelectEngine({
-      getValue: () => state.value,
+      get value() {
+        return state.value;
+      },
       load: (_filter, { page }) => ({
         options: page === 1 ? [first] : [later],
         hasMore: page === 1,
@@ -191,7 +209,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     const page = { id: answer.id, name: "Later page", detail: "Full" };
     const resolveValue = sinon.spy(() => Promise.resolve(answer));
     const engine = new SelectEngine({
-      getValue: () => answer.id,
+      get value() {
+        return answer.id;
+      },
       load: () => [page],
       resolveValue,
     });
@@ -217,16 +237,20 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     const fresh = { id: first.id, name: "New query page" };
     const other = { id: "other", name: "Unique second-page row" };
     const state = trackedObject({ value: null });
-    const engine = new SelectEngine({
-      getValue: () => state.value,
-      onChange: (value) => (state.value = value),
-      load: (filter, { page }) => ({
-        options: filter ? [fresh] : [first],
-        hasMore: page === 1,
-        ...(page === 2 && { options: [duplicate, other] }),
-      }),
-      resolveValue: () => undefined,
-    });
+    const engine = new SelectEngine(
+      {
+        get value() {
+          return state.value;
+        },
+        load: (filter, { page }) => ({
+          options: filter ? [fresh] : [first],
+          hasMore: page === 1,
+          ...(page === 2 && { options: [duplicate, other] }),
+        }),
+        resolveValue: () => undefined,
+      },
+      { onChange: (value) => (state.value = value) }
+    );
     await engine.loadOptions(engine.loadContext);
     engine.select(pick);
     assertRecord(assert, engine, pick, first);
@@ -256,7 +280,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       };
       const state = trackedObject({ rows: [held, unheld] });
       const engine = new SelectEngine({
-        getValue: () => held.id,
+        get value() {
+          return held.id;
+        },
         load: () => state.rows,
         resolveValue: (value) =>
           value === unheldAnswer.id ? unheldAnswer : undefined,
@@ -344,15 +370,21 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const real = { id: "missing", name: `Real ${origin} record` };
       const state = trackedObject({ rows: [], extras: [], value: null });
       const resolveValue = sinon.spy(() => undefined);
-      const engine = new SelectEngine({
-        ...(origin === "page"
-          ? { load: () => state.rows }
-          : { options: () => state.rows }),
-        getValue: () => state.value,
-        onChange: (value) => (state.value = value),
-        extraOptions: () => state.extras,
-        resolveValue,
-      });
+      const engine = new SelectEngine(
+        mergeArgs(
+          origin === "page"
+            ? { load: () => state.rows }
+            : { options: () => state.rows },
+          {
+            get value() {
+              return state.value;
+            },
+            extraOptions: () => state.extras,
+            resolveValue,
+          }
+        ),
+        { onChange: (value) => (state.value = value) }
+      );
       const fallback = await engine.resolveSelection(real.id);
       const unresolved = engine.resolvedOptionFor(real.id, { kind: "held" });
       assert.strictEqual(
@@ -406,13 +438,17 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     const resolveValue = sinon.spy((value) =>
       value === answer.id ? selectOption(answer, answerSettings) : undefined
     );
-    const engine = new SelectEngine({
-      multiple: true,
-      getValue: () => state.value,
-      onChange: (value) => (state.value = value),
-      load: () => state.rows,
-      resolveValue,
-    });
+    const engine = new SelectEngine(
+      {
+        multiple: true,
+        get value() {
+          return state.value;
+        },
+        load: () => state.rows,
+        resolveValue,
+      },
+      { onChange: (value) => (state.value = value) }
+    );
     await engine.loadOptions(engine.loadContext);
     const before = await engine.resolveSelection(state.value);
     const fallback = before.find((record) => record.id === missing);
@@ -482,13 +518,19 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     const viewSettings = { description: "View description" };
     const gate = deferred();
     const state = trackedObject({ value: null, records: [] });
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      getValueRecords: () => state.records,
-      onChange: (value) => (state.value = value),
-      resolveValue: () => gate.promise,
-    });
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
+        get valueRecords() {
+          return state.records;
+        },
+        resolveValue: () => gate.promise,
+      },
+      { onChange: (value) => (state.value = value) }
+    );
     const pending = engine.resolveSelection(answer.id);
     engine.select(selectOption(picked, pickSettings));
     gate.resolve(selectOption(answer, answerSettings));
@@ -550,7 +592,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const state = trackedObject({ rows: [] });
       const option = selectOption(answer, settings);
       const engine = new SelectEngine({
-        getValue: () => answer.id,
+        get value() {
+          return answer.id;
+        },
         options: () => state.rows,
         descriptionField: "detail",
         resolveValue: () =>
@@ -581,7 +625,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     let requestSignal;
     let recomputes = 0;
     const engine = new SelectEngine({
-      getValue: () => page.id,
+      get value() {
+        return page.id;
+      },
       load: () => [page],
       resolveValue: (_value, { signal }) => {
         requestSignal = signal;
@@ -635,7 +681,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     const values = [known.id, formerlyMissing.id, pendingPage.id];
     const engine = new SelectEngine({
       multiple: true,
-      getValue: () => values,
+      get value() {
+        return values;
+      },
       load: () => [fresh, formerlyMissing, pendingPage],
       resolveValue: (value) => {
         if (value === known.id) {
@@ -680,7 +728,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
         const record = { id: "held", name: `Arriving ${arrival}` };
         const gate = deferred();
         const engine = new SelectEngine({
-          getValue: () => record.id,
+          get value() {
+            return record.id;
+          },
           load: () => [record],
           resolveValue: () => gate.promise,
         });
@@ -724,13 +774,23 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const answer = { id: provided.id, name: "Later resolver answer" };
       const gate = deferred();
       const state = trackedObject({ records: [] });
-      const engine = new SelectEngine({
-        getValue: () => provided.id,
-        ...(form === "getter"
-          ? { getValueRecords: () => state.records }
-          : { valueRecords: () => state.records }),
-        resolveValue: () => gate.promise,
-      });
+      const engine = new SelectEngine(
+        mergeArgs(
+          {
+            get value() {
+              return provided.id;
+            },
+          },
+          form === "getter"
+            ? {
+                get valueRecords() {
+                  return state.records;
+                },
+              }
+            : { valueRecords: () => state.records },
+          { resolveValue: () => gate.promise }
+        )
+      );
       let recomputes = 0;
       const selection = createCache(() => {
         recomputes++;
@@ -769,7 +829,9 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const value = multiple ? [other.id, answer.id] : answer.id;
       const engine = new SelectEngine({
         multiple,
-        getValue: () => value,
+        get value() {
+          return value;
+        },
         options: () => state.rows,
         resolveValue: () => gate.promise,
       });
@@ -800,7 +862,7 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const gate = deferred();
       let recomputes = 0;
       const engine = new SelectEngine({
-        getValue: () => 7,
+        value: 7,
         load: () => [],
         extraOptions: () => [],
         resolveValue: () => gate.promise,
@@ -825,7 +887,7 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const moving = { id: 1, name: "Moving" };
       const newcomer = { id: 1, name: "Newcomer" };
       const engine = new SelectEngine({
-        getValue: () => 2,
+        value: 2,
         load: () => [moving],
         resolveValue: (value) => (value === 1 ? newcomer : undefined),
       });
@@ -862,8 +924,12 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const gate = deferred();
       const state = trackedObject({ records: [] });
       const engine = new SelectEngine({
-        getValue: () => provided.id,
-        getValueRecords: () => state.records,
+        get value() {
+          return provided.id;
+        },
+        get valueRecords() {
+          return state.records;
+        },
         resolveValue: () => gate.promise,
       });
       const controller = new AbortController();
@@ -893,7 +959,7 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const gates = [deferred(), deferred()];
       let calls = 0;
       const engine = new SelectEngine({
-        getValue: () => null,
+        value: null,
         options: [],
         resolveValue: () => gates[calls++].promise,
       });
@@ -924,7 +990,7 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const second = { id: 2, name: "Second" };
       const newcomer = { id: 1, name: "Newcomer" };
       const engine = new SelectEngine({
-        getValue: () => 2,
+        value: 2,
         load: () => [first, second],
         resolveValue: () => undefined,
       });
@@ -950,9 +1016,11 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const page = { id: "k", name: "Page" };
       const state = trackedObject({ records: [] });
       const engine = new SelectEngine({
-        getValue: () => null,
+        value: null,
         load: () => [page],
-        getValueRecords: () => state.records,
+        get valueRecords() {
+          return state.records;
+        },
         resolveValue: () =>
           selectOption(answer, { description: "Old", disabled: true }),
       });
@@ -974,7 +1042,7 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     test("a reset forgets a record moved off the held key", async function (assert) {
       const moving = { id: 1, name: "Moving" };
       const engine = new SelectEngine({
-        getValue: () => 1,
+        value: 1,
         load: () => [moving],
         resolveValue: () => undefined,
       });
@@ -993,7 +1061,7 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
       const record = { id: "k", name: "K" };
       let answer = selectOption(record, { description: "Old", disabled: true });
       const engine = new SelectEngine({
-        getValue: () => null,
+        value: null,
         options: [],
         resolveValue: () => answer,
       });
@@ -1017,7 +1085,7 @@ module("Unit | ui-kit | SelectEngine | records", function (hooks) {
     test("a load-only select holding an extra-only value needs no resolver argument", async function (assert) {
       const all = { id: "all", name: "All" };
       const engine = new SelectEngine({
-        getValue: () => "all",
+        value: "all",
         load: () => [],
         extraOptions: () => [all],
       });
@@ -1106,23 +1174,29 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     customize((spec) =>
       spec.change((next, context) => queued.push({ next, context }))
     );
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange: (value, payload) => {
-        assert.strictEqual(
-          payload,
-          record,
-          "onChange receives the staged record"
-        );
-        assert.notStrictEqual(
-          engine.resolveSingleSync(record.id),
-          record,
-          "onChange has not yet applied the controlled value"
-        );
-        state.value = value;
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
       },
-    });
+      {
+        onChange: (value, payload) => {
+          assert.strictEqual(
+            payload,
+            record,
+            "onChange receives the staged record"
+          );
+          assert.notStrictEqual(
+            engine.resolveSingleSync(record.id),
+            record,
+            "onChange has not yet applied the controlled value"
+          );
+          state.value = value;
+        },
+      }
+    );
     engine.select(selectOption(record, { description: "Pending settings" }));
 
     assert.strictEqual(queued.length, 1, "the change reaches middleware once");
@@ -1148,12 +1222,16 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
       const onChange = sinon.spy();
       const middleware = sinon.spy();
       customize((spec) => spec.change(middleware));
-      const engine = new SelectEngine({
-        multiple,
-        options: [],
-        getValue: () => state.value,
-        onChange,
-      });
+      const engine = new SelectEngine(
+        {
+          multiple,
+          options: [],
+          get value() {
+            return state.value;
+          },
+        },
+        { onChange }
+      );
       const input = selectOption(record, { description: "Vetoed settings" });
       if (multiple) {
         engine.selectMany([input]);
@@ -1179,11 +1257,15 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     const second = { id: "second", name: "Second declined" };
     const state = trackedObject({ value: null });
     const changes = [];
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange: (value, record) => changes.push([value, record]),
-    });
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange: (value, record) => changes.push([value, record]) }
+    );
     await engine.control.update(async (scope) => {
       scope.select(selectOption(first, { description: "First settings" }));
       await Promise.resolve();
@@ -1226,13 +1308,17 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
       if (refusal === "veto") {
         customize((spec) => spec.change(() => {}));
       }
-      const engine = new SelectEngine({
-        options: [],
-        getValue: () => state.value,
-        onChange,
-        resolveValue: () =>
-          selectOption(old, { description: "Accepted answer settings" }),
-      });
+      const engine = new SelectEngine(
+        {
+          options: [],
+          get value() {
+            return state.value;
+          },
+          resolveValue: () =>
+            selectOption(old, { description: "Accepted answer settings" }),
+        },
+        { onChange }
+      );
       await engine.resolveSelection(old.id);
       engine.select(
         selectOption(rejected, { description: "Rejected pick settings" })
@@ -1262,18 +1348,24 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
       const state = trackedObject({ value: null });
       const gate = deferred();
       let application;
-      const engine = new SelectEngine({
-        options: [],
-        getValue: () => state.value,
-        onChange: (value, payload) => {
-          assert.strictEqual(
-            payload,
-            record,
-            "the delayed parent gets the record"
-          );
-          application = gate.promise.then(() => (state.value = value));
+      const engine = new SelectEngine(
+        {
+          options: [],
+          get value() {
+            return state.value;
+          },
         },
-      });
+        {
+          onChange: (value, payload) => {
+            assert.strictEqual(
+              payload,
+              record,
+              "the delayed parent gets the record"
+            );
+            application = gate.promise.then(() => (state.value = value));
+          },
+        }
+      );
       const held = createCache(() =>
         engine.resolvedOptionFor(record.id, { kind: "held" })
       );
@@ -1325,14 +1417,20 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     const changes = [];
     const gate = deferred();
     customize((spec) => spec.change((next) => queued.push(next)));
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange: (value, record) => {
-        changes.push(record);
-        state.value = value;
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
       },
-    });
+      {
+        onChange: (value, record) => {
+          changes.push(record);
+          state.value = value;
+        },
+      }
+    );
     const done = engine.control.update(async (scope) => {
       scope.select(selectOption(stale, { description: "Stale settings" }));
       await gate.promise;
@@ -1363,14 +1461,20 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
       const queued = [];
       const changes = [];
       customize((spec) => spec.change((next) => queued.push(next)));
-      const engine = new SelectEngine({
-        options: [],
-        getValue: () => state.value,
-        onChange: (value, record) => {
-          changes.push(record);
-          state.value = value;
+      const engine = new SelectEngine(
+        {
+          options: [],
+          get value() {
+            return state.value;
+          },
         },
-      });
+        {
+          onChange: (value, record) => {
+            changes.push(record);
+            state.value = value;
+          },
+        }
+      );
       await engine.control.update((scope) => {
         scope.select(selectOption(first, { description: "First settings" }));
         scope.select(selectOption(second, { description: "Second settings" }));
@@ -1430,14 +1534,20 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
       const changes = [];
       const middleware = sinon.spy((next) => next());
       customize((spec) => spec.change(middleware));
-      const engine = new SelectEngine({
-        getValue: () => state.value,
-        getValueRecords: () => state.provided,
-        options: () => state.local,
-        extraOptions: (snapshot) =>
-          snapshot.filter === "" ? state.extras : [],
-        onChange: (value, record) => changes.push([value, record]),
-      });
+      const engine = new SelectEngine(
+        {
+          get value() {
+            return state.value;
+          },
+          get valueRecords() {
+            return state.provided;
+          },
+          options: () => state.local,
+          extraOptions: (snapshot) =>
+            snapshot.filter === "" ? state.extras : [],
+        },
+        { onChange: (value, record) => changes.push([value, record]) }
+      );
       engine.setFilter("query");
       engine.select(selectOption(copy, { description: "Picked settings" }));
       assert.strictEqual(changes[0][1], expected, "the payload uses rules 1–3");
@@ -1465,15 +1575,21 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     const old = { id: "key", name: "Older answer" };
     const fresh = { id: old.id, name: "New pick" };
     const state = trackedObject({ value: null });
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange: (value, record) => {
-        assert.strictEqual(record, fresh, "the payload uses the newer pick");
-        state.value = value;
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
+        resolveValue: () => old,
       },
-      resolveValue: () => old,
-    });
+      {
+        onChange: (value, record) => {
+          assert.strictEqual(record, fresh, "the payload uses the newer pick");
+          state.value = value;
+        },
+      }
+    );
     assert.strictEqual(
       await engine.resolveSelection(old.id),
       old,
@@ -1492,11 +1608,15 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
   test("real record replaces a cached unresolved fallback", async function (assert) {
     const record = { id: "key", name: "Real record" };
     const state = trackedObject({ value: null });
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange: (value) => (state.value = value),
-    });
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange: (value) => (state.value = value) }
+    );
     const fallback = await engine.resolveSelection(record.id);
     assert.true(
       engine.isUnresolvedRecord(fallback),
@@ -1519,11 +1639,15 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
   test("record and settings drop on a held-to-unheld transition", async function (assert) {
     const record = { id: "key", name: "Accepted pick" };
     const state = trackedObject({ value: null });
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange: (value) => (state.value = value),
-    });
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange: (value) => (state.value = value) }
+    );
     engine.select(selectOption(record, { description: "Old pick settings" }));
     assertHeldPick(assert, engine, record, "Old pick settings");
     state.value = null;
@@ -1539,12 +1663,18 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     test(`lifecycle keeps a merely absent ${origin} sighting until it becomes held and is dropped`, async function (assert) {
       const record = { id: "known", name: "Known before held" };
       const state = trackedObject({ value: null });
-      const engine = new SelectEngine({
-        ...(origin === "page"
-          ? { load: () => [record], resolveValue: () => undefined }
-          : { options: [], resolveValue: () => record }),
-        getValue: () => state.value,
-      });
+      const engine = new SelectEngine(
+        mergeArgs(
+          origin === "page"
+            ? { load: () => [record], resolveValue: () => undefined }
+            : { options: [], resolveValue: () => record },
+          {
+            get value() {
+              return state.value;
+            },
+          }
+        )
+      );
       if (origin === "page") {
         await engine.loadOptions(engine.loadContext);
       } else {
@@ -1599,16 +1729,22 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
           return [];
         });
       });
-      const engine = new SelectEngine({
-        kind: "staged-pick-bridge",
-        options: [],
-        getValue: () => state.value,
-        onChange: (value, payload) => {
-          changes.push(payload);
-          state.value = value;
+      const engine = new SelectEngine(
+        {
+          kind: "staged-pick-bridge",
+          options: [],
+          get value() {
+            return state.value;
+          },
+          resolveValue: () => record,
         },
-        resolveValue: () => record,
-      });
+        {
+          onChange: (value, payload) => {
+            changes.push(payload);
+            state.value = value;
+          },
+        }
+      );
       await engine.resolveSelection(record.id);
       run(() => engine.buildRows([]));
       selectKit.select(record.id);
@@ -1635,12 +1771,15 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     const onReconfirm = sinon.spy();
     const onChange = sinon.spy();
     const origin = { programmatic: true };
-    const engine = new SelectEngine({
-      options: [record],
-      getValue: () => state.value,
-      onReconfirm,
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        options: [record],
+        get value() {
+          return state.value;
+        },
+      },
+      { onReconfirm, onChange }
+    );
     engine.select(
       selectOption(copy, { description: "Unaccepted re-confirm settings" }),
       origin
@@ -1707,16 +1846,22 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     const action = sinon.spy();
     const middleware = sinon.spy((next) => next());
     customize((spec) => spec.change(middleware));
-    const engine = new SelectEngine({
-      multiple: true,
-      maximum: 3,
-      options: [],
-      getValue: () => state.value,
-      onChange: (value, records) => {
-        changes.push([value, records]);
-        state.value = value;
+    const engine = new SelectEngine(
+      {
+        multiple: true,
+        maximum: 3,
+        options: [],
+        get value() {
+          return state.value;
+        },
       },
-    });
+      {
+        onChange: (value, records) => {
+          changes.push([value, records]);
+          state.value = value;
+        },
+      }
+    );
     engine.selectMany([
       held,
       selectOption(B, { disabled: true, description: "Skipped disabled" }),
@@ -1768,14 +1913,20 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     const record = { id: "chosen", name: "Chosen" };
     const state = trackedObject({ value: held.id });
     const changes = [];
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange: (value, payload) => {
-        changes.push(payload);
-        state.value = value;
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
       },
-    });
+      {
+        onChange: (value, payload) => {
+          changes.push(payload);
+          state.value = value;
+        },
+      }
+    );
     engine.selectMany([
       held,
       selectOption(skipped, { disabled: true }),
@@ -1813,11 +1964,15 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
     const onChange = sinon.spy((value) => (state.value = value));
     const middleware = sinon.spy((next) => next());
     customize((spec) => spec.change(middleware));
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange }
+    );
     engine.control.select(bare);
     engine.control.select(
       selectOption(wrapped, { description: "Wrapped settings" })
@@ -1853,13 +2008,17 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
           const empty = multiple ? [] : null;
           const state = trackedObject({ value: empty });
           const resolveValue = sinon.spy(() => fresh);
-          const engine = new SelectEngine({
-            multiple,
-            options: [],
-            getValue: () => state.value,
-            onChange: (value) => (state.value = value),
-            resolveValue,
-          });
+          const engine = new SelectEngine(
+            {
+              multiple,
+              options: [],
+              get value() {
+                return state.value;
+              },
+              resolveValue,
+            },
+            { onChange: (value) => (state.value = value) }
+          );
           engine.select(selectOption(picked, { description: "Old settings" }));
           assert.strictEqual(
             engine.resolvedOptionFor("a", { kind: "held" })?.record,
@@ -1891,11 +2050,15 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
       const first = { id: "first", name: "First" };
       const second = { id: "second", name: "Second" };
       const state = trackedObject({ value: null });
-      const engine = new SelectEngine({
-        options: [],
-        getValue: () => state.value,
-        onChange: () => {},
-      });
+      const engine = new SelectEngine(
+        {
+          options: [],
+          get value() {
+            return state.value;
+          },
+        },
+        { onChange: () => {} }
+      );
       engine.select(selectOption(first, { description: "First settings" }));
       engine.select(selectOption(second, { description: "Second settings" }));
       state.value = first.id;
@@ -1929,7 +2092,9 @@ module("Unit | ui-kit | SelectEngine | staged picks", function (hooks) {
         multiple: true,
         load: () => rows,
         resolveValue: () => undefined,
-        getValue: () => state.value,
+        get value() {
+          return state.value;
+        },
       });
       await engine.loadOptions(engine.loadContext);
       engine.resolveSingleSync(count);
@@ -1978,19 +2143,29 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
         label: "Row label",
         description: "Row detail",
       });
-      const engine = new SelectEngine({
-        labelField: "title",
-        descriptionField: "detail",
-        getValue: () => (tier === "sighting" ? record.id : null),
-        options:
-          tier === "local" ? [record] : tier === "valueRecords" ? [lower] : [],
-        ...(tier === "valueRecords" && { valueRecords: [record] }),
-        ...(["valueRecords", "local", "extra"].includes(tier) && {
-          extraOptions: ({ filter }) =>
-            filter === "" ? [tier === "extra" ? record : lower] : [],
-        }),
-        resolveValue: () => record,
-      });
+      const engine = new SelectEngine(
+        mergeArgs(
+          {
+            labelField: "title",
+            descriptionField: "detail",
+            get value() {
+              return tier === "sighting" ? record.id : null;
+            },
+            options:
+              tier === "local"
+                ? [record]
+                : tier === "valueRecords"
+                  ? [lower]
+                  : [],
+          },
+          tier === "valueRecords" && { valueRecords: [record] },
+          ["valueRecords", "local", "extra"].includes(tier) && {
+            extraOptions: ({ filter }) =>
+              filter === "" ? [tier === "extra" ? record : lower] : [],
+          },
+          { resolveValue: () => record }
+        )
+      );
       if (tier === "sighting") {
         await engine.resolveSelection(record.id);
       }
@@ -2091,17 +2266,21 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
           }))
         )
       );
-      const engine = new SelectEngine({
-        kind: "list-view",
-        options: [record],
-        labelField: "title",
-        descriptionField: "detail",
-        legacy: {
-          owner: getOwner(this),
-          getElement: () => document.createElement("div"),
-          isDestroyed: () => false,
+      const engine = new SelectEngine(
+        {
+          kind: "list-view",
+          options: [record],
+          labelField: "title",
+          descriptionField: "detail",
         },
-      });
+        {
+          legacy: {
+            owner: getOwner(this),
+            getElement: () => document.createElement("div"),
+            isDestroyed: () => false,
+          },
+        }
+      );
       const [row] = engine.buildRows([
         selectOption(record, { description: "Earlier explicit detail" }),
       ]);
@@ -2190,15 +2369,18 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
       );
       spec.change(middleware);
     });
-    const engine = new SelectEngine({
-      options: [listed],
-      valueRecords: [authoritative],
-      getValue: () => state.value,
-      onChange,
-      onReconfirm,
-      allowCreate,
-      createOption: (name) => ({ id: name, name }),
-    });
+    const engine = new SelectEngine(
+      {
+        options: [listed],
+        valueRecords: [authoritative],
+        get value() {
+          return state.value;
+        },
+        allowCreate,
+        createOption: (name) => ({ id: name, name }),
+      },
+      { onChange, onReconfirm }
+    );
     engine.setFilter("query");
     const [row] = engine.buildRows([listed]);
     engine.activate(row.option);
@@ -2248,7 +2430,7 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
         )
       );
       const groupBy = sinon.spy((record) => record.group);
-      const engine = new SelectEngine({ ...opts, groupBy });
+      const engine = new SelectEngine(mergeArgs(opts, { groupBy }));
       const rows = engine.buildRows(
         await engine.loadOptions(engine.loadContext)
       );
@@ -2378,13 +2560,17 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
     );
     const state = trackedObject({ value: [] });
     const onChange = sinon.spy((value) => (state.value = value));
-    const controlled = new SelectEngine({
-      options: local,
-      valueRecords: records,
-      multiple: true,
-      getValue: () => state.value,
-      onChange,
-    });
+    const controlled = new SelectEngine(
+      {
+        options: local,
+        valueRecords: records,
+        multiple: true,
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange }
+    );
     controlled.selectMany(pasted ?? []);
     assert.strictEqual(
       onChange.firstCall?.args[1][0],
@@ -2482,12 +2668,16 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
       if (refusal === "vetoed") {
         customize((spec) => spec.change(() => {}));
       }
-      const engine = new SelectEngine({
-        options: [],
-        getValue: () => state.value,
-        onChange,
-        descriptionField: "detail",
-      });
+      const engine = new SelectEngine(
+        {
+          options: [],
+          get value() {
+            return state.value;
+          },
+          descriptionField: "detail",
+        },
+        { onChange }
+      );
       engine.select(
         selectOption(stale, {
           label: "Stale label",
@@ -2573,17 +2763,21 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
             }))
           )
         );
-        const engine = new SelectEngine({
-          kind: "list-view",
-          options: [source],
-          descriptionField: "detail",
-          iconField: "glyph",
-          legacy: {
-            owner: getOwner(this),
-            getElement: () => document.createElement("div"),
-            isDestroyed: () => false,
+        const engine = new SelectEngine(
+          {
+            kind: "list-view",
+            options: [source],
+            descriptionField: "detail",
+            iconField: "glyph",
           },
-        });
+          {
+            legacy: {
+              owner: getOwner(this),
+              getElement: () => document.createElement("div"),
+              isDestroyed: () => false,
+            },
+          }
+        );
         const [row] = engine.buildRows([source]);
 
         assert.strictEqual(
@@ -2848,7 +3042,7 @@ module("Unit | ui-kit | SelectEngine | list view", function (hooks) {
     const extra = { ...source };
     const onSelect = sinon.spy();
     const engine = new SelectEngine({
-      getValue: () => "a",
+      value: "a",
       hideSelected: true,
       options: [
         selectOption(source, {
@@ -2946,7 +3140,7 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
   for (const firstRead of ["list", "resolution"]) {
     test(`reuse records and resolved options with ${firstRead} read first`, function (assert) {
       const engine = new SelectEngine({
-        getValue: () => "a",
+        value: "a",
         options: () => [
           { id: "a", name: "Alpha" },
           { id: "b", name: "Beta" },
@@ -2999,7 +3193,7 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
   test("refresh all surfaces when a tracked builder field changes", function (assert) {
     const state = trackedObject({ label: "Before", unrelated: 0 });
     const engine = new SelectEngine({
-      getValue: () => "a",
+      value: "a",
       options: () => [{ id: "a", name: state.label }],
     });
     const view = createCache(() => snapshot(engine));
@@ -3072,7 +3266,9 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
     const state = trackedObject({ prefix: "Before" });
     const engine = new SelectEngine({
       kind: "local-inputs",
-      getKindConfig: () => ({ prefix: state.prefix }),
+      get kindConfig() {
+        return { prefix: state.prefix };
+      },
       options: (config) => [{ id: "a", name: config.prefix }],
     });
     const view = createCache(() => snapshot(engine));
@@ -3157,7 +3353,7 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
 
   test("keep records and held resolved options across filtering and reloads", function (assert) {
     const engine = new SelectEngine({
-      getValue: () => "a",
+      value: "a",
       options: () => [
         { id: "a", name: "Alpha" },
         { id: "b", name: "Beta" },
@@ -3236,15 +3432,19 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
     test(`share ${multiple ? "multi" : "single"} change records with rows and resolution`, function (assert) {
       const state = trackedObject({ label: "Before" });
       const onChange = sinon.spy();
-      const engine = new SelectEngine({
-        multiple,
-        getValue: () => (multiple ? ["a"] : null),
-        onChange,
-        options: () => [
-          { id: "a", name: `${state.label} alpha` },
-          { id: "b", name: `${state.label} beta` },
-        ],
-      });
+      const engine = new SelectEngine(
+        {
+          multiple,
+          get value() {
+            return multiple ? ["a"] : null;
+          },
+          options: () => [
+            { id: "a", name: `${state.label} alpha` },
+            { id: "b", name: `${state.label} beta` },
+          ],
+        },
+        { onChange }
+      );
       const current = snapshot(engine);
       const [alpha, beta] = current.options.map((option) => option.record);
       engine.select(current.rows[1].option);
@@ -3312,9 +3512,9 @@ module("Unit | ui-kit | SelectEngine | local inputs", function (hooks) {
       const beta = { id: "b", name: "Beta" };
       const options = [alpha, beta];
       const load = sinon.spy(() => options);
-      const engine = new SelectEngine({
-        ...(source === "static array" ? { options } : { load }),
-      });
+      const engine = new SelectEngine(
+        mergeArgs(source === "static array" ? { options } : { load })
+      );
       const loaded = await engine.loadOptions(engine.loadContext);
       const current = { options: loaded, rows: engine.buildRows(loaded) };
       assertSnapshot(assert, engine, current);
@@ -3379,19 +3579,25 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
         )
       )
     );
-    const engine = new SelectEngine({
-      getValue: () => state.value,
-      onChange: (value) => (state.value = value),
-      options: () => state.options,
-      getValueRecords: () => state.records,
-      extraOptions: () => state.extras,
-      resolveValue: () =>
-        selectOption(record, {
-          label: "Answer",
-          icon: "reply",
-          description: "Answer detail",
-        }),
-    });
+    const engine = new SelectEngine(
+      {
+        get value() {
+          return state.value;
+        },
+        options: () => state.options,
+        get valueRecords() {
+          return state.records;
+        },
+        extraOptions: () => state.extras,
+        resolveValue: () =>
+          selectOption(record, {
+            label: "Answer",
+            icon: "reply",
+            description: "Answer detail",
+          }),
+      },
+      { onChange: (value) => (state.value = value) }
+    );
     await engine.resolveSelection(record.id);
     engine.select(selectOption(record, { label: "Pick" }));
     const item = () => engine.heldOption?.(record);
@@ -3503,7 +3709,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
       )
     );
     const engine = new SelectEngine({
-      getValue: () => record.id,
+      get value() {
+        return record.id;
+      },
       valueRecords: [record],
       options: [],
       labelField: "title",
@@ -3545,7 +3753,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     const floor = { id: "floor", title: "Floor" };
     const floorEngine = new SelectEngine({
       options: [],
-      getValue: () => floor.id,
+      get value() {
+        return floor.id;
+      },
       labelField: "title",
     });
     assert.strictEqual(
@@ -3571,7 +3781,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     ]);
     customize((spec) => spec.content(content));
     const engine = new SelectEngine({
-      getValue: () => held.id,
+      get value() {
+        return held.id;
+      },
       valueRecords: [held],
       load,
       extraOptions: extras,
@@ -3612,7 +3824,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     );
     const local = new SelectEngine({
       options: [held, page],
-      getValue: () => held.id,
+      get value() {
+        return held.id;
+      },
     });
     local.setFilter("live");
     assert.strictEqual(
@@ -3637,7 +3851,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     );
     const engine = new SelectEngine({
       options: [input],
-      getValue: () => record.id,
+      get value() {
+        return record.id;
+      },
     });
     const before = engine.heldOption?.(record);
     assert.strictEqual(
@@ -3695,11 +3911,15 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     );
     const state = trackedObject({ value: null });
     // Only a search finds the record, so at rest the chip has nothing but the pick to go on.
-    const engine = new SelectEngine({
-      load: async (filter) => (filter ? [input] : []),
-      getValue: () => state.value,
-      onChange: (value) => (state.value = value),
-    });
+    const engine = new SelectEngine(
+      {
+        load: async (filter) => (filter ? [input] : []),
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange: (value) => (state.value = value) }
+    );
 
     engine.setFilter("q");
     const [row] = engine.buildRows(
@@ -3741,7 +3961,7 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     const engine = new SelectEngine({
       options,
       multiple: true,
-      getValue: () => ["a", "b"],
+      value: ["a", "b"],
     });
     assert.strictEqual(
       engine.heldOption?.(records[1])?.label,
@@ -3787,7 +4007,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     const engine = new SelectEngine({
       load,
       valueRecords: [record],
-      getValue: () => record.id,
+      get value() {
+        return record.id;
+      },
     });
     const view = createCache(() => engine.heldOption?.(record));
     assert.strictEqual(
@@ -3853,7 +4075,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     );
     const engine = new SelectEngine({
       options: [input],
-      getValue: () => record.id,
+      get value() {
+        return record.id;
+      },
       labelField: "title",
       iconField: "glyph",
       descriptionField: "detail",
@@ -3918,7 +4142,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     );
     const engine = new SelectEngine({
       options: [record],
-      getValue: () => record.id,
+      get value() {
+        return record.id;
+      },
       descriptionField: "detail",
     });
     let runs = 0;
@@ -3985,7 +4211,7 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
     );
     const engine = new SelectEngine({
       options: [],
-      getValue: () => "missing",
+      value: "missing",
       iconField: "glyph",
       descriptionField: "detail",
       createUnresolvedRecord: (id) => ({
@@ -4044,7 +4270,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
       .returns(record);
     const engine = new SelectEngine({
       options: [],
-      getValue: () => record.id,
+      get value() {
+        return record.id;
+      },
       resolveValue,
     });
     const selection = createCache(() => engine.resolveSelection(record.id));
@@ -4090,16 +4318,22 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
         options.map((option) => option.with({ icon: "star" }))
       )
     );
-    const engine = new SelectEngine({
-      kind: "held-view",
-      options: [record],
-      getValue: () => record.id,
-      legacy: {
-        owner: getOwner(this),
-        getElement: () => document.createElement("div"),
-        isDestroyed: () => false,
+    const engine = new SelectEngine(
+      {
+        kind: "held-view",
+        options: [record],
+        get value() {
+          return record.id;
+        },
       },
-    });
+      {
+        legacy: {
+          owner: getOwner(this),
+          getElement: () => document.createElement("div"),
+          isDestroyed: () => false,
+        },
+      }
+    );
     const held = engine.heldOption?.(record);
     assert.strictEqual(
       held?.icon,
@@ -4146,7 +4380,9 @@ module("Unit | ui-kit | SelectEngine | held view", function (hooks) {
       const updated = { id: "unheld", name: "Updated" };
       let page = [arrived];
       const engine = new SelectEngine({
-        getValue: () => held.id,
+        get value() {
+          return held.id;
+        },
         valueRecords: [held],
         load: () => page,
       });
@@ -4231,13 +4467,19 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
           records: source === "valueRecords" ? [disabled] : [],
         });
         const onChange = sinon.spy((value) => (state.value = value));
-        const engine = new SelectEngine({
-          multiple: true,
-          options: () => state.options,
-          getValueRecords: () => state.records,
-          getValue: () => state.value,
-          onChange,
-        });
+        const engine = new SelectEngine(
+          {
+            multiple: true,
+            options: () => state.options,
+            get valueRecords() {
+              return state.records;
+            },
+            get value() {
+              return state.value;
+            },
+          },
+          { onChange }
+        );
 
         await pick(engine, record);
 
@@ -4273,11 +4515,13 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
       const enabled = { id: "enabled", name: "Enabled" };
       const disabled = selectOption(blocked, { disabled: true });
       const onChange = sinon.spy();
-      const engine = new SelectEngine({
-        options: source === "list" ? [disabled, enabled] : [enabled],
-        valueRecords: source === "valueRecords" ? [disabled] : [],
-        onChange,
-      });
+      const engine = new SelectEngine(
+        {
+          options: source === "list" ? [disabled, enabled] : [enabled],
+          valueRecords: source === "valueRecords" ? [disabled] : [],
+        },
+        { onChange }
+      );
 
       engine.control.selectMany([blocked, enabled]);
 
@@ -4298,11 +4542,13 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
       const record = { id: "enabled", name: "Enabled" };
       const enabled = selectOption(record, { disabled: false });
       const onChange = sinon.spy();
-      const engine = new SelectEngine({
-        options: source === "list" ? [enabled] : [],
-        valueRecords: source === "valueRecords" ? [enabled] : [],
-        onChange,
-      });
+      const engine = new SelectEngine(
+        {
+          options: source === "list" ? [enabled] : [],
+          valueRecords: source === "valueRecords" ? [enabled] : [],
+        },
+        { onChange }
+      );
 
       engine.control.select(selectOption(record, { disabled: true }));
 
@@ -4317,12 +4563,14 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
         "an enabled merged resolved option emits its record"
       );
       const onBatchChange = sinon.spy();
-      const batch = new SelectEngine({
-        multiple: true,
-        options: source === "list" ? [enabled] : [],
-        valueRecords: source === "valueRecords" ? [enabled] : [],
-        onChange: onBatchChange,
-      });
+      const batch = new SelectEngine(
+        {
+          multiple: true,
+          options: source === "list" ? [enabled] : [],
+          valueRecords: source === "valueRecords" ? [enabled] : [],
+        },
+        { onChange: onBatchChange }
+      );
       batch.control.selectMany([selectOption(record, { disabled: true })]);
       assert.deepEqual(
         onBatchChange.firstCall?.args[0],
@@ -4345,12 +4593,14 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
         return [];
       });
       const onChange = sinon.spy();
-      const engine = new SelectEngine({
-        kind: "disabled-picks-bridge",
-        options: source === "list" ? [disabled] : [],
-        valueRecords: source === "valueRecords" ? [disabled] : [],
-        onChange,
-      });
+      const engine = new SelectEngine(
+        {
+          kind: "disabled-picks-bridge",
+          options: source === "list" ? [disabled] : [],
+          valueRecords: source === "valueRecords" ? [disabled] : [],
+        },
+        { onChange }
+      );
       engine.buildRows(engine.loadOptions());
 
       selectKit.select(record.id);
@@ -4380,12 +4630,10 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
       return [];
     });
     const onChange = sinon.spy();
-    const engine = new SelectEngine({
-      kind: "disabled-picks-bridge",
-      options: [],
-      valueField: "slug",
-      onChange,
-    });
+    const engine = new SelectEngine(
+      { kind: "disabled-picks-bridge", options: [], valueField: "slug" },
+      { onChange }
+    );
     engine.buildRows(engine.loadOptions());
 
     selectKit.select("fresh");
@@ -4401,11 +4649,15 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     const record = { id: "blocked", name: "Blocked" };
     const state = trackedObject({ value: null });
     const onChange = sinon.spy((value) => (state.value = value));
-    const engine = new SelectEngine({
-      options: [],
-      getValue: () => state.value,
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        options: [],
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange }
+    );
 
     engine.control.select(
       selectOption(record, { disabled: true, description: "Refused input" })
@@ -4433,10 +4685,10 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
   test("a listed disabled state outranks an explicitly enabled pick", function (assert) {
     const record = { id: "blocked", name: "Blocked" };
     const onChange = sinon.spy();
-    const engine = new SelectEngine({
-      options: [selectOption(record, { disabled: true })],
-      onChange,
-    });
+    const engine = new SelectEngine(
+      { options: [selectOption(record, { disabled: true })] },
+      { onChange }
+    );
 
     engine.control.select(selectOption(record, { disabled: false }));
 
@@ -4454,14 +4706,16 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     const onReconfirm = sinon.spy();
     const requestClose = sinon.spy();
     const onChange = sinon.spy();
-    const engine = new SelectEngine({
-      options: [record],
-      valueRecords: [selectOption(record, { disabled: true })],
-      getValue: () => record.id,
-      onReconfirm,
-      requestClose,
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        options: [record],
+        valueRecords: [selectOption(record, { disabled: true })],
+        get value() {
+          return record.id;
+        },
+      },
+      { onReconfirm, requestClose, onChange }
+    );
 
     engine.control.select(disabled);
 
@@ -4501,12 +4755,16 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     const disabled = selectOption(record, { disabled: true });
     const state = trackedObject({ value: [record.id] });
     const onChange = sinon.spy((value) => (state.value = value));
-    const engine = new SelectEngine({
-      multiple: true,
-      options: [disabled],
-      getValue: () => state.value,
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        multiple: true,
+        options: [disabled],
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange }
+    );
 
     engine.toggle(disabled);
     assert.deepEqual(
@@ -4534,12 +4792,14 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     const b = { id: 3, name: "B" };
     const c = { id: 4, name: "C" };
     const onChange = sinon.spy();
-    const engine = new SelectEngine({
-      multiple: true,
-      maximum: 2,
-      options: [selectOption(blocked, { disabled: true }), a, b, c],
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        multiple: true,
+        maximum: 2,
+        options: [selectOption(blocked, { disabled: true }), a, b, c],
+      },
+      { onChange }
+    );
 
     engine.control.selectMany([blocked, { ...blocked, id: "1" }, a, b, c]);
 
@@ -4567,7 +4827,10 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     const c = { id: 3, name: "C" };
     const onSelect = sinon.spy();
     const onChange = sinon.spy();
-    const engine = new SelectEngine({ multiple: true, maximum: 2, onChange });
+    const engine = new SelectEngine(
+      { multiple: true, maximum: 2 },
+      { onChange }
+    );
 
     engine.control.selectMany([
       selectOption(a, { disabled: true }),
@@ -4603,7 +4866,7 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
   test("engine.activate retains the existing action activation rule", function (assert) {
     const onSelect = sinon.spy();
     const onChange = sinon.spy();
-    const engine = new SelectEngine({ onChange });
+    const engine = new SelectEngine({}, { onChange });
     const record = { id: "action", name: "Action" };
     const option = selectOption(record, { disabled: true, onSelect });
 
@@ -4630,11 +4893,13 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
   test("a matching resolver answer refuses a bare pick", async function (assert) {
     const record = { id: "answer", name: "Resolved disabled" };
     const onChange = sinon.spy();
-    const engine = new SelectEngine({
-      options: [],
-      resolveValue: () => selectOption(record, { disabled: true }),
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        options: [],
+        resolveValue: () => selectOption(record, { disabled: true }),
+      },
+      { onChange }
+    );
     await engine.resolveSelection(record.id);
 
     engine.control.select(record);
@@ -4654,11 +4919,13 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
   test("pick settings outrank a matching resolver answer", async function (assert) {
     const record = { id: "answer", name: "Resolved disabled" };
     const onChange = sinon.spy();
-    const engine = new SelectEngine({
-      options: [],
-      resolveValue: () => selectOption(record, { disabled: true }),
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        options: [],
+        resolveValue: () => selectOption(record, { disabled: true }),
+      },
+      { onChange }
+    );
     await engine.resolveSelection(record.id);
 
     engine.control.select(selectOption(record, { disabled: false }));
@@ -4683,12 +4950,15 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     });
     const onChange = sinon.spy((value) => (state.value = value));
     const onReconfirm = sinon.spy();
-    const engine = new SelectEngine({
-      options: () => state.options,
-      getValue: () => state.value,
-      onChange,
-      onReconfirm,
-    });
+    const engine = new SelectEngine(
+      {
+        options: () => state.options,
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange, onReconfirm }
+    );
 
     engine.control.select(selectOption(record, { disabled: true }));
     assert.strictEqual(
@@ -4750,13 +5020,17 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
         });
         const state = trackedObject({ value: null });
         const onChange = sinon.spy((value) => (state.value = value));
-        const engine = new SelectEngine({
-          kind: "disabled-picks-bridge",
-          options:
-            content === "replaceContent" ? [blocked, enabled] : [enabled],
-          getValue: () => state.value,
-          onChange,
-        });
+        const engine = new SelectEngine(
+          {
+            kind: "disabled-picks-bridge",
+            options:
+              content === "replaceContent" ? [blocked, enabled] : [enabled],
+            get value() {
+              return state.value;
+            },
+          },
+          { onChange }
+        );
         const rows = engine.buildRows(engine.loadOptions());
         assert.true(
           rows.find((row) => row.value === blocked.id)?.flags.disabled,
@@ -4800,12 +5074,16 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
     const b = { id: "b", name: "B" };
     const state = trackedObject({ value: [a.id] });
     const onChange = sinon.spy((value) => (state.value = value));
-    const engine = new SelectEngine({
-      multiple: true,
-      options: [a, b],
-      getValue: () => state.value,
-      onChange,
-    });
+    const engine = new SelectEngine(
+      {
+        multiple: true,
+        options: [a, b],
+        get value() {
+          return state.value;
+        },
+      },
+      { onChange }
+    );
     const firstRows = engine.buildRows([selectOption(a, { disabled: false })]);
     assert.deepEqual(
       firstRows.map((row) => row.value),

@@ -7,6 +7,7 @@ import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { disableThrowingApplyExceptionOnTests } from "discourse/lib/transformer";
 import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
+import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import SelectArgsView from "discourse/ui-kit/select/-internals/engine/select-args";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
 import { optionsFromLegacyRows } from "discourse/ui-kit/select/-internals/modify-select-kit-bridge";
@@ -46,12 +47,10 @@ function values(engine, items = []) {
 /** A single select whose emitted changes are recorded. */
 function controlled(opts = {}) {
   const changes = [];
-  const engine = new SelectEngine({
-    options: ITEMS,
-    getValue: () => null,
-    onChange: (value) => changes.push(value),
-    ...opts,
-  });
+  const engine = new SelectEngine(
+    mergeArgs({ options: ITEMS, value: null }, opts),
+    { onChange: (value) => changes.push(value) }
+  );
   return { engine, changes };
 }
 
@@ -146,16 +145,18 @@ module("Unit | ui-kit | select-customizations", function (hooks) {
         selects.forKind("k", middleware("change-kind"));
         selects.forAll(middleware("change-all"));
       });
-      const engine = new SelectEngine({
-        kind: "k",
-        identifier: "i",
-        load: () => {
-          trace.push("load-base");
-          return ITEMS;
+      const engine = new SelectEngine(
+        {
+          kind: "k",
+          identifier: "i",
+          load: () => {
+            trace.push("load-base");
+            return ITEMS;
+          },
+          value: null,
         },
-        getValue: () => null,
-        onChange: () => trace.push("emit"),
-      });
+        { onChange: () => trace.push("emit") }
+      );
 
       await engine.loadOptions(engine.loadContext);
       assert.deepEqual(
@@ -231,8 +232,12 @@ module("Unit | ui-kit | select-customizations", function (hooks) {
       create({
         kind: "k",
         identifier: "i",
-        getKindContext: () => ({ scope: "recipe" }),
-        getInstanceContext: () => ({ topicId: 7 }),
+        get kindContext() {
+          return { scope: "recipe" };
+        },
+        get instanceContext() {
+          return { topicId: 7 };
+        },
       });
       create({});
 
@@ -644,13 +649,14 @@ module("Unit | ui-kit | select-customizations", function (hooks) {
           })
         )
       );
-      const engine = new SelectEngine({
-        options: ITEMS,
-        getValue: () => null,
-        onChange: () => {
-          throw new Error("consumer boom");
-        },
-      });
+      const engine = new SelectEngine(
+        { options: ITEMS, value: null },
+        {
+          onChange: () => {
+            throw new Error("consumer boom");
+          },
+        }
+      );
 
       assert.throws(
         () => engine.select(ITEMS[1]),
@@ -790,8 +796,10 @@ module("Unit | ui-kit | select-customizations | options", function (hooks) {
       noneOption(
         new SelectEngine({
           options: ITEMS,
-          getArgs: () => ({ noneOption: true }),
-          getTexts: () => ({ noneLabel: "None" }),
+          noneOption: true,
+          get texts() {
+            return { noneLabel: "None" };
+          },
         })
       ),
       "Nothing",
@@ -821,10 +829,7 @@ module("Unit | ui-kit | select-customizations | options", function (hooks) {
       );
     });
     const withNoneRow = () =>
-      new SelectEngine({
-        options: ITEMS,
-        getArgs: () => ({ noneOption: true }),
-      });
+      new SelectEngine({ options: ITEMS, noneOption: true });
 
     assert.throws(() => withNoneRow().buildRows(ITEMS), /options boom/);
 
@@ -869,7 +874,9 @@ module("Unit | ui-kit | select-customizations | options", function (hooks) {
     });
     const engine = new SelectEngine({
       identifier: "fruit",
-      getTexts: () => ({ ariaLabel: "Base" }),
+      get texts() {
+        return { ariaLabel: "Base" };
+      },
     });
 
     assert.true(engine.config.disabled, "the first lock stays");
@@ -911,9 +918,13 @@ module("Unit | ui-kit | select-customizations | options", function (hooks) {
       )
     );
     const engine = new SelectEngine({
-      getArgs: () => ({ noneOption: true }),
-      getTexts: () => ({ noneLabel: state.label }),
-      getMultiple: () => state.multiple,
+      noneOption: true,
+      get texts() {
+        return { noneLabel: state.label };
+      },
+      get multiple() {
+        return state.multiple;
+      },
     });
     const noneLabel = () =>
       engine.buildRows([]).find((row) => row.flags.none)?.record.name;
@@ -951,17 +962,21 @@ module("Unit | ui-kit | select-customizations | options", function (hooks) {
         }))
       )
     );
-    const engine = new SelectEngine({
-      options: () => {
-        itemReads++;
-        return [];
+    const engine = new SelectEngine(
+      {
+        options: () => {
+          itemReads++;
+          return [];
+        },
+        value: 2,
+        valueRecords: { id: 2, name: "Two" },
       },
-      getValue: () => 2,
-      valueRecords: { id: 2, name: "Two" },
-      getLocked: () => {
-        throw new Error("must not read locked");
-      },
-    });
+      {
+        locked: () => {
+          throw new Error("must not read locked");
+        },
+      }
+    );
     const before = itemReads;
 
     assert.true(engine.config.disabled, "the value drives the lock");
@@ -992,7 +1007,9 @@ module(
       try {
         const engine = new SelectEngine({
           kind: "recipe",
-          getKindConfig: () => state.options,
+          get kindConfig() {
+            return state.options;
+          },
         });
         assert.strictEqual(
           engine.config.prefix,
@@ -1037,11 +1054,15 @@ module(
           })
         )
       );
-      const engine = new SelectEngine({
-        kind: "recipe",
-        getKindConfig: () => ({ prefix: state.prefix }),
-        onChange: (_value, _item, change) => (emitted = change),
-      });
+      const engine = new SelectEngine(
+        {
+          kind: "recipe",
+          get kindConfig() {
+            return { prefix: state.prefix };
+          },
+        },
+        { onChange: (_value, _item, change) => (emitted = change) }
+      );
 
       engine.select({ id: 1 });
       state.prefix = "after";
@@ -1070,16 +1091,17 @@ module(
 /** An engine the legacy bridge reaches, under the kind its callbacks target. */
 function bridgeEngine(owner, options = {}) {
   const element = document.createElement("div");
-  return new SelectEngine({
-    kind: "options-bridge",
-    getValue: () => null,
-    legacy: {
-      owner,
-      getElement: () => element,
-      isDestroyed: () => false,
-    },
-    ...options,
-  });
+  return new SelectEngine(
+    mergeArgs({ kind: "options-bridge", value: null }, options),
+    {
+      onChange: options.onChange,
+      legacy: {
+        owner,
+        getElement: () => element,
+        isDestroyed: () => false,
+      },
+    }
+  );
 }
 
 module(
@@ -1253,10 +1275,10 @@ module(
         selects.forAll((spec) => spec.content(() => [record]))
       );
       const changes = [];
-      const engine = new SelectEngine({
-        getValue: () => null,
-        onChange: (value, payload) => changes.push([value, payload]),
-      });
+      const engine = new SelectEngine(
+        { value: null },
+        { onChange: (value, payload) => changes.push([value, payload]) }
+      );
       const [row] = engine.buildRows([]);
 
       assert.strictEqual(row.record, record, "the record is not copied");
@@ -1563,15 +1585,21 @@ module(
             })
           )
         );
-        const engine = new SelectEngine({
-          multiple,
-          options: [selectOption(first, { description: "One" }), second],
-          getValue: () => held,
-          onChange: (value, records) => {
-            held = value;
-            payloads.push(records);
+        const engine = new SelectEngine(
+          {
+            multiple,
+            options: [selectOption(first, { description: "One" }), second],
+            get value() {
+              return held;
+            },
           },
-        });
+          {
+            onChange: (value, records) => {
+              held = value;
+              payloads.push(records);
+            },
+          }
+        );
         engine.select(second);
         const proposed = contexts[0]?.records;
         const records = multiple ? proposed : [proposed];

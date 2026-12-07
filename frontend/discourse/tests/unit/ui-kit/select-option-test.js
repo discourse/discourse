@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { destroy } from "@ember/destroyable";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";
@@ -22,14 +23,19 @@ module("Unit | ui-kit | selectOption", function (hooks) {
   function createEngine(init = {}) {
     const held = tracked(init.value ?? (init.multiple ? [] : null));
     const changes = [];
-    const engine = new SelectEngine({
-      ...init,
-      getValue: () => held.value,
-      onChange: (value, records) => {
-        changes.push([value, records]);
-        held.value = value;
-      },
-    });
+    const engine = new SelectEngine(
+      mergeArgs(init, {
+        get value() {
+          return held.value;
+        },
+      }),
+      {
+        onChange: (value, records) => {
+          changes.push([value, records]);
+          held.value = value;
+        },
+      }
+    );
     engines.push(engine);
     return { engine, changes };
   }

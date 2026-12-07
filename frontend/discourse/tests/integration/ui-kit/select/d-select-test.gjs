@@ -3902,10 +3902,14 @@ module(
       // stays mounted and clickable for that window. The lock must therefore gate the
       // activation itself — the single path pointer and keyboard share — not only the close.
       const state = trackedObject({ value: null });
-      const engine = new SelectEngine({
-        getValue: () => state.value,
-        onChange: (next) => (state.value = next),
-      });
+      const engine = new SelectEngine(
+        {
+          get value() {
+            return state.value;
+          },
+        },
+        { onChange: (next) => (state.value = next) }
+      );
       const descriptor = engine.buildRows(ITEMS)[1];
 
       class LockedItemHost extends Component {

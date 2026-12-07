@@ -8,6 +8,7 @@ import sinon from "sinon";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
+import { mergeArgs } from "discourse/tests/helpers/select-engine-args";
 import LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
 import SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
 import {
@@ -38,7 +39,7 @@ module(
         });
         api.modifySelectKit("old-select").onChange(onChange);
       });
-      const engine = new SelectEngine({ legacyKinds: ["old-select"] });
+      const engine = new SelectEngine({ legacyKind: ["old-select"] });
 
       assert.deepEqual(
         engine.buildRows([]).map((item) => item.value),
@@ -62,7 +63,7 @@ module(
       });
 
       const single = new SelectEngine({
-        legacyKinds: ["combo-box"],
+        legacyKind: ["combo-box"],
         options: [{ id: 1, name: "One" }],
       });
       single.select({ id: 1, name: "One" });
@@ -72,7 +73,7 @@ module(
       );
 
       const multi = new SelectEngine({
-        legacyKinds: ["tag-chooser"],
+        legacyKind: ["tag-chooser"],
         multiple: true,
       });
       assert.deepEqual(
@@ -110,7 +111,7 @@ module(
       });
       const engine = new SelectEngine({
         kind: "new-select",
-        legacyKinds: ["new-select", "old-select", "old-select", "older-select"],
+        legacyKind: ["new-select", "old-select", "old-select", "older-select"],
       });
       for (let run = 1; run <= 2; run++) {
         assert.deepEqual(
@@ -185,8 +186,9 @@ module("Unit | ui-kit | SelectEngine | maximum diagnostics", function (hooks) {
     let maximum = 3.9;
     const engine = new SelectEngine({
       multiple: true,
-      maximum: 2,
-      getMaximum: () => maximum,
+      get maximum() {
+        return maximum ?? 2;
+      },
     });
 
     assert.strictEqual(
@@ -244,20 +246,27 @@ module("Unit | ui-kit | SelectEngine | maximum diagnostics", function (hooks) {
 const recordsOf = (options) => options.map((option) => option.record);
 
 function controlled(opts = {}) {
-  // Tracked like a component's `@value`, which is what `getValue` must read.
+  // Tracked like a component's `@value`, which is what the `value` getter must read.
   const state = trackedObject({
     value: opts.value ?? (opts.multiple ? [] : null),
   });
   const changes = [];
-  const engine = new SelectEngine({
-    ...opts,
-    getValue: () => state.value,
-    onChange: (nextValue, selected) => {
-      state.value = nextValue;
-      changes.push([nextValue, selected]);
-      opts.afterChange?.(nextValue);
-    },
-  });
+  const engine = new SelectEngine(
+    mergeArgs(opts, {
+      get value() {
+        return state.value;
+      },
+    }),
+    {
+      locked: opts.locked,
+      requestClose: opts.requestClose,
+      onChange: (nextValue, selected) => {
+        state.value = nextValue;
+        changes.push([nextValue, selected]);
+        opts.afterChange?.(nextValue);
+      },
+    }
+  );
   // Stands in for the parent writing `@value` without going through the engine.
   const setValue = (next) => (state.value = next);
   return { engine, changes, setValue };
@@ -343,7 +352,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       const { engine } = controlled({
         value: 1,
         options: [a, b],
-        getArgs: () => ({ noneOption: true }),
+        noneOption: true,
         afterChange: (value) => log.push(["change", value]),
         onSelect: (value, record) => log.push(["select", value, record]),
         onDeselect: (value, record, change) =>
@@ -586,7 +595,9 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       const { engine } = controlled({
         options: items,
         value,
-        getMultiple: () => multiple,
+        get multiple() {
+          return multiple;
+        },
       });
       multiple = false;
       return engine;
@@ -1367,11 +1378,15 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
     test("in-flight resolve: a failure landing late never replaces an accepted pick", async function (assert) {
       const gate = deferred();
       const state = trackedObject({ value: null });
-      const engine = new SelectEngine({
-        getValue: () => state.value,
-        onChange: (next) => (state.value = next),
-        resolveValues: () => gate.promise,
-      });
+      const engine = new SelectEngine(
+        {
+          get value() {
+            return state.value;
+          },
+          resolveValues: () => gate.promise,
+        },
+        { onChange: (next) => (state.value = next) }
+      );
       const picked = { id: 1, name: "Picked" };
 
       const pending = engine.resolveSelection(1);
@@ -2573,11 +2588,10 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
 
   test("an update keeps writing when the parent declines its change", async function (assert) {
     const emitted = [];
-    const engine = new SelectEngine({
-      options: [A, B],
-      getValue: () => null,
-      onChange: (nextValue) => emitted.push(nextValue),
-    });
+    const engine = new SelectEngine(
+      { options: [A, B], value: null },
+      { onChange: (nextValue) => emitted.push(nextValue) }
+    );
 
     await engine.control.update(async (scope) => {
       scope.select(A);
@@ -2596,7 +2610,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
       options: [A, B, C],
       multiple: true,
       value: [1, 2],
-      getLocked: () => true,
+      locked: () => true,
     });
 
     engine.select(C, { programmatic: true });
@@ -2615,7 +2629,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     const { engine, changes } = controlled({
       options: [A, B],
       value: 1,
-      getLocked: () => true,
+      locked: () => true,
     });
 
     engine.select(B, { programmatic: true });
@@ -2639,7 +2653,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     const { engine, changes } = controlled({
       options: [A, B],
       multiple: true,
-      getLocked: () => locked,
+      locked: () => locked,
     });
 
     engine.select(A, { programmatic: true });
@@ -2663,7 +2677,7 @@ module("Unit | ui-kit | SelectEngine | async update", function (hooks) {
     let locked = false;
     const { engine, changes } = controlled({
       options: [A],
-      getLocked: () => locked,
+      locked: () => locked,
     });
 
     await engine.control.update(async (scope) => {
@@ -2772,8 +2786,12 @@ module("Unit | ui-kit | SelectEngine | load customizations", function (hooks) {
     const engine = new SelectEngine({
       identifier: "load-select",
       kind: "load-kind",
-      getKindContext: () => kind,
-      getInstanceContext: () => instance,
+      get kindContext() {
+        return kind;
+      },
+      get instanceContext() {
+        return instance;
+      },
       load: (_filter, { offset = 0 }) => ({
         options: Array.from({ length: 10 }, (_, i) => ({
           id: offset + i + 1,
@@ -2951,10 +2969,10 @@ module("Unit | ui-kit | SelectEngine | load customizations", function (hooks) {
     let release;
     let scope;
     const changes = [];
-    const engine = new SelectEngine({
-      options: clientItems(2),
-      onChange: (value) => changes.push(value),
-    });
+    const engine = new SelectEngine(
+      { options: clientItems(2) },
+      { onChange: (value) => changes.push(value) }
+    );
     const done = engine.control.update(async (currentScope) => {
       scope = currentScope;
       await new Promise((resolve) => {
@@ -3043,7 +3061,7 @@ module("Unit | ui-kit | SelectEngine | sticky rows", function (hooks) {
         ),
         ROWS[1],
       ],
-      getArgs: () => ({ noneOption: true }),
+      noneOption: true,
       extraOptions: () => [
         { id: "special", name: "Special" },
         selectOption(
@@ -3127,10 +3145,7 @@ module("Unit | ui-kit | SelectEngine | sticky rows", function (hooks) {
           )
       );
     });
-    const engine = new SelectEngine({
-      options: ROWS,
-      getArgs: () => ({ noneOption: true }),
-    });
+    const engine = new SelectEngine({ options: ROWS, noneOption: true });
 
     const stickyRows = engine.buildRows(
       await engine.loadOptions(engine.loadContext)
@@ -3232,7 +3247,7 @@ module("Unit | ui-kit | SelectEngine | selectMany", function (hooks) {
   test("locked batches and empty batches emit nothing", function (assert) {
     const { engine, changes } = controlled({
       multiple: true,
-      getLocked: () => true,
+      locked: () => true,
     });
     engine.selectMany([A, B]);
     assert.strictEqual(changes.length, 0, "locked batches do not emit");
@@ -3333,7 +3348,9 @@ module("Unit | ui-kit | SelectEngine | maxLoaded and cursor", function (hooks) {
   test("maxLoaded reads the live cap for each query", async function (assert) {
     let maxLoaded = 3;
     const engine = new SelectEngine({
-      getMaxLoaded: () => maxLoaded,
+      get maxLoaded() {
+        return maxLoaded;
+      },
       load: () => ({ options: [A, B, C, { id: 4, name: "Four" }] }),
     });
 
@@ -3564,8 +3581,10 @@ module("Unit | ui-kit | SelectEngine | held value reads", function (hooks) {
     );
     const engine = new SelectEngine({
       options: items,
-      getMultiple: () => true,
-      getValue: () => value,
+      multiple: true,
+      get value() {
+        return value;
+      },
     });
 
     counter.reads = 0;
@@ -3589,8 +3608,10 @@ module("Unit | ui-kit | SelectEngine | held value reads", function (hooks) {
     const value = trackedArray([1]);
     const engine = new SelectEngine({
       options: items,
-      getMultiple: () => true,
-      getValue: () => value,
+      multiple: true,
+      get value() {
+        return value;
+      },
     });
 
     assert.true(engine.isSelected(items[0]), "the held row reads selected");
@@ -3609,8 +3630,10 @@ module("Unit | ui-kit | SelectEngine | held value reads", function (hooks) {
     const state = trackedObject({ value: [1, 2] });
     const engine = new SelectEngine({
       options: items,
-      getMultiple: () => true,
-      getValue: () => state.value,
+      multiple: true,
+      get value() {
+        return state.value;
+      },
     });
 
     assert.true(engine.isSelected(items[1]), "row 2 starts selected");
@@ -3802,7 +3825,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
           multiple: true,
           value: [1],
           maximum: 1,
-          getLocked: () => locked,
+          locked: () => locked,
         });
         const gate = deferred();
         let signal;
@@ -3833,7 +3856,7 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
       options: [A, B],
       multiple: true,
       value: [1],
-      getLocked: () => locked,
+      locked: () => locked,
     });
 
     await engine.control.update(async (scope) => {
@@ -3923,14 +3946,19 @@ module("Unit | ui-kit | SelectEngine | update signal", function (hooks) {
 function controlledWithChanges(opts = {}) {
   const state = trackedObject({ value: opts.value ?? [] });
   const changes = [];
-  const engine = new SelectEngine({
-    ...opts,
-    getValue: () => state.value,
-    onChange: (value, items, change) => {
-      changes.push([value, items, change]);
-      state.value = value;
-    },
-  });
+  const engine = new SelectEngine(
+    mergeArgs(opts, {
+      get value() {
+        return state.value;
+      },
+    }),
+    {
+      onChange: (value, items, change) => {
+        changes.push([value, items, change]);
+        state.value = value;
+      },
+    }
+  );
   return { engine, changes, setValue: (value) => (state.value = value) };
 }
 
@@ -4210,7 +4238,9 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
       multiple: true,
       options: [A, B],
       value: [A.id, B.id],
-      getLockedValues: () => locks.value,
+      get lockedValues() {
+        return locks.value;
+      },
     });
 
     engine.deselect(A);
@@ -4231,7 +4261,9 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
       multiple: true,
       options: [A, B, C],
       value,
-      getLockedValues: () => locks.value,
+      get lockedValues() {
+        return locks.value;
+      },
     });
 
     engine.clear();
@@ -4263,7 +4295,9 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
         multiple: true,
         options: [A, B, C, D],
         value: [A.id],
-        getLockedValues: () => locks.value,
+        get lockedValues() {
+          return locks.value;
+        },
       });
 
       await add(engine);
@@ -4445,7 +4479,9 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
       multiple: true,
       options: [A, B, C],
       value,
-      getLockedValues: () => locks.value,
+      get lockedValues() {
+        return locks.value;
+      },
     });
 
     engine.deselect(B);
@@ -4467,8 +4503,9 @@ module("Unit | ui-kit | SelectEngine | locked values", function (hooks) {
       multiple: true,
       options: [A, B],
       value: [A.id, B.id],
-      lockedValues: [A.id],
-      getLockedValues: () => locks.value,
+      get lockedValues() {
+        return locks.value ?? [A.id];
+      },
     });
 
     engine.deselect(A);
