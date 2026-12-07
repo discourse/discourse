@@ -24,7 +24,6 @@ export default class ListLoadingExample extends Component {
 
   <template>
     <DSelectList
-      class="select-examples__tag-list"
       @identifier="sg-list-loading"
       @load={{this.load}}
       @onChange={{this.onChange}}
@@ -36,7 +35,6 @@ export default class ListLoadingExample extends Component {
       }}
       @value={{this.value}}
       @valueRecords={{TIMEZONES}}
-      @virtualized={{false}}
     />
   </template>
 }

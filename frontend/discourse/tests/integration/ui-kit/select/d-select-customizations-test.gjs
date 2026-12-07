@@ -1687,7 +1687,6 @@ module(
             @legacyKind="mini-tag-chooser"
             @onChange={{noop}}
             @options={{ITEMS}}
-            @virtualized={{false}}
           />
         </template>
       );
@@ -1742,7 +1741,6 @@ module(
             @kind="opt-attributes"
             @options={{options}}
             @value={{1}}
-            @virtualized={{false}}
           />
         </template>
       );
@@ -1817,11 +1815,7 @@ module(
         )
       );
 
-      await render(
-        <template>
-          <DSelect @options={{options.value}} @virtualized={{false}} />
-        </template>
-      );
+      await render(<template><DSelect @options={{options.value}} /></template>);
       await click("[role='combobox']");
       const initialCalls = calls;
       assert.true(initialCalls > 0, "the first option was presented");
@@ -1865,9 +1859,7 @@ module(
         );
 
         await render(
-          <template>
-            <DSelect @options={{options.value}} @virtualized={{false}} />
-          </template>
+          <template><DSelect @options={{options.value}} /></template>
         );
         await click("[role='combobox']");
         assert
@@ -1937,11 +1929,7 @@ module(
 
       await render(
         <template>
-          <DSelect
-            @onChange={{onChange}}
-            @options={{source}}
-            @virtualized={{false}}
-          />
+          <DSelect @onChange={{onChange}} @options={{source}} />
         </template>
       );
       await click("[role='combobox']");
@@ -1998,11 +1986,7 @@ module(
 
       await render(
         <template>
-          <DSelect
-            @onChange={{onChange}}
-            @options={{null}}
-            @virtualized={{false}}
-          />
+          <DSelect @onChange={{onChange}} @options={{null}} />
         </template>
       );
       await click("[role='combobox']");
@@ -2080,7 +2064,6 @@ module(
             @kind="opt-bridge"
             @onChange={{onChange}}
             @options={{options}}
-            @virtualized={{false}}
           />
         </template>
       );

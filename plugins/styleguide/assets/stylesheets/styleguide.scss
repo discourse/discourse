@@ -1806,29 +1806,9 @@
   }
 }
 
-.select-examples__list-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
-  gap: var(--space-4);
-}
-
 .select-examples__list-clear {
   align-self: flex-start;
   padding-inline: 0;
-}
-
-.select-examples__tag-list {
-  .d-select__options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .d-select__option {
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--d-input-border-radius);
-    background: var(--primary-low);
-  }
 }
 
 .styleguide-horizontal-form {

@@ -38,8 +38,6 @@ import ListPaginatedExample from "../../examples/molecules/select/list/paginated
 import listPaginatedSource from "../../examples/molecules/select/list/paginated?source=file";
 import ListPanelExample from "../../examples/molecules/select/list/panel.gjs";
 import listPanelSource from "../../examples/molecules/select/list/panel?source=file";
-import ListWrappingExample from "../../examples/molecules/select/list/wrapping.gjs";
-import listWrappingSource from "../../examples/molecules/select/list/wrapping?source=file";
 import ClearableSelectExample from "../../examples/molecules/select/selection/clearable.gjs";
 import clearableSelectSource from "../../examples/molecules/select/selection/clearable?source=file";
 import ClearableMultipleSelectExample from "../../examples/molecules/select/selection/clearable-multiple.gjs";
@@ -522,16 +520,6 @@ export default class Select extends Component {
       </Group>
 
       <Group @id="list">
-        <StyleguideExample
-          @code={{listWrappingSource}}
-          @description={{i18n
-            "styleguide.sections.select.list_wrapping_description"
-          }}
-          @title={{i18n "styleguide.sections.select.list_wrapping_example"}}
-          @tryThis={{i18n "styleguide.sections.select.list_wrapping_try_this"}}
-        >
-          <div class="select-examples__control"><ListWrappingExample /></div>
-        </StyleguideExample>
         <StyleguideExample
           @code={{listHideSelectedSource}}
           @description={{i18n

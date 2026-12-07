@@ -43,7 +43,6 @@ import SelectPanel, {
 } from "discourse/ui-kit/select/-internals/parts/select-panel";
 import SingleTriggerDisplay from "discourse/ui-kit/select/-internals/parts/single-trigger-display";
 import TriggerFrame from "discourse/ui-kit/select/-internals/parts/trigger-frame";
-import WindowedOptionList from "discourse/ui-kit/select/-internals/parts/windowed-option-list";
 import type {
   SelectClearMode,
   SelectCoreTexts,
@@ -994,7 +993,6 @@ export default class DSelect extends Component<DSelectSignature> {
         >
           <SelectPanel
             @announcer={{this.announcer}}
-            @body={{WindowedOptionList}}
             @engine={{this.engine}}
             @feedback={{this.feedback}}
             @filterInput={{this.interaction.filterInput}}

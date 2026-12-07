@@ -1,5 +1,4 @@
 import { tracked } from "@glimmer/tracking";
-import { registerDestructor } from "@ember/destroyable";
 import { concat, hash } from "@ember/helper";
 import {
   blur,
@@ -373,37 +372,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .hasText("Banana", "a record row is not the create row");
     });
 
-    test("DSelectList without windowing tells the item block which row is the create row", async function (assert) {
-      const createOption = (filter) => ({ id: `new:${filter}`, name: filter });
-      await render(
-        <template>
-          <DSelectList
-            @allowCreate={{true}}
-            @createOption={{createOption}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @virtualized={{false}}
-          >
-            <:option as |option|>
-              {{~if
-                option.create
-                (concat "Create " option.record.name)
-                option.record.name
-              ~}}
-            </:option>
-          </DSelectList>
-        </template>
-      );
-      await type("an");
-
-      assert
-        .dom(".d-select.--list [role='option'].--create")
-        .hasText("Create an", "the create row knows it is one");
-      assert
-        .dom(".d-select.--list [role='option'][data-value='2']")
-        .hasText("Banana", "a record row is not the create row");
-    });
-
     test("DSelectList shows held values on the root", async function (assert) {
       const held = tracked([1, 3]);
       const setHeld = (next) => (held.value = next);
@@ -529,7 +497,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             @onChange={{onChange}}
             @options={{options}}
             @value={{held.value}}
-            @virtualized={{false}}
           >
             <:option as |option config|><span
                 class="fixture__list-option"
@@ -1215,141 +1182,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   });
 
   module("loading", function () {
-    test("DSelectList static re-query shows placeholders in place of its rows", async function (assert) {
-      const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      // Wrapping pills, where a placeholder narrower than its row would reflow the list.
-      const pills = document.createElement("style");
-      pills.textContent =
-        ".test-pills .d-select__options { display: flex; flex-wrap: wrap; }" +
-        ".test-pills .d-select__option { flex: 0 0 auto; }";
-      document.head.append(pills);
-      registerDestructor(this.owner, () => pills.remove());
-      const gate = gatedLoader();
-      const load = gate.load;
-      await render(
-        <template>
-          <DSelectList
-            class="test-pills"
-            @debounce={{false}}
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-            @virtualized={{false}}
-          />
-        </template>
-      );
-
-      const list = () => find(".d-select.--list .d-select__options");
-      const rowCount = rows().length;
-      const height = list().offsetHeight;
-      const widths = rows().map((row) => row.offsetWidth);
-      await focus(input());
-      gate.hold();
-      try {
-        fillIn(input(), "an");
-        // Past the feedback delay, so the slow answer earns placeholders.
-        await new Promise((resolve) => setTimeout(resolve, 450));
-
-        assert
-          .dom(".d-select.--list .d-select__listbox--loading")
-          .doesNotExist("no separate placeholder list replaces the rows");
-        assert.strictEqual(
-          findAll(
-            ".d-select.--list .d-select__options .d-select__option.--placeholder"
-          ).length,
-          rowCount,
-          "one placeholder per row it stands in for"
-        );
-        assert.strictEqual(
-          findAll(".d-select.--list [role='option']").length,
-          0,
-          "placeholders are not options"
-        );
-        assert.deepEqual(
-          findAll(
-            ".d-select.--list .d-select__options .d-select__option.--placeholder"
-          ).map((row) => row.offsetWidth),
-          widths,
-          "each placeholder keeps the width of the row it replaces, so wrapping holds"
-        );
-        assert.strictEqual(
-          list()?.offsetHeight,
-          height,
-          "the list keeps its height"
-        );
-      } finally {
-        // A held request keeps a test waiter open; releasing it in finally stops one failure
-        // from stalling every later test.
-        gate.release();
-      }
-      await settled();
-      assert.deepEqual(
-        rowNames(),
-        ["Banana"],
-        "the answer replaces the placeholders"
-      );
-      assert
-        .dom(".d-select.--list .d-select__option.--placeholder")
-        .doesNotExist();
-    });
-
-    test("DSelectList static first load lays its placeholders out as rows", async function (assert) {
-      const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      const gate = gatedLoader();
-      const load = gate.load;
-      gate.hold();
-      const rendered = render(
-        <template>
-          <DSelectList
-            @debounce={{false}}
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-            @virtualized={{false}}
-          />
-        </template>
-      );
-      let placeholderHeights;
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-
-        assert.true(
-          findAll(
-            ".d-select.--list .d-select__options .d-select__option.--placeholder"
-          ).length > 0,
-          "placeholders render as rows inside the list, where row styles apply"
-        );
-        assert.strictEqual(
-          findAll(".d-select.--list [role='option']").length,
-          0,
-          "placeholders are not options"
-        );
-        placeholderHeights = findAll(
-          ".d-select.--list .d-select__options .d-select__option.--placeholder"
-        ).map((row) => row.offsetHeight);
-      } finally {
-        // A held request keeps a test waiter open; releasing it in finally stops one failure
-        // from stalling every later test.
-        gate.release();
-      }
-      await rendered;
-      await settled();
-      assert.strictEqual(
-        rows().length,
-        FRUIT.length,
-        "the answer replaces them"
-      );
-      const rowHeight = rows()[0].offsetHeight;
-      assert.true(
-        placeholderHeights.every((height) => height === rowHeight),
-        `each placeholder is a row's height (${placeholderHeights.join(", ")} vs ${rowHeight})`
-      );
-    });
-
     test("DSelectList list header state reports the query its results answer", async function (assert) {
       const held = tracked([]);
       const setHeld = (next) => (held.value = next);
@@ -1363,7 +1195,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             @onChange={{setHeld}}
             @texts={{hash ariaLabel="Fruit"}}
             @value={{held.value}}
-            @virtualized={{false}}
           >
             <:listHeader as |state|>
               {{#unless state.query}}
@@ -1407,7 +1238,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             @onChange={{setHeld}}
             @texts={{hash ariaLabel="Fruit"}}
             @value={{held.value}}
-            @virtualized={{false}}
           >
             <:listHeader as |state|>
               <span class="test-query">{{state.query}}</span>
@@ -2001,7 +1831,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   });
 
   module("rows", function () {
-    test("DSelectList virtualized by default loads the next page at the end", async function (assert) {
+    test("DSelectList loads the next page at the end", async function (assert) {
       // The suite renders lists unwindowed by default; the end-of-list signal needs windowing.
       enableVirtualization();
       try {
@@ -2031,10 +1861,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         );
 
         const scroller = find(".d-select.--list .d-virtual-list");
-        assert.true(
-          rows().length < many.length,
-          "the virtualized list mounts a window"
-        );
+        assert.true(rows().length < many.length, "the list mounts a window");
         scroller.scrollTop = scroller.scrollHeight;
         await triggerEvent(scroller, "scroll");
         await settledAfterFrame();
@@ -2045,10 +1872,10 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       }
     });
 
-    test("DSelectList static renders every row in normal flow", async function (assert) {
+    test("DSelectList scrolls the active row into view", async function (assert) {
       const held = tracked([]);
       const setHeld = (next) => (held.value = next);
-      const many = Array.from({ length: 80 }, (_, i) => ({
+      const many = Array.from({ length: 60 }, (_, i) => ({
         id: i + 1,
         name: `Item ${i + 1}`,
       }));
@@ -2059,84 +1886,21 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             @options={{many}}
             @texts={{hash ariaLabel="Items"}}
             @value={{held.value}}
-            @virtualized={{false}}
           />
         </template>
       );
 
-      assert.strictEqual(rows().length, many.length, "every row renders");
-      assert.true(
-        rows().every(
-          (row) => !row.style.position && !row.style.transform && !row.style.top
-        ),
-        "no row carries positioning styles"
-      );
-      assert.dom(listbox()).hasAttribute("tabindex", "-1");
+      await focus(input());
+      await type("Item");
+      await triggerKeyEvent(input(), "keydown", "PageDown");
+
+      const active = activeRow();
+      assert.dom(active).hasText("Item 60", "the last row is active");
+      const box = active.getBoundingClientRect();
+      const view = listbox().closest(".d-virtual-list").getBoundingClientRect();
+      assert.true(box.bottom <= view.bottom + 1, "the row's bottom is visible");
+      assert.true(box.top >= view.top - 1, "the row's top is visible");
     });
-
-    test("DSelectList static warns about a paginating source", async function (assert) {
-      const held = tracked([]);
-      const setHeld = (next) => (held.value = next);
-      const warn = sinon.stub(console, "warn");
-      const load = async () => ({ options: FRUIT, hasMore: true });
-      await render(
-        <template>
-          <DSelectList
-            @load={{load}}
-            @onChange={{setHeld}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-            @virtualized={{false}}
-          />
-        </template>
-      );
-
-      assert.true(
-        warn
-          .getCalls()
-          .some((call) => /DSelectList/.test(String(call.args[0]))),
-        "a debug warning names the component"
-      );
-      assert.strictEqual(rows().length, FRUIT.length, "the first page shows");
-    });
-
-    for (const virtualized of [true, false]) {
-      test(`DSelectList scrolls the active row into view (virtualized: ${virtualized})`, async function (assert) {
-        const held = tracked([]);
-        const setHeld = (next) => (held.value = next);
-        const many = Array.from({ length: 60 }, (_, i) => ({
-          id: i + 1,
-          name: `Item ${i + 1}`,
-        }));
-        await render(
-          <template>
-            <DSelectList
-              @onChange={{setHeld}}
-              @options={{many}}
-              @texts={{hash ariaLabel="Items"}}
-              @value={{held.value}}
-              @virtualized={{virtualized}}
-            />
-          </template>
-        );
-
-        await focus(input());
-        await type("Item");
-        await triggerKeyEvent(input(), "keydown", "PageDown");
-
-        const active = activeRow();
-        assert.dom(active).hasText("Item 60", "the last row is active");
-        const box = active.getBoundingClientRect();
-        const view = listbox()
-          .closest(".d-select__options, .d-virtual-list, [role='listbox']")
-          .getBoundingClientRect();
-        assert.true(
-          box.bottom <= view.bottom + 1,
-          "the row's bottom is visible"
-        );
-        assert.true(box.top >= view.top - 1, "the row's top is visible");
-      });
-    }
   });
 
   module("groups", function () {
@@ -2188,7 +1952,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
             @options={{FRUIT}}
             @texts={{hash ariaLabel="Fruit"}}
             @value={{held.value}}
-            @virtualized={{extra.virtualized}}
           />
         </template>
       );
@@ -2366,23 +2129,11 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
     });
 
-    test("the listbox allows one selection in either body", async function (assert) {
+    test("the listbox allows one selection", async function (assert) {
       const held = tracked(null);
-      const virtualized = tracked(true);
-      await renderSingle(held, {
-        get virtualized() {
-          return virtualized.value;
-        },
-      });
+      await renderSingle(held);
 
       assert.dom(listbox()).doesNotHaveAttribute("aria-multiselectable");
-
-      virtualized.value = false;
-      await settled();
-
-      assert
-        .dom(listbox())
-        .doesNotHaveAttribute("aria-multiselectable", "static body too");
     });
   });
 

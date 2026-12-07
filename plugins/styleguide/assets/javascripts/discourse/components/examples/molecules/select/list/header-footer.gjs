@@ -24,7 +24,6 @@ export default class ListHeaderFooterExample extends Component {
 
   <template>
     <DSelectList
-      class="select-examples__tag-list"
       @hideSelected={{true}}
       @identifier="sg-list-header-footer"
       @labelField="label"
@@ -38,7 +37,6 @@ export default class ListHeaderFooterExample extends Component {
       @value={{this.value}}
       @valueField="slug"
       @valueRecords={{this.tags}}
-      @virtualized={{false}}
     >
       <:listHeader as |state|>
         {{#unless state.query}}

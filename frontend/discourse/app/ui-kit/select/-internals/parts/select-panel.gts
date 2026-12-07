@@ -12,7 +12,7 @@ import SelectListBody, {
   type SelectListContent,
 } from "discourse/ui-kit/select/-internals/parts/select-list-body";
 import SelectionStrip from "discourse/ui-kit/select/-internals/parts/selection-strip";
-import type WindowedOptionList from "discourse/ui-kit/select/-internals/parts/windowed-option-list";
+import WindowedOptionList from "discourse/ui-kit/select/-internals/parts/windowed-option-list";
 import SelectEngine, {
   type SelectGroupInfo,
   SelectHeldRow,
@@ -105,8 +105,6 @@ interface SelectPanelSignature<State> {
     value?: SelectValue;
     /** Whether the host is ready to render the option source. */
     renderOptions?: boolean;
-    /** The static or windowed option-body component. */
-    body: typeof WindowedOptionList;
     /** The host input controlling active-descendant focus. */
     filterInput: HTMLElement | null;
     /** Loads options while preserving host-specific resolved-query state. */
@@ -124,8 +122,6 @@ interface SelectPanelSignature<State> {
     onRegisterRoving?: (api: DRovingFocusApi | null) => void;
     /** Whether the panel reports its states; a change re-announces the visible hints. */
     reportsActive?: boolean;
-    /** Whether source loading retains a static option body. */
-    staticBody?: boolean;
     /** Whether the option list accepts multiple values. */
     multiple?: boolean;
     /** Accessible name for the option list. */
@@ -311,10 +307,9 @@ export default class SelectPanel<State> extends Component<
         @onRegisterRoving={{@onRegisterRoving}}
         @presenter={{@presenter}}
         @reportsActive={{@reportsActive}}
-        @staticBody={{@staticBody}}
       >
         <:body as |items _content modifiers|>
-          <@body
+          <WindowedOptionList
             @announcer={{@announcer}}
             @engine={{@engine}}
             @hasGroupFooterBlock={{@hasGroupFooterBlock}}
@@ -345,7 +340,7 @@ export default class SelectPanel<State> extends Component<
             <:skeleton>
               {{~yield to="skeleton"~}}
             </:skeleton>
-          </@body>
+          </WindowedOptionList>
         </:body>
         <:skeleton>
           {{~yield to="skeleton"~}}

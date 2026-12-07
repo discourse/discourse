@@ -30,8 +30,6 @@ import MultiChips from "discourse/ui-kit/select/-internals/parts/multi-chips";
 import SelectPanel, {
   type SelectPanelState,
 } from "discourse/ui-kit/select/-internals/parts/select-panel";
-import StaticOptionList from "discourse/ui-kit/select/-internals/parts/static-option-list";
-import WindowedOptionList from "discourse/ui-kit/select/-internals/parts/windowed-option-list";
 import type {
   SelectCoreTexts,
   SelectHeldRow,
@@ -100,8 +98,6 @@ interface DSelectListSignature {
     minChars?: number;
     /** Optional server row ceiling with a filter-to-narrow hint. Uncapped by default. */
     maxLoaded?: number;
-    /** Virtualizes and paginates by default; false mounts a short first page in normal flow. */
-    virtualized?: boolean;
     /** Omits held options from results without reloading. */
     hideSelected?: boolean;
     /** Groups the rows; see `DSelect`'s `@groupBy`. */
@@ -341,25 +337,18 @@ export default class DSelectList extends Component<DSelectListSignature> {
       {{this.interaction.watchCursor}}
       {{didInsert
         this.feedback.trackLoadFeedback
-        (or
-          this.engine.serverPending
-          (and (eq @virtualized false) this.engine.serverAwaitingFirstPage)
-        )
+        this.engine.serverPending
         this.engine.serverQueryPending
       }}
       {{didUpdate
         this.feedback.trackLoadFeedback
-        (or
-          this.engine.serverPending
-          (and (eq @virtualized false) this.engine.serverAwaitingFirstPage)
-        )
+        this.engine.serverPending
         this.engine.serverQueryPending
       }}
       {{willDestroy this.feedback.releaseLoadFeedback}}
     >
       <SelectPanel
         @announcer={{this.announcer}}
-        @body={{if (eq @virtualized false) StaticOptionList WindowedOptionList}}
         @engine={{this.engine}}
         @feedback={{this.feedback}}
         @filterInput={{this.interaction.filterInput}}
@@ -409,7 +398,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
           belowMinimum=this.engine.belowMinimum
           remaining=this.engine.remaining
         }}
-        @staticBody={{eq @virtualized false}}
         @tabIndex={{-1}}
         @value={{@value}}
       >

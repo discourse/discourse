@@ -1799,50 +1799,6 @@ module("Integration | ui-kit | select | DSelect list view", function (hooks) {
       );
   });
 
-  test("loading skeleton labels follow explicit and canonical resolved option labels", async function (assert) {
-    const records = [
-      { id: "a", name: "Canonical A" },
-      { id: "b", name: "Canonical B" },
-    ];
-    const rows = [
-      selectOption({ id: "a", name: "Local A" }, { label: "Alias A" }),
-      { id: "b", name: "Local B" },
-    ];
-    let release;
-    const load = (filter) =>
-      filter ? new Promise((resolve) => (release = () => resolve([]))) : rows;
-    await render(
-      <template>
-        <DSelectList
-          @debounce={{false}}
-          @load={{load}}
-          @texts={{hash ariaLabel="Results"}}
-          @valueRecords={{records}}
-          @virtualized={{false}}
-        />
-      </template>
-    );
-    const typing = fillIn(
-      '.d-select.--list .d-select__chips input[type="search"]',
-      "query"
-    );
-    try {
-      await waitUntil(
-        () => findAll(".d-select__placeholder-label").length === 2
-      );
-      assert.deepEqual(
-        findAll(".d-select__placeholder-label").map((element) =>
-          element.textContent.trim()
-        ),
-        ["Alias A", "Canonical B"],
-        "replacement skeletons retain resolved option labels, rather than input record labels"
-      );
-    } finally {
-      release?.();
-      await typing;
-    }
-  });
-
   test("option attributes reuse equivalent resolved options and recompute for resolved option and placement changes", async function (assert) {
     const listed = { id: "a", name: "Local" };
     const record = { ...listed, name: "Canonical" };

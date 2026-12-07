@@ -75,7 +75,6 @@ export default class ListSelectExample extends Component {
             @value={{this.included}}
             @valueField="slug"
             @valueRecords={{this.tags}}
-            @virtualized={{false}}
           >
             <:listHeader as |state|>
               {{#unless state.query}}
@@ -111,7 +110,6 @@ export default class ListSelectExample extends Component {
               @value={{this.excluded}}
               @valueField="slug"
               @valueRecords={{this.tags}}
-              @virtualized={{false}}
             />
           {{/if}}
           <DButton

@@ -148,7 +148,6 @@ async function mount(configuration = {}) {
         @texts={{state.value.texts}}
         @value={{state.value.value}}
         @variant={{state.value.variant}}
-        @virtualized={{state.value.virtualized}}
       >
         <:footer><span>Consumer action</span></:footer>
       </Select>
@@ -263,7 +262,6 @@ const SCENARIOS = {
     describedBy: "texts-description",
   },
   descriptionSearch: { mobile: true, describedBy: "texts-description" },
-  staticList: { list: true, virtualized: false },
   none: { noneOption: true },
   footer: { footer: true },
   minChars: { minChars: 3 },
@@ -579,13 +577,6 @@ const USES = [
     "ariaLabel",
     "persistent listbox",
     "list",
-    "[role='listbox']",
-    "aria-label"
-  ),
-  attr(
-    "ariaLabel",
-    "persistent static listbox",
-    "staticList",
     "[role='listbox']",
     "aria-label"
   ),

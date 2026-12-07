@@ -16,7 +16,6 @@ export default class ListHideSelectedExample extends Component {
 
   <template>
     <DSelectList
-      class="select-examples__tag-list"
       @hideSelected={{true}}
       @identifier="sg-list-hide-selected"
       @labelField="name"
@@ -29,7 +28,6 @@ export default class ListHideSelectedExample extends Component {
         )
       }}
       @value={{this.value}}
-      @virtualized={{false}}
     />
   </template>
 }

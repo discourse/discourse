@@ -19,7 +19,6 @@ import type { OptionsPresenter } from "discourse/ui-kit/select/-internals/coordi
 import WindowedListCoordinator, {
   ListRow,
 } from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
-import { engineKey } from "discourse/ui-kit/select/-internals/engine/row-keys";
 import SelectEngine, {
   type SelectLoadRequest,
   type SelectOption,
@@ -66,24 +65,6 @@ const registerListbox = createModifier(
     };
   }
 );
-
-/** Replaces each retained static row without changing the list's row count. */
-function placeholderRows(
-  items: readonly ListRow[],
-  feedback: LoadFeedbackTracker,
-  staticBody?: boolean
-): readonly ListRow[] {
-  if (!staticBody || feedback.retainRowsWhileReloading) {
-    return items;
-  }
-  return items.length
-    ? items.map((row) => ({
-        key: row.key,
-        isSkeleton: true,
-        label: row.isSkeleton ? row.label : row.resolved?.label,
-      }))
-    : [{ key: engineKey("skeleton:empty"), isSkeleton: true }];
-}
 
 /** Keeps popup hosts unchanged when they do not observe listbox presence. */
 function ignoreListbox(): void {}
@@ -144,8 +125,6 @@ interface SelectListBodySignature {
     onRegisterRoving?: (api: DRovingFocusApi | null) => void;
     /** Reports whether a listbox actually renders. */
     onRegisterListbox?: (element: HTMLElement | null) => void;
-    /** Retains the static body during reloads and renders placeholders as option-shaped rows. */
-    staticBody?: boolean;
     /** Suppresses an empty result state for an empty query. */
     hideEmptyQuery?: boolean;
     /** Whether visible states have live-region roles; defaults to true. */
@@ -187,7 +166,6 @@ interface LoadingListSignature {
   Args: {
     engine: SelectEngine;
     feedback: LoadFeedbackTracker;
-    staticBody?: boolean;
     hasSkeletonBlock: boolean;
   };
   Blocks: { skeleton: [] };
@@ -200,41 +178,26 @@ const LoadingList: TemplateOnlyComponent<LoadingListSignature> = <template>
   nothing, in a panel the reader is still waiting on. }}
   <ul
     aria-busy="true"
-    class="d-select__listbox
-      {{if @staticBody 'd-select__options' 'd-select__listbox--loading'}}"
+    class="d-select__listbox d-select__listbox--loading"
     tabindex="-1"
   >
-    {{#if (or (not @staticBody) @feedback.showInitialPlaceholder)}}
-      {{#if @engine.config.loadingStatus}}
-        <li class="d-select__loading-status" role="status">
-          {{dIcon "spinner" class="d-select__pending-icon"}}
-          <span>
-            {{~@engine.text "loadingLabel"~}}
-          </span>
-        </li>
-      {{/if}}
-      {{#each @feedback.skeletonRows key="key" as |row|}}
-        <li
-          aria-hidden={{if @staticBody "true"}}
-          class={{if
-            @staticBody
-            "d-select__option --placeholder"
-            "d-select__skeleton"
-          }}
-          data-key={{row.key}}
-        >
-          {{#if @staticBody}}
-            {{! An empty label gives the placeholder a row's line height and a varied width. }}
-            <span class="d-select__placeholder-label"></span>
-          {{/if}}
-          {{#if @hasSkeletonBlock}}
-            {{yield to="skeleton"}}
-          {{else}}
-            <DSkeleton @variant="text" />
-          {{/if}}
-        </li>
-      {{/each}}
+    {{#if @engine.config.loadingStatus}}
+      <li class="d-select__loading-status" role="status">
+        {{dIcon "spinner" class="d-select__pending-icon"}}
+        <span>
+          {{~@engine.text "loadingLabel"~}}
+        </span>
+      </li>
     {{/if}}
+    {{#each @feedback.skeletonRows key="key" as |row|}}
+      <li class="d-select__skeleton" data-key={{row.key}}>
+        {{#if @hasSkeletonBlock}}
+          {{yield to="skeleton"}}
+        {{else}}
+          <DSkeleton @variant="text" />
+        {{/if}}
+      </li>
+    {{/each}}
   </ul>
 </template>;
 
@@ -245,7 +208,6 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
         @engine={{@engine}}
         @feedback={{@feedback}}
         @hasSkeletonBlock={{@hasSkeletonBlock}}
-        @staticBody={{@staticBody}}
       >
         <:skeleton>
           {{yield to="skeleton"}}
@@ -256,17 +218,13 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
         @asyncData={{@loadListContent}}
         @context={{@engine.loadContext}}
         @debounce={{@presenter.debounceFor}}
-        @retainWhileReloading={{or
-          @staticBody
-          @feedback.retainRowsWhileReloading
-        }}
+        @retainWhileReloading={{@feedback.retainRowsWhileReloading}}
       >
         <:loading>
           <LoadingList
             @engine={{@engine}}
             @feedback={{@feedback}}
             @hasSkeletonBlock={{@hasSkeletonBlock}}
-            @staticBody={{@staticBody}}
           >
             <:skeleton>
               {{yield to="skeleton"}}
@@ -276,11 +234,7 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
 
         <:content as |content|>
           {{#let
-            (placeholderRows
-              (@listbox.buildListRows content.options content.filter)
-              @feedback
-              @staticBody
-            )
+            (@listbox.buildListRows content.options content.filter)
             as |items|
           }}
             {{#if items.length}}
