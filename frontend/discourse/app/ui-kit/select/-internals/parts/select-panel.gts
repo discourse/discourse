@@ -17,9 +17,8 @@ import dRovingFocus, {
   type DRovingFocusApi,
 } from "discourse/ui-kit/modifiers/d-roving-focus";
 import type LoadFeedbackTracker from "discourse/ui-kit/select/-internals/coordinators/load-feedback";
-import type SelectAnnouncer from "discourse/ui-kit/select/-internals/coordinators/select-announcer";
+import type SelectHost from "discourse/ui-kit/select/-internals/coordinators/select-host";
 import type { OptionsPresenter } from "discourse/ui-kit/select/-internals/coordinators/select-presenter-base";
-import type WindowedListCoordinator from "discourse/ui-kit/select/-internals/coordinators/windowed-list-coordinator";
 import type { SelectConfig } from "discourse/ui-kit/select/-internals/engine/customizations";
 import SelectOptionContent from "discourse/ui-kit/select/-internals/parts/select-option-content";
 import SelectionStrip from "discourse/ui-kit/select/-internals/parts/selection-strip";
@@ -155,18 +154,28 @@ export interface SelectPanelState {
   remaining: number | undefined;
 }
 
+/** Which of a select's blocks the call site supplied. */
+export interface SelectBlocks {
+  option: boolean;
+  selection: boolean;
+  unresolved: boolean;
+  groupHeader: boolean;
+  groupFooter: boolean;
+  skeleton: boolean;
+  empty: boolean;
+  error: boolean;
+  listHeader: boolean;
+  footer: boolean;
+}
+
 interface SelectPanelSignature<State> {
   Args: {
-    /** The headless selection engine. */
-    engine: SelectEngine;
+    /** The host's engine, its helpers and its list loader. */
+    host: SelectHost;
+    /** Which of the host's blocks the call site supplied. */
+    blocks: SelectBlocks;
     /** Presentation state for the option list. */
     presenter: OptionsPresenter;
-    /** Loading feedback shared with the host. */
-    feedback: LoadFeedbackTracker;
-    /** The list controller shared with the host. */
-    listbox: WindowedListCoordinator;
-    /** Screen-reader announcements shared with the host. */
-    announcer: SelectAnnouncer;
     /** Visible selection-limit text; omitted when the hint is hidden. */
     limitMessage?: string;
     /** Stable id for the selection-limit hint. */
@@ -201,11 +210,6 @@ interface SelectPanelSignature<State> {
     renderOptions?: boolean;
     /** The host input controlling active-descendant focus. */
     filterInput: HTMLElement | null;
-    /** Loads options while preserving host-specific resolved-query state. */
-    loadListContent: (
-      context: unknown,
-      request?: SelectLoadRequest
-    ) => SelectListContent | Promise<SelectListContent>;
     /** Suppresses an empty result state for an empty query. */
     hideEmptyQuery?: boolean;
     /** Preserves host focus when an option is pressed. */
@@ -226,26 +230,6 @@ interface SelectPanelSignature<State> {
     listboxId: string;
     /** Explicit tab index for the option body. */
     tabIndex?: number;
-    /** Whether the host supplies the item block. */
-    hasOptionBlock: boolean;
-    /** Whether the host supplies the groupHeader block. */
-    hasGroupHeaderBlock: boolean;
-    /** Whether the host supplies the groupFooter block. */
-    hasGroupFooterBlock: boolean;
-    /** Whether the host supplies the skeleton block. */
-    hasSkeletonBlock: boolean;
-    /** Whether the host supplies the selection block. */
-    hasSelectionBlock: boolean;
-    /** Whether the host supplies the unresolved block. */
-    hasUnresolvedBlock: boolean;
-    /** Whether the host supplies the empty block. */
-    hasEmptyBlock: boolean;
-    /** Whether the host supplies the error block. */
-    hasErrorBlock: boolean;
-    /** Whether the host supplies the listHeader block. */
-    hasListHeaderBlock: boolean;
-    /** Whether the host supplies the footer block. */
-    hasFooterBlock: boolean;
     /** Host-built live state for the pinned header, the footer and the empty state. */
     state: State;
   };
@@ -309,7 +293,7 @@ export default class SelectPanel<State> extends Component<
   SelectPanelSignature<State>
 > {
   get config(): SelectConfig {
-    return this.args.engine.config;
+    return this.args.host.engine.config;
   }
 
   <template>
@@ -322,8 +306,8 @@ export default class SelectPanel<State> extends Component<
         class="d-select__limit"
         id={{@limitId}}
         role={{@hintRole}}
-        {{didInsert @announcer.announceLimitOnEntry @limitMessage}}
-        {{didUpdate @announcer.announceLimit @limitMessage @reportsActive}}
+        {{didInsert @host.announcer.announceLimitOnEntry @limitMessage}}
+        {{didUpdate @host.announcer.announceLimit @limitMessage @reportsActive}}
       >
         {{@limitMessage}}
       </div>
@@ -331,11 +315,11 @@ export default class SelectPanel<State> extends Component<
 
     {{#if @showSelectionStrip}}
       <SelectionStrip
-        @engine={{@engine}}
+        @engine={{@host.engine}}
         @focusFallback={{@focusFallback}}
         @focusStrip={{@focusStrip}}
-        @hasSelectionBlock={{@hasSelectionBlock}}
-        @hasUnresolvedBlock={{@hasUnresolvedBlock}}
+        @hasSelectionBlock={{@blocks.selection}}
+        @hasUnresolvedBlock={{@blocks.unresolved}}
         @locked={{@locked}}
         @onRegisterRoving={{@onRegisterStripRoving}}
         @onResize={{@onStripResize}}
@@ -352,31 +336,33 @@ export default class SelectPanel<State> extends Component<
       </SelectionStrip>
     {{/if}}
 
-    {{#if @hasListHeaderBlock}}
+    {{#if @blocks.listHeader}}
       <div class="d-select__list-header">
         {{~yield @state this.config to="listHeader"~}}
       </div>
     {{/if}}
 
-    {{#if @engine.belowMinChars}}
+    {{#if @host.engine.belowMinChars}}
       {{! Below the minimum query length: no source call (no request, no skeleton flash), and
         the truthy-empty-array routing and stray create-row are sidestepped by not rendering the
         list at all. Not a live region: its count changes as the reader types, and the a11y
         service announces it once typing settles. }}
       {{#let
-        (@engine.text "minChars" (hash count=@engine.remainingMinChars))
+        (@host.engine.text
+          "minChars" (hash count=@host.engine.remainingMinChars)
+        )
         as |hint|
       }}
         {{#if hint}}
           <div
             class="d-select__min-chars"
             {{didInsert
-              @announcer.announceMinCharsOnEntry
-              @engine.remainingMinChars
+              @host.announcer.announceMinCharsOnEntry
+              @host.engine.remainingMinChars
             }}
             {{didUpdate
-              @announcer.announceMinChars
-              @engine.remainingMinChars
+              @host.announcer.announceMinChars
+              @host.engine.remainingMinChars
               @reportsActive
             }}
           >
@@ -385,11 +371,11 @@ export default class SelectPanel<State> extends Component<
         {{/if}}
       {{/let}}
     {{else if @renderOptions}}
-      {{#if @engine.pastePending}}
+      {{#if @host.engine.pastePending}}
         <LoadingList
-          @engine={{@engine}}
-          @feedback={{@feedback}}
-          @hasSkeletonBlock={{@hasSkeletonBlock}}
+          @engine={{@host.engine}}
+          @feedback={{@host.feedback}}
+          @hasSkeletonBlock={{@blocks.skeleton}}
         >
           <:skeleton>
             {{yield to="skeleton"}}
@@ -397,16 +383,16 @@ export default class SelectPanel<State> extends Component<
         </LoadingList>
       {{else}}
         <DAsyncContent
-          @asyncData={{@loadListContent}}
-          @context={{@engine.loadContext}}
+          @asyncData={{@host.loadListContent}}
+          @context={{@host.engine.loadContext}}
           @debounce={{@presenter.debounceFor}}
-          @retainWhileReloading={{@feedback.retainRowsWhileReloading}}
+          @retainWhileReloading={{@host.feedback.retainRowsWhileReloading}}
         >
           <:loading>
             <LoadingList
-              @engine={{@engine}}
-              @feedback={{@feedback}}
-              @hasSkeletonBlock={{@hasSkeletonBlock}}
+              @engine={{@host.engine}}
+              @feedback={{@host.feedback}}
+              @hasSkeletonBlock={{@blocks.skeleton}}
             >
               <:skeleton>
                 {{yield to="skeleton"}}
@@ -416,18 +402,18 @@ export default class SelectPanel<State> extends Component<
 
           <:content as |content|>
             {{#let
-              (@listbox.buildListRows content.options content.filter)
+              (@host.listbox.buildListRows content.options content.filter)
               as |list|
             }}
               {{#if list.rows.length}}
-                {{#unless @engine.atCapWithMore}}
+                {{#unless @host.engine.atCapWithMore}}
                   {{#let (@presenter.typeHint content.filter true) as |hint|}}
                     {{#if hint}}
                       {{! Ahead of the listbox, which admits only options. Focus is already on the
               field or an option when it appears, so the a11y service speaks it. }}
                       <div
                         class="d-select__type-hint"
-                        {{didInsert @announcer.announceTypeHint}}
+                        {{didInsert @host.announcer.announceTypeHint}}
                       >
                         {{hint}}
                       </div>
@@ -446,7 +432,7 @@ export default class SelectPanel<State> extends Component<
                 <DVirtualList
                   {{! A reveal or re-query keeps its rows mounted, so aria-busy reports the
           fetch itself; the frontier skeleton is the sighted counterpart. }}
-                  aria-busy={{if @engine.serverPending "true" "false"}}
+                  aria-busy={{if @host.engine.serverPending "true" "false"}}
                   aria-label={{unless @labelledBy @label}}
                   aria-labelledby={{@labelledBy}}
                   aria-multiselectable={{if @multiple "true"}}
@@ -454,18 +440,18 @@ export default class SelectPanel<State> extends Component<
                   id={{@listboxId}}
                   tabindex={{@tabIndex}}
                   @as="ul"
-                  @estimateSize={{@listbox.estimateRowSize}}
+                  @estimateSize={{@host.listbox.estimateRowSize}}
                   @initialAlign="center"
                   {{! First render only, so it reveals the held value on open and never
             fights a reader who has scrolled. Centred rather than aligned to the top:
             a selection pinned to the first row hides the options around it, which are
             the reason the list was opened. }}
-                  @initialIndex={{@listbox.revealRowIndex list.rows}}
+                  @initialIndex={{@host.listbox.revealRowIndex list.rows}}
                   @items={{list.rows}}
-                  @keepMounted={{@listbox.mountedRows list.rows}}
+                  @keepMounted={{@host.listbox.mountedRows list.rows}}
                   @key="key"
-                  @onReachEnd={{@engine.revealMore}}
-                  @onRegisterApi={{@listbox.registerListboxApi}}
+                  @onReachEnd={{@host.engine.revealMore}}
+                  @onRegisterApi={{@host.listbox.registerListboxApi}}
                   @ownedRow={{true}}
                   @role="listbox"
                   @stickyCount={{list.stickyCount}}
@@ -483,36 +469,42 @@ export default class SelectPanel<State> extends Component<
           which dirties on every load. Keyed that way a reveal counts as a change and
           throws the reader back to row one at the moment they scrolled for more. The
           filter and reload nonce dirty only on a real query change. }}
-                  {{didUpdate @listbox.resetListScroll @engine.queryKey}}
+                  {{didUpdate
+                    @host.listbox.resetListScroll
+                    @host.engine.queryKey
+                  }}
                   {{registerListbox
                     @onRegisterListbox
                     (if @presenter.usesActiveRoving @filterInput)
                   }}
-                  {{willDestroy @listbox.releaseListbox}}
-                  {{didInsert @feedback.recordRowCount list.rows.length}}
-                  {{didUpdate @feedback.recordRowCount list.rows.length}}
+                  {{willDestroy @host.listbox.releaseListbox}}
+                  {{didInsert @host.feedback.recordRowCount list.rows.length}}
+                  {{didUpdate @host.feedback.recordRowCount list.rows.length}}
                   {{didInsert
-                    @announcer.announceCountOnEntry
+                    @host.announcer.announceCountOnEntry
                     list.setSize
-                    @engine.total
+                    @host.engine.total
                     content.query
                     list.selectedCount
                     content.filter
                   }}
                   {{didUpdate
-                    @announcer.announceCount
+                    @host.announcer.announceCount
                     list.setSize
-                    @engine.total
+                    @host.engine.total
                     content.query
                     list.selectedCount
                     content.filter
                   }}
                   {{didUpdate
-                    @announcer.announceReveal
-                    @engine.serverPending
-                    @announcer.revealDue
+                    @host.announcer.announceReveal
+                    @host.engine.serverPending
+                    @host.announcer.revealDue
                   }}
-                  {{didUpdate @listbox.rearmEndAfterPage @engine.serverPending}}
+                  {{didUpdate
+                    @host.listbox.rearmEndAfterPage
+                    @host.engine.serverPending
+                  }}
                   {{dRovingFocus
                     focusStrategy=(if
                       @presenter.usesActiveRoving
@@ -527,11 +519,11 @@ export default class SelectPanel<State> extends Component<
                     itemsKey=(@presenter.rovingItemsKey list.rows)
                     resetKey=content.query
                     logicalCount=list.navigableCount
-                    onActivate=@listbox.activateElement
-                    onActiveChange=@listbox.trackActiveOption
-                    onJump=@listbox.handleJump
+                    onActivate=@host.listbox.activateElement
+                    onActiveChange=@host.listbox.trackActiveOption
+                    onJump=@host.listbox.handleJump
                     onRegisterApi=(or
-                      @onRegisterRoving @listbox.registerListboxRoving
+                      @onRegisterRoving @host.listbox.registerListboxRoving
                     )
                     entryFocus=@presenter.entryFocus
                     typeAhead=@presenter.isStatic
@@ -547,7 +539,7 @@ export default class SelectPanel<State> extends Component<
             nothing for that transient slot rather than dereferencing an absent
             descriptor. }}
                     {{#if descriptor}}
-                      {{#let (@listbox.optionRow descriptor) as |option|}}
+                      {{#let (@host.listbox.optionRow descriptor) as |option|}}
                         {{#if option.flags.textBoundary}}
                           {{! A text header or footer: presentational, so it is skipped by roving
                   navigation and carries no option position. The hidden label
@@ -555,8 +547,8 @@ export default class SelectPanel<State> extends Component<
                           {{#let
                             (if
                               option.flags.groupFooter
-                              @hasGroupFooterBlock
-                              @hasGroupHeaderBlock
+                              @blocks.groupFooter
+                              @blocks.groupHeader
                             )
                             as |hasBlock|
                           }}
@@ -615,20 +607,21 @@ export default class SelectPanel<State> extends Component<
                             data-index={{row.index}}
                             data-logical-index={{option.logicalIndex}}
                             data-option-key={{option.key}}
-                            @active={{eq option.key @listbox.activeOptionKey}}
+                            @active={{eq
+                              option.key
+                              @host.listbox.activeOptionKey
+                            }}
                             @describedBy={{option.groupDescribedBy}}
                             @descriptor={{option}}
-                            @engine={{@engine}}
+                            @engine={{@host.engine}}
                             @icon={{if
                               (not
                                 (or
                                   (and
-                                    option.flags.groupHeader
-                                    @hasGroupHeaderBlock
+                                    option.flags.groupHeader @blocks.groupHeader
                                   )
                                   (and
-                                    option.flags.groupFooter
-                                    @hasGroupFooterBlock
+                                    option.flags.groupFooter @blocks.groupFooter
                                   )
                                 )
                               )
@@ -643,7 +636,7 @@ export default class SelectPanel<State> extends Component<
                             {{place}}
                             {{row.measure}}
                             {{! Static in the mobile modal moves DOM focus into the list once its rows mount. }}
-                            {{didInsert @listbox.focusModalEntry}}
+                            {{didInsert @host.listbox.focusModalEntry}}
                             {{! Keep focus in the trigger input on pointer-select so the input
                 does not blur-close the menu before the click resolves (needed for
                 action rows, which keep the menu open). mousedown is required:
@@ -655,9 +648,7 @@ export default class SelectPanel<State> extends Component<
                 block. The drawing is hidden and the builder's label is the
                 name, so the name never depends on what the block draws. }}
                             {{#if
-                              (and
-                                option.flags.groupHeader @hasGroupHeaderBlock
-                              )
+                              (and option.flags.groupHeader @blocks.groupHeader)
                             }}
                               <span class="sr-only">
                                 {{~option.resolved.label~}}
@@ -671,9 +662,7 @@ export default class SelectPanel<State> extends Component<
                                 ~}}
                               </span>
                             {{else if
-                              (and
-                                option.flags.groupFooter @hasGroupFooterBlock
-                              )
+                              (and option.flags.groupFooter @blocks.groupFooter)
                             }}
                               <span class="sr-only">
                                 {{~option.resolved.label~}}
@@ -693,10 +682,10 @@ export default class SelectPanel<State> extends Component<
                               )
                             }}
                               {{option.resolved.label}}
-                            {{else if @hasOptionBlock}}
+                            {{else if @blocks.option}}
                               {{yield option.resolved this.config to="option"}}
                             {{else if option.flags.create}}
-                              {{@engine.text
+                              {{@host.engine.text
                                 "createOption"
                                 (hash label=option.resolved.label)
                               }}
@@ -714,7 +703,7 @@ export default class SelectPanel<State> extends Component<
                             {{place}}
                             {{row.measure}}
                           >
-                            {{#if @hasSkeletonBlock}}
+                            {{#if @blocks.skeleton}}
                               {{yield to="skeleton"}}
                             {{else}}
                               <DSkeleton @variant="text" />
@@ -726,8 +715,8 @@ export default class SelectPanel<State> extends Component<
                   {{/let}}
                 </DVirtualList>
 
-                {{#if @engine.atCapWithMore}}
-                  {{#let (@engine.text "maxLoaded") as |narrow|}}
+                {{#if @host.engine.atCapWithMore}}
+                  {{#let (@host.engine.text "maxLoaded") as |narrow|}}
                     {{#if narrow}}
                       {{! Sits outside the listbox, which admits only list items. The text also
               goes through the a11y service because a live region announces unreliably on
@@ -735,7 +724,7 @@ export default class SelectPanel<State> extends Component<
                       <div
                         class="d-select__narrow"
                         role={{unless (eq @reportsActive false) "status"}}
-                        {{didInsert @announcer.announceNarrow}}
+                        {{didInsert @host.announcer.announceNarrow}}
                       >
                         {{narrow}}
                       </div>
@@ -763,17 +752,23 @@ export default class SelectPanel<State> extends Component<
                 {{#let
                   (or
                     (@presenter.typeHint content.filter)
-                    (@engine.text "noResults" (hash query=content.filter))
+                    (@host.engine.text "noResults" (hash query=content.filter))
                   )
                   as |noResults|
                 }}
                   <div
                     class="d-select__empty"
-                    {{didInsert @feedback.recordRowCount 0}}
-                    {{didInsert @announcer.announceNoResults content.query}}
-                    {{didUpdate @announcer.announceNoResults content.query}}
+                    {{didInsert @host.feedback.recordRowCount 0}}
+                    {{didInsert
+                      @host.announcer.announceNoResults
+                      content.query
+                    }}
+                    {{didUpdate
+                      @host.announcer.announceNoResults
+                      content.query
+                    }}
                   >
-                    {{#if @hasEmptyBlock}}
+                    {{#if @blocks.empty}}
                       {{yield @state this.config to="empty"}}
                     {{else}}
                       {{noResults}}
@@ -798,18 +793,18 @@ export default class SelectPanel<State> extends Component<
               class="d-select__error"
               role={{unless (eq @reportsActive false) "alert"}}
             >
-              {{#if @hasErrorBlock}}
-                {{yield error @engine.reload to="error"}}
+              {{#if @blocks.error}}
+                {{yield error @host.engine.reload to="error"}}
               {{else}}
                 <span class="d-select__error-message">
                   {{dIcon "triangle-exclamation"}}
-                  {{@engine.text "loadError"}}
+                  {{@host.engine.text "loadError"}}
                 </span>
                 {{#if @presenter.retryable}}
                   <DButton
                     class="d-select__retry btn-flat"
-                    @action={{@engine.reload}}
-                    @translatedLabel={{@engine.text "retry"}}
+                    @action={{@host.engine.reload}}
+                    @translatedLabel={{@host.engine.text "retry"}}
                   />
                 {{/if}}
               {{/if}}
@@ -818,10 +813,10 @@ export default class SelectPanel<State> extends Component<
         </DAsyncContent>
       {{/if}}
     {{/if}}
-    {{#if @hasFooterBlock}}
+    {{#if @blocks.footer}}
       {{! A labeled region pinned below the list (a sibling of the listbox, never inside it). }}
       <div
-        aria-label={{@engine.text "footerLabel"}}
+        aria-label={{@host.engine.text "footerLabel"}}
         class="d-select__footer"
         role="group"
       >

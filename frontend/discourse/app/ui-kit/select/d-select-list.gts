@@ -346,30 +346,28 @@ export default class DSelectList extends Component<DSelectListSignature> {
       {{willDestroy this.feedback.releaseLoadFeedback}}
     >
       <SelectPanel
-        @announcer={{this.announcer}}
-        @engine={{this.engine}}
-        @feedback={{this.feedback}}
+        @blocks={{hash
+          option=(has-block "option")
+          selection=(has-block "selection")
+          unresolved=(has-block "unresolved")
+          groupHeader=false
+          groupFooter=false
+          skeleton=false
+          empty=(has-block "empty")
+          error=(has-block "error")
+          listHeader=(has-block "listHeader")
+          footer=(and (has-block "footer") (not @suppressFooter))
+        }}
         @filterInput={{this.interaction.filterInput}}
         @focusFallback={{this.interaction.focusInput}}
         @focusStrip={{this.interaction.focusStrip}}
-        @hasEmptyBlock={{has-block "empty"}}
-        @hasErrorBlock={{has-block "error"}}
-        @hasFooterBlock={{and (has-block "footer") (not @suppressFooter)}}
-        @hasGroupFooterBlock={{false}}
-        @hasGroupHeaderBlock={{false}}
-        @hasListHeaderBlock={{has-block "listHeader"}}
-        @hasOptionBlock={{has-block "option"}}
-        @hasSelectionBlock={{has-block "selection"}}
-        @hasSkeletonBlock={{false}}
-        @hasUnresolvedBlock={{has-block "unresolved"}}
         @hideEmptyQuery={{true}}
         @hintRole={{if this.interaction.focused "status"}}
+        @host={{this.host}}
         @label={{this.presenter.ariaLabelText}}
         @limitId={{this.limitId}}
         @limitMessage={{this.presenter.limitMessage}}
-        @listbox={{this.listbox}}
         @listboxId={{this.listboxId}}
-        @loadListContent={{this.host.loadListContent}}
         @locked={{this.presenter.isLocked}}
         @multiple={{this.multiple}}
         @onOptionMousedown={{this.interaction.preventPointerBlur}}

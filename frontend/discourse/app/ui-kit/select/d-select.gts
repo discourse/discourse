@@ -990,23 +990,23 @@ export default class DSelect extends Component<DSelectSignature> {
           {{willDestroy this.feedback.releaseLoadFeedback}}
         >
           <SelectPanel
-            @announcer={{this.announcer}}
-            @engine={{this.engine}}
-            @feedback={{this.feedback}}
+            @blocks={{hash
+              option=(has-block "option")
+              selection=(has-block "selection")
+              unresolved=(has-block "unresolved")
+              groupHeader=(has-block "groupHeader")
+              groupFooter=(has-block "groupFooter")
+              skeleton=(has-block "skeleton")
+              empty=(has-block "empty")
+              error=(has-block "error")
+              listHeader=(has-block "listHeader")
+              footer=(and (has-block "footer") (not @suppressFooter))
+            }}
             @filterInput={{this.interaction.filterInput}}
             @focusFallback={{this.focusAfterStrip}}
             @focusStrip={{this.interaction.focusStrip}}
-            @hasEmptyBlock={{has-block "empty"}}
-            @hasErrorBlock={{has-block "error"}}
-            @hasFooterBlock={{and (has-block "footer") (not @suppressFooter)}}
-            @hasGroupFooterBlock={{has-block "groupFooter"}}
-            @hasGroupHeaderBlock={{has-block "groupHeader"}}
-            @hasListHeaderBlock={{has-block "listHeader"}}
-            @hasOptionBlock={{has-block "option"}}
-            @hasSelectionBlock={{has-block "selection"}}
-            @hasSkeletonBlock={{has-block "skeleton"}}
-            @hasUnresolvedBlock={{has-block "unresolved"}}
             @hintRole="status"
+            @host={{this.host}}
             @label={{this.presenter.ariaLabelText}}
             @labelledBy={{this.presenter.ariaLabelledBy}}
             @limitId={{this.limitId}}
@@ -1014,9 +1014,7 @@ export default class DSelect extends Component<DSelectSignature> {
               this.engine.belowMinChars
               this.presenter.limitMessage
             }}
-            @listbox={{this.listbox}}
             @listboxId={{this.listboxId}}
-            @loadListContent={{this.host.loadListContent}}
             @locked={{this.presenter.isLocked}}
             @multiple={{@multiple}}
             @onOptionMousedown={{this.interaction.preventPointerBlur}}
