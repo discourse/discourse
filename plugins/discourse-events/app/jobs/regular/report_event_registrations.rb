@@ -14,7 +14,6 @@ module Jobs
             .lock("FOR UPDATE OF discourse_post_event_events")
             .find_by(id: args[:event_id])
         next unless event
-        # Turning notifications off also cancels reports still in the queue.
         if !event.registration_notify
           event.registrations.unreported.update_all(report_skipped: true)
         end

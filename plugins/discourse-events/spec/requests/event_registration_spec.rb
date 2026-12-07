@@ -201,37 +201,18 @@ RSpec.describe "Event registration" do
     expect(tracked_event.registrations.count).to eq(2)
   end
 
-  it "keeps a previously published inline form during post edits" do
-    admin = Fabricate(:admin)
-    legacy = Fabricate(:event, user: admin, registration_form: definition)
-    post = legacy.post
-    get "/discourse-post-event/events/#{post.id}.json"
-    expect(response.parsed_body["event"].fetch("registration_form")).to eq(
-      definition.slice("fields"),
-    )
-    sign_in(admin)
-    get "/discourse-post-event/events/#{post.id}.json"
-    expect(response.parsed_body["event"].fetch("registration_form")).to eq(definition)
-    encoded = ERB::Util.url_encode(definition.to_json)
-    raw =
-      %([event start="#{legacy.starts_at.iso8601}" status="public" registrationForm="#{encoded}"]\n[/event])
-    post.update_column(:raw, raw)
-    Jobs.run_immediately!
-    post.revise(admin, { raw: raw + "\nNew room." })
-    expect(post.reload.raw).to end_with("New room.")
-    expect(legacy.reload.registration_form).to eq(definition)
-  end
-
-  it "rejects unknown form references and new inline forms" do
+  it "rejects unknown, embedded, or conflicting registration form references" do
     admin = Fabricate(:admin)
     sign_in(admin)
     encoded = ERB::Util.url_encode(definition.to_json)
+    form = DiscourseEvents::Events::RegistrationForm.create!(definition:)
     removed = DiscourseEvents::Events::RegistrationForm.create!(definition:)
     removed.trash!(admin)
     [
       %(registrationFormId="99999999"),
       %(registrationFormId="#{removed.id}"),
       %(registrationForm="#{encoded}"),
+      %(registrationFormId="#{form.id}" registrationForm="account"),
     ].each do |attribute|
       post "/posts.json",
            params: {

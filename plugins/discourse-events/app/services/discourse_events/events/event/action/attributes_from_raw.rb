@@ -46,25 +46,18 @@ module DiscourseEvents
       end
 
       def registration_form
-        if raw_event.key?(:"registration-form-id")
-          return unless registration_form_id
-          if current_event&.registration_form_id == registration_form_id
-            return current_event.registration_form
-          end
-          return RegistrationForm.find_by(id: registration_form_id)&.definition
-        end
-        encoded = raw_event[:"registration-form"]
-        if encoded == RegistrationForm::ACCOUNT_ONLY
+        if raw_event.key?(:"registration-form")
+          return if raw_event.key?(:"registration-form-id")
+          return unless raw_event[:"registration-form"] == RegistrationForm::ACCOUNT_ONLY
           snapshot = current_event&.registration_form
           return snapshot if snapshot&.dig("builtin") == RegistrationForm::ACCOUNT_ONLY
           return RegistrationForm.account_only_definition
         end
-        return if encoded.nil?
-        return false if encoded.bytesize > 100_000
-
-        JSON.parse(URI::DEFAULT_PARSER.unescape(encoded))
-      rescue JSON::ParserError
-        false
+        return unless registration_form_id
+        if current_event&.registration_form_id == registration_form_id
+          return current_event.registration_form
+        end
+        RegistrationForm.find_by(id: registration_form_id)&.definition
       end
 
       def registration_notify

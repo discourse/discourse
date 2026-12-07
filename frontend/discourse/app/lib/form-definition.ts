@@ -1,7 +1,6 @@
 import guid from "pretty-text/guid";
 import { i18n } from "discourse-i18n";
 
-/** Maps the type stored in a form definition to its registered FormKit renderer. */
 const controlTypes = {
   text: "string",
   textarea: "textarea",
@@ -68,7 +67,7 @@ export function newQuestion(type: QuestionType = "text"): Question {
   };
 }
 
-/** Creates a blank node for the first type offered by the editor. */
+/** Creates a field with a fresh ID so saved answers can refer to it across edits. */
 export function newFormField(type: FieldType = "text"): Question | DisplayText {
   if (type === "display_text") {
     return { id: newChoice().id, type, content: "" };

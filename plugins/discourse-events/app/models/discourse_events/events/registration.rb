@@ -74,8 +74,7 @@ module DiscourseEvents
         return if user_id.blank?
         submissions = active.where(event:, user_id:)
         if event.recurring?
-          # The invitee row represents the member's latest RSVP. Earlier occurrences
-          # keep their history, including any superseded recurring commitments.
+          # Each member has one invitee row for the whole series.
           latest =
             where(event:, user_id:).select(
               "DISTINCT ON (user_id) user_id, occurrence_starts_at",
@@ -101,7 +100,6 @@ module DiscourseEvents
       end
 
       def self.summary_body(event)
-        # Count people: a member submits again when they change their RSVP scope.
         registered = event.registrations.active.distinct.count(:user_id)
         withdrawn =
           event
@@ -127,8 +125,7 @@ module DiscourseEvents
         ].join("\n\n")
       end
 
-      # Member and host text must render literally. Backslashes stop links, images, HTML and
-      # table breaks, but mentions, hashtags and emoji cook regardless, so a word joiner breaks those.
+      # Mentions, hashtags and emoji still expand after Markdown escaping. A word joiner prevents that.
       def self.escape_markdown(text)
         text
           .to_s
@@ -184,7 +181,6 @@ module DiscourseEvents
             recurring ? "event_registration.recurring" : "event_registration.single",
           )
         end
-        # The summary names the event's current form, so only an older form needs naming here.
         if definition["title"].present? &&
              definition["title"] != event.registration_form&.dig("title")
           details[:form] = escape_markdown(definition["title"])

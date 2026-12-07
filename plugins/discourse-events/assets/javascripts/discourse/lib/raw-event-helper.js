@@ -328,21 +328,14 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
 
   if (event.registrationFormId && event.status !== "standalone") {
     params.registrationFormId = String(event.registrationFormId);
-  } else if (event.registrationForm && event.status !== "standalone") {
-    params.registrationForm =
-      event.registrationForm.builtin === ACCOUNT_ONLY
-        ? ACCOUNT_ONLY
-        : encodeURIComponent(JSON.stringify(event.registrationForm)).replaceAll(
-            "'",
-            "%27"
-          );
-  }
-
-  const hasForm =
-    params.registrationFormId ||
-    (params.registrationForm && params.registrationForm !== ACCOUNT_ONLY);
-  if (hasForm && event.registrationNotify === false) {
-    params.registrationNotify = "false";
+    if (event.registrationNotify === false) {
+      params.registrationNotify = "false";
+    }
+  } else if (
+    event.registrationForm?.builtin === ACCOUNT_ONLY &&
+    event.status !== "standalone"
+  ) {
+    params.registrationForm = ACCOUNT_ONLY;
   }
 
   const hosts = (event.hosts || [])
@@ -531,26 +524,13 @@ export function parseEventAttrs(
     closed: attrs.closed === "true",
     customFields,
     hosts: attrs.hosts || null,
-    registrationForm: decodeRegistrationForm(attrs.registrationForm),
+    registrationForm:
+      attrs.registrationForm === ACCOUNT_ONLY ? accountOnlyForm() : null,
     registrationFormId: attrs.registrationFormId
       ? Number(attrs.registrationFormId)
       : null,
     registrationNotify: attrs.registrationNotify !== "false",
   };
-}
-
-function decodeRegistrationForm(value) {
-  if (value === ACCOUNT_ONLY) {
-    return accountOnlyForm();
-  }
-  if (!value) {
-    return null;
-  }
-  try {
-    return JSON.parse(decodeURIComponent(value));
-  } catch {
-    return null;
-  }
 }
 
 export function stateToEventInput(state) {

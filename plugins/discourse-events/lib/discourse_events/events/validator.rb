@@ -37,27 +37,16 @@ module DiscourseEvents
             current_status: @post.event&.status || Event.statuses[:standalone],
           )
 
-        if extracted_event.key?(:"registration-form-id") &&
-             (extracted_event.key?(:"registration-form") || !attributes.registration_form)
-          add_error("unknown_registration_form")
-          return
-        end
-
-        if extracted_event.key?(:"registration-form") &&
-             extracted_event[:"registration-form"] != RegistrationForm::ACCOUNT_ONLY &&
-             (
-               @post.event&.registration_form_id ||
-                 @post.event&.registration_form != attributes.registration_form
-             )
-          add_error("unknown_registration_form")
-          return
-        end
-
         if extracted_event.key?(:"registration-form") ||
              extracted_event.key?(:"registration-form-id")
+          form = attributes.registration_form
+          unless form
+            add_error("unknown_registration_form")
+            return
+          end
           error =
             RegistrationForm.definition_error(
-              attributes.registration_form,
+              form,
               allow_account_only:
                 extracted_event[:"registration-form"] == RegistrationForm::ACCOUNT_ONLY,
             )

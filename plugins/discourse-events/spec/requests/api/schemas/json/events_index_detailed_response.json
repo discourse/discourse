@@ -94,10 +94,9 @@
           },
           "registration_form": {
             "type": "object",
+            "additionalProperties": false,
             "properties": {
               "builtin": { "type": "string", "enum": ["account"] },
-              "title": { "type": "string" },
-              "description": { "type": ["string", "null"] },
               "fields": {
                 "type": "array",
                 "items": {

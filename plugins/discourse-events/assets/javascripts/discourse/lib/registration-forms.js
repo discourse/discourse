@@ -17,14 +17,6 @@ export function accountOnlyForm() {
   return { builtin: ACCOUNT_ONLY, fields: [] };
 }
 
-// Account-only registration has no form to pick; the builder exposes it as a notify toggle.
-export function registrationFormSelection(id, definition) {
-  if (definition?.builtin === ACCOUNT_ONLY) {
-    return null;
-  }
-  return id ?? (definition ? "legacy" : null);
-}
-
 export function registrationFormManagementUrl(currentUser) {
   return getURL(currentUser.admin ? registrationFormsPath : endpoint + "/mine");
 }

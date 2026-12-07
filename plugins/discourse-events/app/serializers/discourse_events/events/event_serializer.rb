@@ -59,10 +59,6 @@ module DiscourseEvents
       end
 
       def registration_form
-        # Editors need the original definition to round-trip legacy inline forms in post markup.
-        if !object.registration_form_id && can_act_on_discourse_post_event
-          return object.registration_form
-        end
         object.registration_form.slice("fields", "builtin")
       end
 

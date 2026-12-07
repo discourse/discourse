@@ -20,7 +20,6 @@ import {
   listRegistrationForms,
   openRegistrationFormEditor,
   registrationFormManagementUrl,
-  registrationFormSelection,
   registrationFormsPath,
 } from "../lib/registration-forms.js";
 import EventRegistration from "./modal/event-registration.gjs";
@@ -108,18 +107,10 @@ export default class EventRegistrationPicker extends Component {
     );
   }
 
-  get value() {
-    return registrationFormSelection(
-      this.args.selectedId,
-      this.args.definition
-    );
-  }
-
   get notice() {
-    if (this.value) {
+    if (this.args.selectedId) {
       return i18n("event_registration.host_notice");
     }
-    // The compact editor has no notify toggle, so say what account-only registration still does.
     if (!this.args.form && this.args.definition?.builtin === ACCOUNT_ONLY) {
       return i18n("event_registration.account_only_notice");
     }
@@ -132,9 +123,8 @@ export default class EventRegistrationPicker extends Component {
         i18n("event_registration.library.removed_form")
       );
     }
-    return this.value === "legacy"
-      ? this.args.originalDefinition?.title
-      : this.forms?.find((form) => form.id === Number(this.value))?.title;
+    return this.forms?.find((form) => form.id === Number(this.args.selectedId))
+      ?.title;
   }
 
   get unavailableSelection() {
@@ -174,7 +164,7 @@ export default class EventRegistrationPicker extends Component {
     this.#disconnectEditor?.();
     this.#disconnectEditor = null;
     if (value === "create" || value === "manage") {
-      this.#selectElement.value = this.value ?? NO_VALUE_OPTION;
+      this.#selectElement.value = this.args.selectedId ?? NO_VALUE_OPTION;
       if (!this.canCreateForm) {
         return;
       }
@@ -185,11 +175,9 @@ export default class EventRegistrationPicker extends Component {
       }
       return;
     }
-    const id = value && value !== "legacy" ? Number(value) : null;
+    const id = value ? Number(value) : null;
     const definition =
-      value === "legacy" || (id && id === this.args.originalId)
-        ? this.args.originalDefinition
-        : null;
+      id && id === this.args.originalId ? this.args.originalDefinition : null;
     this.args.onSelect(id, definition);
   }
 
@@ -251,7 +239,7 @@ export default class EventRegistrationPicker extends Component {
         @notice={{this.notice}}
         @onSelect={{this.select}}
         @selectedTitle={{this.selectedTitle}}
-        @value={{this.value}}
+        @value={{@selectedId}}
       >
         <:select as |Control id|>
           <Control
@@ -262,24 +250,13 @@ export default class EventRegistrationPicker extends Component {
             {{didInsert this.start}}
             as |select|
           >
-            {{#if
-              (and
-                @originalDefinition
-                (not @originalId)
-                (not (eq @originalDefinition.builtin ACCOUNT_ONLY))
-              )
-            }}
-              <select.Option
-                @value="legacy"
-              >{{@originalDefinition.title}}</select.Option>
-            {{/if}}
             {{#each this.forms as |item|}}
               <select.Option @value={{item.id}}>{{item.title}}</select.Option>
             {{/each}}
             {{#if this.unavailableSelection}}
               <DNativeSelectOption
                 disabled
-                @selected={{this.value}}
+                @selected={{@selectedId}}
                 @value={{@selectedId}}
               >{{this.selectedTitle}}</DNativeSelectOption>
             {{/if}}
@@ -299,7 +276,7 @@ export default class EventRegistrationPicker extends Component {
           </Control>
         </:select>
         <:preview>
-          {{#if this.value}}
+          {{#if @selectedId}}
             <DButton
               class="btn-link"
               @action={{this.preview}}

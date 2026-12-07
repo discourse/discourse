@@ -36,11 +36,7 @@ import {
   reconcileDefaultReminder,
   showRecordingField,
 } from "../../lib/raw-event-helper.js";
-import {
-  ACCOUNT_ONLY,
-  accountOnlyForm,
-  registrationFormSelection,
-} from "../../lib/registration-forms.js";
+import { ACCOUNT_ONLY, accountOnlyForm } from "../../lib/registration-forms.js";
 import CompactEventEditor from "../compact-event-editor.gjs";
 import EventRegistrationPicker from "../event-registration-picker.gjs";
 import EventRegistration from "./event-registration.gjs";
@@ -278,39 +274,28 @@ export default class PostEventBuilder extends Component {
     return this.event.status !== "standalone";
   }
 
-  get hasRegistrationForm() {
-    return !!registrationFormSelection(
-      this.registrationFormId,
-      this.registrationForm
-    );
-  }
-
   get notifyOnRegistration() {
-    return this.hasRegistrationForm
+    return this.registrationFormId
       ? this.registrationNotify
       : this.registrationForm?.builtin === ACCOUNT_ONLY;
   }
 
   @action
   selectRegistration(id, definition) {
-    const hadForm = this.hasRegistrationForm;
+    const previousId = this.registrationFormId;
     this.registrationFormId = id;
     this.registrationForm = definition;
-    if (!hadForm && this.hasRegistrationForm) {
+    if (!previousId && id) {
       this.registrationNotify = true;
     }
-    this.formApi?.set(
-      "registrationForm",
-      registrationFormSelection(id, definition)
-    );
+    this.formApi?.set("registrationForm", id);
     this.formApi?.set("registrationNotify", this.notifyOnRegistration);
   }
 
-  // Without a form, notifying means recording each Going RSVP as an account-only registration.
   @action
   setRegistrationNotify(value, { set }) {
     set("registrationNotify", value);
-    if (this.hasRegistrationForm) {
+    if (this.registrationFormId) {
       this.registrationNotify = value;
       return;
     }
@@ -760,10 +745,7 @@ export default class PostEventBuilder extends Component {
       allowAnonymousLivestream: !!this.event.allowAnonymousLivestream,
       recordingUrl: this.event.recordingUrl ?? "",
       attendanceMode: this.attendanceMode,
-      registrationForm: registrationFormSelection(
-        this.registrationFormId,
-        this.registrationForm
-      ),
+      registrationForm: this.registrationFormId,
       registrationNotify: this.notifyOnRegistration,
       maxAttendees: this.event.maxAttendees ?? null,
       eventType:
@@ -1127,7 +1109,7 @@ export default class PostEventBuilder extends Component {
                     <field.Control>
                       {{i18n
                         (if
-                          this.hasRegistrationForm
+                          this.registrationFormId
                           "event_registration.notify_description"
                           "event_registration.notify_description_no_form"
                         )
