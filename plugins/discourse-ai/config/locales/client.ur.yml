@@ -262,6 +262,35 @@ ur:
           deleted_stage: "مٹائیں"
           save: "محفوظ"
       ai_agent:
+        external:
+          replies: "جوابات:"
+          access: "رسائی"
+          status: "حیثیت"
+          no_groups: "کوئی نہیں"
+          list_status:
+            disabled: "غیر فعال"
+            active: "فعال"
+          notice:
+            no_one: "کچھ نہیں"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "مواد"
+          categories_tags: "زمرہ جات اور ٹیگز"
+          moderation: "ماڈریٹر کا کام"
+          site_settings: "سائٹ کی ترتیبات"
+          appearance: "ظاہری شکل"
+          users: "اراکین"
+        tool_summary:
+          more: "+%{count} مزید"
+          fewer: "کم دکھائیں"
+        tools_modal:
+          group: "گروپ"
+          selected: "منتخب کردہ (%{count})"
+          all_groups: "تمام گروپس"
+          group_count: "%{name} (%{count})"
+          configure: "ترتیب دیں"
         name: "نام"
         edit: "ترمیم کریں"
         export: "برآمد"
@@ -339,6 +368,16 @@ ur:
           primary: "بنیادی"
           relevance: "مطابقت"
         primary_badge: "بنیادی"
+        promote_to_tag:
+          tag_name: "ٹیگ کا نام"
+        hierarchy:
+          topics_count:
+            one: "%{count} موضوع"
+            other: "%{count} موضوعات"
+          columns:
+            level: "سطح"
+          tree:
+            preset_label: "دیکھیں"
       decision_models:
         no_preset: "کوئی نہیں"
         display_name: "نام"
@@ -474,7 +513,7 @@ ur:
             total_count: "کُل"
       summarization:
         chat:
-          summarize: "خلاصہ"
+          panel_title: "Summary"
         topic:
           title: "موضوع کا خلاصہ"
           close: "خلاصہ پینل بند کریں"

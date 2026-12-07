@@ -198,7 +198,17 @@ class ReviewablesController < ApplicationController
       )
     raise Discourse::NotFound.new if reviewable.blank?
 
-    reviewable.perform(current_user, :delete, { guardian: @guardian })
+    begin
+      reviewable.perform(
+        current_user,
+        :delete,
+        { guardian: @guardian, version: reviewable.version },
+      )
+    rescue Reviewable::InvalidAction => e
+      raise Discourse::InvalidAccess.new(e.message)
+    rescue Reviewable::UpdateConflict
+      return render_json_error(I18n.t("reviewables.conflict"), status: 409)
+    end
 
     render json: success_json
   end
@@ -212,7 +222,7 @@ class ReviewablesController < ApplicationController
       Reviewable.find_by(
         id: params[:reviewable_id],
         status: Reviewable.statuses[:rejected],
-        type: Reviewable.scrubbable_types,
+        type: Reviewable.scrubbable_types.map(&:sti_name),
       )
     raise Discourse::NotFound if reviewable.blank?
 

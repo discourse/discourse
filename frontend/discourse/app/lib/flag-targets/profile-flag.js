@@ -68,7 +68,7 @@ export default class ProfileFlag {
           ...(modal.selected.isIllegal && { confirmed: modal.isConfirmed }),
         },
       });
-      onFlagged();
+      onFlagged(modal.selected.id);
       return true;
     } catch (error) {
       popupAjaxError(error);

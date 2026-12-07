@@ -4,6 +4,11 @@ module DiscourseDataExplorer
   module AdminAssistant
     class Capability
       FEATURE = :data_explorer_query_authoring
+      SETTINGS = %i[
+        discourse_ai_enabled
+        data_explorer_enabled
+        data_explorer_ai_queries_enabled
+      ].freeze
 
       def self.status(user:, phase:)
         access(user:, phase:).allowed ? public_status : :restricted
@@ -38,6 +43,26 @@ module DiscourseDataExplorer
 
         key = access.allowed ? public_status : :restricted
         I18n.t("discourse_data_explorer.admin_assistant.availability.#{key}")
+      end
+
+      def self.unavailable_explanation(user)
+        return if !user&.admin?
+
+        access = access(user:, phase: :visibility)
+        status = access.allowed ? public_status : :restricted
+        return if status == :available
+
+        reason =
+          (access.message if !access.allowed).presence ||
+            I18n.t("discourse_data_explorer.admin_assistant.availability.#{status}")
+        if %i[disabled generation_disabled].include?(status)
+          reason = [
+            reason,
+            DiscourseAi::Agents::AdminAssistantAccess.settings_off_text(SETTINGS),
+          ].compact_blank.join(" ")
+        end
+
+        I18n.t("discourse_data_explorer.admin_assistant.unavailable_prompt", reason:)
       end
 
       def self.access(user:, phase:)

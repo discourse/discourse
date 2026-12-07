@@ -172,28 +172,29 @@ module("Live | Integration | Component | Live | ChatPanel", function (hooks) {
     );
     await render(<template><LiveChatPanel @room={{this.room}} /></template>);
     await fillIn(".live-chat textarea", "with a photo");
-    this.owner
-      .lookup("service:app-events")
-      .trigger(
-        "upload-mixin:chat-composer-uploader:add-files",
-        createFile("avatar.png")
-      );
+    const appEvents = this.owner.lookup("service:app-events");
+    appEvents.trigger(
+      "upload-mixin:chat-composer-uploader:add-files",
+      createFile("avatar.png")
+    );
     await waitFor(".chat-composer-upload");
+    await waitUntil(() => uploadRequest);
     this.state = { channel_id: 123, thread_id: 456 };
-    let refreshed = false;
-    pretender.get("/live/rooms/1/chat_session", () => {
-      refreshed = true;
-      return response(this.state);
-    });
-    const refresh = publishToMessageBus("/live/rooms/1/chat", {
-      type: "updated",
-    });
-    await waitUntil(() => refreshed && uploadRequest);
+    await publishToMessageBus("/live/rooms/1/chat", { type: "updated" });
     assert
       .dom(".live-chat .chat-thread")
       .doesNotExist("the uploader stays mounted");
+
+    // Uppy completes outside Ember's AJAX tracking.
+    const uploadsComplete = new Promise((resolve) => {
+      appEvents.one(
+        "upload-mixin:chat-composer-uploader:all-uploads-complete",
+        resolve
+      );
+    });
     pretender.resolve(uploadRequest);
-    await refresh;
+    await uploadsComplete;
+    await settled();
     assert
       .dom(".live-chat .chat-thread")
       .exists("the panel shows the thread after uploading");

@@ -343,7 +343,6 @@ es:
             emotion: "Emoción"
         summarization:
           name: "Resúmenes"
-          description: "Pone a disposición un botón de resumen que permite que los visitantes puedan resumir temas"
           topic_summaries: "Resúmenes de temas"
           gists: "Resúmenes breves de la lista de temas"
           setting_groups:
@@ -374,12 +373,8 @@ es:
           setting_groups:
             settings: "Ajustes básicos"
             discord_configuration: "Configuración de Discord"
-        inference:
-          name: "Conceptos inferidos"
+        concepts:
           description: "Clasifica temas y publicaciones en áreas de interés/etiquetas."
-          generate_concepts: "Inferencia de conceptos"
-          match_concepts: "Coincidencia de conceptos"
-          deduplicate_concepts: "Duplicación de conceptos"
           setting_groups:
             settings: "Ajustes básicos"
             topic_criteria: "Criterios del tema"
@@ -638,7 +633,41 @@ es:
           deleted_stage: "Eliminado"
           save: "Guardar"
       ai_agent:
+        external:
+          replies: "Respuestas:"
+          bot: "Bot"
+          access: "Acceso"
+          title_model: "Modelo"
+          status: "Estado"
+          no_groups: "Ninguna"
+          list_status:
+            disabled: "Desactivado"
+            active: "Activo"
+          notice:
+            no_one: "nadie"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Herramientas"
+        tool_groups:
+          content: "Contenido"
+          categories_tags: "Categorías y etiquetas"
+          moderation: "Moderación"
+          site_settings: "Ajustes del sitio"
+          appearance: "Aspecto"
+          users: "Usuarios"
+        tool_summary:
+          more: "+%{count} más"
+          fewer: "Mostrar menos"
+        tools_modal:
+          configured_status: "Configurado"
+          group: "Grupo"
+          tool: "Herramienta"
+          selected: "seleccionados (%{count})"
+          all_groups: "Todos los grupos"
+          group_count: "%{name} (%{count})"
+          configure: "Configurar"
+          back: "Volver a las herramientas"
         mcp_servers: "Servidores MCP"
         mcp_server_tools_help: "Los servidores MCP seleccionados exponen todas sus herramientas por defecto. Limítalas por agente para reducir el uso de tokens y mantener centrada la elección de herramientas."
         mcp_server_tool_count:
@@ -668,7 +697,6 @@ es:
         description: "Descripción"
         no_llm_selected: "No se ha seleccionado ningún modelo de idioma"
         use_parent_llm: "Usar modelo de idioma del agente"
-        compression_threshold_help: "Porcentaje de uso del contexto (20-99) a partir del cual se activa la compresión automática. Los valores más bajos activan la compresión antes, preservando más espacio libre."
         vision_max_pixel_sizes:
           low: 'Baja calidad: más barato (256x256)'
           medium: Calidad media (512x512)
@@ -698,14 +726,9 @@ es:
         saved: "Agente guardado"
         enabled: "¿Activado?"
         tools: "Herramientas activadas"
-        tokens: "tokens"
-        context_cost: "Coste del contexto"
-        token_usage: "Uso del token"
-        tool_count: "Recuento de herramientas"
         tool_count_value:
           one: "%{count} herramienta"
           other: "%{count} herramientas"
-        tool_tokens_total: "~%{tokens} tokens"
         mcp_server_cost_name: "%{name} (servidor MCP)"
         mcp_server_cost_value:
           one: "~%{tokens} tokens, %{count} herramienta"
@@ -902,6 +925,18 @@ es:
           primary: "Principal"
           relevance: "Relevancia"
         primary_badge: "Principal"
+        promote_to_tag:
+          tag_name: "Nombre de la etiqueta"
+        views:
+          list: "Lista"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temas"
+          columns:
+            level: "Nivel"
+          tree:
+            preset_label: "Mostrar"
       decision_models:
         no_preset: "Ninguna"
         display_name: "Nombre"
@@ -1372,9 +1407,8 @@ es:
             total_count: "Total"
       summarization:
         chat:
-          title: "Resumir mensajes"
-          description: "Selecciona una opción a continuación para resumir la conversación enviada durante el periodo de tiempo deseado."
-          summarize: "Resumir"
+          title: "Resumir con IA"
+          panel_title: "Resumen"
           since:
             one: "Última hora"
             other: "Últimas %{count} horas"

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 describe LocalizationGuardian do
-  fab!(:user)
+  fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   fab!(:admin)
   fab!(:moderator)
   fab!(:post) { Fabricate(:post, user: user) }
@@ -105,6 +105,11 @@ describe LocalizationGuardian do
         expect(Guardian.new(user).can_localize_post?(other_user_post.id)).to eq(false)
       end
 
+      it "returns false when the author can no longer edit the post" do
+        user.update!(silenced_till: 1.day.from_now)
+        expect(Guardian.new(user).can_localize_post?(post)).to eq(false)
+      end
+
       it "returns true for users in allowed groups regardless of authorship" do
         expect(Guardian.new(admin).can_localize_post?(post)).to eq(true)
         expect(Guardian.new(admin).can_localize_post?(post.id)).to eq(true)
@@ -186,6 +191,11 @@ describe LocalizationGuardian do
       it "returns false when user is not the topic author" do
         expect(Guardian.new(user).can_localize_topic?(other_user_topic)).to eq(false)
         expect(Guardian.new(user).can_localize_topic?(other_user_topic.id)).to eq(false)
+      end
+
+      it "returns false when the author can no longer edit the topic" do
+        topic.update!(archived: true)
+        expect(Guardian.new(user).can_localize_topic?(topic)).to eq(false)
       end
 
       it "returns true for users in allowed groups regardless of authorship" do

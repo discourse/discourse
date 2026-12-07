@@ -82,9 +82,6 @@ en:
         save: "Save Channel"
         cancel: "Cancel"
         provider: "Provider"
-        channel_validation:
-          ok: "Valid"
-          fail: "Invalid format"
       edit_rule_modal:
         edit_title: Edit rule
         create_title: Create rule

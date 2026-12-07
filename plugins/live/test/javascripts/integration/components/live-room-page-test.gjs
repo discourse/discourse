@@ -794,4 +794,140 @@ module("Integration | Component | Live | RoomPage", function (hooks) {
       "a microphone plugged in while it is open joins the list"
     );
   });
+
+  test("presentation layout omits the rail modifier for a lone participant", async function (assert) {
+    this.room.room_type = "stage";
+    this.room.chat_available = false;
+    this.room.active_participants = [
+      {
+        id: this.currentUser.id,
+        username: this.currentUser.username,
+        avatar_template: "/letter_avatar_proxy/v4/letter/a/{size}.png",
+        role: "moderator",
+      },
+    ];
+    this.liveRooms.rooms = [this.room];
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    assert
+      .dom(".live-room-page__presentation-layout")
+      .doesNotHaveClass(
+        "--has-rail",
+        "a lone presenter takes the full presentation stage"
+      );
+    assert
+      .dom(".live-room-page__presentation-rail")
+      .doesNotExist("does not render an empty rail");
+  });
+
+  test("presentation layout adapts rail placement to the stage aspect ratio", async function (assert) {
+    this.room.chat_available = false;
+    this.room.active_participants[1].is_screen_sharing = true;
+    this.room.active_participants.push(
+      ...[4, 5].map((id) => ({
+        id,
+        username: `user${id}`,
+        avatar_template: "/letter_avatar_proxy/v4/letter/u/{size}.png",
+      }))
+    );
+    this.liveRooms.rooms = [this.room];
+
+    await render(<template><LiveRoomPage @room={{this.room}} /></template>);
+
+    const presentation = document.querySelector(
+      ".live-room-page__presentation"
+    );
+    const main = document.querySelector(".live-room-page__presentation-main");
+    const rail = document.querySelector(".live-room-page__presentation-rail");
+
+    assert
+      .dom(".live-room-page__presentation-layout")
+      .hasClass("--has-rail", "marks the presentation layout as having a rail");
+
+    const setStageSize = (width, height) => {
+      presentation.style.flex = "none";
+      presentation.style.width = `${width}px`;
+      presentation.style.height = `${height}px`;
+      // Force layout reflow so container queries recompute synchronously.
+      presentation.getBoundingClientRect();
+    };
+
+    // Wide landscape (>= 16:10): rail stays on the right side.
+    setStageSize(1000, 500);
+    let mainRect = main.getBoundingClientRect();
+    let railRect = rail.getBoundingClientRect();
+    assert.true(
+      railRect.left >= mainRect.right - 1,
+      "places the rail to the right on wide landscape stages"
+    );
+
+    // Near-square / moderate (< 16:10, >= 0.85): rail moves below as one row.
+    setStageSize(640, 560);
+    mainRect = main.getBoundingClientRect();
+    railRect = rail.getBoundingClientRect();
+    let tileRects = [...rail.querySelectorAll(".live-video-tile")].map((tile) =>
+      tile.getBoundingClientRect()
+    );
+    assert.true(
+      railRect.top >= mainRect.bottom - 1,
+      "moves the rail below the spotlight when stage aspect drops below 16:10"
+    );
+    assert.true(
+      tileRects.every((rect) => Math.abs(rect.top - tileRects[0].top) < 2),
+      "keeps rail participants in a single horizontal row on near-square stages"
+    );
+    assert.true(
+      tileRects.every((rect) => rect.width / rect.height <= 16 / 9 + 0.05),
+      "caps bottom-row tile aspect at 16:9 to avoid cropping faces"
+    );
+
+    // Tall portrait (< 0.85): spotlight hugs its aspect and rail wraps 2x2.
+    setStageSize(440, 760);
+    let presRect = presentation.getBoundingClientRect();
+    mainRect = main.getBoundingClientRect();
+    railRect = rail.getBoundingClientRect();
+    tileRects = [...rail.querySelectorAll(".live-video-tile")].map((tile) =>
+      tile.getBoundingClientRect()
+    );
+    assert.true(
+      railRect.top >= mainRect.bottom - 1,
+      "keeps the rail below the spotlight on tall portrait stages"
+    );
+    assert.true(
+      mainRect.height / presRect.width <= 9 / 16 + 0.05,
+      "hugs the 16:9 spotlight height instead of filling the stage with letterbox void"
+    );
+    assert.true(
+      Math.abs(tileRects[0].top - tileRects[1].top) < 2,
+      "places the first two rail participants on the first portrait row"
+    );
+    assert.true(
+      tileRects[2].top >= tileRects[0].bottom - 1,
+      "wraps the third rail participant onto a second portrait row"
+    );
+    assert.true(
+      Math.abs(tileRects[2].top - tileRects[3].top) < 2,
+      "places the third and fourth rail participants on the second portrait row"
+    );
+    assert.true(
+      rail.scrollWidth <= rail.clientWidth + 1,
+      "fits the 2x2 portrait grid without horizontal scrolling"
+    );
+
+    // A portrait spotlight feed (9:16) is capped so the rail stays visible.
+    const mainTile = main.querySelector(".live-video-tile");
+    mainTile.style.aspectRatio = "9 / 16";
+    presRect = presentation.getBoundingClientRect();
+    mainRect = main.getBoundingClientRect();
+    railRect = rail.getBoundingClientRect();
+    assert.true(
+      mainRect.height / presRect.height <= 0.63,
+      "caps a portrait spotlight feed at 62% of the stage height"
+    );
+    assert.true(
+      railRect.height / presRect.height >= 0.35,
+      "preserves usable height for the participant rail below a portrait feed"
+    );
+  });
 });

@@ -4,8 +4,10 @@ import type Bookmark from "discourse/models/bookmark";
 import type RestModel from "discourse/models/rest";
 import type Topic from "discourse/models/topic";
 import User, {
+  type ConfirmSessionMethods,
   SECOND_FACTOR_METHODS,
   type SecondFactorManagementResponse,
+  type TrustedSessionResponse,
   type UserCreateAttrs,
   type UserFindDetailsOptions,
   type UserGroup,
@@ -73,6 +75,13 @@ expectTypeOf(user.primary_group_name).toEqualTypeOf<
 expectTypeOf(user.flair_url).toEqualTypeOf<string | null | undefined>();
 expectTypeOf(user.available_profile_flag_ids).toEqualTypeOf<
   number[] | undefined
+>();
+expectTypeOf(user.pending_profile_flag_id).toEqualTypeOf<number | undefined>();
+expectTypeOf(user.pending_profile_report_id).toEqualTypeOf<
+  number | undefined
+>();
+expectTypeOf(user.pending_profile_report_flag_count).toEqualTypeOf<
+  number | undefined
 >();
 expectTypeOf(user.can_report_profile_by_email).toEqualTypeOf<
   boolean | undefined
@@ -178,6 +187,18 @@ expectTypeOf(user.enforcedSecondFactor).toEqualTypeOf<boolean>();
 expectTypeOf(
   user.loadSecondFactorCodes()
 ).resolves.toEqualTypeOf<SecondFactorManagementResponse>();
+expectTypeOf(
+  user.trustedSession()
+).resolves.toEqualTypeOf<TrustedSessionResponse>();
+expectTypeOf<
+  Extract<TrustedSessionResponse, { failed: "FAILED" }>["methods"]
+>().toEqualTypeOf<ConfirmSessionMethods | undefined>();
+expectTypeOf<
+  Extract<
+    SecondFactorManagementResponse,
+    { unconfirmed_session: true }
+  >["methods"]
+>().toEqualTypeOf<ConfirmSessionMethods | undefined>();
 user.updateSecondFactor(0, "", true, SECOND_FACTOR_METHODS.BACKUP_CODE);
 user.pickAvatar(1, "custom");
 

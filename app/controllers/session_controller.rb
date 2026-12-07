@@ -543,6 +543,7 @@ class SessionController < ApplicationController
       else
         user.update_timezone_if_missing(params[:timezone])
         log_on_user(user, replay_anonymous_action: true)
+        Auth::SessionConfirmation.mark_fresh_login!(request, user)
         return render json: success_json
       end
     end
@@ -566,6 +567,11 @@ class SessionController < ApplicationController
       on_success { render json: success_json }
       on_failed_policy(:can_register_from_ip) do
         render json: login_code_registration_ip_limit_error
+      end
+      on_failed_policy(:email_domain_allowed) do
+        render json: {
+                 error: User.new.errors.full_message(:email, I18n.t("user.email.not_allowed")),
+               }
       end
       on_failed_contract do |contract|
         render json: failed_json.merge(errors: contract.errors.full_messages), status: :bad_request
@@ -1229,6 +1235,7 @@ class SessionController < ApplicationController
       session.delete(ACTIVATE_USER_KEY)
       user.update_timezone_if_missing(params[:timezone])
       log_on_user(user, replay_anonymous_action: true)
+      Auth::SessionConfirmation.mark_fresh_login!(request, user)
       complete_login_code_authentication(user)
       render json:
                success_json.merge(
@@ -1553,6 +1560,7 @@ class SessionController < ApplicationController
     session.delete(ACTIVATE_USER_KEY)
     user.update_timezone_if_missing(params[:timezone])
     log_on_user(user, replay_anonymous_action: true)
+    Auth::SessionConfirmation.mark_fresh_login!(request, user)
 
     if payload = cookies.delete(:sso_payload)
       confirmed_2fa_during_login =

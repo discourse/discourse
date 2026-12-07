@@ -18,6 +18,147 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
 
   include_context "with AI bot enabled"
 
+  describe ".inject_prompt" do
+    let(:context) { DiscourseAi::Agents::BotContext.new(post: post) }
+    let(:message) { "Please update the artifact" }
+
+    def prompted_content(options)
+      prompt = DiscourseAi::Completions::Prompt.new(messages: [{ type: :user, content: message }])
+      described_class.inject_prompt(prompt: prompt, context: context, agent: stub(options: options))
+      prompt.messages.last[:content]
+    end
+
+    it "omits source unless echo is enabled for this tool" do
+      expect(prompted_content({})).to eq(message)
+      expect(prompted_content(described_class => { "do_not_echo_artifact" => true })).to eq(message)
+      expect(prompted_content("do_not_echo_artifact" => false)).to eq(message)
+    end
+
+    it "echoes the latest version from the newest visible source post" do
+      version = Fabricate(:ai_artifact_version, ai_artifact: artifact)
+      hidden = Fabricate(:ai_artifact, post: Fabricate(:post, topic: post.topic, hidden: true))
+      context.guardian = bot_user.guardian
+
+      [false, "false"].each do |setting|
+        content = prompted_content(described_class => { "do_not_echo_artifact" => setting })
+        expect(content).to include(version.html, version.css, version.js, message)
+        expect(content).not_to include(hidden.html)
+      end
+    end
+
+    it "includes whisper artifacts for staff only when replying to a whisper" do
+      source = Fabricate(:ai_artifact, post: Fabricate(:whisper, topic: post.topic))
+      context.guardian = bot_user.guardian
+      options = { described_class => { "do_not_echo_artifact" => false } }
+
+      content = prompted_content(options)
+      expect(content).to include(artifact.html)
+      expect(content).not_to include(source.html)
+
+      context.whisper_reply = true
+      expect(prompted_content(options)).to include(source.html)
+    end
+  end
+
+  describe "#invoke" do
+    it "renders the first CSS addition to an HTML-only artifact" do
+      source = Fabricate(:ai_artifact, post: post, css: nil, js: nil)
+      response = <<~RESPONSE
+        [CSS]
+        <<<<<<< SEARCH
+        =======
+        body { color: blue; }
+        >>>>>>> REPLACE
+        [/CSS]
+      RESPONSE
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([response]) do
+        tool =
+          described_class.new(
+            { artifact_id: source.id, instructions: "Make the text blue" },
+            bot_user: bot_user,
+            llm: llm_model.to_llm,
+            agent_options: {
+              "update_algorithm" => "diff",
+            },
+            context: DiscourseAi::Agents::BotContext.new(messages: [], post: post),
+          )
+
+        expect(tool.invoke {}).to include(status: "success", version: 1)
+        expect(source.versions).to contain_exactly(
+          have_attributes(html: source.html, css: "body { color: blue; }", js: nil),
+        )
+        expect(tool.custom_raw).to include("+body { color: blue; }", source.shortcode(1))
+      end
+    end
+
+    it "limits staff updates to whisper artifacts to whisper replies" do
+      source = Fabricate(:ai_artifact, post: Fabricate(:whisper, topic: post.topic))
+      context = DiscourseAi::Agents::BotContext.new(post: post, user: bot_user)
+      DiscourseAi::Completions::Llm.with_prepared_responses(["[HTML]\n<p>Updated</p>\n[/HTML]"]) do
+        tool =
+          described_class.new(
+            { artifact_id: source.id, instructions: "Update the artifact" },
+            agent_options: {
+              update_algorithm: "full",
+            },
+            bot_user: bot_user,
+            llm: llm_model.to_llm,
+            context: context,
+          )
+
+        expect(tool.invoke {}).to eq(status: "error", error: "Artifact not found")
+        expect(source.versions).to be_empty
+
+        context.whisper_reply = true
+        result = tool.invoke {}
+        expect(result[:status]).to eq("success")
+      end
+      expect(source.latest_version.html).to eq("<p>Updated</p>")
+    end
+
+    it "rejects an edit of the latest version if another version is saved meanwhile" do
+      DiscourseAi::Completions::Llm.with_prepared_responses(["[HTML]\n<p>Agent</p>\n[/HTML]"]) do
+        tool =
+          described_class.new(
+            { artifact_id: artifact.id, instructions: "Update the artifact" },
+            agent_options: {
+              update_algorithm: "full",
+            },
+            bot_user: bot_user,
+            llm: llm_model.to_llm,
+            context: DiscourseAi::Agents::BotContext.new(post: post),
+          )
+
+        result =
+          tool.invoke { artifact.create_new_version(css: "api {}") if artifact.versions.none? }
+        expect(result).to eq(
+          status: "error",
+          error: I18n.t("discourse_ai.ai_artifact.stale_version"),
+        )
+      end
+      expect(artifact.versions.map(&:css)).to eq(["api {}"])
+    end
+
+    it "rejects hidden and other-topic artifacts even for staff" do
+      context =
+        DiscourseAi::Agents::BotContext.new(post: post, user: bot_user, guardian: bot_user.guardian)
+      hidden = Fabricate(:post, topic: post.topic, hidden: true)
+      [Fabricate(:ai_artifact, post: hidden), Fabricate(:ai_artifact)].each do |source|
+        tool =
+          described_class.new(
+            { artifact_id: source.id, instructions: "Update the artifact" },
+            bot_user: bot_user,
+            llm: llm_model.to_llm,
+            context: context,
+          )
+
+        expect(tool.invoke {}).to eq(status: "error", error: "Artifact not found")
+        expect(source.versions).to be_empty
+      end
+    end
+  end
+
   describe "#process" do
     it "ignores non-text completion events while updating artifact code" do
       updated_source = <<~TXT.strip
@@ -60,6 +201,7 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
     end
 
     it "correctly updates artifact using section markers" do
+      reply = Fabricate(:post, topic: post.topic)
       responses = [<<~TXT.strip]
         [HTML]
         <div>Updated</div>
@@ -88,7 +230,7 @@ RSpec.describe DiscourseAi::Agents::Tools::UpdateArtifact do
             agent_options: {
               "update_algorithm" => "full",
             },
-            context: DiscourseAi::Agents::BotContext.new(messages: [], post: post),
+            context: DiscourseAi::Agents::BotContext.new(messages: [], post: reply),
           )
 
         result = tool.invoke {}

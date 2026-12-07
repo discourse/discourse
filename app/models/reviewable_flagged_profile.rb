@@ -4,7 +4,13 @@ class ReviewableFlaggedProfile < Reviewable
   include ReviewableActionBuilder
 
   def self.additional_args(params)
-    ReviewableActionBuilder.penalty_args(params)
+    ReviewableActionBuilder.penalty_args(params).merge(
+      remove_profile_content: params[:remove_profile_content],
+    )
+  end
+
+  def self.action_aliases
+    { delete_user_block: :delete_and_block_user }
   end
 
   def capture_profile!(profile, potentially_illegal: potentially_illegal?)
@@ -96,6 +102,9 @@ class ReviewableFlaggedProfile < Reviewable
       },
       dsa_classification_required: true,
     )
+    if guardian.can_delete_user?(target_user)
+      delete_user_actions(actions, agree, dsa_classification_required: true)
+    end
     agree.actions.first.label = agree.label if agree.actions.one?
 
     disagree =
@@ -113,13 +122,64 @@ class ReviewableFlaggedProfile < Reviewable
   end
 
   def perform_remove_profile_content(performed_by, _args)
+    removed_content = remove_current_profile_content!(performed_by)
+    resolve_flag(:approved).tap { |result| result.removed_profile_content = removed_content }
+  end
+
+  def perform_silence_user(performed_by, args)
+    penalize_owner(performed_by, args) do |penalty_args|
+      silence_user(performed_by:, args: penalty_args)
+    end
+  end
+
+  def perform_suspend_user(performed_by, args)
+    penalize_owner(performed_by, args) do |penalty_args|
+      suspend_user(performed_by:, args: penalty_args)
+    end
+  end
+
+  def perform_delete_user(performed_by, args)
+    delete_profile_owner(performed_by) { super }
+  end
+
+  def perform_delete_and_block_user(performed_by, args)
+    delete_profile_owner(performed_by) { super }
+  end
+
+  def perform_dismiss_profile_flag(_performed_by, _args)
+    resolve_flag(:rejected)
+  end
+
+  def perform_ignore(_performed_by, _args)
+    resolve_flag(:ignored)
+  end
+
+  private
+
+  def penalize_owner(performed_by, args)
+    # Removing first lets a failed penalty roll the removal back before any penalty notice goes out.
+    if ActiveModel::Type::Boolean.new.cast(args[:remove_profile_content])
+      removed_content = remove_current_profile_content!(performed_by)
+    end
+
+    result = yield args.except(:remove_profile_content)
+    return result unless result.success?
+
+    resolve_flag(:approved).tap do |flag_result|
+      flag_result.removed_profile_content = removed_content
+    end
+  end
+
+  def remove_current_profile_content!(performed_by)
     # Flag submission locks the profile before the reviewable. Let a concurrent report finish first.
     profile = target.lock!("FOR UPDATE NOWAIT")
     owner = profile.user.lock!("FOR UPDATE NOWAIT")
     performed_by.guardian.ensure_can_remove_profile_content!(owner)
 
-    # Profile text belongs to the profile created at signup and has no separate timestamp.
-    profile_date = owner.created_at if profile.bio_raw.present? || profile.website.present?
+    name_removed = clear_public_name!(owner)
+    profile_text = profile.bio_raw.present? || profile.website.present? || profile.location.present?
+    # Names and profile text have no separate timestamp, so they date from signup.
+    profile_date = owner.created_at if profile_text || name_removed
     field_date = owner.clear_public_profile_fields!
     removed_content = {
       "CONTENT_TYPE_TEXT" => [profile_date, field_date].compact.max,
@@ -129,7 +189,7 @@ class ReviewableFlaggedProfile < Reviewable
         profile.card_background_upload&.created_at,
       ].compact.max,
     }.compact
-    if profile_date || profile.profile_background_upload_id? || profile.card_background_upload_id?
+    if profile_text || profile.profile_background_upload_id? || profile.card_background_upload_id?
       profile.clear_reported_content!
     end
     owner.remove_avatar!(performed_by) if owner.uploaded_avatar_id?
@@ -144,30 +204,32 @@ class ReviewableFlaggedProfile < Reviewable
           ),
       )
     end
-    resolve_flag(:approved).tap { |result| result.removed_profile_content = removed_content }
+    removed_content
   rescue ActiveRecord::LockWaitTimeout
     raise Reviewable::UpdateConflict
   end
 
-  def perform_silence_user(performed_by, args)
-    result = silence_user(performed_by:, args:)
-    result.success? ? resolve_flag(:approved) : result
+  def clear_public_name!(owner)
+    return false if !SiteSetting.enable_names? || owner.name.blank?
+
+    replacement = (owner.username if SiteSetting.full_name_requirement == "required_at_signup")
+    return false if owner.name == replacement
+
+    # Skips validation like the other removals, but keeps callbacks that update the display name.
+    owner.update_attribute(:name, replacement)
   end
 
-  def perform_suspend_user(performed_by, args)
-    result = suspend_user(performed_by:, args:)
-    result.success? ? resolve_flag(:approved) : result
-  end
+  def delete_profile_owner(performed_by)
+    flag_result = resolve_flag(:approved)
+    # Resolved first, otherwise the profile's destroy callback would ignore this report.
+    transition_to(flag_result.transition_to, performed_by)
 
-  def perform_dismiss_profile_flag(_performed_by, _args)
-    resolve_flag(:rejected)
+    yield.tap do |result|
+      result.transition_to = nil
+      result.update_flag_stats = flag_result.update_flag_stats
+      result.recalculate_score = true
+    end
   end
-
-  def perform_ignore(_performed_by, _args)
-    resolve_flag(:ignored)
-  end
-
-  private
 
   def clear_mention_titles!
     # A mention can outlive both its note and its recipient's staff role.
@@ -205,7 +267,30 @@ class ReviewableFlaggedProfile < Reviewable
         }
       )
     end
-    account_penalty_statement_attributes(action_id:, automated_detection:, automated_decision:)
+    if delete_user_action?(action_id)
+      return(
+        {
+          decision_facts: "The owner of the reported profile had their account deleted.",
+          decision_account: "DECISION_ACCOUNT_TERMINATED",
+          content_type: ["CONTENT_TYPE_OTHER"],
+          content_type_other: "User account",
+          content_date: result.deleted_user.created_at.to_date.iso8601,
+          automated_detection:,
+          automated_decision:,
+        }
+      )
+    end
+    attributes =
+      account_penalty_statement_attributes(action_id:, automated_detection:, automated_decision:)
+    removed_content = result.removed_profile_content
+    return attributes if attributes.nil? || removed_content.blank?
+
+    attributes.merge(
+      decision_facts:
+        "#{attributes[:decision_facts]} Public content was also removed from the reported user profile.",
+      decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],
+      content_type: removed_content.keys + attributes[:content_type],
+    )
   end
 
   def public_field_snapshot(user)

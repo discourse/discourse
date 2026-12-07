@@ -10,6 +10,18 @@ hu:
       site_settings:
         categories:
           chat: Csevegés
+        sections:
+          chat_general: "Általános"
+        units:
+          messages:
+            one: "üzenet"
+            other: "üzenetek"
+        chat_preferred_index:
+          channels: "Csatornák"
+        chat_archive_destination_topic_status:
+          archived: "Archivált"
+          open: "Nyitott"
+          closed: "Lezárva"
   js:
     admin:
       site_settings:
@@ -255,6 +267,7 @@ hu:
         none: "Egyik sem"
       title: "csevegés"
       title_capitalized: "Csevegés"
+      chat_with_user: "Csevegés velük: %{username}"
       upload: "Fájl csatolása"
       upload_to_channel: "Feltöltés ide: %{title}"
       upload_to_thread: "Feltöltés a szálba"

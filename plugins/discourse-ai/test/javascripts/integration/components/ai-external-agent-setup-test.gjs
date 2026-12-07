@@ -1,0 +1,167 @@
+import { click, render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import AiExternalAgentSetup from "discourse/plugins/discourse-ai/discourse/components/ai-external-agent-setup";
+
+const GROUPS = [{ id: 10, name: "trust_level_0", full_name: "Trust level 0" }];
+const FEATURE = { ai_agents: 0, sidebar_link: true };
+const SETUP = {
+  feature_enabled: true,
+  bot_available: true,
+  trust_level: 2,
+  api_keys: { active: 0, global: 0, last_used_at: null },
+  site_groups: [
+    { id: 3, name: "staff", full_name: "Staff" },
+    { id: 20, name: "customers" },
+  ],
+};
+
+function agentWithSetup(setup) {
+  return {
+    name: "Helpful bot",
+    enabled: true,
+    allow_personal_messages: true,
+    allowed_group_ids: [10],
+    user: { id: -1201, username: "helpful_bot" },
+    setup: { ...SETUP, ...setup },
+  };
+}
+
+module("Integration | Component | AiExternalAgentSetup", function (hooks) {
+  setupRenderingTest(hooks, { stubRouter: true });
+
+  test("offers to generate a key when the account has none", async function (assert) {
+    const agent = agentWithSetup();
+    const generateKey = () => assert.step("generate key");
+    await render(
+      <template>
+        <AiExternalAgentSetup
+          @agent={{agent}}
+          @feature={{FEATURE}}
+          @groups={{GROUPS}}
+          @onGenerateKey={{generateKey}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".ai-external-agent-setup__list")
+      .includesText("No API key", "no keys are counted");
+    assert
+      .dom(".ai-external-agent-setup__list")
+      .includesText(
+        "Trust level 2 · Active and interactive",
+        "states the linked account's status"
+      );
+    assert
+      .dom(".ai-external-agent-setup__detail a")
+      .hasText("@helpful_bot", "identifies the bot by its username");
+    assert
+      .dom(".ai-external-agent-setup__groups > :first-child")
+      .hasText(
+        "Mentions or direct messages: Trust level 0",
+        "shows the bot's allowed groups on their own line"
+      );
+    assert
+      .dom(".ai-external-agent-setup__groups > :last-child")
+      .hasText(
+        "AI conversations page: Trust level 0 plus (Staff or customers)",
+        "shows that the AI conversations page also requires one site-wide group"
+      );
+    assert
+      .dom(".ai-external-agent-setup__list")
+      .includesText(
+        "No posts since connecting",
+        "does not imply the bot has replied"
+      );
+    await click(
+      ".ai-external-agent-setup__actions button.btn-primary:not([disabled])"
+    );
+    assert.verifySteps(
+      ["generate key"],
+      "calls the supplied generation action"
+    );
+  });
+
+  test("warns about a granular-only key and explains the disabled feature", async function (assert) {
+    const agent = agentWithSetup({
+      feature_enabled: false,
+      bot_available: false,
+      api_keys: { active: 1, global: 0, last_used_at: null },
+    });
+    await render(
+      <template>
+        <AiExternalAgentSetup
+          @agent={{agent}}
+          @feature={{FEATURE}}
+          @groups={{GROUPS}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".ai-external-agent-notice")
+      .includesText("AI bot is turned off", "shows the feature notice");
+    assert
+      .dom(".ai-external-agent-setup__list")
+      .includesText(
+        "The linked account must be an active interactive bot without staff permissions.",
+        "explains why the account is unavailable"
+      );
+    assert
+      .dom(".ai-external-agent-setup__list")
+      .includesText(
+        "Granular keys cannot listen for messages.",
+        "explains why the existing key is insufficient"
+      );
+    assert
+      .dom(".ai-external-agent-setup__actions button.btn-primary")
+      .isDisabled("cannot generate a key for an unavailable bot");
+    assert
+      .dom(".ai-external-agent-setup__item:last-child button")
+      .isDisabled("cannot start a conversation with the feature off");
+  });
+
+  test("shows the last key use and opens a conversation when the bot has replied", async function (assert) {
+    const timestamp = new Date().toISOString();
+    const agent = agentWithSetup({
+      api_keys: { active: 2, global: 1, last_used_at: timestamp },
+      last_posted_at: timestamp,
+      can_talk: true,
+    });
+    await render(
+      <template>
+        <AiExternalAgentSetup
+          @agent={{agent}}
+          @feature={{FEATURE}}
+          @groups={{GROUPS}}
+          @showRefreshNote={{true}}
+        />
+      </template>
+    );
+
+    const checklist = assert.dom(".ai-external-agent-setup__list");
+    checklist.includesText("2 API keys", "shows the number of active keys");
+    checklist.includesText(
+      "API key last used",
+      "shows when the key was last used"
+    );
+    checklist.includesText(
+      "Refresh this page",
+      "explains how to see the sidebar link after enabling"
+    );
+    checklist.includesText("Last post", "shows when the bot posted");
+    assert
+      .dom(
+        ".ai-external-agent-setup__item.is-posted .ai-external-agent-setup__title"
+      )
+      .hasText("Posted since connecting", "reports the post");
+    assert
+      .dom(".ai-external-agent-setup__item.is-posted a")
+      .hasAttribute(
+        "href",
+        "/discourse-ai/ai-bot/conversations?agent=Helpful%20bot",
+        "selects the agent by its exact name"
+      );
+  });
+});

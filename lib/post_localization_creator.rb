@@ -9,7 +9,7 @@ class PostLocalizationCreator
         post: post,
         locale: locale,
         raw: raw,
-        cooked: post.post_analyzer.cook(raw, post.cooking_options || {}),
+        cooked: post.cook_localization(raw, user.id),
         post_version: post.version,
         localizer_user_id: user.id,
       )

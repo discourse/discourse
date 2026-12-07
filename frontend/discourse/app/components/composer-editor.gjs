@@ -1,7 +1,6 @@
 /* eslint-disable ember/no-classic-components, ember/no-observers, ember/require-tagless-components */
 import { tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { hash } from "@ember/helper";
 import EmberObject, { action, computed } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
@@ -111,6 +110,8 @@ export default class ComposerEditor extends Component {
   composerEventPrefix = "composer";
 
   fileUploadElementId = "file-uploader";
+
+  #formPreviewRevision = 0;
 
   init() {
     super.init(...arguments);
@@ -562,6 +563,7 @@ export default class ComposerEditor extends Component {
 
   @action
   async updateFormPreview() {
+    const revision = ++this.#formPreviewRevision;
     const formTemplateData = prepareFormTemplateData(
       document.querySelector("#form-template-form"),
       this.composer.selectedFormTemplate,
@@ -570,10 +572,15 @@ export default class ComposerEditor extends Component {
 
     this.composer.model.set("reply", formTemplateData);
 
-    this.preview = await this.cachedCookAsync(
+    const preview = await this.cachedCookAsync(
       formTemplateData,
       this.markdownOptions
     );
+
+    // Overlapping cooks can finish out of order while the Markdown engine loads.
+    if (revision === this.#formPreviewRevision) {
+      this.preview = preview;
+    }
   }
 
   async cachedCookAsync(text, options) {
