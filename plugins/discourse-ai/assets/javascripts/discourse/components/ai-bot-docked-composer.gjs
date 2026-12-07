@@ -37,6 +37,7 @@ export default class AiBotDockedComposer extends Component {
   @service siteSettings;
   @service store;
 
+  @tracked keyboardOpen = false;
   @tracked showToolbar = false;
   @tracked hasContentBelow = false;
   @tracked editingPost = null;
@@ -44,7 +45,6 @@ export default class AiBotDockedComposer extends Component {
 
   #composerApi = null;
   #resizeObserver = null;
-  #keyboardOpen = false;
   #composerEl = null;
   #placeholderEl = null;
   #mutationObserver = null;
@@ -120,24 +120,22 @@ export default class AiBotDockedComposer extends Component {
     );
     this.#alignWithPost();
 
-    if (!window.visualViewport) {
+    const viewport = window.visualViewport;
+    if (!viewport) {
       return;
     }
-    const keyboardOffset = window.innerHeight - window.visualViewport.height;
-    if (keyboardOffset > 100) {
-      if (!this.#keyboardOpen) {
-        this.#keyboardOpen = true;
-        composerEl.classList.add("docked-composer--keyboard-open");
-      }
-      const top =
-        window.visualViewport.offsetTop +
-        window.visualViewport.height -
-        composerEl.offsetHeight;
-      composerEl.style.top = `${top}px`;
-    } else if (this.#keyboardOpen) {
-      this.#keyboardOpen = false;
-      composerEl.classList.remove("docked-composer--keyboard-open");
-      composerEl.style.top = "";
+
+    const keyboardOffset = window.innerHeight - viewport.height;
+    this.keyboardOpen = keyboardOffset > 100;
+    if (this.keyboardOpen) {
+      composerEl.style.bottom = `${keyboardOffset - viewport.offsetTop}px`;
+      composerEl.style.setProperty(
+        "--ai-composer-viewport-height",
+        `${viewport.height}px`
+      );
+    } else {
+      composerEl.style.removeProperty("bottom");
+      composerEl.style.removeProperty("--ai-composer-viewport-height");
     }
   };
 
@@ -185,6 +183,9 @@ export default class AiBotDockedComposer extends Component {
 
   get composerClass() {
     const classes = ["ai-bot-docked-composer"];
+    if (this.keyboardOpen) {
+      classes.push("docked-composer--keyboard-open");
+    }
     if (!this.showToolbar) {
       classes.push("docked-composer--toolbar-hidden");
     }
@@ -368,7 +369,7 @@ export default class AiBotDockedComposer extends Component {
     this.#resizeObserver.observe(document.body);
     this.#resizeObserver.observe(element);
     this.#checkScroll();
-    this.#alignWithPost();
+    this.#onViewportChange();
     window.visualViewport?.addEventListener("resize", this.#onViewportChange);
     window.visualViewport?.addEventListener("scroll", this.#onViewportChange);
     window.addEventListener("resize", this.#onViewportChange);

@@ -69,10 +69,37 @@ body.has-ai-bot-docked-composer {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: auto;
+    box-sizing: border-box;
+    max-height: calc(
+      var(--ai-composer-viewport-height) - var(--header-offset, 0px)
+    );
     padding-bottom: 0;
     margin-top: 0;
     transition: none;
+
+    // Let the input shrink after the toolbar, header and uploads take their space.
+    .docked-composer__inner {
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    .docked-composer__editor {
+      display: flex;
+      flex-direction: column;
+    }
+
+    textarea.d-editor-input,
+    .ProseMirror-container {
+      flex-shrink: 1;
+    }
+
+    textarea.d-editor-input {
+      min-height: min(var(--docked-composer-input-min-height), 100%);
+    }
+
+    .ProseMirror.d-editor-input {
+      max-height: none;
+    }
 
     // cover the gap between the composer and the keyboard
     &::after {

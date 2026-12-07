@@ -110,6 +110,65 @@ RSpec.describe "AI Bot docked composer" do
     end
   end
 
+  shared_examples "a keyboard-anchored draft" do |mode|
+    it "keeps a growing and shrinking #{mode} draft above the mobile keyboard", mobile: true do
+      user.user_option.update!(composition_mode: UserOption.composition_mode_types[mode])
+      topic_page.visit_topic(pm)
+      editor = find(".ai-bot-docked-composer")
+      input = editor.find(".d-editor-input")
+      scroller = mode == :rich ? editor.find(".ProseMirror-container") : input
+      input.click
+
+      # Simulate the space taken by the on-screen keyboard in a headless browser.
+      page.execute_script(<<~JS)
+        Object.defineProperties(visualViewport, {
+          height: { configurable: true, value: 300 },
+          offsetTop: { configurable: true, value: 20 }
+        });
+        visualViewport.dispatchEvent(new Event("resize"));
+      JS
+
+      try_until_success do
+        expect(editor.evaluate_script("getComputedStyle(this).position")).to eq("fixed")
+      end
+      short_height = editor.evaluate_script("this.offsetHeight")
+      input.set(("A line of draft text " * 200).strip)
+      editor.find(".ai-bot-docked-composer__toolbar-toggle").click
+
+      try_until_success do
+        expect(editor.evaluate_script("this.offsetHeight")).to be > short_height
+        expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 20
+        expect(editor.evaluate_script("this.getBoundingClientRect().bottom")).to be_within(1).of(
+          320,
+        )
+        expect(scroller.evaluate_script("this.scrollHeight > this.clientHeight")).to eq(true)
+        send_button = editor.find(".docked-composer__submit-btn")
+        expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 320
+      end
+
+      editor.find(".ai-bot-docked-composer__toolbar-toggle").click
+      input.set("Short draft")
+      try_until_success do
+        expect(editor.evaluate_script("this.offsetHeight")).to be_within(1).of(short_height)
+        expect(editor.evaluate_script("this.getBoundingClientRect().bottom")).to be_within(1).of(
+          320,
+        )
+      end
+
+      page.execute_script(<<~JS)
+        delete visualViewport.height;
+        delete visualViewport.offsetTop;
+        visualViewport.dispatchEvent(new Event("resize"));
+      JS
+      try_until_success do
+        expect(editor.evaluate_script("getComputedStyle(this).position")).to eq("sticky")
+      end
+    end
+  end
+
+  include_examples "a keyboard-anchored draft", :markdown
+  include_examples "a keyboard-anchored draft", :rich
+
   it "does not render the docked composer on regular topics" do
     topic_page.visit_topic(regular_topic)
 
