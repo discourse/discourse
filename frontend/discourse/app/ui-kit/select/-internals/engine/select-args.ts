@@ -134,7 +134,6 @@ export default class SelectArgsView {
   #groupDividers: boolean;
   #groupHeader?: SelectEngineInit["groupHeader"];
   #groupFooter?: SelectEngineInit["groupFooter"];
-  #readCloseOnSelect: boolean | undefined;
   #onChange?: SelectEngineInit["onChange"];
   #onSelect?: SelectEngineInit["onSelect"];
   #onDeselect?: SelectEngineInit["onDeselect"];
@@ -207,9 +206,6 @@ export default class SelectArgsView {
     this.#groupDividers = opts.groupDividers ?? true;
     this.#groupHeader = opts.groupHeader;
     this.#groupFooter = opts.groupFooter;
-    // Kept raw (not defaulted here): `closeOnSelect` re-derives `!multiple` live, so a
-    // runtime `multiple` flip flips the default close behavior with it.
-    this.#readCloseOnSelect = opts.closeOnSelect;
     this.#onChange = opts.onChange;
     this.#onSelect = opts.onSelect;
     this.#onDeselect = opts.onDeselect;
@@ -355,11 +351,6 @@ export default class SelectArgsView {
 
   get allowCreate(): SelectEngineInit["allowCreate"] {
     return this.#readAllowCreate?.() ?? this.#allowCreate;
-  }
-
-  // Defaults to `!multiple`, re-derived live so a runtime `multiple` flip flips it too.
-  get closeOnSelect(): boolean {
-    return this.#readCloseOnSelect ?? !this.multiple;
   }
 
   /** The recipe or family name captured at construction. */

@@ -347,8 +347,8 @@ export default class SelectionActions {
   /**
    * Selects a record: caches it for synchronous display, computes the next value, and emits
    * `onChange`. An option passed instead is honoured: a disabled one selects nothing, and an
-   * action can't be selected. For single-select it also requests the overlay to close (when
-   * `closeOnSelect`). Never mutates the value — the parent does, via `onChange`.
+   * action can't be selected. For single-select it also requests the overlay to close. Never
+   * mutates the value — the parent does, via `onChange`.
    */
   select(entry: SelectOptionLike, origin?: SelectionOrigin): void {
     const option = optionOf(entry);
@@ -375,7 +375,7 @@ export default class SelectionActions {
       // Re-picking the current value is a confirmation, not a change: emit nothing, but still
       // close. Since the list restores the cursor to the selected option, this is the first
       // keystroke after opening, and leaving it inert would read as a broken control.
-      if (!this.#args.multiple && this.#args.closeOnSelect) {
+      if (!this.#args.multiple) {
         this.#args.requestClose?.();
       }
       return;
@@ -403,9 +403,7 @@ export default class SelectionActions {
       this.#emitChange(this.#args.recordValue(pick.record), origin, undefined, [
         pick,
       ]);
-      if (this.#args.closeOnSelect) {
-        this.#args.requestClose?.();
-      }
+      this.#args.requestClose?.();
     }
   }
 

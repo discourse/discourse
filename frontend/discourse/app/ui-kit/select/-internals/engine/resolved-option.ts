@@ -71,10 +71,6 @@ type ResolvedOptionAction = (control: SelectControl) => void;
  */
 export class SelectResolvedOption {
   /** Whether a value is a resolved option the engine built, as opposed to a look-alike object. */
-  static is(value: unknown): value is SelectResolvedOption {
-    return typeof value === "object" && value !== null && #record in value;
-  }
-
   #key: string | null;
   #record: SelectRecord;
   #unresolved: boolean;
@@ -185,13 +181,6 @@ export class SelectResolvedOption {
     const value = this.#record[field];
     return typeof value === "string" && value !== "" ? value : undefined;
   }
-}
-
-/** Whether a value is a resolved option the engine built. */
-export function isResolvedOption(
-  value: unknown
-): value is SelectResolvedOption {
-  return SelectResolvedOption.is(value);
 }
 
 /**

@@ -7,9 +7,9 @@ import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { disableThrowingApplyExceptionOnTests } from "discourse/lib/transformer";
 import { setupLegacyBridgeCallbacks } from "discourse/tests/helpers/legacy-bridge-helpers";
-import { optionsFromLegacyRows } from "discourse/ui-kit/select/-internals/engine/legacy-rows";
 import SelectArgsView from "discourse/ui-kit/select/-internals/engine/select-args";
 import { isSelectOption } from "discourse/ui-kit/select/-internals/engine/select-option";
+import { optionsFromLegacyRows } from "discourse/ui-kit/select/-internals/modify-select-kit-bridge";
 import SelectEngine, {
   selectOption,
 } from "discourse/ui-kit/select/select-engine";

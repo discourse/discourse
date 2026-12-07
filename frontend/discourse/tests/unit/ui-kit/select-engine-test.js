@@ -297,7 +297,7 @@ module("Unit | ui-kit | SelectEngine", function (hooks) {
       );
     });
 
-    test("closeOnSelect requests close by default", function (assert) {
+    test("selecting in a single-select requests close", function (assert) {
       let closed = 0;
       const { engine } = controlled({ requestClose: () => closed++ });
 

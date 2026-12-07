@@ -4458,7 +4458,6 @@ module("Unit | ui-kit | SelectEngine | disabled picks", function (hooks) {
       options: [record],
       valueRecords: [selectOption(record, { disabled: true })],
       getValue: () => record.id,
-      closeOnSelect: true,
       onReconfirm,
       requestClose,
       onChange,

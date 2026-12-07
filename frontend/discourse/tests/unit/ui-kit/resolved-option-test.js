@@ -3,7 +3,6 @@ import { trackedObject } from "@ember/reactive/collections";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
-  isResolvedOption,
   ResolvedOptions,
   SelectResolvedOption,
 } from "discourse/ui-kit/select/-internals/engine/resolved-option";
@@ -35,7 +34,7 @@ function createDirectory(record, contributions = {}) {
 module("Unit | ui-kit | SelectResolvedOption", function (hooks) {
   setupTest(hooks);
 
-  test("resolved option identity and branding come from injected sources", function (assert) {
+  test("resolved option identity comes from injected sources", function (assert) {
     const record = { id: 0, name: "Authoritative pear", disabled: true };
     const input = selectOption({ id: "copy", name: "View pear" });
     const key = `fruit:${record.id}`;
@@ -97,36 +96,6 @@ module("Unit | ui-kit | SelectResolvedOption", function (hooks) {
             name === method && requestedKey === key && requestedView === view
         ),
         `${method} receives the requesting key and view`
-      );
-    }
-    assert.true(
-      isResolvedOption(item),
-      "the directory's resolved option carries the brand"
-    );
-    const lookalike = {
-      key: item.key,
-      value: item.value,
-      record: item.record,
-      unresolved: item.unresolved,
-      properties: item.properties,
-      label: record.name,
-      icon: undefined,
-      description: undefined,
-      disabled: item.disabled,
-      action: item.action,
-    };
-    for (const candidate of [
-      record,
-      input,
-      lookalike,
-      Object.create(SelectResolvedOption.prototype),
-      null,
-      undefined,
-      key,
-    ]) {
-      assert.false(
-        isResolvedOption(candidate),
-        "only a built resolved option has the brand"
       );
     }
   });
@@ -921,8 +890,8 @@ module("Unit | ui-kit | SelectResolvedOption", function (hooks) {
     const item = directory.rowOption(input);
 
     assert.true(
-      isResolvedOption(item),
-      "row resolved options have the resolved option brand"
+      item instanceof SelectResolvedOption,
+      "a row's resolved option is a SelectResolvedOption"
     );
     assert.strictEqual(item.key, null, "a row input has no key");
     assert.strictEqual(item.record, record, "a row keeps its own input record");

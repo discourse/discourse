@@ -727,9 +727,6 @@ export interface SelectEngineInit {
    */
   groupFooter?: SelectGroupBoundaryBuilder;
 
-  /** Whether choosing a record closes the overlay. Defaults to `!multiple`. */
-  closeOnSelect?: boolean;
-
   /**
    * Called when the value changes, with the whole next value. The parent applies `nextValue` to
    * `@value`. The engine also passes the change's `origin`, which the component keeps to itself.
@@ -1223,9 +1220,7 @@ export default class SelectEngine {
    * minimum set, opening should prompt for input, not load (and then hide) the whole list.
    */
   get belowMinChars(): boolean {
-    return (
-      this.#args.minChars > 0 && this.#state.filter.length < this.#args.minChars
-    );
+    return this.remainingMinChars > 0;
   }
 
   /** How many more characters are needed to reach {@link minChars} (reactive). */
@@ -1678,17 +1673,6 @@ export default class SelectEngine {
   }
 
   /**
-   * The record a held key stands for now, which a block receives instead of the record the held
-   * async data captured, so a record that arrives later reaches the block too.
-   *
-   * @param record - A held record, resolved or not.
-   */
-  @bind
-  heldRecord(record: SelectRecord): SelectRecord {
-    return this.heldOption(record).record;
-  }
-
-  /**
    * Whether a held record's resolved option is unresolved now. A record the async data captured as a
    * fallback stops being one once any source supplies its key's record.
    *
@@ -1801,8 +1785,8 @@ export default class SelectEngine {
   /**
    * Selects a record: caches it for synchronous display, computes the next value, and emits
    * `onChange`. An option passed instead is honoured: a disabled one selects nothing, and an
-   * action can't be selected. For single-select it also requests the overlay to close (when
-   * `closeOnSelect`). Never mutates the value — the parent does, via `onChange`.
+   * action can't be selected. For single-select it also requests the overlay to close. Never
+   * mutates the value — the parent does, via `onChange`.
    */
   @bind
   select(entry: SelectOptionLike, origin?: SelectionOrigin): void {

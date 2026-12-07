@@ -66,9 +66,6 @@ const registerListbox = createModifier(
   }
 );
 
-/** Keeps popup hosts unchanged when they do not observe listbox presence. */
-function ignoreListbox(): void {}
-
 /** Per-list modifiers configured by the shared async shell. */
 export interface SelectListModifiers {
   /** Reports the mounted listbox and its teardown. */
@@ -124,7 +121,7 @@ interface SelectListBodySignature {
     /** Registers cursor controls with a host that owns focus independently of mounting. */
     onRegisterRoving?: (api: DRovingFocusApi | null) => void;
     /** Reports whether a listbox actually renders. */
-    onRegisterListbox?: (element: HTMLElement | null) => void;
+    onRegisterListbox: (element: HTMLElement | null) => void;
     /** Suppresses an empty result state for an empty query. */
     hideEmptyQuery?: boolean;
     /** Whether visible states have live-region roles; defaults to true. */
@@ -143,8 +140,6 @@ interface SelectListBodySignature {
     body: [
       /** Composed rows, including structural and frontier rows. */
       items: readonly ListRow[],
-      /** Snapshot of the resolved source query. */
-      content: SelectListContent | undefined,
       /** Configured per-list behavior, applied in body order. */
       modifiers: SelectListModifiers,
     ];
@@ -264,7 +259,7 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
               {{#let
                 (modifier
                   registerListbox
-                  (or @onRegisterListbox ignoreListbox)
+                  @onRegisterListbox
                   (if @presenter.usesActiveRoving @filterInput)
                 )
                 (modifier listRelease @listbox.releaseListbox)
@@ -318,7 +313,6 @@ const SelectListBody: TemplateOnlyComponent<SelectListBodySignature> =
               }}
                 {{yield
                   items
-                  content
                   (hash
                     register=register
                     release=release

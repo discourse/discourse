@@ -117,7 +117,7 @@ interface SelectPanelSignature<State> {
     /** Preserves host focus when an option is pressed. */
     onOptionMousedown: (event: MouseEvent) => void;
     /** Reports listbox mounting and teardown to the host. */
-    onRegisterListbox?: (element: HTMLElement | null) => void;
+    onRegisterListbox: (element: HTMLElement | null) => void;
     /** Registers the results cursor with the host. */
     onRegisterRoving?: (api: DRovingFocusApi | null) => void;
     /** Whether the panel reports its states; a change re-announces the visible hints. */
@@ -308,7 +308,7 @@ export default class SelectPanel<State> extends Component<
         @presenter={{@presenter}}
         @reportsActive={{@reportsActive}}
       >
-        <:body as |items _content modifiers|>
+        <:body as |items modifiers|>
           <WindowedOptionList
             @announcer={{@announcer}}
             @engine={{@engine}}
