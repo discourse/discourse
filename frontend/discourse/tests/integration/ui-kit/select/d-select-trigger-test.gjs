@@ -591,93 +591,54 @@ module(
         .hasClass("d-icon-tag", "it is the requested glyph");
     });
 
-    test("@caretIcon hash swaps the caret between the open and closed glyphs", async function (assert) {
-      await render(
-        <template>
-          <FrameHost
-            @caretIcon={{hash open="chevron-up" closed="chevron-down"}}
-            @value={{1}}
-            @variant="static"
-          />
-        </template>
-      );
-
-      assert
-        .dom(".d-select__caret")
-        .hasClass("d-icon-chevron-down", "closed shows the closed glyph");
-
-      await click("[role='combobox']");
-
-      assert
-        .dom(".d-select__caret")
-        .hasClass("d-icon-chevron-up", "open swaps to the open glyph");
-    });
-
-    test("@caretIcon string uses one glyph in both states", async function (assert) {
-      await render(
-        <template>
-          <FrameHost @caretIcon="caret-down" @value={{1}} @variant="static" />
-        </template>
-      );
-
-      assert.dom(".d-select__caret").hasClass("d-icon-caret-down");
-
-      await click("[role='combobox']");
-
-      assert
-        .dom(".d-select__caret")
-        .hasClass("d-icon-caret-down", "the same glyph stays while open");
-    });
-
-    test("@caretIcon with only an open glyph falls back to the default closed glyph", async function (assert) {
-      await render(
-        <template>
-          <FrameHost
-            @caretIcon={{hash open="chevron-up"}}
-            @value={{1}}
-            @variant="static"
-          />
-        </template>
-      );
-
-      assert
-        .dom(".d-select__caret")
-        .hasClass(
-          "d-icon-angle-down",
-          "the missing closed side uses the default"
+    for (const { name, caretIcon, closed, open } of [
+      {
+        name: "@caretIcon hash swaps the caret between the open and closed glyphs",
+        caretIcon: { open: "chevron-up", closed: "chevron-down" },
+        closed: "chevron-down",
+        open: "chevron-up",
+      },
+      {
+        name: "@caretIcon string uses one glyph in both states",
+        caretIcon: "caret-down",
+        closed: "caret-down",
+        open: "caret-down",
+      },
+      {
+        name: "@caretIcon with only an open glyph falls back to the default closed glyph",
+        caretIcon: { open: "chevron-up" },
+        closed: "angle-down",
+        open: "chevron-up",
+      },
+      {
+        name: "@caretIcon with only a closed glyph falls back to the default open glyph",
+        caretIcon: { closed: "chevron-down" },
+        closed: "chevron-down",
+        open: "angle-up",
+      },
+    ]) {
+      test(name, async function (assert) {
+        await render(
+          <template>
+            <FrameHost
+              @caretIcon={{caretIcon}}
+              @value={{1}}
+              @variant="static"
+            />
+          </template>
         );
 
-      await click("[role='combobox']");
+        assert
+          .dom(".d-select__caret")
+          .hasClass(`d-icon-${closed}`, "the closed caret");
 
-      assert
-        .dom(".d-select__caret")
-        .hasClass("d-icon-chevron-up", "the supplied open side is preserved");
-    });
+        await click("[role='combobox']");
 
-    test("@caretIcon with only a closed glyph falls back to the default open glyph", async function (assert) {
-      await render(
-        <template>
-          <FrameHost
-            @caretIcon={{hash closed="chevron-down"}}
-            @value={{1}}
-            @variant="static"
-          />
-        </template>
-      );
-
-      assert
-        .dom(".d-select__caret")
-        .hasClass(
-          "d-icon-chevron-down",
-          "the supplied closed side is preserved"
-        );
-
-      await click("[role='combobox']");
-
-      assert
-        .dom(".d-select__caret")
-        .hasClass("d-icon-angle-up", "the missing open side uses the default");
-    });
+        assert
+          .dom(".d-select__caret")
+          .hasClass(`d-icon-${open}`, "the open caret");
+      });
+    }
 
     test("the caret remains the last trigger child when a clear control is present", async function (assert) {
       await render(
@@ -1117,53 +1078,49 @@ module("Integration | ui-kit | DSelect (trigger display)", function (hooks) {
     assert.true(fired, "the debug assertion fired");
   });
 
-  test("@iconOnly suppresses the label on a static single-select", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @icon="gear"
-          @iconOnly={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Settings"}}
-          @value={{2}}
-          @variant="static"
-        />
-      </template>
-    );
+  for (const { name, value, variant } of [
+    {
+      name: "@iconOnly suppresses the label on a static single-select",
+      value: 2,
+      variant: "static",
+    },
+    {
+      name: "@iconOnly also applies to the button variant",
+      value: undefined,
+      variant: "button",
+    },
+  ]) {
+    test(name, async function (assert) {
+      await render(
+        <template>
+          <DSelect
+            @icon="gear"
+            @iconOnly={{true}}
+            @options={{ITEMS}}
+            @texts={{hash ariaLabel="Settings"}}
+            @value={{value}}
+            @variant={{variant}}
+          />
+        </template>
+      );
 
-    assert
-      .dom(".d-select__trigger.--icon-only")
-      .exists("the trigger opts into the icon-only layout");
-    assert
-      .dom(".d-select__leading-icon.d-icon-gear")
-      .exists("the leading icon renders");
-    assert.dom(".d-select__caret").exists("the caret still renders by default");
-    assert
-      .dom(".d-select__value")
-      .doesNotExist("the selected value text is suppressed");
-    assert
-      .dom(".d-select__placeholder")
-      .doesNotExist("no placeholder text renders either");
-  });
-
-  test("@iconOnly also applies to the button variant", async function (assert) {
-    await render(
-      <template>
-        <DSelect
-          @icon="gear"
-          @iconOnly={{true}}
-          @options={{ITEMS}}
-          @texts={{hash ariaLabel="Settings"}}
-          @variant="button"
-        />
-      </template>
-    );
-
-    assert.dom(".d-select__trigger.--icon-only").exists();
-    assert.dom(".d-select__leading-icon.d-icon-gear").exists();
-    assert.dom(".d-select__value").doesNotExist();
-    assert.dom(".d-select__placeholder").doesNotExist();
-  });
+      assert
+        .dom(".d-select__trigger.--icon-only")
+        .exists("the trigger opts into the icon-only layout");
+      assert
+        .dom(".d-select__leading-icon.d-icon-gear")
+        .exists("the leading icon renders");
+      assert
+        .dom(".d-select__caret")
+        .exists("the caret still renders by default");
+      assert
+        .dom(".d-select__value")
+        .doesNotExist("the selected value text is suppressed");
+      assert
+        .dom(".d-select__placeholder")
+        .doesNotExist("no placeholder text renders either");
+    });
+  }
 
   test("the icon-only trigger's accessible name comes from @label", async function (assert) {
     await render(
@@ -2252,53 +2209,50 @@ module(
       );
     });
 
-    test("hide selected: a desktop typeahead keeps held items as trigger chips only", async function (assert) {
-      await render(
-        <template>
-          <PanelBlocksHost @hideSelected={{true}} @value={{array 1}} />
-        </template>
-      );
-      await click(".d-select__input");
+    for (const { name, mobile, variant, opener, held } of [
+      {
+        name: "hide selected: a desktop typeahead keeps held items as trigger chips only",
+        opener: ".d-select__input",
+        held: `${TRIGGER} .d-select__chip[data-name='Apple']`,
+      },
+      {
+        name: "hide selected: the mobile modal lists held items only as field chips",
+        mobile: true,
+        opener: ".d-select",
+        held: ".d-modal .d-select__chips .d-select__chip[data-name='Apple']",
+      },
+      {
+        name: "hide selected: a local static list shows its strip so held items stay reachable",
+        variant: "static",
+        opener: TRIGGER,
+        held: ".d-select__panel .d-select__strip",
+      },
+    ]) {
+      test(name, async function (assert) {
+        if (mobile) {
+          forceMobile();
+        }
+        await render(
+          <template>
+            <PanelBlocksHost
+              @hideSelected={{true}}
+              @value={{array 1}}
+              @variant={{variant}}
+            />
+          </template>
+        );
+        await click(opener);
 
-      assert.false(optionNames().includes("Apple"), "the held row is omitted");
-      assert
-        .dom(`${TRIGGER} .d-select__chip[data-name='Apple']`)
-        .exists("the held item stays a trigger chip");
-    });
-
-    test("hide selected: the mobile modal lists held items only as field chips", async function (assert) {
-      forceMobile();
-      await render(
-        <template>
-          <PanelBlocksHost @hideSelected={{true}} @value={{array 1}} />
-        </template>
-      );
-      await click(".d-select");
-
-      assert.false(optionNames().includes("Apple"), "the held row is omitted");
-      assert
-        .dom(".d-modal .d-select__chips .d-select__chip[data-name='Apple']")
-        .exists("the held item is a chip in the modal's field");
-    });
-
-    test("hide selected: a local static list shows its strip so held items stay reachable", async function (assert) {
-      await render(
-        <template>
-          <PanelBlocksHost
-            @hideSelected={{true}}
-            @value={{array 1}}
-            @variant="static"
-          />
-        </template>
-      );
-      await click(TRIGGER);
-
-      assert.false(optionNames().includes("Apple"), "the held row is omitted");
-      assert
-        .dom(".d-select__panel .d-select__strip")
-        .exists("the strip lists the held item instead")
-        .includesText("Apple");
-    });
+        assert.false(
+          optionNames().includes("Apple"),
+          "the held row is omitted"
+        );
+        assert
+          .dom(held)
+          .exists("the held item stays reachable outside the list")
+          .includesText("Apple");
+      });
+    }
 
     test("list header: state separates a pending search from a showing skeleton", async function (assert) {
       let release;
