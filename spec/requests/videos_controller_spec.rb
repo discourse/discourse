@@ -1123,6 +1123,77 @@ RSpec.describe VideosController do
       expect(asset.reload).to be_state_ready
     end
 
+    context "when Cloudflare Stream sends them" do
+      fab!(:provider) do
+        VideoProvider.create!(
+          name: "Cloudflare",
+          adapter: "cloudflare_stream",
+          config: {
+            "account_id" => "acct_123",
+            "customer_subdomain" => "customer-abc.cloudflarestream.com",
+          },
+          credentials: {
+            api_token: "cf_tok_123",
+            webhook_secret: "cf_wh_secret",
+          },
+        )
+      end
+      fab!(:asset) do
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(
+          :direct_video_asset,
+          video_provider: provider,
+          state: :processing,
+          external_asset_id: "cf_uid_1",
+        )
+      end
+
+      let(:payload) do
+        {
+          uid: "cf_uid_1",
+          readyToStream: true,
+          duration: 12.5,
+          status: {
+            state: "ready",
+          },
+          meta: {
+            discourse_video_token: asset.token,
+          },
+        }.to_json
+      end
+      let(:signing_secret) { "cf_wh_secret" }
+      let(:headers) do
+        time = Time.now.to_i
+        signature = OpenSSL::HMAC.hexdigest("SHA256", signing_secret, "#{time}.#{payload}")
+        {
+          "CONTENT_TYPE" => "application/json",
+          "Webhook-Signature" => "time=#{time},sig1=#{signature}",
+        }
+      end
+
+      it "makes the video a signed webhook says is ready playable" do
+        post "/videos/webhooks/#{provider.id}", params: payload, headers: headers
+
+        expect(response.status).to eq(200)
+        expect(asset.reload).to have_attributes(
+          state: "ready",
+          duration_ms: 12_500,
+          manifest_path: "https://customer-abc.cloudflarestream.com/cf_uid_1/manifest/video.m3u8",
+        )
+      end
+
+      context "when a webhook is signed with another secret" do
+        let(:signing_secret) { "guessed" }
+
+        it "is refused" do
+          post "/videos/webhooks/#{provider.id}", params: payload, headers: headers
+
+          expect(response.status).to eq(403)
+          expect(asset.reload).to be_state_processing
+        end
+      end
+    end
+
     context "when a Bunny Stream library sends them" do
       fab!(:provider) do
         VideoProvider.create!(
