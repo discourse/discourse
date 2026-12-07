@@ -138,6 +138,9 @@ RSpec.describe "AI Bot docked composer" do
         expect(editor.evaluate_script("getComputedStyle(this).position")).to eq("fixed")
       end
       expect(editor.evaluate_script("this.parentElement.offsetHeight")).to eq(topic_height)
+      border = editor.find(".d-editor-textarea-wrapper")
+      expect(border.evaluate_script("this.getBoundingClientRect().left")).to be > 0
+      expect(border.evaluate_script("this.getBoundingClientRect().right")).to be < width
       short_height = editor.evaluate_script("this.offsetHeight")
       input.set("A")
       expect(editor.evaluate_script("this.offsetHeight")).to eq(short_height)
