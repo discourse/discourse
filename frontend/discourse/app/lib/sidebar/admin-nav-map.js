@@ -642,7 +642,7 @@ export const ADMIN_NAV_MAP = [
       },
       {
         name: "admin_video",
-        route: "adminConfig.video.index",
+        route: "adminConfig.video",
         label: "admin.config.video.title",
         description: "admin.config.video.header_description",
         icon: "video",
