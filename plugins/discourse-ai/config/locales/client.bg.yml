@@ -340,4 +340,5 @@ bg:
           tooltip:
             actions:
               disable: "Деактивиране"
+        search_placeholder: "Търсете или попитайте AI"
         search_messages: "Съобщения"

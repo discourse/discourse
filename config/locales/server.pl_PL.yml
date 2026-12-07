@@ -336,6 +336,8 @@ pl_PL:
       user_will_not_have_permission: "Jeśli usuniesz ten wpis listy ACL, utracisz dostęp do tego obiektu."
       user_will_not_have_permission_on_create: "Jeśli utworzysz ten podmiot z tymi uprawnieniami, nie będziesz mieć do niego dostępu. Kontynuować?"
   topic_category_changed: "Od %{from} do %{to}"
+  topic_category_changed_from: "Od %{from}"
+  topic_category_changed_to: "Do %{to}"
   topic_tag_changed:
     added_and_removed: "Dodano %{added} i usunięto %{removed}"
     added: "Dodano %{added}"
@@ -893,6 +895,8 @@ pl_PL:
     many: "Przepraszamy, nowi użytkownicy mogą wspomnieć tylko o %{count} użytkownikach w poście."
     other: "Przepraszamy, nowi użytkownicy mogą wspomnieć tylko o %{count} użytkownikach we wpisie.."
   no_embedded_media_allowed_group: "Przepraszamy, nie możesz umieszczać we wpisach obrazów, filmów ani plików audio. Zamiast tego możesz umieścić do nich link w zdaniu."
+  localization_adds_media: "Przepraszamy, tłumaczenia nie mogą obejmować obrazów, filmów ani dźwięków, których nie ma w oryginalnym wpisie."
+  edit_adds_media_needing_review: "Przepraszamy, obrazy, filmy i pliki audio dodane do wpisu wymagają sprawdzenia. Zamiast tego opublikuj je w nowej odpowiedzi."
   no_embedded_media_allowed: "Niestety, nowi użytkownicy nie mogą umieszczać we wpisach obrazów, filmów ani plików audio. Zamiast tego możesz umieścić do nich link w zdaniu."
   too_many_embedded_media:
     one: "Niestety, nowi użytkownicy mogą dodać do wpisu tylko jeden obraz, wideo lub plik audio."
@@ -919,6 +923,7 @@ pl_PL:
     other: "Niestety, w jednym wpisie możesz zamieścić tylko %{count} cytatów."
   contains_blocked_word: "Niestety, nie możesz opublikować słowa '%{word}'; jest ono niedozwolone."
   contains_blocked_words: "Przepraszamy, nie możesz tego opublikować. Niedozwolone słowa: %{words}."
+  edit_adds_words_needing_approval: "Przepraszamy, Twoja edycja zawiera słowa, które wymagają sprawdzenia. Zamiast tego opublikuj je w nowej odpowiedzi."
   spamming_host: "Przepraszamy, nie możesz umieścić linka do tej strony."
   user_is_suspended: "Zawieszeni użytkownicy nie mogą wysyłać wiadomości."
   topic_not_found: "Coś poszło nie tak. Być może temat został zamknięty lub usunięty w międzyczasie?"
@@ -2260,7 +2265,6 @@ pl_PL:
       s3_upload_config: '{{setting:enable_s3_uploads}} jest włączone, ale %{missing_settings} nadal musi być ustawione. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Zobacz „Jak skonfigurować przesyłanie obrazów do S3?”, aby dowiedzieć się więcej</a>.'
       s3_backup_config: '{{setting:backup_location}} jest ustawione na S3, ale %{missing_settings} nadal musi być ustawione. <a href="https://meta.discourse.org/t/how-to-set-up-image-uploads-to-s3/7229" target="_blank">Zobacz „Jak skonfigurować przesyłanie obrazów do S3?”, aby dowiedzieć się więcej</a>.'
       s3_cdn: 'Serwer jest skonfigurowany do przesyłania plików do S3, ale nie skonfigurowano S3 CDN. Może to prowadzić do wysokich kosztów S3 i spowolnienia działania witryny. <a href="https://meta.discourse.org/t/-/148916" target="_blank">Zobacz "Używanie Object Storage do wysyłania", aby dowiedzieć się więcej</a>.'
-      image_magick: 'Serwer jest skonfigurowany do tworzenia miniatur dużych obrazów, ale ImageMagick nie jest zainstalowany. Zainstaluj ImageMagick za pomocą swojego ulubionego menedżera pakietów lub <a href="https://www.imagemagick.org/script/download.php" target="_blank">pobierz najnowszą wersję</a> .'
       failing_emails: 'Istnieją zadania e-mail %{num_failed_jobs}, które się nie powiodły. Sprawdź plik app.yml i upewnij się, że ustawienia serwera poczty są prawidłowe. <a href="%{base_path}/sidekiq/retries" target="_blank">Zobacz nieudane prace w Sidekiq</a> .'
       subfolder_ends_in_slash: "Twoje ustawienie podfolderu jest niepoprawne; DISCOURSE_RELATIVE_URL_ROOT kończy się slashem."
       translation_overrides: "Niektóre z Twoich nadpisanych tłumaczeń są nieaktualne. Sprawdź swoje <a href='%{base_path}/admin/customize/site_texts?outdated=true'>teksty witryny</a>."
@@ -5426,7 +5430,6 @@ pl_PL:
     failed: "Przepraszamy, ale przesyłanie nie powiodło się. Proszę spróbuj ponownie."
     ico_as_avatar: "Niestety, obrazów ICO nie można używać jako awatarów."
     unsupported_avatar_format: "Niestety, ten format pliku nie może być użyty jako awatar."
-    png_to_jpg_conversion_failure_message: "Wystąpił błąd podczas konwersji z PNG na JPG."
     optimize_failure_message: "Wystąpił błąd podczas optymalizacji przesłanego obrazu."
     download_failure: "Pobieranie pliku od zewnętrznego dostawcy nie powiodło się."
     size_mismatch_failure: "Rozmiar pliku przesłanego do S3 nie odpowiadał zamierzonemu rozmiarowi zewnętrznego przesyłania. %{additional_detail}"
