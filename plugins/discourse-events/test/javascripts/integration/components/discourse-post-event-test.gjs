@@ -73,7 +73,7 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
       .hasAttribute("aria-atomic", "true");
     assert
       .dom('.event-occurrences__attendance [role="status"]')
-      .includesText("995 going · 2 interested");
+      .includesText("995 going");
     assert
       .dom(".event-occurrences__attendance button")
       .hasAttribute("aria-label", /View participants for June 11/);
@@ -158,8 +158,8 @@ module("Integration | Component | DiscoursePostEvent", function (hooks) {
       .dom(".going-button")
       .isDisabled("capacity applies to the selected date");
     assert
-      .dom(".event-occurrences__attendance")
-      .includesText("4 going", "the count follows the selection");
+      .dom(".event-occurrences__attendance .going")
+      .hasText("4", "the count follows the selection");
     const updates = [];
     this.owner
       .lookup("service:app-events")

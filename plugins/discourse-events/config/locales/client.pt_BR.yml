@@ -394,7 +394,6 @@ pt_BR:
         all_day_until: "Dia inteiro até %{date}"
         add_date_to_calendar: "Adicionar esta data ao calendário"
         add_series_to_calendar: "Adicionar a série ao calendário"
-        participation_counts: "%{going} · %{interested}"
         copy_link: "Copiar link desta data"
         link_copied: "Link copiado"
         dates: "Escolha uma data"

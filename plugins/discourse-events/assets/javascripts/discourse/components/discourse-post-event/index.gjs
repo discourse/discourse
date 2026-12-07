@@ -31,7 +31,6 @@ import Invitees from "./invitees.gjs";
 import Livestream from "./livestream.gjs";
 import DiscoursePostEventLocation from "./location.gjs";
 import MoreMenu from "./more-menu.gjs";
-import OccurrenceAttendance from "./occurrence-attendance.gjs";
 import Recording from "./recording.gjs";
 import Status from "./status.gjs";
 import Url from "./url.gjs";
@@ -631,7 +630,7 @@ export default class DiscoursePostEvent extends Component {
                   (if
                     this.showOccurrenceStats
                     (component
-                      OccurrenceAttendance
+                      Invitees
                       event=event
                       occurrence=this.selectedOccurrence
                       dateLabel=this.selectedDateLabel

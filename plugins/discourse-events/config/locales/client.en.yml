@@ -447,7 +447,6 @@ en:
         all_day_until: "All day through %{date}"
         add_date_to_calendar: "Add this date to calendar"
         add_series_to_calendar: "Add series to calendar"
-        participation_counts: "%{going} · %{interested}"
         copy_link: "Copy link to this date"
         link_copied: "Link copied"
         dates: "Choose a date"

@@ -10,18 +10,27 @@ import Invitee from "./invitee.gjs";
 export default class DiscoursePostEventInvitees extends Component {
   @service modal;
 
-  get hasAttendees() {
-    return this.args.event.stats.going > 0;
+  get goingCount() {
+    return this.args.occurrence?.going ?? this.args.event.stats.going;
   }
 
-  get statsInfo() {
-    return this.args.event.stats.going;
+  get sampleInvitees() {
+    if (this.args.occurrence) {
+      return (this.args.occurrence.sample_users ?? []).map((user) => ({
+        user,
+        status: "going",
+      }));
+    }
+    return this.args.event.sampleInvitees;
   }
 
   get inviteesTitle() {
-    return i18n("discourse_post_event.models.invitee.status.going_count", {
-      count: this.args.event.stats.going,
-    });
+    return i18n(
+      this.args.occurrence?.ended
+        ? "discourse_post_event.occurrences.confirmed_count"
+        : "discourse_post_event.models.invitee.status.going_count",
+      { count: this.goingCount }
+    );
   }
 
   @action
@@ -29,6 +38,8 @@ export default class DiscoursePostEventInvitees extends Component {
     this.modal.show(PostEventInvitees, {
       model: {
         event: this.args.event,
+        readOnlyOccurrence: this.args.occurrence,
+        dateLabel: this.args.dateLabel,
         isRecurring: Boolean(this.args.event.recurrence),
         title: this.args.event.title,
         extraClass: this.args.event.extraClass,
@@ -38,25 +49,42 @@ export default class DiscoursePostEventInvitees extends Component {
 
   <template>
     {{#unless @event.minimal}}
-      {{#if @event.shouldDisplayInvitees}}
-        <section class="event__section event-invitees">
+      {{#if (or @occurrence @event.shouldDisplayInvitees)}}
+        <section
+          class="event__section event-invitees
+            {{if @occurrence 'event-occurrences__attendance'}}"
+        >
           <div class="event-invitees-avatars-container">
             <DButton
               class="event-invitees-icon btn-transparent"
               title={{this.inviteesTitle}}
               @action={{this.showInvitees}}
+              @translatedAriaLabel={{if
+                @occurrence
+                (i18n
+                  "discourse_post_event.occurrence_participants.view"
+                  date=@dateLabel
+                )
+              }}
             >
               {{dIcon "users"}}
-              {{#if this.hasAttendees}}
-                <span class="going">{{this.statsInfo}}</span>
+              {{#if this.goingCount}}
+                <span class="going">{{this.goingCount}}</span>
               {{/if}}
             </DButton>
             <ul class="event-invitees-avatars">
-              {{#each @event.sampleInvitees as |invitee|}}
+              {{#each this.sampleInvitees as |invitee|}}
                 <Invitee @invitee={{invitee}} />
               {{/each}}
             </ul>
           </div>
+          {{#if @occurrence}}
+            <span
+              aria-atomic="true"
+              class="sr-only"
+              role="status"
+            >{{@dateLabel}}. {{this.inviteesTitle}}.</span>
+          {{/if}}
         </section>
       {{else}}
         {{#unless @event.isStandalone}}

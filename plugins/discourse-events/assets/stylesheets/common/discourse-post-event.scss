@@ -728,16 +728,6 @@ $show-interested: inherit;
       text-align: start;
     }
   }
-
-  .event-occurrences__attendance {
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--content-border-color);
-
-    .btn-flat {
-      padding: 0;
-      gap: var(--space-1);
-    }
-  }
 }
 
 .event-occurrences {
@@ -775,21 +765,5 @@ $show-interested: inherit;
   &__weekday {
     color: var(--primary-high);
     font-size: var(--font-down-1);
-  }
-
-  &__attendance {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-
-    a {
-      display: inline-flex;
-    }
-  }
-
-  &__avatars {
-    display: flex;
-    gap: var(--space-1);
   }
 }
