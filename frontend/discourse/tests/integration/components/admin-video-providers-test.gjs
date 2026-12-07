@@ -94,5 +94,43 @@ module(
         .dom('[data-provider-id="2"] .admin-video-providers__test-result.is-ok')
         .includesText("Connected to remote transcoder (42ms)");
     });
+
+    test("shows whether videos go to a provider, and switches it", async function (assert) {
+      const requests = [];
+      pretender.put(
+        "/admin/site_settings/video_platform_enabled",
+        (request) => {
+          requests.push(request.requestBody);
+          return response({});
+        }
+      );
+      this.siteSettings.video_platform_enabled = false;
+      const model = { stats: {}, video_providers: [] };
+
+      await render(
+        <template><AdminConfigAreasVideoProviders @model={{model}} /></template>
+      );
+
+      assert
+        .dom(".admin-video-providers__enabled")
+        .hasAria("checked", "false", "the switch shows the setting is off");
+      assert
+        .dom(".admin-video-providers__status-hint")
+        .exists("what being off means is spelled out");
+
+      await click(".admin-video-providers__enabled");
+
+      assert.deepEqual(
+        requests,
+        ["video_platform_enabled=true"],
+        "the setting is saved"
+      );
+      assert
+        .dom(".admin-video-providers__enabled")
+        .hasAria("checked", "true", "the switch shows the setting is on");
+      assert
+        .dom(".admin-video-providers__status-hint")
+        .doesNotExist("the hint is gone");
+    });
   }
 );

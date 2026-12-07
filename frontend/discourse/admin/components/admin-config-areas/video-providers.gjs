@@ -4,11 +4,13 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
+import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { number } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
 import DStatTiles from "discourse/ui-kit/d-stat-tiles";
+import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -31,14 +33,29 @@ function retentionLabel(provider) {
 
 export default class AdminConfigAreasVideoProviders extends Component {
   @service dialog;
+  @service siteSettings;
   @service toasts;
 
+  @tracked enabled = this.siteSettings.video_platform_enabled;
   @tracked providers = [...(this.args.model?.video_providers || [])];
   @tracked testingId = null;
   @tracked testResults = {};
 
   get stats() {
     return this.args.model?.stats || {};
+  }
+
+  @action
+  async toggleEnabled() {
+    const enabled = !this.enabled;
+    this.enabled = enabled;
+    try {
+      await SiteSetting.update("video_platform_enabled", enabled);
+      this.siteSettings.video_platform_enabled = enabled;
+    } catch (error) {
+      this.enabled = !enabled;
+      popupAjaxError(error);
+    }
   }
 
   @action
@@ -115,6 +132,20 @@ export default class AdminConfigAreasVideoProviders extends Component {
 
   <template>
     <div class="admin-video-providers">
+      <div class="admin-video-providers__status">
+        <DToggleSwitch
+          class="admin-video-providers__enabled"
+          @label="admin.config.video.enabled"
+          @state={{this.enabled}}
+          {{on "click" this.toggleEnabled}}
+        />
+        {{#unless this.enabled}}
+          <p class="admin-video-providers__status-hint">
+            {{i18n "admin.config.video.disabled_hint"}}
+          </p>
+        {{/unless}}
+      </div>
+
       <DStatTiles class="admin-video-providers__stats" as |stats|>
         <stats.Tile
           @label={{i18n "admin.config.video.stats.total"}}

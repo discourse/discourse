@@ -7155,6 +7155,8 @@ en:
           default_updated: "Default video provider updated."
           test_failed: "Connection test failed."
           confirm_delete: 'Delete video provider "%{name}"?'
+          enabled: "Send uploaded videos to the default provider"
+          disabled_hint: "While this is off, an uploaded video stays a plain file and no provider is used."
           tabs:
             providers: "Providers"
           stats:
