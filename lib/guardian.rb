@@ -158,13 +158,17 @@ class Guardian
     moderated_category_ids.include?(category.id)
   end
 
+  def category_acl_moderation_permissions
+    Category.acl_permissions_granting(Category::ACL_PERMISSIONS.moderate)
+  end
+
   EMPTY_CATEGORY_ID_SET = Set.new.freeze
   private_constant :EMPTY_CATEGORY_ID_SET
 
   def moderated_category_ids
     return EMPTY_CATEGORY_ID_SET if !category_group_moderation_allowed?
 
-    @moderated_category_ids ||= category_group_moderator_scope.pluck(:id).to_set
+    @moderated_category_ids ||= category_group_moderator_ids
   end
 
   def is_silenced?
@@ -708,7 +712,15 @@ class Guardian
     other && authenticated? && other.is_a?(User) && @user == other
   end
 
+  # Categories the user moderates through either the legacy moderation groups
+  # or a `moderate` (or higher) category ACL grant.
   def category_group_moderator_scope
+    Category.where(id: legacy_category_group_moderator_scope.select(:id)).or(
+      Category.where(id: category_acl_moderation_ids),
+    )
+  end
+
+  def legacy_category_group_moderator_scope
     Category.joins(category_moderation_groups: { group: :group_users }).where(
       group_users: {
         user_id: user.id,
@@ -717,6 +729,14 @@ class Guardian
   end
 
   private
+
+  def category_group_moderator_ids
+    legacy_category_group_moderator_scope.pluck(:id).to_set.merge(category_acl_moderation_ids)
+  end
+
+  def category_acl_moderation_ids
+    target_ids_with_any_acl_permissions(Category, category_acl_moderation_permissions)
+  end
 
   def is_my_own?(obj)
     return false if anonymous?
