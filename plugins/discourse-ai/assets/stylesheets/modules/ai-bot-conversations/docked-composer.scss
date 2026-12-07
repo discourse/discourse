@@ -1,5 +1,22 @@
 @use "lib/viewport";
 
+html.ai-bot-keyboard-scroll {
+  overflow-y: hidden;
+}
+
+.post-stream.ai-bot-keyboard-scroll__posts {
+  position: fixed;
+  top: var(--stream-top, 0);
+  left: var(--stream-left, 0);
+  width: var(--stream-width);
+  height: var(--stream-height);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--secondary);
+  z-index: 1;
+}
+
 body.has-ai-bot-docked-composer {
   --ai-bot-placeholder-height: 60vh;
 

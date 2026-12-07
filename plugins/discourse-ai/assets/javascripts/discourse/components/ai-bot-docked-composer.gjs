@@ -17,6 +17,7 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import { agentForUser } from "../lib/ai-bot-helper.js";
+import AiBotKeyboardScroll from "../lib/ai-bot-keyboard-scroll.js";
 
 const DRAFT_KEY_PREFIX = "ai-bot-docked-draft-";
 
@@ -45,6 +46,7 @@ export default class AiBotDockedComposer extends Component {
   @tracked editingPost = null;
   @tracked pendingBotReply = false;
 
+  #keyboardScroll;
   #composerApi = null;
   #resizeObserver = null;
   #composerEl = null;
@@ -62,8 +64,10 @@ export default class AiBotDockedComposer extends Component {
       );
     }
 
-    const scrollH = document.documentElement.scrollHeight;
-    const totalScrollable = scrollH - window.innerHeight;
+    const stream = this.#keyboardScroll?.stream;
+    const viewportHeight = stream?.clientHeight ?? window.innerHeight;
+    const totalScrollable =
+      (stream ?? document.documentElement).scrollHeight - viewportHeight;
 
     if (totalScrollable <= 0) {
       if (this.hasContentBelow) {
@@ -72,7 +76,8 @@ export default class AiBotDockedComposer extends Component {
       return;
     }
 
-    const distFromBottom = scrollH - window.scrollY - window.innerHeight;
+    const distFromBottom =
+      totalScrollable - (stream?.scrollTop ?? window.scrollY);
     const hasContentBelow = distFromBottom > 100;
     if (hasContentBelow !== this.hasContentBelow) {
       this.hasContentBelow = hasContentBelow;
@@ -180,7 +185,15 @@ export default class AiBotDockedComposer extends Component {
         `${visibleHeight}px`
       );
       this.#positionAboveKeyboard();
+      if (this.capabilities.isIOS && viewport.scale === 1) {
+        schedule("afterRender", this, this.#syncKeyboardScroll);
+      } else if (this.#keyboardScroll?.stream) {
+        this.#keyboardScroll.close(true);
+      }
     } else {
+      if (this.#keyboardScroll?.stream) {
+        this.#keyboardScroll.close(true);
+      }
       this.keyboardSpacerHeight = null;
       composerEl.style.removeProperty("bottom");
       composerEl.style.removeProperty("left");
@@ -400,7 +413,7 @@ export default class AiBotDockedComposer extends Component {
         }, 10000);
       }
       schedule("afterRender", () => {
-        window.scrollTo({ top: document.documentElement.scrollHeight });
+        this.#scrollPostsToBottom();
       });
       if (result.post?.post_number) {
         this.appEvents.trigger("discourse-ai:post-submitted", {
@@ -415,8 +428,12 @@ export default class AiBotDockedComposer extends Component {
   @action
   setupScrollListener(element) {
     this.#composerEl = element;
+    this.#keyboardScroll = new AiBotKeyboardScroll(element, this.#checkScroll);
     window.addEventListener("scroll", this.#onWindowScroll, { passive: true });
-    this.#resizeObserver = new ResizeObserver(this.#checkScroll);
+    this.#resizeObserver = new ResizeObserver(() => {
+      this.#checkScroll();
+      this.#keyboardScroll.fit();
+    });
     this.#resizeObserver.observe(document.body);
     this.#resizeObserver.observe(element);
     this.#checkScroll();
@@ -440,6 +457,8 @@ export default class AiBotDockedComposer extends Component {
 
   @action
   teardownScrollListener() {
+    this.#keyboardScroll?.close(false);
+    this.keyboardSpacerHeight = null;
     this.#composerEl = null;
     window.removeEventListener("scroll", this.#onWindowScroll);
     this.#resizeObserver?.disconnect();
@@ -479,10 +498,28 @@ export default class AiBotDockedComposer extends Component {
 
   @action
   scrollToBottom() {
-    window.scrollTo({
-      top: document.documentElement.scrollHeight,
-      behavior: "smooth",
-    });
+    this.#scrollPostsToBottom("smooth");
+  }
+
+  #syncKeyboardScroll() {
+    if (
+      !this.#composerEl ||
+      this.keyboardSpacerHeight === null ||
+      (!this.#keyboardScroll.stream &&
+        !this.#composerEl.contains(document.activeElement)) ||
+      window.visualViewport.scale !== 1
+    ) {
+      return;
+    }
+    this.#keyboardScroll.open(
+      this.#composerEl.closest("#topic")?.querySelector(".post-stream")
+    );
+    this.#keyboardScroll.fit();
+  }
+
+  #scrollPostsToBottom(behavior = "instant") {
+    const scroller = this.#keyboardScroll?.stream ?? document.scrollingElement;
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior });
   }
 
   #swapPlaceholderForPost(postId) {
@@ -553,7 +590,7 @@ export default class AiBotDockedComposer extends Component {
         </div>
       </div>
     {{/if}}
-    {{#if this.keyboardSpacerHeight}}
+    {{#if (and this.isBotPm this.keyboardSpacerHeight)}}
       <div
         aria-hidden="true"
         style={{trustHTML (concat "height: " this.keyboardSpacerHeight "px")}}
