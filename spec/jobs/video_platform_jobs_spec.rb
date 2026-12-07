@@ -255,6 +255,37 @@ RSpec.describe VideoPlatform do
       end
     end
 
+    context "when the original is larger than a video may be on the site" do
+      let(:master) { { status: "ready", url: "https://master.mux.com/mux_asset_1/master.mp4" } }
+
+      before { SiteSetting.max_attachment_size_kb = 1 }
+
+      it "leaves it at the provider" do
+        stub_request(:get, "https://master.mux.com/mux_asset_1/master.mp4").to_return(
+          status: 200,
+          body: "a" * 2048,
+        )
+
+        expect { execute }.not_to raise_error
+
+        expect(asset.reload.source_backed_up_at).to be_nil
+        expect(asset.upload.reload.url).to be_blank
+      end
+
+      it "takes one as large as a video of its own limit may be" do
+        SiteSetting.video_platform_enabled = true
+        SiteSetting.video_max_size_kb = 4
+        stub_request(:get, "https://master.mux.com/mux_asset_1/master.mp4").to_return(
+          status: 200,
+          body: "a" * 2048,
+        )
+
+        execute
+
+        expect(asset.reload.source_backed_up_at).to be_present
+      end
+    end
+
     context "when the download fails" do
       let(:master) { { status: "ready", url: "https://master.mux.com/mux_asset_1/master.mp4" } }
 

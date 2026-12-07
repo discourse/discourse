@@ -11,6 +11,8 @@ module Jobs
     MAX_WAITS_FOR_SOURCE = 8
     MAX_REDIRECTS = 3
 
+    SourceTooLarge = Class.new(StandardError)
+
     def execute(args)
       asset = VideoAsset.includes(:upload, :video_provider).find_by(id: args[:video_asset_id])
       return if asset.blank? || !asset.state_ready? || asset.source_backed_up_at.present?
@@ -26,7 +28,12 @@ module Jobs
       tempfile.binmode
 
       bytes_written =
-        stream_download(backup_url, tempfile, asset.adapter_instance.backup_source_headers)
+        stream_download(
+          backup_url,
+          tempfile,
+          asset.adapter_instance.backup_source_headers,
+          max_bytes: FileHelper.max_attachment_size_kb(upload.original_filename).kilobytes,
+        )
       return if bytes_written <= 0
 
       tempfile.rewind
@@ -50,6 +57,11 @@ module Jobs
         output_bytes: bytes_written,
         created_at: Time.zone.now,
       )
+    rescue SourceTooLarge
+      # Another try would be sent the same file.
+      Rails.logger.warn(
+        "Video #{asset.token}: the original its provider keeps is larger than a video may be here, so it is not copied to the store",
+      )
     ensure
       tempfile&.close!
     end
@@ -69,7 +81,8 @@ module Jobs
       )
     end
 
-    def stream_download(url, io, headers, redirects_left: MAX_REDIRECTS)
+    # A browser sends a video straight to its provider, which may hold it to no size.
+    def stream_download(url, io, headers, max_bytes:, redirects_left: MAX_REDIRECTS)
       uri = URI.parse(url)
       if !FinalDestination.new(url).validate_uri
         raise StandardError, "Backup download from a disallowed address"
@@ -91,9 +104,13 @@ module Jobs
           elsif !resp.is_a?(Net::HTTPSuccess)
             raise StandardError, "Backup download failed with HTTP #{resp.code}"
           else
+            raise SourceTooLarge if resp["Content-Length"].to_i > max_bytes
+
             resp.read_body do |chunk|
-              io.write(chunk)
               bytes += chunk.bytesize
+              raise SourceTooLarge if bytes > max_bytes
+
+              io.write(chunk)
             end
           end
         end
@@ -106,6 +123,7 @@ module Jobs
         io,
         # What the provider's host asks for is not sent on to another one.
         redirected_to.host == uri.host ? headers : {},
+        max_bytes: max_bytes,
         redirects_left: redirects_left - 1,
       )
     end
