@@ -1,5 +1,12 @@
 import { getOwner } from "@ember/owner";
-import { click, find, render, triggerEvent, waitFor, waitUntil } from "@ember/test-helpers";
+import {
+  click,
+  find,
+  render,
+  triggerEvent,
+  waitFor,
+  waitUntil,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import FormUpload from "discourse/components/form-template-field/upload";

@@ -250,6 +250,30 @@ acceptance("Composer Form Template", function (needs) {
       );
   });
 
+  test("switching templates clears saved answers for overlapping field IDs", async function (assert) {
+    this.siteSettings.show_preview_for_form_templates = false;
+    pretender.get("/form-templates/2.json", () =>
+      response({
+        form_template: { ...FORM_TEMPLATES[0], id: 2 },
+      })
+    );
+    await visit("/");
+    const composer = this.owner.lookup("service:composer");
+    await composer.openNewTopic({ formTemplate: FORM_TEMPLATES[0] });
+    await settled();
+    await fillIn("input[name='full-name']", "Previous answer");
+    await selectKit(".form-template-chooser").expand();
+    await selectKit(".form-template-chooser").selectRowByValue("2");
+    assert
+      .dom("input[name='full-name']")
+      .hasValue("", "the new template starts empty");
+    assert.strictEqual(
+      composer.model.formTemplateDraft.answers["full-name"],
+      "",
+      "the draft matches the displayed controls"
+    );
+  });
+
   test("does not submit while the form template has no fields to answer", async function (assert) {
     let posted = false;
     pretender.post("/form-templates/render.json", () =>
@@ -311,30 +335,6 @@ acceptance("Composer Form Template", function (needs) {
       submissions,
       [{ id: 2, answers: { "activity-date": "2026-01-12" } }],
       "only the selected template and its answers are submitted"
-    );
-  });
-
-  test("switching templates clears saved answers for overlapping field IDs", async function (assert) {
-    this.siteSettings.show_preview_for_form_templates = false;
-    pretender.get("/form-templates/2.json", () =>
-      response({
-        form_template: { ...FORM_TEMPLATES[0], id: 2 },
-      })
-    );
-    await visit("/");
-    const composer = this.owner.lookup("service:composer");
-    await composer.openNewTopic({ formTemplate: FORM_TEMPLATES[0] });
-    await settled();
-    await fillIn("input[name='full-name']", "Previous answer");
-    await selectKit(".form-template-chooser").expand();
-    await selectKit(".form-template-chooser").selectRowByValue("2");
-    assert
-      .dom("input[name='full-name']")
-      .hasValue("", "the new template starts empty");
-    assert.strictEqual(
-      composer.model.formTemplateDraft.answers["full-name"],
-      "",
-      "the draft matches the displayed controls"
     );
   });
 
