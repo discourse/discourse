@@ -186,11 +186,16 @@ module PlaywrightPageReuse
     end
 
     # These are context emulation settings, not document state.
-    (PERSISTENT_API + %i[set_geolocation geolocation= set_offline offline= clock]).each do |name|
+    (PERSISTENT_API + %i[set_geolocation geolocation= offline= clock]).each do |name|
       define_method(name) do |*args, **kwargs, &block|
         system_spec_dirty_context!(name)
         super(*args, **kwargs, &block)
       end
+    end
+
+    def set_offline(value = nil, offline: value)
+      system_spec_dirty_context!(:set_offline)
+      super(offline)
     end
 
     def grant_permissions(...)
