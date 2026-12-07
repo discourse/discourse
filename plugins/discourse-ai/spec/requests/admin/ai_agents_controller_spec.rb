@@ -936,7 +936,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response.parsed_body.dig("ai_agent", "rag_uploads")).to eq([])
     end
 
-    it "serializes an upload list save and source promotion on the same agent" do
+    it "serializes upload list saves, source refreshes, and promotion on the same agent" do
       agent_id = DiscourseAi::Agents::Agent.system_agents.fetch(DiscourseAi::Agents::General)
       upload = Fabricate(:upload)
       source =
@@ -956,9 +956,18 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
             as: :json
       end
 
+      stub_request(:get, source.url).to_return(
+        status: 200,
+        headers: {
+          "Content-Type" => "text/plain",
+        },
+        body: "Replacement knowledge",
+      )
+      refresh = -> { DiscourseAi::Rag::DocumentSourceRefresher.refresh(source.reload) }
+
       PG.connect(AiAgent.connection.raw_connection.conninfo_hash.compact_blank) do |observer|
         probe = "SELECT id FROM ai_agents WHERE id = $1 FOR UPDATE NOWAIT"
-        [save_uploads, -> { source.promote_pending_upload!(upload) }].each do |operation|
+        [save_uploads, refresh, -> { source.promote_pending_upload!(upload) }].each do |operation|
           expect(observer.exec_params(probe, [agent_id]).ntuples).to eq(1)
           AiAgent.transaction(requires_new: true) do
             operation.call

@@ -44,9 +44,11 @@ module DiscourseAi
 
       def replace_upload(result)
         upload = create_upload(result)
-        old_pending_upload_id = @source.pending_upload_id
 
-        RagDocumentSource.transaction do
+        @source.target.with_lock do
+          @source.lock!
+          old_pending_upload_id = @source.pending_upload_id
+
           @source.update_columns(
             pending_upload_id: upload.id,
             etag: result[:etag],
