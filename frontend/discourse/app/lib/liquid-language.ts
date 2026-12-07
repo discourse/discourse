@@ -30,8 +30,8 @@ export interface LiquidOptions {
   filters?: readonly string[];
   /**
    * Annotates a completion; null hides it. `path` is where the name lives in
-   * `scope`, with a loop variable read as its collection and `[]` for an array
-   * element. `value` is the sample found there, if any.
+   * `scope`, with a loop variable or assigned name read as its source and `[]`
+   * for an array element. `value` is the sample found there, if any.
    */
   describe?: (
     path: readonly string[],

@@ -97,8 +97,7 @@ export function liquidDropContext(state, pos, cmLanguage) {
     }
     if (node.name === "ForDirective") {
       const tag = node.firstChild;
-      // The renderer still applies parameters the parser gave up on.
-      if (pos < tag.to || hasError(tag)) {
+      if (pos < tag.to) {
         return null;
       }
       if (
@@ -177,7 +176,9 @@ export function liquidDropContext(state, pos, cmLanguage) {
       path,
       // The renderer only reverses when the keyword follows the collection.
       reversed: parameters[0] === "reversed",
-      offset: parameters.includes("offset"),
+      // The renderer still applies parameters the parser gave up on, so the
+      // loop's index cannot be trusted then.
+      offset: parameters.includes("offset") || hasError(tag),
     });
   }
 

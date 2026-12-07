@@ -561,6 +561,15 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
           loops: ["for entry in items offset: 1", "for entry in entry.tags"],
           path: null,
         },
+        {
+          loops: ["for entry in items limit: 2, offset: 1"],
+          path: "entry.name",
+        },
+        {
+          loops: ["for entry in items limit: 2, offset: 1"],
+          id: "$itemIndex",
+          path: null,
+        },
         { loops: ["for entry in selected"], path: null },
       ];
       for (const { loops, id = "$json.name", path } of cases) {
@@ -637,7 +646,6 @@ module("Integration | Component | Workflows | LiquidEditor", function (hooks) {
       "{{ ◊ existing }}",
       "{% assign value = ◊ existing %}",
       "{% liquid\necho ◊ existing\n%}",
-      "{% for entry in items limit: 2, offset: 1 %}{{ ◊ }}{% endfor %}",
       "{% assign value = 1 ◊ %}",
       "{% if existing ◊ %}{% endif %}",
       "{% liquid\n◊\n%}",
