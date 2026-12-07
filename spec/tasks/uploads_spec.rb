@@ -170,6 +170,30 @@ RSpec.describe "tasks/uploads" do
           end
         end
 
+        it "secures the poster and captions of a video it secures" do
+          post_3.topic.update(archetype: "private_message", category: nil)
+          poster = Fabricate(:upload_s3)
+          captions = Fabricate(:upload_s3)
+          VideoAsset
+            .create!(
+              upload: upload_3,
+              video_provider: VideoProvider.create!(name: "Worker", adapter: "remote_transcoder"),
+              poster_upload: poster,
+            )
+            .video_tracks
+            .create!(language: "en", label: "English", upload: captions)
+          [poster, captions].each { |upload| stub_upload(upload) }
+
+          invoke_task
+
+          expect([poster, captions].map { |upload| upload.reload.secure }).to eq([true, true])
+          expect(
+            Jobs::SyncAccessControlForUploads.jobs.flat_map do |job|
+              job["args"].first["upload_ids"]
+            end,
+          ).to include(poster.id, captions.id)
+        end
+
         context "for an upload that is already secure and is changing to not secure" do
           it "changes the upload to not secure and updates the ACL" do
             upload_to_mark_not_secure = Fabricate(:upload_s3, secure: true)

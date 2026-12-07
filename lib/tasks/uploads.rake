@@ -735,6 +735,8 @@ task "uploads:secure_upload_analyse_and_update" => :environment do
         post_ids_to_rebake, all_upload_ids_changed =
           update_specific_upload_security_no_login_required
       end
+
+      all_upload_ids_changed |= match_video_uploads_to_their_videos
     end
 
     # Enqueue rebakes AFTER upload transaction complete, so there is no race condition
@@ -887,6 +889,37 @@ def update_specific_upload_security_no_login_required
       upload_ids_changed,
     )
   [post_ids_to_rebake, all_upload_ids_changed]
+end
+
+# A video's poster and captions are uploads that no post refers to, so the rules above
+# take them for uploads that are not in use.
+def match_video_uploads_to_their_videos
+  upload_ids = DB.query_single(<<~SQL)
+    WITH dependents AS (
+      SELECT dependent.upload_id, bool_or(uploads.secure) AS secure
+      FROM (
+        SELECT poster_upload_id AS upload_id, upload_id AS video_upload_id
+        FROM video_assets
+        WHERE poster_upload_id IS NOT NULL
+        UNION ALL
+        SELECT video_tracks.upload_id, video_assets.upload_id
+        FROM video_tracks
+        INNER JOIN video_assets ON video_assets.id = video_tracks.video_asset_id
+        WHERE video_tracks.upload_id IS NOT NULL
+      ) dependent
+      INNER JOIN uploads ON uploads.id = dependent.video_upload_id
+      GROUP BY dependent.upload_id
+    )
+    UPDATE uploads
+    SET secure = dependents.secure,
+        security_last_changed_reason = 'upload security rake task match video',
+        security_last_changed_at = NOW()
+    FROM dependents
+    WHERE uploads.id = dependents.upload_id AND uploads.secure <> dependents.secure
+    RETURNING uploads.id
+  SQL
+  puts "Matched #{upload_ids.length} posters and captions of videos to their videos."
+  upload_ids
 end
 
 def update_uploads_access_control_post
