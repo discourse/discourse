@@ -5,3 +5,8 @@
 # https://translate.discourse.org/
 
 sv:
+  site_settings:
+    lazy_videos_enabled: "Aktivera insticksmodulen Lazy Videos"
+    lazy_youtube_enabled: "Aktivera fördröjd inläsning av YouTube-inbäddningar"
+    lazy_vimeo_enabled: "Aktivera fördröjd inläsning av Vimeo-inbäddningar"
+    lazy_tiktok_enabled: "Aktivera fördröjd inläsning av TikTok-inbäddningar (experimentell)"

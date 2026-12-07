@@ -16,6 +16,9 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
 - "@discourse/*"
 - discourse
+- cross-spawn@7.1.2
+- tar@7.5.24
+- websocket-driver@0.8.3
 packages:
 - "docs/developer-guides"
 - "frontend/deprecation-silencer"

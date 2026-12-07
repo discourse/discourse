@@ -67,8 +67,12 @@ module CachedCounting
       flush_in_memory
       if (iterations >= FLUSH_DB_ITERATIONS) || @flush
         iterations = 0
-        flush_to_db
-        @flush = false
+        begin
+          flush_to_db
+        ensure
+          # callers of .flush wait on this flag, don't leave them spinning if the flush raises
+          @flush = false
+        end
       end
       iterations += 1
     end

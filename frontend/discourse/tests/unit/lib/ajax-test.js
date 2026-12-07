@@ -1,5 +1,7 @@
+import { createCache, getValue } from "@glimmer/tracking/primitives/cache";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import csrfToken from "discourse/instance-initializers/csrf-token";
 import { ajax } from "discourse/lib/ajax";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -33,5 +35,27 @@ module("Unit | Lib | ajax", function (hooks) {
     promise.abort();
 
     await promise;
+  });
+
+  test("a tracked computation that sends a request does not depend on the CSRF token", async function (assert) {
+    pretender.get("/posts.json", () => response({}));
+    csrfToken.initialize(this.owner);
+
+    try {
+      const cache = createCache(() => ajax("/posts.json"));
+      const request = getValue(cache);
+
+      this.owner.lookup("service:session").set("csrfToken", "refreshed");
+
+      assert.strictEqual(
+        getValue(cache),
+        request,
+        "refreshing the token does not send the request again"
+      );
+
+      await request;
+    } finally {
+      csrfToken.teardown();
+    }
   });
 });

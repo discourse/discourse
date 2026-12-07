@@ -6,7 +6,7 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import discourseDebounce from "discourse/lib/debounce";
-import { INPUT_DELAY, isRailsTesting } from "discourse/lib/environment";
+import { INPUT_DELAY } from "discourse/lib/environment";
 import { escapeExpression } from "discourse/lib/utilities";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -55,7 +55,7 @@ export default class AdminSearch extends Component {
 
   @action
   search() {
-    discourseDebounce(this, this.#search, isRailsTesting() ? 10 : INPUT_DELAY);
+    discourseDebounce(this, this.#search, INPUT_DELAY);
   }
 
   // TODO (martin) Maybe we can move ListHandler / iterate-list from chat into

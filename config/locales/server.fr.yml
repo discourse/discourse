@@ -25,9 +25,13 @@ fr:
       topic_not_found: "Sujet non trouvé"
       user_not_found: "Utilisateur introuvable"
     oauth:
+      authorize_title_html: 'Autoriser « %{client_name} »'
+      logged_in_as: "Connecté en tant que"
+      permissions_header_html: 'Cela permettra à « %{client_name} » de :'
       resource: "Serveur MCP"
-      deny: "Refuser"
+      scope_ids: "Permissions"
       approve: "Autoriser"
+      cancel: "Annuler"
   llms_txt:
     sections:
       optional: "Facultatif"
@@ -1081,6 +1085,7 @@ fr:
       title: "Confirmer le compte administrateur"
       description: "Voulez-vous vraiment que <b>%{target_username} (%{target_email})</b> ait le statut d'administrateur ?"
       grant: "Accorder l'accès d'administrateur"
+      cancel: "Annuler"
       complete: "<b>%{target_username}</b> a désormais le statut d'administrateur."
       back_to: "Retourner à %{title}"
   reviewable_score_types:
@@ -1255,7 +1260,6 @@ fr:
     otp_confirmation:
       confirm_title: Continuer vers %{site_name}
       logging_in_as: Connexion en tant que %{username}
-      confirm_button: Terminer la connexion
     no_trust_level: "Nous sommes désolés, vous n'avez pas le niveau de confiance requis pour accéder à l'API utilisateur"
     generic_error: "Nous sommes désolés, nous n'avons pu générer de clés pour l'API utilisateur. Cette fonctionnalité a peut-être été désactivée par l'administrateur"
     scopes:
@@ -1815,7 +1819,6 @@ fr:
     censored_words: "Mots qui seront automatiquement remplacés par &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Supprimer automatiquement les messages masqués pendant plus de 30 jours."
     default_locale: "La langue par défaut de cette instance Discourse. Vous pouvez remplacer le texte des catégories et des sujets générés par le système dans <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Personnaliser/texte</a> ."
-    allow_user_locale: "Autoriser les utilisateurs à choisir la langue de l'interface dans leurs préférences"
     set_locale_from_accept_language_header: "Définissez la langue de l'interface pour les utilisateurs anonymes à partir des en-têtes de langue de leur navigateur Web"
     set_locale_from_cookie: "Permet de définir les paramètres régionaux d'un utilisateur anonyme via le cookie du navigateur « locale »"
     set_locale_from_param: "Permet de définir les paramètres régionaux d'un utilisateur anonyme via le paramètre d'URL « tl », par exemple ?tl=es"
@@ -2641,7 +2644,6 @@ fr:
     allow_changing_staged_user_tracking: "Permettre aux administrateurs de modifier les préférences de notification relatives aux catégories et aux étiquettes, pour les comptes provisoires."
     use_email_for_username_and_name_suggestions: "Utilisez la première partie des adresses e-mail pour suggérer des noms d'utilisateur et des noms de famille. Attention : cela peut faciliter la découverte de l'adresse e-mail de vos membres par des personnes malintentionnées (car de nombreuses personnes utilisent des fournisseurs de messagerie courants comme « gmail.com »)."
     use_name_for_username_suggestions: "Utilise le nom complet d'un utilisateur pour suggérer des noms d'utilisateur lors des processus d'inscription via SSO et OAuth."
-    suggest_weekends_in_date_pickers: "Inclure les week-ends dans les suggestions du sélectionneur de date (désactivez ce paramètre si vous n'utilisez Discourse que les jours de semaine)."
     show_bottom_topic_map: "Affiche la carte du sujet en bas du sujet lorsqu'il contient 10 réponses ou plus."
     show_topic_map_in_topics_without_replies: "Affiche la carte du sujet même si le sujet ne comprend aucune réponse."
     enable_site_owner_onboarding: "Affiche sur la page d'accueil un panneau destiné aux nouveaux administrateurs afin de les aider à démarrer. Réactivez ce paramètre pour afficher à nouveau les étapes d'intégration."
@@ -2675,7 +2677,6 @@ fr:
     default_composition_mode: "Définir le mode par défaut de l'éditeur de rédaction de votre communauté. Le mode texte enrichi offre une expérience de rédaction plus moderne et familière pour la plupart des utilisateurs, tandis que le mode Markdown peut convenir à un public plus technique. Les membres peuvent utiliser un bouton dans la barre d'outils de l'éditeur pour basculer entre les modes."
     reviewable_ui_refresh: "Groupes pouvant utiliser la nouvelle interface utilisateur expérimentale dans la file d'attente de révision."
     content_localization_enabled: "Affiche du contenu localisé aux utilisateurs en fonction des préférences linguistiques de leur navigateur ou de leur compte. Ce contenu peut inclure des catégories, des étiquettes, des publications et des sujets. Les langues prises en charge sont définies dans {{setting:content_localization_supported_locales}}."
-    content_localization_supported_locales: "Liste des langues vers lesquelles le contenu des utilisateurs peut être traduit. La langue par défaut du site est toujours incluse. Nécessite {{setting:content_localization_enabled}}."
     content_localization_allowed_groups: "Groupes autorisés à mettre à jour le contenu localisé. Nécessite {{setting:content_localization_enabled}}."
     content_localization_language_switcher: "Affiche un sélecteur de langue dans l'en-tête, permettant aux visiteurs de passer d'une version traduite de Discourse et du contenu publié par les utilisateurs à une autre. Utilise les langues définies dans {{setting:content_localization_supported_locales}}."
     content_localization_crawler_param: "Fournit du contenu localisé aux robots d'exploration Web lorsque {{setting:content_localization_enabled}} et {{setting:set_locale_from_param}} sont activés. La liste des langues prises en charge est définie dans {{setting:content_localization_supported_locales}}."
@@ -2758,7 +2759,6 @@ fr:
       pop3_polling_authentication_failed: "Échec de l'authentification POP3. Veuillez vérifier vos identifiants POP3."
       reply_by_email_address_is_empty: "Vous devez configurer le paramètre « reply by email address » avant d'activer les réponses par e-mail."
       email_polling_disabled: "Vous devez activer l'interrogation POP3 manuelle ou activer un observateur de messagerie personnalisé avant d'activer la réponse par e-mail."
-      user_locale_not_enabled: "Vous devez d'abord activer « allow user locale » avant d'activer ce paramètre."
       at_least_one_group_required: "Vous devez spécifier au moins un groupe pour ce paramètre."
       invalid_regex: "L'expression régulière est invalide ou non autorisée."
       invalid_regex_with_message: "L'expression régulière « %{regex} » est erronée : %{message}"
@@ -4625,7 +4625,6 @@ fr:
 
         Ce message vous est envoyé automatiquement par %{site_name} pour vous informer que la publication de [votre message](%{base_url}%{post_url}) a été autorisée.
   page_forbidden:
-    page_title: "Accès refusé"
     title: "Oups ! Cette page est privée."
   site_setting_missing: "Le paramètre « %{name} » doit être défini."
   page_not_found:
@@ -5097,7 +5096,6 @@ fr:
     acknowledgement: "S'il existe un compte administrateur avec l'adresse e-mail %{email}, vous recevrez un e-mail contenant un lien pour vous connecter."
     email_input: "E-mail de l'administrateur"
     submit_button: "Envoyer un e-mail"
-    safe_mode: "Mode sans échec : désactivez tous les thèmes ou extensions lors de la connexion"
   performance_report:
     initial_post_raw: Ce sujet comprend des rapports de performance journaliers concernant votre site.
     initial_topic_title: Rapports de performances du site

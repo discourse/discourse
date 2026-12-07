@@ -21,8 +21,9 @@ ko:
       category_not_found: "카테고리를 찾을수 없습니다"
       topic_not_found: "글을 찾을 수 없음"
     oauth:
-      deny: "거부"
+      scope_ids: "범위"
       approve: "인증하기"
+      cancel: "취소"
   llms_txt:
     sections:
       optional: "선택 사항"
@@ -716,6 +717,7 @@ ko:
       title: "관리자 계정 확인"
       description: "<b>%{target_username}(%{target_email})</b> 님을 관리자로 설정할까요?"
       grant: "관리자 액세스 부여"
+      cancel: "취소"
       complete: "<b>%{target_username}</b> 님은 이제 관리자입니다."
       back_to: "%{title} 타이틀로 돌아가기"
   reviewable_score_types:
@@ -859,7 +861,6 @@ ko:
     otp_confirmation:
       confirm_title: '%{site_name}에서 계속하기'
       logging_in_as: '%{username} 님으로 로그인'
-      confirm_button: 로그인 완료
     no_trust_level: "사용자 API 액세스에 필요한 신뢰 레벨이 아닙니다."
     generic_error: "사용자 API 키를 발급할 수 없습니다. 사이트 관리자가 이 기능을 비활성했을 수 있습니다."
     scopes:
@@ -1309,7 +1310,6 @@ ko:
     censored_words: "&#9632;&#9632;&#9632;&#9632;로 자동 대체되는 단어"
     delete_old_hidden_posts: "30일 이상 숨겨진 게시물은 자동으로 삭제됩니다."
     default_locale: "이 Discourse 인스턴스의 디폴트 언어입니다. <a href='%{base_path}/admin/customize/site_texts' target='_blank'>사용자 지정 / 텍스트</a>에서 시스템 생성 카테고리 및 주제의 텍스트를 대체할 수 있습니다."
-    allow_user_locale: "사용자가 자체 인터페이스 환경설정을 선택하도록 허용"
     support_mixed_text_direction: "왼쪽에서 오른쪽 및 오른쪽에서 왼쪽으로 혼합 된 텍스트 방향을 지원합니다"
     max_post_length: "게시물에 허용되는 최대 문자 수"
     show_topic_featured_link_in_digest: "다이제스트 메일에 주제 추천 링크를 표시합니다."
@@ -1814,7 +1814,6 @@ ko:
       pop3_polling_password_is_empty: "POP3 폴링을 활성화하기 전에 'pop3 폴링 비밀번호'를 설정해야 합니다."
       pop3_polling_authentication_failed: "POP3 인증에 실패했습니다. POP3 크리덴셜을 확인하세요."
       reply_by_email_address_is_empty: "이메일로 회신을 활성화하기 전에 '이메일 주소로 회신'을 설정해야 합니다."
-      user_locale_not_enabled: "이 설정을 활성화하기 전에 먼저 '사용자 로캘 허용'을 활성화해야 합니다."
       invalid_regex: "허용되지 않거나 유효하지 않은 정규식입니다."
       email_editable_enabled: "이 설정을 활성화하기 전에 '이메일 편집 가능'을 비활성화해야 합니다."
       staged_users_disabled: "이 설정을 활성화하기 전에 먼저 '스테이징된 사용자'를 활성화해야 합니다."
@@ -3096,7 +3095,6 @@ ko:
 
         [게시물](%{base_url}%{post_url})이 승인되었음을 알리기 위해 %{site_name}에서 보낸 자동 메시지입니다.
   page_forbidden:
-    page_title: "접근 거부됨"
     title: "비공개 페이지입니다."
   site_setting_missing: "`%{name}' 사이트 설정이 필요합니다."
   page_not_found:

@@ -24,9 +24,13 @@ ar:
       topic_not_found: "الموضوع غير موجود"
       user_not_found: "المستخدم غير موجود"
     oauth:
+      authorize_title_html: 'تفويض "%{client_name}"'
+      logged_in_as: "مُسجَّل الدخول باسم"
+      permissions_header_html: 'سيسمح هذا لتطبيق "%{client_name}" بما يلي:'
       resource: "خادم MCP"
-      deny: "الرفض"
+      scope_ids: "النطاقات"
       approve: "تفويض"
+      cancel: "ألغِ"
   llms_txt:
     sections:
       optional: "اختياري"
@@ -1395,6 +1399,7 @@ ar:
       title: "تأكيد حساب المسؤول"
       description: "هل تريد بالتأكيد أن يصبح <b>%{target_username} (%{target_email})</b> مسؤولًا؟"
       grant: "منح إذن وصول المسؤول"
+      cancel: "ألغِ"
       complete: "أصبح المستخدم <b>%{target_username}</b> مسؤولًا الآن."
       back_to: "الرجوع إلي %{title}"
   reviewable_score_types:
@@ -1569,7 +1574,6 @@ ar:
     otp_confirmation:
       confirm_title: المتابعة إلى %{site_name}
       logging_in_as: تسجيل الدخول باسم %{username}
-      confirm_button: إنهاء تسجيل الدخول
     no_trust_level: "عذرًا، ليس لديك مستوى الثقة المطلوب للوصول إلى API للمستخدم"
     generic_error: "عذرًا، لا يمكننا إصدار مفاتيح API للمستخدمين؛ ربما يكون مسؤول الموقع قد أوقف هذه الميزة"
     scopes:
@@ -2137,7 +2141,6 @@ ar:
     censored_words: "الكلمات التي سيتم استبدالها تلقائيًا بـ &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "حذف المنشورات المخفية تلقائيًا إذا زادت مدة الإخفاء عن 30 يومًا"
     default_locale: "اللغة الافتراضية لمثيل Discourse هذا. يمكنك استبدال نص الفئات والموضوعات التي ينشئها النظام من <a href='%{base_path}/admin/customize/site_texts' target='_blank'>تخصيص/النص</a>."
-    allow_user_locale: "السماح للمستخدمين باختيار لغة الواجهة التي يفضِّلونها"
     set_locale_from_accept_language_header: "تعيين لغة الواجهة للمستخدمين المجهولين بناءً على رؤوس اللغة في متصفح الويب لديهم"
     set_locale_from_cookie: "يسمح بتعيين لغة لمستخدم مجهول عبر ملف تعريف الارتباط 'locale' في المتصفح"
     set_locale_from_param: "يُمكّن هذا الخيار من تحديد إعدادات اللغة للمستخدم المجهول باستخدام معامل URL 'tl'، على سبيل المثال: ?tl=es"
@@ -2963,7 +2966,6 @@ ar:
     allow_changing_staged_user_tracking: "السماح بتغيير تفضيلات إشعارات الفئة والوسم لمستخدم مؤقت بواسطة مستخدم مسؤول."
     use_email_for_username_and_name_suggestions: "استخدام الجزء الأول من عناوين البريد الإلكتروني لتقديم اقتراحات لأسماء المستخدمين والأسماء. تحذير: قد يُسهّل ذلك على الجهات الضارة معرفة عنوان البريد الإلكتروني لأعضاء المجتمع (نظرًا لأن العديد من المستخدمين يعتمدون على مقدمي خدمة بريد إلكتروني شائعين مثل gmail.com)."
     use_name_for_username_suggestions: "استخدم الاسم الكامل للمستخدم عند اقتراح أسماء المستخدمين أثناء عمليات تسجيل الدخول الموحد (SSO) وتسجيل OAuth."
-    suggest_weekends_in_date_pickers: "تضمين عطلات نهاية الأسبوع (السبت والأحد) في اقتراحات منتقي التاريخ (يمكنك إيقاف هذا الإعداد إذا كنت تستخدم Discouse في أيام الأسبوع فقط؛ أي من الاثنين إلى الجمعة)."
     show_bottom_topic_map: "يظهر خريطة الموضوع أسفل الموضوع عندما يحتوي على 10 ردود أو أكثر."
     show_topic_map_in_topics_without_replies: "يظهر خريطة الموضوع حتى إذا كان الموضوع لا يحتوي على ردود."
     enable_site_owner_onboarding: "يعرض لوحةً على الصفحة الرئيسية للمسؤولين الجدد لمساعدتهم على البدء. أعد تفعيل هذا الإعداد لعرض خطوات الإعداد مرة أخرى."
@@ -2997,7 +2999,6 @@ ar:
     default_composition_mode: "اضبط الوضع الافتراضي لأداة الإنشاء في مجتمعك. يوفِّر وضع النص المنسق تجربة كتابة حديثة ومألوفة لمعظم المستخدمين، بينما قد يكون وضع Markdown مناسبًا للمستخدمين ذوي الخلفية التقنية. يمكن للأعضاء التبديل بين الوضعين باستخدام زر التبديل في شريط أدوات الإنشاء."
     reviewable_ui_refresh: "المجموعات التي يمكنها استخدام واجهة المستخدم الجديدة التجريبية في قائمة انتظار المراجعة."
     content_localization_enabled: "عرض المحتوى المترجم للمستخدمين بناءً على إعدادات لغة المتصفح أو تفضيلات اللغة الخاصة بهم. قد يشمل هذا المحتوى الفئات، والوسوم، والمنشورات، والموضوعات. اللغات المدعومة محدَّدة في إعداد {{setting:content_localization_supported_locales}}."
-    content_localization_supported_locales: "قائمة باللغات المدعومة التي يمكن ترجمة محتوى المستخدم إليها. يتم دائمًا تضمين اللغة الافتراضية للموقع. يتطلَّب هذا تفعيل خيار {{setting:content_localization_enabled}}."
     content_localization_allowed_groups: "المجموعات المسموح لها بتحديث المحتوى المترجم. يتطلَّب تفعيل إعداد {{setting:content_localization_enabled}}."
     content_localization_language_switcher: "عرض مفتاح تبديل اللغة في الرأس، مما يتيح للزوار التبديل بين النسخ المترجمة من Discourse والمحتوى المساهم به المستخدمون. يتم استخدام اللغات المعرفة في إعداد {{setting:content_localization_supported_locales}}."
     content_localization_crawler_param: "تقديم المحتوى المترجم لزواحف الويب عند تفعيل {{setting:content_localization_enabled}} و{{setting:set_locale_from_param}}. يتم تحديد قائمة اللغات المدعومة في إعداد {{setting:content_localization_supported_locales}}."
@@ -3092,7 +3093,6 @@ ar:
       pop3_polling_authentication_failed: "فشلت مصادقة POP3. يُرجى التحقُّق من بيانات اعتماد pop3 لديك."
       reply_by_email_address_is_empty: "يجب عليك تعيين `reply by email address` قبل تفعيل الرد عن طريق البريد الإلكتروني."
       email_polling_disabled: "يجب عليك تفعيل الاستطلاع اليدوي أو الاستطلاع عبر بروتوكول POP3، أو تفعيل أداة الاستطلاع عبر البريد الإلكتروني المخصَّصة قبل تفعيل الرد عبر البريد الإلكتروني."
-      user_locale_not_enabled: "يجب عليك تفعيل `allow user locale` أولًا قبل تفعيل هذا الإعداد."
       at_least_one_group_required: "يجب عليك تحديد مجموعة واحدة على الأقل لهذا الإعداد."
       invalid_regex: "التعبير العادي غير صالح أو غير مسموح به."
       invalid_regex_with_message: "يحتوي التعبير العادي '%{regex}' على خطأ: %{message}"
@@ -5042,7 +5042,6 @@ ar:
 
         هذه رسالة تلقائية من %{site_name} لإعلامك بأنه قد تمت الموافقة على [منشورك](%{base_url}%{post_url}).
   page_forbidden:
-    page_title: "تم رفض الوصول"
     title: "عذرًا! هذه الصفحة خاصة."
   site_setting_missing: "يجب تعيين إعداد الموقع `%{name}`."
   page_not_found:
@@ -5518,7 +5517,6 @@ ar:
     acknowledgement: "إذا كان هناك حساب مسؤول مرتبط بعنوان البريد الإلكتروني %{email}، ستتلقى رسالة بريد إلكتروني تحتوي على رابط لتسجيل الدخول."
     email_input: "البريد الإلكتروني للمسؤول"
     submit_button: "إرسال رسالة إلكترونية"
-    safe_mode: "الوضع الآمن: إيقاف كل السمات المكوِّنات الإضافية عند تسجيل الدخول"
   performance_report:
     initial_post_raw: يتضمَّن هذا الموضوع تقارير الأداء اليومية لموقعك.
     initial_topic_title: تقارير أداء الموقع

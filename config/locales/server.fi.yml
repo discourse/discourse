@@ -22,8 +22,9 @@ fi:
       draft_too_long: "Luonnos on liian pitkä"
       topic_not_found: "Ketjua ei löytynyt"
     oauth:
-      deny: "Hylkää"
+      scope_ids: "Näkyvyysalueet"
       approve: "Anna käyttöoikeus"
+      cancel: "Peruuta"
   llms_txt:
     sections:
       optional: "Valinnainen"
@@ -1014,6 +1015,7 @@ fi:
       title: "Vahvista ylläpitäjätili"
       description: "Oletko varma, että haluat käyttäjästä <b>%{target_username} (%{target_email})</b> ylläpitäjän?"
       grant: "Myönnä ylläpitäjäoikeudet"
+      cancel: "Peruuta"
       complete: "<b>%{target_username}</b> on nyt ylläpitäjä."
       back_to: "Palaa kohteeseen %{title}"
   reviewable_score_types:
@@ -1175,7 +1177,6 @@ fi:
     otp_confirmation:
       confirm_title: Jatka sivustolle %{site_name}
       logging_in_as: Kirjaudutaan käyttäjänä %{username}
-      confirm_button: Kirjaudu
     no_trust_level: "Luottamustasosi ei ole riittävä käyttäjä-APIn käyttämiseen"
     generic_error: "Käyttäjä-API-avaimien luominen ei onnistunut, sivuston ylläpitäjä on saattanut poistaa ominaisuuden käytöstä"
     scopes:
@@ -1680,7 +1681,6 @@ fi:
     censored_words: "Sanat, jotka korvataan automaattisesti merkeillä &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Poista automaattisesti kaikki yli 30 päivää piilotettuna olleet viestit."
     default_locale: "Tämän Discourse-ympäristön oletuskieli. Voit korvata järjestelmän luomien alueiden ja ketjujen tekstejä kohteessa <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Mukauta / Tekstit</a>."
-    allow_user_locale: "Salli käyttäjien vaihtaa käyttöliittymän kieli omista asetuksista"
     set_locale_from_accept_language_header: "Aseta käyttöliittymän kieli anonyymeille käyttäjille verkkoselaimen kieliotsikkotiedoista"
     set_locale_from_cookie: "Mahdollistaa anonyymin käyttäjän kielialueen asettamisen locale-selainevästeen kautta"
     set_locale_from_param: "Mahdollistaa anonyymin käyttäjän kielialueen asettamisen tl-URL-parametrilla, esim. ?tl=fi"
@@ -2369,7 +2369,6 @@ fi:
     share_quote_visibility: "Milloin lainauksen jakamispainikkeet näytetään: ei koskaan, vain anonyymeille käyttäjille tai kaikille käyttäjille. "
     allow_changing_staged_user_tracking: "Salli ylläpitäjäkäyttäjän muuttaa esikäyttäjän alue- ja tunnisteilmoitusasetuksia."
     use_email_for_username_and_name_suggestions: "Käytä sähköpostiosoitteiden alkuosaa käyttäjätunnus- ja nimiehdotuksia varten. Varoitus: Tämä voi helpottaa pahantekijöitä saamaan selville jäsentesi sähköpostiosoitteet (koska monet ihmiset käyttävät yleisiä sähköpostipalveluntarjoajia, kuten gmail.comia)."
-    suggest_weekends_in_date_pickers: "Sisällytä viikonloput (lauantai ja sunnuntai) päivämäärävalitsimen ehdotuksiin (poista tämä käytöstä, jos käytät Discoursea vain arkipäivisin maanantaista perjantaihin)."
     show_bottom_topic_map: "Näyttää ketjukartan ketjun alaosassa, kun siinä on vähintään 10 vastausta."
     show_topic_map_in_topics_without_replies: "Näyttää ketjukartan, vaikka ketjussa ei olisi vastauksia."
     enable_welcome_banner: "Näytä banneri pääketjuluettelosivuillasi toivottaaksesi jäsenet tervetulleiksi ja salliaksesi heidän etsiä sivuston sisältöä"
@@ -2424,7 +2423,6 @@ fi:
       pop3_polling_authentication_failed: "POP3-todennus epäonnistui. Tarkista pop3-tunnistetiedot."
       reply_by_email_address_is_empty: "'Reply by email address' täytyy olla asetettuna ennen sähköpostivastausten ottamista käyttöön."
       email_polling_disabled: "Sinun täytyy ottaa joko manuaalinen tarkistus, POP3-tarkistus tai mukautettu postin tarkistus käyttöön ennen kuin otat vastaamisen sähköpostilla käyttöön."
-      user_locale_not_enabled: "'Allow user locale' täytyy olla asetettuna ennen tämän asetuksen ottamista käyttöön."
       at_least_one_group_required: "Sinun täytyy määrittäää vähintään yksi ryhmä tälle asetukselle."
       invalid_regex: "Säännöllinen lauseke ei kelpaa tai ei ole sallittu."
       invalid_regex_with_message: "Säännöllisessä lausekkeessa \"%{regex}\" on virhe: %{message}"
@@ -3989,7 +3987,6 @@ fi:
 
         Tämä on automaattinen viesti sivustolta %{site_name}, joka ilmoittaa sinulle, että [viestisi](%{base_url}%{post_url}) on hyväksytty.
   page_forbidden:
-    page_title: "Pääsy estetty"
     title: "Hups! Tämä sivu on yksityinen."
   site_setting_missing: "Asetus \"%{name}\" on pakollinen."
   page_not_found:
@@ -4355,7 +4352,6 @@ fi:
     acknowledgement: "Jos ylläpitäjän tili sähköpostiosoitteella %{email} on olemassa, saat sähköpostitse linkin, jolla voit kirjautua."
     email_input: "Ylläpitäjän sähköpostiosoite"
     submit_button: "Lähetä sähköposti"
-    safe_mode: "Vikasietotila: poista kaikki teemat ja lisäosat käytöstä kirjautuessasi sisään"
   performance_report:
     initial_post_raw: Tämä ketju sisältää päivittäisiä suorituskykyrapotteja sivustoltasi
     initial_topic_title: Sivuston suorituskykyraportit

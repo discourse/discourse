@@ -22,8 +22,12 @@ hu:
       draft_too_long: "A vázlat túl hosszú"
       topic_not_found: "A téma nem található"
     oauth:
-      deny: "Tiltás"
+      authorize_title_html: '"%{client_name}" engedélyezése'
+      logged_in_as: "Bejelentkezve mint"
+      permissions_header_html: 'Ez lehetővé teszi a(z) "%{client_name}" számára a következőket:'
+      scope_ids: "Hatókör"
       approve: "Engedélyezés"
+      cancel: "Mégse"
   llms_txt:
     sections:
       optional: "Nem kötelező"
@@ -1031,6 +1035,7 @@ hu:
       title: "Adminisztrátori fiók megerősítése"
       description: "Biztos benne, hogy <b>%{target_username} (%{target_email})</b> adminisztrátor legyen?"
       grant: "Adminisztrátori hozzáférés adása"
+      cancel: "Mégse"
       complete: "A <b>%{target_username}</b> mostantól adminisztrátor."
       back_to: "Vissza ide: %{title}"
   reviewable_score_types:
@@ -1197,7 +1202,6 @@ hu:
     otp_confirmation:
       confirm_title: Tovább a(z) %{site_name} oldalra
       logging_in_as: Bejelentkezés %{username}ként
-      confirm_button: Bejelentkezés befejezése
     no_trust_level: "Sajnáljuk, nem rendelkezik a felhasználói API eléréséhez szükséges megbízhatósági szinttel"
     generic_error: "Sajnos nem tudunk felhasználói API-kulcsokat kiadni, előfordulhat, hogy ezt a funkciót a webhely adminisztrátora letiltotta"
     scopes:
@@ -1711,7 +1715,6 @@ hu:
     censored_words: "Szavak, amelyek automatikusan &#9632;&#9632;&#9632;&#9632;-re lesznek cserélve"
     delete_old_hidden_posts: "A 30 napnál tovább rejtve maradó rejtett bejegyzések automatikus törlése."
     default_locale: "A Discourse alapértelmezett nyelve. A rendszer által generált kategóriák és témák szövegét lecserélheted a <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Személyre szabás / Szöveg</a>oldalon."
-    allow_user_locale: "A felhasználók számára lehetővé teszi, hogy kiválasszák saját nyelvi felület preferenciájukat."
     set_locale_from_accept_language_header: "Állítsa be a kezelőfelület nyelvét az anonim felhasználók számára a böngésző nyelvi fejlécéből"
     set_locale_from_cookie: "Lehetővé teszi egy névtelen felhasználó nyelvi beállítását a \"locale\" böngésző süti segítségével."
     set_locale_from_param: "Lehetővé teszi egy névtelen felhasználó nyelvi beállítását a 'tl' URL paraméteren keresztül, pl. ?tl=es"
@@ -2430,7 +2433,6 @@ hu:
     share_quote_visibility: "Határozza meg, mikor jelenjenek meg az idézet megosztási gombok: soha, csak névtelen felhasználóknak, vagy minden felhasználónak. "
     allow_changing_staged_user_tracking: "Egy átmeneti felhasználó kategória- és címke értesítési beállításainak módosításának engedélyezése adminisztrátor által."
     use_email_for_username_and_name_suggestions: "Használja az e-mail címek első részét felhasználónév- és névjavaslatokhoz. Figyelmeztetés: Ez megkönnyítheti a rossz szereplők számára, hogy felfedezzék tagjaid e-mail-címét (mert sokan olyan általános e-mail-szolgáltatókat használnak, mint a \"gmail.com\")."
-    suggest_weekends_in_date_pickers: "Tartalmazza a hétvégéket (szombat és vasárnap) a dátumválasztó javaslatai között (tiltsa le ezt, ha a Discourse-t csak hétköznap, hétfőtől péntekig használja)."
     show_bottom_topic_map: "Megjeleníti a téma térképét a téma alján, ha az legalább 10 választ tartalmaz."
     show_topic_map_in_topics_without_replies: "Megjeleníti a téma térképét akkor is, ha a témában nincsenek válaszok."
     enable_site_owner_onboarding: "Egy panelt jelenít meg a kezdőlapon az új adminisztrátoroknak, segítve őket a kezdeti lépésekben. Engedélyezze újra ezt a beállítást, ha ismét látni szeretné a bevezetési lépéseket."
@@ -2498,7 +2500,6 @@ hu:
       pop3_polling_authentication_failed: "A POP3 hitelesítés sikertelen. Kérjük, ellenőrizze a pop3 hitelesítő adatait."
       reply_by_email_address_is_empty: "Az e-mailes válasz engedélyezése előtt be kell állítania egy 'e-mailes válaszcímet'."
       email_polling_disabled: "Az e-mailes válasz engedélyezése előtt vagy a kézi, vagy a POP3 lekérdezést kell engedélyeznie, vagy egy egyedi levelezés lekérdezőt kell bekapcsolnia."
-      user_locale_not_enabled: "A beállítás engedélyezése előtt először engedélyeznie kell a „felhasználói nyelv- és országkód engedélyezése” lehetőséget."
       at_least_one_group_required: "Ehhez a beállításhoz legalább egy csoportot meg kell adnia."
       invalid_regex: "A reguláris kifejezés érvénytelen vagy nem engedélyezett."
       invalid_regex_with_message: "A(z) „%{regex}” regexben hiba van: %{message}"
@@ -4081,7 +4082,6 @@ hu:
 
         Ez egy automatikus üzenet a %{site_name} feladótól, amelyben tudatjuk, hogy a bejegyzése (%{base_url}%{post_url}) jóváhagyásra került.
   page_forbidden:
-    page_title: "Hozzáférés megtagadva"
     title: "Hoppá! Az az oldal magánjellegű."
   site_setting_missing: "`%{name}` webhelybeállítást kell beállítani."
   page_not_found:
@@ -4553,7 +4553,6 @@ hu:
     acknowledgement: "Ha létezik adminisztrátori fiók a %{email} e-mail címmel, akkor kap egy e-mailt a bejelentkezéshez szükséges linkkel."
     email_input: "Adminisztrátori e-mail"
     submit_button: "E-mail küldése"
-    safe_mode: "Biztonságos mód: minden téma/plugin letiltása bejelentkezéskor"
   performance_report:
     initial_post_raw: Ez a téma a webhely napi teljesítményjelentéseit tartalmazza.
     initial_topic_title: Weboldal teljesítményjelentések

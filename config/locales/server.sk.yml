@@ -22,8 +22,9 @@ sk:
       draft_too_long: "Koncept je príliš dlhý"
       topic_not_found: "Téma sa nenašla"
     oauth:
-      deny: "Odmietnuť"
+      scope_ids: "Rozsahy"
       approve: "Autorizovať"
+      cancel: "Zrušiť"
   llms_txt:
     sections:
       optional: "Voliteľné"
@@ -1165,6 +1166,7 @@ sk:
       title: "Potvrď admin účet"
       description: "Naozaj chcete, aby <b>%{target_username} (%{target_email})</b> bol správcom?"
       grant: "Udelenie prístupu administrátora"
+      cancel: "Zrušiť"
       complete: "<b>%{target_username}</b> je teraz administrátorom."
       back_to: "Vráť sa na %{title}"
   reviewable_score_types:
@@ -1326,7 +1328,6 @@ sk:
     otp_confirmation:
       confirm_title: Pokračujte na %{site_name}
       logging_in_as: Prihlásenie ako %{username}
-      confirm_button: Dokončiť prihlásenie
     no_trust_level: "Ľutujeme, nemáte dostatočný stupeň dôvery na prístup k používateľskému API"
     generic_error: "Ľutujeme, nie je možné vystaviť používateľský API kľúč, táto možnosť môže byť vypnutá administrátorom."
     scopes:
@@ -1827,7 +1828,6 @@ sk:
     censored_words: "Slová, ktoré budu automatický nahradené znakmi &#9632;&#9632;&#9632;&#9632;"
     delete_old_hidden_posts: "Automatické zmazanie príspevkov, ktoré ostali skryté viac ako 30 dní"
     default_locale: "Predvolený jazyk tejto inštancie Discourse. Text systémovo generovaných kategórií a tém môžete nahradiť v časti <a href='%{base_path}/admin/customize/site_texts' target='_blank'>Prispôsobiť / Text</a>."
-    allow_user_locale: "Povoliť používateľom zvoliť si vlastný jazyk"
     set_locale_from_accept_language_header: "Nastavenie jazyka rozhrania pre anonymných používateľov z jazykových hlavičiek ich webového prehliadača"
     set_locale_from_cookie: "Umožňuje nastavenie lokálneho jazyka anonymného používateľa prostredníctvom súboru cookie prehliadača \"locale\"."
     support_mixed_text_direction: "Podpora zmiešaných smerov textu zľava doprava a sprava doľava"
@@ -2513,7 +2513,6 @@ sk:
     share_quote_visibility: "Určite, kedy sa majú zobrazovať tlačidlá na zdieľanie citácií: nikdy, len anonymným používateľom alebo všetkým používateľom. "
     allow_changing_staged_user_tracking: "Umožniť nezaktívnenému používateľovi s právami administrátora meniť preferencie kategórií a upozornení na značky."
     use_email_for_username_and_name_suggestions: "Na návrhy používateľského mena a mena použite prvú časť e-mailových adries. Upozornenie: To môže zlým aktérom uľahčiť zistenie e-mailovej adresy vašich členov (pretože mnohí ľudia používajú bežných poskytovateľov e-mailu, ako je `gmail.com`)."
-    suggest_weekends_in_date_pickers: "Zahrnúť víkendy (sobotu a nedeľu) do návrhov na výber dátumu (ak Discourse používate len počas pracovných dní, od pondelka do piatku, vypnite túto funkciu)."
     show_bottom_topic_map: "Zobrazí mapu témy v spodnej časti témy, ak má 10 alebo viac odpovedí."
     show_topic_map_in_topics_without_replies: "Zobrazí mapu témy, aj keď téma nemá žiadne odpovede."
     enable_welcome_banner: "Zobrazenie banneru na hlavných stránkach zoznamu tém, ktorý víta členov a umožňuje im vyhľadávať obsah webu"
@@ -2570,7 +2569,6 @@ sk:
       pop3_polling_authentication_failed: "POP3 autentikácia zlyhala. Prosíme overte zadané pop3 nastavenia."
       reply_by_email_address_is_empty: "Pred povolením odpovede e-mailom musíte nastaviť \"odpoveď e-mailovou adresou\"."
       email_polling_disabled: "Pred povolením odpovede e-mailom musíte povoliť buď manuálne dotazovanie, dotazovanie POP3 alebo mať povolený vlastný mail poller."
-      user_locale_not_enabled: "Pred povolením tohto nastavenia musíte najskôr povoliť „povoliť miestne nastavenie používateľa“."
       at_least_one_group_required: "Pre toto nastavenie musíte zadať aspoň jednu skupinu."
       invalid_regex: "Regex je neplatný alebo nepovolený."
       invalid_regex_with_message: "Regex '%{regex}' má chybu: %{message}"
@@ -4199,7 +4197,6 @@ sk:
 
         Toto je automatická správa od používateľa %{site_name} , ktorou vás informujeme, že [váš príspevok](%{base_url}%{post_url}) bol schválený.
   page_forbidden:
-    page_title: "Prístup zamietnutý"
     title: "Ups! Táto stránka je súkromná."
   site_setting_missing: "`%{name}` je potrebné nastaviť nastavenie stránky."
   page_not_found:
@@ -4658,7 +4655,6 @@ sk:
     acknowledgement: "Ak existuje konto správcu s e-mailovou adresou %{email} , dostanete e-mail s odkazom na prihlásenie."
     email_input: "Email administrátora"
     submit_button: "Poslať email"
-    safe_mode: "Bezpečný režim: pri prihlásení zakážte všetky témy/pluginy"
   performance_report:
     initial_post_raw: Táto téma obsahuje denné reporty rýchlosti Vašich stránok.
     initial_topic_title: Reporty rýchlosti stránok

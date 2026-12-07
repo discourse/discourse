@@ -229,6 +229,15 @@ id:
           deleted_stage: "Dihapus"
           save: "Simpan"
       ai_agent:
+        external:
+          replies: "balasan:"
+          access: "Mengakses"
+          title_model: "Model"
+          status: "Status"
+          no_groups: "Tidak ada"
+          list_status:
+            disabled: "Dinonaktifkan"
+            active: "Aktif"
         name: "Nama"
         edit: "Ubah"
         export: "Ekspor"
@@ -289,6 +298,13 @@ id:
           topic: "Topik"
           primary: "Utama"
         primary_badge: "Utama"
+        hierarchy:
+          topics_count:
+            other: "%{count} topik"
+          columns:
+            level: "Tingkat"
+          tree:
+            preset_label: "Tunjukkan"
       decision_models:
         no_preset: "Tidak ada"
         display_name: "Nama"
@@ -424,9 +440,8 @@ id:
             total_count: "Jumlah"
       summarization:
         chat:
-          title: "Meringkas pesan"
-          description: "Pilih opsi di bawah untuk meringkas percakapan yang dikirim selama jangka waktu yang diinginkan."
-          summarize: "Meringkas"
+          title: "Meringkas dengan AI"
+          panel_title: "Ringkasan"
           since:
             other: "%{count} jam terakhir"
         topic:

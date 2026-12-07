@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+tr_TR:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Ad"
+            channels:
+              label: "Kanallar"
+              schema:
+                properties:
+                  type:
+                    label: "Tür"
+                  id:
+                    label: "Kimlik"
+  create_channel:
+    action: "Kanal oluştur"
+    title: "Kanal oluştur"
+    types:
+      text:
+        title: "Metin"
+      forum:
+        title: "Forum"
+    name: "Kanal adı"
+    container_name: "Sohbet kanalları"
+    submit: "Kanal oluştur"
+  channel_menu:
+    name: "Ad"
+    move_up: "Yukarı taşı"
+    move_down: "Aşağı taşı"
+    delete: "Sil"
+    notifications: "Bildirimler"
+    default: "Varsayılan"
+    mute: "Sessize al"
+    copy_link: "Bağlantıyı kopyala"
+    link_copied: "Bağlantı kopyalandı"
+    privacy: "Gizlilik"
+  channel_header:
+    back: "%{name} adlı kişiye geri dön"
+    more: "Daha fazla"
+    threads: "İleti dizileri"
+    pins: "Sabitlenmiş mesajlar"
+    settings: "Kanal ayarları"
+  member_list:
+    title: "Üyeler"
+    online: "Çevrimiçi"
+    offline: "Çevrimdışı"

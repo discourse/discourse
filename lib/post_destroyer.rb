@@ -327,6 +327,7 @@ class PostDestroyer
         force_new_version: true,
         bypass_slow_mode: true,
         recovering_post: true,
+        skip_validations: true,
       )
     end
 

@@ -323,11 +323,12 @@ export default class NestedController extends Controller {
       return;
     }
 
-    this.#latestScrollAnchor = scrollAnchor;
-    this.#saveScrollAnchorToSession(this.#cacheKey(), scrollAnchor);
+    const cacheKey = this.#cacheKey();
+    this.#latestScrollAnchor = { cacheKey, scrollAnchor };
+    this.#saveScrollAnchorToSession(cacheKey, scrollAnchor);
   }
 
-  saveToCache(scrollAnchor = this.#latestScrollAnchor) {
+  saveToCache(scrollAnchor = null) {
     if (!this.topic) {
       return;
     }
@@ -355,6 +356,10 @@ export default class NestedController extends Controller {
     };
 
     const cacheKey = this.#cacheKey();
+    // A loading spinner can hide the outgoing topic before the route saves it.
+    if (this.#latestScrollAnchor?.cacheKey === cacheKey) {
+      scrollAnchor ??= this.#latestScrollAnchor.scrollAnchor;
+    }
 
     this.nestedViewCache.save(cacheKey, {
       formatVersion: NESTED_VIEW_CACHE_FORMAT_VERSION,

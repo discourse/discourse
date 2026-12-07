@@ -96,7 +96,7 @@ describe PostLocalizationsController do
     end
 
     context "with author localization enabled" do
-      fab!(:author, :user)
+      fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
       fab!(:author_post) { Fabricate(:post, user: author) }
 
       before do
@@ -281,7 +281,7 @@ describe PostLocalizationsController do
   end
 
   context "with author localization" do
-    fab!(:author, :user)
+    fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:author_post) { Fabricate(:post, user: author, version: 100) }
     fab!(:other_user, :user)
 

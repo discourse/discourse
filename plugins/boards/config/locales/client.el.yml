@@ -38,6 +38,7 @@ el:
           other: "Ιδιοκτήτες"
       manage:
         name: "Όνομα"
+        board_description: "Περιγραφή"
         slug: "Slug"
         constraint_categories: "Κατηγορίες"
         constraint_tags: "Ετικέτες"

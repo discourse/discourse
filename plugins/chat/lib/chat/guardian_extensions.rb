@@ -318,6 +318,8 @@ module Chat
 
     def can_broadcast_chat_message?(message)
       return false if !@user&.upcoming_change_enabled?(:chat_thread_improvements)
+      return false if !can_preview_chat_channel?(message.chat_channel)
+      return false if !can_see_chat_message_thread?(message)
 
       can_post_in_chatable?(message.chat_channel.chatable) &&
         (can_edit_chat?(message) || can_moderate_chat?(message.chat_channel.chatable))
@@ -335,9 +337,9 @@ module Chat
       is_admin? && (channel.category_channel? || channel.direct_message_group?)
     end
 
-    def can_manage_chat_channel_pins?(channel)
+    def can_manage_chat_channel_pins?(channel, post_allowed_category_ids: nil)
       return false unless can_chat?
-      return false unless can_preview_chat_channel?(channel)
+      return false unless can_join_chat_channel?(channel, post_allowed_category_ids:)
 
       if channel.direct_message_channel?
         true

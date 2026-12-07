@@ -60,8 +60,6 @@ ur:
           text_color: "متن کا رنگ"
         approve_label: "جی ہاں"
         reject_label: "نہیں "
-        category_access_levels:
-          readonly: "ملاحظہ کریں"
       tool_options:
         update_artifact:
           editor_llm:

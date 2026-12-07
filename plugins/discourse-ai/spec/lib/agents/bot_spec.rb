@@ -315,6 +315,36 @@ RSpec.describe DiscourseAi::Agents::Bot do
 
         expect(progress).to eq([["search", I18n.t("discourse_ai.ai_bot.searching", query: "tags")]])
       end
+
+      it "tells the context callback when a tool starts, before it runs" do
+        events = []
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            messages: [{ type: :user, content: "Find posts about tags" }],
+            skip_show_thinking: true,
+          )
+        context.tool_started_callback = ->(tool) { events << [:started, tool.name, tool.summary] }
+        context.tool_progress_callback = ->(tool, _message) { events << [:progress, tool.name] }
+        tool_call =
+          DiscourseAi::Completions::ToolCall.new(
+            name: "search",
+            id: "search",
+            parameters: {
+              search_query: "tags",
+            },
+          )
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([tool_call, "Found them"]) do
+          bot.reply(context) { |_partial| }
+        end
+
+        expect(events).to eq(
+          [
+            [:started, "search", I18n.t("discourse_ai.ai_bot.tool_summary.search")],
+            [:progress, "search"],
+          ],
+        )
+      end
     end
 
     context "with tool invocation limits" do
@@ -626,8 +656,14 @@ RSpec.describe DiscourseAi::Agents::Bot do
               messages: [{ type: :user, content: "Read the evidence" }],
             )
           raw = agent_bot.reply(context)
-          expect(raw.select { |entry| entry[2] == "tool" }.map(&:first)).to eq([result.to_json])
-          expect(context.execution_context.work_budget.used).to be > 5000
+          stored = raw.select { |entry| entry[2] == "tool" }.map(&:first)
+          expect(stored).to contain_exactly(
+            a_string_starting_with(result.to_json[0, 100]).and(including("characters omitted")),
+          )
+          expect(context.execution_context.work_budget.used).to be_between(
+            5000,
+            agent_bot.llm.tokenizer.size(result.to_json),
+          ).exclusive
           expect(prompts.last.tool_choice).to eq(:none)
           expect(options.last[:max_response_tokens]).to be <=
             described_class::MAX_FINAL_ANSWER_TOKENS
@@ -1022,6 +1058,73 @@ RSpec.describe DiscourseAi::Agents::Bot do
   describe "#invoke_tool with require_approval" do
     fab!(:topic)
 
+    describe "limiting changes queued per request" do
+      fab!(:admin_assistant) do
+        load Rails.root.join("plugins/discourse-ai/db/fixtures/agents/603_ai_agents.rb") # rubocop:disable Discourse/Plugins/UseRequireRelative
+        AiAgent.find(DiscourseAi::Agents::Agent.system_agents[DiscourseAi::Agents::AdminAssistant])
+      end
+
+      let(:limit) { DiscourseAi::Agents::AdminAssistant::MAX_PENDING_APPROVALS_PER_REQUEST }
+
+      def create_category_call(index, name: "Category #{index}")
+        DiscourseAi::Completions::ToolCall.new(
+          id: "call_#{index}",
+          name: "create_category",
+          parameters: {
+            name:,
+            reason: "Requested by the administrator",
+          },
+        )
+      end
+
+      def reply_with(tool_calls)
+        context =
+          DiscourseAi::Agents::BotContext.new(
+            user: admin,
+            messages: [{ type: :user, content: "Create these categories" }],
+          )
+        context.admin_assistant_tool_groups = ["categories_tags"]
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([tool_calls]) do
+          described_class
+            .as(admin, agent: admin_assistant.class_instance.new, model: fake)
+            .reply(context) { |_partial| }
+        end
+      end
+
+      def tool_results(raw_context)
+        raw_context.filter_map { |entry| JSON.parse(entry.first) if entry[2] == "tool" }
+      end
+
+      it "queues only the Admin Assistant's limit and tells the model what was left out" do
+        raw_context = reply_with((1..limit + 2).map { |index| create_category_call(index) })
+
+        statuses = tool_results(raw_context).map { |result| result["status"] }
+        expect(statuses).to eq(["pending_approval"] * limit + ["error"] * 2)
+        expect(tool_results(raw_context).last["error"]).to eq(
+          I18n.t("discourse_ai.ai_bot.tool_errors.approval_limit_reached", count: limit),
+        )
+        expect(ReviewableAiToolAction.count).to eq(limit)
+        expect(Category.where("name LIKE 'Category %'")).to be_empty
+      end
+
+      it "doesn't count invalid changes, which are rejected without being queued" do
+        tool_calls = [
+          create_category_call(0, name: ""),
+          *(1..limit).map { |index| create_category_call(index) },
+        ]
+
+        raw_context = reply_with(tool_calls)
+
+        expect(tool_results(raw_context).count { |result| result["status"] == "error" }).to eq(1)
+        expect(ReviewableAiToolAction.count).to eq(limit)
+      end
+    end
+
+    it "doesn't limit how many changes other agents queue" do
+      expect(DiscourseAi::Agents::General.new.max_pending_approvals_per_request).to be_nil
+    end
+
     it "creates a reviewable instead of executing when require_approval is true" do
       toggle_enabled_bots(bots: [fake])
       Group.refresh_automatic_groups!
@@ -1049,10 +1152,13 @@ RSpec.describe DiscourseAi::Agents::Bot do
         )
 
       context = DiscourseAi::Agents::BotContext.new(messages: [])
+      started = []
+      context.tool_started_callback = ->(started_tool) { started << started_tool.name }
 
       result = bot.send(:invoke_tool, tool, context) { |*args| }
 
       expect(result[:status]).to eq("pending_approval")
+      expect(started).to be_empty
       expect(topic.reload.closed).to eq(false)
       expect(AiToolAction.last).to have_attributes(
         tool_name: "close_topic",

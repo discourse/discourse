@@ -35,6 +35,7 @@ sl:
           other: "Skrbniki"
       manage:
         name: "Ime"
+        board_description: "Opis"
         constraint_categories: "Kategorije"
         constraint_tags: "Oznake"
         columns:

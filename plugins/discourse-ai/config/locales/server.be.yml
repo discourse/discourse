@@ -41,8 +41,6 @@ be:
           color: "колер"
         approve_label: "Так"
         reject_label: "Не"
-        category_access_levels:
-          readonly: "Праглядаць"
       tool_summary:
         search: "Пошук"
       tool_help:

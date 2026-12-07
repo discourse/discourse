@@ -1,4 +1,5 @@
 /* eslint-disable ember/no-jquery */
+import { untrack } from "@glimmer/validator";
 import { run } from "@ember/runloop";
 import $ from "jquery";
 import { isTesting } from "discourse/lib/environment";
@@ -254,22 +255,24 @@ export function ajax(
     ajaxObj = $.ajax(url, args as JQuery.AjaxSettings);
   }
 
-  let promise: AjaxPromise<unknown>;
+  // Building a request reads tracked session state, such as the CSRF token. A
+  // tracked computation that sends one must not rerun when that state changes.
+  const promise = untrack(() => {
+    // For cached pages we strip out CSRF tokens, need to round trip to server prior to sending the
+    //  request (bypass for GET, not needed)
+    if (
+      args.type &&
+      args.type.toUpperCase() !== "GET" &&
+      url !== getURL("/clicks/track") &&
+      !Session.currentProp("csrfToken")
+    ) {
+      return new Promise((resolve, reject) => {
+        updateCsrfToken().then(() => performAjax(resolve, reject), reject);
+      });
+    }
 
-  // For cached pages we strip out CSRF tokens, need to round trip to server prior to sending the
-  //  request (bypass for GET, not needed)
-  if (
-    args.type &&
-    args.type.toUpperCase() !== "GET" &&
-    url !== getURL("/clicks/track") &&
-    !Session.currentProp("csrfToken")
-  ) {
-    promise = new Promise((resolve, reject) => {
-      updateCsrfToken().then(() => performAjax(resolve, reject), reject);
-    }) as AjaxPromise<unknown>;
-  } else {
-    promise = new Promise(performAjax) as AjaxPromise<unknown>;
-  }
+    return new Promise(performAjax);
+  }) as AjaxPromise<unknown>;
 
   promise.abort = () => {
     if (ajaxObj) {

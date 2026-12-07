@@ -80,3 +80,7 @@ zh_TW:
           nested_roots_between:
             title: "在嵌套的根之間"
             description: "在嵌套回復視圖中，每隔 N 個根在根回復之間顯示的廣告。"
+        dfp_settings:
+          category: "分類"
+          not_set: "未設置"
+          save: "儲存"

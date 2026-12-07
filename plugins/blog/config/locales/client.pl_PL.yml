@@ -261,7 +261,8 @@ pl_PL:
         hide_diff: Ukryj różnice
         diff_error: Zmiana jest zbyt duża, aby wyświetlić ją jako różnicę. Zamiast tego użyj podglądu.
         settings: Ustawienia artykułu
-        settings_button: Ustawień
+        page_settings: Ustawienia strony
+        settings_button: Ustawienia
         feedback:
           none: Brak jeszcze prywatnych opinii
           show: Pokaż opinie
@@ -347,6 +348,7 @@ pl_PL:
         preview_changes: Podgląd zmian
         view_on_blog: Zobacz na blogu
       new_draft: Nowy szkic
+      new_page: Nowa strona
       settings: Konfiguruj ustawienia bloga
       all: Wszystkie
       all_blogs: Wszystkie blogi
@@ -362,18 +364,28 @@ pl_PL:
       article_settings:
         kind_article: Artykuł
         kind_page: Strona
+        search: Wyszukiwarki
+        options: Autorzy i opcje
+        discard_confirm: Odrzucić niezapisane zmiany?
       blog_field: Blog
       blog_field_hint: Dopóki artykuł nie zostanie po raz pierwszy opublikowany, może zostać przeniesiony na inny blog.
       path: Ścieżka artykułu
+      path_hint: Aktualizacje dostosowują się do tytułu do momentu opublikowania.
+      path_hint_dated: Aktualizacje mają na celu dopasowanie tytułu i daty do momentu publikacji.
       excerpt: Fragment
+      excerpt_hint: Krótkie wprowadzenie do kart artykułów i podglądów wyszukiwania.
       cover: Obraz okładki
+      cover_hint: Wyświetlany nad artykułem i używany do podglądu kart i linków.
       cover_alt: Tekst alternatywny obrazu okładki
       cover_alt_hint: Opisuje obraz okładki dla osób, które go nie widzą.
       co_authors: Współautorzy
       co_authors_hint: Podane obok autora w podpisie i wymienione na ich własnych stronach autorskich.
       meta_description: Metaopis
+      meta_description_hint: Wyświetlają się podsumowania wyszukiwarek i podglądy linków.
       canonical_url: Kanoniczny adres URL
+      canonical_url_hint: Oryginalny adres URL, jeśli ten artykuł został opublikowany po raz pierwszy gdzie indziej.
       date: Data publikacji
+      date_hint: Pozostaw puste, aby użyć daty pierwszej publikacji. Daty podane są w formacie UTC.
       featured: Funkcja na stronie głównej
       save: Zapisz ustawienia
       unpublish: Cofnij publikację

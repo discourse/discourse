@@ -305,6 +305,7 @@ export default class Rewind extends Component {
               @enabled={{this.hasMoreReports}}
               @isLoading={{this.isLoadingMore}}
               @root={{this.scrollWrapper}}
+              @rootMargin="0px 0px 200% 0px"
             />
 
             {{#if this.isLoadingMore}}
