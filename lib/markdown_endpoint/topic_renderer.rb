@@ -95,9 +95,10 @@ module MarkdownEndpoint
         author_link = "![#{author}](#{avatar_url}) [@#{author}](#{post.user.full_url})"
         metadata << I18n.t("markdown_endpoints.post_author", author: author_link)
       end
+      page_url = UrlHelper.absolute_without_cdn(@topic_view.current_page_path)
       metadata << I18n.t(
         "markdown_endpoints.post_date",
-        timestamp: @timestamp.render(post.created_at, url: post.full_url),
+        timestamp: @timestamp.render(post.created_at, url: "#{page_url}#post_#{post.post_number}"),
       )
       lines << metadata.join("\\\n")
       lines.concat(["", "</div>", ""])

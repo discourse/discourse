@@ -669,7 +669,7 @@ RSpec.describe "Markdown endpoints" do
 
     get "/t/#{topic.slug}/#{topic.id}.md"
     expect(response.body).to include(
-      %(**Post date:** [July 15, 2026, 12:30pm EDT](#{post.full_url} "2026-07-15T12:30:45-04:00")),
+      %(**Post date:** [July 15, 2026, 12:30pm EDT](#{topic.url}#post_1 "2026-07-15T12:30:45-04:00")),
     )
 
     get "/latest.md"
@@ -685,20 +685,20 @@ RSpec.describe "Markdown endpoints" do
     Time.use_zone("America/New_York") do
       get "/t/#{topic.slug}/#{topic.id}.md"
       expect(response.body).to include(
-        %([January 15, 2026, 11:30am EST](#{post.full_url} "2026-01-15T11:30:45-05:00")),
+        %([January 15, 2026, 11:30am EST](#{topic.url}#post_1 "2026-01-15T11:30:45-05:00")),
       )
     end
 
     get "/t/#{topic.slug}/#{topic.id}.md"
     expect(response.body).to include(
-      %([January 15, 2026, 4:30pm UTC](#{post.full_url} "2026-01-15T16:30:45Z")),
+      %([January 15, 2026, 4:30pm UTC](#{topic.url}#post_1 "2026-01-15T16:30:45Z")),
     )
 
     user.user_option.update!(timezone: nil)
     sign_in(user)
     get "/t/#{topic.slug}/#{topic.id}.md"
     expect(response.body).to include(
-      %([January 15, 2026, 4:30pm UTC](#{post.full_url} "2026-01-15T16:30:45Z")),
+      %([January 15, 2026, 4:30pm UTC](#{topic.url}#post_1 "2026-01-15T16:30:45Z")),
     )
   end
 
