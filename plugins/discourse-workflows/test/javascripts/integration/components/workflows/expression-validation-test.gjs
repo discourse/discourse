@@ -58,22 +58,44 @@ module(
         .doesNotExist("closing the expression clears the error");
     });
 
-    test("reports an expression whose closing braces are escaped", async function (assert) {
-      const value = "Hi {{ $json.title \\}}";
-      const extensions = (cmParams) => [
-        expressionUtils(cmParams).expressionLanguage(),
-        buildValidation(cmParams),
-      ];
+    for (const [name, value, marked] of [
+      [
+        "whose closing braces are escaped",
+        "Hi {{ $json.title \\}}",
+        "{{ $json.title \\}}",
+      ],
+      [
+        "with a single closing brace",
+        "Hi {{ $json.title }",
+        "{{ $json.title }",
+      ],
+      [
+        "after a closed one",
+        "{{ $json.id }} and {{ $json.title }",
+        "{{ $json.title }",
+      ],
+    ]) {
+      test(`reports an expression ${name}`, async function (assert) {
+        const extensions = (cmParams) => [
+          expressionUtils(cmParams).expressionLanguage(),
+          buildValidation(cmParams),
+        ];
 
-      await render(
-        <template>
-          <VariableInput @extensions={{extensions}} @value={{value}} />
-        </template>
-      );
-      await waitFor(".cm-wf-error");
+        await render(
+          <template>
+            <VariableInput @extensions={{extensions}} @value={{value}} />
+          </template>
+        );
+        await waitFor(".cm-wf-error");
 
-      assert.dom(".cm-wf-error").exists();
-    });
+        assert.strictEqual(
+          [...this.element.querySelectorAll(".cm-wf-error")]
+            .map((element) => element.textContent)
+            .join(""),
+          marked
+        );
+      });
+    }
 
     test("shows the error in the same hover tooltip as the docs", async function (assert) {
       const value = "Hi {{ 1 + $json";

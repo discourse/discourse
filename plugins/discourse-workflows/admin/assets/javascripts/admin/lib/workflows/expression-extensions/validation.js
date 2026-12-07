@@ -16,14 +16,22 @@ export function buildValidation({ cmLanguage, cmView }) {
 
   const errorMark = Decoration.mark({ class: "cm-wf-error" });
 
-  // An expression runs until its closing braces, so only the last one can be
-  // unclosed. It is an error from its opening to the end of the input.
+  // An unclosed expression is an error from its opening to the end of the
+  // input. A stray brace after it parses as text, so it need not come last.
   function unclosedFrom(state) {
-    const last = syntaxTree(state).topNode.lastChild;
-    return last?.name === "Expression" &&
-      last.lastChild?.name !== "CloseExpression"
-      ? last.from
-      : null;
+    for (
+      let node = syntaxTree(state).topNode.firstChild;
+      node;
+      node = node.nextSibling
+    ) {
+      if (
+        node.name === "Expression" &&
+        node.lastChild?.name !== "CloseExpression"
+      ) {
+        return node.from;
+      }
+    }
+    return null;
   }
 
   const marks = ViewPlugin.fromClass(
@@ -71,7 +79,7 @@ export function buildValidation({ cmLanguage, cmView }) {
       };
     },
     // Opens together with the docs, and goes once the input changes.
-    { hoverTime: HOVER_TIME, hideOnChange: true }
+    { hoverTime: HOVER_TIME, hideOn: (transaction) => transaction.docChanged }
   );
 
   return [marks, explain];
