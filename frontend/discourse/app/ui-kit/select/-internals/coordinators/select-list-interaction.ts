@@ -73,10 +73,18 @@ export default class SelectListInteraction {
       if (this.#destroyed) {
         return;
       }
-      if (!this.focused) {
+      const entering = !this.focused;
+      if (entering) {
         this.usesDirectFocus = isTouchScreenReader(this.#platform);
       }
       this.focused = true;
+      // The list is always drawn, so its typing hint mounted before anyone could hear it.
+      const hint = this.root?.querySelector<HTMLElement>(
+        ".d-select__type-hint"
+      );
+      if (entering && hint) {
+        this.#announcer.announceTypeHint(hint);
+      }
       this.inputFocused = inputFocused;
       if (!this.inputFocused) {
         this.#clearCursor();
@@ -95,6 +103,7 @@ export default class SelectListInteraction {
       this.inputFocused = false;
       this.session++;
       this.#announcer.cancelPending();
+      this.#announcer.releaseSession();
       this.#clearCursor();
     });
   };

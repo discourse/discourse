@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { concat, hash } from "@ember/helper";
 import {
+  blur,
   click,
   fillIn,
   find,
@@ -299,6 +300,47 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
 
       assert.dom(".d-modal").doesNotExist("no modal");
       assert.dom(".d-select.--list [role='listbox']").exists("list in place");
+    });
+
+    test("DSelectList says what typing is for when it takes focus", async function (assert) {
+      const createOption = (filter) => ({ id: `new:${filter}`, name: filter });
+      await render(
+        <template>
+          <DSelectList
+            @allowCreate={{true}}
+            @createOption={{createOption}}
+            @options={{FRUIT}}
+            @texts={{hash ariaLabel="Fruit"}}
+          />
+        </template>
+      );
+      const hint = i18n("d_select.search_or_add");
+      assert.dom(".d-select__type-hint").hasText(hint, "the hint is shown");
+      assert.false(
+        this.announce.calledWith(hint),
+        "nothing is spoken before the list has focus"
+      );
+
+      await focus(input());
+      await waitUntil(() => this.announce.calledWith(hint), {
+        timeout: 1000,
+      }).catch(() => {});
+
+      assert.true(this.announce.calledWith(hint), "focus speaks the hint");
+
+      await blur(input());
+      await focus(input());
+      await waitUntil(
+        () =>
+          this.announce.getCalls().filter(({ args }) => args[0] === hint)
+            .length === 2,
+        { timeout: 1000 }
+      ).catch(() => {});
+      assert.strictEqual(
+        this.announce.getCalls().filter(({ args }) => args[0] === hint).length,
+        2,
+        "each time focus comes back"
+      );
     });
 
     test("DSelectList tells the item block which row is the create row", async function (assert) {
