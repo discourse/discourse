@@ -27,21 +27,6 @@ RSpec.describe Guardian do
     guardian_for(user).is_category_group_moderator?(category)
   end
 
-  describe "category ACL permission hierarchy" do
-    it "orders moderate below manage_private_spaces" do
-      expect(Category.acl_permissions_granting("moderate")).to eq(
-        %w[moderate manage_private_spaces],
-      )
-      expect(Category.acl_permissions_granting("manage_private_spaces")).to eq(
-        %w[manage_private_spaces],
-      )
-    end
-
-    it "rejects unknown permissions" do
-      expect { Category.acl_permissions_granting("edit") }.to raise_error(ArgumentError)
-    end
-  end
-
   describe "category ACL moderation grants" do
     it "lets a directly granted user moderate the category" do
       grant(category, "moderate", user:)

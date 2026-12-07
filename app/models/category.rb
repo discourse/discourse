@@ -1193,15 +1193,6 @@ class Category < ActiveRecord::Base
     category_moderation_groups.pluck(:group_id)
   end
 
-  # Permissions that satisfy the given one, itself included. Owners satisfy
-  # every permission implicitly and are handled by the ACL lookups.
-  def self.acl_permissions_granting(permission)
-    index = ACL_PERMISSION_HIERARCHY.index(permission.to_s)
-    raise ArgumentError, "Unknown category ACL permission: #{permission}" if index.nil?
-
-    ACL_PERMISSION_HIERARCHY.drop(index)
-  end
-
   # Category ACLs are owned exclusively by the system user.
   def self.exclusive_acl_owner_user_ids
     [Discourse::SYSTEM_USER_ID]

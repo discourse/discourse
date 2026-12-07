@@ -158,10 +158,6 @@ class Guardian
     moderated_category_ids.include?(category.id)
   end
 
-  def category_acl_moderation_permissions
-    Category.acl_permissions_granting(Category::ACL_PERMISSIONS.moderate)
-  end
-
   EMPTY_CATEGORY_ID_SET = Set.new.freeze
   private_constant :EMPTY_CATEGORY_ID_SET
 
@@ -728,7 +724,10 @@ class Guardian
   def category_acl_moderation_ids
     return [] if !category_group_moderation_allowed?
 
-    target_ids_with_any_acl_permissions(Category, category_acl_moderation_permissions)
+    target_ids_with_any_acl_permissions(
+      Category,
+      [Category::ACL_PERMISSIONS.moderate, Category::ACL_PERMISSIONS.manage_private_spaces],
+    )
   end
 
   def legacy_category_group_moderator_scope
