@@ -188,6 +188,32 @@ RSpec.describe Topic do
           end
         end
       end
+
+      describe "watched words requiring approval" do
+        before do
+          Fabricate(:watched_word, word: "approve", action: WatchedWord.actions[:require_approval])
+        end
+
+        def edit_title(to:, by:)
+          edited = Fabricate(:topic, title: "This is a perfectly ordinary title")
+          edited.title = to
+          edited.acting_user = by
+          edited.valid?
+          edited.errors[:base]
+        end
+
+        it "rejects title edits adding them" do
+          expect(edit_title(to: "Please approve this ordinary title", by: Fabricate(:user))).to eq(
+            [I18n.t(:edit_adds_words_needing_approval)],
+          )
+        end
+
+        it "accepts title edits from staff" do
+          expect(
+            edit_title(to: "Please approve this ordinary title", by: Fabricate(:moderator)),
+          ).to be_empty
+        end
+      end
     end
   end
 
