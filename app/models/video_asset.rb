@@ -77,10 +77,8 @@ class VideoAsset < ActiveRecord::Base
       key = File.join(*[Discourse.store.s3_bucket_folder_path, full_path].compact)
       Discourse.store.cdn_url(File.join(Discourse.store.absolute_base_url, key))
     else
-      # The site sends these files itself, with nothing that would let a page read them
-      # from another origin, such as a CDN's.
       path_with_slash = full_path.start_with?("/") ? full_path : "/#{full_path}"
-      "#{Discourse.base_path}#{path_with_slash}"
+      UrlHelper.local_cdn_url("#{Discourse.base_path}#{path_with_slash}")
     end
   end
 

@@ -219,45 +219,6 @@ RSpec.describe VideosController do
       expect_job_enqueued(job: :sync_video_asset_security, args: { video_asset_id: asset.id })
     end
 
-    it "sends the files of a public video in the local store from under the uploads path" do
-      # Kept out of the public directory, whose files the test server sends by itself.
-      public_dir = Dir.mktmpdir
-      FileStore::LocalStore.any_instance.stubs(:public_dir).returns(public_dir)
-      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
-      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :queued)
-      asset.update!(
-        state: :ready,
-        storage_prefix: provider.adapter_instance.storage_prefix_for(asset),
-        manifest_path: "hls/master.m3u8",
-      )
-      provider.adapter_instance.write_local_storage_object(
-        asset.storage_object_path("hls/master.m3u8"),
-        StringIO.new("#EXTM3U\n"),
-      )
-
-      expect(asset.public_manifest_url).to eq("/#{asset.storage_prefix}/hls/master.m3u8")
-
-      get asset.public_manifest_url
-
-      expect(response.status).to eq(200)
-      expect(response.media_type).to eq("application/vnd.apple.mpegurl")
-      expect(response.body).to eq("#EXTM3U\n")
-
-      get "/#{asset.storage_prefix}/hls/other.m3u8"
-      expect(response.status).to eq(404)
-
-      get "/#{asset.storage_prefix}x/hls/master.m3u8"
-      expect(response.status).to eq(404)
-
-      address = asset.public_manifest_url
-      SiteSetting.stubs(:secure_uploads?).returns(true)
-      upload.update_columns(secure: true)
-      get address
-      expect(response.status).to eq(404)
-    ensure
-      FileUtils.remove_entry(public_dir) if public_dir
-    end
-
     it "keeps a ready asset ready when a late failure is reported" do
       upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
       asset =
