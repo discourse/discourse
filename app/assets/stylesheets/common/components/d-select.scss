@@ -950,7 +950,13 @@
     font: inherit;
   }
 
+  .d-select__chip {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .d-select__chip-label {
+    min-width: 0;
     overflow-wrap: anywhere;
   }
 
