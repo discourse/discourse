@@ -50,12 +50,13 @@ describe DiscourseEvents::Events::RRuleGenerator do
         DiscourseEvents::Events::RRuleGenerator.generate_string(
           starts_at: time,
           recurrence: "every_week",
+          recurrence_until: Time.new(2020, 3, 1, 17, 36, 0, "+02:00"),
           dtstart: time,
           show_local_time: true,
         )
 
       expect(rrule_string).to eq(
-        "DTSTART:20200125T153600\nRRULE:FREQ=WEEKLY;BYDAY=SA;INTERVAL=1;WKST=MO",
+        "DTSTART:20200125T153600\nRRULE:FREQ=WEEKLY;BYDAY=SA;UNTIL=20200301T173600;INTERVAL=1;WKST=MO",
       )
     end
 

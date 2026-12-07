@@ -45,6 +45,11 @@ module Jobs
         )
       post.custom_fields[DiscourseEvents::Events::Registration::SUMMARY_FIELD] = true
       post.save_custom_fields
+      TopicCustomField.create!(
+        topic_id: post.topic_id,
+        name: DiscourseEvents::Events::Registration::REPORT_EVENT_FIELD,
+        value: event.id.to_s,
+      )
       event.update_column(:registration_topic_id, post.topic_id)
       post.topic
     end

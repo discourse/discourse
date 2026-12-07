@@ -11,22 +11,25 @@ module DiscourseEvents
         validates :event_id, presence: true
       end
 
-      model :event
-      policy :can_act_on_event
+      transaction do
+        model :event
+        policy :can_act_on_event
+        model :webhook_payload, :build_webhook_payload
+        step :destroy_event
+      end
 
       step :publish_event_update
-      model :webhook_payload, :build_webhook_payload
-      transaction { step :destroy_event }
       step :enqueue_destroyed_webhooks
 
       private
 
       def fetch_event(params:)
-        Event.includes(:image_upload).find_by(id: params.event_id)
+        Event.includes(:image_upload).lock.find_by(id: params.event_id)
       end
 
       def can_act_on_event(guardian:, event:)
-        guardian.can_act_on_discourse_post_event?(event)
+        guardian.can_act_on_discourse_post_event?(event) &&
+          guardian.can_remove_event_registrations?(event)
       end
 
       def publish_event_update(event:)

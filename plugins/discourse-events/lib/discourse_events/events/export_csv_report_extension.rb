@@ -89,7 +89,7 @@ module DiscourseEvents
         @registration_rows ||=
           begin
             event = DiscourseEvents::Events::Event.find(@extra[:id])
-            Guardian.new(current_user).ensure_can_export_event_registrations!(event)
+            current_user.guardian.ensure_can_export_event_registrations!(event)
             event.registrations.where("id <= ?", event.registrations.maximum(:id) || 0)
           end
       end

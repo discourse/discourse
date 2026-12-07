@@ -128,23 +128,24 @@ module DiscourseEvents
     end
 
     def definition_params
-      params
-        .require(:definition)
-        .permit(
+      params.expect(
+        definition: [
           :title,
           :description,
           fields: [
-            :id,
-            :type,
-            :label,
-            :content,
-            :required,
-            :description,
-            :placeholder,
-            { choices: %i[id label] },
+            [
+              :id,
+              :type,
+              :label,
+              :content,
+              :required,
+              :description,
+              :placeholder,
+              { choices: [%i[id label]] },
+            ],
           ],
-        )
-        .to_h
+        ],
+      ).to_h
     end
 
     def render_form(form, status = :ok)

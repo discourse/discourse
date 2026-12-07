@@ -1,5 +1,3 @@
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { CheckboxInput } from "discourse/form-kit/components/fk/control/checkbox";
 import FKFieldset from "discourse/form-kit/components/fk/fieldset";
 import includes from "discourse/truth-helpers/helpers/includes";

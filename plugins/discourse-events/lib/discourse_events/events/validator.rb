@@ -17,7 +17,13 @@ module DiscourseEvents
       def validate_event
         extracted_events = Parser.extract_events(@post)
 
-        return if extracted_events.empty?
+        if extracted_events.empty?
+          if @post.persisted? && @post.is_first_post? && (event = @post.event) &&
+               !(@post.acting_user&.guardian || Guardian.new).can_remove_event_registrations?(event)
+            add_error("registration_hosts")
+          end
+          return
+        end
 
         if extracted_events.size > 1
           add_error("only_one_event")

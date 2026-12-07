@@ -13,7 +13,7 @@ RSpec.describe DiscourseEvents::Events::Event::SyncFromPost do
     fab!(:post) { Fabricate(:post, topic:, user: author) }
 
     let(:params) { { post_id: } }
-    let(:dependencies) { {} }
+    let(:dependencies) { { guardian: author.guardian } }
     let(:post_id) { post.id }
     let(:raw_event) do
       { name: "My event", start: "2030-04-24 14:15", timezone: "UTC", status: "public" }
@@ -99,6 +99,16 @@ RSpec.describe DiscourseEvents::Events::Event::SyncFromPost do
       it "removes the event" do
         expect { result }.to change { DiscourseEvents::Events::Event.count }.by(-1)
         expect(post.reload.event).to be_nil
+      end
+
+      context "with registrations and an editor who is not a host" do
+        let(:dependencies) { { guardian: Fabricate(:admin).guardian } }
+
+        it "preserves the event and its registrations" do
+          registration = Fabricate(:event_registration, event:)
+          expect(result).to fail_a_policy(:can_remove_event_registrations)
+          expect(event.reload.registrations).to contain_exactly(registration)
+        end
       end
     end
 

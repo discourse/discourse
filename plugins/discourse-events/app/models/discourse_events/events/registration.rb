@@ -5,6 +5,7 @@ module DiscourseEvents
     class Registration < ActiveRecord::Base
       self.table_name = "discourse_event_registrations"
       REPORT_USER_FIELD = "event_registration_report_user_id"
+      REPORT_EVENT_FIELD = "event_registration_report_event_id"
       SUMMARY_FIELD = "event_registration_summary"
       TEXT_TRIGGERS = %w[@ # :].freeze
       WORD_JOINER = "\u2060"
@@ -20,6 +21,10 @@ module DiscourseEvents
               where.not(withdrawn_at: nil).where(withdrawal_post_id: nil, report_skipped: false)
             end
       after_create_commit :enqueue_report
+
+      def self.report_topic?(topic_id)
+        topic_id.present? && TopicCustomField.exists?(topic_id:, name: REPORT_EVENT_FIELD)
+      end
 
       def self.record_attendance!(event:, user:, acting_user:, params:)
         return yield unless params.status == :going

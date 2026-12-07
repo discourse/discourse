@@ -1,5 +1,6 @@
 en:
   event_registration:
+    managed_report_recipients: "The event’s host list controls who can receive registration reports."
     form_in_use: "This form can be deleted after the last event using it ends."
     required: "Complete the registration form to RSVP as Going."
     changed: "The registration form or event date has changed. Reopen the event to register."

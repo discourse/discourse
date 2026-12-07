@@ -143,6 +143,25 @@ RSpec.describe "Event registration" do
     expect(event_post.event.reload.registration_notify).to be(true)
   end
 
+  it "requires a host to remove an event with submissions through either editing or deletion" do
+    Jobs.run_immediately!
+    owner = Fabricate(:admin)
+    editor = Fabricate(:admin)
+    event_post = create_post_with_event(owner, 'status="public"', 2.days.from_now)
+    tracked_event = event_post.event
+    submission = Fabricate(:event_registration, event: tracked_event)
+    replacement = "The event has been cancelled."
+
+    sign_in(editor)
+    expect(event_post.revise(editor, { raw: replacement })).to be(false)
+    delete "/discourse-post-event/events/#{tracked_event.id}.json"
+    expect(response).to have_http_status(:forbidden)
+    expect(tracked_event.registrations.reload).to contain_exactly(submission)
+
+    expect(event_post.reload.revise(owner, { raw: replacement })).to be(true)
+    expect(DiscourseEvents::Events::Event.exists?(tracked_event.id)).to be(false)
+  end
+
   it "leaves tracking off by default and reports account-only registrations to the host PM" do
     Jobs.run_immediately!
     admin = Fabricate(:admin)
@@ -243,6 +262,18 @@ RSpec.describe "Event registration" do
         "user_id" => recipient.id,
       )
     end
+    post "/export_csv/export_entity.json", params: { entity: "event_registrations" }
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    SiteSetting.discourse_events_enabled = false
+    expect { post("/export_csv/export_entity.json", params:) }.not_to change {
+      Jobs::ExportCsvFile.jobs.size
+    }
+    expect(response).to have_http_status(:unprocessable_entity)
+    report = Jobs::ExportCsvFile.new
+    report.current_user = host
+    report.extra = { id: event.id }
+    expect { report.event_registrations_export.to_a }.to raise_error(Discourse::InvalidAccess)
   end
 
   it "accepts an explicit empty response to an optional form" do

@@ -59,6 +59,7 @@ module DiscourseEvents
       before_save :chat_channel_sync
       # prepend so it runs before `dependent: :delete_all` wipes the invitees
       before_destroy :reset_invitees_topic_tracking, prepend: true
+      before_destroy :detach_registration_reports, if: :registration_topic_id?
       after_save :sync_hosts
       after_commit :create_livestream_chat_channel, on: %i[create update]
       after_commit :enqueue_warm_livestream_onebox, on: %i[create update]
@@ -138,16 +139,16 @@ module DiscourseEvents
 
       def sync_registration_topic_recipients(recipient_ids = nil)
         return unless registration_topic_id
-        topic = Topic.with_deleted.private_messages.find_by(id: registration_topic_id)
-        return unless topic
-
+        topic_ids = registration_report_links.pluck(:topic_id)
         ids = (recipient_ids || registration_recipient_ids) | [Discourse.system_user.id]
-        topic.topic_allowed_groups.delete_all
-        topic.topic_allowed_users.where.not(user_id: ids).delete_all
-        (ids - topic.topic_allowed_users.pluck(:user_id)).each do |user_id|
-          topic.topic_allowed_users.create!(user_id:)
-        end
-        topic unless topic.trashed?
+        TopicAllowedGroup.where(topic_id: topic_ids).delete_all
+        TopicAllowedUser.where(topic_id: topic_ids).where.not(user_id: ids).delete_all
+        # Only host synchronization writes memberships for these PMs.
+        TopicAllowedUser.insert_all(
+          topic_ids.product(ids).map { |topic_id, user_id| { topic_id:, user_id: } },
+          unique_by: %i[topic_id user_id],
+        )
+        Topic.private_messages.find_by(id: registration_topic_id)
       end
 
       def self.attributes_protected_by_default
@@ -855,6 +856,18 @@ module DiscourseEvents
       end
 
       private
+
+      def registration_report_links
+        # The value/name index only covers values shorter than 400 characters.
+        TopicCustomField.where(name: Registration::REPORT_EVENT_FIELD, value: id.to_s).where(
+          "char_length(value) < 400",
+        )
+      end
+
+      def detach_registration_reports
+        sync_registration_topic_recipients([])
+        registration_report_links.update_all(value: "deleted")
+      end
 
       # Diff-replaces the host rows so `position` mirrors the order the ids
       # arrived in, leaving rows that already match untouched.

@@ -141,6 +141,8 @@ RSpec.describe DiscourseEvents::RegistrationFormsController do
 
   it "rejects invalid forms and serves direct admin page reloads" do
     sign_in(admin)
+    post "#{url}.json", params: { definition: "Workshop" }, as: :json
+    expect(response).to have_http_status(:bad_request)
     post "#{url}.json", params: { definition: definition.merge("title" => "") }, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
     post "#{url}.json", params: { definition: definition.merge("fields" => []) }, as: :json

@@ -1,4 +1,4 @@
-import { concat, fn } from "@ember/helper";
+import { concat } from "@ember/helper";
 import Form from "discourse/components/form";
 import { newFormField } from "discourse/lib/form-definition";
 import { DFloatingControlBarLayout } from "discourse/ui-kit/d-floating-control-bar";

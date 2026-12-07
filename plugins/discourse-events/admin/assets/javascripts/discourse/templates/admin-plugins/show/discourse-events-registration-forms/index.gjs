@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import DButton from "discourse/ui-kit/d-button";

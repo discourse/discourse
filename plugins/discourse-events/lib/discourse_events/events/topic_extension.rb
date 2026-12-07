@@ -3,6 +3,10 @@
 module DiscourseEvents
   module Events
     module TopicExtension
+      def event_registration_report?
+        private_message? && Registration.report_topic?(id)
+      end
+
       def move_posts(moved_by, post_ids, opts)
         ensure_event_invariants!(post_ids, opts)
         super

@@ -16,7 +16,11 @@ module DiscourseEvents
       model :raw_event, :parse_event, optional: true
 
       only_if :event_removed do
-        step :remove_event
+        transaction do
+          model :event, :fetch_removed_event
+          policy :can_remove_event_registrations
+          step :remove_event
+        end
       end
 
       only_if :event_present do
@@ -43,8 +47,16 @@ module DiscourseEvents
         raw_event.present?
       end
 
-      def remove_event(post:)
-        post.event.destroy!
+      def fetch_removed_event(post:)
+        Event.lock.find_by(id: post.id)
+      end
+
+      def can_remove_event_registrations(event:, guardian:)
+        guardian.can_remove_event_registrations?(event)
+      end
+
+      def remove_event(event:)
+        event.destroy!
       end
 
       def upsert_event(post:, raw_event:)

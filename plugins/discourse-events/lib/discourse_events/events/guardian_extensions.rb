@@ -69,8 +69,25 @@ module DiscourseEvents
       end
 
       def can_export_event_registrations?(event)
-        authenticated? && SiteSetting.discourse_post_event_enabled && can_see?(event.post) &&
+        authenticated? && SiteSetting.discourse_events_enabled &&
+          SiteSetting.discourse_post_event_enabled && can_see?(event.post) &&
           event.registration_host_ids.include?(user.id)
+      end
+
+      def can_remove_event_registrations?(event)
+        !event.has_registration_data? || can_export_event_registrations?(event)
+      end
+
+      def can_invite_to?(object, groups = nil)
+        super && !object.event_registration_report?
+      end
+
+      def can_invite_group_to_private_message?(group, topic)
+        super && !topic.event_registration_report?
+      end
+
+      def can_convert_topic?(topic)
+        super && !topic.event_registration_report?
       end
 
       def can_export_entity?(entity, entity_id = nil, args = nil)

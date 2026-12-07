@@ -328,6 +328,7 @@ after_initialize do
   require_relative "lib/discourse_events/events/export_csv_controller_extension"
   require_relative "lib/discourse_events/events/export_csv_report_extension"
   require_relative "lib/discourse_events/events/guardian_extensions"
+  require_relative "lib/discourse_events/events/registration_report_membership"
   require_relative "lib/discourse_events/events/post_extension"
   require_relative "lib/discourse_events/events/topic_extension"
   require_relative "lib/discourse_events/events/topics_filter"
@@ -379,6 +380,8 @@ after_initialize do
     Post.prepend(DiscourseEvents::Events::PostExtension)
     ::WebHook.prepend(DiscourseEvents::Events::WebHookExtension)
     Topic.prepend(DiscourseEvents::Events::TopicExtension)
+    TopicAllowedUser.include(DiscourseEvents::Events::RegistrationReportMembership)
+    TopicAllowedGroup.include(DiscourseEvents::Events::RegistrationReportMembership)
     Topic.prepend(DiscourseEvents::Livestream::TopicExtension)
     Chat::Channel.prepend(DiscourseEvents::Livestream::ChatChannelExtension)
     Chat::CategoryChannel.prepend(DiscourseEvents::Livestream::CategoryChannelExtension)
@@ -478,7 +481,12 @@ after_initialize do
   end
 
   sync_event_from_post = ->(post) do
-    DiscourseEvents::Events::Event::SyncFromPost.call(params: { post_id: post.id }) do |result|
+    DiscourseEvents::Events::Event::SyncFromPost.call(
+      params: {
+        post_id: post.id,
+      },
+      guardian: post.acting_user&.guardian || Guardian.new,
+    ) do |result|
       on_failure do
         Rails.logger.error("Failed to sync event from post #{post.id}: #{result.inspect_steps}")
       end

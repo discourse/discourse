@@ -18,6 +18,58 @@ RSpec.describe Jobs::ReportEventRegistrations do
   end
 
   describe "#execute" do
+    it "keeps membership under host-list control for current and restored reports" do
+      cohost = Fabricate(:user)
+      replacement = Fabricate(:user)
+      group = Fabricate(:group)
+      event.update!(host_user_ids: [cohost.id])
+      Fabricate(:event_registration, event:)
+      report!
+      original = summary.topic
+      original.trash!(Discourse.system_user)
+      Fabricate(:event_registration, event:)
+      report!
+      current = summary.topic
+      expect(current.id).not_to eq(original.id)
+
+      SiteSetting.discourse_events_enabled = false
+      event.update!(host_user_ids: [replacement.id])
+      original.recover!(Discourse.system_user)
+      [original, current].each do |topic|
+        expect(topic.allowed_users.reload).to contain_exactly(
+          event.post.user,
+          replacement,
+          Discourse.system_user,
+        )
+        expect(replacement.guardian.can_invite_to?(topic)).to be(false)
+        expect(event.post.user.guardian.can_convert_topic?(topic)).to be(false)
+        expect(event.post.user.guardian.can_invite_group_to_private_message?(group, topic)).to be(
+          false,
+        )
+        expect(topic.topic_allowed_users.build(user: cohost)).not_to be_valid
+        expect(topic.topic_allowed_groups.build(group: group)).not_to be_valid
+      end
+    end
+
+    it "keeps the reports private if another event is created on the same post" do
+      Fabricate(:event_registration, event:)
+      report!
+      original = summary.topic
+      event_post = event.post
+      event.destroy!
+      replacement = Fabricate(:event, post: event_post)
+      Fabricate(:event_registration, event: replacement)
+      described_class.new.execute(event_id: replacement.id)
+
+      original.reload.custom_fields["other"] = "value"
+      original.save_custom_fields
+      expect(original.reload.allowed_users).to contain_exactly(Discourse.system_user)
+      expect(original.event_registration_report?).to be(true)
+      expect(Topic.find(replacement.reload.registration_topic_id).allowed_users).to include(
+        event_post.user,
+      )
+    end
+
     it "keeps report recipients in sync with the event category and its group membership" do
       cohost = Fabricate(:user)
       event.update!(host_user_ids: [cohost.id])
