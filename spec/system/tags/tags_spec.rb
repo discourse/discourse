@@ -468,12 +468,17 @@ describe "Tags" do
         )
       end
 
-      it "filters a category topic list with the new select controls tag drop" do
+      it "filters untagged topics and a category topic list with the new select controls tag drop" do
         sign_in(user_tl1)
 
         visit "/latest"
         expect(discovery.topic_list).to have_topic(topic_with_one_tag)
         expect(discovery.tag_drop).to have_selected_value("")
+
+        discovery.tag_drop.select_value("no-tags")
+        expect(page).to have_current_path("/tag/none")
+        expect(discovery.topic_list).to have_topic(topic_with_no_tags)
+        expect(discovery.topic_list).to have_no_topic(topic_with_one_tag)
 
         category_page.visit(category)
         expect(discovery.topic_list).to have_topic_tag(topic_in_category_with_tag, "tag-three")
@@ -526,17 +531,6 @@ describe "Tags" do
         expect(page).to have_current_path("/tag/none")
         expect(discovery.tag_drop).to have_option_value("all-tags")
         expect(discovery.tag_drop).to have_selected_option_name("No tags")
-      end
-
-      it "filters to untagged topics with the new select controls no-tags shortcut" do
-        sign_in(user_tl1)
-        visit "/latest"
-
-        discovery.tag_drop.select_value("no-tags")
-
-        expect(page).to have_current_path("/tag/none")
-        expect(discovery.topic_list).to have_topic(topic_with_no_tags)
-        expect(discovery.topic_list).to have_no_topic(topic_with_one_tag)
       end
     end
 
