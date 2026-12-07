@@ -1183,11 +1183,11 @@ module("Integration | Component | Post", function (hooks) {
     const expectedAriaLabelledBy = `post-heading-${this.post.post_number}`;
 
     assert
-      .dom("article.onscreen-post")
+      .dom(".topic-post")
       .hasAttribute(
         "aria-labelledby",
         expectedAriaLabelledBy,
-        "article is labeled by the accessibility heading"
+        "the post, which receives focus, is labeled by the accessibility heading"
       );
   });
 
