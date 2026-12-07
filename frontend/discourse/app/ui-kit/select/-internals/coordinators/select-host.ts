@@ -168,9 +168,13 @@ export default class SelectHost {
   /** Defers context checks so a reactive argument never writes state during render. */
   watchLoadContext = modifier(() => {
     const context = this.#init.getArgs().loadContext ?? {};
-    // Reading each entry subscribes the modifier to it.
+    // Reading each entry subscribes the modifier to it, and an array's elements to an array
+    // that changes in place.
     for (const key of Reflect.ownKeys(context)) {
-      Reflect.get(context, key);
+      const value: unknown = Reflect.get(context, key);
+      if (Array.isArray(value)) {
+        value.slice();
+      }
     }
     const session = this.#init.session();
     const check = schedule("afterRender", () => {

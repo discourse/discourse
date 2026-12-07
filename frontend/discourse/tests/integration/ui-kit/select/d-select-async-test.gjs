@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { array, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
+import { trackedArray } from "@ember/reactive/collections";
 import {
   click,
   fillIn,
@@ -1354,6 +1355,30 @@ module(
         loads,
         initial + 2,
         "an in-place change still counts when an equal array replaces it"
+      );
+    });
+
+    test("a tracked array changed in place reloads an open list", async function (assert) {
+      const ids = trackedArray([1, 2]);
+      const context = { ids };
+      let loads = 0;
+      const load = () => {
+        loads++;
+        return ITEMS;
+      };
+
+      await render(
+        <template><DSelect @load={{load}} @loadContext={{context}} /></template>
+      );
+      await click("[role='combobox']");
+      const initial = loads;
+
+      ids.push(3);
+      await settled();
+      assert.strictEqual(
+        loads,
+        initial + 1,
+        "the open list queries again with the new element"
       );
     });
 
