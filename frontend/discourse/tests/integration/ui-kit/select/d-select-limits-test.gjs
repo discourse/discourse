@@ -1175,8 +1175,8 @@ module(
       assert
         .dom("#a11y-announcements-polite")
         .hasText(
-          `${i18n("d_select.item_added", { item: "Banana" })}. ${i18n(
-            "d_select.max_reached",
+          `${i18n("d_select.option_added", { item: "Banana" })}. ${i18n(
+            "d_select.maximum",
             { count: 2 }
           )}`,
           "both facts reach the reader in one announcement"
@@ -1199,7 +1199,7 @@ module(
         .dom(limit)
         .hasAttribute("role", "status", "the cap message is a status region")
         .hasText(
-          i18n("d_select.max_reached", { count: 2 }),
+          i18n("d_select.maximum", { count: 2 }),
           "the cap status contains the resolved maximum message"
         );
       assert.true(
@@ -1230,7 +1230,7 @@ module(
           "the below-minimum message is a status region"
         )
         .hasText(
-          i18n("d_select.min_not_reached", { count: 2 }),
+          i18n("d_select.minimum", { count: 2 }),
           "the status contains the resolved minimum message"
         );
     });

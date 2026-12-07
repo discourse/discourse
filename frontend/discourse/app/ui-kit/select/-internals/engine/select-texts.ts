@@ -71,61 +71,64 @@ export function kindTextLayers(
   return Array.isArray(kindTexts) ? kindTexts : [kindTexts as SelectTexts];
 }
 
-/** Default translation key of each engine text, under `d_select`. */
-const LOCALE_KEYS = {
-  addMorePlaceholder: "add_placeholder",
-  searchPlaceholder: "search_placeholder",
-  ariaLabel: "label",
-  labelWithValue: "label_with_value",
-  labelWithCount: "label_with_count",
-  footerLabel: "footer_label",
-  clear: "clear",
-  clearAll: "clear_all",
-  selectionCleared: "selection_cleared",
-  minChars: "min_chars",
-  maximum: "max_reached",
-  minimum: "min_not_reached",
-  removeHint: "remove_hint",
-  lockedHint: "locked_hint",
-  chipsLabel: "selected_items",
-  stripLabel: "selected_items_list",
-  removeSelected: "remove_item",
-  chipsHint: "chips_hint",
-  selectedOptionsHint: "selected_items_hint",
-  selectedCount: "selected_count",
-  updatingSelection: "updating_selection",
-  optionSelected: "item_selected",
-  optionAdded: "item_added",
-  optionsAdded: "items_added",
-  optionsNotAddedHeld: "items_not_added_held",
-  optionsNotAddedLimit: "items_not_added_limit",
-  bulkAddSummary: "bulk_add_summary",
-  allAlreadySelected: "all_already_selected",
-  optionRemoved: "item_removed",
-  optionsRemoved: "items_removed",
-  loadError: "load_error",
-  retry: "retry",
-  unresolvedValue: "unresolved_value",
-  resultsCount: "results_count",
-  resultsLoaded: "results_loaded",
-  filteredResults: "filtered_results",
-  filteredResultsAll: "filtered_results_all",
-  selectedOfResults: "selected_of_results",
-  noneOfResultsSelected: "none_of_results_selected",
-  maxLoaded: "filter_to_narrow",
-  stillLoading: "still_loading",
-  loadingMore: "loading_more",
-  loadingComplete: "loading_complete",
-  createOption: "create_item",
-  compactCount: "compact_count",
-  moreChips: "more_chips",
-  noneLabel: "none",
-  loadingLabel: "loading",
-} as const;
+/**
+ * The engine texts whose default is the `d_select` translation of the same name in snake case,
+ * such as `searchPlaceholder` and `d_select.search_placeholder`.
+ */
+const TRANSLATED_TEXTS = [
+  "searchPlaceholder",
+  "ariaLabel",
+  "labelWithValue",
+  "labelWithCount",
+  "footerLabel",
+  "clear",
+  "clearAll",
+  "selectionCleared",
+  "minChars",
+  "maximum",
+  "minimum",
+  "removeHint",
+  "lockedHint",
+  "chipsLabel",
+  "stripLabel",
+  "removeSelected",
+  "chipsHint",
+  "selectedOptionsHint",
+  "selectedCount",
+  "updatingSelection",
+  "optionSelected",
+  "optionAdded",
+  "optionsAdded",
+  "optionsNotAddedHeld",
+  "optionsNotAddedLimit",
+  "bulkAddSummary",
+  "allAlreadySelected",
+  "optionRemoved",
+  "optionsRemoved",
+  "loadError",
+  "retry",
+  "unresolvedValue",
+  "resultsCount",
+  "resultsLoaded",
+  "filteredResults",
+  "filteredResultsAll",
+  "selectedOfResults",
+  "noneOfResultsSelected",
+  "maxLoaded",
+  "stillLoading",
+  "loadingMore",
+  "loadingComplete",
+  "createOption",
+  "compactCount",
+  "moreChips",
+  "noneLabel",
+  "loadingLabel",
+] as const;
 
 /** The engine's own text keys. */
 export type SelectCoreTextKey =
-  | keyof typeof LOCALE_KEYS
+  | (typeof TRANSLATED_TEXTS)[number]
+  | "addMorePlaceholder"
   | "caption"
   | "placeholder"
   | "noResults"
@@ -157,12 +160,17 @@ export const DEFAULT_SELECT_TEXTS: Readonly<
       values.listed ? "d_select.search_or_add" : "d_select.type_to_add"
     );
   },
+  addMorePlaceholder: Object.freeze({
+    translationKey: "d_select.add_placeholder",
+  }),
   ...(Object.fromEntries(
-    Object.entries(LOCALE_KEYS).map(([name, key]) => [
+    TRANSLATED_TEXTS.map((name) => [
       name,
-      Object.freeze({ translationKey: `d_select.${key}` }),
+      Object.freeze({
+        translationKey: `d_select.${name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`,
+      }),
     ])
-  ) as Record<keyof typeof LOCALE_KEYS, SelectText>),
+  ) as Record<(typeof TRANSLATED_TEXTS)[number], SelectText>),
 });
 
 /** The texts that name a control or a group, so they can never be empty. */

@@ -10,7 +10,7 @@ import { i18n } from "discourse-i18n";
 
 /** The translations a row's texts default to when it's drawn without the select's options. */
 const ROW_TEXT_KEYS: Readonly<Record<string, string>> = {
-  createOption: "d_select.create_item",
+  createOption: "d_select.create_option",
   tagCountBadge: "tagging.tag_count_badge",
   tagCount: "tagging.tag_count_hidden",
 };

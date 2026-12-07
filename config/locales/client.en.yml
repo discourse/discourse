@@ -3680,7 +3680,7 @@ en:
       unresolved: "Topic #%{id}"
 
     d_select:
-      create_item: "Add “%{label}”"
+      create_option: "Add “%{label}”"
       type_to_add: "Type to add a new one"
       search_or_add: "Search or add a new one"
       placeholder: "Select…"
@@ -3688,7 +3688,7 @@ en:
       search_placeholder: "Search…"
       no_results: "No results found"
       no_results_for: "No results for “%{query}”"
-      label: "Options"
+      aria_label: "Options"
       label_with_value: "%{label}, %{value}"
       label_with_count:
         one: "%{label}, %{count} selected"
@@ -3700,38 +3700,38 @@ en:
       min_chars:
         one: "Keep typing %{count} more character…"
         other: "Keep typing %{count} more characters…"
-      max_reached:
+      maximum:
         one: "You can only select %{count} item. Remove one to add another."
         other: "You can only select %{count} items. Remove one to add another."
-      min_not_reached:
+      minimum:
         one: "Select at least %{count} item."
         other: "Select at least %{count} items."
       remove_hint: "Press Backspace or Delete to remove"
       locked_hint: "Can't be removed"
-      selected_items: "Selected items"
-      selected_items_list: "Selected items"
-      remove_item: "Remove %{item}"
+      chips_label: "Selected items"
+      strip_label: "Selected items"
+      remove_selected: "Remove %{item}"
       chips_hint: "Press Left arrow to reach selected items."
-      selected_items_hint: "Selected items are listed when you open the list."
+      selected_options_hint: "Selected items are listed when you open the list."
       selected_count:
         one: "%{count} selected"
         other: "%{count} selected"
       updating_selection: "Updating selection…"
-      item_selected: "Selected %{item}"
-      item_added: "Added %{item}"
-      items_added:
+      option_selected: "Selected %{item}"
+      option_added: "Added %{item}"
+      options_added:
         one: "%{count} added"
         other: "%{count} added"
-      items_not_added_held:
+      options_not_added_held:
         one: "%{count} not added: already selected"
         other: "%{count} not added: already selected"
-      items_not_added_limit:
+      options_not_added_limit:
         one: "%{count} not added: over the limit"
         other: "%{count} not added: over the limit"
       bulk_add_summary: "%{added}, %{not_added}"
       all_already_selected: "All already selected"
-      item_removed: "Removed %{item}"
-      items_removed:
+      option_removed: "Removed %{item}"
+      options_removed:
         one: "%{count} removed"
         other: "%{count} removed"
       load_error: "Couldn't load results."
@@ -3749,14 +3749,14 @@ en:
         one: "%{count} of them selected"
         other: "%{count} of them selected"
       none_of_results_selected: "none of them selected"
-      filter_to_narrow: "Showing the first results only. Keep typing to narrow them down."
+      max_loaded: "Showing the first results only. Keep typing to narrow them down."
       still_loading: "Still loading…"
       loading_more: "Loading more results…"
       loading_complete: "More results loaded"
       compact_count: "%{count}"
       more_chips: "+%{count}"
-      none: "None"
-      loading: "Loading…"
+      none_label: "None"
+      loading_label: "Loading…"
 
     shared_drafts:
       title: "Shared Drafts"

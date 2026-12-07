@@ -2758,7 +2758,7 @@ module(
 
       assert.true(
         this.announce.calledWith(
-          i18n("d_select.item_added", { item: "Blackberry" }),
+          i18n("d_select.option_added", { item: "Blackberry" }),
           "polite"
         ),
         "the pick is announced"
@@ -2785,7 +2785,7 @@ module(
 
       assert.true(
         this.announce.calledWith(
-          i18n("d_select.item_added", { item: "Blackberry" }),
+          i18n("d_select.option_added", { item: "Blackberry" }),
           "polite"
         ),
         "the pick is announced"

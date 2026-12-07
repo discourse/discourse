@@ -920,7 +920,7 @@ module("Unit | ui-kit | select-customizations | options", function (hooks) {
 
     assert.strictEqual(
       noneLabel(),
-      i18n("d_select.none"),
+      i18n("d_select.none_label"),
       "the engine default is the base"
     );
     state.label = "Live";

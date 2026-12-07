@@ -20,7 +20,7 @@ const LOCALES = {
   placeholder: "placeholder",
   addMorePlaceholder: "add_placeholder",
   searchPlaceholder: "search_placeholder",
-  ariaLabel: "label",
+  ariaLabel: "aria_label",
   labelWithValue: "label_with_value",
   labelWithCount: "label_with_count",
   footerLabel: "footer_label",
@@ -28,36 +28,36 @@ const LOCALES = {
   clearAll: "clear_all",
   selectionCleared: "selection_cleared",
   minChars: "min_chars",
-  maximum: "max_reached",
-  minimum: "min_not_reached",
+  maximum: "maximum",
+  minimum: "minimum",
   removeHint: "remove_hint",
   lockedHint: "locked_hint",
-  chipsLabel: "selected_items",
-  stripLabel: "selected_items_list",
-  removeSelected: "remove_item",
+  chipsLabel: "chips_label",
+  stripLabel: "strip_label",
+  removeSelected: "remove_selected",
   chipsHint: "chips_hint",
-  selectedOptionsHint: "selected_items_hint",
+  selectedOptionsHint: "selected_options_hint",
   selectedCount: "selected_count",
   updatingSelection: "updating_selection",
-  optionSelected: "item_selected",
-  optionAdded: "item_added",
-  optionsAdded: "items_added",
-  optionsNotAddedHeld: "items_not_added_held",
-  optionsNotAddedLimit: "items_not_added_limit",
+  optionSelected: "option_selected",
+  optionAdded: "option_added",
+  optionsAdded: "options_added",
+  optionsNotAddedHeld: "options_not_added_held",
+  optionsNotAddedLimit: "options_not_added_limit",
   bulkAddSummary: "bulk_add_summary",
   allAlreadySelected: "all_already_selected",
-  optionRemoved: "item_removed",
-  optionsRemoved: "items_removed",
+  optionRemoved: "option_removed",
+  optionsRemoved: "options_removed",
   loadError: "load_error",
   retry: "retry",
   unresolvedValue: "unresolved_value",
   resultsCount: "results_count",
   resultsLoaded: "results_loaded",
-  maxLoaded: "filter_to_narrow",
+  maxLoaded: "max_loaded",
   stillLoading: "still_loading",
   loadingMore: "loading_more",
   loadingComplete: "loading_complete",
-  createOption: "create_item",
+  createOption: "create_option",
 };
 
 const VALUES = {
@@ -240,13 +240,13 @@ module("Unit | ui-kit | select | texts", function (hooks) {
   test("translation objects receive interpolation values and plural counts", async function (assert) {
     const options = await snapshot(this, {
       kindTexts: {
-        recipeText: { translationKey: "d_select.items_added" },
+        recipeText: { translationKey: "d_select.options_added" },
       },
     });
     for (const count of [1, 3]) {
       assert.strictEqual(
         renderSelectText(options, "recipeText", { count }),
-        i18n("d_select.items_added", { count }),
+        i18n("d_select.options_added", { count }),
         `numeric count ${count} reaches i18n`
       );
     }
@@ -505,10 +505,10 @@ module("Unit | ui-kit | select | texts | locale", function () {
     for (const key of [
       "d_select.label_with_count",
       "d_select.selected_count",
-      "d_select.items_added",
+      "d_select.options_added",
       "d_select.min_chars",
-      "d_select.max_reached",
-      "d_select.min_not_reached",
+      "d_select.maximum",
+      "d_select.minimum",
     ]) {
       assert.deepEqual(
         Object.keys(I18n.lookup(key) ?? {}).sort(),

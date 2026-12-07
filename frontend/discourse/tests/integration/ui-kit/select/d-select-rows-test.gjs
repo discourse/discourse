@@ -709,7 +709,7 @@ module("Integration | ui-kit | select | DSelect create row", function (hooks) {
     assert
       .dom(options[2])
       .hasText(
-        i18n("d_select.create_item", { label: "ap" }),
+        i18n("d_select.create_option", { label: "ap" }),
         "the engine names the create action"
       );
     assert
@@ -920,7 +920,7 @@ module("Integration | ui-kit | select | DSelect create row", function (hooks) {
     assert
       .dom("[role='option']")
       .hasText(
-        i18n("d_select.create_item", { label: "KIWI" }),
+        i18n("d_select.create_option", { label: "KIWI" }),
         "the wording uses the built item's label"
       )
       .hasAttribute("data-name", "KIWI", "the hook remains the value label");
@@ -3392,7 +3392,7 @@ module("Integration | ui-kit | select | DSelect held view", function (hooks) {
     assert
       .dom("#a11y-announcements-polite")
       .hasText(
-        i18n("d_select.item_added", { item: "Pretty" }),
+        i18n("d_select.option_added", { item: "Pretty" }),
         "adding the first held value announces the same content label as its chip"
       );
   });
@@ -3464,7 +3464,7 @@ module(
           assert
             .dom("#a11y-announcements-polite")
             .doesNotIncludeText(
-              i18n("d_select.item_added", { item: blocked.name }),
+              i18n("d_select.option_added", { item: blocked.name }),
               "refusal never announces an addition"
             );
         });
@@ -3515,13 +3515,13 @@ module(
       assert
         .dom("#a11y-announcements-polite")
         .doesNotIncludeText(
-          i18n("d_select.item_added", { item: blocked.name }),
+          i18n("d_select.option_added", { item: blocked.name }),
           "the canonical resolved option is not announced as added"
         );
       assert
         .dom("#a11y-announcements-polite")
         .doesNotIncludeText(
-          i18n("d_select.item_added", { item: "Programmatic copy" }),
+          i18n("d_select.option_added", { item: "Programmatic copy" }),
           "the passed copy is not announced as added"
         );
     });
@@ -3602,10 +3602,10 @@ module(
         assert.dom("#a11y-announcements-polite").includesText(
           i18n("d_select.bulk_add_summary", {
             added: i18n("d_select.bulk_add_summary", {
-              added: i18n("d_select.items_added", { count: 2 }),
-              not_added: i18n("d_select.items_not_added_held", { count: 1 }),
+              added: i18n("d_select.options_added", { count: 2 }),
+              not_added: i18n("d_select.options_not_added_held", { count: 1 }),
             }),
-            not_added: i18n("d_select.items_not_added_limit", { count: 1 }),
+            not_added: i18n("d_select.options_not_added_limit", { count: 1 }),
           }),
           "refused inputs do not inflate held or cap counts"
         );

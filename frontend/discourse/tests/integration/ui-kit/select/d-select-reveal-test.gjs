@@ -136,8 +136,7 @@ module(
           .getCalls()
           .some(
             ({ args }) =>
-              args[0] === i18n("d_select.filter_to_narrow") &&
-              args[1] === "polite"
+              args[0] === i18n("d_select.max_loaded") && args[1] === "polite"
           ),
         "the hint is announced through the a11y service"
       );
@@ -172,7 +171,7 @@ module(
       }
 
       const narrowCalls = () =>
-        announce.withArgs(i18n("d_select.filter_to_narrow"), "polite", 5000)
+        announce.withArgs(i18n("d_select.max_loaded"), "polite", 5000)
           .callCount;
 
       assert.strictEqual(

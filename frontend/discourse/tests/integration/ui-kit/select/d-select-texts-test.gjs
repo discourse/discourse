@@ -1087,21 +1087,21 @@ function assertUse(assert, row, expected, announce) {
         noResults: i18n("d_select.no_results_for", { query: "Pear" }),
         selectionCleared: i18n("d_select.selection_cleared"),
         minChars: i18n("d_select.min_chars", { count: 3 }),
-        maximum: i18n("d_select.max_reached", { count: 2 }),
-        minimum: i18n("d_select.min_not_reached", { count: 3, selected: 1 }),
+        maximum: i18n("d_select.maximum", { count: 2 }),
+        minimum: i18n("d_select.minimum", { count: 3, selected: 1 }),
         updatingSelection: i18n("d_select.updating_selection"),
-        optionSelected: i18n("d_select.item_selected", { item: "Banana" }),
-        optionAdded: i18n("d_select.item_added", { item: "Banana" }),
-        optionsAdded: i18n("d_select.items_added", { count: 1 }),
-        optionsNotAddedHeld: i18n("d_select.items_not_added_held", {
+        optionSelected: i18n("d_select.option_selected", { item: "Banana" }),
+        optionAdded: i18n("d_select.option_added", { item: "Banana" }),
+        optionsAdded: i18n("d_select.options_added", { count: 1 }),
+        optionsNotAddedHeld: i18n("d_select.options_not_added_held", {
           count: 1,
         }),
-        optionsNotAddedLimit: i18n("d_select.items_not_added_limit", {
+        optionsNotAddedLimit: i18n("d_select.options_not_added_limit", {
           count: 1,
         }),
         allAlreadySelected: i18n("d_select.all_already_selected"),
-        optionRemoved: i18n("d_select.item_removed", { item: "Apple" }),
-        optionsRemoved: i18n("d_select.items_removed", { count: 2 }),
+        optionRemoved: i18n("d_select.option_removed", { item: "Apple" }),
+        optionsRemoved: i18n("d_select.options_removed", { count: 2 }),
         resultsCount: i18n("d_select.results_count", { count: 3 }),
         resultsLoaded: i18n("d_select.results_loaded", { count: 3 }),
         filteredResults: i18n("d_select.filtered_results", {
@@ -1117,7 +1117,7 @@ function assertUse(assert, row, expected, announce) {
           count: 1,
         }),
         noneOfResultsSelected: i18n("d_select.none_of_results_selected"),
-        maxLoaded: i18n("d_select.filter_to_narrow"),
+        maxLoaded: i18n("d_select.max_loaded"),
         typeHint: i18n("d_select.search_or_add"),
         stillLoading: i18n("d_select.still_loading"),
         loadingMore: i18n("d_select.loading_more"),
@@ -1130,11 +1130,11 @@ function assertUse(assert, row, expected, announce) {
         );
       }
       const bulkParts = {
-        optionsAdded: i18n("d_select.items_added", { count: 1 }),
-        optionsNotAddedHeld: i18n("d_select.items_not_added_held", {
+        optionsAdded: i18n("d_select.options_added", { count: 1 }),
+        optionsNotAddedHeld: i18n("d_select.options_not_added_held", {
           count: 1,
         }),
-        optionsNotAddedLimit: i18n("d_select.items_not_added_limit", {
+        optionsNotAddedLimit: i18n("d_select.options_not_added_limit", {
           count: 1,
         }),
       };
@@ -1150,9 +1150,9 @@ function assertUse(assert, row, expected, announce) {
       }
       if (row.key === "bulkAddSummary") {
         const parts = [
-          i18n("d_select.items_added", { count: 1 }),
-          i18n("d_select.items_not_added_held", { count: 1 }),
-          i18n("d_select.items_not_added_limit", { count: 1 }),
+          i18n("d_select.options_added", { count: 1 }),
+          i18n("d_select.options_not_added_held", { count: 1 }),
+          i18n("d_select.options_not_added_limit", { count: 1 }),
         ];
         assert.false(
           messages.some((message) =>
@@ -1296,7 +1296,7 @@ function assertValues(assert, row, calls) {
     );
     assert.strictEqual(
       values?.not_added,
-      i18n("d_select.items_not_added_limit", { count: 1 }),
+      i18n("d_select.options_not_added_limit", { count: 1 }),
       "the last summary receives the translated limit part"
     );
     assert.deepEqual(
@@ -1308,8 +1308,8 @@ function assertValues(assert, row, calls) {
   }
   const expected =
     {
-      labelWithValue: { label: i18n("d_select.label"), value: "Apple" },
-      labelWithCount: { label: i18n("d_select.label"), count: 2 },
+      labelWithValue: { label: i18n("d_select.aria_label"), value: "Apple" },
+      labelWithCount: { label: i18n("d_select.aria_label"), count: 2 },
       minChars: { count: 3 },
       maximum: { count: 2 },
       minimum: { count: 3, selected: 1 },
@@ -2877,7 +2877,7 @@ module("Integration | ui-kit | select | texts", function (hooks) {
         assert,
         () =>
           mount({
-            texts: { placeholder: { translationKey: "d_select.item_added" } },
+            texts: { placeholder: { translationKey: "d_select.option_added" } },
           }),
         /item|placeholder|interpol/i
       );
