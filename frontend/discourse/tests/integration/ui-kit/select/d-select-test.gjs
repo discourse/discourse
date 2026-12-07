@@ -27,6 +27,7 @@ import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { forceMobile } from "discourse/lib/mobile";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { resettableTracked } from "discourse/lib/tracked-tools";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
@@ -693,7 +694,7 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
 
   // The typeahead keeps focus in its input while an option is pressed, so the input does not
   // blur-close the menu before the click lands. Other variants have no input to protect.
-  test("pressing an option keeps focus in the input only for the typeahead", async function (assert) {
+  test("pressing an option keeps focus on the input that holds it", async function (assert) {
     const pressOption = () => {
       const event = new MouseEvent("mousedown", {
         bubbles: true,
@@ -709,7 +710,7 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
 
     await render(<template><Host @variant="button" /></template>);
     await click(".d-select__trigger");
-    assert.false(pressOption(), "the button variant leaves the press alone");
+    assert.true(pressOption(), "so does the button variant's panel input");
   });
 
   test("Enter selects the highlighted option without an ArrowDown, and closes", async function (assert) {
@@ -1813,6 +1814,94 @@ module(
           assert.deepEqual(danglingReferences(), [], "focused");
         });
       }
+    }
+  }
+);
+
+module(
+  "Integration | ui-kit | select | DSelect focus after a mouse pick",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    const OPTIONS = [
+      { id: 1, name: "Apple" },
+      { id: 2, name: "Banana" },
+      { id: 3, name: "Cherry" },
+    ];
+
+    for (const variant of ["button", "static"]) {
+      test(`a multi ${variant} popup keeps focus where the keyboard was`, async function (assert) {
+        const value = tracked([]);
+        const onChange = (next) => (value.value = next);
+        await render(
+          <template>
+            <DSelect
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{OPTIONS}}
+              @texts={{hash ariaLabel="Fruit"}}
+              @value={{value.value}}
+              @variant={{variant}}
+            />
+          </template>
+        );
+
+        await dSelect().open();
+        const focused = document.activeElement;
+        await click(optionWithText("Banana"));
+
+        assert.deepEqual(value.value, [2], "the click picks the option");
+        assert.dom("[role='listbox']").exists("the multi popup stays open");
+        assert.strictEqual(
+          document.activeElement,
+          focused,
+          "focus stays on the element that held it before the click"
+        );
+      });
+    }
+
+    // Here focus already lives on the options, so the click moves it to the one picked.
+    for (const [name, setup] of [
+      ["a static list in the mobile modal", () => forceMobile()],
+      [
+        "a touch screen reader",
+        () => sinon.stub(capabilities, "isIOS").value(true),
+      ],
+    ]) {
+      test(`with ${name}, a mouse pick focuses the option`, async function (assert) {
+        setup();
+        const value = tracked([]);
+        const onChange = (next) => (value.value = next);
+        await render(
+          <template>
+            <DSelect
+              @multiple={{true}}
+              @onChange={{onChange}}
+              @options={{OPTIONS}}
+              @texts={{hash ariaLabel="Fruit"}}
+              @value={{value.value}}
+              @variant="static"
+            />
+          </template>
+        );
+
+        find(".d-select__trigger").dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            detail: 0,
+          })
+        );
+        await settled();
+        await click(optionWithText("Banana"));
+
+        assert.deepEqual(value.value, [2], "the click picks the option");
+        assert.strictEqual(
+          document.activeElement,
+          optionWithText("Banana"),
+          "focus moves to the picked option"
+        );
+      });
     }
   }
 );

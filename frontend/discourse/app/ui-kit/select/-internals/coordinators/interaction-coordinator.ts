@@ -536,14 +536,15 @@ export default class InteractionCoordinator {
   }
 
   /**
-   * Keeps focus in the trigger input when an option is pointer-selected: preventing the
-   * `mousedown` default stops the input blurring, which would otherwise close the menu
-   * before the option's `click` resolves. This matters for action rows and multi-select,
-   * which keep the menu open.
+   * Keeps focus on the controller (the query input or the static trigger) when an option is
+   * pointer-selected: preventing the `mousedown` default stops it blurring, which would
+   * otherwise close a typeahead menu before the option's `click` resolves, and leave a multi
+   * popup that stays open with focus on an option instead of where the keyboard was. Lists
+   * whose options take real focus (static in the mobile modal, touch screen readers) keep it.
    */
   @action
   preventPointerBlur(event: MouseEvent): void {
-    if (this.#presenter.isTypeahead) {
+    if (this.#presenter.isTypeahead || this.#presenter.usesActiveRoving) {
       event.preventDefault();
     }
   }
