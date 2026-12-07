@@ -17,8 +17,8 @@ export interface LiquidOptions {
   /** Content surrounding Liquid tags; defaults to HTML. */
   base?: "html" | "text";
   /**
-   * Representative render values, or a provider read when completion is computed.
-   * Array elements supply their shape; an empty array has no known properties.
+   * Sample of the values a template renders with, or a function returning one,
+   * called on each completion. An array's elements give the shape of its items.
    */
   scope?: object | (() => object);
   /**
