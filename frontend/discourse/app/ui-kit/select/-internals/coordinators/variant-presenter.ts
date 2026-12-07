@@ -103,8 +103,6 @@ export default class VariantPresenter
     }
     if (this.isDisabled) {
       classes.push("--disabled");
-    } else if (this.isReadonly) {
-      classes.push("--readonly");
     }
     return classes.join(" ");
   }
@@ -150,7 +148,7 @@ export default class VariantPresenter
   }
 
   get triggerRootTabIndex(): string | undefined {
-    // Disabled drops the control from the tab order; readonly stays focusable.
+    // Disabled drops the control from the tab order.
     if (this.isDisabled) {
       return undefined;
     }
@@ -235,24 +233,12 @@ export default class VariantPresenter
   }
 
   /**
-   * `aria-disabled` / `aria-readonly` on a focusable trigger root (the
-   * `role="combobox"`/`role="button"` `<div>`). The desktop typeahead input carries the native
-   * `disabled`/`readonly` attributes instead — a roleless `<div>`'s native attrs mean nothing.
-   * A `role="button"` has no `aria-readonly` state, so a readonly button is announced
-   * unavailable with `aria-disabled` instead.
+   * `aria-disabled` on a focusable trigger root (the `role="combobox"`/`role="button"` `<div>`).
+   * The desktop typeahead input carries the native `disabled` attribute instead: a roleless
+   * `<div>`'s native attributes mean nothing.
    */
   get triggerRootDisabled(): string | undefined {
-    const readonlyButton = this.isReadonly && this.triggerIsButton;
-    return this.triggerTakesFocus && (this.isDisabled || readonlyButton)
-      ? "true"
-      : undefined;
-  }
-
-  get triggerRootReadonly(): string | undefined {
-    // Only the `role="combobox"` static trigger: `aria-readonly` is not a valid state for a
-    // `role="button"` trigger (a button announces unavailability with `aria-disabled`), so it is
-    // never emitted there.
-    return this.isStatic && this.isReadonly ? "true" : undefined;
+    return this.triggerTakesFocus && this.isDisabled ? "true" : undefined;
   }
 
   /** The resolved caret icon for the current open/closed state. */

@@ -44,13 +44,10 @@ interface ComboboxQueryInputSignature {
     /** Whether the input is displaying the active query. */
     editing?: boolean;
     /**
-     * Locks the input: no typing, no open. `disabled` also drops it from the tab order (native
-     * `disabled`); `readonly` keeps it focusable (native `readonly`). Both block the open/edit
-     * paths this component owns (type-to-open, ArrowDown-to-open), which native attrs alone
-     * don't fully cover on a `readonly` input.
+     * Locks the input: no typing, no open, and out of the tab order (native `disabled`). It also
+     * blocks the open and edit paths this component owns (type-to-open, ArrowDown-to-open).
      */
     disabled?: boolean;
-    readonly?: boolean;
     /**
      * Emit `aria-owns` (in addition to `aria-controls`) while open. Needed on desktop,
      * where the listbox is portaled out of the input's subtree; omitted on mobile, where
@@ -141,9 +138,9 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
     return ids.length ? ids.join(" ") : undefined;
   }
 
-  /** No typing, no open when disabled or readonly. */
+  /** No typing, no open when disabled. */
   get #locked(): boolean {
-    return !!(this.args.disabled || this.args.readonly);
+    return !!this.args.disabled;
   }
 
   @action
@@ -294,7 +291,6 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
       class="d-select__input"
       disabled={{@disabled}}
       placeholder={{this.placeholderAttribute}}
-      readonly={{@readonly}}
       role={{if this.isCombobox "combobox"}}
       type={{if this.isCombobox "text" "search"}}
       value={{this.value}}

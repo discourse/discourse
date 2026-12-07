@@ -89,8 +89,7 @@
   }
 }
 
-// Disabled dims the whole trigger and blocks the pointer; readonly stays visually active
-// (it is focusable and readable, just not editable — the aria/native state carries that).
+// Disabled dims the whole trigger and blocks the pointer.
 .d-select__trigger.--disabled {
   cursor: not-allowed;
   opacity: 0.5;

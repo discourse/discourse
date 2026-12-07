@@ -580,7 +580,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
               @lockedValues={{extra.lockedValues}}
               @onChange={{setHeld}}
               @options={{FRUIT}}
-              @readonly={{extra.readonly}}
               @texts={{hash ariaLabel="Fruit"}}
               @value={{held.value}}
             />
@@ -825,26 +824,24 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
     });
 
     test("panel field: locked chips stay reachable but cannot be removed", async function (assert) {
-      for (const lock of ["disabled", "readonly"]) {
-        const held = tracked([1, 2]);
-        await renderHeld(held, { [lock]: true });
+      const held = tracked([1, 2]);
+      await renderHeld(held, { disabled: true });
 
-        const buttons = chipButtons();
-        assert.true(
-          buttons.every(
-            (button) => button.getAttribute("aria-disabled") === "true"
-          ),
-          `${lock}: chips announce that they are unavailable`
-        );
-        assert.true(
-          buttons.every((button) => !button.disabled),
-          `${lock}: chips stay focusable`
-        );
-        await focus(buttons[1]);
-        await triggerKeyEvent(document.activeElement, "keydown", "Delete");
-        await click(buttons[0]);
-        assert.deepEqual(held.value, [1, 2], `${lock}: nothing is removed`);
-      }
+      const buttons = chipButtons();
+      assert.true(
+        buttons.every(
+          (button) => button.getAttribute("aria-disabled") === "true"
+        ),
+        "chips announce that they are unavailable"
+      );
+      assert.true(
+        buttons.every((button) => !button.disabled),
+        "chips stay focusable"
+      );
+      await focus(buttons[1]);
+      await triggerKeyEvent(document.activeElement, "keydown", "Delete");
+      await click(buttons[0]);
+      assert.deepEqual(held.value, [1, 2], "nothing is removed");
     });
 
     test("panel field: chips name their item and how to remove it", async function (assert) {
@@ -1909,29 +1906,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         assert.false(onChange.called, "a row press changes nothing");
       });
     }
-
-    test("DSelectList readonly keeps the input readable but blocks changes", async function (assert) {
-      const held = tracked([1]);
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <DSelectList
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @readonly={{true}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
-
-      assert.dom(input()).hasAttribute("readonly");
-      assert.dom(rows()[0]).hasAria("disabled", "true");
-      await click(rows()[1]);
-      await focus(input());
-      await triggerKeyEvent(input(), "keydown", "Backspace");
-      assert.false(onChange.called, "nothing changes");
-    });
   });
 
   module("escape", function () {

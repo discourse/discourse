@@ -143,7 +143,6 @@ async function mount(configuration = {}) {
         @onChange={{onChange}}
         @options={{state.value.options}}
         @panelChips={{state.value.panelChips}}
-        @readonly={{state.value.readonly}}
         @resolveValue={{state.value.resolveValue}}
         @suppressFooter={{state.value.suppressFooter}}
         @texts={{state.value.texts}}
@@ -2182,7 +2181,6 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       ["nothing held", { value: [] }],
       ["at maximum", { value: [1], maximum: 1 }],
       ["disabled", { value: [1], disabled: true }],
-      ["read-only", { value: [1], readonly: true }],
     ]) {
       test(`addMorePlaceholder is gated with ${name}`, async function (assert) {
         await mount({

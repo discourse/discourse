@@ -58,8 +58,6 @@ import NoneSelectExample from "../../examples/molecules/select/selection/none.gj
 import noneSelectSource from "../../examples/molecules/select/selection/none?source=file";
 import PanelChipsSelectExample from "../../examples/molecules/select/selection/panel-chips.gjs";
 import panelChipsSelectSource from "../../examples/molecules/select/selection/panel-chips?source=file";
-import ReadonlySelectExample from "../../examples/molecules/select/selection/readonly.gjs";
-import readonlySelectSource from "../../examples/molecules/select/selection/readonly?source=file";
 import StaticToggleListSelectExample from "../../examples/molecules/select/selection/static-toggle-list.gjs";
 import staticToggleListSelectSource from "../../examples/molecules/select/selection/static-toggle-list?source=file";
 import ToggleListSelectExample from "../../examples/molecules/select/selection/toggle-list.gjs";
@@ -477,16 +475,6 @@ export default class Select extends Component {
           @title={{i18n "styleguide.sections.select.disabled_example"}}
         >
           <div class="select-examples__control"><DisabledSelectExample /></div>
-        </StyleguideExample>
-        <StyleguideExample
-          @code={{readonlySelectSource}}
-          @description={{i18n
-            "styleguide.sections.select.readonly_description"
-          }}
-          @title={{i18n "styleguide.sections.select.readonly_example"}}
-          @tryThis={{i18n "styleguide.sections.select.readonly_try_this"}}
-        >
-          <div class="select-examples__control"><ReadonlySelectExample /></div>
         </StyleguideExample>
       </Group>
 

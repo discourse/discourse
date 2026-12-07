@@ -1769,33 +1769,30 @@ module("Integration | ui-kit | select | field ownership", function (hooks) {
     assert.dom(".after-field").isFocused("a late restore cannot reclaim focus");
   });
 
-  for (const locked of ["disabled", "readonly"]) {
-    test(`${locked} trigger chips remain focusable and refuse every removal gesture`, async function (assert) {
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <DSelect
-            @disabled={{eq locked "disabled"}}
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{ITEMS}}
-            @readonly={{eq locked "readonly"}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-      const chip = find(".d-select__chip-remove");
-      assert.dom(chip).isNotDisabled("a locked chip remains reachable");
-      assert.dom(chip).hasAria("disabled", "true", "removal is unavailable");
-      await focus(chip);
-      assert.dom(chip).isFocused("the chip can receive focus");
-      for (const key of ["Backspace", "Delete", "Enter", " "]) {
-        await triggerKeyEvent(chip, "keydown", key);
-      }
-      await click(chip);
-      assert.false(onChange.called, "every removal path respects the lock");
-    });
-  }
+  test("disabled trigger chips remain focusable and refuse every removal gesture", async function (assert) {
+    const onChange = sinon.spy();
+    await render(
+      <template>
+        <DSelect
+          @disabled={{true}}
+          @multiple={{true}}
+          @onChange={{onChange}}
+          @options={{ITEMS}}
+          @value={{array 1 2}}
+        />
+      </template>
+    );
+    const chip = find(".d-select__chip-remove");
+    assert.dom(chip).isNotDisabled("a locked chip remains reachable");
+    assert.dom(chip).hasAria("disabled", "true", "removal is unavailable");
+    await focus(chip);
+    assert.dom(chip).isFocused("the chip can receive focus");
+    for (const key of ["Backspace", "Delete", "Enter", " "]) {
+      await triggerKeyEvent(chip, "keydown", key);
+    }
+    await click(chip);
+    assert.false(onChange.called, "every removal path respects the lock");
+  });
 
   test("closing right after a chip removal leaves focus on the neighbour chip", async function (assert) {
     await render(<template><MultiHost @value={{array 1 2 3}} /></template>);

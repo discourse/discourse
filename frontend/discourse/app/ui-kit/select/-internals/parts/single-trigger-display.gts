@@ -281,7 +281,6 @@ const SingleTriggerDisplay: TemplateOnlyComponent<SingleTriggerDisplaySignature>
             (or @pending @presenter.showsValue)
             @placeholder
           }}
-          @readonly={{@presenter.isReadonly}}
           @registerInput={{@registerInput}}
           @selectLabelOnAppear={{@hasSelectionBlock}}
           @shouldSelectOnFocus={{@shouldSelectOnFocus}}

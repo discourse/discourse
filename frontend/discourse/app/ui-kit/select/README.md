@@ -379,7 +379,7 @@ such as groups a setting requires.
 - The list must be part of `@value`. The select never adds a locked value: the caller keeps it in
   its value, as the legacy `mandatoryValues` callers already do. Development builds assert when the
   list isn't an array, isn't held, or is given to a single select; production behaves as if only
-  the held ids were given. A fixed single value is `@readonly` instead.
+  the held ids were given.
 
 ## The panel field
 
@@ -421,7 +421,7 @@ From a chip:
 - Tab and Shift+Tab leave the whole field.
 
 Adds and removals are announced (“Added X”, “Removed X”). While a chip has focus, no
-result option shows as active. Locked or read-only chips keep focus but carry
+result option shows as active. Locked chips keep focus but carry
 `aria-disabled="true"` and cannot be removed. Keyboard chip names lead with the label and
 include the removal hint; touch names say “Remove X”. A chip that can't be removed is named
 by its label and the locked hint on every device.
@@ -711,7 +711,7 @@ unknown key silently.
 
 `maximum` is left out of `addMorePlaceholder`'s values when the select is uncapped. The engine
 draws `addMorePlaceholder` only on a field that has an input (the desktop trigger and the mobile
-typeahead modal), and never at `@maximum` or while disabled, read-only or pending. When the input
+typeahead modal), and never at `@maximum` or while disabled or pending. When the input
 also has a description, the engine repeats its placeholder as a hidden first description, because
 VoiceOver with Chrome drops the placeholder otherwise.
 
@@ -1764,8 +1764,8 @@ by mechanism.
   not set, hidden while a typed term shows; caret swap
   (`@caretIcon`) and caret suppression (`@showCaret={{false}}`); a trailing `@searchIcon` in a
   search field that is not the trigger (the `button` panel's field, the mobile modal's, and
-  DSelectList's; never a desktop `typeahead` trigger, and `static` has no search); `@clearMode`; `@disabled` /
-  `@readonly`; overlay placement (`@placement` / `@offset`); `@openOn="insert"`, for a select
+  DSelectList's; never a desktop `typeahead` trigger, and `static` has no search); `@clearMode`; `@disabled`;
+  overlay placement (`@placement` / `@offset`); `@openOn="insert"`, for a select
   that is what its dialog is for; `@onShow` / `@onClose`.
 - Custom option and selection markup (`:option` / `:selection` blocks; on the typeahead variant the
   `:selection` block is the resting/closed display: once the menu opens the built-in input shows
@@ -1969,7 +1969,7 @@ and error content remains visible while unfocused without live-region roles. An
 empty query with no options renders and speaks no empty-result message.
 
 `@texts` (`ariaLabel`, and `searchPlaceholder`, default “Search…”), `@searchIcon` (a trailing glyph), `@id`, `@describedBy`, `@invalid`,
-`@disabled` and `@readonly` apply to the search input. Its `aria-controls` exists only
+`@disabled` applies to the search input. Its `aria-controls` exists only
 while a listbox renders. The root is `.d-select.--list`, takes `...attributes`, and
 exposes the same `data-select-id`, `data-value` and `data-name` hooks as DSelect.
 `dSelect()` and `PageObjects::Components::UiKit::DSelect.at` accept this root too.

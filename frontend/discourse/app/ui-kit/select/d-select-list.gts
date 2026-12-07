@@ -160,8 +160,6 @@ interface DSelectListSignature {
     invalid?: boolean;
     /** Disables focus, editing and selection. */
     disabled?: boolean;
-    /** Retains focusability while preventing edits and selection. */
-    readonly?: boolean;
     /** Offers retry after a source error; defaults to true. */
     retryable?: boolean;
     /** Icon marking the held options, or `false` for none in a single list; see `DSelect`'s. */

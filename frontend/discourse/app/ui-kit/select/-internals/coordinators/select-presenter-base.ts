@@ -37,8 +37,6 @@ export interface OptionsPresenter {
 export interface SelectPresenterArgs extends SelectPresentationConfig {
   /** Field used for fallback labels. */
   labelField?: string;
-  /** Locks editing while retaining focusability. */
-  readonly?: boolean;
   /** Whether source failures offer retry. */
   retryable?: boolean;
   /** Delay for filter changes. */
@@ -89,12 +87,8 @@ export default class SelectPresenterBase {
     return this.#engine.config.disabled ?? false;
   }
 
-  get isReadonly(): boolean {
-    return this.#getArgs().readonly ?? false;
-  }
-
   get isLocked(): boolean {
-    return this.isDisabled || this.isReadonly;
+    return this.isDisabled;
   }
 
   /** Whether there is no search field. */

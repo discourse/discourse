@@ -226,8 +226,7 @@ export default class SelectionActions {
     if (!this.#args.multiple) {
       return {
         ...NO_LOCKED_KEYS,
-        problem:
-          "DSelect: `@lockedValues` needs `@multiple`. Use `@readonly` for a single value that can't change.",
+        problem: "DSelect: `@lockedValues` needs `@multiple`.",
       };
     }
     const held = this._selectedKeys;

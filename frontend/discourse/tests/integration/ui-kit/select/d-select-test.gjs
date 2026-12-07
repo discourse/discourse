@@ -1362,29 +1362,6 @@ module(
       assert.dom(".fk-d-menu-modal").doesNotExist("Enter opens nothing");
     });
 
-    test("a readonly root stays focusable, is announced unavailable, and stays shut", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            class="kt"
-            @options={{ITEMS}}
-            @readonly={{true}}
-            @value={{2}}
-          />
-        </template>
-      );
-
-      assert
-        .dom(".kt")
-        .hasAttribute("tabindex", "0", "readonly stays focusable")
-        .hasAria("disabled", "true", "a button has no readonly state")
-        .doesNotHaveAttribute("aria-readonly");
-
-      await focus(".kt");
-      await triggerKeyEvent(".kt", "keydown", "Enter");
-      assert.dom(".fk-d-menu-modal").doesNotExist("Enter opens nothing");
-    });
-
     test("the field's id, description and invalid state land on the root", async function (assert) {
       await render(
         <template>
@@ -3874,39 +3851,6 @@ module(
           "label",
           "Category, Apple",
           "the button disclosure root names the field and its value"
-        );
-    });
-
-    test("a readonly button variant is announced aria-disabled (buttons have no readonly)", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            class="ro-btn"
-            @options={{ITEMS}}
-            @readonly={{true}}
-            @value={{1}}
-            @variant="button"
-          >
-            <:selection as |option|>
-              {{~option.record.name~}}
-            </:selection>
-            <:option as |option|>
-              {{~option.record.name~}}
-            </:option>
-          </DSelect>
-        </template>
-      );
-
-      assert
-        .dom(".ro-btn")
-        .hasAria(
-          "disabled",
-          "true",
-          "a readonly button announces its unavailable state via aria-disabled"
-        )
-        .doesNotHaveAttribute(
-          "aria-readonly",
-          "aria-readonly is not valid on a button role"
         );
     });
 

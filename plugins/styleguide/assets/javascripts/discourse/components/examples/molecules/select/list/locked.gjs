@@ -22,21 +22,6 @@ const ListLockedExample = <template>
       @value={{HELD}}
       @virtualized={{false}}
     />
-    <DSelectList
-      class="select-examples__tag-list"
-      @identifier="sg-list-readonly"
-      @labelField="fullName"
-      @options={{USER_GROUPS}}
-      @readonly={{true}}
-      @texts={{hash
-        ariaLabel=(i18n "styleguide.sections.select.list_readonly_label")
-        searchPlaceholder=(i18n
-          "styleguide.sections.select.placeholders.search_groups"
-        )
-      }}
-      @value={{HELD}}
-      @virtualized={{false}}
-    />
   </div>
 </template>;
 

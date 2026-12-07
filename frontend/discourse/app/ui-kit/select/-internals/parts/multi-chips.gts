@@ -37,10 +37,9 @@ interface MultiChipsSignature {
     /** The headless selection engine. */
     engine: SelectEngine;
     /** The stable helper for variant-specific presentation state. */
-    presenter: Pick<
-      VariantPresenter,
-      "isLocked" | "isDisabled" | "isReadonly"
-    > & { maxVisibleChips?: number };
+    presenter: Pick<VariantPresenter, "isLocked" | "isDisabled"> & {
+      maxVisibleChips?: number;
+    };
     /** Search-mode fields show every held chip and let Tab reach the panel host. */
     roleMode?: "combobox" | "search";
     /** Remeasures the list when this field wraps or changes height. */
@@ -576,7 +575,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
           @onRequestClose={{@closeMenu}}
           @placeholder={{@placeholder}}
           @queryDisplay={{@queryDisplay}}
-          @readonly={{@presenter.isReadonly}}
           @registerInput={{@registerInput}}
           @roleMode={{@roleMode}}
           @shouldSelectOnFocus={{@shouldSelectOnFocus}}

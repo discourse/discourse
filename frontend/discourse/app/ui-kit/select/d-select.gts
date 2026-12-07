@@ -267,8 +267,6 @@ export interface DSelectSignature {
     ariaRequired?: boolean;
     /** Fully disables the control: not focusable, cannot open, cannot mutate. */
     disabled?: boolean;
-    /** Locks the value: focusable and readable, but cannot open, edit, or mutate. */
-    readonly?: boolean;
     /** Whether a source error offers a retry action. Defaults to `true`. */
     retryable?: boolean;
     /**
@@ -325,8 +323,7 @@ export interface DSelectSignature {
      * Held ids of a multi-select that can't be removed, matched like any held id. Their chips show
      * a lock in place of the remove button, their rows stay selected, and "Clear all" keeps them.
      * They must be part of `@value`: the select never adds them, so the caller keeps them in its
-     * value. They count toward `@maximum`. Multi-select only; a fixed single value is
-     * `@readonly`.
+     * value. They count toward `@maximum`. Multi-select only.
      */
     lockedValues?: SelectEngineInit["lockedValues"];
     /**
@@ -783,7 +780,6 @@ export default class DSelect extends Component<DSelectSignature> {
         this.presenter.triggerTakesFocus
         this.labelledByWithValue
       }}
-      aria-readonly={{this.presenter.triggerRootReadonly}}
       aria-required={{unless
         this.presenter.isDesktopTypeahead
         (if this.engine.ariaRequired "true")
@@ -1135,7 +1131,6 @@ export default class DSelect extends Component<DSelectSignature> {
                       @onRequestClose={{menuArgs.close}}
                       @placeholder={{this.presenter.searchPlaceholderText}}
                       @queryDisplay="always"
-                      @readonly={{this.presenter.isReadonly}}
                       @registerInput={{this.interaction.captureFilter}}
                       @roleMode="search"
                       @tabPassthrough={{true}}

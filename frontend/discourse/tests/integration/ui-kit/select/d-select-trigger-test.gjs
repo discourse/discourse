@@ -59,7 +59,6 @@ class FrameHost extends Component {
       @onChange={{this.onChange}}
       @options={{ITEMS}}
       @panelChips={{@panelChips}}
-      @readonly={{@readonly}}
       @value={{this.value}}
       @variant={{@variant}}
     >
@@ -961,86 +960,6 @@ module(
       assert
         .dom("[role='listbox']")
         .doesNotExist("the locked multi select stays closed");
-    });
-
-    test("@readonly stays focusable but cannot open or edit", async function (assert) {
-      await render(
-        <template>
-          <FrameHost @readonly={{true}} @value={{1}} @variant="static" />
-        </template>
-      );
-
-      assert
-        .dom("[role='combobox']")
-        .hasAria("readonly", "true", "the control is marked aria-readonly")
-        .hasAttribute("tabindex", "0", "yet stays in the tab order");
-
-      await click("[role='combobox']");
-      assert
-        .dom("[role='listbox']")
-        .doesNotExist("a readonly control does not open");
-    });
-
-    test("@readonly sets the native attribute on the typeahead input", async function (assert) {
-      await render(
-        <template><FrameHost @readonly={{true}} @value={{1}} /></template>
-      );
-
-      assert
-        .dom("[role='combobox']")
-        .hasAttribute("readonly", "", "the input carries native readonly")
-        .isNotDisabled("readonly is not disabled");
-    });
-
-    test("@readonly typeahead preserves its selected value and ignores keyboard open or typing", async function (assert) {
-      await render(
-        <template><FrameHost @readonly={{true}} @value={{1}} /></template>
-      );
-
-      const input = find("[role='combobox']");
-      assert
-        .dom(".d-select__presentation")
-        .hasText("Apple", "the selected value remains readable");
-
-      await focus(input);
-      assert.dom(input).isFocused("the readonly input can receive focus");
-
-      await triggerKeyEvent(input, "keydown", "ArrowDown");
-      await triggerKeyEvent(input, "keydown", "X");
-
-      assert
-        .dom("[role='listbox']")
-        .doesNotExist("ArrowDown does not open the readonly select");
-      assert
-        .dom(".d-select__presentation")
-        .hasText("Apple", "typing does not replace the selected presentation");
-    });
-
-    test("@readonly blocks ArrowLeft navigation into multi chips", async function (assert) {
-      await render(
-        <template>
-          <FrameHost
-            @multiple={{true}}
-            @readonly={{true}}
-            @value={{array 1 2}}
-          />
-        </template>
-      );
-
-      const input = find("[role='combobox']");
-      await focus(input);
-      await triggerKeyEvent(input, "keydown", "ArrowLeft");
-
-      assert
-        .dom(input)
-        .isFocused("ArrowLeft cannot move focus into disabled chip controls");
-
-      assert
-        .dom("[role='listbox']")
-        .doesNotExist("chip navigation does not open the locked menu");
-      assert
-        .dom(".d-select__chip")
-        .exists({ count: 2 }, "the locked selection remains unchanged");
     });
 
     test("a lock toggled off after mount restores pointer opening", async function (assert) {
@@ -4133,19 +4052,10 @@ module(
             @openOn="insert"
             @options={{ITEMS}}
           />
-          <DSelect
-            class="--fixed"
-            @openOn="insert"
-            @options={{ITEMS}}
-            @readonly={{true}}
-            @value={{1}}
-          />
         </template>
       );
 
       assert.dSelect(".--off").isClosed();
-      assert.dSelect(".--fixed").isClosed();
-      assert.dom(".--fixed .d-select__input").isNotFocused();
     });
 
     test("takes the focus from the dialog it appears in", async function (assert) {
