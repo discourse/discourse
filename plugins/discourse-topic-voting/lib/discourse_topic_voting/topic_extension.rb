@@ -26,8 +26,10 @@ module DiscourseTopicVoting
     def user_voted?(user)
       if current_user_voted
         current_user_voted == 1
+      elsif association(:votes).loaded?
+        votes.any? { |vote| vote.user_id == user.id }
       else
-        votes.map(&:user_id).include?(user.id)
+        votes.exists?(user_id: user.id)
       end
     end
 

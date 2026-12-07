@@ -4918,6 +4918,74 @@ RSpec.describe User do
     end
   end
 
+  describe "#ignored_user_ids" do
+    it "returns an empty array without querying for an unsaved user" do
+      unsaved_user = Fabricate.build(:user)
+
+      queries = track_sql_queries { expect(unsaved_user.ignored_user_ids).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "returns ignored user IDs, memoizes the result, and clears on reload" do
+      target = Fabricate(:user)
+      other = Fabricate(:user)
+      Fabricate(:ignored_user, user:, ignored_user: target)
+
+      queries = track_sql_queries { expect(user.ignored_user_ids).to eq([target.id]) }
+      expect(queries.length).to eq(1)
+
+      Fabricate(:ignored_user, user:, ignored_user: other)
+      expect(user.ignored_user_ids).to eq([target.id])
+
+      expect(user.reload.ignored_user_ids).to contain_exactly(target.id, other.id)
+    end
+
+    it "uses the loaded ignored users without querying" do
+      target = Fabricate(:user)
+      Fabricate(:ignored_user, user:, ignored_user: target)
+      loaded_user = User.includes(:ignored_users).find(user.id)
+
+      queries = track_sql_queries { expect(loaded_user.ignored_user_ids).to eq([target.id]) }
+
+      expect(queries).to be_empty
+    end
+  end
+
+  describe "#muted_user_ids" do
+    it "returns an empty array without querying for an unsaved user" do
+      unsaved_user = Fabricate.build(:user)
+
+      queries = track_sql_queries { expect(unsaved_user.muted_user_ids).to eq([]) }
+
+      expect(queries).to be_empty
+    end
+
+    it "returns muted user IDs, memoizes the result, and clears on reload" do
+      target = Fabricate(:user)
+      other = Fabricate(:user)
+      Fabricate(:muted_user, user:, muted_user: target)
+
+      queries = track_sql_queries { expect(user.muted_user_ids).to eq([target.id]) }
+      expect(queries.length).to eq(1)
+
+      Fabricate(:muted_user, user:, muted_user: other)
+      expect(user.muted_user_ids).to eq([target.id])
+
+      expect(user.reload.muted_user_ids).to contain_exactly(target.id, other.id)
+    end
+
+    it "uses the loaded muted users without querying" do
+      target = Fabricate(:user)
+      Fabricate(:muted_user, user:, muted_user: target)
+      loaded_user = User.includes(:muted_users).find(user.id)
+
+      queries = track_sql_queries { expect(loaded_user.muted_user_ids).to eq([target.id]) }
+
+      expect(queries).to be_empty
+    end
+  end
+
   describe ".upcoming_change_stats" do
     fab!(:target_user, :user)
     fab!(:guardian_user, :user)
