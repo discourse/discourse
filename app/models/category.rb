@@ -17,10 +17,6 @@ class Category < ActiveRecord::Base
   # Ordered from least to most privileged; each permission also grants every
   # permission before it.
   ACL_PERMISSIONS = Acl::Permissions.new(:moderate, :manage_private_spaces)
-  ACL_PERMISSION_HIERARCHY = [
-    ACL_PERMISSIONS.moderate,
-    ACL_PERMISSIONS.manage_private_spaces,
-  ].freeze
 
   SLUG_REF_SEPARATOR = ":"
   DEFAULT_TEXT_COLORS = %w[FFFFFF 000000]
@@ -1201,7 +1197,7 @@ class Category < ActiveRecord::Base
   # Grants that reach every visitor would make everyone a moderator.
   def self.banned_acl
     %i[everyone anonymous_users logged_in_users]
-      .product(ACL_PERMISSION_HIERARCHY)
+      .product([ACL_PERMISSIONS.moderate, ACL_PERMISSIONS.manage_private_spaces])
       .map { |group, permission| { type: :group, id: Group::AUTO_GROUPS[group], permission: } }
   end
 
