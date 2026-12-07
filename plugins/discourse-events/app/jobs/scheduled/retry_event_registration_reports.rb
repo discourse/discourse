@@ -13,10 +13,19 @@ module Jobs
           .unreported
           .where(created_at: ..5.minutes.ago)
           .or(registrations.pending_withdrawal.where(withdrawn_at: ..5.minutes.ago))
+      summaries =
+        DiscourseEvents::Events::Event.where(
+          registration_summary_pending: true,
+          registration_topic_id: Topic.private_messages.select(:id),
+        )
       DiscourseEvents::Events::Event
         .visible
         .joins(post: :topic)
-        .where(id: pending.select(:event_id))
+        .where(
+          "discourse_post_event_events.id IN (? UNION ALL ?)",
+          pending.select(:event_id),
+          summaries.select(:id),
+        )
         .select(:id)
         .find_each { |event| Jobs.enqueue(:report_event_registrations, event_id: event.id) }
     end

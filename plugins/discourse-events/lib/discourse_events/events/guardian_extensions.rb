@@ -70,8 +70,23 @@ module DiscourseEvents
 
       def can_export_event_registrations?(event)
         authenticated? && SiteSetting.discourse_events_enabled &&
-          SiteSetting.discourse_post_event_enabled && can_see?(event.post) &&
+          SiteSetting.discourse_post_event_enabled && event.deleted_at.nil? &&
+          event.post&.topic.present? && can_see?(event.post) &&
           event.registration_host_ids.include?(user.id)
+      end
+
+      def can_receive_post_notifications?(post)
+        return super unless post&.topic&.private_message?
+        event_id =
+          TopicCustomField.where(
+            topic_id: post.topic_id,
+            name: Registration::REPORT_EVENT_FIELD,
+          ).pick(:value)
+        return super unless event_id
+        return false unless super && !user.suspended?
+        event = Event.visible.find_by(id: event_id)
+        event.present? && can_export_event_registrations?(event) &&
+          TopicAllowedUser.exists?(topic_id: post.topic_id, user_id: user.id)
       end
 
       def can_remove_event_registrations?(event)
@@ -87,6 +102,14 @@ module DiscourseEvents
       end
 
       def can_convert_topic?(topic)
+        super && !topic.event_registration_report?
+      end
+
+      def can_move_posts?(topic)
+        super && !topic.event_registration_report?
+      end
+
+      def can_split_merge_topic?(topic)
         super && !topic.event_registration_report?
       end
 

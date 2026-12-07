@@ -6,12 +6,21 @@ module DiscourseEvents
       def export_entity
         if post_event_export? &&
              guardian.can_export_entity?(params[:entity], nil, export_params[:args])
-          Jobs.enqueue(
-            :export_csv_file,
-            entity: export_params[:entity],
-            user_id: current_user.id,
-            args: export_params[:args],
-          )
+          if params[:entity] == "event_registrations"
+            Jobs.enqueue(
+              :prepare_event_registration_export,
+              user_id: current_user.id,
+              event_id: export_params.dig(:args, :id),
+              include_email: current_user.admin?,
+            )
+          else
+            Jobs.enqueue(
+              :export_csv_file,
+              entity: export_params[:entity],
+              user_id: current_user.id,
+              args: export_params[:args],
+            )
+          end
           StaffActionLogger.new(current_user).log_entity_export(export_params[:entity])
           render json: success_json
         else

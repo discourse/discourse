@@ -33,7 +33,7 @@ module Admin::DiscourseEvents
         scope
           .group("discourse_post_event_events.id")
           .select(
-            "discourse_post_event_events.id, discourse_post_event_events.name, discourse_post_event_events.registration_topic_id",
+            "discourse_post_event_events.id, discourse_post_event_events.name, discourse_post_event_events.registration_topic_id, discourse_post_event_events.deleted_at",
             "discourse_post_event_events.registration_form->>'title' AS form_title",
             "COUNT(DISTINCT discourse_event_registrations.user_id) FILTER (WHERE discourse_event_registrations.withdrawn_at IS NULL) AS submission_count, MAX(discourse_event_registrations.created_at) AS latest_submission_at",
           )

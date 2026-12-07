@@ -47,7 +47,11 @@ class PushNotificationPusher
       trusted.each { |subscription| send_notification(user, subscription, message) }
 
       if untrusted.present?
-        Jobs::DeliverUntrustedPushNotifications.add(user_id: user.id, message: message)
+        Jobs::DeliverUntrustedPushNotifications.add(
+          user_id: user.id,
+          message: message,
+          private_post_id: (payload[:post_id] if payload[:private_preview]),
+        )
       end
     end
 

@@ -7,6 +7,11 @@ module DiscourseEvents
         private_message? && Registration.report_topic?(id)
       end
 
+      def private_notification_title(user)
+        return super unless event_registration_report?
+        I18n.t("event_registration.notification_title", locale: user.effective_locale)
+      end
+
       def move_posts(moved_by, post_ids, opts)
         ensure_event_invariants!(post_ids, opts)
         super

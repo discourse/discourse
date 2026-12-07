@@ -9,6 +9,25 @@ RSpec.describe Jobs::RetryEventRegistrationReports do
     SiteSetting.discourse_post_event_enabled = true
   end
 
+  it "holds queued reports until both Events settings are enabled" do
+    %i[discourse_events_enabled discourse_post_event_enabled].each do |setting|
+      Jobs.enqueue(:report_event_registrations, event_id: event.id)
+      SiteSetting.public_send("#{setting}=", false)
+      Jobs::ReportEventRegistrations.drain
+      described_class.new.execute({})
+
+      expect(event.reload.registration_topic_id).to be_nil
+      expect(submission.reload).to have_attributes(report_post_id: nil, report_skipped: false)
+      expect(Jobs::ReportEventRegistrations.jobs).to be_empty
+
+      SiteSetting.public_send("#{setting}=", true)
+    end
+
+    described_class.new.execute({})
+    Jobs::ReportEventRegistrations.drain
+    expect(submission.reload.report_post_id).to be_present
+  end
+
   it "requeues a withdrawal that was not reported" do
     Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
     submission.update!(withdrawn_at: 1.hour.ago)

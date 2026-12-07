@@ -69,10 +69,8 @@ RSpec.describe "Event registration" do
     sign_in(host)
     get "/discourse-post-event/events/#{event.id}.json"
     expect(response.parsed_body.dig("event", "can_export_registrations")).to be(true)
-    report = Jobs::ExportCsvFile.new
-    report.current_user = host
-    report.extra = { id: event.id }
-    row = report.get_header("event_registrations").zip(report.event_registrations_export.first).to_h
+    report = DiscourseEvents::Events::RegistrationExport.new(event, host)
+    row = report.header.zip(report.each_row.first).to_h
     expect(row).to include("withdrawn_at" => nil, "withdrawn_at (2)" => "Design")
   end
 
@@ -210,10 +208,8 @@ RSpec.describe "Event registration" do
         expect(report.raw).to include(registrant.username)
         expect(report.raw).not_to include(registrant.email)
       end
-    csv = Jobs::ExportCsvFile.new
-    csv.current_user = admin
-    csv.extra = { id: tracked_event.id }
-    expect(csv.event_registrations_export.to_a.map(&:second)).to eq(registrants.map(&:email))
+    csv = DiscourseEvents::Events::RegistrationExport.new(tracked_event, admin)
+    expect(csv.each_row.to_a.map(&:second)).to eq(registrants.map(&:email))
 
     event_post.revise(admin, { raw: original_raw })
     expect(tracked_event.reload.registration_form).to be_nil
@@ -252,13 +248,13 @@ RSpec.describe "Event registration" do
     params = { entity: "event_registrations", args: { id: event.id } }
     post("/export_csv/export_entity.json", params:)
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(Jobs::ExportCsvFile.jobs).to be_empty
+    expect(Jobs::PrepareEventRegistrationExport.jobs).to be_empty
     [host, cohost].each do |recipient|
       sign_in(recipient)
       post("/export_csv/export_entity.json", params:)
       expect(response).to have_http_status(:ok)
-      expect(Jobs::ExportCsvFile.jobs.last.fetch("args").first).to include(
-        "entity" => "event_registrations",
+      expect(Jobs::PrepareEventRegistrationExport.jobs.last.fetch("args").first).to include(
+        "event_id" => event.id.to_s,
         "user_id" => recipient.id,
       )
     end
@@ -267,13 +263,12 @@ RSpec.describe "Event registration" do
 
     SiteSetting.discourse_events_enabled = false
     expect { post("/export_csv/export_entity.json", params:) }.not_to change {
-      Jobs::ExportCsvFile.jobs.size
+      Jobs::PrepareEventRegistrationExport.jobs.size
     }
     expect(response).to have_http_status(:unprocessable_entity)
-    report = Jobs::ExportCsvFile.new
-    report.current_user = host
-    report.extra = { id: event.id }
-    expect { report.event_registrations_export.to_a }.to raise_error(Discourse::InvalidAccess)
+    expect { DiscourseEvents::Events::RegistrationExport.new(event, host) }.to raise_error(
+      Discourse::InvalidAccess,
+    )
   end
 
   it "accepts an explicit empty response to an optional form" do
@@ -336,13 +331,11 @@ RSpec.describe "Event registration" do
     expect(registration.answers).to eq({})
     expect(event.invitees.sole).to be_going
     expect(registration.report_body).not_to include(text.fetch("content"), "unused")
-    report = Jobs::ExportCsvFile.new
-    report.current_user = host
-    report.extra = { id: event.id }
-    expect(report.get_header("event_registrations")).to eq(
+    report = DiscourseEvents::Events::RegistrationExport.new(event, host)
+    expect(report.header).to eq(
       %w[username submitted_at occurrence_starts_at recurring withdrawn_at Arrival],
     )
-    expect(report.event_registrations_export.to_a.sole.size).to eq(6)
+    expect(report.each_row.to_a.sole.size).to eq(6)
   end
 
   it "records the signed-in member’s account email separately from a form question named email" do
@@ -513,17 +506,23 @@ RSpec.describe "Event registration" do
     end
     expect(topic.posts.where(post_type: Post.types[:small_action]).count).to eq(2)
 
-    csv = Jobs::ExportCsvFile.new
-    csv.current_user = host
-    csv.extra = { id: event.id }
-    expect(csv.event_registrations_export.to_a.map { |row| row[4] }).to eq(
+    csv = DiscourseEvents::Events::RegistrationExport.new(event, host)
+    expect(csv.each_row.to_a.map { |row| row[4] }).to eq(
       registrations.map { |registration| registration.withdrawn_at.utc.iso8601 },
     )
 
     withdrawal = registrations.find_by(user_id: second.id).withdrawal_post_id
+    PostOwnerChanger.new(
+      topic_id: topic.id,
+      post_ids: [withdrawal],
+      new_owner: host,
+      acting_user: Fabricate(:admin),
+    ).change_owner!
+    expect(Post.find(withdrawal).user).to eq(host)
     DiscourseEvents::Events::EraseRegistrations.call(second.id)
     action = Post.find(withdrawal)
     expect(action.action_code).to eq("event_registration_withdrawal_erased")
+    expect(action.revisions).to be_empty
     expect(action.custom_fields.keys).not_to include("action_code_who", "action_code_path")
   end
 
@@ -627,13 +626,11 @@ RSpec.describe "Event registration" do
       /#{Regexp.escape(member.email)}|#{Regexp.escape(second.email)}/,
     )
     [host, moderator].each do |recipient|
-      report = Jobs::ExportCsvFile.new
-      report.current_user = recipient
-      report.extra = { id: event.id }
-      header = report.get_header("event_registrations")
+      report = DiscourseEvents::Events::RegistrationExport.new(event, recipient)
+      header = report.header
       expect(header).to end_with("Track", "I agree", "Days")
       expect(header).not_to include("email")
-      rows = report.event_registrations_export.to_a
+      rows = report.each_row.to_a
       expect(rows.map(&:first)).to contain_exactly(member.username, second.username)
       expect(rows.flatten).not_to include(member.email, second.email)
       expect(rows.map(&:length).uniq).to eq([header.size])
@@ -641,18 +638,9 @@ RSpec.describe "Event registration" do
     end
     admin = Fabricate(:admin)
     event.update!(host_user_ids: [admin.id])
-    admin_report = Jobs::ExportCsvFile.new
-    admin_report.current_user = admin
-    admin_report.extra = { id: event.id }
-    expect(admin_report.get_header("event_registrations")).to start_with(
-      "username",
-      "email",
-      "submitted_at",
-    )
-    expect(admin_report.event_registrations_export.to_a.map(&:second)).to contain_exactly(
-      member.email,
-      second.email,
-    )
+    admin_report = DiscourseEvents::Events::RegistrationExport.new(event, admin)
+    expect(admin_report.header).to start_with("username", "email", "submitted_at")
+    expect(admin_report.each_row.to_a.map(&:second)).to contain_exactly(member.email, second.email)
     event.update!(host_user_ids: [])
     expect(topic.reload.allowed_users.pluck(:id)).to contain_exactly(
       host.id,

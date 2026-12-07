@@ -5456,7 +5456,8 @@ CREATE TABLE public.discourse_post_event_events (
     registration_form jsonb,
     registration_topic_id bigint,
     registration_form_id bigint,
-    registration_notify boolean DEFAULT true NOT NULL
+    registration_notify boolean DEFAULT true NOT NULL,
+    registration_summary_pending boolean DEFAULT false NOT NULL
 );
 
 
@@ -21061,6 +21062,13 @@ CREATE INDEX idx_email_change_requests_on_requested_by ON public.email_change_re
 
 
 --
+-- Name: idx_events_with_pending_registration_summary; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_events_with_pending_registration_summary ON public.discourse_post_event_events USING btree (id) WHERE registration_summary_pending;
+
+
+--
 -- Name: idx_group_category_notification_defaults_unique; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27185,6 +27193,8 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207220408'),
+('20261207220333'),
 ('20261204203428'),
 ('20261204201624'),
 ('20261204190448'),

@@ -14,6 +14,7 @@ module Jobs
             .lock("FOR UPDATE OF discourse_post_event_events")
             .find_by(id: args[:event_id])
         next unless event
+        next unless SiteSetting.discourse_events_enabled && SiteSetting.discourse_post_event_enabled
         if !event.registration_notify
           event.registrations.unreported.update_all(report_skipped: true)
         end
@@ -28,6 +29,9 @@ module Jobs
         submissions.each { |submission| report_submission(topic, submission) }
         withdrawals.order(:id).lock.each { |submission| report_withdrawal(topic, submission) }
         refresh_summary(event, topic)
+        if event.registration_summary_pending?
+          event.update_column(:registration_summary_pending, false)
+        end
       end
     end
 
@@ -40,16 +44,16 @@ module Jobs
           raw: DiscourseEvents::Events::Registration.summary_body(event),
           archetype: Archetype.private_message,
           target_user_ids: recipient_ids,
+          topic_opts: {
+            custom_fields: {
+              DiscourseEvents::Events::Registration::REPORT_EVENT_FIELD => event.id.to_s,
+            },
+          },
           title: I18n.t("event_registration.report_title", event: event.post.topic.title),
           skip_validations: true,
         )
       post.custom_fields[DiscourseEvents::Events::Registration::SUMMARY_FIELD] = true
       post.save_custom_fields
-      TopicCustomField.create!(
-        topic_id: post.topic_id,
-        name: DiscourseEvents::Events::Registration::REPORT_EVENT_FIELD,
-        value: event.id.to_s,
-      )
       event.update_column(:registration_topic_id, post.topic_id)
       post.topic
     end
@@ -96,13 +100,20 @@ module Jobs
 
     def revise(post, raw)
       return if post.raw == raw
-      post.revise(
-        Discourse.system_user,
-        { raw: },
-        skip_validations: true,
-        skip_revision: true,
-        bypass_bump: true,
-      )
+      revised =
+        post.revise(
+          Discourse.system_user,
+          { raw: },
+          skip_validations: true,
+          skip_revision: true,
+          bypass_bump: true,
+        )
+      unless revised
+        raise ActiveRecord::RecordNotSaved.new(
+                "Could not revise the event registration report",
+                post,
+              )
+      end
     end
   end
 end

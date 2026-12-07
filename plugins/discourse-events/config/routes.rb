@@ -3,6 +3,9 @@
 # URL paths keep their original `discourse-post-event` / `discourse-calendar`
 # spellings: they are a public API surface, unlike the Ruby namespaces.
 DiscourseEvents::Engine.routes.draw do
+  get "/discourse-post-event/registration-export.zip" => "registration_exports#show",
+      :format => false,
+      :as => :registration_export
   get "/discourse-post-event/registration-forms/new" => "registration_forms#new", :format => false
   get "/discourse-post-event/registration-forms/mine" => "registration_forms#mine"
   get "/discourse-post-event/registration-forms/:id/edit" => "registration_forms#edit", :id => /\d+/

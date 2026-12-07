@@ -1059,39 +1059,41 @@ end
 #
 # Table name: discourse_post_event_events
 #
-#  id                         :bigint           not null, primary key
-#  all_day                    :boolean          default(FALSE), not null
-#  allow_anonymous_livestream :boolean          default(FALSE), not null
-#  chat_enabled               :boolean          default(FALSE), not null
-#  closed                     :boolean          default(FALSE), not null
-#  custom_fields              :jsonb            not null
-#  deleted_at                 :datetime
-#  description                :string(1000)
-#  livestream                 :boolean          default(FALSE), not null
-#  location                   :string(1000)
-#  max_attendees              :integer
-#  minimal                    :boolean
-#  name                       :string
-#  original_ends_at           :datetime
-#  original_starts_at         :datetime         not null
-#  raw_invitees               :string           is an Array
-#  recording_url              :string(1000)
-#  recurrence                 :string
-#  recurrence_until           :datetime
-#  registration_form          :jsonb
-#  registration_notify        :boolean          default(TRUE), not null
-#  reminders                  :string
-#  show_local_time            :boolean          default(FALSE), not null
-#  status                     :integer          default(0), not null
-#  timezone                   :string
-#  url                        :string(1000)
-#  chat_channel_id            :bigint
-#  image_upload_id            :bigint
-#  registration_form_id       :bigint
-#  registration_topic_id      :bigint
+#  id                           :bigint           not null, primary key
+#  all_day                      :boolean          default(FALSE), not null
+#  allow_anonymous_livestream   :boolean          default(FALSE), not null
+#  chat_enabled                 :boolean          default(FALSE), not null
+#  closed                       :boolean          default(FALSE), not null
+#  custom_fields                :jsonb            not null
+#  deleted_at                   :datetime
+#  description                  :string(1000)
+#  livestream                   :boolean          default(FALSE), not null
+#  location                     :string(1000)
+#  max_attendees                :integer
+#  minimal                      :boolean
+#  name                         :string
+#  original_ends_at             :datetime
+#  original_starts_at           :datetime         not null
+#  raw_invitees                 :string           is an Array
+#  recording_url                :string(1000)
+#  recurrence                   :string
+#  recurrence_until             :datetime
+#  registration_form            :jsonb
+#  registration_notify          :boolean          default(TRUE), not null
+#  registration_summary_pending :boolean          default(FALSE), not null
+#  reminders                    :string
+#  show_local_time              :boolean          default(FALSE), not null
+#  status                       :integer          default(0), not null
+#  timezone                     :string
+#  url                          :string(1000)
+#  chat_channel_id              :bigint
+#  image_upload_id              :bigint
+#  registration_form_id         :bigint
+#  registration_topic_id        :bigint
 #
 # Indexes
 #
+#  idx_events_with_pending_registration_summary               (id) WHERE registration_summary_pending
 #  index_discourse_post_event_events_on_image_upload_id       (image_upload_id)
 #  index_discourse_post_event_events_on_registration_form_id  (registration_form_id) WHERE ((registration_form_id IS NOT NULL) AND (deleted_at IS NULL))
 #

@@ -7,6 +7,11 @@ RSpec.describe "Event registration account cleanup" do
   fab!(:registration) { Fabricate(:event_registration, event:, member:) }
   let(:redacted) { I18n.t("event_registration.submission_erased") }
 
+  before do
+    SiteSetting.discourse_events_enabled = true
+    SiteSetting.discourse_post_event_enabled = true
+  end
+
   it "erases pending and reported submissions and PM history when an account is anonymized" do
     other = Fabricate(:event_registration, event:)
     Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
@@ -16,6 +21,13 @@ RSpec.describe "Event registration account cleanup" do
       { raw: "#{report.raw}\nOld note." },
       force_new_version: true,
     )
+    PostOwnerChanger.new(
+      topic_id: report.topic_id,
+      post_ids: [report.id],
+      new_owner: admin,
+      acting_user: admin,
+    ).change_owner!
+    expect(report.reload.user).to eq(admin)
     expect(report.revisions).to be_present
     Fabricate(:post_localization, post: report)
     other_post = Post.find(other.reload.report_post_id)
@@ -41,15 +53,49 @@ RSpec.describe "Event registration account cleanup" do
     )
     expect(other_post.reload.raw).to eq(original)
     expect(other_post.topic_id).to eq(report.topic_id)
+    Jobs::ReportEventRegistrations.drain
+    expect(later.reload.report_post_id).to be_nil
     SiteSetting.discourse_events_enabled = true
     Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
     expect(report.topic.posts.count).to eq(4)
+  end
+
+  it "refreshes the summary after the last registration is erased and its enqueue fails" do
+    Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
+    topic = Topic.find(event.reload.registration_topic_id)
+    summary = topic.first_post
+    expect(summary.raw).to include("**Registered:** 1")
+    Jobs::ReportEventRegistrations.clear
+    Jobs::ReportEventRegistrations.stubs(:client_push).raises(Redis::CannotConnectError)
+
+    UserAnonymizer.make_anonymous(member, admin)
+    Jobs::EraseEventRegistrations.drain
+    expect(event.registrations.reload).to be_empty
+    expect(Jobs::ReportEventRegistrations.jobs).to be_empty
+    Jobs::ReportEventRegistrations.unstub(:client_push)
+
+    sweep = Jobs::RetryEventRegistrationReports.new
+    topic.trash!(admin)
+    sweep.execute({})
+    expect(Jobs::ReportEventRegistrations.jobs).to be_empty
+    topic.recover!(admin)
+    sweep.execute({})
+    Jobs::ReportEventRegistrations.drain
+    expect(summary.reload.raw).to include("**Registered:** 0")
+    sweep.execute({})
+    expect(Jobs::ReportEventRegistrations.jobs).to be_empty
   end
 
   it "recovers a missed erasure after bulk deletion and keeps the host’s replies" do
     Jobs::ReportEventRegistrations.new.execute(event_id: event.id)
     report = Post.find(registration.reload.report_post_id)
     reply = create_post(user: event.post.user, topic: report.topic, raw: "I have booked the venue.")
+    PostOwnerChanger.new(
+      topic_id: report.topic_id,
+      post_ids: [report.id],
+      new_owner: event.post.user,
+      acting_user: admin,
+    ).change_owner!
     event.registrations.delete_all
     DiscourseEvents::Events::Event.where(id: event.id).delete_all
     expect(DiscourseEvents::Events::Registration.exists?(registration.id)).to be(false)

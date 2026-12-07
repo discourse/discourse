@@ -838,6 +838,11 @@ class Topic < ActiveRecord::Base
     result.count
   end
 
+  # A title here replaces post content in notifications outside the topic.
+  def private_notification_title(_user)
+    nil
+  end
+
   def private_message?
     archetype == Archetype.private_message
   end

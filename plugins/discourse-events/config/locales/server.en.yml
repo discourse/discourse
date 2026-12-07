@@ -5,6 +5,8 @@ en:
     required: "Complete the registration form to RSVP as Going."
     changed: "The registration form or event date has changed. Reopen the event to register."
     invalid: "Check your answer to %{label}."
+    export_title: "Event registrations"
+    notification_title: "New event registration"
     report_title: "Registrations for %{event}"
     submission_erased: "This registration was removed because the member’s account was deleted or anonymized."
     report:
