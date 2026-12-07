@@ -37,11 +37,10 @@ import type ToastsService from "discourse/float-kit/services/toasts";
 import {
   extensionsCookedBy,
   getExtensions,
-  type MarkdownOptions,
   type PluginParams,
   type RichEditorExtension,
 } from "discourse/lib/composer/rich-editor-extensions";
-import type { TextManipulation as TextManipulationInterface } from "discourse/lib/composer/text-manipulation";
+import type { EditorArgs } from "discourse/lib/composer/text-manipulation";
 import type { ToolbarBase } from "discourse/lib/composer/toolbar";
 import { bind } from "discourse/lib/decorators";
 import type Session from "discourse/models/session";
@@ -99,30 +98,7 @@ const KEY_NAMES: Record<string, string> = {
 };
 
 interface ProsemirrorEditorSignature {
-  Args: {
-    /** Markdown content displayed in the editor. */
-    value?: string;
-    /** Placeholder displayed when the editor is empty. */
-    placeholder?: string;
-    /** Id set on the editable element. */
-    id?: string;
-    /** Whether the editor is read-only. */
-    disabled?: boolean;
-    /**
-     * Additional keyboard shortcuts keyed by shortcut expression, spelled as
-     * for the textarea editor. A handler returning false consumes the key.
-     */
-    keymap?: Record<string, (event: KeyboardEvent) => boolean | void>;
-    /** Called when the serialized markdown changes. */
-    change?: (value: { target: { value: string } }) => void;
-    /** Called when the editor receives focus. */
-    focusIn?: () => void;
-    /** Called when the editor loses focus. */
-    focusOut?: () => void;
-    /** Called with the editor's text operations after setup. */
-    onSetup?: (
-      textManipulation: TextManipulationInterface
-    ) => undefined | (() => void);
+  Args: EditorArgs & {
     /** ID of the topic being edited. */
     topicId?: number;
     /** Mentions that address everyone and need no lookup, besides the site's here mention. */
@@ -131,8 +107,6 @@ interface ProsemirrorEditorSignature {
     hashtagContext?: string;
     /** ID of the category being edited. */
     categoryId?: number;
-    /** Class added to the editable element. */
-    class?: string;
     /** Enable the post composer image descriptions control. */
     composerImageDescriptions?: boolean;
     /** Whether the default schema and editor behavior are included. */
@@ -143,15 +117,6 @@ interface ProsemirrorEditorSignature {
     replaceToolbar?: (toolbar: ToolbarBase | null, owner?: ToolbarBase) => void;
     /** Toggles between the rich and plain-text editors. */
     toggleRichEditor?: () => void;
-    /** Markdown cook options from the host editor, exposed to extensions. */
-    markdownOptions?: MarkdownOptions;
-    /** Called to submit, on Mod+Enter and, with `submitOnEnter`, on Enter. */
-    onSubmit?: () => void;
-    /**
-     * Whether Enter in a plain paragraph submits. Lists, quotes and code keep
-     * their own Enter either way.
-     */
-    submitOnEnter?: boolean;
     /**
      * Whether Enter in a plain paragraph that doesn't submit adds a line break
      * rather than a new paragraph, like a newline in the textarea editor.
