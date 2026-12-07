@@ -1,10 +1,12 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
+import { trustHTML } from "@ember/template";
 import DockedComposer from "discourse/components/docked-composer";
 import bodyClass from "discourse/helpers/body-class";
 import { ajax } from "discourse/lib/ajax";
@@ -37,7 +39,7 @@ export default class AiBotDockedComposer extends Component {
   @service siteSettings;
   @service store;
 
-  @tracked keyboardOpen = false;
+  @tracked keyboardSpacerHeight = null;
   @tracked showToolbar = false;
   @tracked hasContentBelow = false;
   @tracked editingPost = null;
@@ -108,6 +110,30 @@ export default class AiBotDockedComposer extends Component {
     }
   };
 
+  #onWindowScroll = () => {
+    this.#checkScroll();
+    if (this.keyboardSpacerHeight !== null && this.capabilities.isIOS) {
+      this.#positionAboveKeyboard();
+    }
+  };
+
+  #positionAboveKeyboard = () => {
+    const composerEl = this.#composerEl;
+    const viewport = window.visualViewport;
+    let top = viewport.offsetTop;
+    // WebKit defers visualViewport scroll events during a touch scroll. Measure
+    // the fixed containing block's origin in the visible viewport in that case.
+    if (
+      this.capabilities.isIOS &&
+      viewport.scale === 1 &&
+      composerEl.classList.contains("docked-composer--keyboard-open")
+    ) {
+      top = composerEl.offsetTop - composerEl.getBoundingClientRect().top;
+    }
+    composerEl.style.bottom = `calc(100% - ${top}px - var(--ai-composer-viewport-height))`;
+    composerEl.style.setProperty("--ai-composer-viewport-top", `${top}px`);
+  };
+
   #onViewportChange = () => {
     const composerEl = this.#composerEl;
     if (!composerEl) {
@@ -141,24 +167,21 @@ export default class AiBotDockedComposer extends Component {
     const keyboardOffset =
       document.documentElement.clientHeight - visibleHeight;
     const keyboardOpen = visibleHeight > 0 && keyboardOffset > 100;
-    if (this.keyboardOpen !== keyboardOpen) {
-      this.keyboardOpen = keyboardOpen;
-    }
-    if (this.keyboardOpen) {
+    if (keyboardOpen) {
+      // Keep the topic in place when the sticky composer leaves document flow.
+      this.keyboardSpacerHeight ??= composerEl.offsetHeight;
       // Resolve the inset against the fixed containing block. On iOS the
       // keyboard can resize window.innerHeight while that block stays taller.
       composerEl.style.left = `${viewport.offsetLeft}px`;
       composerEl.style.width = `${viewport.width}px`;
-      composerEl.style.bottom = `calc(100% - ${viewport.offsetTop + visibleHeight}px)`;
-      composerEl.style.setProperty(
-        "--ai-composer-viewport-top",
-        `${viewport.offsetTop}px`
-      );
+
       composerEl.style.setProperty(
         "--ai-composer-viewport-height",
         `${visibleHeight}px`
       );
+      this.#positionAboveKeyboard();
     } else {
+      this.keyboardSpacerHeight = null;
       composerEl.style.removeProperty("bottom");
       composerEl.style.removeProperty("left");
       composerEl.style.removeProperty("width");
@@ -211,7 +234,7 @@ export default class AiBotDockedComposer extends Component {
 
   get composerClass() {
     const classes = ["ai-bot-docked-composer"];
-    if (this.keyboardOpen) {
+    if (this.keyboardSpacerHeight !== null) {
       classes.push("docked-composer--keyboard-open");
     }
     if (!this.showToolbar) {
@@ -392,7 +415,7 @@ export default class AiBotDockedComposer extends Component {
   @action
   setupScrollListener(element) {
     this.#composerEl = element;
-    window.addEventListener("scroll", this.#checkScroll, { passive: true });
+    window.addEventListener("scroll", this.#onWindowScroll, { passive: true });
     this.#resizeObserver = new ResizeObserver(this.#checkScroll);
     this.#resizeObserver.observe(document.body);
     this.#resizeObserver.observe(element);
@@ -418,7 +441,7 @@ export default class AiBotDockedComposer extends Component {
   @action
   teardownScrollListener() {
     this.#composerEl = null;
-    window.removeEventListener("scroll", this.#checkScroll);
+    window.removeEventListener("scroll", this.#onWindowScroll);
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = null;
     window.visualViewport?.removeEventListener(
@@ -529,6 +552,12 @@ export default class AiBotDockedComposer extends Component {
           </div>
         </div>
       </div>
+    {{/if}}
+    {{#if this.keyboardSpacerHeight}}
+      <div
+        aria-hidden="true"
+        style={{trustHTML (concat "height: " this.keyboardSpacerHeight "px")}}
+      ></div>
     {{/if}}
     <DockedComposer
       @autoResize={{true}}

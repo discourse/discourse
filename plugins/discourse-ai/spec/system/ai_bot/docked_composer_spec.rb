@@ -121,6 +121,7 @@ RSpec.describe "AI Bot docked composer" do
       input.click
 
       original_height = page.evaluate_script("window.innerHeight")
+      topic_height = editor.evaluate_script("this.parentElement.offsetHeight")
 
       # Simulate the space taken by the on-screen keyboard in a headless browser.
       page.execute_script(<<~JS)
@@ -136,7 +137,10 @@ RSpec.describe "AI Bot docked composer" do
       try_until_success do
         expect(editor.evaluate_script("getComputedStyle(this).position")).to eq("fixed")
       end
+      expect(editor.evaluate_script("this.parentElement.offsetHeight")).to eq(topic_height)
       short_height = editor.evaluate_script("this.offsetHeight")
+      input.set("A")
+      expect(editor.evaluate_script("this.offsetHeight")).to eq(short_height)
       input.set(("A line of draft text " * 200).strip)
       try_until_success do
         send_button = editor.find(".docked-composer__submit-btn")
@@ -193,6 +197,7 @@ RSpec.describe "AI Bot docked composer" do
     # Panned and zoomed viewport measured in the installed iPhone PWA with the iOS keyboard open.
     page.execute_script(<<~JS)
       Object.defineProperties(visualViewport, {
+        scale: { configurable: true, value: 852 / 741 },
         height: { configurable: true, value: 113 },
         offsetTop: { configurable: true, value: 104 },
         width: { configurable: true, value: 741 },
