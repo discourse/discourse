@@ -2011,7 +2011,7 @@ RSpec.describe CategoriesController do
         expect(category.reload.name).not_to eq("")
       end
 
-      it "does not save the category when the ACL write fails" do
+      it "does not save the category when the ACL is rejected" do
         put_category(acl: [{ type: "user", id: -1, permission: "moderate" }])
 
         expect(response.status).to eq(422)

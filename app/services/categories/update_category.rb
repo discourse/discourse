@@ -9,7 +9,8 @@ module Categories
   # settings) stay outside it on purpose: they can change site settings, whose
   # in-memory values and client notifications would not be rolled back with the
   # database. They persist even if the save fails, as they did before this
-  # service existed.
+  # service existed. The ACL input is checked before any of them run, so a
+  # rejected ACL fails before anything is written.
   #
   # `nil` leaves the ACL alone, `[]` clears the grants. The caller provides the
   # `category` instance, which may already carry request-scoped state (such as
@@ -47,6 +48,7 @@ module Categories
     policy :can_assign_moderation_acl
     step :snapshot_custom_fields
     step :ensure_category_types_available
+    step :ensure_acl_assignable
     step :move_category
     step :update_category_site_settings
     step :change_category_types
@@ -82,6 +84,26 @@ module Categories
       added_category_types(category, params).each do |category_type|
         type_class = Categories::TypeRegistry.get(category_type)
         fail!(category_type) unless type_class&.available_for?(guardian)
+      end
+    end
+
+    # Runs the input checks AccessControlList::Apply would reject before any step
+    # writes, so a bad ACL cannot leave the position, types or site settings
+    # changed. Apply still runs its own checks when it writes in apply_acl.
+    def ensure_acl_assignable(params:)
+      return if !params.acl_provided?
+
+      entries = params.acl_entries.map { |entry| entry.attributes.symbolize_keys }
+      assignable =
+        entries.all? do |entry|
+          entry[:type].in?(%i[group user]) && entry[:id].to_i.positive? &&
+            entry[:permission] != Acl::Permissions::OWNER &&
+            Category::ACL_PERMISSIONS.values.include?(entry[:permission].to_s) &&
+            !Category.acl_is_banned?(entry)
+        end
+
+      if !assignable || !acl_grantees_exist?(entries)
+        fail!(I18n.t("categories.moderation_acl.update_failed"))
       end
     end
 
@@ -209,6 +231,14 @@ module Categories
 
     def added_category_types(category, params)
       new_category_types(params) - category.category_types.keys
+    end
+
+    def acl_grantees_exist?(entries)
+      group_ids = entries.filter_map { |entry| entry[:id] if entry[:type] == :group }.uniq
+      user_ids = entries.filter_map { |entry| entry[:id] if entry[:type] == :user }.uniq
+
+      Group.where(id: group_ids).count == group_ids.length &&
+        User.where(id: user_ids).count == user_ids.length
     end
   end
 end

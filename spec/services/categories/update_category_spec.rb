@@ -62,6 +62,37 @@ RSpec.describe Categories::UpdateCategory do
       end
     end
 
+    context "when the ACL would be rejected" do
+      let(:acl_entries) do
+        [{ type: :group, id: Group::AUTO_GROUPS[:trust_level_0], permission: "moderate" }]
+      end
+      let(:params) { { acl_entries:, category_type_site_settings: { "some_setting" => "value" } } }
+      let(:attributes) { { name: "Renamed", position: 0 }.with_indifferent_access }
+
+      before do
+        Category.where.not(id: category.id).update_all("position = position + 1")
+        category.update_columns(position: 5)
+        SiteSetting::Update.expects(:call).never
+      end
+
+      it { is_expected.to fail_a_step(:ensure_acl_assignable) }
+
+      it "fails before moving the category or changing site settings" do
+        result
+        expect(category.reload.position).to eq(5)
+        expect(category.name).not_to eq("Renamed")
+        expect(AccessControlList.where(target: category)).to be_empty
+      end
+    end
+
+    context "when the ACL names a grantee that does not exist" do
+      let(:acl_entries) do
+        [{ type: :user, id: User.maximum(:id).to_i + 100, permission: "moderate" }]
+      end
+
+      it { is_expected.to fail_a_step(:ensure_acl_assignable) }
+    end
+
     context "when a nested service returns a failure" do
       let(:params) { { category_type_site_settings: { "some_setting" => "value" } } }
 

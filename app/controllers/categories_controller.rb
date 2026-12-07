@@ -274,6 +274,9 @@ class CategoriesController < ApplicationController
                status: :unprocessable_entity
       end
       on_failed_step(:save_category) { |category:| render_json_error(category) }
+      on_failed_step(:ensure_acl_assignable) do
+        render_json_error(I18n.t("categories.moderation_acl.update_failed"))
+      end
       on_failed_step(:apply_acl) do
         render_json_error(I18n.t("categories.moderation_acl.update_failed"))
       end
