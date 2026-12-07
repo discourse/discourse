@@ -770,4 +770,26 @@ RSpec.describe TopicViewSerializer do
       end
     end
   end
+
+  describe "hoisted actions_summary invariants" do
+    it "matches the standalone post action summaries for staff and regular posts" do
+      multi_topic = Fabricate(:topic)
+      post1 = Fabricate(:post, topic: multi_topic, user: admin)
+      post2 = Fabricate(:post, topic: multi_topic, user: user)
+      post3 = Fabricate(:post, topic: multi_topic, user: admin)
+      PostActionCreator.like(user, post1)
+
+      guardian = Guardian.new(user)
+      topic_view = TopicView.new(multi_topic.id, user)
+
+      serializer = TopicViewSerializer.new(topic_view, scope: guardian, root: false)
+      serialized_posts = serializer.posts
+
+      topic_view.posts.each_with_index do |post, idx|
+        standalone = PostSerializer.new(post, scope: Guardian.new(user), root: false)
+        standalone.topic_view = topic_view
+        expect(serialized_posts[idx][:actions_summary]).to eq(standalone.actions_summary)
+      end
+    end
+  end
 end
