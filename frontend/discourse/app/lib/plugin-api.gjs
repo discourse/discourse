@@ -2524,7 +2524,7 @@ class _PluginApi {
   }
 
   /**
-   * Add an event to an ICS-compatible app, Google Calendar, Microsoft Outlook, or Apple Calendar. Optionally, recurrence rule can be specified - https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.10
+   * Add an event to an ICS-compatible app, Google Calendar, Outlook.com, Outlook (Microsoft 365), or Apple Calendar. Optionally, recurrence rule can be specified - https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.10
    *
    * ```javascript
    * api.downloadCalendar("title of the event",
