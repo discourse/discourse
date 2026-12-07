@@ -212,6 +212,39 @@ module("Integration | ui-kit | DModal", function (hooks) {
     );
   });
 
+  test("opens and closes without waiting for its animations in tests", async function (assert) {
+    forceMobile();
+    const slow = document.createElement("style");
+    slow.textContent =
+      ".d-modal__container { animation-duration: 9s !important; }";
+    document.head.appendChild(slow);
+    let closed = false;
+    const closeModal = () => (closed = true);
+
+    try {
+      let started = performance.now();
+      await render(
+        <template>
+          <DModal @closeModal={{closeModal}} @inline={{true}} />
+        </template>
+      );
+      assert.true(
+        performance.now() - started < 1000,
+        "opening does not wait for the entering animation"
+      );
+
+      started = performance.now();
+      await click(".d-modal .modal-close");
+      assert.true(closed, "the modal closes");
+      assert.true(
+        performance.now() - started < 1000,
+        "closing does not wait for the exiting animation"
+      );
+    } finally {
+      slow.remove();
+    }
+  });
+
   test("beforeClose can abort closing", async function (assert) {
     let allowClose = false;
     const closeModal = () => assert.step("closeModal");
