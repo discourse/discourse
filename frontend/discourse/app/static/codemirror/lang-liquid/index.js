@@ -1,6 +1,3 @@
-// Parts of this file are based on @codemirror/lang-liquid, Copyright (C)
-// 2018-2023 by Marijn Haverbeke and others, MIT License
-
 import { liquidLanguage } from "@codemirror/lang-liquid";
 import { Language, syntaxTree } from "@codemirror/language";
 import { EditorState, Prec } from "@codemirror/state";

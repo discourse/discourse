@@ -1,4 +1,4 @@
-// Parts of this file are based on @codemirror/lang-liquid, Copyright (C)
+// `findContext` and `pathOf` are based on @codemirror/lang-liquid, Copyright (C)
 // 2018-2023 by Marijn Haverbeke and others, MIT License
 
 import {
