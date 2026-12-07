@@ -138,7 +138,7 @@ export default class ChatVoiceRecorder extends Component {
     return (
       this.isActive ||
       this.isRequesting ||
-      (this.canOfferRecording && !this.args.sendEnabled)
+      (this.canOfferRecording && !this.args.hasContent)
     );
   }
 
@@ -309,7 +309,14 @@ export default class ChatVoiceRecorder extends Component {
       });
     }
 
-    if (await this.args.onRecordingReady(file, metadata)) {
+    let added;
+    try {
+      added = await this.args.onRecordingReady(file, metadata);
+    } catch {
+      added = false;
+    }
+
+    if (added) {
       this.a11y.announce(i18n("chat.voice_recorder.uploading"), "polite");
     } else {
       this.#showError("chat.voice_recorder.upload_failed");

@@ -56,7 +56,7 @@ class Upload < ActiveRecord::Base
               less_than_or_equal_to: 2_147_483_647,
             },
             allow_nil: true
-  validates :audio_waveform_version, inclusion: { in: [AUDIO_WAVEFORM_VERSION] }, allow_nil: true
+  validates :audio_waveform_version, inclusion: { in: 1..AUDIO_WAVEFORM_VERSION }, allow_nil: true
   validate :validate_audio_metadata
 
   validates_with UploadValidator

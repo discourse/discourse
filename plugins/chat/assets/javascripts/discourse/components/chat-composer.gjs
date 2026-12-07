@@ -913,8 +913,8 @@ export default class ChatComposer extends Component {
                 @canAttachUploads={{this.canAttachUploads}}
                 @disabled={{this.disabled}}
                 @draft={{this.draft}}
+                @hasContent={{or this.hasContent this.draft.editing}}
                 @onRecordingReady={{this.uploadRecording}}
-                @sendEnabled={{this.sendEnabled}}
               >
                 <DButton
                   class="-send"
@@ -935,8 +935,8 @@ export default class ChatComposer extends Component {
               @canAttachUploads={{this.canAttachUploads}}
               @disabled={{this.disabled}}
               @draft={{this.draft}}
+              @hasContent={{or this.hasContent this.draft.editing}}
               @onRecordingReady={{this.uploadRecording}}
-              @sendEnabled={{this.sendEnabled}}
             >
               <DButton
                 class="-send"

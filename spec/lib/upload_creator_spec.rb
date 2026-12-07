@@ -1039,19 +1039,22 @@ RSpec.describe UploadCreator do
         expect(upload.errors[:audio_waveform]).to be_present
       end
 
-      it "rejects an out-of-range duration" do
-        waveform = Array.new(Upload::AUDIO_WAVEFORM_SAMPLES, 255)
-        upload =
-          described_class.new(
-            file_from_contents("oversized duration", "voice-message.weba"),
-            "voice-message.weba",
-            audio_duration_ms: "9" * 10_000,
-            audio_waveform: Base64.strict_encode64(waveform.pack("C*")),
-            audio_waveform_version: Upload::AUDIO_WAVEFORM_VERSION,
-          ).create_for(user.id)
+      it "rejects malformed durations and versions" do
+        [
+          { audio_duration_ms: "9" * 10_000 },
+          { audio_duration_ms: ["2000"] },
+          { audio_duration_ms: "2000", audio_waveform_version: "1.9" },
+        ].each do |metadata|
+          upload =
+            described_class.new(
+              file_from_contents("malformed #{metadata}", "voice-message.weba"),
+              "voice-message.weba",
+              metadata,
+            ).create_for(user.id)
 
-        expect(upload).not_to be_persisted
-        expect(upload.errors[:audio_duration_ms]).to be_present
+          expect(upload).not_to be_persisted
+          expect(upload.errors[:audio_waveform]).to be_present
+        end
       end
     end
 

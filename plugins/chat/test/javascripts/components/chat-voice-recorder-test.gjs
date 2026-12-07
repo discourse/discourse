@@ -130,7 +130,7 @@ module("Component | ChatVoiceRecorder", function (hooks) {
     FakeAudioContext.lastInstance = undefined;
     FakeMediaRecorder.lastInstance = undefined;
     this.onRecordingReady = sinon.stub().resolves(true);
-    this.sendEnabled = tracked(false);
+    this.hasContent = tracked(false);
     this.draft = tracked({ editing: false });
   });
 
@@ -168,8 +168,8 @@ module("Component | ChatVoiceRecorder", function (hooks) {
         <ChatVoiceRecorder
           @canAttachUploads={{true}}
           @draft={{context.draft.value}}
+          @hasContent={{context.hasContent.value}}
           @onRecordingReady={{context.onRecordingReady}}
-          @sendEnabled={{context.sendEnabled.value}}
         >
           <span class="send-button">Send</span>
         </ChatVoiceRecorder>
@@ -214,7 +214,7 @@ module("Component | ChatVoiceRecorder", function (hooks) {
       "the recorder emits bounded chunks"
     );
 
-    this.sendEnabled.value = true;
+    this.hasContent.value = true;
     await settled();
     assert
       .dom(".chat-voice-recorder.is-active")
@@ -431,7 +431,7 @@ module("Component | ChatVoiceRecorder", function (hooks) {
 
   test("reports an uploader handoff failure", async function (assert) {
     const toasts = this.owner.lookup("service:toasts");
-    this.onRecordingReady.resolves(false);
+    this.onRecordingReady.rejects(new Error("Upload unavailable"));
 
     await renderRecorder(this);
     await click(".chat-voice-recorder__start");
@@ -474,7 +474,7 @@ module("Component | ChatVoiceRecorder", function (hooks) {
       .exists("the empty composer offers voice recording");
     assert.dom(".send-button").doesNotExist();
 
-    this.sendEnabled.value = true;
+    this.hasContent.value = true;
     await settled();
 
     assert.dom(".chat-voice-recorder").doesNotExist();
