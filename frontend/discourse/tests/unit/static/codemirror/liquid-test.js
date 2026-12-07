@@ -607,7 +607,7 @@ module("Unit | Static | CodeMirror | liquid", function () {
     };
 
     assert.strictEqual(treeErrors(parser.parse(input)), 0);
-    assert.true(read < doc.length * 200, `read ${read} characters`);
+    assert.true(read <= doc.length * 2, `read ${read} characters`);
   });
 
   test("completes inside tags with whitespace control", function (assert) {
