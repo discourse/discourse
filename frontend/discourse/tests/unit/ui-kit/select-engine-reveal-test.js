@@ -208,7 +208,7 @@ module("Unit | ui-kit | SelectEngine | reveal", function (hooks) {
       assert.strictEqual(
         engine.loadOptions(engine.loadContext).length,
         7,
-        "loadItems reflects the live thunk — a buffered LocalSource would still report 3"
+        "loadItems reflects the live thunk — a buffered copy of the options would still report 3"
       );
     });
   });

@@ -196,105 +196,8 @@ export class SelectState {
   @tracked completed: CompletedLoad | null = null;
 }
 
-export interface SelectSource {
-  /** Whether the latest answer arrived without a promise, so a filter change need not wait. */
-  answersSynchronously(): boolean;
-  /** Records a rendered source's transformed option count, built from `input` raw rows. */
-  noteVisible(visible: number, input: number): void;
-  rows(opts: SelectLoadRequest): SelectOption[] | Promise<SelectOption[]>;
-  total(): number | undefined;
-  canRevealMore(): boolean;
-  /** Whether later rows may still arrive for this query, whether or not a page is in flight. */
-  mayGrow(): boolean;
-  atCapWithMore(): boolean;
-  pending(): boolean;
-  awaitingFirstPage(): boolean;
-  revealPending(): boolean;
-  queryPending(): boolean;
-  revealMore(): boolean;
-  /** The options the source holds now, for parsing pastes. */
-  knownOptions(): readonly SelectOption[];
-  reset(): void;
-  revealToken(): number;
-  reactiveOptions(): readonly SelectOption[];
-}
-
-export class LocalSource implements SelectSource {
-  #filtered: () => readonly SelectOption[];
-  #all: () => readonly SelectOption[];
-
-  constructor(opts: {
-    filtered: () => readonly SelectOption[];
-    all: () => readonly SelectOption[];
-  }) {
-    this.#filtered = opts.filtered;
-    this.#all = opts.all;
-  }
-
-  /** The whole client list: the query narrows it when rows are built, outside async data. */
-  rows(): SelectOption[] {
-    return this.#all() as SelectOption[];
-  }
-
-  answersSynchronously(): boolean {
-    return true;
-  }
-
-  /** Client sources have no paging progress to measure. */
-  noteVisible(): void {}
-
-  total(): number {
-    return this.#filtered().length;
-  }
-
-  canRevealMore(): boolean {
-    return false;
-  }
-
-  mayGrow(): boolean {
-    return false;
-  }
-
-  atCapWithMore(): boolean {
-    return false;
-  }
-
-  pending(): boolean {
-    return false;
-  }
-
-  awaitingFirstPage(): boolean {
-    return false;
-  }
-
-  revealPending(): boolean {
-    return false;
-  }
-
-  queryPending(): boolean {
-    return false;
-  }
-
-  revealMore(): boolean {
-    return false;
-  }
-
-  knownOptions(): readonly SelectOption[] {
-    return this.#all();
-  }
-
-  reset(): void {}
-
-  revealToken(): number {
-    return 0;
-  }
-
-  reactiveOptions(): readonly SelectOption[] {
-    return this.#all();
-  }
-}
-
-export class PagedSource implements SelectSource {
+/** A server source: pages a loader's answers per query, and tracks what is in flight. */
+export class PagedSource {
   /** Resolves the source for the first request of each query. */
   #resolveLoad: (filter: string) => NonNullable<SelectEngineInit["load"]>;
   #state: SelectState;
@@ -453,10 +356,6 @@ export class PagedSource implements SelectSource {
 
   revealToken(): number {
     return this.#state.query.reveal;
-  }
-
-  reactiveOptions(): readonly SelectOption[] {
-    return [];
   }
 
   #loadServerOptions(

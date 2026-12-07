@@ -511,7 +511,7 @@ entirely on `d-select.gts` and `select-engine.ts`.
 
 - `-internals/engine/`: the headless layer behind `SelectEngine`, which stays the single
   stable identity (the legacy bridge and plugin hooks key on the engine instance):
-  `select-sources.ts` (reactive state + local/paged sources), `select-args.ts` (live
+  `select-sources.ts` (reactive state, and the paged source with one `PagedQuery` per query), `select-args.ts` (live
   readers of the call-site args, with cross-argument defaults), `list-composer.ts` (the
   ordered `buildRows` compiler and row stamping), `select-option.ts` (`selectOption` and the
   option class), `selection-actions.ts` (selection operations, limits, and change-emission
@@ -1225,8 +1225,8 @@ list; if a need is missing from it and from the domain's model, ask before addin
 
 Sources (`-internals/engine/select-sources.ts`):
 
-- `@options` is a client source (`LocalSource`); `@load` is a server source (`PagedSource`), even
-  when it answers synchronously.
+- `@options` is a client source, which the engine answers itself; `@load` is a server source
+  (`PagedSource`), even when it answers synchronously.
 - A `@load` that returns a plain array has returned the complete set. Return
   `{ options, total, hasMore, cursor }` only to page: the engine keeps the offset, the page number and
   the cursor, hands them back as `opts.offset`/`opts.page`/`opts.cursor`, and asks again on a

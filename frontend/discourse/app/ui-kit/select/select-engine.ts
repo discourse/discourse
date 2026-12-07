@@ -26,9 +26,7 @@ import {
 import {
   filterLocal,
   localOptions,
-  LocalSource,
   PagedSource,
-  type SelectSource,
   SelectState,
 } from "discourse/ui-kit/select/-internals/engine/select-sources";
 import {
@@ -888,7 +886,9 @@ export default class SelectEngine {
   #selectionActions: SelectionActions;
   #selectionUpdates: SelectionUpdates;
   #listComposer: ListComposer;
-  #source!: SelectSource;
+
+  /** The server source, when the select has a loader; a client source needs none. */
+  #paged?: PagedSource;
   #control: SelectControl;
   #atRestControl: SelectControl;
   #getLoadContext: () => SelectEngineInit["loadContext"];
@@ -1019,8 +1019,8 @@ export default class SelectEngine {
         }
         this.#resolved.pruneList(kept, shown);
       },
-      noteVisible: (visible, input) => this.#source.noteVisible(visible, input),
-      canGrow: () => this.#source.mayGrow(),
+      noteVisible: (visible, input) => this.#paged?.noteVisible(visible, input),
+      canGrow: () => this.#paged?.mayGrow() ?? false,
       applyLegacyContent: (options) =>
         applyLegacySelectKitContent(this, options, this.#args),
       getContentContext: () => ({
@@ -1028,20 +1028,17 @@ export default class SelectEngine {
         control: this.#control,
       }),
     });
-    this.#source = this.#args.load
-      ? new PagedSource({
-          resolveLoad: (filter) => this.#resolveLoad(filter),
-          state: this.#state,
-          getMaxLoaded: () => this.#args.maxLoaded,
-          keyOf: (option) =>
-            this.#args.valueKey(this.#args.recordValue(option.record)),
-          wrap: (entries) => this.#args.wrapPage(entries),
-          onAccept: (accepted) => this.#valueResolver.sightPage(accepted),
-        })
-      : new LocalSource({
-          filtered: () => this.filteredOptions,
-          all: () => this.#localOptions(),
-        });
+    if (this.#args.load) {
+      this.#paged = new PagedSource({
+        resolveLoad: (filter) => this.#resolveLoad(filter),
+        state: this.#state,
+        getMaxLoaded: () => this.#args.maxLoaded,
+        keyOf: (option) =>
+          this.#args.valueKey(this.#args.recordValue(option.record)),
+        wrap: (entries) => this.#args.wrapPage(entries),
+        onAccept: (accepted) => this.#valueResolver.sightPage(accepted),
+      });
+    }
     this.#customizations = new SelectCustomizations(
       {
         kind: this.kind,
@@ -1207,7 +1204,7 @@ export default class SelectEngine {
 
   /** Whether the source's latest answer arrived without a promise. */
   get answersSynchronously(): boolean {
-    return this.#source.answersSynchronously();
+    return this.#paged?.answersSynchronously() ?? true;
   }
 
   /** The minimum filter length before the list searches (`0` = no minimum). */
@@ -1346,8 +1343,8 @@ export default class SelectEngine {
     return {
       filter: this.#state.filter,
       nonce: this.#state.nonce,
-      reveal: this.#source.revealToken(),
-      options: this.#source.reactiveOptions(),
+      reveal: this.#paged?.revealToken() ?? 0,
+      options: this.#paged ? [] : this.#localOptions(),
     };
   }
 
@@ -1373,12 +1370,12 @@ export default class SelectEngine {
 
   /** Whether the current source can fetch another page within any configured ceiling. */
   get canRevealMore(): boolean {
-    return this.#source.canRevealMore();
+    return this.#paged?.canRevealMore() ?? false;
   }
 
   /** Whether rendering stopped at the cap while the source still has more results. */
   get atCapWithMore(): boolean {
-    return this.#source.atCapWithMore();
+    return this.#paged?.atCapWithMore() ?? false;
   }
 
   /**
@@ -1390,7 +1387,7 @@ export default class SelectEngine {
    * Unavailable after consecutive reveals fail to add visible rows for the query.
    */
   get total(): number | undefined {
-    return this.#source.total();
+    return this.#paged ? this.#paged.total() : this.filteredOptions.length;
   }
 
   /**
@@ -1418,12 +1415,12 @@ export default class SelectEngine {
    * but never on.
    */
   get serverPending(): boolean {
-    return this.#source.pending();
+    return this.#paged?.pending() ?? false;
   }
 
   /** Whether a server source has not finished its first page yet. */
   get serverAwaitingFirstPage(): boolean {
-    return this.#source.awaitingFirstPage();
+    return this.#paged?.awaitingFirstPage() ?? false;
   }
 
   /**
@@ -1431,7 +1428,7 @@ export default class SelectEngine {
    * than replacing them for a new one. Both retain the old rows, so only this tells them apart.
    */
   get serverRevealPending(): boolean {
-    return this.#source.revealPending();
+    return this.#paged?.revealPending() ?? false;
   }
 
   /**
@@ -1439,7 +1436,7 @@ export default class SelectEngine {
    * debounce. A reveal or a reload keeps the filter and starts at once.
    */
   get serverQueryPending(): boolean {
-    return this.#source.queryPending();
+    return this.#paged?.queryPending() ?? false;
   }
 
   /** Whether the select offers to create what is typed. A dynamic gate may still refuse a query. */
@@ -1512,7 +1509,8 @@ export default class SelectEngine {
     if (DEBUG) {
       this.#assertSingleSource();
     }
-    return this.#source.rows(opts);
+    // A client list hands back every option; the query narrows them when rows are built.
+    return this.#paged?.rows(opts) ?? (this.#localOptions() as SelectOption[]);
   }
 
   /**
@@ -1548,7 +1546,7 @@ export default class SelectEngine {
    */
   @bind
   revealMore(): boolean {
-    return this.#source.revealMore();
+    return this.#paged?.revealMore() ?? false;
   }
 
   /**
@@ -1764,7 +1762,7 @@ export default class SelectEngine {
       return;
     }
 
-    this.#source.reset();
+    this.#paged?.reset();
     this.#valueResolver.pruneUnheld();
     this.#state.filter = filter;
   }
@@ -1980,7 +1978,7 @@ export default class SelectEngine {
     const view =
       this.#resolved.listInput(key) ??
       this.#atRest([
-        this.#args.findOption(this.#source.knownOptions(), key) ??
+        this.#args.findOption(this.#knownOptions(), key) ??
           selectOption(ledger),
       ]).get(key);
     return !!mergeContributions({
@@ -2026,7 +2024,7 @@ export default class SelectEngine {
    * then every other option the source holds.
    */
   #pasteCandidates(): PasteCandidate[] {
-    const known = this.#source.knownOptions();
+    const known = this.#knownOptions();
     const shown = this.listInputs(known, this.filter);
     const candidates = this.#listComposer.pasteOptions(shown);
     if (shown !== known) {
@@ -2077,9 +2075,14 @@ export default class SelectEngine {
   /** Reloads only the list, preserving held-value fallbacks and pending update authority. */
   #reloadList(): void {
     this.#onReloadList?.();
-    this.#source.reset();
+    this.#paged?.reset();
     this.#valueResolver.pruneUnheld();
     this.#state.nonce++;
+  }
+
+  /** The options the source holds now: the pages received so far, or the whole client list. */
+  #knownOptions(): readonly SelectOption[] {
+    return this.#paged?.knownOptions() ?? this.#localOptions();
   }
 
   /** Resolves the loader outside render when a query's first request starts. */
