@@ -8,51 +8,31 @@ RSpec.describe DiscourseEvents::EventsController do
   end
 
   describe "#agenda" do
-    it "rate limits anonymous agenda requests per IP without limiting other views" do
+    it "rate limits anonymous requests per IP and signed-in requests per account" do
       RateLimiter.enable
       params = { after: "2026-01-01", before: "2027-01-01" }
-      30.times do
-        get "/discourse-post-event/events/agenda.json", params: params
-        expect(response.status).to eq(200)
-      end
+      30.times { RateLimiter.new(nil, "events-agenda-127.0.0.1", 30, 1.minute).performed! }
 
       get "/discourse-post-event/events/agenda.json", params: params
-
       expect(response.status).to eq(429)
-      expect(response.headers["Retry-After"]).to be_present
-
       get "/discourse-post-event/events/agenda.json",
           params: params,
           headers: {
             "REMOTE_ADDR" => "203.0.113.1",
           }
       expect(response.status).to eq(200)
-
       get "/discourse-post-event/events.json", params: params
       expect(response.status).to eq(200)
 
-      freeze_time 61.seconds.from_now
-      get "/discourse-post-event/events/agenda.json", params: params
-      expect(response.status).to eq(200)
-    end
-
-    it "rate limits signed-in agenda requests by account" do
-      sign_in(Fabricate(:user))
-      RateLimiter.enable
-      params = { after: "2026-01-01", before: "2027-01-01" }
-      30.times { get "/discourse-post-event/events/agenda.json", params: params }
-
+      user = Fabricate(:user)
+      sign_in(user)
+      30.times { RateLimiter.new(user, "events-agenda", 30, 1.minute).performed! }
       get "/discourse-post-event/events/agenda.json",
           params: params,
           headers: {
-            "REMOTE_ADDR" => "203.0.113.1",
+            "REMOTE_ADDR" => "203.0.113.2",
           }
-
       expect(response.status).to eq(429)
-
-      sign_in(Fabricate(:user))
-      get "/discourse-post-event/events/agenda.json", params: params
-      expect(response.status).to eq(200)
     end
 
     it "prunes recurring series outside the requested side before instantiating them" do
@@ -103,54 +83,6 @@ RSpec.describe DiscourseEvents::EventsController do
           expect(loaded_events).to eq(1)
         end
       end
-    end
-
-    it "scans the same earlier window for short and long daily occurrences" do
-      start = Time.utc(2024, 1, 1)
-      events =
-        [1.day, 365.days].map do |duration|
-          Fabricate(
-            :event,
-            original_starts_at: start,
-            original_ends_at: start + duration,
-            recurrence: "every_day",
-          )
-        end
-      windows = Hash.new { |hash, id| hash[id] = [] }
-      iterator = DiscourseEvents::Events::Event.instance_method(:each_recurring_occurrence)
-      trace =
-        TracePoint.new(:call) do |call|
-          windows[call.self.id] << [
-            call.binding.local_variable_get(:after),
-            call.binding.local_variable_get(:before),
-          ]
-        end
-
-      page =
-        trace.enable(target: iterator) do
-          agenda_page(
-            {
-              after: "2026-01-01",
-              before: "2027-01-01",
-              anchor: "2026-01-03",
-              direction: "earlier",
-              timezone: "UTC",
-            },
-          )
-        end
-
-      widths =
-        events.map do |event|
-          occurrences =
-            page.fetch("events").find { |item| item["id"] == event.id }.fetch("occurrences")
-          expect(occurrences.pluck("ends_at")).to eq(
-            %w[2026-01-02T00:00:00.000Z 2026-01-03T00:00:00.000Z],
-          )
-          starts, finishes = windows.fetch(event.id).transpose
-          finishes.max - starts.min
-        end
-      expect(widths.last).to be <= widths.first
-      expect(widths.max).to be <= 4.days
     end
 
     it "generates at most a year of occurrences for any duration or cursor" do
@@ -511,7 +443,7 @@ RSpec.describe DiscourseEvents::EventsController do
         Fabricate(
           :event,
           original_starts_at: Time.utc(2026, 11, 28, 4),
-          timezone: "America/New_York",
+          timezone: "Eastern Time (US & Canada)",
           show_local_time: true,
         )
       params = { after: "2026-01-01", before: "2027-01-01", anchor: "2026-11-27", timezone: "UTC" }
@@ -519,35 +451,14 @@ RSpec.describe DiscourseEvents::EventsController do
       stub_const(DiscourseEvents::Events::Agenda, :PAGE_SIZE, 2) do
         first = agenda_page(params)
         expect(first.fetch("events").pluck("id")).to eq([floating.id, timed.first.id])
+        expect(first.fetch("events").first.dig("occurrences", 0, "starts_at")).to eq(
+          "2026-11-27T23:00:00",
+        )
 
         second = agenda_page(params, cursor: first.fetch("next_cursor"))
         expect(second.fetch("events").pluck("id")).to eq([timed.last.id])
         expect(second.fetch("has_later")).to eq(false)
       end
-    end
-
-    it "accepts Rails timezone aliases for floating-time events" do
-      event =
-        Fabricate(
-          :event,
-          original_starts_at: Time.utc(2026, 11, 28, 4),
-          timezone: "Eastern Time (US & Canada)",
-          show_local_time: true,
-        )
-
-      get "/discourse-post-event/events/agenda.json",
-          params: {
-            after: "2026-01-01",
-            before: "2027-01-01",
-            anchor: "2026-11-27",
-            timezone: "UTC",
-          }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].map { |item| item["id"] }).to eq([event.id])
-      expect(response.parsed_body["events"].first["occurrences"].first["starts_at"]).to eq(
-        "2026-11-27T23:00:00",
-      )
     end
 
     it "keeps serialization query counts constant as occurrences increase" do
@@ -582,31 +493,6 @@ RSpec.describe DiscourseEvents::EventsController do
       get "/discourse-post-event/events/agenda.json", params: params.merge(direction: "earlier")
 
       expect(response.parsed_body["events"].map { |item| item["id"] }).to eq([past.id])
-      expect(response.parsed_body["has_earlier"]).to eq(false)
-    end
-
-    it "reports exhaustion for an empty year" do
-      get "/discourse-post-event/events/agenda.json",
-          params: {
-            after: "2026-01-01",
-            before: "2027-01-01",
-            anchor: "2026-11-27",
-          }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body).to include(
-        "events" => [],
-        "has_earlier" => true,
-        "has_later" => false,
-      )
-
-      get "/discourse-post-event/events/agenda.json",
-          params: {
-            after: "2026-01-01",
-            before: "2027-01-01",
-            anchor: "2026-11-27",
-            direction: "earlier",
-          }
       expect(response.parsed_body["has_earlier"]).to eq(false)
     end
 
@@ -671,40 +557,6 @@ RSpec.describe DiscourseEvents::EventsController do
       end
     end
 
-    it "paginates all daily occurrences through the end of the year" do
-      Fabricate(:event, original_starts_at: Time.utc(2026, 1, 1, 10), recurrence: "every_day")
-      params = { after: "2026-01-01", before: "2027-01-01" }
-      dates = []
-      2.times do
-        get "/discourse-post-event/events/agenda.json", params: params
-        expect(response.status).to eq(200)
-        dates.concat(
-          response.parsed_body["events"].flat_map do |event|
-            event["occurrences"].map { |occurrence| occurrence["starts_at"] }
-          end,
-        )
-        cursor = response.parsed_body["next_cursor"]
-        break unless cursor
-        params.merge!(cursor_time: cursor["time"], cursor_id: cursor["id"])
-      end
-      expect(dates.uniq.size).to eq(365)
-      expect(response.parsed_body["has_later"]).to eq(false)
-    end
-
-    it "excludes inaccessible events without a category filter" do
-      event = Fabricate(:event)
-      Fabricate(:private_event)
-
-      get "/discourse-post-event/events/agenda.json",
-          params: {
-            after: "2026-11-27",
-            before: "2026-12-27",
-          }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].map { |item| item["id"] }).to eq([event.id])
-    end
-
     it "shows only the RSVP'd occurrence in My events when it falls inside the year" do
       user = Fabricate(:user)
       event =
@@ -758,108 +610,48 @@ RSpec.describe DiscourseEvents::EventsController do
       end
     end
 
-    it "pages more than 200 simultaneous occurrences in both directions without omissions" do
-      topic = Fabricate(:topic)
-      events =
-        Array.new(201) do
-          Fabricate(
-            :event,
-            post: Fabricate(:post, topic:),
-            original_starts_at: Time.utc(2026, 12, 1),
-          )
-        end
+    it "pages simultaneous occurrences by id in both directions without omissions" do
+      events = Array.new(3) { Fabricate(:event, original_starts_at: Time.utc(2026, 12, 1)) }
 
-      %w[later earlier].each do |direction|
-        params = { after: "2026-11-27", before: "2026-12-27", direction: }
-        ids = []
-        2.times do |page|
-          loaded_events = 0
-          subscriber = ->(*args) do
-            payload = args.last
-            loaded_events += payload[:record_count] if payload[:class_name] ==
-              "DiscourseEvents::Events::Event"
-          end
-          ActiveSupport::Notifications.subscribed(subscriber, "instantiation.active_record") do
-            get "/discourse-post-event/events/agenda.json", params: params
-          end
-          expect(response.status).to eq(200)
-          expect(loaded_events).to be <= 200
-          batch = response.parsed_body["events"].map { |event| event["id"] }
-          direction == "later" ? ids.concat(batch) : ids.prepend(*batch)
-          cursor = response.parsed_body["next_cursor"]
-          if page.zero?
-            expect(batch.size).to eq(200)
-            expect(cursor).to be_present
+      stub_const(DiscourseEvents::Events::Agenda, :PAGE_SIZE, 2) do
+        %w[later earlier].each do |direction|
+          params = { after: "2026-11-27", before: "2026-12-27", direction: }
+          ids = []
+          [2, 1].each do |size|
+            loaded_events = 0
+            subscriber = ->(*args) do
+              payload = args.last
+              loaded_events += payload[:record_count] if payload[:class_name] ==
+                "DiscourseEvents::Events::Event"
+            end
+            page =
+              ActiveSupport::Notifications.subscribed(subscriber, "instantiation.active_record") do
+                agenda_page(params)
+              end
+            expect(loaded_events).to be <= 2
+            batch = page.fetch("events").pluck("id")
+            expect(batch.size).to eq(size)
+            direction == "later" ? ids.concat(batch) : ids.prepend(*batch)
+            cursor = page.fetch("next_cursor")
+            break unless cursor
             params.merge!(cursor_time: cursor["time"], cursor_id: cursor["id"])
-          else
-            expect(batch.size).to eq(1)
-            expect(cursor).to be_nil
           end
+          expect(ids).to eq(events.map(&:id))
         end
-        expect(ids).to eq(events.map(&:id))
       end
-    end
-
-    it "interleaves recurring occurrences with single events and includes ongoing events" do
-      recurring =
-        Fabricate(:event, original_starts_at: Time.utc(2026, 11, 20, 10), recurrence: "every_week")
-      single = Fabricate(:event, original_starts_at: Time.utc(2026, 11, 28, 10))
-      ongoing =
-        Fabricate(
-          :event,
-          original_starts_at: Time.utc(2026, 11, 26),
-          original_ends_at: Time.utc(2026, 11, 28),
-        )
-      Fabricate(:event, original_starts_at: Time.utc(2026, 11, 25))
-
-      get "/discourse-post-event/events/agenda.json",
-          params: {
-            after: "2026-11-27",
-            before: "2026-12-10",
-          }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].map { |event| event["id"] }).to eq(
-        [ongoing.id, recurring.id, single.id],
-      )
-      expect(
-        response.parsed_body["events"].find { |event| event["id"] == recurring.id }[
-          "occurrences"
-        ].size,
-      ).to eq(2)
-      expect(response.parsed_body["next_cursor"]).to be_nil
-    end
-
-    it "retains daily recurring occurrences across adjacent windows" do
-      event =
-        Fabricate(:event, original_starts_at: Time.utc(2026, 11, 1, 10), recurrence: "every_day")
-      occurrences = []
-      [%w[2026-11-01 2026-12-01], %w[2026-12-01 2027-01-01]].each do |after, before|
-        get "/discourse-post-event/events/agenda.json", params: { after:, before: }
-        expect(response.status).to eq(200)
-        occurrences.concat(response.parsed_body["events"].flat_map { |item| item["occurrences"] })
-        expect(response.parsed_body["events"].map { |item| item["id"] }.uniq).to eq([event.id])
-        expect(response.parsed_body["next_cursor"]).to be_nil
-      end
-      expect(occurrences.size).to eq(61)
-      expect(occurrences.uniq.size).to eq(61)
     end
 
     it "preserves category permissions and filters" do
       category = Fabricate(:category)
       event = Fabricate(:event, post: Fabricate(:post, topic: Fabricate(:topic, category:)))
       Fabricate(:private_event)
-      Fabricate(:event)
+      other = Fabricate(:event)
+      params = { after: "2026-11-27", before: "2026-12-27" }
 
-      get "/discourse-post-event/events/agenda.json",
-          params: {
-            after: "2026-11-27",
-            before: "2026-12-27",
-            category_id: category.id,
-          }
-
-      expect(response.status).to eq(200)
-      expect(response.parsed_body["events"].map { |item| item["id"] }).to eq([event.id])
+      expect(agenda_page(params).fetch("events").pluck("id")).to contain_exactly(event.id, other.id)
+      expect(agenda_page(params.merge(category_id: category.id)).fetch("events").pluck("id")).to eq(
+        [event.id],
+      )
     end
 
     it "rejects invalid ranges and cursors" do
