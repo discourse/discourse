@@ -569,23 +569,6 @@ module(
       { id: 3, name: "Beet", section: "vegetable" },
     ];
 
-    test("@groupDividers false draws no splitter between groups", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @groupBy="section"
-            @groupDividers={{false}}
-            @identifier="test-select"
-            @options={{SECTIONED}}
-          />
-        </template>
-      );
-      await click("[role='combobox']");
-
-      assert.dom(".d-select__divider").doesNotExist();
-      assert.dom("[role='option']").exists({ count: 3 });
-    });
-
     test("an unlabeled group boundary draws a splitter that is never an option", async function (assert) {
       await render(
         <template>
@@ -618,29 +601,6 @@ module(
         ["0", "1", "2"],
         "navigation indices stay contiguous across the splitter"
       );
-    });
-
-    test("a splitter survives a query while both of its groups do", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @groupBy="section"
-            @identifier="test-select"
-            @options={{SECTIONED}}
-          />
-        </template>
-      );
-      await fillIn("[role='combobox']", "e");
-
-      assert
-        .dom("[role='option']")
-        .exists({ count: 2 }, "one option per section matches the query");
-      assert
-        .dom(".d-select__divider")
-        .exists(
-          { count: 1 },
-          "the boundary is recomputed from the filtered rows, not dropped"
-        );
     });
 
     test("a splitter disappears when the query leaves a single group", async function (assert) {

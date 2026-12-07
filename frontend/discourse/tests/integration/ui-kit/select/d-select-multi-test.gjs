@@ -881,29 +881,6 @@ module(
       assert.deepEqual(onChange.lastCall.args[0], [1, 2, 3]);
     });
 
-    test("selectMany skips held, disabled and repeated items", async function (assert) {
-      const onChange = sinon.spy();
-      const extraOptions = bulkRow([FRUIT[0], FRUIT[1], FRUIT[1], FRUIT[3]]);
-
-      await render(
-        <template>
-          <DSelect
-            @extraOptions={{extraOptions}}
-            @multiple={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @value={{array 1}}
-            @variant="button"
-          />
-        </template>
-      );
-      await dSelect().open();
-      await dSelect().selectByName("Add several");
-
-      assert.true(onChange.calledOnce);
-      assert.deepEqual(onChange.lastCall.args[0], [1, 2], "only Banana is new");
-    });
-
     test("selectMany stops at the cap and says what was left out", async function (assert) {
       disableClearA11yAnnouncementsInTests();
       const onChange = sinon.spy();

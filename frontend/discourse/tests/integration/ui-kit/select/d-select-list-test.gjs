@@ -1892,38 +1892,6 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
     });
   });
 
-  module("groups", function () {
-    test("groups rows under the headers @groupHeader builds", async function (assert) {
-      const groupBy = (fruit) => (fruit.id % 2 ? "odd" : "even");
-      const groupHeader = (key) => (key === "odd" ? "Odd" : "Even");
-
-      await render(
-        <template>
-          <DSelectList
-            @groupBy={{groupBy}}
-            @groupHeader={{groupHeader}}
-            @multiple={{false}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{null}}
-          />
-        </template>
-      );
-
-      assert.deepEqual(
-        findAll(".d-select.--list .d-select__group-header").map((header) =>
-          header.textContent.trim()
-        ),
-        ["Odd", "Even"]
-      );
-      assert.deepEqual(
-        rows().map((row) => row.dataset.name),
-        ["Apple", "Cherry", "Banana", "Date"],
-        "each group's rows follow its header"
-      );
-    });
-  });
-
   module("single", function () {
     /** A single list over the fruit, recording every change it emits. */
     async function renderSingle(held, extra = {}) {

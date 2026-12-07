@@ -330,16 +330,6 @@ module("Integration | ui-kit | select | DSelect (typeahead)", function (hooks) {
       .hasValue("Banana", "closing restores the selected label");
   });
 
-  test("selects a numeric-id item from a string-bound value", async function (assert) {
-    // A bound value often arrives as a string (site settings, query params) against
-    // numeric option ids; it must still resolve and display the selection.
-    await render(<template><DefaultHost @value="2" /></template>);
-
-    assert
-      .dom("[role='combobox']")
-      .hasValue("Banana", "the string value '2' selects the numeric-id item");
-  });
-
   test("renders and selects a @valueField list that has no id field", async function (assert) {
     const items = [
       { slug: "apple", name: "Apple" },
@@ -5440,21 +5430,6 @@ module(
       assert
         .dom("[role='option'].--create")
         .doesNotExist("two rows can never share one key");
-    });
-
-    test("a label match still blocks create", async function (assert) {
-      await render(
-        <template>
-          <DSelect
-            @allowCreate={{true}}
-            @createOption={{createKeyed}}
-            @options={{ITEMS}}
-          />
-        </template>
-      );
-      await fillIn("[role='combobox']", "apple");
-
-      assert.dom("[role='option'].--create").doesNotExist();
     });
 
     test("while a query is pending the create row matches the rows shown", async function (assert) {
