@@ -24,13 +24,12 @@ There are various environment flags that can be used to change how the spec is r
 
 ### Commonly Used
 
-- `SYSTEM_TEST_HEADLESS` - Set to `0` to open a browser while the spec is running. This will allow you to observe what is going on while the browser is being driven by the test harness. Combine with debugging tools and Chrome devtools to help write and debug specs.
+- Run `bin/rspec --headful` to watch the browser while a spec runs.
 
 ### Rarely Used
 
 [details="These environment variables aren't often used but provide greater control over system specs"]
 
-- `SYSTEM_TEST_DISABLE_VERBOSE_JS_LOGS` - By default JS logs are verbose, so errors from JS are shown when running system tests, you can disable this by setting it to `1`.
 - `CAPYBARA_SERVER_HOST` - The hostname of the Capybara test server.
 - `CAPYBARA_SERVER_PORT` - The port of the Capybara test server.
 - `CAPYBARA_DEFAULT_MAX_WAIT_TIME` - Overrides the default wait time when looking for DOM elements in Capybara.
@@ -502,7 +501,7 @@ it "shows bar", trace: true do
 end
 ```
 
-- `:video` records a video of your spec. Install `ffmpeg` or set `FFMPEG_PATH`.
+- `:video` records a video of your spec. Install `ffmpeg` and make it available on your `PATH`.
 
 ```rb
 it "shows bar", video: true do
@@ -511,10 +510,9 @@ end
 ```
 
 - `pause_test` - This helper can be used in your spec to pause execution using `binding.pry` so you can inspect the page and other local spec variables. You can resume execution when done.
-- `debugger` and `{{debugger}}` - If you are using `SYSTEM_TEST_HEADLESS=0` then any JavaScript debug breakpoints will be hit in the browser. The Ember `{{debugger}}` helper in templates works as well.
+- `debugger` and `{{debugger}}` - Run `bin/rspec --headful` to hit JavaScript and Ember template breakpoints in the browser.
 - Screenshots - Every time a system spec fails Capybara will produce a screenshot, typically in the `$REPO/tmp/capybara` directory. You can also manually call `save_screenshot` inside your spec to do this.
 - `save_and_open_page` - Use this to dump the current HTML of the page and open it in your browser.
-- `SYSTEM_TEST_SLOW_MO_MS=1000` allows you to have 1000ms delay on each action, useful to see what's happening in your test.
 
 ### Getting screenshots from Github Actions
 

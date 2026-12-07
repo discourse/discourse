@@ -32,9 +32,7 @@ module SystemHelpers
 
     socat_pid = nil
 
-    exposed_port =
-      ENV["CHROME_FORWARD_DEVTOOLS_TO_PORT"].presence ||
-        ENV["SELENIUM_FORWARD_DEVTOOLS_TO_PORT"].presence
+    exposed_port = ENV["SELENIUM_FORWARD_DEVTOOLS_TO_PORT"].presence
     if exposed_port && targets.any?
       socat_pid =
         fork do

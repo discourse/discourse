@@ -16,9 +16,6 @@ const browser = process.env.TESTEM_DEFAULT_BROWSER || "Chrome";
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
 function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) {
-    return path.resolve(process.env.CHROMIUM_PATH);
-  }
   try {
     return execFileSync(path.join(REPO_ROOT, "script/test-chromium"), {
       cwd: REPO_ROOT,

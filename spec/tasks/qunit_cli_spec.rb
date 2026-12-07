@@ -315,7 +315,7 @@ describe "bin/qunit" do
           {
             "XDG_CACHE_HOME" => dir,
             "MINI_CAPYBARA_BROWSER_CACHE" => nil,
-            "MINI_CAPYBARA_BROWSER_IMAGE_CACHE" => nil,
+            "MINI_CAPYBARA_BROWSER_IMAGE_CACHE" => dir,
             "CHROMIUM_PATH" => nil,
             "GITHUB_ACTIONS" => nil,
             "TESTEM_DEFAULT_BROWSER" => nil,

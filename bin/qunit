@@ -468,7 +468,6 @@ class QunitRunner
     unless system(path, "--version", out: File::NULL, err: File::NULL)
       abort "Chromium is installed but can't start. On Linux, run `bundle exec mini_capybara_driver install-deps chromium` and try again."
     end
-    ENV["CHROMIUM_PATH"] = path
   end
 
   def next_available_port(start_port)

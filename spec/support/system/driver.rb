@@ -56,10 +56,14 @@ module SystemDrivers
   end
 
   def self.browser_options(example)
+    mobile = !!example.metadata[:mobile]
     headless_shell = chromium_headless_shell?(example)
     unthrottled_frames = headless_shell && ENV["DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES"] == "1"
     {
-      mobile: !!example.metadata[:mobile],
+      mobile:,
+      viewport: mobile ? { width: 390, height: 664 } : { width: 1400, height: 1400 },
+      device_scale_factor: mobile ? 3 : device_scale_factor,
+      mobile_user_agent: (MOBILE_USER_AGENT if mobile),
       color_scheme: example.metadata[:color_scheme],
       headless: headless_shell ? :shell : headless?,
       settle_script: "(timeout) => window.clientSettled?.(timeout)",
@@ -72,31 +76,21 @@ module SystemDrivers
           unthrottled_frames:,
         ),
       preload_script: ("delete Document.prototype.startViewTransition;" if unthrottled_frames),
-      persistent_profile: headless_shell,
-      reuse_page: reuse_page?(example),
-      device_scale_factor:,
-      mobile_user_agent: MOBILE_USER_AGENT,
-      browser_log: ENV.fetch("DISCOURSE_CDP_BROWSER_LOG", File::NULL),
-      slow_motion_ms: ENV["SYSTEM_TEST_SLOW_MO_MS"].to_i,
-      direct_eval: ENV["NATIVE_CDP_DIRECT_EVAL"] == "1",
-      override_viewport: ENV["CHROME_NO_VIEWPORT"] != "1",
-      track_network: ENV["TAKE_SCREENSHOTS"] == "1",
-      ffmpeg_path: ENV.fetch("FFMPEG_PATH", "ffmpeg"),
       block_service_workers: true,
       download_root: Downloads::FOLDER,
-    }
+      track_network: (true if ENV["TAKE_SCREENSHOTS"] == "1"),
+    }.compact
   end
   private_class_method :browser_options
 
   def self.headless?
-    (ENV["SYSTEM_TEST_HEADLESS"].presence || ENV["SELENIUM_HEADLESS"].presence) != "0"
+    !RSpec.configuration.try(:system_test_headful) && ENV["SELENIUM_HEADLESS"] != "0"
   end
   private_class_method :headless?
 
   def self.chromium_headless_shell?(example)
-    headless? && ENV["CHROME_DEVTOOLS"] != "1" && ENV["SELENIUM_DEVTOOLS"] != "1" &&
-      ENV["CHROME_LOAD_EXTENSIONS_MANIFEST"].blank? && !example.metadata[:video] &&
-      !example.metadata[:trace] && chromium_headless_mode == :shell
+    headless? && ENV["SELENIUM_DEVTOOLS"] != "1" && ENV["CHROME_LOAD_EXTENSIONS_MANIFEST"].blank? &&
+      !example.metadata[:video] && !example.metadata[:trace] && chromium_headless_mode == :shell
   end
   private_class_method :chromium_headless_shell?
 
@@ -162,9 +156,7 @@ module SystemDrivers
 
     base_args.push("--disable-gpu-vsync", "--disable-frame-rate-limit") if unthrottled_frames
 
-    if ENV["CHROME_DEVTOOLS"].presence == "1" || ENV["SELENIUM_DEVTOOLS"].presence == "1"
-      base_args << "--auto-open-devtools-for-tabs"
-    end
+    base_args << "--auto-open-devtools-for-tabs" if ENV["SELENIUM_DEVTOOLS"] == "1"
 
     if !ENV["CI"]
       base_args << "--remote-debugging-port=" + CHROME_REMOTE_DEBUGGING_PORT

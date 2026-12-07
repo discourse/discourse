@@ -85,6 +85,8 @@ lazy_support_files.each { |constant, file| Object.autoload(constant, file) }
 Dir[Rails.root.join("spec/requests/examples/*.rb")].each { |f| require f }
 
 if system_specs_requested
+  Rails.configuration.x.system_test_debug_client_settled =
+    RSpec.configuration.try(:system_test_debug_client_settled)
   require_relative "support/system/driver"
   system_support_files.each { |f| require f }
   Dir[Rails.root.join("spec/system/helpers/**/*.rb")].each { |f| require f }
@@ -285,11 +287,8 @@ RSpec.configure do |config|
       CapybaraTimeoutExtension.append_server_thread_backtraces(lines, backtraces)
     end
 
-    # Recommended that this is not disabled, since it makes debugging
-    # failed system tests a lot trickier.
     browser_logs = $system_browser_logger&.logs
-    if ENV["SYSTEM_TEST_DISABLE_VERBOSE_JS_LOGS"].blank? && $system_browser_logger &&
-         example.exception
+    if $system_browser_logger && example.exception
       $system_browser_logger.append_failure_logs(lines, logs: browser_logs)
     end
 
