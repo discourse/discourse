@@ -104,6 +104,71 @@ RSpec.describe VideoPlatform do
         expect { execute }.to raise_error(described_class::DeleteFailed)
       end
     end
+
+    context "when the video was moved to another provider" do
+      subject(:execute) do
+        described_class.new.execute(
+          video_provider_id: provider.id,
+          external_asset_id: "mux_asset_1",
+          migrated_video_asset_id: asset.id,
+          migrated_to_provider_id: target.id,
+          previous: {
+            "state" => "ready",
+            "external_asset_id" => "mux_asset_1",
+            "external_playback_id" => "mux_playback_1",
+          },
+        )
+      end
+
+      fab!(:target) { VideoProvider.create!(name: "New", adapter: "remote_transcoder") }
+      fab!(:asset) do
+        SiteSetting.authorized_extensions = "mp4"
+        Fabricate(
+          :direct_video_asset,
+          video_provider: target,
+          state: :processing,
+          external_asset_id: nil,
+          storage_prefix: "uploads/default/videos/aa/new111",
+        )
+      end
+
+      it "keeps what the old provider has while the new one is still encoding" do
+        expect { execute }.to change { Jobs::DeleteVideoAssetStorage.jobs.size }.by(1)
+
+        expect(delete_video).not_to have_been_requested
+        expect(Jobs::DeleteVideoAssetStorage.jobs.last["args"].first).to include(
+          "migrated_video_asset_id" => asset.id,
+          "rechecks" => 1,
+        )
+      end
+
+      it "removes it once the new provider has the video ready" do
+        asset.update!(state: :ready)
+
+        execute
+
+        expect(delete_video).to have_been_requested
+      end
+
+      it "gives the video back to the old provider when the new one fails it" do
+        asset.update!(state: :failed, error_code: "quota_exceeded")
+
+        execute
+
+        expect(delete_video).not_to have_been_requested
+        expect(asset.reload).to have_attributes(
+          video_provider_id: provider.id,
+          state: "ready",
+          external_asset_id: "mux_asset_1",
+          external_playback_id: "mux_playback_1",
+          error_code: nil,
+        )
+        expect(Jobs::DeleteVideoAssetStorage.jobs.last["args"].first).to include(
+          "video_provider_id" => target.id,
+          "storage_prefix" => "uploads/default/videos/aa/new111",
+        )
+      end
+    end
   end
 
   describe Jobs::BackupVideoSource do
@@ -406,6 +471,12 @@ RSpec.describe VideoPlatform do
       expect(asset.state).to eq("queued")
       expect(Jobs::ProcessVideoAsset.jobs.size).to eq(1)
       expect(Jobs::DeleteVideoAssetStorage.jobs.size).to eq(1)
+      expect(Jobs::DeleteVideoAssetStorage.jobs.last["args"].first).to include(
+        "video_provider_id" => p1.id,
+        "migrated_video_asset_id" => asset.id,
+        "migrated_to_provider_id" => p2.id,
+        "previous" => a_hash_including("state" => "ready", "manifest_path" => "master.m3u8"),
+      )
     end
 
     it "has the new encode write away from the files that are removed later" do

@@ -7,6 +7,20 @@ module Jobs
     sidekiq_options queue: "low", concurrency: 1
 
     DEFAULT_BATCH_SIZE = 25
+    # What plays a video at the provider it leaves, kept in case the new one fails it.
+    KEPT_UNTIL_READY = %w[
+      state
+      progress_percent
+      storage_prefix
+      external_job_id
+      external_asset_id
+      external_playback_id
+      manifest_path
+      dash_manifest_path
+      fallback_mp4_path
+      storyboard_vtt_path
+      completed_at
+    ]
 
     def execute(args)
       source_provider = VideoProvider.find_by(id: args[:source_provider_id])
@@ -37,6 +51,11 @@ module Jobs
 
         old_prefix = asset.storage_prefix
         old_external_id = asset.external_asset_id
+        previous =
+          asset
+            .attributes
+            .slice(*KEPT_UNTIL_READY)
+            .transform_values { |value| value.respond_to?(:iso8601) ? value.iso8601 : value }
 
         asset.update!(
           video_provider_id: target_provider.id,
@@ -64,6 +83,9 @@ module Jobs
             video_provider_id: source_provider.id,
             storage_prefix: old_prefix,
             external_asset_id: old_external_id,
+            migrated_video_asset_id: asset.id,
+            migrated_to_provider_id: target_provider.id,
+            previous:,
           )
         end
       end

@@ -5,9 +5,14 @@ module Jobs
     class DeleteFailed < StandardError
     end
 
+    RECHECK_MIGRATED_VIDEO_AFTER = 30.minutes
+    MAX_RECHECKS_OF_MIGRATED_VIDEO = 48
+
     sidekiq_options queue: "low", concurrency: 5
 
     def execute(args)
+      return if kept_for_migrated_video?(args)
+
       provider = VideoProvider.find_by(id: args[:video_provider_id])
       if provider.present?
         deleted =
@@ -26,6 +31,51 @@ module Jobs
       if args[:poster_upload_id].present?
         poster = Upload.find_by(id: args[:poster_upload_id])
         poster.destroy if poster.present? && !UploadReference.exists?(upload_id: poster.id)
+      end
+    end
+
+    private
+
+    # What the provider a video left still has is its only encoded copy until the new
+    # provider has it ready. A video the new provider fails goes back to that copy.
+    def kept_for_migrated_video?(args)
+      asset = VideoAsset.find_by(id: args[:migrated_video_asset_id])
+      if asset.blank? || asset.video_provider_id != args[:migrated_to_provider_id] ||
+           asset.state_ready?
+        return false
+      end
+
+      rechecks = args[:rechecks].to_i
+      if asset.state_failed? || rechecks >= MAX_RECHECKS_OF_MIGRATED_VIDEO
+        return_to_previous_provider(asset, args)
+      else
+        Jobs.enqueue_in(
+          RECHECK_MIGRATED_VIDEO_AFTER,
+          :delete_video_asset_storage,
+          args.to_h.symbolize_keys.except(:current_site_id).merge(rechecks: rechecks + 1),
+        )
+      end
+      true
+    end
+
+    def return_to_previous_provider(asset, args)
+      failed_copy = {
+        video_provider_id: asset.video_provider_id,
+        storage_prefix: asset.storage_prefix,
+        external_asset_id: asset.external_asset_id,
+      }
+
+      asset.update!(
+        args[:previous].to_h.symbolize_keys.merge(
+          video_provider_id: args[:video_provider_id],
+          error_code: nil,
+          error_message: nil,
+        ),
+      )
+      asset.publish_status_update!
+
+      if failed_copy[:storage_prefix].present? || failed_copy[:external_asset_id].present?
+        Jobs.enqueue(:delete_video_asset_storage, failed_copy)
       end
     end
   end
