@@ -1784,7 +1784,6 @@ sw:
     store_failure: "Tumeshindwa kutunza upakiaji #%{upload_id} wa mtumiaji #%{user_id}."
     file_missing: "Samahani, inabidi uweke faili la kupakiwa."
     empty: "Samahani, ila faili uliloweka halina kitu."
-    png_to_jpg_conversion_failure_message: "Hitilafu imetokea wakati wa kubadilisha kutoka PNG kwenda JPG."
     attachments:
       too_large: "Samahani, faili unalojaribu kupakia ni kubwa sana (kiwangu cha juu ni KB %{max_size_kb})."
     images:

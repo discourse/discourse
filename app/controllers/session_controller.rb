@@ -568,6 +568,11 @@ class SessionController < ApplicationController
       on_failed_policy(:can_register_from_ip) do
         render json: login_code_registration_ip_limit_error
       end
+      on_failed_policy(:email_domain_allowed) do
+        render json: {
+                 error: User.new.errors.full_message(:email, I18n.t("user.email.not_allowed")),
+               }
+      end
       on_failed_contract do |contract|
         render json: failed_json.merge(errors: contract.errors.full_messages), status: :bad_request
       end

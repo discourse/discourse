@@ -326,6 +326,7 @@ da:
       removed: "Fjernede %{label}"
       move_up: "Flyt op"
       move_down: "Flyt ned"
+      move_to: "flyt til"
       position: "%{position} af %{total}"
     emails_are_disabled: "Alle udgående emails er blevet globalt deaktiveret af en administrator. Ingen email notifikationer af nogen slags vil blive sendt."
     emails_are_disabled_non_staff: "Udgående post er slået fra alle andre end personalet."

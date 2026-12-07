@@ -1182,7 +1182,6 @@ ca:
       host_names: "El vostre fitxer config/database.yml empra el nom d'amfitrió local per defecte. Actualitzeu-lo per a fer servir el nom del vostre lloc web."
       queue_size: "El nombre de tasques en cua és de %{queue_size}, que és elevat. Això podria indicar un problema amb un o més processos, o potser us cal afegir més treballadors de <i>Sidekiq</i>."
       ram: "El vostre servidor s'està executant amb menys d'1 GB de memòria total. Es recomana com a mínim un 1 GB de memòria."
-      image_magick: 'El servidor és configurat per a crear miniatures d''imatges grans, però ImageMagick no és instal·lat. Instal·leu ImageMagick amb el vostre gestor de paquets preferit o <a href="https://www.imagemagick.org/script/download.php" target="_blank">baixeu la versió més recent</a>.'
       failing_emails: 'Hi ha %{num_failed_jobs} tasques de correu electrònic que han fallat. Comproveu app.yml i assegureu-vos que la configuració del servidor de correu és correcta. <a href="%{base_path}/sidekiq/retries" target="_blank">Consulteu les tasques fallides en Sidekiq</a>.'
       subfolder_ends_in_slash: "La vostra configuració de subcarpeta no és correcta; DISCOURSE_RELATIVE_URL_ROOT acaba amb barra inclinada."
       email_polling_errored_recently:
@@ -2442,7 +2441,6 @@ ca:
     store_failure: "Ha fallat la càrrega #%{upload_id} per a l'usuari #%{user_id}."
     file_missing: "Heu de facilitar un fitxer per a carregar."
     empty: "Ho sentim, però el fitxer que heu proporcionat és buit."
-    png_to_jpg_conversion_failure_message: "Hi ha hagut un error en convertir de PNG a JPG."
     attachments:
       too_large: "El fitxer que intenteu carregar és massa gran (la mida màxima és %{max_size_kb}KB)."
     images:

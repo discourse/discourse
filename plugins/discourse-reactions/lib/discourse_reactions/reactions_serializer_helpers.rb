@@ -5,67 +5,116 @@ module DiscourseReactions::ReactionsSerializerHelpers
     posts = Array(posts).compact
     return { reactions: {}, reaction_users_count: {} } if posts.blank?
 
+    # Already-loaded associations may predate changes made by another request.
+    preloaded_like_post_ids = posts.filter_map { |post| post.id if post.post_actions.loaded? }
+    preloaded_reaction_post_ids = posts.filter_map { |post| post.id if post.reactions.loaded? }
+
     ActiveRecord::Associations::Preloader.new(
       records: posts,
       associations: [:post_actions, { reactions: { reaction_users: :user } }],
     ).call
 
-    post_ids = posts.map(&:id).uniq
+    like_post_ids = []
+    reaction_post_ids = []
+
+    posts.each do |post|
+      if post.post_actions.any? { |pa|
+           pa.post_action_type_id == PostActionType::LIKE_POST_ACTION_ID && !pa.trashed?
+         }
+        like_post_ids << post.id
+      end
+      reaction_post_ids << post.id if post.reactions.any?
+    end
+
+    like_post_ids |= preloaded_like_post_ids
+    reaction_post_ids |= preloaded_reaction_post_ids
+    active_post_ids = like_post_ids | reaction_post_ids
+
+    if active_post_ids.empty?
+      precomputed_reactions_map = {}
+      posts.each do |post|
+        post.reaction_users_count = 0
+        post.post_actions_with_reaction_users = {}
+        post.precomputed_reactions = []
+        precomputed_reactions_map[post.id] = []
+      end
+      return(
+        {
+          reactions: precomputed_reactions_map,
+          reaction_users_count: precomputed_reactions_map.transform_values { 0 },
+        }
+      )
+    end
+
     ignored_user_ids = user&.ignored_user_ids || []
     ignored_user_ids_set = ignored_user_ids.to_set
 
     reaction_users_count_map =
-      TopicViewSerializer.posts_reaction_users_count(post_ids, ignored_user_ids: ignored_user_ids)
-    post_actions_with_reaction_users =
-      DiscourseReactions::TopicViewSerializerExtension.load_post_action_reaction_users_for_posts(
-        post_ids,
+      TopicViewSerializer.posts_reaction_users_count(
+        active_post_ids,
+        ignored_user_ids: ignored_user_ids,
       )
 
+    like_and_reaction_post_ids = like_post_ids & reaction_post_ids
+    post_actions_with_reaction_users =
+      if like_and_reaction_post_ids.present?
+        DiscourseReactions::TopicViewSerializerExtension.load_post_action_reaction_users_for_posts(
+          like_and_reaction_post_ids,
+        )
+      else
+        {}
+      end
+
     main_reaction = DiscourseReactions::Reaction.main_reaction_id
-    excluded = DiscourseReactions::Reaction.reactions_excluded_from_like
+    likes_map =
+      if like_post_ids.present?
+        excluded = DiscourseReactions::Reaction.reactions_excluded_from_like
 
-    excluded_filter = excluded.present? ? "AND dr.reaction_value NOT IN (:excluded)" : ""
-    ignored_users_filter =
-      ignored_user_ids.present? ? "AND pa.user_id NOT IN (:ignored_user_ids)" : ""
+        excluded_filter = excluded.present? ? "AND dr.reaction_value NOT IN (:excluded)" : ""
+        ignored_users_filter =
+          ignored_user_ids.present? ? "AND pa.user_id NOT IN (:ignored_user_ids)" : ""
 
-    sql_params = {
-      post_ids: post_ids,
-      like_type: PostActionType::LIKE_POST_ACTION_ID,
-      main_reaction: main_reaction,
-    }
-    sql_params[:excluded] = excluded if excluded.present?
-    sql_params[:ignored_user_ids] = ignored_user_ids if ignored_user_ids.present?
+        sql_params = {
+          post_ids: like_post_ids,
+          like_type: PostActionType::LIKE_POST_ACTION_ID,
+          main_reaction: main_reaction,
+        }
+        sql_params[:excluded] = excluded if excluded.present?
+        sql_params[:ignored_user_ids] = ignored_user_ids if ignored_user_ids.present?
 
-    likes_rows = DB.query(<<~SQL, **sql_params)
-      SELECT pa.post_id, COUNT(*) as likes_count
-      FROM post_actions pa
-      WHERE pa.deleted_at IS NULL
-        AND pa.post_id IN (:post_ids)
-        AND pa.post_action_type_id = :like_type
-        #{ignored_users_filter}
-        AND NOT EXISTS (
-          SELECT 1 FROM discourse_reactions_reaction_users dru
-          JOIN discourse_reactions_reactions dr ON dr.id = dru.reaction_id
-          WHERE dr.post_id = pa.post_id
-            AND dru.user_id = pa.user_id
-            AND dr.reaction_value != :main_reaction
-            #{excluded_filter}
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM discourse_reactions_reaction_users dru
-          JOIN discourse_reactions_reactions dr ON dr.id = dru.reaction_id
-          WHERE dr.post_id = pa.post_id
-            AND dru.user_id = pa.user_id
-            AND dr.reaction_value = :main_reaction
-        )
-      GROUP BY pa.post_id
-    SQL
-
-    likes_map = likes_rows.each_with_object({}) { |row, hash| hash[row.post_id] = row.likes_count }
+        DB
+          .query(<<~SQL, **sql_params)
+            SELECT pa.post_id, COUNT(*) as likes_count
+            FROM post_actions pa
+            WHERE pa.deleted_at IS NULL
+              AND pa.post_id IN (:post_ids)
+              AND pa.post_action_type_id = :like_type
+              #{ignored_users_filter}
+              AND NOT EXISTS (
+                SELECT 1 FROM discourse_reactions_reaction_users dru
+                JOIN discourse_reactions_reactions dr ON dr.id = dru.reaction_id
+                WHERE dr.post_id = pa.post_id
+                  AND dru.user_id = pa.user_id
+                  AND dr.reaction_value != :main_reaction
+                  #{excluded_filter}
+              )
+              AND NOT EXISTS (
+                SELECT 1 FROM discourse_reactions_reaction_users dru
+                JOIN discourse_reactions_reactions dr ON dr.id = dru.reaction_id
+                WHERE dr.post_id = pa.post_id
+                  AND dru.user_id = pa.user_id
+                  AND dr.reaction_value = :main_reaction
+              )
+            GROUP BY pa.post_id
+          SQL
+          .each_with_object({}) { |row, hash| hash[row.post_id] = row.likes_count }
+      else
+        {}
+      end
     precomputed_reactions_map = {}
 
     posts.each do |post|
-      post.reaction_users_count = reaction_users_count_map[post.id].to_i
+      post.reaction_users_count = reaction_users_count_map[post.id] ||= 0
       post.post_actions_with_reaction_users = post_actions_with_reaction_users[post.id] || {}
 
       reactions =

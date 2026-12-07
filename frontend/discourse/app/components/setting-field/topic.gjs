@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import Topic from "discourse/models/topic";
 import TopicChooser from "discourse/select-kit/components/topic-chooser";

@@ -275,6 +275,22 @@ ur:
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "مواد"
+          categories_tags: "زمرہ جات اور ٹیگز"
+          moderation: "ماڈریٹر کا کام"
+          site_settings: "سائٹ کی ترتیبات"
+          appearance: "ظاہری شکل"
+          users: "اراکین"
+        tool_summary:
+          more: "+%{count} مزید"
+          fewer: "کم دکھائیں"
+        tools_modal:
+          group: "گروپ"
+          selected: "منتخب کردہ (%{count})"
+          all_groups: "تمام گروپس"
+          group_count: "%{name} (%{count})"
+          configure: "ترتیب دیں"
         name: "نام"
         edit: "ترمیم کریں"
         export: "برآمد"

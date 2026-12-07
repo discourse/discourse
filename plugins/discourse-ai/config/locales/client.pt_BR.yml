@@ -613,6 +613,24 @@ pt_BR:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
         ai_tools: "Ferramentas"
+        tool_groups:
+          content: "Conteúdo"
+          categories_tags: "Etiquetas e categorias"
+          moderation: "Moderação"
+          site_settings: "Configurações do site"
+          appearance: "Aparência"
+          users: "Usuários(as)"
+        tool_summary:
+          more: "mais %{count}"
+          fewer: "Exibir menos"
+        tools_modal:
+          configured_status: "Configurado"
+          group: "Grupo"
+          tool: "Ferramenta"
+          selected: "(%{count}) selecionados(as)"
+          all_groups: "Todos os grupos"
+          group_count: "%{name} (%{count})"
+          configure: "Configurar"
         tool_strategies:
           all: "Aplicar a todas as respostas"
           replies:

@@ -1,5 +1,4 @@
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { cancel, later } from "@ember/runloop";
 import { service } from "@ember/service";

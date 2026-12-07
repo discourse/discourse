@@ -394,6 +394,7 @@ ur:
       move_down: "نیچے جائیں"
       move_to_top: "اوپر جائیں"
       move_to_bottom: "نیچے جائیں"
+      move_to: "میں منتقل کریں"
       move_to_list: "%{list} میں منتقل کریں"
       position: "%{total} میں سے %{position}"
       at_start: "%{label} پہلے ہی پہلا ہے"
