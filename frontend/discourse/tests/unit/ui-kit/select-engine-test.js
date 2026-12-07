@@ -1789,7 +1789,7 @@ module("Unit | ui-kit | SelectEngine | deferred load start", function (hooks) {
 
   test("a request aborted before it starts never calls the loader", async function (assert) {
     let calls = 0;
-    const { source, state } = pagedSource(() => {
+    const { source } = pagedSource(() => {
       calls++;
       return [{ id: 1, name: "One" }];
     });
@@ -1800,21 +1800,23 @@ module("Unit | ui-kit | SelectEngine | deferred load start", function (hooks) {
     await rows;
 
     assert.strictEqual(calls, 0, "an abandoned request is never sent");
-    assert.notStrictEqual(
-      state.serverCompletedKey,
-      null,
+    assert.false(
+      source.awaitingFirstPage(),
       "the request still reads as over, so nothing stays busy"
     );
+    assert.false(source.pending(), "nothing reads as in flight");
+
+    await source.rows({ signal: new AbortController().signal });
     assert.strictEqual(
-      state.serverSettledKey,
-      null,
+      calls,
+      1,
       "an unsent request never authorizes reusing the empty accumulator"
     );
   });
 
   test("a request reset before it starts never calls the loader", async function (assert) {
     let calls = 0;
-    const { source, state } = pagedSource(() => {
+    const { source } = pagedSource(() => {
       calls++;
       return [{ id: 1, name: "One" }];
     });
@@ -1824,16 +1826,13 @@ module("Unit | ui-kit | SelectEngine | deferred load start", function (hooks) {
     await rows;
 
     assert.strictEqual(calls, 0, "a superseded request is never sent");
-    assert.strictEqual(
-      state.serverCompletedKey,
-      null,
+    assert.true(
+      source.awaitingFirstPage(),
       "a superseded request stamps no completion"
     );
-    assert.strictEqual(
-      state.serverSettledKey,
-      null,
-      "a superseded request stamps no success"
-    );
+
+    await source.rows({ signal: new AbortController().signal });
+    assert.strictEqual(calls, 1, "a superseded request stamps no success");
   });
 
   test("a loader that throws synchronously settles as a failed load", async function (assert) {
