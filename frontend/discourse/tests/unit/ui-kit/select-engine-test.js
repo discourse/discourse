@@ -131,6 +131,18 @@ module(
         }
       }
     });
+
+    test("a call site's legacyKind list stays its own", function (assert) {
+      const aliases = ["old-select"];
+      const engine = new SelectEngine({ legacyKind: aliases });
+
+      aliases.push("newer-select");
+      assert.deepEqual(
+        engine.legacyKinds,
+        ["old-select"],
+        "the engine keeps the names it was built with, and the call site can still edit its list"
+      );
+    });
   }
 );
 

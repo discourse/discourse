@@ -135,7 +135,7 @@ export default class SelectArgsView {
       valueField,
       labelField: live.labelField ?? "name",
       groupDividers: live.groupDividers ?? true,
-      legacyKinds: Object.freeze(makeArray(live.legacyKind as string[])),
+      legacyKinds: Object.freeze([...makeArray(live.legacyKind as string[])]),
       isAsync: typeof live.load === "function",
       valueRecordsDeclared: "valueRecords" in live,
     });
