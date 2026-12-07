@@ -578,6 +578,15 @@ module(
 
       await click(".static-host [role='combobox']");
       assert.dom("[role='listbox']").doesNotExist("it does not open");
+
+      await render(
+        <template>
+          <DSelectList @multiple={{false}} @options={{ITEMS}} @value={{1}} />
+        </template>
+      );
+      assert
+        .dom(".d-select__filter")
+        .isDisabled("a single list's search is natively disabled");
     });
 
     test("disabled can only add a lock, never lift the call site's", async function (assert) {

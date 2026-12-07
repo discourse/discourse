@@ -480,6 +480,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
                   (if this.engine.hasValue this.heldDescriptionId)
                   @describedBy
                 }}
+                @disabled={{this.presenter.isDisabled}}
                 @editing={{true}}
                 @engine={{this.engine}}
                 @expanded={{true}}

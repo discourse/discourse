@@ -1815,26 +1815,29 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
   });
 
   module("locked", function () {
-    test("DSelectList disabled locks the input and rows", async function (assert) {
-      const held = tracked([1]);
-      const onChange = sinon.spy();
-      await render(
-        <template>
-          <DSelectList
-            @disabled={{true}}
-            @onChange={{onChange}}
-            @options={{FRUIT}}
-            @texts={{hash ariaLabel="Fruit"}}
-            @value={{held.value}}
-          />
-        </template>
-      );
+    for (const multiple of [true, false]) {
+      test(`DSelectList disabled locks the input and rows (multiple: ${multiple})`, async function (assert) {
+        const held = tracked(multiple ? [1] : 1);
+        const onChange = sinon.spy();
+        await render(
+          <template>
+            <DSelectList
+              @disabled={{true}}
+              @multiple={{multiple}}
+              @onChange={{onChange}}
+              @options={{FRUIT}}
+              @texts={{hash ariaLabel="Fruit"}}
+              @value={{held.value}}
+            />
+          </template>
+        );
 
-      assert.dom(input()).isDisabled();
-      assert.dom(rows()[0]).hasAria("disabled", "true");
-      await click(rows()[1]);
-      assert.false(onChange.called, "a row press changes nothing");
-    });
+        assert.dom(input()).isDisabled();
+        assert.dom(rows()[0]).hasAria("disabled", "true");
+        await click(rows()[1]);
+        assert.false(onChange.called, "a row press changes nothing");
+      });
+    }
 
     test("DSelectList readonly keeps the input readable but blocks changes", async function (assert) {
       const held = tracked([1]);
