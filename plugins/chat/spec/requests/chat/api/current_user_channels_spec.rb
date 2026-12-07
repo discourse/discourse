@@ -129,6 +129,8 @@ describe Chat::Api::CurrentUserChannelsController do
 
           Chat::DirectMessageUser.create!(direct_message: dm_channel_1, user: user_1)
           Chat::DirectMessageUser.create!(direct_message: dm_channel_1, user: user_2)
+          user_1.upsert_custom_fields(custom_field_name => "first")
+          user_2.upsert_custom_fields(custom_field_name => "second")
 
           sign_in(user_1)
 
@@ -139,9 +141,14 @@ describe Chat::Api::CurrentUserChannelsController do
               expect(response.status).to eq(200)
             end
 
-          expect(
-            queries.count { |q| q.include?("user_custom_fields") && q.include?(custom_field_name) },
-          ).to eq(1)
+          users =
+            response.parsed_body["direct_message_channels"].flat_map do |channel|
+              channel.dig("chatable", "users")
+            end
+          expect(users.map { |user| user.dig("custom_fields", custom_field_name) }).to include(
+            "second",
+          )
+          expect(queries.count { |q| q.include?("user_custom_fields") }).to eq(1)
         end
       end
 

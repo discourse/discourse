@@ -222,7 +222,7 @@ class ReviewablesController < ApplicationController
       Reviewable.find_by(
         id: params[:reviewable_id],
         status: Reviewable.statuses[:rejected],
-        type: Reviewable.scrubbable_types,
+        type: Reviewable.scrubbable_types.map(&:sti_name),
       )
     raise Discourse::NotFound if reviewable.blank?
 

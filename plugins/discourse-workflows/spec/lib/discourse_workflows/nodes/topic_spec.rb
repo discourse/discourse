@@ -578,32 +578,38 @@ RSpec.describe DiscourseWorkflows::Nodes::Topic::V1 do
         topic_2.custom_fields["other_key"] = "ignored"
         topic_2.save_custom_fields
 
-        custom_field_queries =
+        configuration = {
+          "operation" => "list",
+          "query" => "category:#{category.slug}",
+          "limit" => "10",
+        }
+        custom_field_queries = ->(queries) do
+          queries.select { |query| query.include?("topic_custom_fields") }
+        end
+
+        baseline_queries = track_sql_queries { execute_list(configuration:) }
+        result = nil
+        queries =
           track_sql_queries do
             result =
               execute_list(
-                configuration: {
-                  "operation" => "list",
-                  "query" => "category:#{category.slug}",
-                  "limit" => "10",
-                  "custom_field_names" => ["workflow_key"],
-                },
+                configuration: configuration.merge("custom_field_names" => ["workflow_key"]),
               )
-
-            custom_fields =
-              result.map { |output_item| output_item.dig("json", "topic", "custom_fields") }
-            expect(custom_fields).to include(
-              include("workflow_key" => "first"),
-              include("workflow_key" => "second"),
-            )
-            custom_fields.each { |fields| expect(fields).not_to include("other_key") }
-          end.select do |query|
-            query.include?("topic_custom_fields") && query.include?("workflow_key")
           end
 
-        expect(custom_field_queries.count).to eq(1)
-        expect(custom_field_queries.first).to include("topic_id in")
-        expect(custom_field_queries.first).to include("name in")
+        custom_fields =
+          result.map { |output_item| output_item.dig("json", "topic", "custom_fields") }
+        expect(custom_fields).to include(
+          include("workflow_key" => "first"),
+          include("workflow_key" => "second"),
+        )
+        custom_fields.each { |fields| expect(fields).not_to include("other_key") }
+        expect(custom_field_queries.(queries).size).to eq(
+          custom_field_queries.(baseline_queries).size + 1,
+        )
+        expect(custom_field_queries.(queries)).to all(
+          include("topic_id in").and(include("name in")),
+        )
       end
 
       it "returns empty array when no topics match" do
