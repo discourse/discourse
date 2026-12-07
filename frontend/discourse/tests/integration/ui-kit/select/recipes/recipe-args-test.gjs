@@ -7,6 +7,10 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import dSelect from "discourse/tests/helpers/d-select-helper";
 import {
+  isCoreTextKey,
+  RECIPE_TEXT_KEYS,
+} from "discourse/ui-kit/select/-internals/engine/select-texts";
+import {
   FORM_FIELD_ARGS,
   MULTI_RECIPE_ARGS,
   RECIPE_ARGS,
@@ -608,6 +612,51 @@ module(
         assert
           .dom(".d-select")
           .doesNotHaveClass(LEGACY_KIND, "the root carries no old kind");
+      });
+    }
+
+    // A text every select may get from one customization for all of them must not warn on
+    // selects whose kind lacks it, so every recipe text is reserved.
+    for (const recipe of RECIPES) {
+      test(`${recipe.name}'s own texts are reserved for every select`, async function (assert) {
+        const keys = new Set();
+        let read = false;
+        withPluginApi((api) =>
+          api.registerValueTransformer("select-customizations", ({ value }) =>
+            value.forIdentifier(IDENTIFIER, (spec) =>
+              spec.config((current) => {
+                read = true;
+                Object.keys(current.texts ?? {}).forEach((k) => keys.add(k));
+              })
+            )
+          )
+        );
+        const data = recipe.data ?? {};
+        const value = recipe.single ? recipe.value() : recipe.values();
+        const Recipe = recipe.component;
+
+        await render(
+          <template>
+            <Recipe
+              @emit={{recipe.emit}}
+              @fonts={{data.fonts}}
+              @identifier={{IDENTIFIER}}
+              @multiple={{if recipe.single false true}}
+              @options={{data.options}}
+              @palettes={{data.palettes}}
+              @value={{value}}
+            />
+          </template>
+        );
+
+        assert.true(read, "the recipe's texts were read");
+        assert.deepEqual(
+          [...keys].filter(
+            (k) => !isCoreTextKey(k) && !RECIPE_TEXT_KEYS.has(k)
+          ),
+          [],
+          "every text of its own is in RECIPE_TEXT_KEYS"
+        );
       });
     }
   }
