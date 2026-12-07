@@ -31,6 +31,7 @@ BLOCKED = {
     "frontend/discourse/app/components/avatar-uploader.gjs": "writes uploadedAvatarId/uploadedAvatarTemplate back into callers, three external plugins included; needs @done(upload) and coordinated external updates",
     "frontend/discourse/app/components/second-factor-form.gjs": "secondFactorMethod/Token flow back through four callers, one via LoginModal -> LocalLoginForm; needs callbacks threaded through",
     "plugins/styleguide/assets/javascripts/discourse/components/styleguide-markdown.js": "cooks its own rendered block via innerHTML; needs a markdown arg instead",
+    "frontend/discourse/app/components/search-advanced-options.gjs": "plugins override its classic init/didReceiveAttrs and call this.set to parse custom terms; waits on #47394 (searchTerm outlet arg), discourse-category-experts#242 and a discourse-global-communities fix",
     "plugins/chat/assets/javascripts/discourse/components/chat-to-topic-selector.gjs": "topicTitle/categoryId/tags/selection flow back to the archive-channel modal by two-way binding; needs callbacks there",
     "frontend/discourse/app/components/user-fields/base.js": "the subclasses bind `<Input @value={{this.value}}>` to the caller's value; the hierarchy needs a callback redesign across signup and preferences",
     "plugins/chat/assets/javascripts/discourse/components/chat-composer-uploads.gjs": "didReceiveAttrs cancels uploads and re-seeds from @existingUploads on any arg change, and @onUploadChanged feeds draft.uploads back; trace the reset trigger first",
