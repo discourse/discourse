@@ -224,12 +224,6 @@ export function isCoreTextKey(key: string): key is SelectCoreTextKey {
   return Object.hasOwn(DEFAULT_SELECT_TEXTS, key);
 }
 
-/** One layer of the stack, named for error messages. */
-export interface SelectTextLayer {
-  readonly source: string;
-  readonly texts: SelectTexts;
-}
-
 /** Notices already given for one select, so each warns or reports once. */
 export class SelectTextNotices {
   #given = new Set<string>();
@@ -268,7 +262,11 @@ export function resetSelectTextNotices(): void {
 
 /** What a resolver needs about its select. */
 export interface SelectTextResolverInit {
-  layers: readonly SelectTextLayer[];
+  /**
+   * The select's text layers, lowest first, above the engine defaults. The resolver copies the
+   * list, so a caller may keep adding layers for later snapshots.
+   */
+  layers: readonly SelectTexts[];
   wrappers?: Readonly<Record<string, SelectTextWrapper | undefined>>;
   kind: string | undefined;
   identifier: string | undefined;
@@ -305,14 +303,11 @@ export class SelectTextResolver {
   #evaluating = new Set<string>();
 
   /** The engine defaults, then the select's layers, lowest first. */
-  #layers: readonly SelectTextLayer[];
+  #layers: readonly SelectTexts[];
 
   constructor(init: SelectTextResolverInit) {
     this.#init = init;
-    this.#layers = [
-      { source: "default", texts: DEFAULT_SELECT_TEXTS },
-      ...init.layers,
-    ];
+    this.#layers = [DEFAULT_SELECT_TEXTS, ...init.layers];
   }
 
   /** Renders a text with its wrapper: what is drawn or spoken. */
@@ -355,7 +350,7 @@ export class SelectTextResolver {
     report = true
   ): string | undefined {
     for (let layer = index; layer >= floor; layer--) {
-      const texts = this.#layers[layer]!.texts;
+      const texts = this.#layers[layer]!;
       const entry = Object.hasOwn(texts, key) ? texts[key] : undefined;
       if (entry === null || entry === undefined) {
         continue;

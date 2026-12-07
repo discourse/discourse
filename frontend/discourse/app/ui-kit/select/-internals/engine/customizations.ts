@@ -326,6 +326,21 @@ class Declarations {
 }
 
 /** Collects sealed, per-select declarations and isolates each runtime invocation. */
+/** The text layers of one config resolution, lowest first, and every set entry merged. */
+class SelectTextLayers {
+  readonly layers: SelectTexts[] = [];
+  readonly merged: Record<string, unknown> = {};
+
+  push(layer: SelectTexts): void {
+    this.layers.push(layer);
+    for (const [key, entry] of Object.entries(layer)) {
+      if (entry !== null && entry !== undefined) {
+        this.merged[key] = entry;
+      }
+    }
+  }
+}
+
 export default class SelectCustomizations {
   /** Only declarations from successful setups reach the runtime points. */
   #steps = new Declarations();
@@ -524,13 +539,12 @@ export default class SelectCustomizations {
     const wrappers = Object.fromEntries(
       this.#wrapperKeys.map((key) => [key, textInputs.wrappers?.[key]])
     );
-    const layers: Array<Record<string, unknown>> = [
-      ...kindTextLayers(textInputs.kindTexts).map((layer) =>
-        this.#kindTextLayer(layer)
-      ),
-      this.#textLayer(textInputs.texts, "@texts"),
-    ];
-    let current = this.#configSnapshot(declared, layers, wrappers, textInputs);
+    const texts = new SelectTextLayers();
+    for (const layer of kindTextLayers(textInputs.kindTexts)) {
+      texts.push(this.#textLayer(layer, null));
+    }
+    texts.push(this.#textLayer(textInputs.texts, "@texts"));
+    let current = this.#configSnapshot(declared, texts, wrappers, textInputs);
     this.#steps.config.forEach((step, index) => {
       const previous = current;
       const partial = withTransformerErrorHandling(
@@ -568,14 +582,14 @@ export default class SelectCustomizations {
               : partial[key],
         });
       }
-      layers.push(
+      texts.push(
         this.#textLayer(
           partial.texts,
           "a customization",
           this.#steps.configTiers[index] === 0
         )
       );
-      current = this.#configSnapshot(next, layers, wrappers, textInputs);
+      current = this.#configSnapshot(next, texts, wrappers, textInputs);
     });
     assert(
       `DSelect: an extension set \`clearMode\` to ${String(current.clearMode)}; it must be ` +
@@ -634,7 +648,7 @@ export default class SelectCustomizations {
           loadingStatus,
           iconOnly,
         },
-        layers,
+        texts,
         wrappers,
         textInputs
       );
@@ -694,21 +708,13 @@ export default class SelectCustomizations {
    */
   #configSnapshot(
     config: SelectPresentationConfig & Record<string, unknown>,
-    layers: ReadonlyArray<Record<string, unknown>>,
+    texts: SelectTextLayers,
     wrappers: Readonly<Record<string, unknown>>,
     textInputs: SelectTextInputs
   ): SelectConfig {
-    const texts: Record<string, unknown> = {};
-    for (const layer of layers) {
-      for (const [key, entry] of Object.entries(layer)) {
-        if (entry !== null && entry !== undefined) {
-          texts[key] = entry;
-        }
-      }
-    }
     const snapshot = {
       ...config,
-      texts: Object.freeze(texts) as SelectTexts,
+      texts: Object.freeze({ ...texts.merged }) as SelectTexts,
       caretIcon:
         typeof config.caretIcon === "object" && config.caretIcon !== null
           ? Object.freeze({ ...config.caretIcon })
@@ -727,10 +733,7 @@ export default class SelectCustomizations {
     attachSelectTextResolver(
       snapshot,
       new SelectTextResolver({
-        layers: layers.map((layer, index) => ({
-          source: `layer ${index}`,
-          texts: Object.freeze({ ...layer }) as SelectTexts,
-        })),
+        layers: texts.layers,
         wrappers: wrappers as Record<string, SelectTextWrapper | undefined>,
         kind: this.#names.kind,
         identifier: this.#names.identifier,
@@ -742,35 +745,26 @@ export default class SelectCustomizations {
     return Object.freeze(snapshot);
   }
 
-  /** The recipe's layer: its declared keys and core keys, without warnings. */
-  #kindTextLayer(texts: SelectTexts | undefined): Record<string, unknown> {
-    if (!texts || typeof texts !== "object") {
-      return {};
-    }
-    return Object.fromEntries(
-      Object.entries(texts).filter(([key]) => this.#isKnownText(key))
-    );
-  }
-
   /**
-   * A call-site or customization layer; unknown keys are left out. They assert in development,
-   * except in `forAll`, where a key may belong to a kind this select isn't, so it warns once.
+   * One layer of texts, frozen, with unknown keys left out. They assert in development for a
+   * call site or a customization, except in `forAll`, where a key may belong to a kind this
+   * select isn't, so it warns once. A recipe's own layer (`source` null) never warns.
    */
   #textLayer(
     texts: unknown,
-    source: string,
+    source: string | null,
     forAll = false
-  ): Record<string, unknown> {
-    if (!texts || typeof texts !== "object" || Array.isArray(texts)) {
-      return {};
-    }
+  ): SelectTexts {
     const layer: Record<string, unknown> = {};
+    if (!texts || typeof texts !== "object" || Array.isArray(texts)) {
+      return Object.freeze(layer) as SelectTexts;
+    }
     for (const [key, entry] of Object.entries(texts)) {
       if (this.#isKnownText(key)) {
         layer[key] = entry;
         continue;
       }
-      if (!DEBUG || (forAll && RECIPE_TEXT_KEYS.has(key))) {
+      if (!DEBUG || source === null || (forAll && RECIPE_TEXT_KEYS.has(key))) {
         continue;
       }
       const message = `DSelect: ${source} sets the unknown text "${key}". Known texts are the engine's and those of kind "${this.#names.kind ?? "(none)"}": ${[...Object.keys(DEFAULT_SELECT_TEXTS), ...this.#kindTextKeys].join(", ")}. Old names: noResultsLabel is noResults, minimumLabel is minimum, maximumLabel is maximum.`;
@@ -784,7 +778,7 @@ export default class SelectCustomizations {
         assert(message, false);
       }
     }
-    return layer;
+    return Object.freeze(layer) as SelectTexts;
   }
 
   #isKnownText(key: string): boolean {

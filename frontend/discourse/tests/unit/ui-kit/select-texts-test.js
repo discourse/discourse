@@ -533,10 +533,7 @@ module("Unit | ui-kit | select | texts | fallback", function (hooks) {
   ) {
     const reported = [];
     const instance = new SelectTextResolver({
-      layers: layers.map((texts, index) => ({
-        source: `layer ${index}`,
-        texts,
-      })),
+      layers,
       wrappers,
       kind: undefined,
       identifier: undefined,
