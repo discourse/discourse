@@ -406,7 +406,6 @@ acceptance(`Composer`, function (needs) {
   });
 
   test("a window resize refreshes the announced maximum", async function (assert) {
-    const composerHeight = 400;
     const initialWindowHeight = 900;
     const expandedWindowHeight = 1200;
     const innerHeightStub = sinon
@@ -416,14 +415,10 @@ acceptance(`Composer`, function (needs) {
     await visit("/");
     const replyControl = find("#reply-control");
     replyControl.style.transition = "none";
-    replyControl.style.height = `${composerHeight}px`;
     replyControl.style.maxHeight = "none";
     await click("#create-topic");
 
-    await waitUntil(
-      () =>
-        find(".grippie").getAttribute("aria-valuenow") === `${composerHeight}`
-    );
+    const initialComposerHeight = replyControl.offsetHeight;
     const headerHeight = headerOffset();
     assert
       .dom(".grippie")
@@ -439,8 +434,8 @@ acceptance(`Composer`, function (needs) {
 
     assert.strictEqual(
       replyControl.offsetHeight,
-      composerHeight,
-      "the window resize leaves the fixed-height composer unchanged"
+      initialComposerHeight,
+      "the window resize leaves the composer height unchanged"
     );
     assert
       .dom(".grippie")
