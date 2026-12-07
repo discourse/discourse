@@ -2721,6 +2721,18 @@ RSpec.describe User do
   end
 
   describe "#publish_notifications_state" do
+    it "omits the last notification when the user can no longer see its topic" do
+      notification = Fabricate(:notification, user:)
+      notification.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+
+      message =
+        MessageBus
+          .track_publish("/notification/#{user.id}") { user.publish_notifications_state }
+          .first
+
+      expect(message.data[:last_notification]).to be_nil
+    end
+
     it "should publish the right message sorted by ID desc" do
       notification = Fabricate(:notification, user: user)
       notification2 = Fabricate(:notification, user: user, read: true)
