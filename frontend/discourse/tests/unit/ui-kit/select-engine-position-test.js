@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { destroy } from "@ember/destroyable";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import sinon from "sinon";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import SelectEngine, {
   selectOption,
@@ -405,6 +406,62 @@ module(
         last.find((row) => row.flags.groupHeader)?.key,
         "extending pages preserves the first run key"
       );
+    });
+
+    test("a page that changes a group boundary's kind warns, and one that changes only its text does not", async function (assert) {
+      const warnings = sinon.stub(console, "warn");
+      try {
+        const engine = createEngine({
+          load: (_filter, { offset }) =>
+            offset === 0
+              ? {
+                  options: [{ id: "a1", name: "A1", section: "A" }],
+                  hasMore: true,
+                }
+              : offset === 1
+                ? {
+                    options: [{ id: "a2", name: "A2", section: "A" }],
+                    hasMore: true,
+                  }
+                : {
+                    options: [{ id: "a3", name: "A3", section: "A" }],
+                    hasMore: false,
+                  },
+          groupBy: "section",
+          // Text for the first two pages, then nothing: only the last page changes the kind.
+          groupHeader: (key, members) =>
+            members.length < 3 ? `${key} (${members.length})` : null,
+        });
+        const boundaryWarnings = () =>
+          warnings
+            .getCalls()
+            .filter((call) =>
+              String(call.args[0]).includes("the header of a group changed")
+            );
+
+        await build(engine);
+        assert.true(engine.revealMore(), "a second page is available");
+        await build(engine);
+        assert.strictEqual(
+          boundaryWarnings().length,
+          0,
+          "a header whose text changes but stays text does not warn"
+        );
+
+        assert.true(engine.revealMore(), "a third page is available");
+        await build(engine);
+        assert.strictEqual(
+          boundaryWarnings().length,
+          1,
+          "a header that goes from text to none as rows load warns once"
+        );
+        assert.true(
+          String(boundaryWarnings()[0].args[0]).includes("from text to none"),
+          "the warning names both kinds"
+        );
+      } finally {
+        warnings.restore();
+      }
     });
 
     test("divider precedence keeps group keys and before wins over after", async function (assert) {
