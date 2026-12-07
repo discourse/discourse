@@ -58,6 +58,23 @@ module(
         .doesNotExist("closing the expression clears the error");
     });
 
+    test("reports an expression whose closing braces are escaped", async function (assert) {
+      const value = "Hi {{ $json.title \\}}";
+      const extensions = (cmParams) => [
+        expressionUtils(cmParams).expressionLanguage(),
+        buildValidation(cmParams),
+      ];
+
+      await render(
+        <template>
+          <VariableInput @extensions={{extensions}} @value={{value}} />
+        </template>
+      );
+      await waitFor(".cm-wf-error");
+
+      assert.dom(".cm-wf-error").exists();
+    });
+
     test("shows the error in the same hover tooltip as the docs", async function (assert) {
       const value = "Hi {{ 1 + $json";
       let editorView;
@@ -116,6 +133,15 @@ module(
           Math.abs(tooltipLeft - leftOf("{{")),
         "the tooltip sits at the hovered name, not where the expression opens"
       );
+
+      editorView.dispatch({
+        changes: { from: value.length, insert: " }}" },
+      });
+      await waitUntil(() => !this.element.querySelector(".cm-wf-error"));
+
+      assert
+        .dom(".cm-wf-hover-tooltip--error")
+        .doesNotExist("closing the expression dismisses the explanation");
     });
   }
 );

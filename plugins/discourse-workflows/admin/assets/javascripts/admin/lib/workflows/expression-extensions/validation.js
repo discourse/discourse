@@ -1,4 +1,5 @@
 import { i18n } from "discourse-i18n";
+import { HOVER_TIME } from "./hover-tooltip.js";
 
 function renderMessage() {
   const element = document.createElement("div");
@@ -15,21 +16,14 @@ export function buildValidation({ cmLanguage, cmView }) {
 
   const errorMark = Decoration.mark({ class: "cm-wf-error" });
 
-  // An unclosed expression is an error from its opening to the end of the input.
+  // An expression runs until its closing braces, so only the last one can be
+  // unclosed. It is an error from its opening to the end of the input.
   function unclosedFrom(state) {
-    let from = null;
-    syntaxTree(state).iterate({
-      enter(node) {
-        if (
-          from === null &&
-          node.name === "Expression" &&
-          !state.doc.sliceString(node.from, node.to).endsWith("}}")
-        ) {
-          from = node.from;
-        }
-      },
-    });
-    return from;
+    const last = syntaxTree(state).topNode.lastChild;
+    return last?.name === "Expression" &&
+      last.lastChild?.name !== "CloseExpression"
+      ? last.from
+      : null;
   }
 
   const marks = ViewPlugin.fromClass(
@@ -61,20 +55,24 @@ export function buildValidation({ cmLanguage, cmView }) {
 
   // Hover tooltips share one box, placed at the earliest of them. Anchoring at
   // the hovered word keeps the box, and any docs in it, next to the pointer.
-  const explain = hoverTooltip((view, pos) => {
-    const from = unclosedFrom(view.state);
-    if (from === null || pos < from) {
-      return null;
-    }
+  const explain = hoverTooltip(
+    (view, pos, side) => {
+      const from = unclosedFrom(view.state);
+      if (from === null || pos < from || (pos === from && side < 0)) {
+        return null;
+      }
 
-    const word = view.state.wordAt(pos);
-    return {
-      pos: word?.from ?? pos,
-      end: word?.to ?? pos,
-      above: true,
-      create: () => ({ dom: renderMessage() }),
-    };
-  });
+      const word = view.state.wordAt(pos);
+      return {
+        pos: Math.max(word?.from ?? pos, from),
+        end: word?.to ?? pos,
+        above: true,
+        create: () => ({ dom: renderMessage() }),
+      };
+    },
+    // Opens together with the docs, and goes once the input changes.
+    { hoverTime: HOVER_TIME, hideOnChange: true }
+  );
 
   return [marks, explain];
 }
