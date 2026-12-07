@@ -1402,7 +1402,7 @@ export default class SelectEngine {
    */
   get loadedCount(): number {
     return this.#args.isAsync
-      ? this.#state.serverLoadedCount
+      ? this.#state.query.loadedCount
       : (this.total ?? 0);
   }
 

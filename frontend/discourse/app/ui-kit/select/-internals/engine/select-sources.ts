@@ -78,6 +78,93 @@ function matchesFilter(
 }
 
 /**
+ * Everything one query of a paged source owns: its pages, its paging facts and its requests. A
+ * new filter or a reload replaces the whole object, so nothing a query held can answer for the
+ * next one, and a request compares its query with the current one to know it is superseded.
+ */
+export class PagedQuery {
+  /** Advances the request context each time the user reveals more of this query. */
+  @tracked reveal = 0;
+
+  /** The server's true result count when it reports one. */
+  @tracked total?: number;
+
+  /** Whether the query has no page left to reveal. */
+  @tracked exhausted = false;
+
+  /** Whether consecutive reveals stopped adding visible options. */
+  @tracked visiblyExhausted = false;
+
+  /**
+   * Whether the source asserted that what it returned is the whole set — by declaring no
+   * more pages, or by staying silent, which the contract treats as the same claim. Kept
+   * distinct from {@link exhausted} because paging can also stop for reasons that say
+   * nothing about size (the barren-page brake, a reported ceiling), and those must never
+   * become a factual set size for assistive technology.
+   */
+  @tracked complete = false;
+
+  /**
+   * Whether a row not already held was discarded at the render cap. Merely filling the cap
+   * exactly does not make the result truncated.
+   */
+  @tracked truncated = false;
+
+  /**
+   * How many deduped rows the query holds. Mirrors the untracked buffer's length so the
+   * gating getters depend on real tracked state rather than reading the buffer.
+   */
+  @tracked loadedCount = 0;
+
+  /**
+   * The reveal whose page **succeeded**, or `null` before the first one. Gates answering from
+   * {@link options} without asking, so a failed load never passes its empty buffer off as a
+   * result. Written only after an await, never during render.
+   */
+  @tracked settledReveal: number | null = null;
+
+  /** The deduped options received so far. */
+  options: SelectOption[] = [];
+  keys = new Set<string>();
+  offset = 0;
+  cursor?: unknown;
+  page = 1;
+  pageSize?: number;
+  barrenPages = 0;
+
+  /** Consecutive measured reveals that added no visible options. */
+  barrenReveals = 0;
+
+  /** Option count from the latest settled build. */
+  visible?: number;
+
+  /** Option count when the previous reveal began, if it had been built. */
+  visibleAtReveal?: number;
+
+  /** Whether settled rows have been built since the previous reveal. */
+  visibleMeasured = false;
+
+  /** The query's loader, reused by its reveals and retries. */
+  load?: NonNullable<SelectEngineInit["load"]>;
+
+  /** The request in flight, released when it settles or is aborted. */
+  request?: Promise<SelectLoadResult>;
+
+  /**
+   * The request this query started last. An abort releases {@link request} but not this, so
+   * only the latest request, abandoned or not, may mark the load complete.
+   */
+  latestRequest?: Promise<SelectLoadResult>;
+}
+
+/** The load a paged source last finished, by the query and reveal it answered. */
+interface CompletedLoad {
+  filter: string;
+  nonce: number;
+  reveal: number;
+}
+
+/**
  * Private, fixed-shape reactive state for a {@link SelectEngine}. Declaring the fields
  * on a small class (rather than a `trackedObject`) enforces the shape and keeps
  * standard `@tracked` semantics; the instance is held in a `#`-private field, so it is
@@ -91,58 +178,22 @@ export class SelectState {
   /** The current filter/search term. */
   @tracked filter = "";
 
-  /** Advances the paginated source's request context. */
-  @tracked reveal = 0;
-
-  /** The server's true result count when it reports one. */
-  @tracked serverTotal?: number;
-
-  /** Whether the paginated source has no page left to reveal. */
-  @tracked serverExhausted = false;
-
-  /** Whether consecutive reveals stopped adding visible options for this query. */
-  @tracked visiblyExhausted = false;
-
-  /**
-   * Whether the source asserted that what it returned is the whole set — by declaring no
-   * more pages, or by staying silent, which the contract treats as the same claim. Kept
-   * distinct from {@link serverExhausted} because paging can also stop for reasons that say
-   * nothing about size (the barren-page brake, a reported ceiling), and those must never
-   * become a factual set size for assistive technology.
-   */
-  @tracked serverComplete = false;
-
-  /**
-   * Whether a row not already held was discarded at the render cap. Merely filling the cap
-   * exactly does not make the result truncated.
-   */
-  @tracked serverTruncated = false;
-
-  /**
-   * How many deduped rows the accumulator holds. Mirrors the untracked buffer's length so
-   * the gating getters depend on real tracked state rather than reading the buffer.
-   */
-  @tracked serverLoadedCount = 0;
-
-  /**
-   * The load context whose page **succeeded**, or `null` before the first one. Gates
-   * reusing the accumulator, so a failed load never passes its empty buffer off as a
-   * result. Written only after an await, never during render.
-   */
-  @tracked serverSettledKey: string | null = null;
-
-  /**
-   * The load context that last **finished**, successfully or not. Deliberately distinct
-   * from {@link serverSettledKey}: a rejection has to stop reading as in-flight (or
-   * `aria-busy` pins on and reveal dies), but must not imply there is data to show.
-   */
-  @tracked serverCompletedKey: string | null = null;
-
   /**
    * Bumped by {@link SelectEngine#reload} to force the list to re-fetch even when the
    * filter is unchanged (e.g. an "AI suggestions" flow).
    */
   @tracked nonce = 0;
+
+  /** The paged source's current query. */
+  @tracked query = new PagedQuery();
+
+  /**
+   * The load that last **finished**, successfully or not. It outlives its query: until the
+   * new query's first page lands, the difference is what makes it read as pending. A
+   * rejection must stop reading as in flight (or `aria-busy` pins on and reveal dies), but
+   * never implies there is data to show; that is {@link PagedQuery#settledReveal}.
+   */
+  @tracked completed: CompletedLoad | null = null;
 }
 
 export interface SelectSource {
@@ -244,9 +295,6 @@ export class LocalSource implements SelectSource {
 }
 
 export class PagedSource implements SelectSource {
-  /** The query's loader, reused by its reveals and retries until the query resets. */
-  #queryLoad?: NonNullable<SelectEngineInit["load"]>;
-
   /** Resolves the source for the first request of each query. */
   #resolveLoad: (filter: string) => NonNullable<SelectEngineInit["load"]>;
   #state: SelectState;
@@ -254,36 +302,9 @@ export class PagedSource implements SelectSource {
   #wrap: (entries: readonly SelectOptionLike[]) => readonly SelectOption[];
   #getMaxLoaded: () => number | undefined;
   #onAccept: (accepted: ReadonlyMap<string, SelectOption>) => void;
-  #serverOptions: SelectOption[] = [];
-  #serverKeys = new Set<string>();
-  #serverOffset = 0;
-  #serverCursor?: unknown;
-  #serverPage = 1;
-  #serverPageSize?: number;
-  #serverGeneration = 0;
-  #serverBarrenPages = 0;
-  #serverRequest?: Promise<SelectLoadResult>;
 
-  /**
-   * The request this generation started last. An abort releases `#serverRequest` but not this,
-   * so only the latest request, abandoned or not, may mark the load complete.
-   */
-  #latestServerRequest?: Promise<SelectLoadResult>;
-
-  /** Whether the loader's latest call returned its answer rather than a promise. */
+  /** Whether the loader's latest call returned its answer rather than a promise. It outlives its query. */
   #answeredSynchronously = false;
-
-  /** Consecutive measured reveals that added no visible options. */
-  #barrenReveals = 0;
-
-  /** Option count from the latest settled build. */
-  #visible?: number;
-
-  /** Option count when the previous reveal began, if it had been built. */
-  #visibleAtReveal?: number;
-
-  /** Whether settled rows have been built since the previous reveal. */
-  #visibleMeasured = false;
 
   constructor(opts: {
     /** Resolves a query's loader outside render, when its first request starts. */
@@ -308,15 +329,6 @@ export class PagedSource implements SelectSource {
     this.#onAccept = opts.onAccept ?? (() => {});
   }
 
-  /**
-   * Identifies the load the accumulator is (or should be) holding. Any change to it means
-   * the accumulated pages no longer answer the current question.
-   */
-  get #loadKey(): string {
-    const { filter, nonce, reveal } = this.#state;
-    return JSON.stringify([filter, nonce, reveal]);
-  }
-
   rows(opts: SelectLoadRequest): SelectOption[] | Promise<SelectOption[]> {
     return this.#loadServerOptions(this.#state.filter, opts);
   }
@@ -326,12 +338,12 @@ export class PagedSource implements SelectSource {
   }
 
   total(): number | undefined {
-    if (this.#state.visiblyExhausted) {
+    const { complete, loadedCount, total, truncated, visiblyExhausted } =
+      this.#state.query;
+    if (visiblyExhausted) {
       return undefined;
     }
-    const { serverComplete, serverLoadedCount, serverTotal, serverTruncated } =
-      this.#state;
-    return serverComplete && !serverTruncated ? serverLoadedCount : serverTotal;
+    return complete && !truncated ? loadedCount : total;
   }
 
   canRevealMore(): boolean {
@@ -340,132 +352,107 @@ export class PagedSource implements SelectSource {
 
   mayGrow(): boolean {
     const maxLoaded = this.#getMaxLoaded();
+    const query = this.#state.query;
     return (
-      !this.#state.serverExhausted &&
-      !this.#state.visiblyExhausted &&
-      (maxLoaded == null || this.#state.serverLoadedCount < maxLoaded)
+      !query.exhausted &&
+      !query.visiblyExhausted &&
+      (maxLoaded == null || query.loadedCount < maxLoaded)
     );
   }
 
   atCapWithMore(): boolean {
     const maxLoaded = this.#getMaxLoaded();
-    if (maxLoaded == null || this.#state.visiblyExhausted) {
+    const { exhausted, loadedCount, total, truncated, visiblyExhausted } =
+      this.#state.query;
+    if (maxLoaded == null || visiblyExhausted) {
       return false;
     }
-    const { serverLoadedCount, serverExhausted, serverTotal, serverTruncated } =
-      this.#state;
     return (
-      serverTruncated ||
-      (serverLoadedCount >= maxLoaded &&
-        !serverExhausted &&
-        (serverTotal == null || serverLoadedCount < serverTotal))
+      truncated ||
+      (loadedCount >= maxLoaded &&
+        !exhausted &&
+        (total == null || loadedCount < total))
     );
   }
 
   pending(): boolean {
-    const completed = this.#state.serverCompletedKey;
-    return completed != null && completed !== this.#loadKey;
+    const { completed } = this.#state;
+    return (
+      completed != null &&
+      !(
+        this.#sameQuery(completed) &&
+        completed.reveal === this.#state.query.reveal
+      )
+    );
   }
 
   /** Whether no load has finished yet, so the first page is still on its way. */
   awaitingFirstPage(): boolean {
-    return this.#state.serverCompletedKey == null;
+    return this.#state.completed == null;
   }
 
+  /** Whether the load in flight reveals more of the query the last finished load answered. */
   revealPending(): boolean {
-    const completed = this.#state.serverCompletedKey;
-    if (!this.pending() || completed == null) {
-      return false;
-    }
-    // The key is `[filter, nonce, reveal]`: same query, different cursor means a reveal.
-    const [filter, nonce] = JSON.parse(completed) as [string, number, number];
-    return filter === this.#state.filter && nonce === this.#state.nonce;
+    return this.pending() && this.#sameQuery(this.#state.completed!);
   }
 
   queryPending(): boolean {
-    const completed = this.#state.serverCompletedKey;
-    if (!this.pending() || completed == null) {
-      return false;
-    }
-    const [filter] = JSON.parse(completed) as [string, number, number];
-    return filter !== this.#state.filter;
+    return (
+      this.pending() && this.#state.completed!.filter !== this.#state.filter
+    );
   }
 
   revealMore(): boolean {
-    // `#serverRequest` is the authoritative in-flight check and is read directly because
-    // this runs from an action, never during render. `canRevealMore` is its reactive
-    // counterpart for gating the sentinel.
-    if (this.#serverRequest || !this.canRevealMore()) {
+    const query = this.#state.query;
+    // `request` is the authoritative in-flight check and is read directly because this runs
+    // from an action, never during render. `canRevealMore` is its reactive counterpart for
+    // gating the sentinel.
+    if (query.request || !this.canRevealMore()) {
       return false;
     }
 
     if (
-      this.#visibleMeasured &&
-      this.#visible != null &&
-      this.#visibleAtReveal != null
+      query.visibleMeasured &&
+      query.visible != null &&
+      query.visibleAtReveal != null
     ) {
-      this.#barrenReveals =
-        this.#visible > this.#visibleAtReveal ? 0 : this.#barrenReveals + 1;
-      if (this.#barrenReveals >= 2) {
-        this.#state.visiblyExhausted = true;
+      query.barrenReveals =
+        query.visible > query.visibleAtReveal ? 0 : query.barrenReveals + 1;
+      if (query.barrenReveals >= 2) {
+        query.visiblyExhausted = true;
         return false;
       }
     }
-    this.#visibleAtReveal = this.#visible;
-    this.#visibleMeasured = false;
-    this.#state.reveal++;
+    query.visibleAtReveal = query.visible;
+    query.visibleMeasured = false;
+    query.reveal++;
     return true;
   }
 
   knownOptions(): readonly SelectOption[] {
-    return this.#serverOptions;
+    return this.#state.query.options;
   }
 
   /** Ignores retained rows both during a request and before its new rows reach the list. */
   noteVisible(visible: number, input: number): void {
-    if (this.#serverRequest || input !== this.#serverOptions.length) {
+    const query = this.#state.query;
+    if (query.request || input !== query.options.length) {
       return;
     }
-    this.#visible = visible;
-    this.#visibleMeasured = true;
+    query.visible = visible;
+    query.visibleMeasured = true;
   }
 
+  /**
+   * Starts a new query. The last finished load stays recorded, which is what makes the new
+   * query read as pending until its first page lands.
+   */
   reset(): void {
-    this.#state.reveal = 0;
-    this.#state.serverTotal = undefined;
-    this.#state.serverExhausted = false;
-    this.#state.visiblyExhausted = false;
-    this.#state.serverComplete = false;
-    this.#state.serverTruncated = false;
-    this.#state.serverLoadedCount = 0;
-    // `serverCompletedKey` is deliberately left pointing at the previous load: that is what makes
-    // the new one read as pending until its first page lands.
-    //
-    // `serverSettledKey` must go, because it claims the accumulator holds a complete successful
-    // answer for that key — which the line below makes false. Keeping it only looks harmless while
-    // the next key differs; coming BACK to a filter that already settled (the ordinary typeahead
-    // close, which restores the empty query) matches it again over discarded rows, and the reuse
-    // short-circuit then answers `[]` synchronously with nothing left to re-ask.
-    this.#state.serverSettledKey = null;
-    this.#serverOptions = [];
-    this.#serverKeys.clear();
-    this.#serverOffset = 0;
-    this.#serverCursor = undefined;
-    this.#serverPage = 1;
-    this.#serverPageSize = undefined;
-    this.#serverBarrenPages = 0;
-    this.#barrenReveals = 0;
-    this.#visible = undefined;
-    this.#visibleAtReveal = undefined;
-    this.#visibleMeasured = false;
-    this.#serverGeneration++;
-    this.#serverRequest = undefined;
-    this.#latestServerRequest = undefined;
-    this.#queryLoad = undefined;
+    this.#state.query = new PagedQuery();
   }
 
   revealToken(): number {
-    return this.#state.reveal;
+    return this.#state.query.reveal;
   }
 
   reactiveOptions(): readonly SelectOption[] {
@@ -477,30 +464,31 @@ export class PagedSource implements SelectSource {
     opts: SelectLoadRequest
   ): SelectOption[] | Promise<SelectOption[]> {
     const maxLoaded = this.#getMaxLoaded();
+    const query = this.#state.query;
     if (
-      this.#serverRequest ||
-      this.#state.serverExhausted ||
-      (maxLoaded != null && this.#serverOptions.length >= maxLoaded) ||
-      this.#state.serverSettledKey === this.#loadKey
+      query.request ||
+      query.exhausted ||
+      (maxLoaded != null && query.options.length >= maxLoaded) ||
+      query.settledReveal === query.reveal
     ) {
-      return this.#serverOptions.slice(0, maxLoaded);
+      return query.options.slice(0, maxLoaded);
     }
 
-    const generation = this.#serverGeneration;
-    const key = this.#loadKey;
-    const offset = this.#serverOffset;
-    const cursor = this.#serverCursor;
-    const page = this.#serverPage;
-    const limit = this.#serverPageSize;
+    const key: CompletedLoad = {
+      filter,
+      nonce: this.#state.nonce,
+      reveal: query.reveal,
+    };
+    const { offset, cursor, page, pageSize: limit } = query;
     // Started after the current task rather than inside it: this runs during render, where a
     // loader writing tracked state would fail the render and its tracked reads would turn into
     // reload triggers. A request abandoned or reset before it starts is never sent.
     const request = Promise.resolve().then(() => {
-      if (opts.signal?.aborted || generation !== this.#serverGeneration) {
+      if (opts.signal?.aborted || query !== this.#state.query) {
         return [];
       }
-      this.#queryLoad ??= this.#resolveLoad(filter);
-      const result = this.#queryLoad(filter, {
+      query.load ??= this.#resolveLoad(filter);
+      const result = query.load(filter, {
         ...opts,
         offset,
         limit,
@@ -511,60 +499,61 @@ export class PagedSource implements SelectSource {
         typeof (result as PromiseLike<unknown>)?.then !== "function";
       return result;
     });
-    this.#serverRequest = request;
-    this.#latestServerRequest = request;
+    query.request = request;
+    query.latestRequest = request;
     // An abandoned request must not keep answering for the one that replaces it. The consumer
     // aborts on teardown, so a panel closed mid-flight and reopened before the abort settles
     // would otherwise hit the in-flight short-circuit above and be handed the accumulator —
     // empty, on a first page — as a synchronous answer, leaving the query reading "no results"
-    // with nothing left to re-ask. Releasing the handle is enough: the generation deliberately
-    // does NOT move, so the settle below still stamps `serverCompletedKey` unless a retry has
-    // started since (see its comment).
+    // with nothing left to re-ask. Releasing the handle is enough: the query deliberately
+    // stays current, so the settle below still records the load as finished unless a retry
+    // has started since (see its comment).
     opts.signal?.addEventListener(
       "abort",
       () => {
-        if (this.#serverRequest === request) {
-          this.#serverRequest = undefined;
+        if (query.request === request) {
+          query.request = undefined;
         }
       },
       { once: true }
     );
-    return this.#settleServerPage(request, key, generation, opts.signal);
+    return this.#settleServerPage(query, request, key, opts.signal);
   }
 
   async #settleServerPage(
+    query: PagedQuery,
     request: Promise<SelectLoadResult>,
-    key: string,
-    generation: number,
+    key: CompletedLoad,
     signal?: AbortSignal
   ): Promise<SelectOption[]> {
     let settled = false;
     try {
       const response = await request;
-      if (signal?.aborted || generation !== this.#serverGeneration) {
-        return this.#serverOptions.slice(0, this.#getMaxLoaded());
+      if (signal?.aborted || query !== this.#state.query) {
+        // A superseded settle answers with the current query's rows, never its own.
+        return this.#state.query.options.slice(0, this.#getMaxLoaded());
       }
 
       const { options, total, hasMore, cursor } =
         this.#unwrapLoadResult(response);
-      const knownTotal = total ?? this.#state.serverTotal;
-      const before = this.#serverOptions.length;
-      this.#serverPageSize ??= options.length || undefined;
-      const truncated = this.#appendServerOptions(options);
-      this.#serverOffset += options.length;
-      this.#serverCursor = cursor;
-      this.#serverPage++;
-      const added = this.#serverOptions.length - before;
+      const knownTotal = total ?? query.total;
+      const before = query.options.length;
+      query.pageSize ??= options.length || undefined;
+      const truncated = this.#appendServerOptions(query, options);
+      query.offset += options.length;
+      query.cursor = cursor;
+      query.page++;
+      const added = query.options.length - before;
 
       // Reachable only under `hasMore: true`, since silence now ends paging on its own. It is
       // the residual brake on a source that claims more forever: tolerating one barren page
       // still supports overlapping pages, and the second stops it.
-      this.#serverBarrenPages = added === 0 ? this.#serverBarrenPages + 1 : 0;
+      query.barrenPages = added === 0 ? query.barrenPages + 1 : 0;
 
       // Against *deduped* rows: the raw cursor outruns them whenever pages overlap, and
       // comparing it here would strand the tail.
       const ceilingReached =
-        knownTotal != null && this.#serverOptions.length >= knownTotal;
+        knownTotal != null && query.options.length >= knownTotal;
 
       // Silence means the set is complete, so only an affirmative signal buys another fetch.
       // An explicit `hasMore: false` is terminal whatever `total` says: a source may report 99
@@ -573,49 +562,49 @@ export class PagedSource implements SelectSource {
         hasMore === true ||
         (hasMore == null &&
           knownTotal != null &&
-          this.#serverOptions.length < knownTotal);
+          query.options.length < knownTotal);
 
-      this.#state.serverTotal = knownTotal;
+      query.total = knownTotal;
       // Silence is an assertion of completeness, so it may size the set. The extra guard is
       // narrower than it looks: it only catches a source that replayed pages and *then*
       // declared completeness, which has already proven it cannot be trusted to count.
-      this.#state.serverComplete = !moreDeclared && this.#serverBarrenPages < 2;
+      query.complete = !moreDeclared && query.barrenPages < 2;
       // Assigned rather than accumulated: filling the cap stops the next fetch outright, so
       // no page can follow a truncating one within a query.
-      this.#state.serverTruncated = truncated;
-      this.#state.serverExhausted =
-        !moreDeclared || ceilingReached || this.#serverBarrenPages >= 2;
-      this.#state.serverLoadedCount = this.#serverOptions.length;
+      query.truncated = truncated;
+      query.exhausted =
+        !moreDeclared || ceilingReached || query.barrenPages >= 2;
+      query.loadedCount = query.options.length;
       settled = true;
 
-      return this.#serverOptions.slice(0, this.#getMaxLoaded());
+      return query.options.slice(0, this.#getMaxLoaded());
     } finally {
-      if (this.#serverRequest === request) {
-        this.#serverRequest = undefined;
+      if (query.request === request) {
+        query.request = undefined;
       }
-      if (
-        generation === this.#serverGeneration &&
-        this.#latestServerRequest === request
-      ) {
+      if (query === this.#state.query && query.latestRequest === request) {
         // Completion covers rejection AND abort: this request is over either way. Skipping
-        // it on abort left the key behind the live one forever, pinning `aria-busy` on and
-        // making `canRevealMore` permanently false — the list could never be revealed
+        // it on abort left the record behind the live load forever, pinning `aria-busy` on
+        // and making `canRevealMore` permanently false — the list could never be revealed
         // again. Only the latest request stamps: an abandoned one that settles after its
-        // retry and a later reveal would otherwise move the key back to its own load.
-        this.#state.serverCompletedKey = key;
+        // retry and a later reveal would otherwise move the record back to its own load.
+        this.#state.completed = key;
         if (settled) {
-          // Only a success may authorise reusing the accumulator. Marking a failed key
+          // Only a success may authorise reusing the accumulator. Marking a failed reveal
           // settled would make the next `loadItems` hand back the empty buffer instead of
           // the rejection, replacing the error UI (and its retry) with an empty list.
-          this.#state.serverSettledKey = key;
+          query.settledReveal = key.reveal;
         }
       }
     }
   }
 
-  #appendServerOptions(options: readonly SelectOption[]): boolean {
+  #appendServerOptions(
+    query: PagedQuery,
+    options: readonly SelectOption[]
+  ): boolean {
     const accepted = new Map<string, SelectOption>();
-    const truncated = this.#appendEach(options, accepted);
+    const truncated = this.#appendEach(query, options, accepted);
     if (accepted.size) {
       this.#onAccept(accepted);
     }
@@ -623,29 +612,37 @@ export class PagedSource implements SelectSource {
   }
 
   #appendEach(
+    query: PagedQuery,
     options: readonly SelectOption[],
     accepted: Map<string, SelectOption>
   ): boolean {
     const maxLoaded = this.#getMaxLoaded();
     for (const option of options) {
       const key = this.#keyOf(option);
-      if (key != null && this.#serverKeys.has(key)) {
+      if (key != null && query.keys.has(key)) {
         continue;
       }
 
-      if (maxLoaded != null && this.#serverOptions.length >= maxLoaded) {
+      if (maxLoaded != null && query.options.length >= maxLoaded) {
         // One discarded unique row proves truncation without scanning the rest of the page.
         return true;
       }
 
-      this.#serverOptions.push(option);
+      query.options.push(option);
       if (key != null) {
-        this.#serverKeys.add(key);
+        query.keys.add(key);
         accepted.set(key, option);
       }
     }
 
     return false;
+  }
+
+  /** Whether a finished load answered the current filter and reload. */
+  #sameQuery(load: CompletedLoad): boolean {
+    return (
+      load.filter === this.#state.filter && load.nonce === this.#state.nonce
+    );
   }
 
   #unwrapLoadResult(response: SelectLoadResult): SelectLoadedPage {
