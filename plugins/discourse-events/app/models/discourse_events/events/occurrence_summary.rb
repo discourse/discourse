@@ -12,22 +12,12 @@ module DiscourseEvents
 
       def as_json(dates)
         return [] if dates.empty?
-        current = @event.starts_at
         event_date = dates.first[:event_date]
         recorded = event_date&.attendance_recorded?
         attendance = @event.attendance_for_occurrences(*dates)
         unless attendance
           # Standing reservations describe the current series, not its attendance history.
-          past = dates.first
-          return [
-            {
-              occurrence_key: @event.occurrence_key(past[:starts_at]),
-              starts_at: past[:starts_at].utc.iso8601(3),
-              ends_at: past[:ends_at]&.utc&.iso8601(3),
-              current: past[:starts_at] == current,
-              ended: true,
-            },
-          ]
+          return [date_attributes(dates.first, ended: true)]
         end
         can_display = @guardian.can_display_invitee_details?(@event)
         own =
@@ -47,14 +37,9 @@ module DiscourseEvents
 
         dates.map do |date|
           starts_at = date.fetch(:starts_at).utc
-          item = {
-            occurrence_key: @event.occurrence_key(starts_at),
-            starts_at: starts_at.iso8601(3),
-            ends_at: date[:ends_at]&.utc&.iso8601(3),
-            current: starts_at == current,
-            ended: !!recorded || EventDate.ended?(starts_at, date[:ends_at]),
-            status: Invitee.statuses.key(own[starts_at]),
-          }
+          item =
+            date_attributes(date, ended: recorded || EventDate.ended?(starts_at, date[:ends_at]))
+          item[:status] = Invitee.statuses.key(own[starts_at])
           if can_display
             going = counts.fetch([starts_at, Invitee.statuses[:going]], 0)
             item.merge!(
@@ -69,6 +54,17 @@ module DiscourseEvents
       end
 
       private
+
+      def date_attributes(date, ended:)
+        start = date.fetch(:starts_at)
+        {
+          occurrence_key: @event.occurrence_key(start),
+          starts_at: start.utc.iso8601(3),
+          ends_at: date[:ends_at]&.utc&.iso8601(3),
+          current: start == @event.starts_at,
+          ended:,
+        }
+      end
 
       def sample_users(attendance)
         ranked =
