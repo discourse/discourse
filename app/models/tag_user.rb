@@ -40,6 +40,12 @@ class TagUser < ActiveRecord::Base
     notification_level_visible(levels).where(user_id: user_id).reselect(:tag_id).to_sql
   end
 
+  def self.visible_ids_sql(levels = notification_levels.values, user_id_sql: nil)
+    relation = notification_level_visible(levels)
+    relation = relation.where("tag_users.user_id = #{user_id_sql}") if user_id_sql.present?
+    relation.reselect("tag_users.id").to_sql
+  end
+
   def self.batch_set(user, level, tags)
     tags ||= []
     changed = false
@@ -139,6 +145,9 @@ class TagUser < ActiveRecord::Base
   end
 
   def self.auto_watch(opts)
+    visible_watching_tag_user_ids_sql =
+      visible_ids_sql([notification_levels[:watching]], user_id_sql: "tu.user_id")
+
     builder = DB.build <<~SQL
       UPDATE topic_users
          SET notification_level = CASE WHEN should_watch THEN :watching ELSE :tracking END
@@ -151,6 +160,7 @@ class TagUser < ActiveRecord::Base
                FROM topic_users tu
          LEFT JOIN topic_tags ON tu.topic_id = topic_tags.topic_id
          LEFT JOIN tag_users ON tag_users.user_id = tu.user_id AND topic_tags.tag_id = tag_users.tag_id AND tag_users.notification_level = :watching
+                            AND tag_users.id IN (#{visible_watching_tag_user_ids_sql})
          /*where*/
           GROUP BY tu.topic_id, tu.user_id, tu.notification_level, tu.notifications_reason_id
         ) AS X
@@ -179,6 +189,9 @@ class TagUser < ActiveRecord::Base
   end
 
   def self.auto_track(opts)
+    visible_tracking_tag_user_ids_sql =
+      visible_ids_sql([notification_levels[:tracking]], user_id_sql: "tu.user_id")
+
     builder = DB.build <<~SQL
       UPDATE topic_users
          SET notification_level = :tracking
@@ -189,6 +202,7 @@ class TagUser < ActiveRecord::Base
             FROM topic_users tu
             JOIN topic_tags ON tu.topic_id = topic_tags.topic_id
             JOIN tag_users ON tag_users.user_id = tu.user_id AND topic_tags.tag_id = tag_users.tag_id AND tag_users.notification_level = :tracking
+                          AND tag_users.id IN (#{visible_tracking_tag_user_ids_sql})
             /*where*/
         ) AS X
        WHERE topic_users.notification_level = :regular

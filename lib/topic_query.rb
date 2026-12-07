@@ -1037,8 +1037,14 @@ class TopicQuery
       watched_tag_ids =
         if user.user_option.watched_precedence_over_muted
           TagUser
+            .notification_level_visible(
+              [
+                TagUser.notification_levels[:watching],
+                TagUser.notification_levels[:watching_first_post],
+              ],
+            )
             .where(user: user)
-            .where("notification_level >= ?", TopicUser.notification_levels[:watching])
+            .where("tag_users.notification_level >= ?", TopicUser.notification_levels[:watching])
             .pluck(:tag_id)
         else
           []
