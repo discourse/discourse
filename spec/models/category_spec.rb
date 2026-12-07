@@ -2109,4 +2109,18 @@ RSpec.describe Category do
       expect(category.permission).to be_nil
     end
   end
+
+  describe ".banned_acl" do
+    it "bans both moderation levels for every automatic group except the staff ones" do
+      banned_group_ids = described_class.banned_acl.map { |entry| entry[:id] }.uniq
+      allowed_group_ids = Group::STAFF_GROUPS.map { |group| Group::AUTO_GROUPS[group] }
+
+      expect(banned_group_ids).to match_array(Group::AUTO_GROUPS.values - allowed_group_ids)
+      expect(described_class.banned_acl.map { |entry| entry[:permission] }.uniq).to contain_exactly(
+        "moderate",
+        "manage_private_spaces",
+      )
+      expect(described_class.banned_acl.size).to eq(banned_group_ids.size * 2)
+    end
+  end
 end

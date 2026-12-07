@@ -142,27 +142,23 @@ RSpec.describe Categories::UpdateModerationAcl do
       end
     end
 
-    (Group::AUTO_GROUPS.keys - Group::STAFF_GROUPS).each do |auto_group|
-      context "when entries grant moderation to the #{auto_group} automatic group" do
-        let(:acl_entries) do
-          [{ type: :group, id: Group::AUTO_GROUPS[auto_group], permission: "moderate" }]
-        end
+    context "when entries grant moderation to a non-staff automatic group" do
+      let(:acl_entries) do
+        [{ type: :group, id: Group::AUTO_GROUPS[:trust_level_0], permission: "moderate" }]
+      end
 
-        it "is rejected by the ACL service without writing" do
-          expect(result).to fail_a_step(:apply_acl)
-          expect(AccessControlList.where(target: category)).to be_empty
-        end
+      it "is rejected by the ACL service without writing" do
+        expect(result).to fail_a_step(:apply_acl)
+        expect(AccessControlList.where(target: category)).to be_empty
       end
     end
 
-    Group::STAFF_GROUPS.each do |staff_group|
-      context "when entries grant moderation to the #{staff_group} automatic group" do
-        let(:acl_entries) do
-          [{ type: :group, id: Group::AUTO_GROUPS[staff_group], permission: "moderate" }]
-        end
-
-        it { is_expected.to run_successfully }
+    context "when entries grant moderation to a staff automatic group" do
+      let(:acl_entries) do
+        [{ type: :group, id: Group::AUTO_GROUPS[:moderators], permission: "moderate" }]
       end
+
+      it { is_expected.to run_successfully }
     end
   end
 end
