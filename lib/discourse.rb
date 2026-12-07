@@ -1064,6 +1064,8 @@ module Discourse
   def self.before_fork
     DiscourseVips.before_fork
 
+    Aws.empty_connection_pools! if defined?(Aws) && Aws.respond_to?(:empty_connection_pools!)
+
     if GlobalSetting.mini_racer_single_threaded
       ObjectSpace.each_object(MiniRacer::Context) { |c| c.low_memory_notification }
     else
@@ -1197,15 +1199,17 @@ module Discourse
     Scheduler::Defer.reset_after_fork
     Demon::DiscourseVips.release_inherited_worker if defined?(Demon::DiscourseVips)
 
+    # note: some of this reconnecting may no longer be needed per https://github.com/redis/redis-rb/pull/414
+    disconnect_redis_clients
+    MessageBus.backend_instance.request_reconnect
+
     if @warmed_preloader
       I18n.clear_cached_overrides!
       ExtraLocalesController.clear_cache!(all_sites: true)
     end
 
-    # note: some of this reconnecting may no longer be needed per https://github.com/redis/redis-rb/pull/414
     MessageBus.after_fork
     SiteSetting.after_fork
-    disconnect_redis_clients
 
     if !GlobalSetting.mini_racer_single_threaded
       PrettyText.reset_context
