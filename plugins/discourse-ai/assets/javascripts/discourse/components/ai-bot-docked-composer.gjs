@@ -125,10 +125,13 @@ export default class AiBotDockedComposer extends Component {
       return;
     }
 
-    const keyboardOffset = window.innerHeight - viewport.height;
+    const keyboardOffset =
+      document.documentElement.clientHeight - viewport.height;
     this.keyboardOpen = keyboardOffset > 100;
     if (this.keyboardOpen) {
-      composerEl.style.bottom = `${keyboardOffset - viewport.offsetTop}px`;
+      // Resolve the inset against the fixed containing block. On iOS the
+      // keyboard can resize window.innerHeight while that block stays taller.
+      composerEl.style.bottom = `calc(100% - ${viewport.offsetTop + viewport.height}px)`;
       composerEl.style.setProperty(
         "--ai-composer-viewport-height",
         `${viewport.height}px`

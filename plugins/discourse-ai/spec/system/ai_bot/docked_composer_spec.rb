@@ -119,8 +119,12 @@ RSpec.describe "AI Bot docked composer" do
       scroller = mode == :rich ? editor.find(".ProseMirror-container") : input
       input.click
 
+      original_height = page.evaluate_script("window.innerHeight")
+
       # Simulate the space taken by the on-screen keyboard in a headless browser.
       page.execute_script(<<~JS)
+        // iOS can shrink innerHeight while the fixed containing block keeps its height.
+        window.innerHeight = 380;
         Object.defineProperties(visualViewport, {
           height: { configurable: true, value: 300 },
           offsetTop: { configurable: true, value: 20 }
@@ -158,7 +162,8 @@ RSpec.describe "AI Bot docked composer" do
         )
       end
 
-      page.execute_script(<<~JS)
+      page.execute_script(<<~JS, original_height)
+        window.innerHeight = arguments[0];
         delete visualViewport.height;
         delete visualViewport.offsetTop;
         visualViewport.dispatchEvent(new Event("resize"));
