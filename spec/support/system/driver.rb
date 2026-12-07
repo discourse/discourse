@@ -3,7 +3,6 @@
 require "capybara"
 
 require "mini_capybara_driver"
-require "mini_capybara_driver/chromium_installation"
 
 require_relative "capybara_patches"
 
@@ -62,11 +61,10 @@ module SystemDrivers
     {
       mobile: !!example.metadata[:mobile],
       color_scheme: example.metadata[:color_scheme],
-      headless: headless?,
+      headless: headless_shell ? :shell : headless?,
       settle_script: "(timeout) => window.clientSettled?.(timeout)",
       document_ready_script:
         "!document.querySelector('discourse-assets') || !!document.querySelector('#main.ember-application')",
-      executable: headless_shell ? chromium_headless_shell_executable : chromium_executable,
       args:
         apply_base_chrome_args(
           allow_network: allow_network_hosts(example),
@@ -98,26 +96,14 @@ module SystemDrivers
   def self.chromium_headless_shell?(example)
     headless? && ENV["CHROME_DEVTOOLS"] != "1" && ENV["SELENIUM_DEVTOOLS"] != "1" &&
       ENV["CHROME_LOAD_EXTENSIONS_MANIFEST"].blank? && !example.metadata[:video] &&
-      !example.metadata[:trace] && chromium_headless_shell_executable.present?
+      !example.metadata[:trace] && chromium_headless_mode == :shell
   end
   private_class_method :chromium_headless_shell?
 
-  def self.chromium_headless_shell_executable
-    return if ENV["CHROMIUM_PATH"].present? && ENV["CHROMIUM_HEADLESS_SHELL_PATH"].blank?
-    return @chromium_headless_shell_executable if defined?(@chromium_headless_shell_executable)
-
-    @chromium_headless_shell_executable =
-      MiniCapybaraDriver::ChromiumInstallation.new(headless_shell: true).path
-  rescue MiniCapybaraDriver::ChromiumInstallation::Error
-    raise if ENV["CHROMIUM_HEADLESS_SHELL_PATH"].present?
-
-    @chromium_headless_shell_executable = nil
+  def self.chromium_headless_mode
+    @chromium_headless_mode ||= MiniCapybaraDriver.chromium_headless_mode
   end
-  private_class_method :chromium_headless_shell_executable
-
-  def self.chromium_executable
-    @chromium_executable ||= MiniCapybaraDriver::ChromiumInstallation.new.path
-  end
+  private_class_method :chromium_headless_mode
 
   def self.reuse_page?(example)
     chromium_headless_shell?(example) && allow_network_hosts(example).empty?
@@ -231,7 +217,7 @@ module SystemDrivers
 
     base_args
   end
-  private_class_method :apply_base_chrome_args, :chromium_executable, :allow_network_hosts
+  private_class_method :apply_base_chrome_args, :allow_network_hosts
 end
 
 RSpec.configure do |config|
