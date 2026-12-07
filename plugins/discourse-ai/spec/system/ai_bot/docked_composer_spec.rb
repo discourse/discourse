@@ -133,17 +133,20 @@ RSpec.describe "AI Bot docked composer" do
       end
       short_height = editor.evaluate_script("this.offsetHeight")
       input.set(("A line of draft text " * 200).strip)
+      try_until_success do
+        send_button = editor.find(".docked-composer__submit-btn")
+        expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 320
+        expect(editor.evaluate_script("this.offsetHeight")).to be > short_height
+      end
+
       editor.find(".ai-bot-docked-composer__toolbar-toggle").click
 
       try_until_success do
-        expect(editor.evaluate_script("this.offsetHeight")).to be > short_height
         expect(editor.evaluate_script("this.getBoundingClientRect().top")).to be >= 20
         expect(editor.evaluate_script("this.getBoundingClientRect().bottom")).to be_within(1).of(
           320,
         )
         expect(scroller.evaluate_script("this.scrollHeight > this.clientHeight")).to eq(true)
-        send_button = editor.find(".docked-composer__submit-btn")
-        expect(send_button.evaluate_script("this.getBoundingClientRect().bottom")).to be <= 320
       end
 
       editor.find(".ai-bot-docked-composer__toolbar-toggle").click
