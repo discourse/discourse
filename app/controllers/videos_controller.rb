@@ -334,15 +334,31 @@ class VideosController < ApplicationController
       return render_json_error(I18n.t("video_platform.errors.invalid_vtt"), status: 422)
     end
 
+    max_size = SiteSetting.max_attachment_size_kb.kilobytes
+    if vtt_body.bytesize > max_size
+      return(
+        render_json_error(
+          I18n.t(
+            "upload.attachments.too_large_humanized",
+            max_size: ActiveSupport::NumberHelper.number_to_human_size(max_size),
+          ),
+          status: 422,
+        )
+      )
+    end
+
     tempfile = Tempfile.new(["video-track-#{asset.token}-#{language}", ".vtt"])
     tempfile.write(vtt_body)
     tempfile.rewind
 
+    # The file is named and checked here, so it is not held to the extensions a site
+    # lets its members upload.
     upload =
       UploadCreator.new(
         tempfile,
         "#{asset.token}_#{language}.vtt",
         for_private_message: asset.upload.secure?,
+        skip_validations: true,
       ).create_for(current_user.id)
 
     unless upload&.persisted?

@@ -693,6 +693,43 @@ RSpec.describe VideosController do
       expect(response.body).to include("Hello Discourse!")
     end
 
+    it "takes a track on a site that does not let its members upload such files" do
+      sign_in(user)
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+      SiteSetting.authorized_extensions = "jpg|png"
+
+      post "/videos/#{asset.token}/tracks.json",
+           params: {
+             language: "en",
+             label: "English",
+             content: "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello\n",
+           }
+
+      expect(response.status).to eq(200)
+      expect(asset.video_tracks.first.upload.extension).to eq("vtt")
+    end
+
+    it "refuses a track larger than an attachment may be" do
+      sign_in(user)
+      upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
+      asset = VideoAsset.create!(upload: upload, video_provider: provider, state: :ready)
+      SiteSetting.max_attachment_size_kb = 1
+
+      post "/videos/#{asset.token}/tracks.json",
+           params: {
+             language: "en",
+             label: "English",
+             content: "WEBVTT\n\n#{"a" * 2048}",
+           }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("upload.attachments.too_large_humanized", max_size: "1 KB"),
+      )
+      expect(asset.video_tracks.count).to eq(0)
+    end
+
     it "rejects an unknown track kind or a malformed language tag" do
       sign_in(user)
       upload = Fabricate(:video_upload, user: user, skip_video_conversion: true)
